@@ -2,17 +2,24 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
-## Step 1 (current)
+## Step 2 (current)
 
-One good (grain), two settlements, 300 mule traders, one road with a toll.
+Two settlements, 300 mule traders, seven goods and these chains:
 
-- Each market's price rises as its stock falls.
-- Producers make more, and households buy less, when the price is high.
-- A trader sees the price where they stand, and only older news of the other market.
-- A trader carries goods when the remembered price covers purchase, toll and upkeep,
-  and travels empty to fetch them when buying there and selling here would pay.
+- grain to bread
+- fresh fish and salt to salted fish
+- wool to cloth
 
-The settings are in `worlds/two_towns.toml`; most are also sliders on the page.
+How it works:
+
+- Each market's price rises as its stock falls. All prices in a town fall when it is short of coin.
+- Workshops run when the output is worth more than the inputs, and pay spare cash out as wages.
+- Households (commoners and burghers) buy food first, then salt, salted fish and cloth.
+- Traders see the prices where they stand and older news of elsewhere. A ruined trader may be
+  replaced by a newcomer staked by local households.
+- Money is a closed loop. A market can buy on credit, so its cash can go below zero.
+
+The settings are in `worlds/northern_1400.toml`; many are also sliders on the page.
 
 ## Run
 
@@ -21,8 +28,12 @@ The settings are in `worlds/two_towns.toml`; most are also sliders on the page.
     ./build-web.sh                      # web page (see the script for one-time setup)
     python3 -m http.server -d web       # then open http://localhost:8000
 
+## Known rough edges
+
+- Ackerfeld stays poor: its grain is cheap, so little cloth or salted fish reaches it.
+- Salt is often hauled back and forth, because traders act on old news.
+- Much bread is lost to spoilage.
+
 ## Not modelled yet
 
-- Household, producer and toll money: they share one `outside` account.
-- Traders never retire or start up, so a ruined trader stays ruined.
-- Value chains, spoilage, ships, harbours, crowding, taxes, elites.
+Ships, wagons, harbours, crowding, taxes beyond one toll, elite buyers, new settlements.

@@ -1,7 +1,7 @@
-use sim_core::{Config, World};
+use sim_core::{Config, Day, World};
 
 fn config() -> Config {
-    Config::parse(include_str!("../../../worlds/two_towns.toml")).unwrap()
+    Config::parse(include_str!("../../../worlds/northern_1400.toml")).unwrap()
 }
 
 fn run(config: Config, days: u32) -> World {
@@ -12,45 +12,35 @@ fn run(config: Config, days: u32) -> World {
     w
 }
 
-/// Mean price gap (second town minus first) over the last 200 days.
-fn gap(w: &World) -> f64 {
+fn mean(w: &World, f: impl Fn(&Day) -> f64) -> f64 {
     let last = &w.history[w.history.len() - 200..];
-    last.iter().map(|d| d.price[1] - d.price[0]).sum::<f64>() / last.len() as f64
+    last.iter().map(f).sum::<f64>() / last.len() as f64
+}
+
+fn good(w: &World, name: &str) -> usize {
+    w.config.good_index(name).unwrap()
 }
 
 #[test]
-fn trade_narrows_the_price_gap() {
-    let mut alone = config();
-    alone.traders.count = 0;
-    let without = gap(&run(alone, 800));
-    let with = gap(&run(config(), 800));
-    println!("gap without traders {without:.2}, with {with:.2}");
-    assert!(without > 5.0);
-    assert!(with < without * 0.4);
-}
-
-#[test]
-fn higher_toll_leaves_a_wider_gap() {
-    let mut taxed = config();
-    taxed.market.toll = 8.0;
-    let low = gap(&run(config(), 800));
-    let high = gap(&run(taxed, 800));
-    println!("gap with low toll {low:.2}, high toll {high:.2}");
-    assert!(high > low + 2.0);
-}
-
-#[test]
-fn money_and_goods_are_accounted_for() {
+fn money_is_closed_and_goods_are_accounted_for() {
     let mut w = World::new(config());
+    let goods = w.config.goods.len();
     let money = w.total_money();
-    let goods = w.goods_in_world();
-    for _ in 0..500 {
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    for _ in 0..600 {
         w.step();
-        assert!((w.total_money() - money).abs() < 1e-6);
-        let expected = goods + w.totals.produced - w.totals.consumed;
-        assert!((w.goods_in_world() - expected).abs() < 1e-6);
-        assert!(w.traders.iter().all(|t| t.cash >= -1e-9 && t.cargo >= 0.0));
-        assert!(w.settlements.iter().all(|s| s.stock >= -1e-9));
+        assert!((w.total_money() - money).abs() < 1e-5, "money drifted on day {}", w.day);
+        for g in 0..goods {
+            let t = &w.totals;
+            let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g];
+            assert!((w.goods_in_world(g) - expected).abs() < 1e-5, "good {g} on day {}", w.day);
+        }
+        assert!(w.traders.iter().all(|t| t.cash >= -1e-6));
+        for s in &w.settlements {
+            assert!(s.stock.iter().all(|&x| x >= -1e-6));
+            assert!(s.household_cash >= -1e-6);
+            assert!(s.sites.iter().all(|x| x.cash >= -1e-6));
+        }
     }
 }
 
@@ -65,22 +55,61 @@ fn same_seed_same_history() {
 }
 
 #[test]
+fn towns_depend_on_each_other() {
+    let mut alone = config();
+    alone.traders.count = 0;
+    let without = run(alone, 800);
+    let with = run(config(), 800);
+    // Ackerfeld has no salt, fish or weavers of its own.
+    assert_eq!(mean(&without, |d| d.supplied[0]), 0.0);
+    assert!(mean(&with, |d| d.supplied[0]) > 0.15);
+    // Steinhafen has no sheep and no fields, so no cloth without imported wool.
+    let cloth = good(&with, "cloth");
+    assert!(with.totals.made[cloth] > 10.0 * without.totals.made[cloth].max(1.0));
+}
+
+#[test]
+fn goods_that_spoil_fast_stay_near_home() {
+    let w = run(config(), 800);
+    let shipped = |name| w.totals.shipped[good(&w, name)];
+    assert!(shipped("grain") > 10.0 * shipped("bread"));
+    assert!(shipped("salt") > 10.0 * shipped("fresh fish"));
+}
+
+#[test]
 #[ignore = "prints a summary, run with --ignored --nocapture"]
 fn summary() {
-    for (count, toll) in [(0, 0.5), (50, 0.5), (300, 0.5), (1000, 0.5), (300, 8.0)] {
+    for (label, count, toll) in [("no traders", 0, 0.5), ("base", 300, 0.5), ("toll 8", 300, 8.0), ("100 traders", 100, 0.5)] {
         let mut c = config();
         c.traders.count = count;
         c.market.toll = toll;
-        let w = run(c, 800);
-        let last = &w.history[w.history.len() - 200..];
-        let mean = |f: &dyn Fn(&sim_core::Day) -> f64| last.iter().map(f).sum::<f64>() / 200.0;
-        let lo = last.iter().map(|d| d.price[1]).fold(f64::MAX, f64::min);
-        let hi = last.iter().map(|d| d.price[1]).fold(f64::MIN, f64::max);
-        let rich = w.traders.iter().filter(|t| t.cash > 100.0).count();
-        let broke = w.traders.iter().filter(|t| t.cash < 5.0).count();
-        println!(
-            "traders {count:4} toll {toll:3}: price A {:.2} B {:.2} (B range {lo:.2}-{hi:.2}) on road {:.0} richer {rich} broke {broke}",
-            mean(&|d| d.price[0]), mean(&|d| d.price[1]), mean(&|d| d.on_road as f64)
-        );
+        let w = run(c, 1500);
+        println!("\n== {label}");
+        for s in 0..2 {
+            let town = &w.settlements[s];
+            println!(
+                "{:11} fed {:.2} supplied {:.2} households {:.0} market {:.0}  levels {}",
+                w.config.settlements[s].name,
+                mean(&w, |d| d.fed[s]),
+                mean(&w, |d| d.supplied[s]),
+                town.household_cash,
+                town.market_cash,
+                town.sites.iter().map(|x| format!("{}={:.2}", w.config.recipes[x.recipe].name, x.level)).collect::<Vec<_>>().join(" ")
+            );
+        }
+        for (g, good) in w.config.goods.iter().enumerate() {
+            println!(
+                "  {:12} price {:6.2} | {:6.2}  made/d {:6.1} shipped/d {:6.1} spoiled/d {:6.1}",
+                good.name,
+                mean(&w, |d| d.price[0][g]),
+                mean(&w, |d| d.price[1][g]),
+                w.totals.made[g] / 1500.0,
+                w.totals.shipped[g] / 1500.0,
+                w.totals.spoiled[g] / 1500.0
+            );
+        }
+        let traders: f64 = w.traders.iter().map(|t| t.cash).sum();
+        let broke = w.traders.iter().filter(|t| t.cash < 5.0 && t.cargo.is_none()).count();
+        println!("  trader cash {traders:.0}, broke {broke}, total {:.0}", w.total_money());
     }
 }

@@ -4,9 +4,19 @@ use eframe::egui::{self, Align2, Color32, FontId, Pos2, Sense, Slider, Stroke, V
 use egui_plot::{Legend, Line, Plot, PlotPoints};
 use sim_core::{Config, Day, Place, World};
 
-const WORLD: &str = include_str!("../../../worlds/two_towns.toml");
+const WORLD: &str = include_str!("../../../worlds/northern_1400.toml");
 const TOWN: [Color32; 2] = [Color32::from_rgb(214, 158, 46), Color32::from_rgb(66, 153, 225)];
-const LADEN: Color32 = Color32::from_rgb(237, 137, 54);
+/// One colour per good, in the order of the world file.
+const GOODS: [Color32; 7] = [
+    Color32::from_rgb(214, 158, 46),
+    Color32::from_rgb(160, 90, 44),
+    Color32::from_rgb(49, 130, 206),
+    Color32::from_rgb(160, 174, 192),
+    Color32::from_rgb(56, 178, 172),
+    Color32::from_rgb(104, 159, 56),
+    Color32::from_rgb(159, 90, 190),
+];
+const EMPTY: Color32 = Color32::from_gray(170);
 
 struct App {
     world: World,
@@ -14,12 +24,14 @@ struct App {
     days_per_second: f32,
     /// Fraction of a day carried over between frames.
     due: f32,
+    /// Good shown in the price chart.
+    good: usize,
 }
 
 impl App {
     fn new() -> App {
         let config = Config::parse(WORLD).expect("bundled world file is valid");
-        App { world: World::new(config), running: true, days_per_second: 10.0, due: 0.0 }
+        App { world: World::new(config), running: true, days_per_second: 10.0, due: 0.0, good: 0 }
     }
 
     fn knobs(&mut self, ui: &mut egui::Ui) {
@@ -42,6 +54,17 @@ impl App {
 
         let c = &mut self.world.config;
         ui.separator();
+        ui.strong("Good in price chart");
+        for (g, good) in c.goods.iter().enumerate() {
+            ui.horizontal(|ui| {
+                ui.colored_label(GOODS[g % GOODS.len()], "\u{25cf}");
+                ui.selectable_value(&mut self.good, g, &good.name);
+            });
+        }
+        let good = &mut c.goods[self.good];
+        ui.add(Slider::new(&mut good.spoil, 0.0..=0.5).text("lost per day"));
+
+        ui.separator();
         ui.strong("Road and market");
         ui.add(Slider::new(&mut c.market.toll, 0.0..=20.0).text("toll per unit"));
         ui.add(Slider::new(&mut c.market.road_km, 20.0..=600.0).text("road km"));
@@ -54,11 +77,12 @@ impl App {
         ui.add(Slider::new(&mut c.traders.count, 0..=2000).text("traders"));
         ui.small("Trader count applies on Restart.");
 
-        for (i, s) in c.settlement.iter_mut().enumerate() {
+        for (i, s) in c.settlements.iter_mut().enumerate() {
             ui.separator();
-            ui.colored_label(TOWN[i], &s.name);
-            ui.add(Slider::new(&mut s.production, 0.0..=150.0).text("production"));
-            ui.add(Slider::new(&mut s.demand, 0.0..=150.0).text("demand"));
+            ui.colored_label(TOWN[i % TOWN.len()], format!("{}: daily capacity", s.name));
+            for (name, capacity) in &mut s.sites {
+                ui.add(Slider::new(capacity, 0.0..=300.0).text(name.as_str()));
+            }
         }
     }
 
@@ -67,8 +91,8 @@ impl App {
         let painter = ui.painter_at(rect);
         let text = ui.visuals().text_color();
         let ends = [
-            Pos2::new(rect.left() + rect.width() * 0.18, rect.center().y),
-            Pos2::new(rect.left() + rect.width() * 0.82, rect.center().y),
+            Pos2::new(rect.left() + rect.width() * 0.18, rect.center().y - 20.0),
+            Pos2::new(rect.left() + rect.width() * 0.82, rect.center().y - 20.0),
         ];
         painter.line_segment(ends, Stroke::new(6.0, Color32::from_gray(120)));
 
@@ -78,10 +102,7 @@ impl App {
             let a = (i as f32 * 0.618).fract();
             let b = (i as f32 * 0.414).fract();
             let pos = match t.place {
-                Place::At(s) => {
-                    let angle = a * std::f32::consts::TAU;
-                    ends[s] + Vec2::angled(angle) * (34.0 + 26.0 * b)
-                }
+                Place::At(s) => ends[s] + Vec2::angled(a * std::f32::consts::TAU) * (34.0 + 26.0 * b),
                 Place::Road { from, to, left } => {
                     let done = (1.0 - left as f32 / days).clamp(0.0, 1.0);
                     let lane = if from == 0 { -1.0 } else { 1.0 };
@@ -89,16 +110,18 @@ impl App {
                         + Vec2::new(0.0, lane * (8.0 + 14.0 * b))
                 }
             };
-            let color = if t.cargo > 0.0 { LADEN } else { Color32::from_gray(160) };
+            let color = t.cargo.map_or(EMPTY, |(g, _)| GOODS[g % GOODS.len()]);
             painter.circle_filled(pos, 2.5, color);
         }
 
         for (s, end) in ends.iter().enumerate() {
             painter.circle_filled(*end, 26.0, TOWN[s]);
+            let town = &self.world.settlements[s];
             let lines = [
-                self.world.config.settlement[s].name.clone(),
-                format!("price {:.2}", self.world.price(s)),
-                format!("stock {:.0}", self.world.settlements[s].stock),
+                self.world.config.settlements[s].name.clone(),
+                format!("meals eaten {:.0}%", town.fed * 100.0),
+                format!("other needs {:.0}%", town.supplied * 100.0),
+                format!("price level {:.0}%", self.world.money_level(s) * 100.0),
             ];
             for (n, line) in lines.iter().enumerate() {
                 let at = *end + Vec2::new(0.0, 74.0 + 16.0 * n as f32);
@@ -108,7 +131,7 @@ impl App {
         painter.text(
             rect.center_top() + Vec2::new(0.0, 14.0),
             Align2::CENTER_CENTER,
-            format!("{} ({} days by mule). Orange dots carry goods.", self.world.config.good.name, days),
+            format!("{days} days by mule. A coloured dot is a trader carrying that good."),
             FontId::proportional(13.0),
             text,
         );
@@ -120,28 +143,30 @@ impl App {
         let series = |f: &dyn Fn(&Day) -> f64| -> PlotPoints<'static> {
             history.iter().enumerate().map(|(i, d)| [first + i as f64, f(d)]).collect::<Vec<_>>().into()
         };
-        let names = [0, 1].map(|i| self.world.config.settlement[i].name.clone());
-        let height = 230.0;
-        ui.columns(2, |cols| {
-            cols[0].label("Price");
-            Plot::new("price")
-                .height(height)
-                .include_y(0.0)
-                .legend(Legend::default())
-                .allow_scroll(false)
-                .show(&mut cols[0], |p| {
-                    for i in 0..2 {
-                        p.line(Line::new(names[i].clone(), series(&|d| d.price[i])).color(TOWN[i]));
-                    }
-                });
-            cols[1].label("Traders on the road");
-            Plot::new("road")
-                .height(height)
-                .include_y(0.0)
-                .allow_scroll(false)
-                .show(&mut cols[1], |p| {
-                    p.line(Line::new("on road", series(&|d| d.on_road as f64)).color(LADEN));
-                });
+        let names: Vec<String> = self.world.config.settlements.iter().map(|s| s.name.clone()).collect();
+        let g = self.good;
+        let plot = |id: &'static str| {
+            Plot::new(id).height(230.0).include_y(0.0).allow_scroll(false).legend(Legend::default())
+        };
+        ui.columns(3, |cols| {
+            cols[0].label(format!("Price of {}", self.world.config.goods[g].name));
+            plot("price").show(&mut cols[0], |p| {
+                for (i, name) in names.iter().enumerate() {
+                    p.line(Line::new(name.clone(), series(&|d| d.price[i][g])).color(TOWN[i % TOWN.len()]));
+                }
+            });
+            cols[1].label("Other needs met, %");
+            plot("needs").include_y(100.0).show(&mut cols[1], |p| {
+                for (i, name) in names.iter().enumerate() {
+                    p.line(Line::new(name.clone(), series(&|d| d.supplied[i] * 100.0)).color(TOWN[i % TOWN.len()]));
+                }
+            });
+            cols[2].label("Household coin");
+            plot("coin").show(&mut cols[2], |p| {
+                for (i, name) in names.iter().enumerate() {
+                    p.line(Line::new(name.clone(), series(&|d| d.household_cash[i])).color(TOWN[i % TOWN.len()]));
+                }
+            });
         });
     }
 }
