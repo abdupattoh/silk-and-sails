@@ -57,6 +57,7 @@ color = "#e53e3e"
 
 [[recipe]]
 name = "grain farm"
+kit = { good = "tools", need = 8.0, life_days = 200.0, bare = 0.6 }
 workers = "farmers"
 winter = 0.6
 output = "grain"
@@ -66,6 +67,7 @@ per_head = 5.0
 
 [[recipe]]
 name = "steam bakery"
+kit = { good = "tools", need = 8.0, life_days = 200.0, bare = 0.6 }
 workers = "bakers"
 output = "bread"
 inputs = { grain = 1.0, coal = 0.1 }
@@ -73,6 +75,7 @@ per_head = 1.3
 
 [[recipe]]
 name = "colliery"
+kit = { good = "tools", need = 8.0, life_days = 200.0, bare = 0.6 }
 workers = "colliers"
 output = "coal"
 # Deep pits: coal feeds ovens, hearths and furnaces alike.
@@ -81,6 +84,7 @@ per_head = 1.6
 
 [[recipe]]
 name = "iron mine"
+kit = { good = "tools", need = 8.0, life_days = 200.0, bare = 0.6 }
 workers = "ore miners"
 output = "iron ore"
 land = { mountain = 4.0, hills = 1.0 }
@@ -88,6 +92,7 @@ per_head = 0.5
 
 [[recipe]]
 name = "furnace"
+kit = { good = "tools", need = 8.0, life_days = 200.0, bare = 0.6 }
 workers = "furnacemen"
 output = "iron"
 inputs = { "iron ore" = 2.0, coal = 1.0 }
@@ -95,6 +100,7 @@ per_head = 0.2
 
 [[recipe]]
 name = "toolworks"
+kit = { good = "tools", need = 8.0, life_days = 200.0, bare = 0.6 }
 workers = "toolmakers"
 output = "tools"
 inputs = { iron = 1.0, coal = 0.5 }
@@ -289,6 +295,9 @@ spoil_factor = 0.7
 name = "warehouse"
 space_per_head = 20.0
 least = 1000.0
+
+# A recipe's kit: each worker uses `need` units of the good, which last
+# life_days; with none, a workshop makes only `bare` of full output.
 
 # Households by trade. One worker can make output_per_worker times a recipe's
 # per_head. change_share: the most of a poorly paid trade that moves on at a review.

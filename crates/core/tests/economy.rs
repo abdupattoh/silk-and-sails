@@ -508,6 +508,37 @@ fn traders_come_to_work_further_from_home() {
 }
 
 #[test]
+fn tools_wear_out_and_output_falls_without_them() {
+    // The same towns, with and without any way of getting more tools.
+    let run_for = |cut: bool| {
+        let mut c = pack(1);
+        c.events.clear();
+        if cut {
+            c.recipes.retain(|r| r.name != "toolworks");
+            for tier in &mut c.tiers {
+                tier.goods.remove("tools");
+            }
+            c.elite.goods.remove("tools");
+        }
+        let mut w = World::new(c);
+        let grain = w.config.good_index("grain").unwrap();
+        for _ in 0..1500 {
+            w.step();
+        }
+        let kit: f64 = w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.kit).sum();
+        let before = w.totals.made[grain];
+        for _ in 0..365 {
+            w.step();
+        }
+        (kit, w.totals.made[grain] - before)
+    };
+    let (supplied_kit, supplied) = run_for(false);
+    let (cut_kit, cut) = run_for(true);
+    assert!(cut_kit < supplied_kit * 0.4, "{cut_kit:.0} tools left without toolworks, {supplied_kit:.0} with");
+    assert!(cut < supplied * 0.95, "{cut:.0} grain without tools, {supplied:.0} with");
+}
+
+#[test]
 fn new_settlements_join_the_world() {
     let mut c = pack(0);
     c.founding.chance = 0.5;

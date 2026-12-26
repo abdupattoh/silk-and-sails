@@ -117,6 +117,7 @@ impl World {
                     level: 0.5,
                     cash,
                     made: 0.0,
+                    kit: 0.0,
                     natural: capacity,
                 })
                 .collect(),

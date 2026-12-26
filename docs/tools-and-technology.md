@@ -1,6 +1,7 @@
 # Tools, technology and mines: design sketch
 
-Status: a proposal. Nothing here is built.
+Status: stage 1 is built, in the 1850 setting only. The later stages are a proposal. Settings
+for detail like this live in the TOML files; only the main ones are on screen.
 
 **Aim.** Higher output should be bought, with goods made through longer chains, instead of being a
 number typed into a settings file.
@@ -22,13 +23,14 @@ the whole chain for good.
 ```toml
 [[recipe]]
 name = "grain farm"
-kit = { good = "tools", need = 1.0, life_days = 200.0, bare = 0.6 }
+kit = { good = "tools", need = 8.0, life_days = 200.0, bare = 0.6 }
 ```
 A recipe without `kit` behaves as it does today.
 
-**Rough size, 1850.** About 1,900 workers with one tool each, lasting 200 days, use about 9 tools a
-day, on top of about 34 wanted now. A tool costs 60 coin, so about 0.3 coin per worker a day, which
-is small against what a worker makes.
+**Size, 1850, as built.** Only about 250 of 1,900 people have work there, far fewer than first
+assumed, so `need` is 8 to give about 9 tools worn a day, on top of about 34 wanted by households
+and lords. Over two sets of 12 maps: toolworks make 32 to 35 a day (28 to 30 before), workshops are
+about 90% equipped, and food needs met stays within chance (94 to 95%).
 
 **Start.** Workshops begin with full kits, so that output matches today's and then has to be kept up.
 A new settlement begins with none.
@@ -52,7 +54,7 @@ worn tools count as used.
 - The map places deposits of coal and ore, each with a richness.
 - A mine is built on a deposit within reach of a town, at a cost, like a level above.
 - Output depends on workers, richness and technology, in place of today's "every hill yields coal".
-- Depletion is a setting.
+- Depletion (mine exhaustion) is a TOML setting, off unless a pack turns it on.
 
 ## Stage 4: eras
 
@@ -64,6 +66,6 @@ Each era setting lists the levels and goods that exist in it.
    investors later. A catch: most earnings (75%) now go round the whole town, so trades may save too
    slowly. That would show up in stage 2.
 2. **Is 60% output without tools about right?**
-3. **Tools in 1400?** That setting has no tools or iron. I suggest proving stage 1 in 1850, then
+3. **Tools in 1400?** (Agreed: later.) That setting has no tools or iron. I suggest proving stage 1 in 1850, then
    adding a small smithy chain to 1400.
-4. **Should mines run out?** I suggest off by default.
+4. **Should mines run out?** Agreed: a setting, off by default.

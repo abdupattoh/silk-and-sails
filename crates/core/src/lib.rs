@@ -21,6 +21,7 @@ pub mod log;
 pub mod map;
 mod people;
 mod store;
+mod kit;
 mod labour;
 mod market;
 pub use labour::Group;
@@ -76,6 +77,8 @@ pub struct Site {
     pub cash: f64,
     /// Output of the last day.
     pub made: f64,
+    /// Tools held by the workshop.
+    pub kit: f64,
     /// What land and people allowed when the size was last set.
     natural: f64,
 }
@@ -412,6 +415,7 @@ impl World {
                             level: 0.5,
                             cash,
                             made: 0.0,
+                            kit: 0.0,
                             natural: capacity,
                         })
                         .collect(),
@@ -515,6 +519,13 @@ impl World {
         for s in 0..world.settlements.len() {
             world.staff(s);
         }
+        // Towns begin equipped, and their markets expect the wear.
+        if world.config.recipes.iter().any(|r| r.kit.is_some()) {
+            world.equip();
+            for s in 0..world.settlements.len() {
+                world.retarget(s);
+            }
+        }
         world
     }
 
@@ -586,7 +597,14 @@ impl World {
             .filter(|&(good, _)| good == g)
             .map(|(_, amount)| amount)
             .sum();
-        stored + carried
+        let kits: f64 = self
+            .settlements
+            .iter()
+            .flat_map(|s| &s.sites)
+            .filter(|site| self.config.recipes[site.recipe].kit.as_ref().is_some_and(|k| k.good_id == g))
+            .map(|site| site.kit)
+            .sum();
+        stored + carried + kits
     }
 
     /// How much a price has moved from one day to the next, on average over
@@ -703,7 +721,7 @@ impl World {
 
             // Limited by the inputs on the shelf and the cash to buy them.
             let hands = self.per_worker(kind) * self.settlements[s].groups[w].people;
-            let mut units = (capacity * level).min(hands) * in_season;
+            let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w);
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.
             if worth_it && cost > 0.0 {
@@ -733,6 +751,7 @@ impl World {
             site.cash += earned;
             site.level = level;
             site.made = units;
+            self.wear_and_replace(s, w, level);
         }
     }
 

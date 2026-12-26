@@ -76,6 +76,9 @@ impl World {
                 *daily += self.craving(lord, g);
             }
         }
+        for (g, daily) in demand.iter_mut().enumerate() {
+            *daily += self.wear_a_day(s, g);
+        }
         for (g, daily) in demand.into_iter().enumerate() {
             let made = works.iter().any(|&(r, capacity)| {
                 capacity > 0.0 && self.config.recipes[r].output == self.config.goods[g].name

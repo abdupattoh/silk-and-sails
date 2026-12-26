@@ -103,12 +103,29 @@ pub struct Recipe {
     /// What those who do this work are called.
     #[serde(default)]
     pub workers: String,
+    /// The tools its workers use, if any.
+    #[serde(default)]
+    pub kit: Option<Kit>,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) output_id: usize,
     /// Inputs by good, in the order of their names.
     #[serde(skip)]
     pub(crate) input_ids: Vec<(usize, f64)>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Kit {
+    pub good: String,
+    /// Units a fully equipped worker holds.
+    pub need: f64,
+    /// Days a unit lasts in use.
+    pub life_days: f64,
+    /// Share of full output made with none.
+    pub bare: f64,
+    #[serde(skip)]
+    pub(crate) good_id: usize,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -375,6 +392,9 @@ impl Config {
         for r in &mut self.recipes {
             r.output_id = index(&r.output);
             r.input_ids = by_good(&r.inputs);
+            if let Some(kit) = &mut r.kit {
+                kit.good_id = index(&kit.good);
+            }
         }
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
@@ -545,6 +565,12 @@ impl Config {
         }
         if self.tiers.is_empty() {
             return Err("need at least one household tier".into());
+        }
+        for kit in self.recipes.iter().filter_map(|r| r.kit.as_ref()) {
+            known(&kit.good)?;
+            if !(kit.need >= 0.0 && kit.need.is_finite() && kit.life_days >= 1.0 && (0.0..=1.0).contains(&kit.bare)) {
+                return Err("kit: need must not be negative, life_days at least 1, bare from 0 to 1".into());
+            }
         }
         for tier in &self.tiers {
             tier.goods.keys().try_for_each(known)?;
