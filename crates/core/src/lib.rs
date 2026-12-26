@@ -183,10 +183,33 @@ impl Trader {
     }
 }
 
+/// A day's prices for every settlement and good, kept in one run of memory.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Prices {
+    flat: Vec<f64>,
+    goods: usize,
+}
+
+impl Prices {
+    /// One settlement's prices, by good.
+    pub fn get(&self, s: usize) -> Option<&[f64]> {
+        self.flat.get(s * self.goods..(s + 1) * self.goods)
+    }
+
+    /// Settlement by settlement.
+    pub fn iter(&self) -> std::slice::ChunksExact<'_, f64> {
+        self.flat.chunks_exact(self.goods)
+    }
+
+    /// How many settlements there were.
+    pub fn towns(&self) -> usize {
+        self.flat.len() / self.goods
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Day {
-    /// Indexed by settlement, then good.
-    pub price: Vec<Vec<f64>>,
+    pub price: Prices,
     pub fed: Vec<f64>,
     pub supplied: Vec<f64>,
     pub population: Vec<u32>,
@@ -1243,7 +1266,7 @@ impl World {
             carried[g] += amount;
         }
         let day = Day {
-            price: (0..towns).map(|s| (0..goods).map(|g| self.price(s, g)).collect()).collect(),
+            price: Prices { flat: (0..towns * goods).map(|i| self.price(i / goods, i % goods)).collect(), goods },
             fed: self.settlements.iter().map(|s| s.fed).collect(),
             supplied: self.settlements.iter().map(|s| s.supplied).collect(),
             population: self.settlements.iter().map(|s| s.population).collect(),

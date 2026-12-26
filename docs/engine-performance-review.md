@@ -53,3 +53,23 @@ from each performance change. `[market]` now has a few more settings than the 19
   out what their load will fetch from the stock they saw.
 - Demand following what is eaten is built but off (`novelty_share = 1`): at 0.1 and 0.2 it did no
   better over 12 maps. Inland towns turned out short of bread, not glutted with it.
+- Also done: households with coin to spare buy more (`comfort_most`, `comfort_plenty`), idle
+  traders take up towns they have only heard of (`wander`), and the minor speed items (chart
+  lines and road lengths kept between days, prices in one run of memory, route search buffers
+  reused). The speed items gave the same results and no measurable change in the engine's time.
+  Landless workshops needed no work: only towns under 10 people lack any.
+
+## Deeper value chains (asked for, not yet designed)
+
+Wanted: workshop types defined in configuration files, many of them, and shops of several kinds
+(specialty, general, local) through which consumers buy.
+
+What the engine does now:
+- Recipes are already in the pack files: any number of inputs, one output, land or workforce.
+- Every town has every workshop that needs no land. With many types, each would get a sliver of
+  the people. Workshops will need to open and close by town size and profit.
+- Households buy straight from the town market. There are no shops.
+- Wanted goods are listed by name for each tier.
+- The founding check follows a food chain only one workshop deep.
+- The one three-step chain we have (ore and coal to iron to tools, 1850) nearly dies out. The
+  cause is not yet known. It should be understood before chains are made deeper.

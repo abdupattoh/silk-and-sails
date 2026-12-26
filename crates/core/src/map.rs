@@ -252,10 +252,15 @@ impl Map {
         roads: &Roads,
         km: f64,
         towns: &[usize],
-    ) -> Vec<(u64, usize)> {
-        let mut best = vec![(u64::MAX, usize::MAX); self.tiles.len()];
+        // Kept between searches, so that each need not ask for its own.
+        best: &mut Vec<(u64, usize)>,
+        queue: &mut BinaryHeap<Reverse<(u64, usize)>>,
+    ) {
+        best.clear();
+        best.resize(self.tiles.len(), (u64::MAX, usize::MAX));
         best[from] = (0, from);
-        let mut queue = BinaryHeap::from([Reverse((0u64, from))]);
+        queue.clear();
+        queue.push(Reverse((0, from)));
         while let Some(Reverse((so_far, i))) = queue.pop() {
             if so_far > best[i].0 || (transport.quay && i != from && towns.contains(&i)) {
                 continue;
@@ -282,7 +287,6 @@ impl Map {
                 }
             }
         }
-        best
     }
 }
 
@@ -310,8 +314,9 @@ impl Routes {
     ) -> Routes {
         let towns = sites.len();
         let mut routes = Vec::with_capacity(towns * towns);
+        let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
         for &from in sites {
-            let spread = map.spread(from, transport, roads, km_per_tile, sites);
+            map.spread(from, transport, roads, km_per_tile, sites, &mut spread, &mut queue);
             for &to in sites {
                 if from == to || spread[to].0 == u64::MAX {
                     routes.push(None);

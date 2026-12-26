@@ -107,6 +107,17 @@ struct App {
     map_speed: Option<f32>,
     /// The open page of "How it works".
     rules: Option<Topic>,
+    /// Figures that only change when a day passes, kept from frame to frame.
+    seen: Seen,
+}
+
+#[derive(Default)]
+struct Seen {
+    /// The day, and tiles of track and of road.
+    ways: Option<(u64, usize, usize)>,
+    /// The day, good and town, and the chart lines for them: all towns and
+    /// the picked one, for each of the four charts.
+    charts: Option<((u64, usize, usize), [Vec<[f64; 2]>; 8])>,
 }
 
 impl App {
@@ -132,6 +143,7 @@ impl App {
             dock: dock::Dock::default(),
             ground: None,
             map_speed: None,
+            seen: Seen::default(),
             rules: None,
         }
     }
@@ -139,6 +151,7 @@ impl App {
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
         self.follow = None;
                 self.world = load(pack, seed);
+                self.seen = Seen::default();
         self.pack = pack;
         self.good = 0;
         self.town = 0;
@@ -179,6 +192,7 @@ impl App {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
+                self.seen = Seen::default();
                 // Towns founded since the start are gone again.
                 self.town = self.town.min(self.world.settlements.len() - 1);
                 self.follow = None;
@@ -243,11 +257,15 @@ impl App {
         ui.checkbox(&mut self.show_traffic, "show land traffic");
         let w = &self.world;
         let count = |level| (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) == level).count();
+        let (_, track, road) = match self.seen.ways {
+            Some(ways) if ways.0 == w.day => ways,
+            _ => *self.seen.ways.insert((w.day, count(1), count(2))),
+        };
         let km = w.config.map.km_per_tile;
         ui.small(format!(
             "about {:.0} km of track, {:.0} km of road",
-            count(1) as f64 * km,
-            count(2) as f64 * km
+            track as f64 * km,
+            road as f64 * km
         ));
         let roads = &mut self.world.config.roads;
         ui.add(Slider::new(&mut roads.fade_per_day, 0.0..=0.2).text("traffic fades"));
@@ -808,26 +826,15 @@ impl App {
         }
     }
 
-    fn charts(&self, ui: &mut egui::Ui, open: &mut Option<Topic>) {
+    fn charts(&mut self, ui: &mut egui::Ui, open: &mut Option<Topic>) {
         let w = &self.world;
-        let history = &w.history;
-        let first = w.day as f64 - history.len() as f64 + 1.0;
-        // A town founded later has nothing to show for earlier days.
-        let series = |f: &dyn Fn(&Day) -> Option<f64>| -> PlotPoints<'static> {
-            history
-                .iter()
-                .enumerate()
-                .filter_map(|(i, d)| f(d).map(|v| [first + i as f64, v]))
-                .collect::<Vec<_>>()
-                .into()
-        };
         let (g, t) = (self.good, self.town);
-        // Shares across the world count people, so a deserted town adds nothing.
-        let per_head = |d: &Day, share: &[f64]| {
-            let people: u32 = d.population.iter().sum();
-            let met: f64 = share.iter().zip(&d.population).map(|(x, &n)| x * f64::from(n)).sum();
-            met / f64::from(people.max(1)) * 100.0
-        };
+        let key = (w.day, g, t);
+        if self.seen.charts.as_ref().is_none_or(|c| c.0 != key) {
+            self.seen.charts = Some((key, chart_lines(w, g, t)));
+        }
+        let Some((_, lines)) = &self.seen.charts else { return };
+        let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
         let plot = |id: &'static str| {
             Plot::new(id).height(170.0).include_y(0.0).allow_scroll(false).legend(Legend::default())
         };
@@ -835,26 +842,56 @@ impl App {
         ui.columns(4, |cols| {
             heading(&mut cols[0], open, &format!("Price of {}", w.config.goods[g].name), Topic::Prices);
             plot("price").show(&mut cols[0], |p| {
-                p.line(Line::new("all towns", series(&|d| Some(d.price.iter().map(|x| x[g]).sum::<f64>() / d.price.len() as f64))).color(AVERAGE));
-                p.line(Line::new(name.clone(), series(&|d| d.price.get(t).map(|x| x[g]))).color(PICKED));
+                p.line(line("all towns", 0).color(AVERAGE));
+                p.line(line(&name, 1).color(PICKED));
             });
             heading(&mut cols[1], open, "Food needs met, %", Topic::Households);
             plot("meals").include_y(100.0).show(&mut cols[1], |p| {
-                p.line(Line::new("all towns", series(&|d| Some(per_head(d, &d.fed)))).color(AVERAGE));
-                p.line(Line::new(name.clone(), series(&|d| d.fed.get(t).map(|x| x * 100.0))).color(PICKED));
+                p.line(line("all towns", 2).color(AVERAGE));
+                p.line(line(&name, 3).color(PICKED));
             });
             heading(&mut cols[2], open, "Other needs met, %", Topic::Households);
             plot("needs").include_y(100.0).show(&mut cols[2], |p| {
-                p.line(Line::new("all towns", series(&|d| Some(per_head(d, &d.supplied)))).color(AVERAGE));
-                p.line(Line::new(name.clone(), series(&|d| d.supplied.get(t).map(|x| x * 100.0))).color(PICKED));
+                p.line(line("all towns", 4).color(AVERAGE));
+                p.line(line(&name, 5).color(PICKED));
             });
             heading(&mut cols[3], open, "People", Topic::Moving);
             plot("people").show(&mut cols[3], |p| {
-                p.line(Line::new("average town", series(&|d| Some(f64::from(d.population.iter().sum::<u32>()) / d.population.len() as f64))).color(AVERAGE));
-                p.line(Line::new(name.clone(), series(&|d| d.population.get(t).map(|&n| f64::from(n)))).color(PICKED));
+                p.line(line("average town", 6).color(AVERAGE));
+                p.line(line(&name, 7).color(PICKED));
             });
         });
     }
+}
+
+/// The lines of the four charts for a good and a town.
+fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
+    let history = &w.history;
+    let first = w.day as f64 - history.len() as f64 + 1.0;
+    // A town founded later has nothing to show for earlier days.
+    let series = |f: &dyn Fn(&Day) -> Option<f64>| -> Vec<[f64; 2]> {
+        history
+            .iter()
+            .enumerate()
+            .filter_map(|(i, d)| f(d).map(|v| [first + i as f64, v]))
+            .collect()
+    };
+    // Shares across the world count people, so a deserted town adds nothing.
+    let per_head = |d: &Day, share: &[f64]| {
+        let people: u32 = d.population.iter().sum();
+        let met: f64 = share.iter().zip(&d.population).map(|(x, &n)| x * f64::from(n)).sum();
+        met / f64::from(people.max(1)) * 100.0
+    };
+    [
+        series(&|d| Some(d.price.iter().map(|x| x[g]).sum::<f64>() / d.price.towns() as f64)),
+        series(&|d| d.price.get(t).map(|x| x[g])),
+        series(&|d| Some(per_head(d, &d.fed))),
+        series(&|d| d.fed.get(t).map(|x| x * 100.0)),
+        series(&|d| Some(per_head(d, &d.supplied))),
+        series(&|d| d.supplied.get(t).map(|x| x * 100.0)),
+        series(&|d| Some(f64::from(d.population.iter().sum::<u32>()) / d.population.len() as f64)),
+        series(&|d| d.population.get(t).map(|&n| f64::from(n))),
+    ]
 }
 
 impl eframe::App for App {
