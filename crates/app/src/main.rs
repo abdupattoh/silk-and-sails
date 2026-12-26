@@ -171,6 +171,7 @@ impl App {
         ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
         ui.small("Trader count applies on Restart.");
         self.roads(ui);
+        self.people(ui);
         self.logging(ui);
     }
 
@@ -188,6 +189,20 @@ impl App {
         ));
         let roads = &mut self.world.config.roads;
         ui.add(Slider::new(&mut roads.fade_per_day, 0.0..=0.2).text("traffic fades"));
+    }
+
+    fn people(&mut self, ui: &mut egui::Ui) {
+        ui.separator();
+        ui.label("Households");
+        let total: u32 = self.world.settlements.iter().map(|s| s.population).sum();
+        ui.small(format!("{total} people in all"));
+        let p = &mut self.world.config.people;
+        ui.add(Slider::new(&mut p.move_share, 0.0..=0.3).text("weigh moving"));
+        ui.add(Slider::new(&mut p.better_by, 0.0..=0.5).text("better fed by"));
+        ui.add(Slider::new(&mut p.house_cost, 0.0..=1000.0).text("house cost"));
+        ui.add(Slider::new(&mut p.travel_cost_per_day, 0.0..=10.0).text("travel a day"));
+        ui.add(Slider::new(&mut p.destitute_share, 0.0..=1.0).text("leave with nothing"));
+        ui.add(Slider::new(&mut p.hunger_deaths_per_year, 0.0..=0.5).text("hunger deaths"));
     }
 
     fn logging(&mut self, ui: &mut egui::Ui) {
@@ -250,7 +265,10 @@ impl App {
         let w = &mut self.world;
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
-        ui.label(format!("{} people", town.population));
+        ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
+        ui.small(format!("started with {}", town.founders));
+        ui.small(format!("born {}, died {}", town.born, town.died));
+        ui.small(format!("moved in {}, moved out {}", town.moved_in, town.moved_out));
         ui.label(format!("Meals eaten {:.0}%", town.fed * 100.0));
         ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         ui.label(format!("Household coin {:.0}", town.household_cash));
@@ -404,7 +422,7 @@ impl App {
             Plot::new(id).height(170.0).include_y(0.0).allow_scroll(false).legend(Legend::default())
         };
         let name = w.settlements[t].name.clone();
-        ui.columns(3, |cols| {
+        ui.columns(4, |cols| {
             cols[0].label(format!("Price of {}", w.config.goods[g].name));
             plot("price").show(&mut cols[0], |p| {
                 p.line(Line::new("all towns", series(&|d| d.price.iter().map(|x| x[g]).sum::<f64>() / towns)).color(AVERAGE));
@@ -419,6 +437,11 @@ impl App {
             plot("needs").include_y(100.0).show(&mut cols[2], |p| {
                 p.line(Line::new("all towns", series(&|d| d.supplied.iter().sum::<f64>() / towns * 100.0)).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.supplied[t] * 100.0)).color(PICKED));
+            });
+            cols[3].label("People");
+            plot("people").show(&mut cols[3], |p| {
+                p.line(Line::new("average town", series(&|d| f64::from(d.population.iter().sum::<u32>()) / towns)).color(AVERAGE));
+                p.line(Line::new(name.clone(), series(&|d| f64::from(d.population[t]))).color(PICKED));
             });
         });
     }

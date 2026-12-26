@@ -22,6 +22,7 @@ pub struct Config {
     pub traders: Traders,
     pub market: Market,
     pub roads: Roads,
+    pub people: People,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -115,6 +116,37 @@ pub struct Roads {
     pub road_cost: f64,
 }
 
+/// Births, deaths, moving and houses.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct People {
+    pub births_per_year: f64,
+    pub deaths_per_year: f64,
+    /// Added to the death rate in a town with no food at all.
+    pub hunger_deaths_per_year: f64,
+    /// Days over which a town's reputation for food is formed.
+    pub memory_days: f64,
+    /// Days between households weighing up a move.
+    pub review_days: u64,
+    /// Share of a discontented town that weighs it up each time.
+    pub move_share: f64,
+    /// People who move together.
+    pub group: u32,
+    /// Share of meals above which nobody thinks of leaving.
+    pub content: f64,
+    /// How much better fed another town must be.
+    pub better_by: f64,
+    /// Days' walk within which households hear of a town.
+    pub hear_days: u32,
+    pub travel_cost_per_day: f64,
+    pub house_size: f64,
+    pub house_cost: f64,
+    pub empty_house_cost: f64,
+    pub house_decay_per_day: f64,
+    /// Chance that a group which cannot pay leaves anyway.
+    pub destitute_share: f64,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
@@ -160,6 +192,28 @@ impl Config {
         }
         if self.traders.markets_known < 2 {
             return Err("traders: markets_known must be at least 2".into());
+        }
+        let p = &self.people;
+        let rates = [
+            p.births_per_year,
+            p.deaths_per_year,
+            p.hunger_deaths_per_year,
+            p.travel_cost_per_day,
+            p.house_cost,
+            p.empty_house_cost,
+        ];
+        if rates.iter().any(|&x| !(x >= 0.0 && x.is_finite())) {
+            return Err("people: rates and costs cannot be negative".into());
+        }
+        let shares = [p.move_share, p.content, p.destitute_share, p.house_decay_per_day];
+        if shares.iter().any(|x| !(0.0..=1.0).contains(x)) {
+            return Err("people: shares must lie between 0 and 1".into());
+        }
+        if p.review_days == 0 || p.group == 0 || p.hear_days == 0 {
+            return Err("people: review_days, group and hear_days must be positive".into());
+        }
+        if !(p.memory_days >= 1.0 && p.house_size >= 1.0) {
+            return Err("people: memory_days and house_size must be at least 1".into());
         }
         let r = &self.roads;
         if r.review_days == 0 || !(0.0..1.0).contains(&r.fade_per_day) {

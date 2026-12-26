@@ -129,6 +129,57 @@ fn fewer_berths_and_stalls_mean_queues_and_less_trade() {
     assert!(shipped(&tight) < shipped(&open) * 0.8);
 }
 
+fn head_count(w: &World) {
+    for s in &w.settlements {
+        let expected = i64::from(s.founders) + i64::from(s.born) - i64::from(s.died)
+            + i64::from(s.moved_in) - i64::from(s.moved_out);
+        assert_eq!(i64::from(s.population), expected, "{}", s.name);
+    }
+    let sum = |f: fn(&sim_core::Settlement) -> u32| w.settlements.iter().map(f).sum::<u32>();
+    assert_eq!(sum(|s| s.moved_in), sum(|s| s.moved_out));
+}
+
+#[test]
+fn people_leave_hungry_towns_and_every_head_is_counted() {
+    let w = run(pack(0), 1500);
+    head_count(&w);
+    let moved: u32 = w.settlements.iter().map(|s| s.moved_in).sum();
+    assert!(moved > 0);
+    // Towns that lost people by moving were, on the whole, the hungrier ones.
+    let net = |s: &sim_core::Settlement| i64::from(s.moved_in) - i64::from(s.moved_out);
+    let comfort = |gained: bool| {
+        let towns: Vec<_> = w.settlements.iter().filter(|s| (net(s) > 0) == gained && net(s) != 0).collect();
+        towns.iter().map(|s| s.comfort).sum::<f64>() / towns.len() as f64
+    };
+    assert!(comfort(true) > comfort(false), "{} against {}", comfort(true), comfort(false));
+}
+
+#[test]
+fn a_house_nobody_can_pay_for_stops_all_but_the_desperate() {
+    let mut c = pack(0);
+    c.people.house_cost = 1e12;
+    c.people.empty_house_cost = 1e12;
+    c.people.destitute_share = 0.0;
+    let w = run(c, 900);
+    assert!(w.settlements.iter().all(|s| s.moved_in == 0 && s.moved_out == 0));
+}
+
+#[test]
+fn a_world_with_no_food_empties_without_breaking() {
+    let mut c = pack(0);
+    c.recipes.retain(|r| r.output != "grain" && r.output != "fresh fish");
+    c.people.hunger_deaths_per_year = 2.0;
+    let mut w = World::new(c);
+    let money = w.total_money();
+    for _ in 0..3000 {
+        w.step();
+    }
+    head_count(&w);
+    assert!(w.settlements.iter().map(|s| s.population).sum::<u32>() < 50);
+    assert!((w.total_money() - money).abs() < 1e-3);
+    assert!(w.history.last().unwrap().price.iter().flatten().all(|p| p.is_finite() && *p >= 0.0));
+}
+
 #[test]
 fn ways_wear_in_shorten_journeys_and_fade() {
     let mut w = World::new(pack(0));
@@ -248,6 +299,14 @@ fn summary() {
                 (0..tiles).filter(|&i| w.map.road(i) == 1).count(),
                 (0..tiles).filter(|&i| w.map.road(i) == 2).count()
             );
+            let sum = |f: fn(&sim_core::Settlement) -> u32| w.settlements.iter().map(f).sum::<u32>();
+            println!(
+                "  people {} of {}: born {} died {} moved {}",
+                sum(|s| s.population), sum(|s| s.founders), sum(|s| s.born), sum(|s| s.died), sum(|s| s.moved_in)
+            );
+            for s in &w.settlements {
+                println!("    {:11} {:4} -> {:4} comfort {:.2}", s.name, s.founders, s.population, s.comfort);
+            }
             let broke = w.traders.iter().filter(|t| t.cash < 5.0 && t.cargo.is_none()).count();
             println!("  broke {broke}");
         }

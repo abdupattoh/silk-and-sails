@@ -2,7 +2,17 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
-## Step 5 (current)
+## Step 6 (current): people
+
+- Households are born, die and move. A town's reputation for food is its share of meals eaten
+  over about two months. Groups of five in a poorly fed town weigh up moving to a better fed one
+  within 15 days' walk.
+- They pay for the journey and a house (an empty one is cheaper). The poorest mostly cannot, and
+  stay; one group in five that cannot pay walks anyway.
+- Workshops and markets grow and shrink with their town. Empty houses slowly fall down.
+- The rates and costs are in the `[people]` table of each pack.
+
+## Step 5
 
 - Tracks and roads wear in where many land traders pass, and fade where they stop. They make
   land journeys quicker; routes are worked out again every 30 days if anything changed.
@@ -67,12 +77,14 @@ the number of commits and the commit. It goes up with every commit by itself.
 - Some towns on poor land stay hungry, mostly because their households run out of money: coin
   pools in the towns that sell, where households have nothing more to buy with it. More
   traders, bigger loads, more farmland or faster news barely change this.
-- Hunger has no consequences yet: no births, deaths or moving.
+- Moves happen at once: the journey costs money but takes no time.
+- No new settlements are founded, and a growing town gains no new kinds of workshop.
+- Stalls, berths and the number of traders do not change with population.
 - Which towns a trader hears about is fixed at the start, so roads do not widen it.
 - Salt gets hauled back and forth, because traders act on old news.
 - Rivers are as fast upstream as down.
 
 ## Not modelled yet
 
-Congestion on roads, town growth and decline, depletion, weather and
+Congestion on roads, new settlements, depletion, weather and
 banditry, elite buyers, rail.

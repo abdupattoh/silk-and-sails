@@ -1,0 +1,131 @@
+//! Births, deaths, moving and houses. Households move when a town they have
+//! heard of has been feeding its people clearly better than their own, if they
+//! can pay for the journey and a roof. No coin appears or vanishes: provisions
+//! for the road are bought at home, and the rest goes with them.
+
+use crate::{targets, World, MARKET_FLOAT_PER_HEAD};
+
+impl World {
+    /// One day of growth, decline and decay. Every few weeks, moves too.
+    pub(crate) fn live(&mut self) {
+        let p = self.config.people.clone();
+        for town in &mut self.settlements {
+            town.comfort += (town.fed - town.comfort) / p.memory_days;
+            let people = f64::from(town.population);
+            let born = people * p.births_per_year * town.comfort / 365.0;
+            let died = people
+                * (p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - town.comfort))
+                / 365.0;
+            town.birth_due += born;
+            town.death_due += died;
+            let (born, died) = (town.birth_due as u32, town.death_due as u32);
+            town.birth_due -= f64::from(born);
+            town.death_due -= f64::from(died);
+            let died = died.min(town.population + born);
+            town.population = town.population + born - died;
+            town.born += born;
+            town.died += died;
+            // Houses nobody lives in slowly fall down.
+            let empty = town.houses - f64::from(town.population) / p.house_size;
+            if empty > 0.0 {
+                town.houses -= empty * p.house_decay_per_day;
+            }
+        }
+        if self.day.is_multiple_of(p.review_days) {
+            for from in 0..self.settlements.len() {
+                self.consider_moving(from);
+            }
+            self.resize();
+        }
+    }
+
+    /// Some of a hungry town's households weigh up leaving.
+    fn consider_moving(&mut self, from: usize) {
+        let p = &self.config.people;
+        let town = &self.settlements[from];
+        if town.population == 0 || town.comfort >= p.content {
+            return;
+        }
+        // Better fed and nearer draws more. News is of places within reach.
+        let choices: Vec<(f64, usize, u32)> = (0..self.settlements.len())
+            .filter_map(|to| {
+                let there = &self.settlements[to];
+                let gain = there.comfort - town.comfort;
+                let days = self.routes[0].get(from, to)?.days;
+                (to != from && there.population > 0 && gain >= p.better_by && days <= p.hear_days)
+                    .then(|| (gain * gain / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
+            })
+            .collect();
+        let total: f64 = choices.iter().map(|c| c.0).sum();
+        if total <= 0.0 {
+            return;
+        }
+        let wanting = f64::from(town.population) * p.move_share / f64::from(p.group);
+        let groups = wanting.round().max(1.0) as u32;
+        for _ in 0..groups {
+            let mut mark = self.rng.unit() * total;
+            let choice = choices.iter().find(|c| {
+                mark -= c.0;
+                mark < 0.0
+            });
+            let &(_, to, days) = choice.unwrap_or(&choices[0]);
+            self.try_move(from, to, days);
+        }
+    }
+
+    /// One group sets out, if it can pay or is desperate enough to go anyway.
+    fn try_move(&mut self, from: usize, to: usize, days: u32) {
+        let p = self.config.people.clone();
+        let size = p.group.min(self.settlements[from].population);
+        if size == 0 {
+            return;
+        }
+        let movers = f64::from(size);
+        let town = &self.settlements[from];
+        let purse = town.household_cash / f64::from(town.population) * movers;
+        let journey = f64::from(days) * p.travel_cost_per_day * movers;
+        let there = &self.settlements[to];
+        let free = (there.houses * p.house_size - f64::from(there.population)).clamp(0.0, movers);
+        let house = (free * p.empty_house_cost + (movers - free) * p.house_cost) / p.house_size;
+        let can_pay = purse >= journey + house;
+        if !can_pay && self.rng.unit() >= p.destitute_share {
+            return;
+        }
+        // Those who cannot pay walk with what they have and find no roof.
+        let carried = purse - journey.min(purse);
+        self.settlements[from].household_cash -= carried;
+        self.settlements[from].population -= size;
+        self.settlements[from].moved_out += size;
+        let there = &mut self.settlements[to];
+        there.household_cash += carried;
+        there.population += size;
+        there.moved_in += size;
+        if can_pay {
+            there.houses += (movers - free) / p.house_size;
+        }
+    }
+
+    /// Fits workshops and markets to the number of people there now.
+    fn resize(&mut self) {
+        for s in 0..self.settlements.len() {
+            let population = self.settlements[s].population;
+            let tile = self.settlements[s].tile;
+            for w in 0..self.settlements[s].sites.len() {
+                let recipe = self.settlements[s].sites[w].recipe;
+                let natural = crate::limit(&self.config, &self.map, tile, recipe, population);
+                let site = &mut self.settlements[s].sites[w];
+                // Scaled, so that a size set by hand keeps its proportion.
+                site.capacity = if site.natural > 0.0 {
+                    site.capacity * natural / site.natural
+                } else {
+                    natural
+                };
+                site.natural = natural;
+            }
+            let works: Vec<(usize, f64)> =
+                self.settlements[s].sites.iter().map(|w| (w.recipe, w.capacity)).collect();
+            self.settlements[s].target = targets(&self.config, population, &works);
+            self.settlements[s].market_float = MARKET_FLOAT_PER_HEAD * f64::from(population);
+        }
+    }
+}

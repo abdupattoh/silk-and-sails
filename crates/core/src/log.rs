@@ -35,7 +35,7 @@ impl Log {
             "# pack={} seed={} from_day={} every={every} traders={} toll={}\n",
             c.name, c.seed, w.day, w.traders.len(), c.market.toll
         );
-        let mut towns = about.clone() + "day,town,population,meals,needs,missed_no_food,missed_no_money,price_level,household_coin,market_coin,turned_away";
+        let mut towns = about.clone() + "day,town,population,houses,born,died,moved_in,moved_out,meals,needs,missed_no_food,missed_no_money,price_level,household_coin,market_coin,turned_away";
         for g in &c.goods {
             let _ = write!(towns, ",{},{}", cell(&format!("price {}", g.name)), cell(&format!("stock {}", g.name)));
         }
@@ -62,8 +62,9 @@ impl Log {
         for (i, s) in w.settlements.iter().enumerate() {
             let _ = write!(
                 self.towns,
-                "{},{},{},{:.3},{:.3},{:.1},{:.1},{:.2},{:.0},{:.0},{}",
-                w.day, cell(&s.name), s.population, s.fed, s.supplied,
+                "{},{},{},{:.0},{},{},{},{},{:.3},{:.3},{:.1},{:.1},{:.2},{:.0},{:.0},{}",
+                w.day, cell(&s.name), s.population, s.houses, s.born, s.died,
+                s.moved_in, s.moved_out, s.fed, s.supplied,
                 s.missed_no_food, s.missed_no_money, w.money_level(i),
                 s.household_cash, s.market_cash, s.queued
             );

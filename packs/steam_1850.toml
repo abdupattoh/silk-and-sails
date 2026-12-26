@@ -147,3 +147,22 @@ track_traffic = 150.0
 road_traffic = 600.0
 track_cost = 0.75
 road_cost = 0.55
+
+# Households. Rates are shares of a town per year; costs are coin.
+[people]
+births_per_year = 0.035
+deaths_per_year = 0.030
+hunger_deaths_per_year = 0.10
+memory_days = 60.0
+review_days = 30
+move_share = 0.05
+group = 5
+content = 0.95
+better_by = 0.15
+hear_days = 15
+travel_cost_per_day = 1.0
+house_size = 5.0
+house_cost = 100.0
+empty_house_cost = 20.0
+house_decay_per_day = 0.001
+destitute_share = 0.2

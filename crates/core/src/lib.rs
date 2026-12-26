@@ -8,13 +8,15 @@
 //!   money. It can buy on credit, so its cash may be negative.
 //! - Workshops buy inputs from their market, sell what they make to it, and pay
 //!   spare cash to local households as wages.
-//! - Households spend on food first, then other needs.
+//! - Households spend on food first, then other needs. They are born, die and
+//!   move to better fed towns.
 //! - Traders buy in one market and sell in another. Tolls, upkeep and part of
 //!   their savings go to local households.
 
 pub mod config;
 pub mod log;
 pub mod map;
+mod people;
 pub mod rng;
 
 pub use config::Config;
@@ -66,6 +68,8 @@ pub struct Site {
     pub cash: f64,
     /// Output of the last day.
     pub made: f64,
+    /// What land and people allowed when the size was last set.
+    natural: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -74,6 +78,19 @@ pub struct Settlement {
     /// Map tile it stands on.
     pub tile: usize,
     pub population: u32,
+    /// Population at the start.
+    pub founders: u32,
+    /// Recent share of meals eaten: what a town is known for.
+    pub comfort: f64,
+    /// Roofs standing, lived in or not.
+    pub houses: f64,
+    /// People since the start.
+    pub born: u32,
+    pub died: u32,
+    pub moved_in: u32,
+    pub moved_out: u32,
+    birth_due: f64,
+    death_due: f64,
     pub stock: Vec<f64>,
     /// Stock at which the price equals the base price.
     pub target: Vec<f64>,
@@ -142,6 +159,7 @@ pub struct Day {
     pub price: Vec<Vec<f64>>,
     pub fed: Vec<f64>,
     pub supplied: Vec<f64>,
+    pub population: Vec<u32>,
     /// Household cash per settlement.
     pub household_cash: Vec<f64>,
     pub on_road: usize,
@@ -188,16 +206,23 @@ const NAMES: [&str; 24] = [
     "Hafsted", "Roggenburg", "Tannroda",
 ];
 
-/// The largest each industry in a town can be, given its land and people.
+/// The most one industry in a town can be, given its land and people.
+fn limit(config: &Config, map: &Map, tile: usize, recipe: usize, population: u32) -> f64 {
+    let recipe = &config.recipes[recipe];
+    let workers = recipe.per_head * f64::from(population);
+    let land: f64 = map.around(tile).filter_map(|t| recipe.land.get(&t)).sum();
+    if recipe.land.is_empty() {
+        workers
+    } else {
+        workers.min(land)
+    }
+}
+
+/// The industries a town starts with.
 fn industries(config: &Config, map: &Map, tile: usize, population: u32) -> Vec<(usize, f64)> {
-    config
-        .recipes
-        .iter()
-        .enumerate()
-        .filter_map(|(r, recipe)| {
-            let workers = recipe.per_head * f64::from(population);
-            let land: f64 = map.around(tile).filter_map(|t| recipe.land.get(&t)).sum();
-            let capacity = if recipe.land.is_empty() { workers } else { workers.min(land) };
+    (0..config.recipes.len())
+        .filter_map(|r| {
+            let capacity = limit(config, map, tile, r, population);
             // Too small to be worth anyone's time.
             (capacity >= 1.0).then_some((r, capacity))
         })
@@ -235,6 +260,15 @@ impl World {
                     name: NAMES.get(s).map_or_else(|| format!("Town {}", s + 1), |n| n.to_string()),
                     tile,
                     population,
+                    founders: population,
+                    comfort: 1.0,
+                    houses: (f64::from(population) / config.people.house_size).ceil(),
+                    born: 0,
+                    died: 0,
+                    moved_in: 0,
+                    moved_out: 0,
+                    birth_due: 0.0,
+                    death_due: 0.0,
                     opening_money: float + households + reserves.iter().sum::<f64>(),
                     stock: target.clone(),
                     target,
@@ -250,6 +284,7 @@ impl World {
                             level: 0.5,
                             cash,
                             made: 0.0,
+                            natural: capacity,
                         })
                         .collect(),
                     stalls: (population / PEOPLE_PER_STALL).max(2),
@@ -365,7 +400,9 @@ impl World {
         let held = town.market_cash
             + town.household_cash
             + town.sites.iter().map(|w| w.cash).sum::<f64>();
-        (held / town.opening_money).clamp(MIN_MONEY_LEVEL, MAX_MONEY_LEVEL)
+        // Against what that many people held at the start.
+        let people = f64::from(town.population.max(20)) / f64::from(town.founders);
+        (held / (town.opening_money * people)).clamp(MIN_MONEY_LEVEL, MAX_MONEY_LEVEL)
     }
 
     pub fn total_money(&self) -> f64 {
@@ -412,6 +449,7 @@ impl World {
         for i in order {
             self.act(i);
         }
+        self.live();
         self.record();
         if let Some(mut log) = self.log.take() {
             log.sample(self);
@@ -946,6 +984,7 @@ impl World {
             price: (0..towns).map(|s| (0..goods).map(|g| self.price(s, g)).collect()).collect(),
             fed: self.settlements.iter().map(|s| s.fed).collect(),
             supplied: self.settlements.iter().map(|s| s.supplied).collect(),
+            population: self.settlements.iter().map(|s| s.population).collect(),
             household_cash: self.settlements.iter().map(|s| s.household_cash).collect(),
             on_road: self.traders.iter().filter(|t| matches!(t.place, Place::Road { .. })).count(),
             carried,
