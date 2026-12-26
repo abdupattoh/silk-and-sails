@@ -101,6 +101,8 @@ struct App {
     /// A trader being watched, whom the map stays on.
     follow: Option<usize>,
     dock: dock::Dock,
+    /// The ground as a picture, one point a tile, and the map it was made from.
+    ground: Option<((usize, u64), egui::TextureHandle)>,
     /// The speed to go back to on leaving a town.
     map_speed: Option<f32>,
     /// The open page of "How it works".
@@ -128,6 +130,7 @@ impl App {
             inside: false,
             follow: None,
             dock: dock::Dock::default(),
+            ground: None,
             map_speed: None,
             rules: None,
         }
@@ -215,7 +218,7 @@ impl App {
 
         ui.separator();
         heading(ui, &mut self.rules, "Transport", Topic::Transport);
-        let fleet = self.world.history.last().map(|d| d.fleet.clone()).unwrap_or_default();
+        let fleet = self.world.history.back().map(|d| d.fleet.clone()).unwrap_or_default();
         for (m, t) in c.transports.iter().enumerate() {
             let owners = fleet.get(m).copied().unwrap_or(0);
             ui.selectable_value(&mut self.vehicle, m, format!("{}: {owners} traders", t.name));
@@ -539,24 +542,47 @@ impl App {
         }
     }
 
+    /// The ground is painted once for each map and then only stretched.
+    fn ground(&mut self, ctx: &egui::Context) -> egui::TextureId {
+        let w = &self.world;
+        let key = (self.pack, w.config.seed);
+        if let Some((_, texture)) = self.ground.as_ref().filter(|g| g.0 == key) {
+            return texture.id();
+        }
+        let size = [w.map.width, w.map.height];
+        let pixels = (0..size[0] * size[1]).map(|i| terrain_color(w.map.at(i))).collect();
+        let image = egui::ColorImage::new(size, pixels);
+        let texture = ctx.load_texture("ground", image, egui::TextureOptions::NEAREST);
+        let id = texture.id();
+        self.ground = Some((key, texture));
+        id
+    }
+
     fn map(&mut self, ui: &mut egui::Ui) {
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
         let (tile, origin) = self.steer(ui, area, &response);
         let time = ui.input(|i| i.time);
-        let positions: Vec<Option<Vec2>> = (0..self.world.traders.len()).map(|i| self.trader_at(i)).collect();
+        // Run fast, only a followed trader is drawn, so only they are placed.
+        let fast = self.fast();
+        let positions: Vec<Option<Vec2>> = (0..self.world.traders.len())
+            .map(|i| if fast && self.follow != Some(i) { None } else { self.trader_at(i) })
+            .collect();
         let zoom = self.zoom;
+        let ground = self.ground(ui.ctx());
         // Markers grow with the zoom, but more slowly than the ground.
         let grow = zoom.sqrt();
         let w = &self.world;
         let (cols, rows) = (w.map.width, w.map.height);
         let corner = |i: usize| origin + Vec2::new((i % cols) as f32, (i / cols) as f32) * tile;
         let centre = |i: usize| corner(i) + Vec2::splat(tile / 2.0);
-        for i in 0..cols * rows {
-            let rect = Rect::from_min_size(corner(i), Vec2::splat(tile + 0.5));
-            if rect.intersects(area) {
-                painter.rect_filled(rect, 0.0, terrain_color(w.map.at(i)));
-                if tile >= DETAIL_TILE {
+        let whole = Rect::from_min_size(origin, Vec2::new(cols as f32, rows as f32) * tile);
+        let all = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+        painter.image(ground, whole, all, Color32::WHITE);
+        if tile >= DETAIL_TILE {
+            for i in 0..cols * rows {
+                let rect = Rect::from_min_size(corner(i), Vec2::splat(tile + 0.5));
+                if rect.intersects(area) {
                     art::terrain(&painter, w.map.at(i), rect, i);
                 }
             }
@@ -623,9 +649,7 @@ impl App {
                 painter.line(points, Stroke::new(width, color));
             }
         }
-        // Run fast, only a followed trader is drawn.
-        let fast = self.running && self.days_per_second > FAST;
-        for &(i, pos, color, size, craft, cargo) in dots.iter().filter(|d| !fast || self.follow == Some(d.0)) {
+        for &(i, pos, color, size, craft, cargo) in &dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
             if zoom >= ICON_ZOOM {
                 // Close in, the carts, mules and boats themselves.

@@ -73,7 +73,7 @@ impl Log {
             }
             self.towns.push('\n');
         }
-        if let Some(day) = w.history.last() {
+        if let Some(day) = w.history.back() {
             let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
             let _ = write!(
                 self.world,

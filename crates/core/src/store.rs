@@ -8,13 +8,7 @@ impl World {
     /// Which kind of store a good goes in: the one that names it, or else the
     /// one that names nothing.
     pub fn store_of(&self, g: usize) -> usize {
-        let name = &self.config.goods[g].name;
-        self.config
-            .stores
-            .iter()
-            .position(|k| k.goods.contains(name))
-            .or_else(|| self.config.stores.iter().position(|k| k.goods.is_empty()))
-            .unwrap_or(0)
+        self.config.goods[g].store
     }
 
     /// Room taken in one of a town's stores, in load units.

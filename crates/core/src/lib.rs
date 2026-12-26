@@ -28,6 +28,7 @@ pub use crown::Lord;
 pub use hazard::{News, Trouble};
 pub use log::Log;
 pub use map::{Map, Route, Routes, Terrain};
+use std::collections::VecDeque;
 use rng::Rng;
 
 /// Daily chance that an idle trader goes to look at another market anyway.
@@ -227,7 +228,9 @@ pub struct World {
     pub totals: Totals,
     /// Who came, unloaded and loaded on the last day, for watching.
     pub moves: Vec<Move>,
-    pub history: Vec<Day>,
+    pub history: VecDeque<Day>,
+    /// The order traders act in, kept to be filled again each day.
+    order: Vec<usize>,
     /// Sampled tables for analysis, when switched on.
     pub log: Option<Log>,
     /// Coin collected and not yet spent.
@@ -456,7 +459,8 @@ impl World {
                 lost: zero.clone(),
                 lordly: zero,
             },
-            history: Vec::new(),
+            history: VecDeque::new(),
+            order: Vec::new(),
             log: None,
             rng,
             config,
@@ -490,7 +494,9 @@ impl World {
         let town = &self.settlements[s];
         let stock = town.stock[g].max(1e-6);
         let ratio = town.target[g] / stock;
-        let scarce = ratio.powf(self.config.market.price_elasticity).clamp(self.config.market.scarcity_min, self.config.market.scarcity_max);
+        let e = self.config.market.price_elasticity;
+        // The usual sensitivity needs no power, which is slow in a browser.
+        let scarce = if e == 1.0 { ratio } else { ratio.powf(e) }.clamp(self.config.market.scarcity_min, self.config.market.scarcity_max);
         // A market cannot use a mountain of anything.
         let room = (self.config.market.glut_full - stock / town.target[g]) / (self.config.market.glut_full - self.config.market.glut_from);
         let price = scarce * room.clamp(0.0, 1.0);
@@ -543,7 +549,7 @@ impl World {
     /// the last `days`, as a share of the price.
     pub fn volatility(&self, s: usize, g: usize, days: usize) -> f64 {
         let from = self.history.len().saturating_sub(days + 1);
-        let prices: Vec<f64> = self.history[from..].iter().filter_map(|d| d.price.get(s).map(|p| p[g])).collect();
+        let prices: Vec<f64> = self.history.iter().skip(from).filter_map(|d| d.price.get(s).map(|p| p[g])).collect();
         if prices.len() < 2 {
             return 0.0;
         }
@@ -571,13 +577,16 @@ impl World {
             self.pay_wages(s);
         }
         // Shuffle so that no trader always gets the first pick of a market.
-        let mut order: Vec<usize> = (0..self.traders.len()).collect();
+        let mut order = std::mem::take(&mut self.order);
+        order.clear();
+        order.extend(0..self.traders.len());
         for i in (1..order.len()).rev() {
             order.swap(i, self.rng.below(i + 1));
         }
-        for i in order {
+        for &i in &order {
             self.act(i);
         }
+        self.order = order;
         self.rule();
         self.live();
         self.record();
@@ -670,16 +679,12 @@ impl World {
     /// Workshops adjust to profit, buy inputs, and sell their output.
     fn work(&mut self, s: usize) {
         for w in 0..self.settlements[s].sites.len() {
-            let recipe = &self.config.recipes[self.settlements[s].sites[w].recipe];
-            let output = self.config.good_index(&recipe.output).unwrap();
-            let inputs: Vec<(usize, f64)> = recipe
-                .inputs
-                .iter()
-                .map(|(name, &n)| (self.config.good_index(name).unwrap(), n))
-                .collect();
+            let kind = self.settlements[s].sites[w].recipe;
+            let output = self.config.recipes[kind].output_id;
+            let inputs = self.config.recipes[kind].input_ids.len();
             let capacity = self.settlements[s].sites[w].capacity;
 
-            let cost: f64 = inputs.iter().map(|&(g, n)| self.price(s, g) * n).sum();
+            let cost: f64 = self.config.recipes[kind].input_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
             let price = self.price(s, output);
             // Work needs a margin, and stops when the market is overstocked.
             let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
@@ -700,7 +705,7 @@ impl World {
                 town.household_cash -= stake;
                 town.sites[w].cash += stake;
             }
-            for &(g, n) in &inputs {
+            for &(g, n) in &self.config.recipes[kind].input_ids {
                 units = units.min(self.settlements[s].stock[g] / n);
             }
             // No use making what there is nowhere to put.
@@ -708,7 +713,8 @@ impl World {
             if cost > 0.0 {
                 units = units.min(self.settlements[s].sites[w].cash.max(0.0) / (cost * 1.1));
             }
-            for &(g, n) in &inputs {
+            for k in 0..inputs {
+                let (g, n) = self.config.recipes[kind].input_ids[k];
                 let (got, spent) = self.take(s, g, units * n, f64::MAX);
                 self.settlements[s].sites[w].cash -= spent;
                 self.totals.used[g] += got;
@@ -730,15 +736,16 @@ impl World {
         let (mut no_food, mut no_money) = (0.0, 0.0);
         let (mut goods_wanted, mut goods_got) = (0.0, 0.0);
         for t in 0..self.config.tiers.len() {
-            let tier = self.config.tiers[t].clone();
-            let count = population * tier.share;
+            let tier = &self.config.tiers[t];
+            let (share, means, meals) = (tier.share, tier.means, tier.meals);
+            let count = population * share;
             // Each tier can spend its share of the town's coin.
             let mut budget =
-                (cash * tier.share * tier.means / total).min(self.settlements[s].household_cash);
+                (cash * share * means / total).min(self.settlements[s].household_cash);
             let start = budget;
 
             // Meals first, always from whichever food is cheapest right now.
-            let wanted = count * tier.meals;
+            let wanted = count * meals;
             let mut eaten = 0.0;
             while wanted - eaten > 1e-6 {
                 let cheapest = (0..self.config.goods.len())
@@ -764,8 +771,8 @@ impl World {
             meals_wanted += wanted;
             meals_eaten += eaten;
 
-            for (name, per_head) in &tier.goods {
-                let g = self.config.good_index(name).unwrap();
+            for k in 0..self.config.tiers[t].good_ids.len() {
+                let (g, per_head) = self.config.tiers[t].good_ids[k];
                 let wanted = count * per_head;
                 let (got, spent) = self.take(s, g, wanted, budget);
                 budget -= spent;
@@ -1032,13 +1039,15 @@ impl World {
         let transport = &self.config.transports[mode];
         let toll = self.config.market.toll;
         let mut options = Vec::new();
+        // The same whichever way the trader goes.
+        let asking: Vec<f64> = (0..self.config.goods.len()).map(|g| self.asking(here, g)).collect();
         for (to, there) in news {
             let Some(days) = self.routes[mode].get(here, to).map(|r| r.days) else { continue };
             // The chance of arriving with the load.
             let safe = (1.0 - self.peril(mode, here, to)).powi(days as i32);
             let trip_cost = f64::from(days) * transport.cost_per_day;
             for (g, good) in self.config.goods.iter().enumerate() {
-                let price = self.asking(here, g);
+                let price = asking[g];
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
@@ -1178,9 +1187,9 @@ impl World {
             queued: self.settlements.iter().map(|s| s.queued).sum(),
             fleet,
         };
-        self.history.push(day);
+        self.history.push_back(day);
         if self.history.len() > HISTORY_DAYS {
-            self.history.remove(0);
+            self.history.pop_front();
         }
     }
 }

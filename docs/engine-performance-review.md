@@ -41,3 +41,7 @@ from each performance change. `[market]` now has a few more settings than the 19
 - Phase 1 is done: the Restart crash, deserted towns, stalls and berths, founding without fuel,
   and the empty-leg estimate. Stalls and berths grow by themselves for now; building them at a cost
   is on the roadmap.
+- Phase 2 is mostly done, with results identical to before and a day 30-40% quicker natively:
+  names are looked up once, history no longer shifts, asking prices are worked out once per trader,
+  unseen traders are not placed, and the ground is a single picture. Left out as unlikely to matter:
+  caching road counts and chart series, a flat price table and reused route buffers.

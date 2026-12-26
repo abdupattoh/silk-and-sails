@@ -18,8 +18,8 @@ fn run(config: Config, days: u32) -> World {
 }
 
 fn mean(w: &World, f: impl Fn(&Day) -> f64) -> f64 {
-    let last = &w.history[w.history.len() - 200..];
-    last.iter().map(f).sum::<f64>() / last.len() as f64
+    let last: Vec<_> = w.history.iter().skip(w.history.len() - 200).collect();
+    last.iter().map(|&d| f(d)).sum::<f64>() / last.len() as f64
 }
 
 /// Population-weighted share of a need that was met.
@@ -188,7 +188,7 @@ fn a_world_with_no_food_empties_without_breaking() {
         assert!(w.settlements.iter().all(|s| s.population > 0 || s.household_cash == 0.0));
     }
     assert!((w.total_money() - money).abs() < 1e-3);
-    assert!(w.history.last().unwrap().price.iter().flatten().all(|p| p.is_finite() && *p >= 0.0));
+    assert!(w.history.back().unwrap().price.iter().flatten().all(|p| p.is_finite() && *p >= 0.0));
 }
 
 #[test]
@@ -414,8 +414,8 @@ fn new_settlements_join_the_world() {
         assert!((0..towns).all(|j| j == new || w.routes[0].get(new, j).is_some()));
         assert!(w.traders.iter().any(|t| t.known.iter().any(|k| k.0 == new)), "no trader heard of town {new}");
     }
-    assert_eq!(w.history.first().unwrap().population.len(), first);
-    assert_eq!(w.history.last().unwrap().population.len(), towns);
+    assert_eq!(w.history.front().unwrap().population.len(), first);
+    assert_eq!(w.history.back().unwrap().population.len(), towns);
 }
 
 #[test]
@@ -453,7 +453,7 @@ fn logging_samples_in_time_and_changes_nothing() {
     for _ in 0..200 {
         w.step();
     }
-    assert_eq!(plain.history.last().unwrap().price, w.history.last().unwrap().price);
+    assert_eq!(plain.history.back().unwrap().price, w.history.back().unwrap().price);
     let log = w.log.unwrap();
     // A comment, a header and 20 samples.
     assert_eq!(log.world.lines().count(), 22);
@@ -530,7 +530,7 @@ fn summary() {
             for (g, good) in w.config.goods.iter().enumerate() {
                 println!("  {:12} made/d {:7.1} shipped/d {:7.1}", good.name, w.totals.made[g] / 1000.0, w.totals.shipped[g] / 1000.0);
             }
-            let last = w.history.last().unwrap();
+            let last = w.history.back().unwrap();
             println!(
                 "  fleet {:?} queued/d {:.1}",
                 w.config.transports.iter().zip(&last.fleet).map(|(t, n)| format!("{} {n}", t.name)).collect::<Vec<_>>(),

@@ -342,7 +342,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         Topic::Transport => {
             ui.label("Each trader owns one vehicle. Land vehicles go overland, faster on easy ground and on worn ways. Boats sail only rivers or sea, between towns on the water. Running cost is paid each day on the road.");
             now(ui, "Owners now");
-            let fleet = w.history.last().map(|d| d.fleet.clone()).unwrap_or_default();
+            let fleet = w.history.back().map(|d| d.fleet.clone()).unwrap_or_default();
             egui::Grid::new("fleet").striped(true).show(ui, |ui| {
                 for h in ["", "owners", "load", "km a day", "coin a day", "price"] {
                     ui.small(h);

@@ -56,6 +56,9 @@ pub struct Good {
     #[serde(default)]
     pub food: f64,
     pub color: String,
+    /// Looked up once, when the pack is read.
+    #[serde(skip)]
+    pub(crate) store: usize,
     /// The drawing shown for it on the map when zoomed in.
     #[serde(default)]
     pub icon: Icon,
@@ -96,6 +99,12 @@ pub struct Recipe {
     pub winter: f64,
     /// Output the townspeople can work, per head.
     pub per_head: f64,
+    /// Looked up once, when the pack is read.
+    #[serde(skip)]
+    pub(crate) output_id: usize,
+    /// Inputs by good, in the order of their names.
+    #[serde(skip)]
+    pub(crate) input_ids: Vec<(usize, f64)>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -107,6 +116,9 @@ pub struct Tier {
     pub meals: f64,
     #[serde(default)]
     pub goods: BTreeMap<String, f64>,
+    /// Looked up once, when the pack is read.
+    #[serde(skip)]
+    pub(crate) good_ids: Vec<(usize, f64)>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -313,9 +325,29 @@ pub struct Market {
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, String> {
-        let c: Config = toml::from_str(text).map_err(|e| e.to_string())?;
+        let mut c: Config = toml::from_str(text).map_err(|e| e.to_string())?;
         c.check()?;
+        c.resolve();
         Ok(c)
+    }
+
+    /// Turns names into positions, so that each day need not search for them.
+    /// The names have been checked.
+    fn resolve(&mut self) {
+        let goods: Vec<String> = self.goods.iter().map(|g| g.name.clone()).collect();
+        let index = |name: &String| goods.iter().position(|g| g == name).unwrap_or(0);
+        let by_good = |map: &BTreeMap<String, f64>| map.iter().map(|(name, &n)| (index(name), n)).collect();
+        let catch_all = self.stores.iter().position(|k| k.goods.is_empty()).unwrap_or(0);
+        for good in &mut self.goods {
+            good.store = self.stores.iter().position(|k| k.goods.contains(&good.name)).unwrap_or(catch_all);
+        }
+        for r in &mut self.recipes {
+            r.output_id = index(&r.output);
+            r.input_ids = by_good(&r.inputs);
+        }
+        for tier in &mut self.tiers {
+            tier.good_ids = by_good(&tier.goods);
+        }
     }
 
     pub fn good_index(&self, name: &str) -> Option<usize> {
