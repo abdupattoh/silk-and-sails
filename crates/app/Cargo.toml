@@ -11,4 +11,6 @@ egui_plot = "0.39"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "=0.2.131"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Document", "Window", "HtmlCanvasElement", "Element"] }
+web-sys = { version = "0.3", features = ["Document", "Window", "HtmlCanvasElement", "Element", "Blob", "Url", "HtmlAnchorElement", "HtmlElement"] }
+js-sys = "0.3"
+png = "0.18"

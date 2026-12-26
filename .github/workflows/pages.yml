@@ -29,7 +29,7 @@ jobs:
       - run: rustup update stable && rustup default stable
       - run: rustup target add wasm32-unknown-unknown
       - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version 0.2.131 --locked
-      - run: cargo test --release -p sim-core
+      - run: cargo test --release
       - run: ./build-web.sh
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

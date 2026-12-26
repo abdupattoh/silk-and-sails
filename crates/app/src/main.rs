@@ -1,5 +1,7 @@
 //! Map, charts and knobs for the simulation.
 
+mod report;
+
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
 use sim_core::{Config, Day, Place, Terrain, World};
@@ -49,6 +51,7 @@ struct App {
     due: f32,
     good: usize,
     town: usize,
+    report: report::Report,
 }
 
 impl App {
@@ -62,6 +65,7 @@ impl App {
             due: 0.0,
             good: 0,
             town: 0,
+            report: report::Report::default(),
         }
     }
 
@@ -74,6 +78,9 @@ impl App {
 
     fn knobs(&mut self, ui: &mut egui::Ui) {
         ui.heading("Silk and Sails");
+        if ui.button("Report a bug or idea").clicked() {
+            self.report.open = true;
+        }
         let mut chosen = self.pack;
         egui::ComboBox::from_id_salt("pack")
             .selected_text(&self.names[self.pack])
@@ -130,6 +137,29 @@ impl App {
         ui.add(Slider::new(&mut c.transport.cost_per_day, 0.0..=5.0).text("cost per day"));
         ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
         ui.small("Trader count applies on Restart.");
+    }
+
+    /// What someone needs to see the same thing.
+    fn state(&self) -> String {
+        let w = &self.world;
+        let c = &w.config;
+        format!(
+            "build = {}\npack = {}\nseed = {}\nday = {}\ntraders = {}\ntoll = {}\n\
+             price sensitivity = {}\ninstant news = {}\nload = {}\ncost per day = {}\n\
+             town = {}\ngood = {}\n(sliders moved mid-run are not replayed by the seed)",
+            option_env!("BUILD_ID").unwrap_or("local"),
+            c.name,
+            c.seed,
+            w.day,
+            w.traders.len(),
+            c.market.toll,
+            c.market.price_elasticity,
+            c.market.instant_news,
+            c.transport.capacity,
+            c.transport.cost_per_day,
+            w.settlements[self.town].name,
+            c.goods[self.good].name,
+        )
     }
 
     fn inspector(&mut self, ui: &mut egui::Ui) {
@@ -290,6 +320,10 @@ impl eframe::App for App {
         });
         egui::Panel::bottom("charts").default_size(210.0).show(ui, |ui| self.charts(ui));
         egui::CentralPanel::default().show(ui, |ui| self.map(ui));
+        let ctx = ui.ctx().clone();
+        let mut report = std::mem::take(&mut self.report);
+        report.show(&ctx, || self.state());
+        self.report = report;
     }
 }
 

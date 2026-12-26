@@ -20,6 +20,12 @@ Routes are worked out once per town pair and cached. Each trader considers only 
 knows, so the cost per trader does not grow with the world. A test runs 60 towns and 8,000 traders.
 Towns still share news as a town-by-town table, which would need trimming in the thousands.
 
+## Reporting bugs and ideas
+
+"Report a bug or idea" on the page opens a pre-filled GitHub issue with a type, a category and
+the simulation state. A screenshot can be copied or saved there and added to the issue. Anyone
+with a GitHub account can file one.
+
 ## Run
 
     cargo test                          # economy checks
