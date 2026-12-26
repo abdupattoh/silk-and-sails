@@ -79,3 +79,10 @@ What the engine does now:
   stocks for workshops running at full capacity (686 units of ore a day, 38 used), and people
   leave a trade on what it takes home but join one on its full price margin, without checking
   that there is work. Fixing either alone did not raise tool output.
+- The 1850 setting now has three times the farm land (and twice the farm work per head) and four
+  times the coal land (and twice the colliery work). Over 12 maps food needs met went from about
+  57% to 96%, tools from 14 to 24 a day. Different sets of maps vary by about 6 points of food.
+- On that footing, neither instant news, demand sized to staffed workshops, nor joining only
+  trades with work improved anything; the last was much worse. So the two "faults" above are not
+  what holds the chain back now. Furnaces, toolworks and mines are mostly short of people: three
+  times the output per worker gives 30 tools a day of 33 wanted (not applied).
