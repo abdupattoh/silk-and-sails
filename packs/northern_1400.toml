@@ -83,6 +83,7 @@ winter = 0.6
 output = "grain"
 land = { fertile = 18.0, plain = 7.0 }
 per_head = 2.5
+per_worker = 17.5
 
 [[recipe]]
 name = "bakery"
@@ -90,6 +91,7 @@ workers = "bakers"
 output = "bread"
 inputs = { grain = 1.0 }
 per_head = 1.2
+per_worker = 8.4
 
 [[recipe]]
 name = "fishery"
@@ -98,6 +100,7 @@ winter = 0.8
 output = "fresh fish"
 land = { sea = 8.0, river = 4.0 }
 per_head = 0.9
+per_worker = 6.3
 
 [[recipe]]
 name = "salt pan"
@@ -106,6 +109,7 @@ winter = 0.5
 output = "salt"
 land = { sea = 3.0 }
 per_head = 0.4
+per_worker = 2.8
 
 [[recipe]]
 name = "salter"
@@ -113,6 +117,7 @@ workers = "fish salters"
 output = "salted fish"
 inputs = { "fresh fish" = 1.0, salt = 0.3 }
 per_head = 0.5
+per_worker = 3.5
 
 [[recipe]]
 name = "sheep pasture"
@@ -120,6 +125,7 @@ workers = "shepherds"
 output = "wool"
 land = { hills = 2.0 }
 per_head = 0.4
+per_worker = 2.8
 
 [[recipe]]
 name = "weaver"
@@ -127,6 +133,7 @@ workers = "weavers"
 output = "cloth"
 inputs = { wool = 2.0 }
 per_head = 0.1
+per_worker = 0.7
 
 # share of the population; means: spending power per head.
 # Poor forest and hill land has something lords will pay for.
@@ -136,6 +143,7 @@ workers = "trappers"
 output = "furs"
 land = { forest = 1.0, hills = 0.3 }
 per_head = 0.08
+per_worker = 0.56
 
 [[tier]]
 name = "burgher"
@@ -353,10 +361,11 @@ name = "warehouse"
 space_per_head = 20.0
 least = 1000.0
 
-# Households by trade. One worker can make output_per_worker times a recipe's
-# per_head. change_share: the most of a poorly paid trade that moves on at a review.
+# Households by trade. workforce: the share of people who work; each recipe's
+# per_worker is what one of them makes in a day. change_share: the most of a
+# poorly paid trade that moves on at a review.
 [labour]
-output_per_worker = 7.0
+workforce = 0.45
 change_share = 0.25
 # Share of what a trade earns that goes round the whole town.
 shared_income = 0.75

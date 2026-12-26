@@ -7,8 +7,8 @@ use crate::{reserve, World};
 impl World {
     /// Workers a trade has at work: its people, as far as there is room.
     fn at_work(&self, s: usize, w: usize) -> f64 {
-        let people = self.settlements[s].groups.get(w).map_or(f64::MAX, |g| g.people);
-        people.min(self.places(s, w))
+        let workers = if w < self.settlements[s].groups.len() { self.workers(s, w) } else { f64::MAX };
+        workers.min(self.places(s, w))
     }
 
     /// How fully a workshop's workers are equipped, from 0 to 1. A trade that

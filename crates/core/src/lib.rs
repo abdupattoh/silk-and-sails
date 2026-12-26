@@ -720,7 +720,7 @@ impl World {
             let in_season = self.yield_factor(s, self.settlements[s].sites[w].recipe);
 
             // Limited by the inputs on the shelf and the cash to buy them.
-            let hands = self.per_worker(kind) * self.settlements[s].groups[w].people;
+            let hands = self.per_worker(kind) * self.workers(s, w);
             let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w);
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.

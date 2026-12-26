@@ -240,7 +240,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             }
             let l = &mut w.config.labour;
             settings(ui, |ui| {
-                setting(ui, "output per worker (x per head)", &mut l.output_per_worker, 0.1..=100.0, 0.1);
+                setting(ui, "share of people who work", &mut l.workforce, 0.05..=1.0, 0.01);
                 setting(ui, "most leaving a poor trade", &mut l.change_share, 0.0..=1.0, 0.01);
                 setting(ui, "share of earnings that goes round", &mut l.shared_income, 0.0..=1.0, 0.01);
             });

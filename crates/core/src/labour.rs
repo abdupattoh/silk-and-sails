@@ -25,7 +25,12 @@ pub struct Group {
 impl World {
     /// Units a day one worker of a trade can make.
     pub fn per_worker(&self, recipe: usize) -> f64 {
-        self.config.recipes[recipe].per_head * self.config.labour.output_per_worker
+        self.config.recipes[recipe].per_worker
+    }
+
+    /// Those of a trade's households who work.
+    pub fn workers(&self, s: usize, w: usize) -> f64 {
+        self.settlements[s].groups[w].people * self.config.labour.workforce
     }
 
     /// Workers that would use all a town's room for an industry.
@@ -113,7 +118,7 @@ impl World {
             return 0.0;
         }
         // Too many for the room there is share what it yields.
-        let crowding = (self.places(s, w) / town.groups[w].people.max(1.0)).min(1.0);
+        let crowding = (self.places(s, w) / self.workers(s, w).max(1.0)).min(1.0);
         (price - cost).max(0.0) * self.per_worker(town.sites[w].recipe) * crowding
     }
 
