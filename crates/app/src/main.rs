@@ -195,7 +195,9 @@ impl App {
         ui.separator();
         ui.label("Households");
         let total: u32 = self.world.settlements.iter().map(|s| s.population).sum();
-        ui.small(format!("{total} people in all"));
+        ui.small(format!("{total} people in {} settlements", self.world.settlements.len()));
+        let f = &mut self.world.config.founding;
+        ui.add(Slider::new(&mut f.chance, 0.0..=0.05).text("found new towns"));
         let p = &mut self.world.config.people;
         ui.add(Slider::new(&mut p.move_share, 0.0..=0.3).text("weigh moving"));
         ui.add(Slider::new(&mut p.better_by, 0.0..=0.5).text("better fed by"));
@@ -266,7 +268,11 @@ impl App {
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
         ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
-        ui.small(format!("started with {}", town.founders));
+        if town.founded > 0 {
+            ui.small(format!("founded on day {}", town.founded));
+        } else {
+            ui.small(format!("started with {}", town.founders));
+        }
         ui.small(format!("born {}, died {}", town.born, town.died));
         ui.small(format!("moved in {}, moved out {}", town.moved_in, town.moved_out));
         if town.population == 0 {
@@ -422,11 +428,16 @@ impl App {
         let w = &self.world;
         let history = &w.history;
         let first = w.day as f64 - history.len() as f64 + 1.0;
-        let series = |f: &dyn Fn(&Day) -> f64| -> PlotPoints<'static> {
-            history.iter().enumerate().map(|(i, d)| [first + i as f64, f(d)]).collect::<Vec<_>>().into()
+        // A town founded later has nothing to show for earlier days.
+        let series = |f: &dyn Fn(&Day) -> Option<f64>| -> PlotPoints<'static> {
+            history
+                .iter()
+                .enumerate()
+                .filter_map(|(i, d)| f(d).map(|v| [first + i as f64, v]))
+                .collect::<Vec<_>>()
+                .into()
         };
         let (g, t) = (self.good, self.town);
-        let towns = w.settlements.len() as f64;
         // Shares across the world count people, so a deserted town adds nothing.
         let per_head = |d: &Day, share: &[f64]| {
             let people: u32 = d.population.iter().sum();
@@ -440,23 +451,23 @@ impl App {
         ui.columns(4, |cols| {
             cols[0].label(format!("Price of {}", w.config.goods[g].name));
             plot("price").show(&mut cols[0], |p| {
-                p.line(Line::new("all towns", series(&|d| d.price.iter().map(|x| x[g]).sum::<f64>() / towns)).color(AVERAGE));
-                p.line(Line::new(name.clone(), series(&|d| d.price[t][g])).color(PICKED));
+                p.line(Line::new("all towns", series(&|d| Some(d.price.iter().map(|x| x[g]).sum::<f64>() / d.price.len() as f64))).color(AVERAGE));
+                p.line(Line::new(name.clone(), series(&|d| d.price.get(t).map(|x| x[g]))).color(PICKED));
             });
             cols[1].label("Meals eaten, %");
             plot("meals").include_y(100.0).show(&mut cols[1], |p| {
-                p.line(Line::new("all towns", series(&|d| per_head(d, &d.fed))).color(AVERAGE));
-                p.line(Line::new(name.clone(), series(&|d| d.fed[t] * 100.0)).color(PICKED));
+                p.line(Line::new("all towns", series(&|d| Some(per_head(d, &d.fed)))).color(AVERAGE));
+                p.line(Line::new(name.clone(), series(&|d| d.fed.get(t).map(|x| x * 100.0))).color(PICKED));
             });
             cols[2].label("Other needs met, %");
             plot("needs").include_y(100.0).show(&mut cols[2], |p| {
-                p.line(Line::new("all towns", series(&|d| per_head(d, &d.supplied))).color(AVERAGE));
-                p.line(Line::new(name.clone(), series(&|d| d.supplied[t] * 100.0)).color(PICKED));
+                p.line(Line::new("all towns", series(&|d| Some(per_head(d, &d.supplied)))).color(AVERAGE));
+                p.line(Line::new(name.clone(), series(&|d| d.supplied.get(t).map(|x| x * 100.0))).color(PICKED));
             });
             cols[3].label("People");
             plot("people").show(&mut cols[3], |p| {
-                p.line(Line::new("average town", series(&|d| f64::from(d.population.iter().sum::<u32>()) / towns)).color(AVERAGE));
-                p.line(Line::new(name.clone(), series(&|d| f64::from(d.population[t]))).color(PICKED));
+                p.line(Line::new("average town", series(&|d| Some(f64::from(d.population.iter().sum::<u32>()) / d.population.len() as f64))).color(AVERAGE));
+                p.line(Line::new(name.clone(), series(&|d| d.population.get(t).map(|&n| f64::from(n)))).color(PICKED));
             });
         });
     }

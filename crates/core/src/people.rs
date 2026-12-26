@@ -37,6 +37,7 @@ impl World {
             for from in 0..self.settlements.len() {
                 self.consider_moving(from);
             }
+            self.consider_founding();
             self.resize();
         }
     }

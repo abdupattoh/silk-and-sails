@@ -172,7 +172,7 @@ impl Map {
     }
 
     /// How attractive a tile is to settle: water, good soil and varied land.
-    fn appeal(&self, i: usize) -> f64 {
+    pub(crate) fn appeal(&self, i: usize) -> f64 {
         if matches!(self.tiles[i], Terrain::Sea | Terrain::River | Terrain::Mountain) {
             return 0.0;
         }

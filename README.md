@@ -11,6 +11,9 @@ A bottom-up trade simulator: independent traders, local prices, goods that move.
   stay; one group in five that cannot pay walks anyway.
 - Workshops and markets grow and shrink with their town. Empty houses slowly fall down.
 - The rates and costs are in the `[people]` table of each pack.
+- Now and then a party of 25 leaves a town of 100 or more to found a new one by water on land
+  that can feed them. They need coin for the journey and their workshops, so it is mostly rich
+  towns that manage it, and it is rare (`[founding]` in the pack).
 
 ## Step 5
 
@@ -78,7 +81,8 @@ the number of commits and the commit. It goes up with every commit by itself.
   pools in the towns that sell, where households have nothing more to buy with it. More
   traders, bigger loads, more farmland or faster news barely change this.
 - Moves happen at once: the journey costs money but takes no time.
-- No new settlements are founded, and a growing town gains no new kinds of workshop.
+- New towns stay small, deserted towns are never resettled, and a growing town gains no new
+  kinds of workshop.
 - Stalls, berths and the number of traders do not change with population.
 - Which towns a trader hears about is fixed at the start, so roads do not widen it.
 - Salt gets hauled back and forth, because traders act on old news.
@@ -86,5 +90,5 @@ the number of commits and the commit. It goes up with every commit by itself.
 
 ## Not modelled yet
 
-Congestion on roads, new settlements, depletion, weather and
+Congestion on roads, depletion, weather and
 banditry, elite buyers, rail.

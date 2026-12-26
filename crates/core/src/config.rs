@@ -23,6 +23,7 @@ pub struct Config {
     pub market: Market,
     pub roads: Roads,
     pub people: People,
+    pub founding: Founding,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -147,6 +148,26 @@ pub struct People {
     pub destitute_share: f64,
 }
 
+/// New settlements.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Founding {
+    /// Chance, each time households weigh moving, that a town sends a party.
+    pub chance: f64,
+    /// How many times likelier a hungry town is to.
+    pub hungry_times: f64,
+    pub min_town: u32,
+    pub party: u32,
+    pub range_tiles: f64,
+    /// Least distance to any other town.
+    pub spacing_tiles: f64,
+    /// Food the land must offer, against what the party eats.
+    pub food_margin: f64,
+    /// Coin each settler needs beyond the journey and the workshops.
+    pub coin_per_head: f64,
+    pub max_towns: usize,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
@@ -214,6 +235,16 @@ impl Config {
         }
         if !(p.memory_days >= 1.0 && p.house_size >= 1.0) {
             return Err("people: memory_days and house_size must be at least 1".into());
+        }
+        let f = &self.founding;
+        if !((0.0..=1.0).contains(&f.chance) && f.hungry_times >= 0.0) {
+            return Err("founding: chance must lie between 0 and 1".into());
+        }
+        if f.party == 0 || f.min_town < f.party {
+            return Err("founding: party must be positive and no larger than min_town".into());
+        }
+        if !(f.range_tiles > 0.0 && f.spacing_tiles >= 1.0 && f.food_margin >= 0.0 && f.coin_per_head >= 0.0) {
+            return Err("founding: distances and margins must be positive".into());
         }
         let r = &self.roads;
         if r.review_days == 0 || !(0.0..1.0).contains(&r.fade_per_day) {

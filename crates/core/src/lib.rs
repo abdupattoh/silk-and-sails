@@ -14,6 +14,7 @@
 //!   their savings go to local households.
 
 pub mod config;
+mod founding;
 pub mod log;
 pub mod map;
 mod people;
@@ -78,8 +79,12 @@ pub struct Settlement {
     /// Map tile it stands on.
     pub tile: usize,
     pub population: u32,
-    /// Population at the start.
+    /// Population at the start; none for towns founded later.
     pub founders: u32,
+    /// How many people `opening_money` was for.
+    reference_people: u32,
+    /// Day it was founded; 0 for the first towns.
+    pub founded: u64,
     /// Recent share of meals eaten: what a town is known for.
     pub comfort: f64,
     /// Roofs standing, lived in or not.
@@ -206,6 +211,30 @@ const NAMES: [&str; 24] = [
     "Hafsted", "Roggenburg", "Tannroda",
 ];
 
+fn name(s: usize) -> String {
+    NAMES.get(s).map_or_else(|| format!("Town {}", s + 1), |n| n.to_string())
+}
+
+/// For each transport, the nearest towns to each town, itself first: the round
+/// a trader based there would work.
+fn beats(routes: &[Routes], towns: usize, known: usize) -> Vec<Vec<Vec<usize>>> {
+    routes
+        .iter()
+        .map(|table| {
+            (0..towns)
+                .map(|home| {
+                    let mut near: Vec<(u32, usize)> = (0..towns)
+                        .filter(|&to| to != home)
+                        .filter_map(|to| table.get(home, to).map(|r| (r.days, to)))
+                        .collect();
+                    near.sort_unstable();
+                    std::iter::once(home).chain(near.iter().map(|n| n.1)).take(known).collect()
+                })
+                .collect()
+        })
+        .collect()
+}
+
 /// The most one industry in a town can be, given its land and people.
 fn limit(config: &Config, map: &Map, tile: usize, recipe: usize, population: u32) -> f64 {
     let recipe = &config.recipes[recipe];
@@ -257,10 +286,12 @@ impl World {
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
                 let float = MARKET_FLOAT_PER_HEAD * f64::from(population);
                 Settlement {
-                    name: NAMES.get(s).map_or_else(|| format!("Town {}", s + 1), |n| n.to_string()),
+                    name: name(s),
                     tile,
                     population,
                     founders: population,
+                    reference_people: population,
+                    founded: 0,
                     comfort: 1.0,
                     houses: (f64::from(population) / config.people.house_size).ceil(),
                     born: 0,
@@ -302,24 +333,7 @@ impl World {
             .collect();
         // Everyone starts out believing all markets trade at base prices.
         let base = Report { prices: config.goods.iter().map(|g| g.base_price).collect(), day: 0 };
-        // For each transport, the nearest towns to each town, itself first.
-        let beats: Vec<Vec<Vec<usize>>> = routes
-            .iter()
-            .map(|table| {
-                (0..towns)
-                    .map(|home| {
-                        let mut near: Vec<(u32, usize)> = (0..towns)
-                            .filter_map(|to| table.get(home, to).map(|r| (r.days, to)))
-                            .collect();
-                        near.sort_unstable();
-                        std::iter::once(home)
-                            .chain(near.iter().map(|n| n.1))
-                            .take(config.traders.markets_known)
-                            .collect()
-                    })
-                    .collect()
-            })
-            .collect();
+        let beats = beats(&routes, towns, config.traders.markets_known);
         let total: u32 = settlements.iter().map(|s| s.population).sum();
         let traders = (0..config.traders.count)
             .map(|_| {
@@ -401,7 +415,7 @@ impl World {
             + town.household_cash
             + town.sites.iter().map(|w| w.cash).sum::<f64>();
         // Against what that many people held at the start.
-        let people = f64::from(town.population.max(20)) / f64::from(town.founders);
+        let people = f64::from(town.population.max(20)) / f64::from(town.reference_people);
         (held / (town.opening_money * people)).clamp(MIN_MONEY_LEVEL, MAX_MONEY_LEVEL)
     }
 

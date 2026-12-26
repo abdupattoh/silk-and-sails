@@ -166,3 +166,15 @@ house_cost = 100.0
 empty_house_cost = 20.0
 house_decay_per_day = 0.001
 destitute_share = 0.2
+
+# New settlements. chance: per town each time households weigh moving.
+[founding]
+chance = 0.004
+hungry_times = 3.0
+min_town = 100
+party = 25
+range_tiles = 25.0
+spacing_tiles = 6.0
+food_margin = 2.0
+coin_per_head = 20.0
+max_towns = 24

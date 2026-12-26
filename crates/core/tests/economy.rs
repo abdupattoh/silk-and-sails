@@ -186,8 +186,34 @@ fn a_world_with_no_food_empties_without_breaking() {
 }
 
 #[test]
+fn new_settlements_join_the_world() {
+    let mut c = pack(0);
+    c.founding.chance = 0.5;
+    c.founding.coin_per_head = 0.0;
+    let mut w = World::new(c);
+    let (money, first) = (w.total_money(), w.settlements.len());
+    for _ in 0..600 {
+        w.step();
+    }
+    let towns = w.settlements.len();
+    assert!(towns > first, "none founded");
+    assert!(towns <= w.config.founding.max_towns);
+    head_count(&w);
+    assert!((w.total_money() - money).abs() < 1e-3);
+    for new in first..towns {
+        assert!((0..towns).all(|j| j == new || w.routes[0].get(new, j).is_some()));
+        assert!(w.traders.iter().any(|t| t.known.iter().any(|k| k.0 == new)), "no trader heard of town {new}");
+    }
+    assert_eq!(w.history.first().unwrap().population.len(), first);
+    assert_eq!(w.history.last().unwrap().population.len(), towns);
+}
+
+#[test]
 fn ways_wear_in_shorten_journeys_and_fade() {
-    let mut w = World::new(pack(0));
+    // The same towns throughout, so journey times can be compared.
+    let mut c = pack(0);
+    c.founding.chance = 0.0;
+    let mut w = World::new(c);
     let tiles = w.map.width * w.map.height;
     let ways = |w: &World| (0..tiles).filter(|&i| w.map.road(i) > 0).count();
     let days = |w: &World| {
