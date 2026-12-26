@@ -1,6 +1,9 @@
 # Jobs and sectors: design sketch
 
-Status: a proposal. Nothing here is built.
+Status: stage A is built. A 45% workforce and each trade's own output per worker are in the packs.
+Grain can also be eaten as porridge (worth 0.65 of bread), without which the 1400 towns starved.
+Over two sets of 12 maps, of the workforce: 1400 has 56 to 57% farming and 16% in workshops, with
+about 94% of food needs met; 1850 has 24 to 25% and 39%, with 97%. Stages B to E are a proposal.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,
 then industry, then services and office work.
@@ -68,3 +71,15 @@ rich and poor show clearly.
 1. Is a 45% workforce a reasonable start?
 2. Should Britain's shares be the targets for both eras?
 3. May the shared 75% be reduced as services replace it? I suggest yes, after stage B.
+
+## Foods (suggested, not built)
+
+A food earns its place if it differs in land, how well it travels, labour or risk.
+- 1400: cheese for hill towns, as a compact export and a winter reserve.
+- 1850: potatoes, cheap and heavy, with a blight event.
+- Skip garden vegetables as traded goods.
+Before adding foods, turn on demand that follows what is eaten (`novelty_share` below 1), or each
+new food thins every market's stock of the others.
+
+Keep the rules free of any one era: farm output, inputs (later fertiliser, fuel, machines) and
+tools stay per-recipe settings, so that twentieth-century farming is only another pack.

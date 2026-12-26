@@ -226,7 +226,9 @@ mod tests {
 
     #[test]
     fn bread_does_not_count_without_the_coal_to_bake_it() {
-        let c = Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap();
+        let mut c = Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap();
+        // With no porridge to fall back on, only bread is a meal.
+        c.goods.iter_mut().for_each(|g| if g.name == "grain" { g.food = 0.0 });
         let recipe = |name: &str| c.recipes.iter().position(|r| r.name == name).unwrap();
         let farm = (recipe("grain farm"), 100.0);
         assert_eq!(meals_from(&c, &[farm], 100), 0.0);

@@ -100,6 +100,8 @@ pub struct Recipe {
     pub winter: f64,
     /// The most a town can work, per head of everyone in it.
     pub per_head: f64,
+    /// Units one worker can make in a day.
+    pub per_worker: f64,
     /// What those who do this work are called.
     #[serde(default)]
     pub workers: String,
@@ -285,8 +287,8 @@ pub struct Bandits {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Labour {
-    /// How many times a recipe's `per_head` one worker of the trade can make.
-    pub output_per_worker: f64,
+    /// Share of a town's people who work.
+    pub workforce: f64,
     /// The most of a poorly paid trade that leaves it at one review.
     pub change_share: f64,
     /// Share of a trade's earnings that goes round the whole town.
@@ -510,9 +512,12 @@ impl Config {
         if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0) {
             return Err("people: comfort_most must be at least 1 and comfort_plenty positive".into());
         }
+        if self.recipes.iter().any(|r| !(r.per_worker > 0.0 && r.per_worker.is_finite())) {
+            return Err("recipe: per_worker must be positive".into());
+        }
         let w = &self.labour;
-        if !(w.output_per_worker > 0.0 && w.output_per_worker.is_finite() && (0.0..=1.0).contains(&w.change_share) && (0.0..=1.0).contains(&w.shared_income)) {
-            return Err("labour: output per worker must be positive and change_share from 0 to 1".into());
+        if !(w.workforce > 0.0 && w.workforce <= 1.0 && (0.0..=1.0).contains(&w.change_share) && (0.0..=1.0).contains(&w.shared_income)) {
+            return Err("labour: workforce must be above 0 and at most 1, change_share and shared_income from 0 to 1".into());
         }
         let d = &self.market;
         if !((0.0..1.0).contains(&d.margin) && d.demand_days >= 1.0 && (0.0..=1.0).contains(&d.novelty_share)) {

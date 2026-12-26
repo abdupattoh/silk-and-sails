@@ -97,7 +97,9 @@ fn trade_supplies_what_towns_cannot_make() {
             c.traders.count = 0;
             without += all(&run(c, 800)) / 4.0;
         }
-        assert!(with > without + 0.08, "pack {p}: meals plus needs {without:.2} without trade, {with:.2} with");
+        // Grain boiled as porridge keeps a cut-off town from the worst, so
+        // trade adds less than it would otherwise.
+        assert!(with > without + 0.05, "pack {p}: meals plus needs {without:.2} without trade, {with:.2} with");
     }
 }
 

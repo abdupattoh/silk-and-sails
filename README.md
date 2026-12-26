@@ -21,6 +21,18 @@ Households are divided by trade, each with its own purse. A trade makes only wha
 work and earns what its industry sells; some of that goes round the town. People drift from poorly
 paid trades to better ones. See `[labour]` in each pack.
 
+## One-file copy of the source
+
+`llm/silk-and-sails-source.txt` holds the README, design notes, build files, packs and code, each
+under a header with its path, for assistants that cannot read GitHub. `build-web.sh` rewrites it.
+To have each commit rewrite it too, run once: `git config core.hooksPath tools/hooks`
+
+## Work
+
+Only part of each town works (`[labour] workforce`), and each recipe says what one worker makes in
+a day (`per_worker`). Grain can be boiled as porridge, so a town with grain and no bread does not
+starve.
+
 ## Dealer pricing
 
 Each market is a dealer. Its price falls as stock rises, a lot costs the area under that curve,
