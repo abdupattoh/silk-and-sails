@@ -107,6 +107,7 @@ impl World {
             market_cash: 0.0,
             household_cash: carried - tools,
             groups: Vec::new(),
+            taste: self.even_taste(),
             sites: works
                 .iter()
                 .zip(&reserves)
@@ -157,6 +158,7 @@ impl World {
         }
         let unheard = Report {
             prices: self.config.goods.iter().map(|g| g.base_price).collect(),
+            stocks: Vec::new(),
             day: 0,
         };
         for row in &mut self.gossip {

@@ -317,6 +317,13 @@ pub struct Event {
 pub struct Market {
     pub price_elasticity: f64,
     pub toll: f64,
+    /// The dealer's margin: the gap between what a market asks and pays, as a
+    /// share of the going price.
+    pub margin: f64,
+    /// Days over which a town's demand follows what it eats.
+    pub demand_days: f64,
+    /// Share of meals every food is stocked for, eaten or not.
+    pub novelty_share: f64,
     pub instant_news: bool,
     // What the rest mean is told in the packs.
     pub stock_days: f64,
@@ -473,6 +480,9 @@ impl Config {
             return Err("labour: output per worker must be positive and change_share from 0 to 1".into());
         }
         let d = &self.market;
+        if !((0.0..1.0).contains(&d.margin) && d.demand_days >= 1.0 && (0.0..=1.0).contains(&d.novelty_share)) {
+            return Err("market: margin must be from 0 to below 1, demand_days at least 1, novelty_share from 0 to 1".into());
+        }
         if !(d.stock_days > 0.0 && d.min_stock > 0.0 && d.scarcity_min > 0.0 && d.scarcity_max >= d.scarcity_min) {
             return Err("market: stock and scarcity numbers must be positive, max no less than min".into());
         }

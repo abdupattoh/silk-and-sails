@@ -455,6 +455,24 @@ fn people_move_to_better_paid_work() {
 }
 
 #[test]
+fn selling_and_buying_back_costs_only_the_margin() {
+    let trip = |margin: f64| {
+        let mut c = pack(0);
+        c.market.margin = margin;
+        c.events.clear();
+        let mut w = World::new(c);
+        let grain = w.config.good_index("grain").unwrap();
+        let held = w.settlements[0].target[grain];
+        w.settlements[0].stock[grain] = held;
+        w.sell_and_buy_back(0, grain, held)
+    };
+    let (paid, charged) = trip(0.0);
+    assert!((charged - paid).abs() < paid * 1e-3, "paid {paid}, charged {charged}");
+    let (paid, charged) = trip(0.1);
+    assert!((charged / paid - 1.05 / 0.95).abs() < 1e-3, "paid {paid}, charged {charged}");
+}
+
+#[test]
 fn new_settlements_join_the_world() {
     let mut c = pack(0);
     c.founding.chance = 0.5;

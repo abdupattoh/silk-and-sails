@@ -164,6 +164,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             settings(ui, |ui| {
                 setting(ui, "price sensitivity", &mut m.price_elasticity, 0.1..=3.0, 0.01);
                 setting(ui, "toll per unit sold", &mut m.toll, 0.0..=100.0, 0.1);
+                setting(ui, "dealer's margin (ask over pay)", &mut m.margin, 0.0..=0.9, 0.005);
+                setting(ui, "days of eating that shape demand", &mut m.demand_days, 1.0..=1000.0, 1.0);
+                setting(ui, "least stocked of each food (1: alike)", &mut m.novelty_share, 0.0..=1.0, 0.01);
                 setting(ui, "days of use a market aims to hold", &mut m.stock_days, 1.0..=365.0, 0.5);
                 setting(ui, "least aim, units", &mut m.min_stock, 0.1..=10000.0, 1.0);
                 setting(ui, "least scarcity factor", &mut m.scarcity_min, 0.001..=1.0, 0.01);
@@ -327,7 +330,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         }
         Topic::Traders => {
             ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. Their number does not change.");
-            ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home.");
+            ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. A market pays a little less than it asks, and a lot costs the area under its price curve, so the last units of a big load fetch far less than the first. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home.");
             ui.label("Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
             let based = w.traders.iter().filter(|t| t.home == town).count();
             let here = w.traders.iter().filter(|t| matches!(t.place, Place::At(x) if x == town)).count();

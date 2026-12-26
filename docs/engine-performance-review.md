@@ -47,3 +47,9 @@ from each performance change. `[market]` now has a few more settings than the 19
   caching road counts and chart series, a flat price table and reused route buffers.
 - Labour is done, as occupation groups with their own purses in place of one wage per town.
   `work_floor` and `work_margin` are kept, and landless workshops still do not appear in new places.
+- Market pricing is done. Lots are priced by the area under the curve (worked out numerically,
+  so that any sensitivity and every existing setting still apply), with `margin` as the dealer's
+  spread. The flat toll stays and no `[market]` settings were removed, as decided. Traders work
+  out what their load will fetch from the stock they saw.
+- Demand following what is eaten is built but off (`novelty_share = 1`): at 0.1 and 0.2 it did no
+  better over 12 maps. Inland towns turned out short of bread, not glutted with it.

@@ -149,6 +149,13 @@ markets_known = 6
 [market]
 price_elasticity = 1.0
 toll = 0.5
+# The dealer's margin between asking and paying, apart from the toll.
+margin = 0.04
+# A town stocks food as it has lately eaten it, over demand_days, but never
+# less than novelty_share of its meals for any one food. At 1 every food is
+# stocked alike, which has so far done as well as following what is eaten.
+demand_days = 30.0
+novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
 stock_days = 12.0

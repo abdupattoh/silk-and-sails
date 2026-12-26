@@ -21,6 +21,11 @@ Households are divided by trade, each with its own purse. A trade makes only wha
 work and earns what its industry sells; some of that goes round the town. People drift from poorly
 paid trades to better ones. See `[labour]` in each pack.
 
+## Dealer pricing
+
+Each market is a dealer. Its price falls as stock rises, a lot costs the area under that curve,
+and `margin` is the only gap between what it asks and pays. The `toll` is a separate flat tax.
+
 ## Market rules
 
 How deep markets are, how far prices move, when makers stop and how many stalls and berths a town
