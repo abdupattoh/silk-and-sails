@@ -24,6 +24,12 @@ pub struct Config {
     pub roads: Roads,
     pub people: People,
     pub founding: Founding,
+    pub tax: Tax,
+    pub elite: Elite,
+    pub seasons: Seasons,
+    pub bandits: Bandits,
+    #[serde(rename = "event", default)]
+    pub events: Vec<Event>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -64,6 +70,9 @@ pub struct Recipe {
     /// Output per nearby tile; empty for crafts that need no land.
     #[serde(default)]
     pub land: BTreeMap<Terrain, f64>,
+    /// Share of summer output still made in the depth of winter.
+    #[serde(default = "one")]
+    pub winter: f64,
     /// Output the townspeople can work, per head.
     pub per_head: f64,
 }
@@ -170,6 +179,67 @@ pub struct Founding {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Tax {
+    /// Share of households' spare coin taken each day.
+    pub rate_per_day: f64,
+    /// Coin a head that is never taxed.
+    pub free_per_head: f64,
+    /// Part of the takings returned to hungry towns.
+    pub relief_share: f64,
+}
+
+/// The lords and what they crave.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Elite {
+    pub lords: usize,
+    /// Units each lord wants in a day, by good.
+    pub goods: BTreeMap<String, f64>,
+    /// Days a fashion lasts, and how much more is wanted of the good in it.
+    pub fashion_days: u64,
+    pub favourite_times: f64,
+    /// Share of a lord's purse paid out daily where they sit.
+    pub household_share: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Seasons {
+    /// 0 for no seasons.
+    pub year_days: u64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bandits {
+    /// Chance each day that a land trader is robbed in open country.
+    pub chance_per_day: f64,
+    /// How much of that a fully worn road removes.
+    pub road_safety: f64,
+    pub coin_taken: f64,
+}
+
+/// A sudden misfortune around one town.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Event {
+    pub name: String,
+    /// How often one happens somewhere, on average.
+    pub per_year: f64,
+    pub days: u64,
+    pub radius_tiles: f64,
+    /// Output of these goods is multiplied while it lasts.
+    #[serde(default)]
+    pub output: BTreeMap<String, f64>,
+    #[serde(default)]
+    pub extra_deaths: f64,
+    /// Share of stored goods destroyed at once.
+    #[serde(default)]
+    pub stores_lost: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Market {
     pub price_elasticity: f64,
     pub toll: f64,
@@ -245,6 +315,34 @@ impl Config {
         }
         if !(f.range_tiles > 0.0 && f.spacing_tiles >= 1.0 && f.food_margin >= 0.0 && f.coin_per_head >= 0.0) {
             return Err("founding: distances and margins must be positive".into());
+        }
+        let share = |x: f64| (0.0..=1.0).contains(&x);
+        let t = &self.tax;
+        if !(share(t.rate_per_day) && share(t.relief_share) && t.free_per_head >= 0.0) {
+            return Err("tax: rates must lie between 0 and 1".into());
+        }
+        let e = &self.elite;
+        if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
+            return Err("elite: fashion_days must be positive and shares between 0 and 1".into());
+        }
+        let known = |name: &String| self.goods.iter().any(|g| &g.name == name);
+        if let Some(name) = e.goods.keys().find(|&n| !known(n)) {
+            return Err(format!("elite: unknown good '{name}'"));
+        }
+        let b = &self.bandits;
+        if !(share(b.chance_per_day) && share(b.road_safety) && share(b.coin_taken)) {
+            return Err("bandits: shares must lie between 0 and 1".into());
+        }
+        if let Some(r) = self.recipes.iter().find(|r| !share(r.winter)) {
+            return Err(format!("recipe '{}': winter must lie between 0 and 1", r.name));
+        }
+        for v in &self.events {
+            if let Some(name) = v.output.keys().find(|&n| !known(n)) {
+                return Err(format!("event '{}': unknown good '{name}'", v.name));
+            }
+            if !(v.per_year >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0)) {
+                return Err(format!("event '{}': numbers cannot be negative", v.name));
+            }
         }
         let r = &self.roads;
         if r.review_days == 0 || !(0.0..1.0).contains(&r.fade_per_day) {

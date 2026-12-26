@@ -104,6 +104,8 @@ impl World {
             founded: self.day,
             comfort,
             houses: (movers / p.house_size).ceil(),
+            tax_paid: 0.0,
+            relief_got: 0.0,
             born: 0,
             died: 0,
             moved_in: party,
@@ -141,6 +143,8 @@ impl World {
             missed_no_food: 0.0,
             missed_no_money: 0.0,
         });
+        let text = format!("{} founded from {}", name(id), self.settlements[from].name);
+        self.tell(text);
         self.join_network();
     }
 

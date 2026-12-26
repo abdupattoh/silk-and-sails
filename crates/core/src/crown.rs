@@ -1,0 +1,145 @@
+//! Taxes and lords. A share of the coin households do not need goes to a
+//! treasury. Part returns as relief to hungry towns; the rest pays lords, who
+//! buy luxuries where they sit and keep a household there. No coin appears or
+//! vanishes.
+
+use crate::{targets, World, STOCK_DAYS};
+
+/// A lord with a purse, seated in one town.
+#[derive(Clone, Debug)]
+pub struct Lord {
+    pub seat: usize,
+    pub purse: f64,
+    /// The good in fashion with them.
+    pub favourite: usize,
+}
+
+impl World {
+    /// Lords sit in the largest towns, one each.
+    pub(crate) fn seat_lords(&mut self) {
+        let mut towns: Vec<usize> = (0..self.settlements.len()).collect();
+        towns.sort_by_key(|&s| std::cmp::Reverse(self.settlements[s].population));
+        let lords: Vec<Lord> = towns
+            .into_iter()
+            .take(self.config.elite.lords)
+            .map(|seat| Lord { seat, purse: 0.0, favourite: self.fancy() })
+            .collect();
+        self.lords = lords;
+        for s in 0..self.settlements.len() {
+            self.retarget(s);
+            self.settlements[s].stock = self.settlements[s].target.clone();
+        }
+    }
+
+    /// A good a lord might take a liking to.
+    fn fancy(&mut self) -> usize {
+        let wants: Vec<usize> = self
+            .config
+            .elite
+            .goods
+            .keys()
+            .filter_map(|name| self.config.good_index(name))
+            .collect();
+        if wants.is_empty() {
+            0
+        } else {
+            wants[self.rng.below(wants.len())]
+        }
+    }
+
+    /// How much a lord wants of a good in a day.
+    fn craving(&self, lord: &Lord, g: usize) -> f64 {
+        let each = self.config.elite.goods.get(&self.config.goods[g].name).copied().unwrap_or(0.0);
+        if g == lord.favourite {
+            each * self.config.elite.favourite_times
+        } else {
+            each
+        }
+    }
+
+    /// The stock a town's market aims for, lords' demand included.
+    pub(crate) fn retarget(&mut self, s: usize) {
+        let town = &self.settlements[s];
+        let works: Vec<(usize, f64)> = town.sites.iter().map(|w| (w.recipe, w.capacity)).collect();
+        let mut target = targets(&self.config, town.population, &works);
+        for lord in self.lords.iter().filter(|l| l.seat == s) {
+            for (g, aim) in target.iter_mut().enumerate() {
+                *aim += self.craving(lord, g) * STOCK_DAYS;
+            }
+        }
+        self.settlements[s].target = target;
+    }
+
+    /// One day of collecting and spending.
+    pub(crate) fn rule(&mut self) {
+        let tax = self.config.tax.clone();
+        let mut taken = 0.0;
+        for town in &mut self.settlements {
+            let spare = town.household_cash - tax.free_per_head * f64::from(town.population);
+            let due = spare.max(0.0) * tax.rate_per_day;
+            town.household_cash -= due;
+            town.tax_paid += due;
+            taken += due;
+        }
+        self.treasury += taken;
+        self.relieve(taken * tax.relief_share);
+        // The rest of the day's takings, and anything left over, to the lords.
+        if !self.lords.is_empty() {
+            let each = self.treasury / self.lords.len() as f64;
+            for lord in &mut self.lords {
+                lord.purse += each;
+                self.treasury -= each;
+            }
+        }
+
+        let elite = self.config.elite.clone();
+        if self.day.is_multiple_of(elite.fashion_days) {
+            for l in 0..self.lords.len() {
+                self.lords[l].favourite = self.fancy();
+                self.retarget(self.lords[l].seat);
+            }
+        }
+        for l in 0..self.lords.len() {
+            let seat = self.lords[l].seat;
+            // Servants and retainers are paid where the lord sits.
+            let wages = self.lords[l].purse * elite.household_share;
+            self.lords[l].purse -= wages;
+            self.settlements[seat].household_cash += wages;
+            for g in 0..self.config.goods.len() {
+                let want = self.craving(&self.lords[l], g);
+                if want > 0.0 {
+                    let (got, spent) = self.take(seat, g, want, self.lords[l].purse);
+                    self.lords[l].purse -= spent;
+                    self.totals.eaten[g] += got;
+                    self.totals.lordly[g] += got;
+                }
+            }
+        }
+    }
+
+    /// Shares `amount` among hungry towns, by how many mouths go unfed.
+    fn relieve(&mut self, amount: f64) {
+        let content = self.config.people.content;
+        let need: Vec<f64> = self
+            .settlements
+            .iter()
+            .map(|s| {
+                if s.comfort < content {
+                    f64::from(s.population) * (content - s.comfort)
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let total: f64 = need.iter().sum();
+        if total <= 0.0 {
+            return;
+        }
+        for (town, share) in self.settlements.iter_mut().zip(need) {
+            let dole = amount * share / total;
+            town.household_cash += dole;
+            town.relief_got += dole;
+            self.treasury -= dole;
+        }
+    }
+}

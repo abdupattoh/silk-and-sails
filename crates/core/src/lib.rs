@@ -14,6 +14,8 @@
 //!   their savings go to local households.
 
 pub mod config;
+mod crown;
+mod hazard;
 mod founding;
 pub mod log;
 pub mod map;
@@ -21,6 +23,8 @@ mod people;
 pub mod rng;
 
 pub use config::Config;
+pub use crown::Lord;
+pub use hazard::{News, Trouble};
 pub use log::Log;
 pub use map::{Map, Route, Routes, Terrain};
 use rng::Rng;
@@ -91,6 +95,9 @@ pub struct Settlement {
     pub comfort: f64,
     /// Roofs standing, lived in or not.
     pub houses: f64,
+    /// Coin paid in tax and received as relief since the start.
+    pub tax_paid: f64,
+    pub relief_got: f64,
     /// People since the start.
     pub born: u32,
     pub died: u32,
@@ -185,6 +192,10 @@ pub struct Totals {
     pub eaten: Vec<f64>,
     pub spoiled: Vec<f64>,
     pub shipped: Vec<f64>,
+    /// Taken by bandits or destroyed by misfortune.
+    pub lost: Vec<f64>,
+    /// Part of `eaten` that went to lords.
+    pub lordly: Vec<f64>,
 }
 
 pub struct World {
@@ -203,7 +214,15 @@ pub struct World {
     pub history: Vec<Day>,
     /// Sampled tables for analysis, when switched on.
     pub log: Option<Log>,
+    /// Coin collected and not yet spent.
+    pub treasury: f64,
+    pub lords: Vec<Lord>,
+    pub troubles: Vec<Trouble>,
+    pub news: Vec<News>,
+    pub robberies: u32,
     rng: Rng,
+    /// A separate stream, so that switching troubles off changes nothing else.
+    luck: Rng,
 }
 
 const NAMES: [&str; 24] = [
@@ -296,6 +315,8 @@ impl World {
                     founded: 0,
                     comfort: 1.0,
                     houses: (f64::from(population) / config.people.house_size).ceil(),
+                    tax_paid: 0.0,
+                    relief_got: 0.0,
                     born: 0,
                     died: 0,
                     moved_in: 0,
@@ -380,7 +401,14 @@ impl World {
             });
         }
         let zero = vec![0.0; goods];
-        World {
+        let luck = Rng::new(config.seed ^ 0x0051_1c0f_ba7d);
+        let mut world = World {
+            treasury: 0.0,
+            lords: Vec::new(),
+            troubles: Vec::new(),
+            news: Vec::new(),
+            robberies: 0,
+            luck,
             day: 0,
             map,
             routes,
@@ -393,13 +421,17 @@ impl World {
                 used: zero.clone(),
                 eaten: zero.clone(),
                 spoiled: zero.clone(),
-                shipped: zero,
+                shipped: zero.clone(),
+                lost: zero.clone(),
+                lordly: zero,
             },
             history: Vec::new(),
             log: None,
             rng,
             config,
-        }
+        };
+        world.seat_lords();
+        world
     }
 
     pub fn price(&self, s: usize, g: usize) -> f64 {
@@ -427,7 +459,10 @@ impl World {
             .iter()
             .map(|s| s.market_cash + s.household_cash + s.sites.iter().map(|w| w.cash).sum::<f64>())
             .sum();
-        towns + self.traders.iter().map(|t| t.cash).sum::<f64>()
+        towns
+            + self.traders.iter().map(|t| t.cash).sum::<f64>()
+            + self.treasury
+            + self.lords.iter().map(|l| l.purse).sum::<f64>()
     }
 
     /// Units of a good in markets and packs.
@@ -445,6 +480,7 @@ impl World {
 
     pub fn step(&mut self) {
         self.day += 1;
+        self.misfortunes();
         self.weather_roads();
         self.spoil();
         for town in &mut self.settlements {
@@ -465,6 +501,7 @@ impl World {
         for i in order {
             self.act(i);
         }
+        self.rule();
         self.live();
         self.record();
         if let Some(mut log) = self.log.take() {
@@ -567,9 +604,10 @@ impl World {
             let goal = if worth_it { 1.0 } else { 0.05 };
             let level = self.settlements[s].sites[w].level;
             let level = level + (goal - level).clamp(-0.05, 0.05);
+            let in_season = self.yield_factor(s, self.settlements[s].sites[w].recipe);
 
             // Limited by the inputs on the shelf and the cash to buy them.
-            let mut units = capacity * level;
+            let mut units = capacity * level * in_season;
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.
             if worth_it && cost > 0.0 {
@@ -684,6 +722,7 @@ impl World {
         match self.traders[i].place {
             Place::Road { from, to, left } => {
                 self.pay(i, to, self.upkeep(i));
+                self.waylay(i);
                 if left > 1 {
                     self.traders[i].place = Place::Road { from, to, left: left - 1 };
                 } else {
@@ -879,6 +918,8 @@ impl World {
         let mut options = Vec::new();
         for (to, there) in news {
             let Some(days) = self.routes[mode].get(here, to).map(|r| r.days) else { continue };
+            // The chance of arriving with the load.
+            let safe = (1.0 - self.peril(mode, here, to)).powi(days as i32);
             let trip_cost = f64::from(days) * transport.cost_per_day;
             for (g, good) in self.config.goods.iter().enumerate() {
                 let price = self.price(here, g);
@@ -890,7 +931,7 @@ impl World {
                 let size = self.settlements[to].target[g];
                 let glut = size / (size + units / 2.0);
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let worth = (there.prices[g] * CAUTION * glut - toll) * survive;
+                let worth = (there.prices[g] * CAUTION * glut - toll) * survive * safe;
                 let profit = (worth - price) * units - trip_cost;
                 if profit > 0.0 {
                     options.push((profit / f64::from(days), to, g, worth));

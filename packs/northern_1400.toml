@@ -61,8 +61,16 @@ color = "#9f5abe"
 
 # land: daily output each nearby tile of that terrain can give.
 # per_head: daily output the townspeople can work, per head.
+[[good]]
+name = "furs"
+base_price = 60.0
+spoil = 0.001
+bulk = 0.3
+color = "#744210"
+
 [[recipe]]
 name = "grain farm"
+winter = 0.6
 output = "grain"
 land = { fertile = 18.0, plain = 7.0 }
 per_head = 2.5
@@ -75,12 +83,14 @@ per_head = 1.2
 
 [[recipe]]
 name = "fishery"
+winter = 0.8
 output = "fresh fish"
 land = { sea = 8.0, river = 4.0 }
 per_head = 0.9
 
 [[recipe]]
 name = "salt pan"
+winter = 0.5
 output = "salt"
 land = { sea = 3.0 }
 per_head = 0.4
@@ -104,6 +114,13 @@ inputs = { wool = 2.0 }
 per_head = 0.1
 
 # share of the population; means: spending power per head.
+# Poor forest and hill land has something lords will pay for.
+[[recipe]]
+name = "trapper"
+output = "furs"
+land = { forest = 1.0, hills = 0.3 }
+per_head = 0.08
+
 [[tier]]
 name = "burgher"
 share = 0.15
@@ -209,3 +226,47 @@ spacing_tiles = 6.0
 food_margin = 2.0
 coin_per_head = 20.0
 max_towns = 24
+
+# Taxes on coin households do not need. relief_share goes back to hungry towns,
+# the rest to the lords.
+[tax]
+rate_per_day = 0.004
+free_per_head = 60.0
+relief_share = 0.4
+
+[seasons]
+year_days = 365
+
+# Land traders only. Worn roads are safer.
+[bandits]
+chance_per_day = 0.002
+road_safety = 0.7
+coin_taken = 0.3
+
+[elite]
+lords = 3
+goods = { "cloth" = 2.0, "furs" = 3.0, "salted fish" = 4.0, "bread" = 4.0 }
+fashion_days = 180
+favourite_times = 2.5
+household_share = 0.02
+
+[[event]]
+name = "harvest failure"
+per_year = 0.5
+days = 180
+radius_tiles = 15.0
+output = { grain = 0.4 }
+
+[[event]]
+name = "plague"
+per_year = 0.2
+days = 90
+radius_tiles = 8.0
+extra_deaths = 0.3
+
+[[event]]
+name = "fire"
+per_year = 0.6
+days = 5
+radius_tiles = 0.0
+stores_lost = 0.5

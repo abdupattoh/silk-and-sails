@@ -2,7 +2,16 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
-## Step 7 (current): how it works
+## Step 8 (current): taxes, lords, seasons and troubles
+
+- A share of households' spare coin is taxed. Part returns as relief to hungry towns; the rest
+  goes to three lords, who keep households and buy cloth, furs, salted fish and bread where
+  they sit, with changing tastes. Furs come from forest and hill land.
+- Grain, fish and salt yields fall towards winter. Harvest failure, plague and fire strike;
+  a news list reports them. Bandits rob land traders, less often on worn roads.
+- All of it is set in the pack (`[tax]`, `[elite]`, `[seasons]`, `[bandits]`, `[[event]]`).
+
+## Part of step 7: how it works
 
 - Blue headings marked (?), and the "How it works" button, open a page on each rule: what it
   does, the numbers behind it for the selected town, and its settings. Hover for one line.
@@ -96,5 +105,5 @@ the number of commits and the commit. It goes up with every commit by itself.
 
 ## Not modelled yet
 
-Congestion on roads, depletion, weather and
-banditry, elite buyers, rail.
+Congestion on roads, depletion of resources,
+map lenses, rail.

@@ -181,6 +181,7 @@ impl App {
         ui.small("Trader count applies on Restart.");
         self.roads(ui);
         self.people(ui);
+        self.crown(ui);
         self.logging(ui);
     }
 
@@ -214,6 +215,35 @@ impl App {
         ui.add(Slider::new(&mut p.travel_cost_per_day, 0.0..=10.0).text("travel a day"));
         ui.add(Slider::new(&mut p.destitute_share, 0.0..=1.0).text("leave with nothing"));
         ui.add(Slider::new(&mut p.hunger_deaths_per_year, 0.0..=0.5).text("hunger deaths"));
+    }
+
+    fn crown(&mut self, ui: &mut egui::Ui) {
+        ui.separator();
+        heading(ui, &mut self.rules, "Taxes and lords", Topic::Crown);
+        let w = &mut self.world;
+        let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
+        ui.small(format!("lords hold {purses:.0} coin"));
+        ui.add(Slider::new(&mut w.config.tax.rate_per_day, 0.0..=0.02).text("tax a day"));
+        ui.add(Slider::new(&mut w.config.tax.relief_share, 0.0..=1.0).text("back as relief"));
+        ui.separator();
+        heading(ui, &mut self.rules, "Seasons and troubles", Topic::Hazards);
+        let season = match w.winter() {
+            x if x > 0.75 => "winter",
+            x if x < 0.25 => "summer",
+            // Midsummer is a quarter of the way through, midwinter three quarters.
+            _ if (w.config.seasons.year_days / 4..w.config.seasons.year_days * 3 / 4)
+                .contains(&(w.day % w.config.seasons.year_days.max(1))) => "autumn",
+            _ => "spring",
+        };
+        if w.config.seasons.year_days > 0 {
+            ui.small(format!("year {}, {season}", w.day / w.config.seasons.year_days + 1));
+        }
+        ui.add(Slider::new(&mut w.config.bandits.chance_per_day, 0.0..=0.05).text("banditry"));
+        ui.small(format!("{} robberies so far", w.robberies));
+        ui.label("News");
+        for news in w.news.iter().rev().take(8) {
+            ui.small(format!("day {}: {}", news.day, news.text));
+        }
     }
 
     fn logging(&mut self, ui: &mut egui::Ui) {
@@ -293,6 +323,18 @@ impl App {
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));
+        ui.small(format!("tax paid {:.0}, relief received {:.0}", town.tax_paid, town.relief_got));
+        for lord in w.lords.iter().filter(|l| l.seat == self.town) {
+            let craves = &w.config.goods[lord.favourite].name;
+            ui.label(format!("A lord sits here, with {:.0} coin, keen on {craves}", lord.purse));
+        }
+        for trouble in &w.troubles {
+            // The heart of it; neighbours may suffer too.
+            if trouble.town == self.town {
+                let name = &w.config.events[trouble.kind].name;
+                ui.colored_label(Color32::from_rgb(170, 30, 30), format!("{name} until day {}", trouble.until));
+            }
+        }
         ui.separator();
         heading(ui, &mut self.rules, "Room", Topic::Crowding);
         ui.add(Slider::new(&mut town.stalls, 0..=500).logarithmic(true).text("market stalls"));
@@ -405,6 +447,13 @@ impl App {
             }
         }
 
+        // A red ring over the country a trouble covers.
+        for trouble in &w.troubles {
+            let reach = w.config.events[trouble.kind].radius_tiles.max(1.5) as f32 * tile;
+            let color = Color32::from_rgba_unmultiplied(180, 30, 30, 140);
+            painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
+        }
+
         for (s, town) in w.settlements.iter().enumerate() {
             let pos = centre(town.tile);
             // A deserted town still shows, small.
@@ -418,6 +467,15 @@ impl App {
             };
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
             painter.circle(pos, radius, health, Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring));
+            if w.lords.iter().any(|l| l.seat == s) {
+                let tip = pos - Vec2::new(0.0, radius + 9.0);
+                let diamond = [(0.0, -5.0), (5.0, 0.0), (0.0, 5.0), (-5.0, 0.0)]
+                    .iter()
+                    .map(|&(x, y)| tip + Vec2::new(x, y))
+                    .collect();
+                let gold = Color32::from_rgb(230, 180, 30);
+                painter.add(egui::Shape::convex_polygon(diamond, gold, Stroke::new(1.0, Color32::BLACK)));
+            }
             painter.text(
                 pos + Vec2::new(0.0, radius + 8.0),
                 Align2::CENTER_CENTER,

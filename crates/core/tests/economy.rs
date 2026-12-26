@@ -43,7 +43,7 @@ fn money_is_closed_and_goods_are_accounted_for() {
             assert!((w.total_money() - money).abs() < 1e-4, "money drifted on day {}", w.day);
             for g in 0..goods {
                 let t = &w.totals;
-                let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g];
+                let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
                 assert!((w.goods_in_world(g) - expected).abs() < 1e-4, "good {g} on day {}", w.day);
             }
             assert!(w.traders.iter().all(|t| t.cash >= -1e-6));
@@ -161,6 +161,8 @@ fn a_house_nobody_can_pay_for_stops_all_but_the_desperate() {
     c.people.house_cost = 1e12;
     c.people.empty_house_cost = 1e12;
     c.people.destitute_share = 0.0;
+    // A founding party builds its own houses.
+    c.founding.chance = 0.0;
     let w = run(c, 900);
     assert!(w.settlements.iter().all(|s| s.moved_in == 0 && s.moved_out == 0));
 }
@@ -199,6 +201,75 @@ fn a_workshop_out_of_coin_can_start_again() {
     town.sites[site].cash = 0.0;
     w.step();
     assert!(w.settlements[0].sites[site].made > 0.0);
+}
+
+#[test]
+fn taxes_move_coin_from_the_rich_to_the_hungry_and_to_lords() {
+    let w = run(pack(0), 800);
+    let paid: f64 = w.settlements.iter().map(|s| s.tax_paid).sum();
+    let relief: f64 = w.settlements.iter().map(|s| s.relief_got).sum();
+    assert!(paid > 0.0 && relief > 0.0 && relief < paid);
+    let furs = w.config.good_index("furs").unwrap();
+    assert!(w.totals.lordly[furs] > 0.0, "no lord bought furs");
+    // Relief goes where people are short.
+    assert!(w.settlements.iter().filter(|s| s.relief_got > 0.0).count() < w.settlements.len());
+}
+
+#[test]
+fn winter_and_harvest_failure_cut_the_crop() {
+    let mut c = pack(0);
+    c.events.clear();
+    let grain = c.good_index("grain").unwrap();
+    let crop = |w: &mut World| {
+        let before = w.totals.made[grain];
+        w.step();
+        w.totals.made[grain] - before
+    };
+    // Midsummer is day 91 and midwinter day 274.
+    let mut w = World::new(c.clone());
+    for _ in 0..90 {
+        w.step();
+    }
+    let summer = crop(&mut w);
+    for _ in 0..182 {
+        w.step();
+    }
+    assert!(crop(&mut w) < summer * 0.8);
+
+    let mut blight = c;
+    blight.seasons.year_days = 0;
+    let mut healthy = World::new(blight.clone());
+    blight.events = vec![sim_core::config::Event {
+        name: "blight".into(),
+        per_year: 1e6,
+        days: 10_000,
+        radius_tiles: 1000.0,
+        output: [("grain".to_string(), 0.1)].into(),
+        extra_deaths: 0.0,
+        stores_lost: 0.0,
+    }];
+    let mut sick = World::new(blight);
+    assert!(crop(&mut sick) < crop(&mut healthy) * 0.5);
+    assert!(sick.news.iter().any(|n| n.text.starts_with("blight")));
+}
+
+#[test]
+fn bandits_rob_land_traders_and_nothing_goes_missing() {
+    let mut c = pack(0);
+    c.bandits.chance_per_day = 0.1;
+    let mut w = World::new(c);
+    let (money, goods) = (w.total_money(), w.config.goods.len());
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    for _ in 0..300 {
+        w.step();
+    }
+    assert!(w.robberies > 0 && w.totals.lost.iter().sum::<f64>() > 0.0);
+    assert!((w.total_money() - money).abs() < 1e-3);
+    for (g, start) in start.into_iter().enumerate() {
+        let t = &w.totals;
+        let expected = start + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+        assert!((w.goods_in_world(g) - expected).abs() < 1e-3, "good {g}");
+    }
 }
 
 #[test]

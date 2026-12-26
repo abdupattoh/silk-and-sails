@@ -3,19 +3,20 @@
 //! can pay for the journey and a roof. No coin appears or vanishes: provisions
 //! for the road are bought at home, and the rest goes with them.
 
-use crate::{targets, World, MARKET_FLOAT_PER_HEAD};
+use crate::{World, MARKET_FLOAT_PER_HEAD};
 
 impl World {
     /// One day of growth, decline and decay. Every few weeks, moves too.
     pub(crate) fn live(&mut self) {
         let p = self.config.people.clone();
         // A deserted town keeps the name it had; it is not a fed one.
-        for town in self.settlements.iter_mut().filter(|t| t.population > 0) {
+        let sickness: Vec<f64> = (0..self.settlements.len()).map(|s| self.extra_deaths(s)).collect();
+        for (town, sick) in self.settlements.iter_mut().zip(sickness).filter(|(t, _)| t.population > 0) {
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
             let born = people * p.births_per_year * town.comfort / 365.0;
             let died = people
-                * (p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - town.comfort))
+                * (p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - town.comfort) + sick)
                 / 365.0;
             town.birth_due += born;
             town.death_due += died;
@@ -143,9 +144,7 @@ impl World {
                 };
                 site.natural = natural;
             }
-            let works: Vec<(usize, f64)> =
-                self.settlements[s].sites.iter().map(|w| (w.recipe, w.capacity)).collect();
-            self.settlements[s].target = targets(&self.config, population, &works);
+            self.retarget(s);
             self.settlements[s].market_float = MARKET_FLOAT_PER_HEAD * f64::from(population);
         }
     }

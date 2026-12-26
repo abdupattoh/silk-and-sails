@@ -18,10 +18,12 @@ pub enum Topic {
     Transport,
     Roads,
     Crowding,
+    Crown,
+    Hazards,
 }
 
 impl Topic {
-    const ALL: [Topic; 10] = [
+    const ALL: [Topic; 12] = [
         Topic::Prices,
         Topic::Goods,
         Topic::Industries,
@@ -32,6 +34,8 @@ impl Topic {
         Topic::Transport,
         Topic::Roads,
         Topic::Crowding,
+        Topic::Crown,
+        Topic::Hazards,
     ];
 
     fn title(self) -> &'static str {
@@ -46,6 +50,8 @@ impl Topic {
             Topic::Transport => "Transport",
             Topic::Roads => "Tracks and roads",
             Topic::Crowding => "Room in markets and harbours",
+            Topic::Crown => "Taxes and lords",
+            Topic::Hazards => "Seasons, troubles and bandits",
         }
     }
 
@@ -61,6 +67,8 @@ impl Topic {
             Topic::Transport => "Vehicles differ in load, speed, cost and where they can go.",
             Topic::Roads => "Much travel wears in ways that make journeys quicker.",
             Topic::Crowding => "Only so many loads can be handled each day.",
+            Topic::Crown => "Spare coin is taxed; some returns as relief, the rest the lords spend.",
+            Topic::Hazards => "Winter, sudden misfortunes and robbers on the road.",
         }
     }
 }
@@ -354,6 +362,58 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             settings(ui, |ui| {
                 setting(ui, "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
                 setting(ui, "harbour berths here", &mut s.berths, 0.0..=100000.0, 1.0);
+            });
+        }
+        Topic::Crown => {
+            ui.label("Each day a share of the coin households hold above a free amount goes to the treasury. Part returns to towns that are short of food, by the number of mouths unfed. The rest goes to the lords.");
+            ui.label("A lord sits in one of the towns that were largest at the start, pays a household there and buys luxuries from its market. One good is in fashion at a time, and wanted more.");
+            now(ui, "Lords now");
+            for l in &w.lords {
+                ui.label(format!(
+                    "{}: {:.0} coin, keen on {}",
+                    w.settlements[l.seat].name, l.purse, w.config.goods[l.favourite].name
+                ));
+            }
+            let paid: f64 = w.settlements.iter().map(|s| s.tax_paid).sum();
+            let relief: f64 = w.settlements.iter().map(|s| s.relief_got).sum();
+            let here = &w.settlements[town];
+            ui.label(format!("Since the start: {paid:.0} taxed, {relief:.0} given as relief"));
+            ui.label(format!("{name}: {:.0} paid, {:.0} received", here.tax_paid, here.relief_got));
+            let wants: Vec<String> = w.config.elite.goods.iter().map(|(g, n)| format!("{n} {g}")).collect();
+            ui.label(format!("Each lord wants daily: {}", wants.join(", ")));
+            let (tax, elite) = (&mut w.config.tax, &mut w.config.elite);
+            settings(ui, |ui| {
+                setting(ui, "share of spare coin taxed a day", &mut tax.rate_per_day, 0.0..=1.0, 0.0005);
+                setting(ui, "coin a head never taxed", &mut tax.free_per_head, 0.0..=100000.0, 1.0);
+                setting(ui, "share back as relief", &mut tax.relief_share, 0.0..=1.0, 0.01);
+                setting(ui, "days a fashion lasts", &mut elite.fashion_days, 1.0..=10000.0, 1.0);
+                setting(ui, "times more of it wanted", &mut elite.favourite_times, 0.0..=20.0, 0.1);
+                setting(ui, "share of purse paid to servants", &mut elite.household_share, 0.0..=1.0, 0.001);
+            });
+        }
+        Topic::Hazards => {
+            ui.label("Output of some farms and fisheries falls towards midwinter. Troubles strike a random town and the country around it. Bandits rob land traders of their load and some coin, which they spend nearby; worn roads are safer, and boats are safe. Traders allow for the risk.");
+            now(ui, "Now");
+            ui.label(format!("Depth of winter: {:.0}%", w.winter() * 100.0));
+            for r in w.config.recipes.iter().filter(|r| r.winter < 1.0) {
+                ui.label(format!("{}: {:.0}% of summer output in midwinter", r.name, r.winter * 100.0));
+            }
+            if w.troubles.is_empty() {
+                ui.label("No troubles just now.");
+            }
+            for t in &w.troubles {
+                ui.label(format!("{} at {}, until day {}", w.config.events[t.kind].name, w.settlements[t.town].name, t.until));
+            }
+            let (b, events) = (&mut w.config.bandits, &mut w.config.events);
+            let year = &mut w.config.seasons.year_days;
+            settings(ui, |ui| {
+                setting(ui, "days in a year (0: no seasons)", year, 0.0..=10000.0, 1.0);
+                setting(ui, "chance of robbery a day", &mut b.chance_per_day, 0.0..=1.0, 0.0002);
+                setting(ui, "share of it a road removes", &mut b.road_safety, 0.0..=1.0, 0.01);
+                setting(ui, "share of coin taken", &mut b.coin_taken, 0.0..=1.0, 0.01);
+                for e in events.iter_mut() {
+                    setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
+                }
             });
         }
     }
