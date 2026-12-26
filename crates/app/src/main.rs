@@ -269,8 +269,12 @@ impl App {
         ui.small(format!("started with {}", town.founders));
         ui.small(format!("born {}, died {}", town.born, town.died));
         ui.small(format!("moved in {}, moved out {}", town.moved_in, town.moved_out));
-        ui.label(format!("Meals eaten {:.0}%", town.fed * 100.0));
-        ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
+        if town.population == 0 {
+            ui.label("Deserted");
+        } else {
+            ui.label(format!("Meals eaten {:.0}%", town.fed * 100.0));
+            ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
+        }
         ui.label(format!("Household coin {:.0}", town.household_cash));
         ui.separator();
         ui.strong("Room");
@@ -386,10 +390,15 @@ impl App {
 
         for (s, town) in w.settlements.iter().enumerate() {
             let pos = centre(town.tile);
-            let radius = (town.population as f32).sqrt() * 0.55;
+            // A deserted town still shows, small.
+            let radius = ((town.population as f32).sqrt() * 0.55).max(3.0);
             // Green when people eat, red when they go hungry.
             let fed = town.fed.clamp(0.0, 1.0) as f32;
-            let health = Color32::from_rgb((200.0 - 150.0 * fed) as u8, (60.0 + 100.0 * fed) as u8, 60);
+            let health = if town.population == 0 {
+                Color32::GRAY
+            } else {
+                Color32::from_rgb((200.0 - 150.0 * fed) as u8, (60.0 + 100.0 * fed) as u8, 60)
+            };
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
             painter.circle(pos, radius, health, Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring));
             painter.text(
@@ -418,6 +427,12 @@ impl App {
         };
         let (g, t) = (self.good, self.town);
         let towns = w.settlements.len() as f64;
+        // Shares across the world count people, so a deserted town adds nothing.
+        let per_head = |d: &Day, share: &[f64]| {
+            let people: u32 = d.population.iter().sum();
+            let met: f64 = share.iter().zip(&d.population).map(|(x, &n)| x * f64::from(n)).sum();
+            met / f64::from(people.max(1)) * 100.0
+        };
         let plot = |id: &'static str| {
             Plot::new(id).height(170.0).include_y(0.0).allow_scroll(false).legend(Legend::default())
         };
@@ -430,12 +445,12 @@ impl App {
             });
             cols[1].label("Meals eaten, %");
             plot("meals").include_y(100.0).show(&mut cols[1], |p| {
-                p.line(Line::new("all towns", series(&|d| d.fed.iter().sum::<f64>() / towns * 100.0)).color(AVERAGE));
+                p.line(Line::new("all towns", series(&|d| per_head(d, &d.fed))).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.fed[t] * 100.0)).color(PICKED));
             });
             cols[2].label("Other needs met, %");
             plot("needs").include_y(100.0).show(&mut cols[2], |p| {
-                p.line(Line::new("all towns", series(&|d| d.supplied.iter().sum::<f64>() / towns * 100.0)).color(AVERAGE));
+                p.line(Line::new("all towns", series(&|d| per_head(d, &d.supplied))).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.supplied[t] * 100.0)).color(PICKED));
             });
             cols[3].label("People");

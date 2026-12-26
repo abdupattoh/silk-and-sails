@@ -24,10 +24,11 @@ fn mean(w: &World, f: impl Fn(&Day) -> f64) -> f64 {
 
 /// Population-weighted share of a need that was met.
 fn met(w: &World, f: impl Fn(&Day, usize) -> f64) -> f64 {
-    let people: u32 = w.settlements.iter().map(|s| s.population).sum();
     mean(w, |d| {
-        w.settlements.iter().enumerate().map(|(i, s)| f(d, i) * f64::from(s.population)).sum::<f64>()
-    }) / f64::from(people)
+        let people: u32 = d.population.iter().sum();
+        let sum: f64 = d.population.iter().enumerate().map(|(i, &n)| f(d, i) * f64::from(n)).sum();
+        sum / f64::from(people.max(1))
+    })
 }
 
 #[test]
@@ -176,6 +177,10 @@ fn a_world_with_no_food_empties_without_breaking() {
     }
     head_count(&w);
     assert!(w.settlements.iter().map(|s| s.population).sum::<u32>() < 50);
+    // While anyone lives, no coin is left where nobody does.
+    if w.settlements.iter().any(|s| s.population > 0) {
+        assert!(w.settlements.iter().all(|s| s.population > 0 || s.household_cash == 0.0));
+    }
     assert!((w.total_money() - money).abs() < 1e-3);
     assert!(w.history.last().unwrap().price.iter().flatten().all(|p| p.is_finite() && *p >= 0.0));
 }

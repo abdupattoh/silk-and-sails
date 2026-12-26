@@ -9,7 +9,8 @@ impl World {
     /// One day of growth, decline and decay. Every few weeks, moves too.
     pub(crate) fn live(&mut self) {
         let p = self.config.people.clone();
-        for town in &mut self.settlements {
+        // A deserted town keeps the name it had; it is not a fed one.
+        for town in self.settlements.iter_mut().filter(|t| t.population > 0) {
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
             let born = people * p.births_per_year * town.comfort / 365.0;
@@ -31,11 +32,30 @@ impl World {
                 town.houses -= empty * p.house_decay_per_day;
             }
         }
+        self.pass_on_coin();
         if self.day.is_multiple_of(p.review_days) {
             for from in 0..self.settlements.len() {
                 self.consider_moving(from);
             }
             self.resize();
+        }
+    }
+
+    /// Coin left where nobody lives goes to heirs in the nearest town that has
+    /// people, so that it stays in use.
+    fn pass_on_coin(&mut self) {
+        for from in 0..self.settlements.len() {
+            let town = &self.settlements[from];
+            if town.population > 0 || town.household_cash <= 0.0 {
+                continue;
+            }
+            let heirs = (0..self.settlements.len())
+                .filter(|&to| self.settlements[to].population > 0)
+                .min_by_key(|&to| self.routes[0].get(from, to).map_or(u32::MAX, |r| r.days));
+            if let Some(to) = heirs {
+                let coin = std::mem::take(&mut self.settlements[from].household_cash);
+                self.settlements[to].household_cash += coin;
+            }
         }
     }
 
