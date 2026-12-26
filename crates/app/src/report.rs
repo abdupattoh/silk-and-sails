@@ -176,7 +176,6 @@ impl Report {
 
 #[cfg(target_arch = "wasm32")]
 fn save(image: &egui::ColorImage) -> Result<(), String> {
-    use wasm_bindgen::JsCast as _;
     let [width, height] = image.resolution();
     // A screenshot is opaque, so its bytes can be written as they are.
     let mut file = Vec::new();
@@ -188,8 +187,15 @@ fn save(image: &egui::ColorImage) -> Result<(), String> {
         .and_then(|mut w| w.write_image_data(image.as_raw()))
         .map_err(|e| e.to_string())?;
 
+    download("silk-and-sails.png", &file)
+}
+
+/// Hands a file to the browser to save.
+#[cfg(target_arch = "wasm32")]
+pub fn download(name: &str, contents: &[u8]) -> Result<(), String> {
+    use wasm_bindgen::JsCast as _;
     let js = |_| "the browser refused".to_string();
-    let parts = js_sys::Array::of1(&js_sys::Uint8Array::from(file.as_slice()));
+    let parts = js_sys::Array::of1(&js_sys::Uint8Array::from(contents));
     let blob = web_sys::Blob::new_with_u8_array_sequence(&parts).map_err(js)?;
     let url = web_sys::Url::create_object_url_with_blob(&blob).map_err(js)?;
     let link = web_sys::window()
@@ -200,9 +206,15 @@ fn save(image: &egui::ColorImage) -> Result<(), String> {
         .dyn_into::<web_sys::HtmlAnchorElement>()
         .map_err(|_| "no link element")?;
     link.set_href(&url);
-    link.set_download("silk-and-sails.png");
+    link.set_download(name);
     link.click();
     web_sys::Url::revoke_object_url(&url).map_err(js)
+}
+
+/// On the desktop, writes next to where the program was started.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn download(name: &str, contents: &[u8]) -> Result<(), String> {
+    std::fs::write(name, contents).map_err(|e| e.to_string())
 }
 
 #[cfg(not(target_arch = "wasm32"))]

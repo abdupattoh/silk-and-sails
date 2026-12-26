@@ -34,6 +34,13 @@ Towns still share news as a town-by-town table, which would need trimming in the
 the simulation state. A screenshot can be copied or saved there and added to the issue. Anyone
 with a GitHub account can file one.
 
+## Logging
+
+Tick "Log samples for analysis" to record one row per town, and one for the world, every N days
+(10 by default). "Save towns" and "Save world" download them as CSV; lines starting with `#`
+describe the run (`pandas.read_csv(f, comment="#")`). About 150 KB per 1,000 days; it stops at
+4 MB. It never changes the run. Restart, New map and switching pack start a fresh log or end it.
+
 ## Run
 
     cargo test                          # economy checks

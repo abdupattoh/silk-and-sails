@@ -4,7 +4,7 @@ mod report;
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
-use sim_core::{Config, Day, Place, Terrain, World};
+use sim_core::{Config, Day, Log, Place, Terrain, World};
 
 const PACKS: [&str; 2] = [
     include_str!("../../../packs/northern_1400.toml"),
@@ -54,6 +54,8 @@ struct App {
     /// Transport whose sliders are shown.
     vehicle: usize,
     report: report::Report,
+    /// Days between log samples.
+    log_every: u64,
 }
 
 impl App {
@@ -69,6 +71,7 @@ impl App {
             town: 0,
             vehicle: 0,
             report: report::Report::default(),
+            log_every: 10,
         }
     }
 
@@ -108,7 +111,9 @@ impl App {
             }
             if ui.button("Restart").clicked() {
                 // Keeps the knobs as they are and replays from day 0.
+                let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
+                self.world.log = logging.then(|| Log::new(&self.world, self.log_every));
             }
             if ui.button("New map").clicked() {
                 let seed = self.world.config.seed + 1;
@@ -149,6 +154,35 @@ impl App {
         ui.separator();
         ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
         ui.small("Trader count applies on Restart.");
+        self.logging(ui);
+    }
+
+    fn logging(&mut self, ui: &mut egui::Ui) {
+        ui.separator();
+        let mut on = self.world.log.is_some();
+        if ui.checkbox(&mut on, "Log samples for analysis").changed() {
+            self.world.log = on.then(|| Log::new(&self.world, self.log_every));
+        }
+        let every = Slider::new(&mut self.log_every, 1..=100).text("days apart");
+        if ui.add(every).changed() {
+            if let Some(log) = &mut self.world.log {
+                log.every = self.log_every;
+            }
+        }
+        if let Some(log) = &self.world.log {
+            let full = if log.full { " (full)" } else { "" };
+            ui.small(format!("{} KB collected{full}", log.bytes() / 1024));
+            ui.horizontal(|ui| {
+                for (label, file, text) in
+                    [("Save towns", "towns.csv", &log.towns), ("Save world", "world.csv", &log.world)]
+                {
+                    if ui.button(label).clicked() {
+                        // Nothing useful to do on failure; the button can be pressed again.
+                        let _ = report::download(file, text.as_bytes());
+                    }
+                }
+            });
+        }
     }
 
     /// What someone needs to see the same thing.

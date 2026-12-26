@@ -127,6 +127,23 @@ fn fewer_berths_and_stalls_mean_queues_and_less_trade() {
 }
 
 #[test]
+fn logging_samples_in_time_and_changes_nothing() {
+    let plain = run(pack(0), 200);
+    let mut w = World::new(pack(0));
+    w.log = Some(sim_core::Log::new(&w, 10));
+    for _ in 0..200 {
+        w.step();
+    }
+    assert_eq!(plain.history.last().unwrap().price, w.history.last().unwrap().price);
+    let log = w.log.unwrap();
+    // A comment, a header and 20 samples.
+    assert_eq!(log.world.lines().count(), 22);
+    assert_eq!(log.towns.lines().count(), 2 + 20 * w.settlements.len());
+    let columns = log.towns.lines().nth(1).unwrap().split(',').count();
+    assert!(log.towns.lines().skip(2).all(|l| l.split(',').count() == columns));
+}
+
+#[test]
 fn a_bad_pack_is_refused_with_a_reason() {
     let typo = PACKS[0].replace("toll = 0.5", "tol = 0.5");
     assert!(Config::parse(&typo).unwrap_err().contains("tol"));

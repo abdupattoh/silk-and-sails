@@ -13,10 +13,12 @@
 //!   their savings go to local households.
 
 pub mod config;
+pub mod log;
 pub mod map;
 pub mod rng;
 
 pub use config::Config;
+pub use log::Log;
 pub use map::{Map, Route, Routes, Terrain};
 use rng::Rng;
 
@@ -91,6 +93,10 @@ pub struct Settlement {
     /// Share of meals eaten, and of other needs met, on the last day.
     pub fed: f64,
     pub supplied: f64,
+    /// Meals missed on the last day because no food was on sale, or because
+    /// households could not pay.
+    pub missed_no_food: f64,
+    pub missed_no_money: f64,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -168,6 +174,8 @@ pub struct World {
     pub gossip: Vec<Vec<Report>>,
     pub totals: Totals,
     pub history: Vec<Day>,
+    /// Sampled tables for analysis, when switched on.
+    pub log: Option<Log>,
     rng: Rng,
 }
 
@@ -248,6 +256,8 @@ impl World {
                     harbour: false,
                     fed: 1.0,
                     supplied: 1.0,
+                    missed_no_food: 0.0,
+                    missed_no_money: 0.0,
                 }
             })
             .collect();
@@ -331,6 +341,7 @@ impl World {
                 shipped: zero,
             },
             history: Vec::new(),
+            log: None,
             rng,
             config,
         }
@@ -397,6 +408,10 @@ impl World {
             self.act(i);
         }
         self.record();
+        if let Some(mut log) = self.log.take() {
+            log.sample(self);
+            self.log = Some(log);
+        }
     }
 
     fn spoil(&mut self) {
@@ -503,6 +518,7 @@ impl World {
         let total: f64 = self.config.tiers.iter().map(|t| t.share * t.means).sum();
         let cash = self.settlements[s].household_cash;
         let (mut meals_wanted, mut meals_eaten) = (0.0, 0.0);
+        let (mut no_food, mut no_money) = (0.0, 0.0);
         let (mut goods_wanted, mut goods_got) = (0.0, 0.0);
         for t in 0..self.config.tiers.len() {
             let tier = self.config.tiers[t].clone();
@@ -522,10 +538,14 @@ impl World {
                         let per_meal = |g: usize| self.price(s, g) / self.config.goods[g].food;
                         per_meal(a).total_cmp(&per_meal(b))
                     });
-                let Some(g) = cheapest else { break };
+                let Some(g) = cheapest else {
+                    no_food += wanted - eaten;
+                    break;
+                };
                 let food = self.config.goods[g].food;
                 let (got, spent) = self.take(s, g, ((wanted - eaten) / food).min(2.0), budget);
                 if got <= 1e-9 {
+                    no_money += wanted - eaten;
                     break;
                 }
                 budget -= spent;
@@ -547,6 +567,8 @@ impl World {
             self.settlements[s].household_cash -= start - budget;
         }
         let town = &mut self.settlements[s];
+        town.missed_no_food = no_food;
+        town.missed_no_money = no_money;
         town.fed = if meals_wanted > 0.0 { meals_eaten / meals_wanted } else { 1.0 };
         town.supplied = if goods_wanted > 0.0 { goods_got / goods_wanted } else { 1.0 };
     }
