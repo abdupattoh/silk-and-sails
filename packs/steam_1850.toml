@@ -178,6 +178,8 @@ novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
 stock_days = 12.0
+# But no more than shelf_lives divided by the share a good loses a day.
+shelf_lives = 1.0
 min_stock = 10.0
 # How far scarcity or plenty can move a price from the base price.
 scarcity_min = 0.1
@@ -307,6 +309,32 @@ least = 1000.0
 # A recipe's kit: each worker uses `need` units of the good, which last
 # life_days; with none, a workshop makes only `bare` of full output.
 
+# Work bought on the spot. per_worker: servings one worker gives in a day.
+# fee_meals: the price of one, in meals. demand: servings a head wants a day.
+[[service]]
+name = "domestic service"
+workers = "servants"
+per_worker = 4.0
+fee_meals = 1.0
+demand = { "middle class" = 1.2, worker = 0.42 }
+color = "#718096"
+
+[[service]]
+name = "inns"
+workers = "innkeepers"
+per_worker = 6.0
+fee_meals = 1.0
+demand = { "middle class" = 0.3, worker = 0.144 }
+color = "#2f855a"
+
+[[service]]
+name = "schools and offices"
+workers = "clerks"
+per_worker = 4.0
+fee_meals = 1.0
+demand = { "middle class" = 0.36, worker = 0.072 }
+color = "#4c51bf"
+
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.
@@ -315,3 +343,5 @@ workforce = 0.45
 change_share = 0.25
 # Share of what a trade earns that goes round the whole town.
 shared_income = 0.75
+# The most of the coin left after goods that goes on services in a day.
+service_budget = 0.2

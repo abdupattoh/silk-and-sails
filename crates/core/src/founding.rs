@@ -107,6 +107,8 @@ impl World {
             market_cash: 0.0,
             household_cash: carried - tools,
             groups: Vec::new(),
+            service_wanted: Vec::new(),
+            served: Vec::new(),
             taste: self.even_taste(),
             sites: works
                 .iter()

@@ -86,3 +86,18 @@ What the engine does now:
   trades with work improved anything; the last was much worse. So the two "faults" above are not
   what holds the chain back now. Furnaces, toolworks and mines are mostly short of people: three
   times the output per worker gives 30 tools a day of 33 wanted (applied since: 18 in place of 6).
+
+## Outside review of 0.23.0: what was checked
+
+- **Joining and leaving a trade were measured differently** (confirmed, fixed). People left on what
+  they took home and joined on the full margin, about nine times larger. With it fixed, 1850
+  workshops and mines went from 25% of the workforce to 46%.
+- **A market aimed to hold 12 days of goods that rot in 4 or 5** (not in the review, fixed). This
+  kept food prices high: the median 1400 meal was 5.5 times base, and is now 2.8.
+- **Dealer debt lowers what a poor town can bid** (tried, not adopted). Ignoring the debt moved the
+  1400 median meal from 5.5 to 3.2 times base on its own, but added little once joining was fixed
+  and lowered food met in one run. Worth a proper test against the hungry towns.
+- **Stale text on stalls and berths** (fixed).
+- **Not yet checked:** full holds only in a trader's choice of route (cogs), boats and estuaries,
+  workshop reserves sized to room rather than workers, tool buying ahead of wages, margin ignored
+  when judging if work pays, tools stranded in deserted towns, and the speed suggestions.

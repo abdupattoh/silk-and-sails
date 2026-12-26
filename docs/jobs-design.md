@@ -1,9 +1,15 @@
 # Jobs and sectors: design sketch
 
-Status: stage A is built. A 45% workforce and each trade's own output per worker are in the packs.
-Grain can also be eaten as porridge (worth 0.65 of bread), without which the 1400 towns starved.
-Over two sets of 12 maps, of the workforce: 1400 has 56 to 57% farming and 16% in workshops, with
-about 94% of food needs met; 1850 has 24 to 25% and 39%, with 97%. Stages B to E are a proposal.
+Status: stages A and B are built. Over two sets of 12 maps, of the workforce:
+
+| | 1400 | target | 1850 | target |
+|---|---|---|---|---|
+| Land work | 55% | 57% | 24% | 24% |
+| Workshops and mines | 18 to 19% | 19% | 45 to 46% | 46% |
+| Services | 19% | about 24% | 25 to 26% | about 31% |
+
+Food needs met are 93% and 95%. Farm and workshop figures count workers with room to work, busy
+or not; service figures count all who serve. Stages C to E are a proposal.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,
 then industry, then services and office work.

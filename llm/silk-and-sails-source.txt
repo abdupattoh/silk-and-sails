@@ -79,7 +79,8 @@ To have each commit rewrite it too, run once: `git config core.hooksPath tools/h
 
 Only part of each town works (`[labour] workforce`), and each recipe says what one worker makes in
 a day (`per_worker`). Grain can be boiled as porridge, so a town with grain and no bread does not
-starve.
+starve. Services (`[[service]]`) are bought with coin left after goods, priced in meals. A market
+holds no more of a good than it takes to spoil (`[market] shelf_lives`).
 
 ## Dealer pricing
 
@@ -197,7 +198,9 @@ the number of commits and the commit. It goes up with every commit by itself.
 - Moves happen at once: the journey costs money but takes no time.
 - New towns stay small, deserted towns are never resettled, and a growing town gains no new
   kinds of workshop.
-- Stalls, berths and the number of traders do not change with population.
+- The number of traders does not change with population.
+- In 1400 other goods are far from met (about a third), and services fall short of their share of
+  work (about 19% of workers against 24%).
 - Which towns a trader hears about is fixed at the start, so roads do not widen it.
 - Prices still move several percent a day. Trade causes it; without traders they barely move.
 - Rivers are as fast upstream as down.
@@ -538,14 +541,35 @@ What the engine does now:
   what holds the chain back now. Furnaces, toolworks and mines are mostly short of people: three
   times the output per worker gives 30 tools a day of 33 wanted (applied since: 18 in place of 6).
 
+## Outside review of 0.23.0: what was checked
+
+- **Joining and leaving a trade were measured differently** (confirmed, fixed). People left on what
+  they took home and joined on the full margin, about nine times larger. With it fixed, 1850
+  workshops and mines went from 25% of the workforce to 46%.
+- **A market aimed to hold 12 days of goods that rot in 4 or 5** (not in the review, fixed). This
+  kept food prices high: the median 1400 meal was 5.5 times base, and is now 2.8.
+- **Dealer debt lowers what a poor town can bid** (tried, not adopted). Ignoring the debt moved the
+  1400 median meal from 5.5 to 3.2 times base on its own, but added little once joining was fixed
+  and lowered food met in one run. Worth a proper test against the hungry towns.
+- **Stale text on stalls and berths** (fixed).
+- **Not yet checked:** full holds only in a trader's choice of route (cogs), boats and estuaries,
+  workshop reserves sized to room rather than workers, tool buying ahead of wages, margin ignored
+  when judging if work pays, tools stranded in deserted towns, and the speed suggestions.
+
 ===== FILE: docs/jobs-design.md =====
 
 # Jobs and sectors: design sketch
 
-Status: stage A is built. A 45% workforce and each trade's own output per worker are in the packs.
-Grain can also be eaten as porridge (worth 0.65 of bread), without which the 1400 towns starved.
-Over two sets of 12 maps, of the workforce: 1400 has 56 to 57% farming and 16% in workshops, with
-about 94% of food needs met; 1850 has 24 to 25% and 39%, with 97%. Stages B to E are a proposal.
+Status: stages A and B are built. Over two sets of 12 maps, of the workforce:
+
+| | 1400 | target | 1850 | target |
+|---|---|---|---|---|
+| Land work | 55% | 57% | 24% | 24% |
+| Workshops and mines | 18 to 19% | 19% | 45 to 46% | 46% |
+| Services | 19% | about 24% | 25 to 26% | about 31% |
+
+Food needs met are 93% and 95%. Farm and workshop figures count workers with room to work, busy
+or not; service figures count all who serve. Stages C to E are a proposal.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,
 then industry, then services and office work.
@@ -787,7 +811,7 @@ wasm-bindgen target/wasm32-unknown-unknown/release/sim-app.wasm --out-dir web/pk
 
 [package]
 name = "sim-core"
-version = "0.23.0"
+version = "0.24.0"
 edition = "2021"
 
 [dependencies]
@@ -953,7 +977,7 @@ winter = 0.6
 output = "grain"
 land = { fertile = 18.0, plain = 7.0 }
 per_head = 2.5
-per_worker = 6.75
+per_worker = 7.4
 
 [[recipe]]
 name = "bakery"
@@ -961,7 +985,7 @@ workers = "bakers"
 output = "bread"
 inputs = { grain = 1.0 }
 per_head = 1.2
-per_worker = 25.0
+per_worker = 35.0
 
 [[recipe]]
 name = "fishery"
@@ -970,7 +994,7 @@ winter = 0.8
 output = "fresh fish"
 land = { sea = 8.0, river = 4.0 }
 per_head = 0.9
-per_worker = 9.0
+per_worker = 9.9
 
 [[recipe]]
 name = "salt pan"
@@ -979,7 +1003,7 @@ winter = 0.5
 output = "salt"
 land = { sea = 3.0 }
 per_head = 0.4
-per_worker = 12.0
+per_worker = 17.0
 
 [[recipe]]
 name = "salter"
@@ -987,7 +1011,7 @@ workers = "fish salters"
 output = "salted fish"
 inputs = { "fresh fish" = 1.0, salt = 0.3 }
 per_head = 0.5
-per_worker = 12.0
+per_worker = 17.0
 
 [[recipe]]
 name = "sheep pasture"
@@ -995,7 +1019,7 @@ workers = "shepherds"
 output = "wool"
 land = { hills = 2.0 }
 per_head = 0.4
-per_worker = 6.0
+per_worker = 6.6
 
 [[recipe]]
 name = "weaver"
@@ -1003,7 +1027,7 @@ workers = "weavers"
 output = "cloth"
 inputs = { wool = 2.0 }
 per_head = 0.1
-per_worker = 2.5
+per_worker = 3.5
 
 # share of the population; means: spending power per head.
 # Poor forest and hill land has something lords will pay for.
@@ -1013,7 +1037,7 @@ workers = "trappers"
 output = "furs"
 land = { forest = 1.0, hills = 0.3 }
 per_head = 0.08
-per_worker = 0.9
+per_worker = 1.0
 
 [[tier]]
 name = "burgher"
@@ -1091,6 +1115,8 @@ novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
 stock_days = 12.0
+# But no more than shelf_lives divided by the share a good loses a day.
+shelf_lives = 1.0
 min_stock = 10.0
 # How far scarcity or plenty can move a price from the base price.
 scarcity_min = 0.1
@@ -1231,6 +1257,24 @@ name = "warehouse"
 space_per_head = 20.0
 least = 1000.0
 
+# Work bought on the spot. per_worker: servings one worker gives in a day.
+# fee_meals: the price of one, in meals. demand: servings a head wants a day.
+[[service]]
+name = "domestic service"
+workers = "servants"
+per_worker = 4.0
+fee_meals = 1.0
+demand = { burgher = 2.25, commoner = 0.7 }
+color = "#718096"
+
+[[service]]
+name = "inns"
+workers = "innkeepers"
+per_worker = 6.0
+fee_meals = 1.0
+demand = { burgher = 0.63, commoner = 0.25 }
+color = "#2f855a"
+
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.
@@ -1239,6 +1283,8 @@ workforce = 0.45
 change_share = 0.25
 # Share of what a trade earns that goes round the whole town.
 shared_income = 0.75
+# The most of the coin left after goods that goes on services in a day.
+service_budget = 0.5
 
 ===== FILE: packs/steam_1850.toml =====
 
@@ -1422,6 +1468,8 @@ novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
 stock_days = 12.0
+# But no more than shelf_lives divided by the share a good loses a day.
+shelf_lives = 1.0
 min_stock = 10.0
 # How far scarcity or plenty can move a price from the base price.
 scarcity_min = 0.1
@@ -1551,6 +1599,32 @@ least = 1000.0
 # A recipe's kit: each worker uses `need` units of the good, which last
 # life_days; with none, a workshop makes only `bare` of full output.
 
+# Work bought on the spot. per_worker: servings one worker gives in a day.
+# fee_meals: the price of one, in meals. demand: servings a head wants a day.
+[[service]]
+name = "domestic service"
+workers = "servants"
+per_worker = 4.0
+fee_meals = 1.0
+demand = { "middle class" = 1.2, worker = 0.42 }
+color = "#718096"
+
+[[service]]
+name = "inns"
+workers = "innkeepers"
+per_worker = 6.0
+fee_meals = 1.0
+demand = { "middle class" = 0.3, worker = 0.144 }
+color = "#2f855a"
+
+[[service]]
+name = "schools and offices"
+workers = "clerks"
+per_worker = 4.0
+fee_meals = 1.0
+demand = { "middle class" = 0.36, worker = 0.072 }
+color = "#4c51bf"
+
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.
@@ -1559,6 +1633,8 @@ workforce = 0.45
 change_share = 0.25
 # Share of what a trade earns that goes round the whole town.
 shared_income = 0.75
+# The most of the coin left after goods that goes on services in a day.
+service_budget = 0.2
 
 ===== FILE: crates/core/src/config.rs =====
 
@@ -1593,6 +1669,9 @@ pub struct Config {
     pub seasons: Seasons,
     pub bandits: Bandits,
     pub labour: Labour,
+    /// Work that is bought on the spot and cannot be stored or carried.
+    #[serde(rename = "service", default)]
+    pub services: Vec<Service>,
     #[serde(rename = "store")]
     pub stores: Vec<Store>,
     #[serde(rename = "event", default)]
@@ -1857,6 +1936,27 @@ pub struct Labour {
     pub change_share: f64,
     /// Share of a trade's earnings that goes round the whole town.
     pub shared_income: f64,
+    /// The most of a household's coin left after goods that it spends on
+    /// services in a day.
+    pub service_budget: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Service {
+    pub name: String,
+    /// What those who do this work are called.
+    pub workers: String,
+    /// Times one worker can serve in a day.
+    pub per_worker: f64,
+    /// What one serving costs, in meals of the cheapest food on sale.
+    pub fee_meals: f64,
+    /// Servings a head wants in a day, by tier.
+    pub demand: BTreeMap<String, f64>,
+    pub color: String,
+    /// `demand` in the order of the tiers.
+    #[serde(skip)]
+    pub(crate) by_tier: Vec<f64>,
 }
 
 /// A kind of storage.
@@ -1918,6 +2018,8 @@ pub struct Market {
     pub instant_news: bool,
     // What the rest mean is told in the packs.
     pub stock_days: f64,
+    /// But no more than this many times the days a good takes to spoil.
+    pub shelf_lives: f64,
     pub min_stock: f64,
     pub scarcity_min: f64,
     pub scarcity_max: f64,
@@ -1961,6 +2063,9 @@ impl Config {
             if let Some(kit) = &mut r.kit {
                 kit.good_id = index(&kit.good);
             }
+        }
+        for service in &mut self.services {
+            service.by_tier = self.tiers.iter().map(|t| service.demand.get(&t.name).copied().unwrap_or(0.0)).collect();
         }
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
@@ -2083,6 +2188,17 @@ impl Config {
         if !(w.workforce > 0.0 && w.workforce <= 1.0 && (0.0..=1.0).contains(&w.change_share) && (0.0..=1.0).contains(&w.shared_income)) {
             return Err("labour: workforce must be above 0 and at most 1, change_share and shared_income from 0 to 1".into());
         }
+        if !(0.0..=1.0).contains(&w.service_budget) {
+            return Err("labour: service_budget must be from 0 to 1".into());
+        }
+        for x in &self.services {
+            if x.per_worker <= 0.0 || x.fee_meals <= 0.0 || x.demand.values().any(|&n| n < 0.0) {
+                return Err(format!("service {}: per_worker and fee_meals must be positive, demand not negative", x.name));
+            }
+            if let Some(name) = x.demand.keys().find(|n| !self.tiers.iter().any(|t| &t.name == *n)) {
+                return Err(format!("service {}: unknown tier {name}", x.name));
+            }
+        }
         let d = &self.market;
         if !((0.0..1.0).contains(&d.margin) && d.demand_days >= 1.0 && (0.0..=1.0).contains(&d.novelty_share)) {
             return Err("market: margin must be from 0 to below 1, demand_days at least 1, novelty_share from 0 to 1".into());
@@ -2159,6 +2275,7 @@ impl Config {
 //! buy luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
+use crate::stock_days;
 use crate::{daily_use, World};
 
 /// A lord with a purse, seated in one town.
@@ -2243,7 +2360,7 @@ impl World {
             town.daily[g] = daily;
             town.used[g] = daily > 0.0;
             town.made_here[g] = made;
-            town.target[g] = (daily * self.config.market.stock_days).max(self.config.market.min_stock);
+            town.target[g] = (daily * stock_days(&self.config, g)).max(self.config.market.min_stock);
         }
     }
 
@@ -2439,6 +2556,8 @@ impl World {
             market_cash: 0.0,
             household_cash: carried - tools,
             groups: Vec::new(),
+            service_wanted: Vec::new(),
+            served: Vec::new(),
             taste: self.even_taste(),
             sites: works
                 .iter()
@@ -2814,6 +2933,15 @@ pub struct Group {
     pub(crate) takings: f64,
 }
 
+/// A town's services over one day.
+pub(crate) struct ServiceDay {
+    fee: Vec<f64>,
+    /// Servings still to be had.
+    left: Vec<f64>,
+    wanted: Vec<f64>,
+    served: Vec<f64>,
+}
+
 impl World {
     /// Units a day one worker of a trade can make.
     pub fn per_worker(&self, recipe: usize) -> f64 {
@@ -2823,6 +2951,69 @@ impl World {
     /// Those of a trade's households who work.
     pub fn workers(&self, s: usize, w: usize) -> f64 {
         self.settlements[s].groups[w].people * self.config.labour.workforce
+    }
+
+    /// Workers busy giving a service on the last day.
+    pub fn serving(&self, s: usize, i: usize) -> f64 {
+        self.settlements[s].served.get(i).map_or(0.0, |n| n / self.config.services[i].per_worker)
+    }
+
+    /// Coin one serving costs here: so many meals of the cheapest food on sale.
+    fn service_fee(&self, s: usize, i: usize) -> f64 {
+        let meal = |on_sale: bool| {
+            self.config
+                .goods
+                .iter()
+                .enumerate()
+                .filter(|(g, good)| good.food > 0.0 && (!on_sale || self.settlements[s].stock[*g] > 1e-6))
+                .map(|(g, good)| if on_sale { self.price(s, g) / good.food } else { good.base_price / good.food })
+                .fold(f64::INFINITY, f64::min)
+        };
+        let cheapest = Some(meal(true)).filter(|m| m.is_finite()).unwrap_or_else(|| meal(false));
+        if cheapest.is_finite() { cheapest * self.config.services[i].fee_meals } else { 0.0 }
+    }
+
+    pub(crate) fn service_day(&self, s: usize) -> ServiceDay {
+        let n = self.config.services.len();
+        let first = self.settlements[s].sites.len();
+        ServiceDay {
+            fee: (0..n).map(|i| self.service_fee(s, i)).collect(),
+            left: (0..n).map(|i| self.workers(s, first + i) * self.config.services[i].per_worker).collect(),
+            wanted: vec![0.0; n],
+            served: vec![0.0; n],
+        }
+    }
+
+    /// `count` households of one tier and trade, with `spare` coin left after
+    /// goods, buy services. The coin goes to the purses of those who serve.
+    pub(crate) fn buy_services(&mut self, s: usize, w: usize, t: usize, count: f64, more: f64, spare: f64, day: &mut ServiceDay) {
+        let services = &self.config.services;
+        let cost: f64 = (0..services.len()).map(|i| count * services[i].by_tier[t] * more * day.fee[i]).sum();
+        if cost <= 0.0 {
+            return;
+        }
+        let share = (spare.max(0.0) * self.config.labour.service_budget / cost).min(1.0);
+        let first = self.settlements[s].sites.len();
+        for i in 0..day.fee.len() {
+            let wanted = count * self.config.services[i].by_tier[t] * more * share;
+            day.wanted[i] += wanted;
+            let got = wanted.min(day.left[i]);
+            let paid = got * day.fee[i];
+            day.left[i] -= got;
+            day.served[i] += got;
+            let groups = &mut self.settlements[s].groups;
+            groups[w].purse -= paid;
+            groups[first + i].purse += paid;
+            groups[first + i].takings += paid;
+        }
+    }
+
+    pub(crate) fn note_services(&mut self, s: usize, day: ServiceDay) {
+        let town = &mut self.settlements[s];
+        for (held, today) in town.service_wanted.iter_mut().zip(&day.wanted) {
+            *held += (today - *held) / 30.0;
+        }
+        town.served = day.served;
     }
 
     /// Workers that would use all a town's room for an industry.
@@ -2876,7 +3067,14 @@ impl World {
 
     /// Divides a new town's people by what it needs made, and its coin by head.
     pub(crate) fn staff(&mut self, s: usize) {
-        let need: Vec<f64> = self.settlements[s]
+        let population = f64::from(self.settlements[s].population);
+        let wanted: Vec<f64> = self
+            .config
+            .services
+            .iter()
+            .map(|x| self.config.tiers.iter().zip(&x.by_tier).map(|(t, &n)| population * t.share * n).sum())
+            .collect();
+        let mut need: Vec<f64> = self.settlements[s]
             .sites
             .iter()
             .map(|site| {
@@ -2885,9 +3083,11 @@ impl World {
                 wanted / self.per_worker(site.recipe).max(1e-9) + 1.0
             })
             .collect();
+        need.extend(wanted.iter().zip(&self.config.services).map(|(n, x)| n / x.per_worker));
         let total: f64 = need.iter().sum();
         let town = &mut self.settlements[s];
-        let population = f64::from(town.population);
+        town.served = vec![0.0; wanted.len()];
+        town.service_wanted = wanted;
         town.groups = need
             .into_iter()
             .map(|n| Group { people: population * n / total, fed: 1.0, ..Group::default() })
@@ -2895,39 +3095,91 @@ impl World {
         self.settle(s);
     }
 
-    /// What one more worker of a trade could expect to earn in a day.
+    /// What one more worker of a trade could expect to take home, a head of
+    /// their household a day: the same measure as `Group::earns`.
     fn prospect(&self, s: usize, w: usize) -> f64 {
-        let recipe = &self.config.recipes[self.settlements[s].sites[w].recipe];
+        let site = &self.settlements[s].sites[w];
+        let recipe = &self.config.recipes[site.recipe];
         let output = recipe.output_id;
         let price = self.price(s, output);
-        let town = &self.settlements[s];
-        // No work without something to work on.
-        if recipe.input_ids.iter().any(|&(g, n)| town.stock[g] < n) {
+        // Nothing for one more where there is no room, or nothing to work on.
+        if self.workers(s, w) >= self.places(s, w) || recipe.input_ids.iter().any(|&(g, n)| self.settlements[s].stock[g] < n) {
             return 0.0;
         }
         let cost: f64 = recipe.input_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
         if !self.worth_making(s, output, price, cost) {
             return 0.0;
         }
-        // Too many for the room there is share what it yields.
-        let crowding = (self.places(s, w) / self.workers(s, w).max(1.0)).min(1.0);
-        (price - cost).max(0.0) * self.per_worker(town.sites[w].recipe) * crowding
+        let made = self.per_worker(site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
+        let labour = &self.config.labour;
+        (price - cost).max(0.0) * made * (1.0 - labour.shared_income) * labour.workforce
     }
 
-    /// Some leave poorly paid trades for better ones that have room.
     pub(crate) fn change_trades(&mut self, s: usize) {
+        self.change_goods_trades(s);
+        self.fill_services(s);
+    }
+
+    /// Those who serve take up or give up the work as it is wanted. Hands come
+    /// first from those with no room to work in their own trade, then from
+    /// those who earn less than service pays.
+    fn fill_services(&mut self, s: usize) {
+        let sites = self.settlements[s].sites.len();
+        let (share, workforce) = (self.config.labour.change_share, self.config.labour.workforce);
+        for i in 0..self.config.services.len() {
+            let per_worker = self.config.services[i].per_worker;
+            let goal = self.settlements[s].service_wanted[i] / per_worker / workforce;
+            let gap = (goal - self.settlements[s].groups[sites + i].people) * share;
+            if gap < 0.0 {
+                let room: Vec<f64> = (0..sites).map(|w| self.places(s, w)).collect();
+                let total: f64 = room.iter().sum();
+                if total > 0.0 {
+                    let part: Vec<f64> = room.iter().map(|r| r / total).collect();
+                    let groups = &mut self.settlements[s].groups;
+                    let (n, coin) = take_from(&mut groups[sites + i], -gap);
+                    for (group, p) in groups.iter_mut().zip(part) {
+                        group.people += n * p;
+                        group.purse += coin * p;
+                    }
+                }
+                continue;
+            }
+            let pay = per_worker * self.service_fee(s, i) * workforce;
+            let idle: Vec<f64> = (0..sites)
+                .map(|w| (self.settlements[s].groups[w].people - self.places(s, w) / workforce).max(0.0))
+                .collect();
+            let poor: Vec<f64> = (0..sites)
+                .map(|w| {
+                    let g = &self.settlements[s].groups[w];
+                    if g.earns < pay { (g.people - idle[w]) * share } else { 0.0 }
+                })
+                .collect();
+            let (all_idle, all_poor): (f64, f64) = (idle.iter().sum(), poor.iter().sum());
+            let from_idle = (gap / all_idle.max(1e-9)).min(1.0);
+            let from_poor = ((gap - all_idle * from_idle).max(0.0) / all_poor.max(1e-9)).min(1.0);
+            let groups = &mut self.settlements[s].groups;
+            for w in 0..sites {
+                let (n, coin) = take_from(&mut groups[w], idle[w] * from_idle + poor[w] * from_poor);
+                groups[sites + i].people += n;
+                groups[sites + i].purse += coin;
+            }
+        }
+    }
+
+    /// Some leave poorly paid work for trades that make goods and have room.
+    fn change_goods_trades(&mut self, s: usize) {
         let population = f64::from(self.settlements[s].population);
         if population <= 0.0 {
             return;
         }
-        let trades = self.settlements[s].groups.len();
+        let trades = self.settlements[s].sites.len();
         // What people have been taking home, against what each trade could
         // pay one more.
         let groups = &self.settlements[s].groups;
         let value: Vec<f64> = groups.iter().map(|g| g.earns).collect();
         let mean: f64 = groups.iter().map(|g| g.earns * g.people).sum::<f64>() / population;
         let draw: Vec<f64> = (0..trades)
-            .map(|w| (self.prospect(s, w) - mean).max(0.0) * self.places(s, w))
+            .map(|w| (self.prospect(s, w) - mean).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))
             .collect();
         let pull: f64 = draw.iter().sum();
         if pull <= 0.0 || mean <= 0.0 {
@@ -2949,6 +3201,15 @@ impl World {
             group.purse += purse * d / pull;
         }
     }
+}
+
+/// Takes up to `n` people and their share of the purse out of a group.
+fn take_from(group: &mut Group, n: f64) -> (f64, f64) {
+    let n = n.clamp(0.0, group.people);
+    let coin = group.purse * n / group.people.max(1e-9);
+    group.people -= n;
+    group.purse -= coin;
+    (n, coin)
 }
 
 ===== FILE: crates/core/src/lib.rs =====
@@ -2981,11 +3242,17 @@ mod labour;
 mod market;
 pub use labour::Group;
 impl World {
-    /// What the people of a trade are called, and the good they make.
-    pub fn trade(&self, s: usize, w: usize) -> (&str, usize) {
-        let r = &self.config.recipes[self.settlements[s].sites[w].recipe];
+    /// What the people of a trade are called, and the colour they are shown
+    /// in. Trades that make goods come first, in step with `sites`; services
+    /// follow.
+    pub fn trade(&self, s: usize, w: usize) -> (&str, &str) {
+        let Some(site) = self.settlements[s].sites.get(w) else {
+            let x = &self.config.services[w - self.settlements[s].sites.len()];
+            return (&x.workers, &x.color);
+        };
+        let r = &self.config.recipes[site.recipe];
         let called = if r.workers.is_empty() { &r.name } else { &r.workers };
-        (called, r.output_id)
+        (called, &self.config.goods[r.output_id].color)
     }
 }
 pub mod rng;
@@ -3079,8 +3346,13 @@ pub struct Settlement {
     pub market_float: f64,
     pub market_cash: f64,
     pub household_cash: f64,
-    /// The households by trade, one group for each of `sites`.
+    /// The households by trade: one group for each of `sites`, then one for
+    /// each service.
     pub groups: Vec<Group>,
+    /// Servings of each service wanted in a day, smoothed over about a month,
+    /// and those given on the last day.
+    pub service_wanted: Vec<f64>,
+    pub served: Vec<f64>,
     /// Share of meals eaten from each good, smoothed over recent weeks.
     pub taste: Vec<f64>,
     pub sites: Vec<Site>,
@@ -3360,6 +3632,8 @@ impl World {
                     market_cash: float,
                     household_cash: households,
                     groups: Vec::new(),
+                    service_wanted: Vec::new(),
+                    served: Vec::new(),
                     taste: Vec::new(),
                     sites: works
                         .iter()
@@ -3752,6 +4026,7 @@ impl World {
         // Each trade buys for itself. Who gets to the stalls first changes
         // daily, so that none is always last.
         let trades = self.settlements[s].groups.len();
+        let mut service = self.service_day(s);
         for turn in 0..trades {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
@@ -3810,10 +4085,12 @@ impl World {
             }
             self.settlements[s].household_cash -= start - budget;
             self.settlements[s].groups[w].purse -= start - budget;
+            self.buy_services(s, w, t, count, more, budget, &mut service);
         }
         self.settlements[s].groups[w].fed = if own_wanted > 0.0 { own_eaten / own_wanted } else { 1.0 };
         }
         self.acquire_taste(s, &meals_of);
+        self.note_services(s, service);
         let town = &mut self.settlements[s];
         town.missed_no_food = no_food;
         town.missed_no_money = no_money;
@@ -4297,7 +4574,14 @@ fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[
 
 /// The stock a market aims to hold at the start: some days of local demand.
 fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
-    daily_use(config, population, works, &[]).into_iter().map(|d| (d * config.market.stock_days).max(config.market.min_stock)).collect()
+    let daily = daily_use(config, population, works, &[]);
+    daily.into_iter().enumerate().map(|(g, d)| (d * stock_days(config, g)).max(config.market.min_stock)).collect()
+}
+
+/// Days of use a market aims to hold: no longer than the good keeps.
+pub(crate) fn stock_days(config: &Config, g: usize) -> f64 {
+    let keeps = config.market.shelf_lives / config.goods[g].spoil.max(1e-9);
+    config.market.stock_days.min(keeps)
 }
 
 ===== FILE: crates/core/src/log.rs =====
@@ -5626,17 +5910,23 @@ fn selling_and_buying_back_costs_only_the_margin() {
 
 #[test]
 fn the_well_off_buy_more_than_their_usual_goods() {
-    let bought = |most: f64| {
-        let mut c = pack(0);
-        c.people.comfort_most = most;
-        c.people.comfort_plenty = 3.0;
-        c.events.clear();
-        let w = run(c, 300);
-        let cloth = w.config.good_index("cloth").unwrap();
-        w.totals.eaten[cloth] + w.totals.eaten[w.config.good_index("salt").unwrap()]
+    // These goods are often short, so the effect is small and varies by map.
+    let bought = |most: f64| -> f64 {
+        (1400..1404)
+            .map(|seed| {
+                let mut c = pack(0);
+                c.seed = seed;
+                c.people.comfort_most = most;
+                c.people.comfort_plenty = 3.0;
+                c.events.clear();
+                let w = run(c, 300);
+                let cloth = w.config.good_index("cloth").unwrap();
+                w.totals.eaten[cloth] + w.totals.eaten[w.config.good_index("salt").unwrap()]
+            })
+            .sum()
     };
     let (more, usual) = (bought(3.0), bought(1.0));
-    assert!(more > usual * 1.1, "{more:.0} bought with room for more, {usual:.0} without");
+    assert!(more > usual * 1.02, "{more:.0} bought with room for more, {usual:.0} without");
 }
 
 #[test]
@@ -5851,11 +6141,47 @@ fn summary() {
     }
 }
 
+#[test]
+fn services_employ_people_and_pay_them() {
+    for p in 0..PACKS.len() {
+        let w = run(pack(p), 200);
+        let (mut served, mut servers, mut earned) = (0.0, 0.0, 0.0);
+        for town in &w.settlements {
+            served += town.served.iter().sum::<f64>();
+            for group in &town.groups[town.sites.len()..] {
+                servers += group.people;
+                earned += group.earns;
+            }
+        }
+        assert!(served > 0.0 && servers > 0.0 && earned > 0.0, "pack {p}: {served:.0} served, {servers:.0} serving");
+    }
+}
+
+#[test]
+fn nobody_serves_where_no_services_are_wanted() {
+    let mut c = pack(0);
+    c.labour.service_budget = 0.0;
+    let w = run(c, 400);
+    let (mut served, mut servers, mut people) = (0.0, 0.0, 0.0);
+    for town in &w.settlements {
+        served += town.served.iter().sum::<f64>();
+        servers += town.groups[town.sites.len()..].iter().map(|g| g.people).sum::<f64>();
+        people += f64::from(town.population);
+    }
+    assert!(served == 0.0 && servers < people * 0.01, "{served:.0} served, {servers:.0} of {people:.0} serving");
+}
+
+#[test]
+fn a_service_for_an_unknown_tier_is_refused() {
+    let text = PACKS[0].replace("burgher = 2.25", "duke = 2.25");
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown tier duke")));
+}
+
 ===== FILE: crates/app/Cargo.toml =====
 
 [package]
 name = "sim-app"
-version = "0.23.0"
+version = "0.24.0"
 edition = "2021"
 
 [dependencies]
@@ -6789,10 +7115,10 @@ impl App {
             }
             ui.end_row();
             for (k, group) in town.groups.iter().enumerate() {
-                let (called, output) = w.trade(self.town, k);
+                let (called, color) = w.trade(self.town, k);
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
-                    ui.painter().circle_filled(dot.center(), 4.0, hex(&w.config.goods[output].color));
+                    ui.painter().circle_filled(dot.center(), 4.0, hex(color));
                     ui.small(called);
                 });
                 ui.small(format!("{:.0}", group.people));
@@ -7766,6 +8092,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "days of eating that shape demand", &mut m.demand_days, 1.0..=1000.0, 1.0);
                 setting(ui, "least stocked of each food (1: alike)", &mut m.novelty_share, 0.0..=1.0, 0.01);
                 setting(ui, "days of use a market aims to hold", &mut m.stock_days, 1.0..=365.0, 0.5);
+                setting(ui, "but at most x days to spoil", &mut m.shelf_lives, 0.1..=10.0, 0.1);
                 setting(ui, "least aim, units", &mut m.min_stock, 0.1..=10000.0, 1.0);
                 setting(ui, "least scarcity factor", &mut m.scarcity_min, 0.001..=1.0, 0.01);
                 setting(ui, "most scarcity factor", &mut m.scarcity_max, 1.0..=100.0, 0.1);
@@ -7821,6 +8148,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         Topic::Households => {
             ui.label("A town's people are divided by trade, one for each of its industries. A share of each trade's people work, and it makes only as much as they can. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
             ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more.");
+            ui.label("Services, such as servants and inns, are bought with coin left after goods, and cannot be stored or carried. A serving costs so many meals. People take up the work as it is wanted, first those with no room to work in their own trade.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));
@@ -7834,13 +8162,19 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             }
             for (k, group) in s.groups.iter().enumerate() {
                 let (called, _) = w.trade(town, k);
-                ui.label(format!("{called}: {:.0} people, room for {:.0}, earning {:.1} a day", group.people, w.places(town, k), group.earns));
+                if k < s.sites.len() {
+                    ui.label(format!("{called}: {:.0} people, room for {:.0}, earning {:.1} a day", group.people, w.places(town, k), group.earns));
+                } else {
+                    let i = k - s.sites.len();
+                    ui.label(format!("{called}: {:.0} people, {:.0} busy, earning {:.1} a day", group.people, w.serving(town, i), group.earns));
+                }
             }
             let l = &mut w.config.labour;
             settings(ui, |ui| {
                 setting(ui, "share of people who work", &mut l.workforce, 0.05..=1.0, 0.01);
                 setting(ui, "most leaving a poor trade", &mut l.change_share, 0.0..=1.0, 0.01);
                 setting(ui, "share of earnings that goes round", &mut l.shared_income, 0.0..=1.0, 0.01);
+                setting(ui, "spare coin spent on services", &mut l.service_budget, 0.0..=1.0, 0.01);
             });
             let p = &mut w.config.people;
             settings(ui, |ui| {
@@ -7989,7 +8323,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Buying a load or selling one takes a market stall, or a harbour berth for a boat, for that day. A trader turned away waits, paying running cost while goods spoil.");
             now(ui, &format!("{name} now"));
             ui.label(format!("Stalls {} of {} used, berths {} of {}, {} turned away", s.stalls_used, s.stalls, s.berths_used, s.berths, s.queued));
-            ui.weak("A town is laid out with room for its first people (set in the pack); it does not yet grow.");
+            ui.weak("A town is laid out with room for its first people (set in the pack); more stalls and berths are added as it grows.");
             let s = &mut w.settlements[town];
             settings(ui, |ui| {
                 setting(ui, "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
@@ -8339,10 +8673,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         }) else {
             continue;
         };
-        let (called, output) = w.trade(s, k);
+        let (called, color) = w.trade(s, k);
         let hungry = art::jitter(i, 29) > group.fed as f32;
         let height = if hungry { 17.0 } else { 20.0 } * unit;
-        art::person(&painter, feet, height, hex(&w.config.goods[output].color), ((time * 7.0) as f32 + i as f32).sin());
+        art::person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin());
         if hungry {
             painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
         }

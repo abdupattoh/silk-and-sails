@@ -31,7 +31,8 @@ To have each commit rewrite it too, run once: `git config core.hooksPath tools/h
 
 Only part of each town works (`[labour] workforce`), and each recipe says what one worker makes in
 a day (`per_worker`). Grain can be boiled as porridge, so a town with grain and no bread does not
-starve.
+starve. Services (`[[service]]`) are bought with coin left after goods, priced in meals. A market
+holds no more of a good than it takes to spoil (`[market] shelf_lives`).
 
 ## Dealer pricing
 
@@ -149,7 +150,9 @@ the number of commits and the commit. It goes up with every commit by itself.
 - Moves happen at once: the journey costs money but takes no time.
 - New towns stay small, deserted towns are never resettled, and a growing town gains no new
   kinds of workshop.
-- Stalls, berths and the number of traders do not change with population.
+- The number of traders does not change with population.
+- In 1400 other goods are far from met (about a third), and services fall short of their share of
+  work (about 19% of workers against 24%).
 - Which towns a trader hears about is fixed at the start, so roads do not widen it.
 - Prices still move several percent a day. Trade causes it; without traders they barely move.
 - Rivers are as fast upstream as down.

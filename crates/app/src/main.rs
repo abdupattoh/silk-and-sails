@@ -433,10 +433,10 @@ impl App {
             }
             ui.end_row();
             for (k, group) in town.groups.iter().enumerate() {
-                let (called, output) = w.trade(self.town, k);
+                let (called, color) = w.trade(self.town, k);
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
-                    ui.painter().circle_filled(dot.center(), 4.0, hex(&w.config.goods[output].color));
+                    ui.painter().circle_filled(dot.center(), 4.0, hex(color));
                     ui.small(called);
                 });
                 ui.small(format!("{:.0}", group.people));

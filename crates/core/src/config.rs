@@ -29,6 +29,9 @@ pub struct Config {
     pub seasons: Seasons,
     pub bandits: Bandits,
     pub labour: Labour,
+    /// Work that is bought on the spot and cannot be stored or carried.
+    #[serde(rename = "service", default)]
+    pub services: Vec<Service>,
     #[serde(rename = "store")]
     pub stores: Vec<Store>,
     #[serde(rename = "event", default)]
@@ -293,6 +296,27 @@ pub struct Labour {
     pub change_share: f64,
     /// Share of a trade's earnings that goes round the whole town.
     pub shared_income: f64,
+    /// The most of a household's coin left after goods that it spends on
+    /// services in a day.
+    pub service_budget: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Service {
+    pub name: String,
+    /// What those who do this work are called.
+    pub workers: String,
+    /// Times one worker can serve in a day.
+    pub per_worker: f64,
+    /// What one serving costs, in meals of the cheapest food on sale.
+    pub fee_meals: f64,
+    /// Servings a head wants in a day, by tier.
+    pub demand: BTreeMap<String, f64>,
+    pub color: String,
+    /// `demand` in the order of the tiers.
+    #[serde(skip)]
+    pub(crate) by_tier: Vec<f64>,
 }
 
 /// A kind of storage.
@@ -354,6 +378,8 @@ pub struct Market {
     pub instant_news: bool,
     // What the rest mean is told in the packs.
     pub stock_days: f64,
+    /// But no more than this many times the days a good takes to spoil.
+    pub shelf_lives: f64,
     pub min_stock: f64,
     pub scarcity_min: f64,
     pub scarcity_max: f64,
@@ -397,6 +423,9 @@ impl Config {
             if let Some(kit) = &mut r.kit {
                 kit.good_id = index(&kit.good);
             }
+        }
+        for service in &mut self.services {
+            service.by_tier = self.tiers.iter().map(|t| service.demand.get(&t.name).copied().unwrap_or(0.0)).collect();
         }
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
@@ -518,6 +547,17 @@ impl Config {
         let w = &self.labour;
         if !(w.workforce > 0.0 && w.workforce <= 1.0 && (0.0..=1.0).contains(&w.change_share) && (0.0..=1.0).contains(&w.shared_income)) {
             return Err("labour: workforce must be above 0 and at most 1, change_share and shared_income from 0 to 1".into());
+        }
+        if !(0.0..=1.0).contains(&w.service_budget) {
+            return Err("labour: service_budget must be from 0 to 1".into());
+        }
+        for x in &self.services {
+            if x.per_worker <= 0.0 || x.fee_meals <= 0.0 || x.demand.values().any(|&n| n < 0.0) {
+                return Err(format!("service {}: per_worker and fee_meals must be positive, demand not negative", x.name));
+            }
+            if let Some(name) = x.demand.keys().find(|n| !self.tiers.iter().any(|t| &t.name == *n)) {
+                return Err(format!("service {}: unknown tier {name}", x.name));
+            }
         }
         let d = &self.market;
         if !((0.0..1.0).contains(&d.margin) && d.demand_days >= 1.0 && (0.0..=1.0).contains(&d.novelty_share)) {

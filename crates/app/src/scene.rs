@@ -266,10 +266,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         }) else {
             continue;
         };
-        let (called, output) = w.trade(s, k);
+        let (called, color) = w.trade(s, k);
         let hungry = art::jitter(i, 29) > group.fed as f32;
         let height = if hungry { 17.0 } else { 20.0 } * unit;
-        art::person(&painter, feet, height, hex(&w.config.goods[output].color), ((time * 7.0) as f32 + i as f32).sin());
+        art::person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin());
         if hungry {
             painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
         }

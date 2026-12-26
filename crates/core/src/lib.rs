@@ -26,11 +26,17 @@ mod labour;
 mod market;
 pub use labour::Group;
 impl World {
-    /// What the people of a trade are called, and the good they make.
-    pub fn trade(&self, s: usize, w: usize) -> (&str, usize) {
-        let r = &self.config.recipes[self.settlements[s].sites[w].recipe];
+    /// What the people of a trade are called, and the colour they are shown
+    /// in. Trades that make goods come first, in step with `sites`; services
+    /// follow.
+    pub fn trade(&self, s: usize, w: usize) -> (&str, &str) {
+        let Some(site) = self.settlements[s].sites.get(w) else {
+            let x = &self.config.services[w - self.settlements[s].sites.len()];
+            return (&x.workers, &x.color);
+        };
+        let r = &self.config.recipes[site.recipe];
         let called = if r.workers.is_empty() { &r.name } else { &r.workers };
-        (called, r.output_id)
+        (called, &self.config.goods[r.output_id].color)
     }
 }
 pub mod rng;
@@ -124,8 +130,13 @@ pub struct Settlement {
     pub market_float: f64,
     pub market_cash: f64,
     pub household_cash: f64,
-    /// The households by trade, one group for each of `sites`.
+    /// The households by trade: one group for each of `sites`, then one for
+    /// each service.
     pub groups: Vec<Group>,
+    /// Servings of each service wanted in a day, smoothed over about a month,
+    /// and those given on the last day.
+    pub service_wanted: Vec<f64>,
+    pub served: Vec<f64>,
     /// Share of meals eaten from each good, smoothed over recent weeks.
     pub taste: Vec<f64>,
     pub sites: Vec<Site>,
@@ -405,6 +416,8 @@ impl World {
                     market_cash: float,
                     household_cash: households,
                     groups: Vec::new(),
+                    service_wanted: Vec::new(),
+                    served: Vec::new(),
                     taste: Vec::new(),
                     sites: works
                         .iter()
@@ -797,6 +810,7 @@ impl World {
         // Each trade buys for itself. Who gets to the stalls first changes
         // daily, so that none is always last.
         let trades = self.settlements[s].groups.len();
+        let mut service = self.service_day(s);
         for turn in 0..trades {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
@@ -855,10 +869,12 @@ impl World {
             }
             self.settlements[s].household_cash -= start - budget;
             self.settlements[s].groups[w].purse -= start - budget;
+            self.buy_services(s, w, t, count, more, budget, &mut service);
         }
         self.settlements[s].groups[w].fed = if own_wanted > 0.0 { own_eaten / own_wanted } else { 1.0 };
         }
         self.acquire_taste(s, &meals_of);
+        self.note_services(s, service);
         let town = &mut self.settlements[s];
         town.missed_no_food = no_food;
         town.missed_no_money = no_money;
@@ -1342,5 +1358,12 @@ fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[
 
 /// The stock a market aims to hold at the start: some days of local demand.
 fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
-    daily_use(config, population, works, &[]).into_iter().map(|d| (d * config.market.stock_days).max(config.market.min_stock)).collect()
+    let daily = daily_use(config, population, works, &[]);
+    daily.into_iter().enumerate().map(|(g, d)| (d * stock_days(config, g)).max(config.market.min_stock)).collect()
+}
+
+/// Days of use a market aims to hold: no longer than the good keeps.
+pub(crate) fn stock_days(config: &Config, g: usize) -> f64 {
+    let keeps = config.market.shelf_lives / config.goods[g].spoil.max(1e-9);
+    config.market.stock_days.min(keeps)
 }

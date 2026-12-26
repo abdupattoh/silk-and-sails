@@ -22,6 +22,15 @@ pub struct Group {
     pub(crate) takings: f64,
 }
 
+/// A town's services over one day.
+pub(crate) struct ServiceDay {
+    fee: Vec<f64>,
+    /// Servings still to be had.
+    left: Vec<f64>,
+    wanted: Vec<f64>,
+    served: Vec<f64>,
+}
+
 impl World {
     /// Units a day one worker of a trade can make.
     pub fn per_worker(&self, recipe: usize) -> f64 {
@@ -31,6 +40,69 @@ impl World {
     /// Those of a trade's households who work.
     pub fn workers(&self, s: usize, w: usize) -> f64 {
         self.settlements[s].groups[w].people * self.config.labour.workforce
+    }
+
+    /// Workers busy giving a service on the last day.
+    pub fn serving(&self, s: usize, i: usize) -> f64 {
+        self.settlements[s].served.get(i).map_or(0.0, |n| n / self.config.services[i].per_worker)
+    }
+
+    /// Coin one serving costs here: so many meals of the cheapest food on sale.
+    fn service_fee(&self, s: usize, i: usize) -> f64 {
+        let meal = |on_sale: bool| {
+            self.config
+                .goods
+                .iter()
+                .enumerate()
+                .filter(|(g, good)| good.food > 0.0 && (!on_sale || self.settlements[s].stock[*g] > 1e-6))
+                .map(|(g, good)| if on_sale { self.price(s, g) / good.food } else { good.base_price / good.food })
+                .fold(f64::INFINITY, f64::min)
+        };
+        let cheapest = Some(meal(true)).filter(|m| m.is_finite()).unwrap_or_else(|| meal(false));
+        if cheapest.is_finite() { cheapest * self.config.services[i].fee_meals } else { 0.0 }
+    }
+
+    pub(crate) fn service_day(&self, s: usize) -> ServiceDay {
+        let n = self.config.services.len();
+        let first = self.settlements[s].sites.len();
+        ServiceDay {
+            fee: (0..n).map(|i| self.service_fee(s, i)).collect(),
+            left: (0..n).map(|i| self.workers(s, first + i) * self.config.services[i].per_worker).collect(),
+            wanted: vec![0.0; n],
+            served: vec![0.0; n],
+        }
+    }
+
+    /// `count` households of one tier and trade, with `spare` coin left after
+    /// goods, buy services. The coin goes to the purses of those who serve.
+    pub(crate) fn buy_services(&mut self, s: usize, w: usize, t: usize, count: f64, more: f64, spare: f64, day: &mut ServiceDay) {
+        let services = &self.config.services;
+        let cost: f64 = (0..services.len()).map(|i| count * services[i].by_tier[t] * more * day.fee[i]).sum();
+        if cost <= 0.0 {
+            return;
+        }
+        let share = (spare.max(0.0) * self.config.labour.service_budget / cost).min(1.0);
+        let first = self.settlements[s].sites.len();
+        for i in 0..day.fee.len() {
+            let wanted = count * self.config.services[i].by_tier[t] * more * share;
+            day.wanted[i] += wanted;
+            let got = wanted.min(day.left[i]);
+            let paid = got * day.fee[i];
+            day.left[i] -= got;
+            day.served[i] += got;
+            let groups = &mut self.settlements[s].groups;
+            groups[w].purse -= paid;
+            groups[first + i].purse += paid;
+            groups[first + i].takings += paid;
+        }
+    }
+
+    pub(crate) fn note_services(&mut self, s: usize, day: ServiceDay) {
+        let town = &mut self.settlements[s];
+        for (held, today) in town.service_wanted.iter_mut().zip(&day.wanted) {
+            *held += (today - *held) / 30.0;
+        }
+        town.served = day.served;
     }
 
     /// Workers that would use all a town's room for an industry.
@@ -84,7 +156,14 @@ impl World {
 
     /// Divides a new town's people by what it needs made, and its coin by head.
     pub(crate) fn staff(&mut self, s: usize) {
-        let need: Vec<f64> = self.settlements[s]
+        let population = f64::from(self.settlements[s].population);
+        let wanted: Vec<f64> = self
+            .config
+            .services
+            .iter()
+            .map(|x| self.config.tiers.iter().zip(&x.by_tier).map(|(t, &n)| population * t.share * n).sum())
+            .collect();
+        let mut need: Vec<f64> = self.settlements[s]
             .sites
             .iter()
             .map(|site| {
@@ -93,9 +172,11 @@ impl World {
                 wanted / self.per_worker(site.recipe).max(1e-9) + 1.0
             })
             .collect();
+        need.extend(wanted.iter().zip(&self.config.services).map(|(n, x)| n / x.per_worker));
         let total: f64 = need.iter().sum();
         let town = &mut self.settlements[s];
-        let population = f64::from(town.population);
+        town.served = vec![0.0; wanted.len()];
+        town.service_wanted = wanted;
         town.groups = need
             .into_iter()
             .map(|n| Group { people: population * n / total, fed: 1.0, ..Group::default() })
@@ -103,39 +184,91 @@ impl World {
         self.settle(s);
     }
 
-    /// What one more worker of a trade could expect to earn in a day.
+    /// What one more worker of a trade could expect to take home, a head of
+    /// their household a day: the same measure as `Group::earns`.
     fn prospect(&self, s: usize, w: usize) -> f64 {
-        let recipe = &self.config.recipes[self.settlements[s].sites[w].recipe];
+        let site = &self.settlements[s].sites[w];
+        let recipe = &self.config.recipes[site.recipe];
         let output = recipe.output_id;
         let price = self.price(s, output);
-        let town = &self.settlements[s];
-        // No work without something to work on.
-        if recipe.input_ids.iter().any(|&(g, n)| town.stock[g] < n) {
+        // Nothing for one more where there is no room, or nothing to work on.
+        if self.workers(s, w) >= self.places(s, w) || recipe.input_ids.iter().any(|&(g, n)| self.settlements[s].stock[g] < n) {
             return 0.0;
         }
         let cost: f64 = recipe.input_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
         if !self.worth_making(s, output, price, cost) {
             return 0.0;
         }
-        // Too many for the room there is share what it yields.
-        let crowding = (self.places(s, w) / self.workers(s, w).max(1.0)).min(1.0);
-        (price - cost).max(0.0) * self.per_worker(town.sites[w].recipe) * crowding
+        let made = self.per_worker(site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
+        let labour = &self.config.labour;
+        (price - cost).max(0.0) * made * (1.0 - labour.shared_income) * labour.workforce
     }
 
-    /// Some leave poorly paid trades for better ones that have room.
     pub(crate) fn change_trades(&mut self, s: usize) {
+        self.change_goods_trades(s);
+        self.fill_services(s);
+    }
+
+    /// Those who serve take up or give up the work as it is wanted. Hands come
+    /// first from those with no room to work in their own trade, then from
+    /// those who earn less than service pays.
+    fn fill_services(&mut self, s: usize) {
+        let sites = self.settlements[s].sites.len();
+        let (share, workforce) = (self.config.labour.change_share, self.config.labour.workforce);
+        for i in 0..self.config.services.len() {
+            let per_worker = self.config.services[i].per_worker;
+            let goal = self.settlements[s].service_wanted[i] / per_worker / workforce;
+            let gap = (goal - self.settlements[s].groups[sites + i].people) * share;
+            if gap < 0.0 {
+                let room: Vec<f64> = (0..sites).map(|w| self.places(s, w)).collect();
+                let total: f64 = room.iter().sum();
+                if total > 0.0 {
+                    let part: Vec<f64> = room.iter().map(|r| r / total).collect();
+                    let groups = &mut self.settlements[s].groups;
+                    let (n, coin) = take_from(&mut groups[sites + i], -gap);
+                    for (group, p) in groups.iter_mut().zip(part) {
+                        group.people += n * p;
+                        group.purse += coin * p;
+                    }
+                }
+                continue;
+            }
+            let pay = per_worker * self.service_fee(s, i) * workforce;
+            let idle: Vec<f64> = (0..sites)
+                .map(|w| (self.settlements[s].groups[w].people - self.places(s, w) / workforce).max(0.0))
+                .collect();
+            let poor: Vec<f64> = (0..sites)
+                .map(|w| {
+                    let g = &self.settlements[s].groups[w];
+                    if g.earns < pay { (g.people - idle[w]) * share } else { 0.0 }
+                })
+                .collect();
+            let (all_idle, all_poor): (f64, f64) = (idle.iter().sum(), poor.iter().sum());
+            let from_idle = (gap / all_idle.max(1e-9)).min(1.0);
+            let from_poor = ((gap - all_idle * from_idle).max(0.0) / all_poor.max(1e-9)).min(1.0);
+            let groups = &mut self.settlements[s].groups;
+            for w in 0..sites {
+                let (n, coin) = take_from(&mut groups[w], idle[w] * from_idle + poor[w] * from_poor);
+                groups[sites + i].people += n;
+                groups[sites + i].purse += coin;
+            }
+        }
+    }
+
+    /// Some leave poorly paid work for trades that make goods and have room.
+    fn change_goods_trades(&mut self, s: usize) {
         let population = f64::from(self.settlements[s].population);
         if population <= 0.0 {
             return;
         }
-        let trades = self.settlements[s].groups.len();
+        let trades = self.settlements[s].sites.len();
         // What people have been taking home, against what each trade could
         // pay one more.
         let groups = &self.settlements[s].groups;
         let value: Vec<f64> = groups.iter().map(|g| g.earns).collect();
         let mean: f64 = groups.iter().map(|g| g.earns * g.people).sum::<f64>() / population;
         let draw: Vec<f64> = (0..trades)
-            .map(|w| (self.prospect(s, w) - mean).max(0.0) * self.places(s, w))
+            .map(|w| (self.prospect(s, w) - mean).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))
             .collect();
         let pull: f64 = draw.iter().sum();
         if pull <= 0.0 || mean <= 0.0 {
@@ -157,4 +290,13 @@ impl World {
             group.purse += purse * d / pull;
         }
     }
+}
+
+/// Takes up to `n` people and their share of the purse out of a group.
+fn take_from(group: &mut Group, n: f64) -> (f64, f64) {
+    let n = n.clamp(0.0, group.people);
+    let coin = group.purse * n / group.people.max(1e-9);
+    group.people -= n;
+    group.purse -= coin;
+    (n, coin)
 }

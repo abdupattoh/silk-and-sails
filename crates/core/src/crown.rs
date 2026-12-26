@@ -3,6 +3,7 @@
 //! buy luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
+use crate::stock_days;
 use crate::{daily_use, World};
 
 /// A lord with a purse, seated in one town.
@@ -87,7 +88,7 @@ impl World {
             town.daily[g] = daily;
             town.used[g] = daily > 0.0;
             town.made_here[g] = made;
-            town.target[g] = (daily * self.config.market.stock_days).max(self.config.market.min_stock);
+            town.target[g] = (daily * stock_days(&self.config, g)).max(self.config.market.min_stock);
         }
     }
 
