@@ -206,15 +206,15 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. No town gains a new kind of workshop.", INVESTMENT * 100.0));
         }
         Topic::Households => {
-            ui.label("Households are split into tiers with different means. Each tier spends its share of the town's coin: meals first, from whichever food is cheapest per meal, then other goods.");
-            ui.label("A town's comfort is its share of meals eaten over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
+            ui.label("Households are split into tiers with different means. Each tier spends its share of the town's coin: food first, whichever is cheapest for what it feeds, then other goods.");
+            ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));
             let births = p.births_per_year * s.comfort;
             let deaths = p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - s.comfort);
             ui.label(format!("{people:.0} people, comfort {:.0}%", s.comfort * 100.0));
             ui.label(format!("About {:.1} births and {:.1} deaths a year at this rate", births * people, deaths * people));
-            ui.label(format!("Meals missed yesterday: {:.0} for lack of food on sale, {:.0} for lack of coin", s.missed_no_food, s.missed_no_money));
+            ui.label(format!("Food short yesterday, in meals: {:.0} for lack of food on sale, {:.0} for lack of coin", s.missed_no_food, s.missed_no_money));
             for tier in &w.config.tiers {
                 ui.label(format!("{}: {:.0}% of people, {} x the means", tier.name, tier.share * 100.0, tier.means));
             }

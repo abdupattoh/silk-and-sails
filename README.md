@@ -2,6 +2,12 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
+## Exploring
+
+Zoomed in, the map shows woods, hills and fields, towns as their houses, and traders as mules,
+carts and boats. Click a trader to follow them. Double-click a town, or press "Look inside", for
+its houses, workshops, stores, market stalls, harbour and people.
+
 ## Stores
 
 Markets have limited room, in a granary, a cellar and a warehouse (`[[store]]` in the pack).
@@ -9,7 +15,7 @@ What does not fit is not bought. Granaries keep grain well and farms fill them f
 
 ## The map
 
-Wheel, pinch or the + and - buttons zoom; drag to move. From 2.5 times, each loaded trader
+Wheel, pinch or the + and - buttons zoom; drag to move. From 3 times, each loaded trader
 shows a small icon of the good carried (`icon` on each good in the pack).
 
 ## Step 8 (current): taxes, lords, seasons and troubles
@@ -29,7 +35,7 @@ shows a small icon of the good carried (`icon` on each good in the pack).
 
 ## Step 6: people
 
-- Households are born, die and move. A town's reputation for food is its share of meals eaten
+- Households are born, die and move. A town's reputation for food is its share of food needs met
   over about two months. Groups of five in a poorly fed town weigh up moving to a better fed one
   within 15 days' walk.
 - They pay for the journey and a house (an empty one is cheaper). The poorest mostly cannot, and
@@ -100,7 +106,7 @@ the number of commits and the commit. It goes up with every commit by itself.
 
 ## Known rough edges
 
-- Boats raise the share of meals eaten only slightly (about 1 point over 12 maps).
+- Boats raise the share of food needs met only slightly (about 1 point over 12 maps).
 - Cogs mostly go out of use: few towns lie on the sea.
 - Some towns on poor land stay hungry, mostly because their households run out of money: coin
   pools in the towns that sell, where households have nothing more to buy with it. More

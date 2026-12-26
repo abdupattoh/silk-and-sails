@@ -1,8 +1,10 @@
 //! Map, charts and knobs for the simulation.
 
+mod art;
 mod icons;
 mod report;
 mod rules;
+mod scene;
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
@@ -30,8 +32,12 @@ fn new_log(world: &World, every: u64) -> Log {
 }
 
 const MAX_ZOOM: f32 = 10.0;
+/// Size of a tile from which land and towns are drawn in detail.
+const DETAIL_TILE: f32 = 22.0;
 /// Zoom from which loads are drawn as icons.
-const ICON_ZOOM: f32 = 2.5;
+const ICON_ZOOM: f32 = 3.0;
+/// Zoom taken on picking a trader to follow.
+const FOLLOW_ZOOM: f32 = 5.0;
 
 fn terrain_color(t: Terrain) -> Color32 {
     let [r, g, b] = match t {
@@ -81,6 +87,10 @@ struct App {
     /// the middle.
     zoom: f32,
     pan: Vec2,
+    /// Looking inside the picked town instead of at the map.
+    inside: bool,
+    /// A trader being watched, whom the map stays on.
+    follow: Option<usize>,
     /// The open page of "How it works".
     rules: Option<Topic>,
 }
@@ -102,12 +112,15 @@ impl App {
             show_traffic: false,
             zoom: 1.0,
             pan: Vec2::ZERO,
+            inside: false,
+            follow: None,
             rules: None,
         }
     }
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
-        self.world = load(pack, seed);
+        self.follow = None;
+                self.world = load(pack, seed);
         self.pack = pack;
         self.good = 0;
         self.town = 0;
@@ -317,6 +330,9 @@ impl App {
         let w = &mut self.world;
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
+        if ui.button("Look inside").on_hover_text("Or double-click the town on the map.").clicked() {
+            self.inside = true;
+        }
         heading(ui, &mut self.rules, "People", Topic::Households);
         heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
@@ -330,7 +346,7 @@ impl App {
         if town.population == 0 {
             ui.label("Deserted");
         } else {
-            ui.label(format!("Meals eaten {:.0}%", town.fed * 100.0));
+            ui.label(format!("Food needs met {:.0}%", town.fed * 100.0));
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));
@@ -403,6 +419,10 @@ impl App {
         centre += offset / (fit * before) - offset / (fit * self.zoom);
         if response.dragged() {
             centre -= response.drag_delta() / (fit * self.zoom);
+            self.follow = None;
+        }
+        if let Some(at) = self.follow.and_then(|i| self.trader_at(i)) {
+            centre = at;
         }
         // The view does not leave the map.
         let half = area.size() / (2.0 * fit * self.zoom);
@@ -417,6 +437,63 @@ impl App {
         self.pan = centre - size / 2.0;
         let tile = fit * self.zoom;
         (tile, area.center() - centre * tile)
+    }
+
+    /// Where a trader is, in tiles. Between days they move on smoothly.
+    fn trader_at(&self, i: usize) -> Option<Vec2> {
+        let w = &self.world;
+        let t = w.traders.get(i)?;
+        let cols = w.map.width;
+        let centre = |tile: usize| Vec2::new((tile % cols) as f32 + 0.5, (tile / cols) as f32 + 0.5);
+        Some(match t.place {
+            Place::At(s) => centre(w.settlements[s].tile),
+            Place::Road { from, to, left } => {
+                let route = w.routes[t.mode].get(from, to)?;
+                let gone = if self.running { self.due } else { 0.0 };
+                let done = (1.0 - (left as f32 - gone) / route.days as f32).clamp(0.0, 1.0);
+                // A fixed place in the column, so traders do not jitter.
+                let a = (i as f32 * 0.618).fract();
+                let b = (i as f32 * 0.414).fract();
+                let along = (done + (a - 0.5) / route.days as f32).clamp(0.0, 1.0);
+                let at = along * (route.path.len() - 1) as f32;
+                let k = (at as usize).min(route.path.len() - 2);
+                let here = centre(route.path[k]);
+                here + (centre(route.path[k + 1]) - here) * (at - k as f32) + Vec2::new(a - 0.5, b - 0.5) * 0.7
+            }
+        })
+    }
+
+    /// What a followed trader is about.
+    fn trader_card(&mut self, ui: &mut egui::Ui, area: Rect) {
+        let Some(i) = self.follow else { return };
+        let w = &self.world;
+        let Some(t) = w.traders.get(i) else {
+            self.follow = None;
+            return;
+        };
+        let transport = &w.config.transports[t.mode];
+        let name = |s: usize| w.settlements[s].name.as_str();
+        let doing = match t.place {
+            Place::At(s) => format!("In {}", name(s)),
+            Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
+        };
+        let cargo = t.cargo.map_or("carrying nothing".to_string(), |(g, n)| {
+            format!("carrying {n:.0} {}", w.config.goods[g].name)
+        });
+        let mut stop = false;
+        egui::Window::new("following")
+            .title_bar(false)
+            .resizable(false)
+            .fixed_pos(area.left_bottom() + Vec2::new(8.0, -110.0))
+            .show(ui.ctx(), |ui| {
+                ui.strong(format!("A {} trader from {}", transport.name, name(t.home)));
+                ui.label(doing);
+                ui.label(format!("{cargo}; {:.0} coin", t.cash));
+                stop = ui.button("Stop following").clicked();
+            });
+        if stop {
+            self.follow = None;
+        }
     }
 
     /// Buttons for those without a wheel.
@@ -435,6 +512,8 @@ impl App {
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
         let (tile, origin) = self.steer(ui, area, &response);
+        let time = ui.input(|i| i.time);
+        let positions: Vec<Option<Vec2>> = (0..self.world.traders.len()).map(|i| self.trader_at(i)).collect();
         let zoom = self.zoom;
         // Markers grow with the zoom, but more slowly than the ground.
         let grow = zoom.sqrt();
@@ -446,6 +525,9 @@ impl App {
             let rect = Rect::from_min_size(corner(i), Vec2::splat(tile + 0.5));
             if rect.intersects(area) {
                 painter.rect_filled(rect, 0.0, terrain_color(w.map.at(i)));
+                if tile >= DETAIL_TILE {
+                    art::terrain(&painter, w.map.at(i), rect, i);
+                }
             }
         }
         if self.show_traffic {
@@ -474,29 +556,31 @@ impl App {
         let mut legs = std::collections::BTreeMap::new();
         let mut waiting = vec![0u32; w.settlements.len()];
         for (i, t) in w.traders.iter().enumerate() {
-            let Place::Road { from, to, left } = t.place else {
+            let Place::Road { from, to, .. } = t.place else {
                 if let Place::At(s) = t.place {
                     waiting[s] += 1;
                 }
                 continue;
             };
-            let Some(route) = w.routes[t.mode].get(from, to) else { continue };
+            if w.routes[t.mode].get(from, to).is_none() {
+                continue;
+            }
             *legs.entry((t.mode, from.min(to), from.max(to))).or_insert(0u32) += 1;
-            let done = (1.0 - left as f32 / route.days as f32).clamp(0.0, 1.0);
-            // A fixed scatter per trader, so dots do not jitter.
-            let a = (i as f32 * 0.618).fract();
-            let b = (i as f32 * 0.414).fract();
-            let along = (done + (a - 0.5) / route.days as f32).clamp(0.0, 1.0);
-            let at = along * (route.path.len() - 1) as f32;
-            let k = (at as usize).min(route.path.len() - 2);
-            let pos = centre(route.path[k]).lerp(centre(route.path[k + 1]), at - k as f32);
             let color = t.cargo.map_or(EMPTY, |(g, _)| hex(&w.config.goods[g].color));
             // Bigger vehicles are drawn bigger; boats are square.
             let transport = &w.config.transports[t.mode];
             let size = (1.8 + (transport.capacity as f32).sqrt() * 0.4).min(7.0) * grow;
-            let pos = pos + Vec2::new(a - 0.5, b - 0.5) * tile;
+            let Some(at) = positions[i] else { continue };
+            let pos = origin + at * tile;
             if area.expand(20.0).contains(pos) {
-                dots.push((pos, color, size, transport.quay, t.cargo.map(|c| c.0)));
+                let craft = if transport.quay {
+                    art::Craft::Boat
+                } else if transport.capacity >= 8.0 {
+                    art::Craft::Cart
+                } else {
+                    art::Craft::Mule
+                };
+                dots.push((i, pos, color, size, craft, t.cargo.map(|c| c.0)));
             }
         }
         // Busy water legs; on land the worn ways show the traffic.
@@ -508,19 +592,25 @@ impl App {
                 painter.line(points, Stroke::new(width, color));
             }
         }
-        for (pos, color, size, boat, cargo) in dots {
+        for &(i, pos, color, size, craft, cargo) in &dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
-            if boat {
+            if zoom >= ICON_ZOOM {
+                // Close in, the carts, mules and boats themselves.
+                let r = (tile * 0.28).clamp(7.0, 22.0);
+                let load = cargo.map(|_| color);
+                art::vehicle(&painter, craft, pos, r, load);
+                if let Some(g) = cargo {
+                    let at = pos - Vec2::new(r * 0.2, r * 1.5);
+                    icons::draw(&painter, w.config.goods[g].icon, at, r * 0.42, hex(&w.config.goods[g].color));
+                }
+            } else if matches!(craft, art::Craft::Boat) {
                 let rect = Rect::from_center_size(pos, Vec2::splat(size * 1.7));
                 painter.rect(rect, 1.0, color, edge, egui::StrokeKind::Outside);
             } else {
-                painter.circle(pos, size, color, edge);
+                painter.circle(pos, size * 0.7, color, edge);
             }
-            // Close in, each load shows what it is.
-            if let Some(g) = cargo.filter(|_| zoom >= ICON_ZOOM) {
-                let r = (tile * 0.2).clamp(5.0, 12.0);
-                let at = pos - Vec2::new(0.0, size + r * 1.1);
-                icons::draw(&painter, w.config.goods[g].icon, at, r, hex(&w.config.goods[g].color));
+            if self.follow == Some(i) {
+                painter.circle_stroke(pos, size + 14.0, Stroke::new(2.5, PICKED));
             }
         }
 
@@ -543,7 +633,32 @@ impl App {
                 Color32::from_rgb((200.0 - 150.0 * fed) as u8, (60.0 + 100.0 * fed) as u8, 60)
             };
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
-            painter.circle(pos, radius, health, Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring));
+            let edge = Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring);
+            // Close in, a town is its houses, on ground showing how it fares.
+            let radius = if tile >= DETAIL_TILE {
+                let radius = radius.max(tile * 1.2);
+                painter.circle(pos, radius, health.gamma_multiply(0.45), edge);
+                let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 9 } else { 24 });
+                let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
+                let wide = (radius * 1.5 / (houses as f32).sqrt()).min(tile * 0.55);
+                for k in 0..houses {
+                    // Spread as seeds in a flower head.
+                    let turn = k as f32 * 2.4;
+                    let out = (k as f32 / houses as f32).sqrt() * (radius - wide * 0.4);
+                    let base = pos + Vec2::new(turn.cos(), turn.sin()) * out + Vec2::new(0.0, wide * 0.3);
+                    art::house(&painter, base, wide, Color32::from_rgb(170, 80, 56), k < lived);
+                    if k % 5 == 0 && k < lived {
+                        art::smoke(&painter, base - Vec2::new(0.0, wide * 0.8), wide * 0.35, time, k + s);
+                    }
+                }
+                if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
+                    art::flames(&painter, pos, radius * 0.5, time);
+                }
+                radius
+            } else {
+                painter.circle(pos, radius, health, edge);
+                radius
+            };
             if w.lords.iter().any(|l| l.seat == s) {
                 let tip = pos - Vec2::new(0.0, radius + 9.0);
                 let diamond = [(0.0, -5.0), (5.0, 0.0), (0.0, 5.0), (-5.0, 0.0)]
@@ -566,9 +681,52 @@ impl App {
                 let d = |s: usize| centre(w.settlements[s].tile).distance(click);
                 d(a).total_cmp(&d(b))
             });
-            self.town = nearest.unwrap_or(0);
+            let nearest = nearest.unwrap_or(0);
+            let trader = dots
+                .iter()
+                .map(|d| (d.0, d.1.distance(click)))
+                .filter(|d| d.1 < 12.0)
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            // A town's own marker comes before the traders passing it.
+            match trader {
+                Some((i, _)) if centre(w.settlements[nearest].tile).distance(click) > 14.0 => {
+                    self.follow = Some(i);
+                    self.zoom = self.zoom.max(FOLLOW_ZOOM);
+                }
+                _ => {
+                    self.town = nearest;
+                    self.follow = None;
+                    if response.double_clicked() {
+                        self.inside = true;
+                    }
+                }
+            }
         }
         self.zoom_buttons(ui, area);
+        self.trader_card(ui, area);
+    }
+
+    fn town_scene(&mut self, ui: &mut egui::Ui) {
+        let top = ui.cursor().min;
+        let mut picked = None;
+        scene::show(ui, &self.world, self.town, &mut picked);
+        let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(100.0, 24.0));
+        if ui.put(rect, egui::Button::new("Back to map")).clicked() {
+            self.inside = false;
+        }
+        // Step through the towns without going back.
+        let towns = self.world.settlements.len();
+        for (x, label, step) in [(112.0, "<", towns - 1), (140.0, ">", 1)] {
+            let rect = Rect::from_min_size(top + Vec2::new(x, 6.0), Vec2::new(24.0, 24.0));
+            if ui.put(rect, egui::Button::new(label)).on_hover_text("Another town").clicked() {
+                self.town = (self.town + step) % towns;
+            }
+        }
+        if let Some(i) = picked {
+            self.follow = Some(i);
+            self.zoom = self.zoom.max(FOLLOW_ZOOM);
+            self.inside = false;
+        }
     }
 
     fn charts(&self, ui: &mut egui::Ui, open: &mut Option<Topic>) {
@@ -601,7 +759,7 @@ impl App {
                 p.line(Line::new("all towns", series(&|d| Some(d.price.iter().map(|x| x[g]).sum::<f64>() / d.price.len() as f64))).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.price.get(t).map(|x| x[g]))).color(PICKED));
             });
-            heading(&mut cols[1], open, "Meals eaten, %", Topic::Households);
+            heading(&mut cols[1], open, "Food needs met, %", Topic::Households);
             plot("meals").include_y(100.0).show(&mut cols[1], |p| {
                 p.line(Line::new("all towns", series(&|d| Some(per_head(d, &d.fed)))).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.fed.get(t).map(|x| x * 100.0))).color(PICKED));
@@ -643,7 +801,13 @@ impl eframe::App for App {
             self.charts(ui, &mut open);
             self.rules = open;
         });
-        egui::CentralPanel::default().show(ui, |ui| self.map(ui));
+        egui::CentralPanel::default().show(ui, |ui| {
+            if self.inside {
+                self.town_scene(ui);
+            } else {
+                self.map(ui);
+            }
+        });
         let ctx = ui.ctx().clone();
         rules::show(&ctx, &mut self.rules, &mut self.world, self.town, self.good);
         let mut report = std::mem::take(&mut self.report);
