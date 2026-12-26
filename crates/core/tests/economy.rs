@@ -488,6 +488,26 @@ fn the_well_off_buy_more_than_their_usual_goods() {
 }
 
 #[test]
+fn traders_come_to_work_further_from_home() {
+    let strayed = |wander: f64| {
+        let mut c = pack(0);
+        c.traders.wander = wander;
+        c.founding.chance = 0.0;
+        let start = World::new(c.clone());
+        let w = run(c, 720);
+        start
+            .traders
+            .iter()
+            .zip(&w.traders)
+            .filter(|(a, b)| a.mode == b.mode && b.known.iter().any(|k| a.known.iter().all(|o| o.0 != k.0)))
+            .count()
+    };
+    // Some rounds change anyway, when a trader buys another vehicle elsewhere.
+    let (with, without) = (strayed(0.02), strayed(0.0));
+    assert!(with * 5 > without * 6, "{with} traders on new rounds with wandering, {without} without");
+}
+
+#[test]
 fn new_settlements_join_the_world() {
     let mut c = pack(0);
     c.founding.chance = 0.5;

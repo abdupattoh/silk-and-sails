@@ -166,17 +166,18 @@ impl World {
         }
         self.gossip.push(vec![unheard; towns]);
         self.beats = beats(&self.routes, towns, self.config.traders.markets_known);
-        // Traders keep what they know and add what is now on their round.
+        // A trader whose round the new town falls on takes it up, in place of
+        // the last town on it.
+        let new = towns - 1;
         for trader in &mut self.traders {
-            let round = &self.beats[trader.mode][trader.home];
-            let known = std::mem::take(&mut trader.known);
-            trader.known = round
-                .iter()
-                .map(|&t| {
-                    let old = known.iter().find(|k| k.0 == t).map(|k| k.1.clone());
-                    (t, old.unwrap_or_else(|| self.gossip[trader.home][t].clone()))
-                })
-                .collect();
+            if self.beats[trader.mode][trader.home].contains(&new) && trader.known.len() > 1 {
+                let news = self.gossip[trader.home][new].clone();
+                if trader.known.len() < self.config.traders.markets_known {
+                    trader.known.push((new, news));
+                } else if let Some(last) = trader.known.last_mut() {
+                    *last = (new, news);
+                }
+            }
         }
     }
 }

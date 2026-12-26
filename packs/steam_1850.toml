@@ -145,6 +145,9 @@ cost = { sea = 1.0 }
 count = 600
 starting_cash = 150.0
 markets_known = 6
+# Chance a day that one with nothing to do takes up a town they have only heard
+# talk of, in place of one on their round.
+wander = 0.02
 
 [market]
 price_elasticity = 1.0

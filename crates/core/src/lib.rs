@@ -1183,6 +1183,9 @@ impl World {
         }
         let home = self.traders[i].home;
         let can_go_home = self.routes[mode].get(here, home).is_some();
+        if fetch.is_none() && self.rng.unit() < self.config.traders.wander {
+            self.widen_round(i, here);
+        }
         let go = match fetch {
             // Not every trader reacts on the same day.
             Some((_, from)) => (self.rng.unit() < EAGERNESS).then_some(from),
@@ -1196,6 +1199,24 @@ impl World {
         if let Some(to) = go {
             self.depart(i, here, to);
         }
+    }
+
+    /// Takes a town heard of in this market onto a trader's round, in place
+    /// of another.
+    fn widen_round(&mut self, i: usize, here: usize) {
+        let (mode, home) = (self.traders[i].mode, self.traders[i].home);
+        let known = &self.traders[i].known;
+        let heard: Vec<usize> = (0..self.settlements.len())
+            .filter(|&t| self.gossip[here][t].day > 0 && self.settlements[t].population > 0)
+            .filter(|&t| self.routes[mode].get(here, t).is_some() && known.iter().all(|k| k.0 != t))
+            .collect();
+        let old: Vec<usize> = (0..known.len()).filter(|&k| known[k].0 != home && known[k].0 != here).collect();
+        if heard.is_empty() || old.is_empty() {
+            return;
+        }
+        let town = heard[self.rng.below(heard.len())];
+        let drop = old[self.rng.below(old.len())];
+        self.traders[i].known[drop] = (town, self.gossip[here][town].clone());
     }
 
     fn pick(&mut self, options: &[(f64, usize, usize, f64)]) -> Option<(f64, usize, usize, f64)> {

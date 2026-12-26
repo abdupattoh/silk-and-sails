@@ -148,6 +148,9 @@ pub struct Traders {
     pub count: usize,
     pub starting_cash: f64,
     pub markets_known: usize,
+    /// Chance a day that a trader with nothing to do swaps a town on their
+    /// round for one they have heard talk of.
+    pub wander: f64,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
@@ -405,6 +408,9 @@ impl Config {
         let shares: f64 = self.transports.iter().map(|t| t.share).sum();
         if (shares - 1.0).abs() > 1e-6 {
             return Err(format!("transport shares add to {shares}, not 1"));
+        }
+        if !(0.0..=1.0).contains(&self.traders.wander) {
+            return Err("traders: wander must be from 0 to 1".into());
         }
         if self.traders.markets_known < 2 {
             return Err("traders: markets_known must be at least 2".into());
