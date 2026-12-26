@@ -54,6 +54,25 @@ pub struct Good {
     #[serde(default)]
     pub food: f64,
     pub color: String,
+    /// The drawing shown for it on the map when zoomed in.
+    #[serde(default)]
+    pub icon: Icon,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Icon {
+    #[default]
+    Lump,
+    Sheaf,
+    Loaf,
+    Fish,
+    Crystal,
+    Barrel,
+    Fleece,
+    Bolt,
+    Pelt,
+    Tool,
 }
 
 fn one() -> f64 {

@@ -1,5 +1,6 @@
 //! Map, charts and knobs for the simulation.
 
+mod icons;
 mod report;
 mod rules;
 
@@ -27,6 +28,10 @@ fn new_log(world: &World, every: u64) -> Log {
     }
     log
 }
+
+const MAX_ZOOM: f32 = 10.0;
+/// Zoom from which loads are drawn as icons.
+const ICON_ZOOM: f32 = 2.5;
 
 fn terrain_color(t: Terrain) -> Color32 {
     let [r, g, b] = match t {
@@ -72,6 +77,10 @@ struct App {
     log_every: u64,
     /// Shade the map by recent land traffic.
     show_traffic: bool,
+    /// How far the map is zoomed in, and where the view sits, in tiles from
+    /// the middle.
+    zoom: f32,
+    pan: Vec2,
     /// The open page of "How it works".
     rules: Option<Topic>,
 }
@@ -91,6 +100,8 @@ impl App {
             report: report::Report::default(),
             log_every: 10,
             show_traffic: false,
+            zoom: 1.0,
+            pan: Vec2::ZERO,
             rules: None,
         }
     }
@@ -367,18 +378,68 @@ impl App {
         });
     }
 
+    /// Wheel or pinch zooms about the pointer, dragging moves the view.
+    /// Returns the size of a tile and where the map's corner falls.
+    fn steer(&mut self, ui: &egui::Ui, area: Rect, response: &egui::Response) -> (f32, Pos2) {
+        let size = Vec2::new(self.world.map.width as f32, self.world.map.height as f32);
+        let fit = (area.width() / size.x).min(area.height() / size.y);
+        let before = self.zoom;
+        let mut about = area.center();
+        if let Some(pointer) = response.hover_pos() {
+            let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta.y, i.zoom_delta()));
+            self.zoom = (self.zoom * (scroll * 0.0018).exp() * pinch).clamp(1.0, MAX_ZOOM);
+            about = pointer;
+        }
+        let mut centre = size / 2.0 + self.pan;
+        // Keep the ground under the pointer where it is.
+        let offset = about - area.center();
+        centre += offset / (fit * before) - offset / (fit * self.zoom);
+        if response.dragged() {
+            centre -= response.drag_delta() / (fit * self.zoom);
+        }
+        // The view does not leave the map.
+        let half = area.size() / (2.0 * fit * self.zoom);
+        let keep = |c: f32, half: f32, size: f32| {
+            if half * 2.0 >= size {
+                size / 2.0
+            } else {
+                c.clamp(half, size - half)
+            }
+        };
+        centre = Vec2::new(keep(centre.x, half.x, size.x), keep(centre.y, half.y, size.y));
+        self.pan = centre - size / 2.0;
+        let tile = fit * self.zoom;
+        (tile, area.center() - centre * tile)
+    }
+
+    /// Buttons for those without a wheel.
+    fn zoom_buttons(&mut self, ui: &mut egui::Ui, area: Rect) {
+        let buttons = [(6.0, 26.0, "+", Some(1.5)), (36.0, 26.0, "-", Some(1.0 / 1.5)), (66.0, 34.0, "all", None)];
+        for (x, width, label, step) in buttons {
+            let rect = Rect::from_min_size(area.left_top() + Vec2::new(x, 6.0), Vec2::new(width, 22.0));
+            let hint = "Zoom. The wheel or a pinch does too; drag to move.";
+            if ui.put(rect, egui::Button::new(label)).on_hover_text(hint).clicked() {
+                self.zoom = step.map_or(1.0, |s| (self.zoom * s).clamp(1.0, MAX_ZOOM));
+            }
+        }
+    }
+
     fn map(&mut self, ui: &mut egui::Ui) {
-        let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click());
+        let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
+        let (tile, origin) = self.steer(ui, area, &response);
+        let zoom = self.zoom;
+        // Markers grow with the zoom, but more slowly than the ground.
+        let grow = zoom.sqrt();
         let w = &self.world;
         let (cols, rows) = (w.map.width, w.map.height);
-        let tile = (area.width() / cols as f32).min(area.height() / rows as f32);
-        let origin = area.center() - Vec2::new(cols as f32, rows as f32) * tile / 2.0;
         let corner = |i: usize| origin + Vec2::new((i % cols) as f32, (i / cols) as f32) * tile;
         let centre = |i: usize| corner(i) + Vec2::splat(tile / 2.0);
         for i in 0..cols * rows {
             let rect = Rect::from_min_size(corner(i), Vec2::splat(tile + 0.5));
-            painter.rect_filled(rect, 0.0, terrain_color(w.map.at(i)));
+            if rect.intersects(area) {
+                painter.rect_filled(rect, 0.0, terrain_color(w.map.at(i)));
+            }
         }
         if self.show_traffic {
             // Warmer where more have passed lately.
@@ -425,25 +486,34 @@ impl App {
             let color = t.cargo.map_or(EMPTY, |(g, _)| hex(&w.config.goods[g].color));
             // Bigger vehicles are drawn bigger; boats are square.
             let transport = &w.config.transports[t.mode];
-            let size = (1.8 + (transport.capacity as f32).sqrt() * 0.4).min(7.0);
-            dots.push((pos + Vec2::new(a - 0.5, b - 0.5) * tile, color, size, transport.quay));
+            let size = (1.8 + (transport.capacity as f32).sqrt() * 0.4).min(7.0) * grow;
+            let pos = pos + Vec2::new(a - 0.5, b - 0.5) * tile;
+            if area.expand(20.0).contains(pos) {
+                dots.push((pos, color, size, transport.quay, t.cargo.map(|c| c.0)));
+            }
         }
         // Busy water legs; on land the worn ways show the traffic.
         for (&(mode, a, b), &busy) in legs.iter().filter(|(k, _)| w.config.transports[k.0].quay) {
             if let Some(route) = w.routes[mode].get(a, b) {
                 let points: Vec<Pos2> = route.path.iter().map(|&i| centre(i)).collect();
-                let width = 0.5 + (busy as f32).sqrt() * 0.4;
+                let width = (0.5 + (busy as f32).sqrt() * 0.4) * grow;
                 let color = Color32::from_rgba_unmultiplied(20, 60, 130, 130);
                 painter.line(points, Stroke::new(width, color));
             }
         }
-        for (pos, color, size, boat) in dots {
+        for (pos, color, size, boat, cargo) in dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
             if boat {
                 let rect = Rect::from_center_size(pos, Vec2::splat(size * 1.7));
                 painter.rect(rect, 1.0, color, edge, egui::StrokeKind::Outside);
             } else {
                 painter.circle(pos, size, color, edge);
+            }
+            // Close in, each load shows what it is.
+            if let Some(g) = cargo.filter(|_| zoom >= ICON_ZOOM) {
+                let r = (tile * 0.2).clamp(5.0, 12.0);
+                let at = pos - Vec2::new(0.0, size + r * 1.1);
+                icons::draw(&painter, w.config.goods[g].icon, at, r, hex(&w.config.goods[g].color));
             }
         }
 
@@ -457,7 +527,7 @@ impl App {
         for (s, town) in w.settlements.iter().enumerate() {
             let pos = centre(town.tile);
             // A deserted town still shows, small.
-            let radius = ((town.population as f32).sqrt() * 0.55).max(3.0);
+            let radius = ((town.population as f32).sqrt() * 0.55).max(3.0) * grow;
             // Green when people eat, red when they go hungry.
             let fed = town.fed.clamp(0.0, 1.0) as f32;
             let health = if town.population == 0 {
@@ -491,6 +561,7 @@ impl App {
             });
             self.town = nearest.unwrap_or(0);
         }
+        self.zoom_buttons(ui, area);
     }
 
     fn charts(&self, ui: &mut egui::Ui, open: &mut Option<Topic>) {

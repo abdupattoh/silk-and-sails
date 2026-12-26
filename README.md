@@ -2,6 +2,11 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
+## The map
+
+Wheel, pinch or the + and - buttons zoom; drag to move. From 2.5 times, each loaded trader
+shows a small icon of the good carried (`icon` on each good in the pack).
+
 ## Step 8 (current): taxes, lords, seasons and troubles
 
 - A share of households' spare coin is taxed. Part returns as relief to hungry towns; the rest
@@ -100,7 +105,9 @@ the number of commits and the commit. It goes up with every commit by itself.
   kinds of workshop.
 - Stalls, berths and the number of traders do not change with population.
 - Which towns a trader hears about is fixed at the start, so roads do not widen it.
-- Salt gets hauled back and forth, because traders act on old news.
+- Salt, wool and cloth are still carried more often than they are used, because traders act on
+  old news.
+- Markets have no warehouses: they can hold any amount.
 - Rivers are as fast upstream as down.
 
 ## Not modelled yet

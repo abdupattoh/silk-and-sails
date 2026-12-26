@@ -12,12 +12,14 @@ population = [100, 300]
 
 [[good]]
 name = "grain"
+icon = "sheaf"
 base_price = 6.0
 spoil = 0.001
 color = "#d69e2e"
 
 [[good]]
 name = "bread"
+icon = "loaf"
 base_price = 10.0
 spoil = 0.2
 food = 1.0
@@ -25,18 +27,21 @@ color = "#a05a2c"
 
 [[good]]
 name = "coal"
+icon = "lump"
 base_price = 5.0
 spoil = 0.0
 color = "#1a202c"
 
 [[good]]
 name = "iron ore"
+icon = "lump"
 base_price = 6.0
 spoil = 0.0
 color = "#c05621"
 
 [[good]]
 name = "iron"
+icon = "bolt"
 base_price = 24.0
 spoil = 0.0
 bulk = 0.8
@@ -44,6 +49,7 @@ color = "#718096"
 
 [[good]]
 name = "tools"
+icon = "tool"
 base_price = 60.0
 spoil = 0.0
 bulk = 0.5

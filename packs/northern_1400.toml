@@ -13,12 +13,14 @@ population = [70, 180]   # smallest and largest at the start
 # bulk: space one unit takes in a load. color: dots on the map.
 [[good]]
 name = "grain"
+icon = "sheaf"
 base_price = 6.0
 spoil = 0.002
 color = "#d69e2e"
 
 [[good]]
 name = "bread"
+icon = "loaf"
 base_price = 10.0
 spoil = 0.25
 food = 1.0
@@ -26,6 +28,7 @@ color = "#a05a2c"
 
 [[good]]
 name = "fresh fish"
+icon = "fish"
 base_price = 7.0
 spoil = 0.2
 food = 1.0
@@ -33,6 +36,7 @@ color = "#3182ce"
 
 [[good]]
 name = "salt"
+icon = "crystal"
 base_price = 8.0
 spoil = 0.0
 bulk = 0.5
@@ -40,6 +44,7 @@ color = "#cbd5e0"
 
 [[good]]
 name = "salted fish"
+icon = "barrel"
 base_price = 11.0
 spoil = 0.005
 bulk = 0.8
@@ -48,12 +53,14 @@ color = "#38b2ac"
 
 [[good]]
 name = "wool"
+icon = "fleece"
 base_price = 10.0
 spoil = 0.001
 color = "#ed64a6"
 
 [[good]]
 name = "cloth"
+icon = "bolt"
 base_price = 30.0
 spoil = 0.0005
 bulk = 0.5
@@ -63,6 +70,7 @@ color = "#9f5abe"
 # per_head: daily output the townspeople can work, per head.
 [[good]]
 name = "furs"
+icon = "pelt"
 base_price = 60.0
 spoil = 0.001
 bulk = 0.3
