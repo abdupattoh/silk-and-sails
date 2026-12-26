@@ -71,5 +71,11 @@ What the engine does now:
 - Households buy straight from the town market. There are no shops.
 - Wanted goods are listed by name for each tier.
 - The founding check follows a food chain only one workshop deep.
-- The one three-step chain we have (ore and coal to iron to tools, 1850) nearly dies out. The
-  cause is not yet known. It should be understood before chains are made deeper.
+- The one three-step chain we have (ore and coal to iron to tools, 1850) is starved, mainly of
+  coal. Over 12 maps, coal is the input that bakeries, furnaces and toolworks most often run
+  short of; more coal land lifts food needs met from 63% to 81% and tools from 13 to 16 a day;
+  with more farm land too, 93% and 22. More demand for tools does not raise output.
+- Two engine faults found on the way, which deeper chains would feel more: markets size input
+  stocks for workshops running at full capacity (686 units of ore a day, 38 used), and people
+  leave a trade on what it takes home but join one on its full price margin, without checking
+  that there is work. Fixing either alone did not raise tool output.
