@@ -477,6 +477,7 @@ fn the_well_off_buy_more_than_their_usual_goods() {
     let bought = |most: f64| {
         let mut c = pack(0);
         c.people.comfort_most = most;
+        c.people.comfort_plenty = 3.0;
         c.events.clear();
         let w = run(c, 300);
         let cloth = w.config.good_index("cloth").unwrap();
