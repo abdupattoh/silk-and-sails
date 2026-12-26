@@ -2,6 +2,11 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
+## Stores
+
+Markets have limited room, in a granary, a cellar and a warehouse (`[[store]]` in the pack).
+What does not fit is not bought. Granaries keep grain well and farms fill them for winter.
+
 ## The map
 
 Wheel, pinch or the + and - buttons zoom; drag to move. From 2.5 times, each loaded trader
@@ -107,7 +112,6 @@ the number of commits and the commit. It goes up with every commit by itself.
 - Which towns a trader hears about is fixed at the start, so roads do not widen it.
 - Salt, wool and cloth are still carried more often than they are used, because traders act on
   old news.
-- Markets have no warehouses: they can hold any amount.
 - Rivers are as fast upstream as down.
 
 ## Not modelled yet

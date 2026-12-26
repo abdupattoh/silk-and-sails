@@ -20,6 +20,7 @@ mod founding;
 pub mod log;
 pub mod map;
 mod people;
+mod store;
 pub mod rng;
 
 pub use config::Config;
@@ -120,6 +121,10 @@ pub struct Settlement {
     pub stock: Vec<f64>,
     /// Stock at which the price equals the base price.
     pub target: Vec<f64>,
+    /// Room in each kind of store, in load units.
+    pub space: Vec<f64>,
+    /// What is used here in a day, per good.
+    pub daily: Vec<f64>,
     /// Goods someone here consumes or works with, and goods made here.
     pub used: Vec<bool>,
     pub made_here: Vec<bool>,
@@ -341,6 +346,8 @@ impl World {
                     opening_money: float + households + reserves.iter().sum::<f64>(),
                     stock: target.clone(),
                     target,
+                    space: config.stores.iter().map(|k| k.room(population)).collect(),
+                    daily: vec![0.0; config.goods.len()],
                     used: vec![true; config.goods.len()],
                     made_here: vec![true; config.goods.len()],
                     market_float: float,
@@ -576,9 +583,10 @@ impl World {
     }
 
     fn spoil(&mut self) {
+        let keeping: Vec<f64> = (0..self.config.goods.len()).map(|g| self.keeping(g)).collect();
         for (g, good) in self.config.goods.iter().enumerate() {
             for town in &mut self.settlements {
-                let lost = town.stock[g] * good.spoil;
+                let lost = town.stock[g] * (good.spoil * keeping[g]).min(1.0);
                 town.stock[g] -= lost;
                 self.totals.spoiled[g] += lost;
             }
@@ -652,7 +660,7 @@ impl World {
             let price = self.price(s, output);
             // Work needs a margin, and stops when the market is overstocked.
             let floor = self.config.goods[output].base_price * 0.3 * self.wealth(s, output);
-            let worth_it = price * 0.9 > cost && price > floor;
+            let worth_it = price * 0.9 > cost && (price > floor || self.laying_by(s, output));
             let goal = if worth_it { 1.0 } else { 0.05 };
             let level = self.settlements[s].sites[w].level;
             let level = level + (goal - level).clamp(-0.05, 0.05);
@@ -672,6 +680,8 @@ impl World {
             for &(g, n) in &inputs {
                 units = units.min(self.settlements[s].stock[g] / n);
             }
+            // No use making what there is nowhere to put.
+            units = units.min(self.room_for(s, output));
             if cost > 0.0 {
                 units = units.min(self.settlements[s].sites[w].cash.max(0.0) / (cost * 1.1));
             }
@@ -792,6 +802,7 @@ impl World {
                     // Still waiting to unload.
                     self.pay(i, here, self.upkeep(i));
                     if !self.sell(i, here) {
+                        self.move_on(i, here);
                         return;
                     }
                 }
@@ -915,12 +926,38 @@ impl World {
         if !self.claim(i, here) {
             return false;
         }
-        let Some((g, amount)) = self.traders[i].cargo.take() else { return true };
-        let earned = self.give(here, g, amount);
+        let Some((g, amount)) = self.traders[i].cargo else { return true };
+        // The market takes what it has room for; the rest stays in the pack.
+        let taken = amount.min(self.room_for(here, g));
+        let left = amount - taken;
+        self.traders[i].cargo = (left > 1e-6).then_some((g, left));
+        // A crumb too small to carry on goes in too.
+        let taken = if left > 1e-6 { taken } else { amount };
+        let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
-        self.pay(i, here, self.config.market.toll * amount);
-        self.totals.shipped[g] += amount;
-        true
+        self.pay(i, here, self.config.market.toll * taken);
+        self.totals.shipped[g] += taken;
+        self.traders[i].cargo.is_none()
+    }
+
+    /// A trader who cannot unload takes the load on to the best other market
+    /// they know of.
+    fn move_on(&mut self, i: usize, here: usize) {
+        let Some((g, _)) = self.traders[i].cargo else { return };
+        if self.rng.unit() >= EAGERNESS {
+            return;
+        }
+        self.learn(i, here);
+        let mode = self.traders[i].mode;
+        let best = self.traders[i]
+            .known
+            .iter()
+            .filter(|k| k.0 != here && self.routes[mode].get(here, k.0).is_some())
+            .max_by(|a, b| a.1.prices[g].total_cmp(&b.1.prices[g]))
+            .map(|k| k.0);
+        if let Some(to) = best {
+            self.depart(i, here, to);
+        }
     }
 
     fn prices(&self, town: usize) -> Vec<f64> {

@@ -114,6 +114,8 @@ impl World {
             death_due: 0.0,
             stock: vec![0.0; goods],
             target: targets(&self.config, party, &works),
+            space: self.config.stores.iter().map(|k| k.room(party)).collect(),
+            daily: vec![0.0; goods],
             used: vec![true; goods],
             made_here: vec![true; goods],
             opening_money: carried,

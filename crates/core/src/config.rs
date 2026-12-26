@@ -28,6 +28,8 @@ pub struct Config {
     pub elite: Elite,
     pub seasons: Seasons,
     pub bandits: Bandits,
+    #[serde(rename = "store")]
+    pub stores: Vec<Store>,
     #[serde(rename = "event", default)]
     pub events: Vec<Event>,
 }
@@ -238,6 +240,31 @@ pub struct Bandits {
     pub coin_taken: f64,
 }
 
+/// A kind of storage.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Store {
+    pub name: String,
+    /// Goods kept here. One store names none and takes all the rest.
+    #[serde(default)]
+    pub goods: Vec<String>,
+    /// Load units of room for each inhabitant, and the least a town has.
+    pub space_per_head: f64,
+    pub least: f64,
+    /// Share of the usual spoiling that happens here.
+    #[serde(default = "one")]
+    pub spoil_factor: f64,
+    /// Days of use that makers try to lay by, whatever the price.
+    #[serde(default)]
+    pub keep_days: f64,
+}
+
+impl Store {
+    pub fn room(&self, population: u32) -> f64 {
+        (self.space_per_head * f64::from(population)).max(self.least)
+    }
+}
+
 /// A sudden misfortune around one town.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -361,6 +388,17 @@ impl Config {
             }
             if !(v.per_year >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0)) {
                 return Err(format!("event '{}': numbers cannot be negative", v.name));
+            }
+        }
+        if self.stores.iter().filter(|k| k.goods.is_empty()).count() != 1 {
+            return Err("store: exactly one must name no goods, to take the rest".into());
+        }
+        for k in &self.stores {
+            if let Some(name) = k.goods.iter().find(|&n| !known(n)) {
+                return Err(format!("store '{}': unknown good '{name}'", k.name));
+            }
+            if !(k.space_per_head >= 0.0 && k.least >= 0.0 && k.spoil_factor >= 0.0 && k.keep_days >= 0.0) {
+                return Err(format!("store '{}': numbers cannot be negative", k.name));
             }
         }
         let r = &self.roads;

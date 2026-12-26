@@ -363,6 +363,13 @@ impl App {
             ui.small(format!("working at {:.0}%", site.level * 100.0));
         }
         ui.separator();
+        heading(ui, &mut self.rules, "Stores", Topic::Stores);
+        for (kind, store) in w.config.stores.iter().enumerate() {
+            let (held, room) = (w.stored(self.town, kind), w.settlements[self.town].space[kind]);
+            let full = (held / room.max(1.0)) as f32;
+            ui.add(egui::ProgressBar::new(full).text(format!("{} {held:.0} of {room:.0}", store.name)));
+        }
+        ui.separator();
         heading(ui, &mut self.rules, "Market", Topic::Prices);
         egui::Grid::new("market").striped(true).show(ui, |ui| {
             for h in ["good", "price", "stock"] {

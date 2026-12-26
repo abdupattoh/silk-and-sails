@@ -20,10 +20,11 @@ pub enum Topic {
     Crowding,
     Crown,
     Hazards,
+    Stores,
 }
 
 impl Topic {
-    const ALL: [Topic; 12] = [
+    const ALL: [Topic; 13] = [
         Topic::Prices,
         Topic::Goods,
         Topic::Industries,
@@ -36,6 +37,7 @@ impl Topic {
         Topic::Crowding,
         Topic::Crown,
         Topic::Hazards,
+        Topic::Stores,
     ];
 
     fn title(self) -> &'static str {
@@ -52,6 +54,7 @@ impl Topic {
             Topic::Crowding => "Room in markets and harbours",
             Topic::Crown => "Taxes and lords",
             Topic::Hazards => "Seasons, troubles and bandits",
+            Topic::Stores => "Granaries and warehouses",
         }
     }
 
@@ -69,6 +72,7 @@ impl Topic {
             Topic::Crowding => "Only so many loads can be handled each day.",
             Topic::Crown => "Spare coin is taxed; some returns as relief, the rest the lords spend.",
             Topic::Hazards => "Winter, sudden misfortunes and robbers on the road.",
+            Topic::Stores => "A market holds only what there is room for.",
         }
     }
 }
@@ -417,6 +421,24 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
                 }
             });
+        }
+        Topic::Stores => {
+            ui.label("Each market has a few kinds of store with limited room. It buys only what fits: workshops stop, and a trader keeps the rest and takes it elsewhere. Some stores keep goods better. Makers go on filling a granary for winter even when the price is poor.");
+            now(ui, &format!("{name} now"));
+            for (kind, store) in w.config.stores.iter().enumerate() {
+                let goods = if store.goods.is_empty() { "everything else".to_string() } else { store.goods.join(", ") };
+                ui.label(format!("{}: {:.0} of {:.0} ({goods})", store.name, w.stored(town, kind), w.settlements[town].space[kind]));
+            }
+            let stores = &mut w.config.stores;
+            settings(ui, |ui| {
+                for k in stores.iter_mut() {
+                    let name = k.name.clone();
+                    setting(ui, &format!("{name}: room a head"), &mut k.space_per_head, 0.0..=10000.0, 0.5);
+                    setting(ui, &format!("{name}: share of spoiling"), &mut k.spoil_factor, 0.0..=10.0, 0.01);
+                    setting(ui, &format!("{name}: days laid by"), &mut k.keep_days, 0.0..=1000.0, 1.0);
+                }
+            });
+            ui.weak("Room a head takes effect as towns are resized.");
         }
     }
 }

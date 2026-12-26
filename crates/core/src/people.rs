@@ -144,6 +144,11 @@ impl World {
                 };
                 site.natural = natural;
             }
+            // Stores are built or let fall as the town grows or shrinks.
+            for (space, kind) in self.settlements[s].space.iter_mut().zip(&self.config.stores) {
+                let fitted = kind.room(population);
+                *space = (*space).max(fitted) * 0.9 + fitted * 0.1;
+            }
             self.retarget(s);
             self.settlements[s].market_float = MARKET_FLOAT_PER_HEAD * f64::from(population);
         }

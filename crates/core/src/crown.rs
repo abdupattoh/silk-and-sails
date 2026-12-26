@@ -28,6 +28,14 @@ impl World {
         for s in 0..self.settlements.len() {
             self.retarget(s);
             self.settlements[s].stock = self.settlements[s].target.clone();
+            // Nobody starts with more than their stores hold.
+            for g in 0..self.config.goods.len() {
+                let over = self.stored(s, self.store_of(g)) - self.settlements[s].space[self.store_of(g)];
+                if over > 0.0 {
+                    let cut = (over / self.config.goods[g].bulk).min(self.settlements[s].stock[g]);
+                    self.settlements[s].stock[g] -= cut;
+                }
+            }
         }
     }
 
@@ -73,6 +81,7 @@ impl World {
                 capacity > 0.0 && self.config.recipes[r].output == self.config.goods[g].name
             });
             let town = &mut self.settlements[s];
+            town.daily[g] = daily;
             town.used[g] = daily > 0.0;
             town.made_here[g] = made;
             town.target[g] = (daily * STOCK_DAYS).max(MIN_TARGET);

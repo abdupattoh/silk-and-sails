@@ -278,3 +278,25 @@ per_year = 0.6
 days = 5
 radius_tiles = 0.0
 stores_lost = 0.5
+
+# Storage. A market buys only what there is room for. keep_days: makers go on
+# filling the store up to that many days of use, as for winter.
+[[store]]
+name = "granary"
+goods = ["grain"]
+space_per_head = 40.0
+least = 2000.0
+spoil_factor = 0.3
+keep_days = 90.0
+
+[[store]]
+name = "cellar"
+goods = ["bread", "fresh fish", "salted fish"]
+space_per_head = 8.0
+least = 400.0
+spoil_factor = 0.7
+
+[[store]]
+name = "warehouse"
+space_per_head = 20.0
+least = 1000.0

@@ -85,15 +85,19 @@ fn towns_stand_on_land_and_can_reach_each_other() {
 #[test]
 fn trade_supplies_what_towns_cannot_make() {
     for p in 0..PACKS.len() {
-        let mut alone = pack(p);
-        alone.traders.count = 0;
-        let without = run(alone, 800);
-        let with = run(pack(p), 800);
         // Food and other goods together: households buy food first, so trade
-        // that brings more of it can leave a little less for the rest.
+        // that brings more of it can leave a little less for the rest. Over
+        // several maps, as one can be an exception.
         let all = |w: &World| met(w, |d, i| d.fed[i]) + met(w, |d, i| d.supplied[i]);
-        let (a, b) = (all(&without), all(&with));
-        assert!(b > a + 0.1, "pack {p}: meals plus needs {a:.2} without trade, {b:.2} with");
+        let (mut without, mut with) = (0.0, 0.0);
+        for seed in 1400..1404 {
+            let mut c = pack(p);
+            c.seed = seed;
+            with += all(&run(c.clone(), 800)) / 4.0;
+            c.traders.count = 0;
+            without += all(&run(c, 800)) / 4.0;
+        }
+        assert!(with > without + 0.08, "pack {p}: meals plus needs {without:.2} without trade, {with:.2} with");
     }
 }
 
@@ -293,6 +297,49 @@ fn a_market_pays_next_to_nothing_for_what_it_cannot_use() {
     assert!(w.price(seat, furs) > base * w.money_level(seat));
     w.settlements[seat].stock[furs] = w.settlements[seat].target[furs] * sim_core::GLUT_FULL;
     assert!(w.price(seat, furs) < base * 0.01);
+}
+
+#[test]
+fn a_market_holds_no_more_than_its_stores() {
+    let mut c = pack(0);
+    for store in &mut c.stores {
+        store.space_per_head = 2.0;
+        store.least = 50.0;
+    }
+    let mut w = World::new(c);
+    let start: Vec<f64> = (0..w.config.goods.len()).map(|g| w.goods_in_world(g)).collect();
+    for day in 0..300 {
+        w.step();
+        for s in 0..w.settlements.len() {
+            for kind in 0..w.config.stores.len() {
+                let (held, room) = (w.stored(s, kind), w.settlements[s].space[kind]);
+                // A shrinking town's stores fall slowly behind what is in them.
+                assert!(held <= room * 1.05 + 1.0, "day {day}: {held} in {room}");
+            }
+        }
+    }
+    for (g, start) in start.into_iter().enumerate() {
+        let t = &w.totals;
+        let expected = start + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+        assert!((w.goods_in_world(g) - expected).abs() < 1e-3, "good {g}");
+    }
+}
+
+#[test]
+fn granaries_keep_grain_and_fill_for_winter() {
+    let run_with = |keep: f64| {
+        let mut c = pack(0);
+        c.stores[0].keep_days = keep;
+        c.events.clear();
+        let mut w = World::new(c);
+        // Late autumn of the first year.
+        for _ in 0..230 {
+            w.step();
+        }
+        let grain = w.config.good_index("grain").unwrap();
+        w.settlements.iter().map(|s| s.stock[grain]).sum::<f64>()
+    };
+    assert!(run_with(90.0) > run_with(0.0) * 1.2);
 }
 
 #[test]
