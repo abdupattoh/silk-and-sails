@@ -48,6 +48,11 @@ Tick "Log samples for analysis" to record one row per town, and one for the worl
 describe the run (`pandas.read_csv(f, comment="#")`). About 150 KB per 1,000 days; it stops at
 4 MB. It never changes the run. Restart, New map and switching pack start a fresh log or end it.
 
+## Version
+
+Shown under the title, in bug reports and in logs, for example `v0.5.9 (abc1234)`: the build step,
+the number of commits and the commit. It goes up with every commit by itself.
+
 ## Run
 
     cargo test                          # economy checks

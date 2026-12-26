@@ -6,6 +6,9 @@ use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Str
 use egui_plot::{Legend, Line, Plot, PlotPoints};
 use sim_core::{Config, Day, Log, Place, Terrain, World};
 
+/// Set by build.rs from the commit history.
+const VERSION: &str = env!("APP_VERSION");
+
 const PACKS: [&str; 2] = [
     include_str!("../../../packs/northern_1400.toml"),
     include_str!("../../../packs/steam_1850.toml"),
@@ -13,6 +16,15 @@ const PACKS: [&str; 2] = [
 const EMPTY: Color32 = Color32::from_gray(60);
 const PICKED: Color32 = Color32::from_rgb(214, 69, 65);
 const AVERAGE: Color32 = Color32::from_gray(130);
+
+/// A log that says which version wrote it.
+fn new_log(world: &World, every: u64) -> Log {
+    let mut log = Log::new(world, every);
+    for table in [&mut log.towns, &mut log.world] {
+        table.insert_str(0, &format!("# version={VERSION}\n"));
+    }
+    log
+}
 
 fn terrain_color(t: Terrain) -> Color32 {
     let [r, g, b] = match t {
@@ -88,6 +100,7 @@ impl App {
 
     fn knobs(&mut self, ui: &mut egui::Ui) {
         ui.heading("Silk and Sails");
+        ui.small(VERSION);
         if ui.button("Report a bug or idea").clicked() {
             self.report.open = true;
         }
@@ -116,7 +129,7 @@ impl App {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
-                self.world.log = logging.then(|| Log::new(&self.world, self.log_every));
+                self.world.log = logging.then(|| new_log(&self.world, self.log_every));
             }
             if ui.button("New map").clicked() {
                 let seed = self.world.config.seed + 1;
@@ -181,7 +194,7 @@ impl App {
         ui.separator();
         let mut on = self.world.log.is_some();
         if ui.checkbox(&mut on, "Log samples for analysis").changed() {
-            self.world.log = on.then(|| Log::new(&self.world, self.log_every));
+            self.world.log = on.then(|| new_log(&self.world, self.log_every));
         }
         let every = Slider::new(&mut self.log_every, 1..=100).text("days apart");
         if ui.add(every).changed() {
@@ -213,7 +226,7 @@ impl App {
             "build = {}\npack = {}\nseed = {}\nday = {}\ntraders = {}\ntoll = {}\n\
              price sensitivity = {}\ninstant news = {}\nstalls = {}\nberths = {}\n\
              town = {}\ngood = {}\ntransports = {}\n(sliders moved mid-run are not replayed by the seed)",
-            option_env!("BUILD_ID").unwrap_or("local"),
+            VERSION,
             c.name,
             c.seed,
             w.day,
