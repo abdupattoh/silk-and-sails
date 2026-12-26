@@ -2845,7 +2845,7 @@ dependencies = [
 
 [[package]]
 name = "sim-app"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "eframe",
  "egui_plot",
@@ -2855,11 +2855,12 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "web-time",
 ]
 
 [[package]]
 name = "sim-core"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "serde",
  "toml",

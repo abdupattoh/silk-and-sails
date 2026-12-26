@@ -33,6 +33,10 @@ fn new_log(world: &World, every: u64) -> Log {
 }
 
 const MAX_ZOOM: f32 = 10.0;
+const MAX_SPEED: f32 = 2000.0;
+/// Above this many days a second, traders would only be a blur.
+const FAST: f32 = 40.0;
+const STEP_BUDGET: std::time::Duration = std::time::Duration::from_millis(30);
 /// Days a second on looking inside a town.
 const SCENE_SPEED: f32 = 1.0;
 /// Size of a tile from which land and towns are drawn in detail.
@@ -75,6 +79,8 @@ struct App {
     pack: usize,
     running: bool,
     days_per_second: f32,
+    /// Days a second really being managed, smoothed.
+    pace: f32,
     /// Fraction of a day carried over between frames.
     due: f32,
     good: usize,
@@ -108,7 +114,8 @@ impl App {
             names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
             pack: 0,
             running: true,
-            days_per_second: 10.0,
+            days_per_second: 3.0,
+            pace: 3.0,
             due: 0.0,
             good: 0,
             town: 0,
@@ -177,7 +184,13 @@ impl App {
             }
         });
         ui.label(format!("Seed {}", self.world.config.seed));
-        ui.add(Slider::new(&mut self.days_per_second, 1.0..=200.0).logarithmic(true).text("days/s"));
+        ui.add(Slider::new(&mut self.days_per_second, 0.2..=MAX_SPEED).logarithmic(true).text("days/s"));
+        if self.running && self.pace < self.days_per_second * 0.8 {
+            ui.small(format!("This computer manages about {:.0} days/s", self.pace));
+        }
+        if self.fast() {
+            ui.small("Running fast: traders are not drawn one by one.");
+        }
 
         let c = &mut self.world.config;
         ui.separator();
@@ -449,6 +462,10 @@ impl App {
         (tile, area.center() - centre * tile)
     }
 
+    fn fast(&self) -> bool {
+        self.running && self.days_per_second > FAST
+    }
+
     /// Where a trader is, in tiles. Between days they move on smoothly.
     fn trader_at(&self, i: usize) -> Option<Vec2> {
         let w = &self.world;
@@ -602,7 +619,9 @@ impl App {
                 painter.line(points, Stroke::new(width, color));
             }
         }
-        for &(i, pos, color, size, craft, cargo) in &dots {
+        // Run fast, only a followed trader is drawn.
+        let fast = self.running && self.days_per_second > FAST;
+        for &(i, pos, color, size, craft, cargo) in dots.iter().filter(|d| !fast || self.follow == Some(d.0)) {
             let edge = Stroke::new(0.6, Color32::BLACK);
             if zoom >= ICON_ZOOM {
                 // Close in, the carts, mules and boats themselves.
@@ -795,13 +814,26 @@ impl eframe::App for App {
             let dt = ui.input(|i| i.stable_dt).min(0.1);
             self.due += dt * self.days_per_second;
             let now = ui.input(|i| i.time);
+            // Days are worked for only part of each frame, so that the page
+            // stays quick to respond however fast it is asked to run.
+            let started = web_time::Instant::now();
+            let mut stepped = 0;
             while self.due >= 1.0 {
+                if stepped > 0 && started.elapsed() > STEP_BUDGET {
+                    // What did not fit is let go rather than owed.
+                    self.due = 0.0;
+                    break;
+                }
+                stepped += 1;
                 self.world.step();
                 if self.inside {
                     self.dock.watch(&self.world, self.town);
                     self.dock.observe(&self.world, now);
                 }
                 self.due -= 1.0;
+            }
+            if dt > 0.0 {
+                self.pace += (stepped as f32 / ui.input(|i| i.stable_dt).max(dt) - self.pace) * 0.05;
             }
             ui.ctx().request_repaint();
         }

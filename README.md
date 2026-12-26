@@ -9,6 +9,12 @@ carts and boats. Click a trader to follow them. Double-click a town, or press "L
 its houses, workshops, stores, market stalls, harbour and people, with carts and boats pulling in
 and porters carrying their loads. Time slows to a day a second while you watch.
 
+## Speed
+
+Up to 2,000 days a second can be asked for. Days are worked for at most 30 ms of each frame, so
+the page stays responsive and shows the pace it manages. Above 40 days a second traders are not
+drawn one by one.
+
 ## Market rules
 
 How deep markets are, how far prices move, when makers stop and how many stalls and berths a town
