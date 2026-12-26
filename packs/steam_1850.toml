@@ -293,7 +293,7 @@ least = 1000.0
 # Households by trade. One worker can make output_per_worker times a recipe's
 # per_head. change_share: the most of a poorly paid trade that moves on at a review.
 [labour]
-output_per_worker = 6.0
+output_per_worker = 18.0
 change_share = 0.25
 # Share of what a trade earns that goes round the whole town.
 shared_income = 0.75

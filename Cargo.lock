@@ -2845,7 +2845,7 @@ dependencies = [
 
 [[package]]
 name = "sim-app"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "eframe",
  "egui_plot",
@@ -2860,7 +2860,7 @@ dependencies = [
 
 [[package]]
 name = "sim-core"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "serde",
  "toml",

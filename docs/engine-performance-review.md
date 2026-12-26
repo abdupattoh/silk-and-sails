@@ -85,4 +85,4 @@ What the engine does now:
 - On that footing, neither instant news, demand sized to staffed workshops, nor joining only
   trades with work improved anything; the last was much worse. So the two "faults" above are not
   what holds the chain back now. Furnaces, toolworks and mines are mostly short of people: three
-  times the output per worker gives 30 tools a day of 33 wanted (not applied).
+  times the output per worker gives 30 tools a day of 33 wanted (applied since: 18 in place of 6).
