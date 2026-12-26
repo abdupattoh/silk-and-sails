@@ -266,6 +266,11 @@ house_cost = 100.0
 empty_house_cost = 20.0
 house_decay_per_day = 0.001
 destitute_share = 0.2
+# A household with coin to spare buys more of its tier's goods, up to
+# comfort_most times as much. It starts once its budget is comfort_plenty times
+# what the usual goods cost.
+comfort_most = 2.0
+comfort_plenty = 30.0
 
 # New settlements. chance: per town each time households weigh moving.
 [founding]

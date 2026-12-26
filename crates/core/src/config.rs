@@ -192,6 +192,11 @@ pub struct People {
     pub house_decay_per_day: f64,
     /// Chance that a group which cannot pay leaves anyway.
     pub destitute_share: f64,
+    /// The most a well-off household buys, against a tier's usual goods.
+    pub comfort_most: f64,
+    /// How many times the cost of the usual goods a budget must be before it
+    /// buys more, and how much more again takes it halfway to the most.
+    pub comfort_plenty: f64,
 }
 
 /// New settlements.
@@ -474,6 +479,10 @@ impl Config {
             if !(k.space_per_head >= 0.0 && k.least >= 0.0 && k.spoil_factor >= 0.0 && k.keep_days >= 0.0) {
                 return Err(format!("store '{}': numbers cannot be negative", k.name));
             }
+        }
+        let p = &self.people;
+        if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0) {
+            return Err("people: comfort_most must be at least 1 and comfort_plenty positive".into());
         }
         let w = &self.labour;
         if !(w.output_per_worker > 0.0 && w.output_per_worker.is_finite() && (0.0..=1.0).contains(&w.change_share) && (0.0..=1.0).contains(&w.shared_income)) {

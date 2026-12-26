@@ -730,6 +730,16 @@ impl World {
         }
     }
 
+    /// How many times the usual goods a budget buys.
+    fn comfort_for(&self, budget: f64, usual: f64) -> f64 {
+        let p = &self.config.people;
+        if usual <= 0.0 {
+            return 1.0;
+        }
+        let spare = (budget / usual - p.comfort_plenty).max(0.0);
+        1.0 + (p.comfort_most - 1.0) * spare / (spare + p.comfort_plenty)
+    }
+
     /// Work needs a margin, and stops when the market is overstocked.
     fn worth_making(&self, s: usize, output: usize, price: f64, cost: f64) -> bool {
         let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
@@ -788,14 +798,18 @@ impl World {
             own_eaten += eaten;
             meals_eaten += eaten;
 
+            // With coin to spare, a household buys more than the usual.
+            let usual: f64 = self.config.tiers[t].good_ids.iter().map(|&(g, n)| count * n * self.asking(s, g)).sum();
+            let more = self.comfort_for(budget, usual);
             for k in 0..self.config.tiers[t].good_ids.len() {
                 let (g, per_head) = self.config.tiers[t].good_ids[k];
                 let wanted = count * per_head;
-                let (got, spent) = self.take(s, g, wanted, budget);
+                let (got, spent) = self.take(s, g, wanted * more, budget);
                 budget -= spent;
                 self.totals.eaten[g] += got;
+                // Needs are met by the usual amount; the rest is extra.
                 goods_wanted += wanted;
-                goods_got += got;
+                goods_got += got.min(wanted);
             }
             self.settlements[s].household_cash -= start - budget;
             self.settlements[s].groups[w].purse -= start - budget;

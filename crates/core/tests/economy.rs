@@ -473,6 +473,20 @@ fn selling_and_buying_back_costs_only_the_margin() {
 }
 
 #[test]
+fn the_well_off_buy_more_than_their_usual_goods() {
+    let bought = |most: f64| {
+        let mut c = pack(0);
+        c.people.comfort_most = most;
+        c.events.clear();
+        let w = run(c, 300);
+        let cloth = w.config.good_index("cloth").unwrap();
+        w.totals.eaten[cloth] + w.totals.eaten[w.config.good_index("salt").unwrap()]
+    };
+    let (more, usual) = (bought(3.0), bought(1.0));
+    assert!(more > usual * 1.1, "{more:.0} bought with room for more, {usual:.0} without");
+}
+
+#[test]
 fn new_settlements_join_the_world() {
     let mut c = pack(0);
     c.founding.chance = 0.5;

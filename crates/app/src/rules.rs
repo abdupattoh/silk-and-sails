@@ -222,7 +222,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         }
         Topic::Households => {
             ui.label("A town's people are divided by trade, one for each of its industries. A trade makes only as much as its people can work. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
-            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds, then other goods, in tiers of richer and poorer households. Every few weeks some leave poorly paid trades for those that could pay them more.");
+            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds, then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));
@@ -250,6 +250,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "deaths a year (share)", &mut p.deaths_per_year, 0.0..=1.0, 0.001);
                 setting(ui, "extra deaths with no food", &mut p.hunger_deaths_per_year, 0.0..=5.0, 0.005);
                 setting(ui, "days of memory", &mut p.memory_days, 1.0..=1000.0, 1.0);
+                setting(ui, "most goods the well-off buy (x usual)", &mut p.comfort_most, 1.0..=10.0, 0.1);
+                setting(ui, "budget over usual cost before more", &mut p.comfort_plenty, 0.1..=100.0, 0.1);
             });
         }
         Topic::Moving => {
