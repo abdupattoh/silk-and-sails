@@ -40,6 +40,8 @@ const MARKET_FLOAT_PER_HEAD: f64 = 25.0;
 const MIN_MONEY_LEVEL: f64 = 0.25;
 const MAX_MONEY_LEVEL: f64 = 4.0;
 const WORKSHOP_CASH: f64 = 300.0;
+/// Days of inputs, at base prices, that a workshop keeps cash for.
+const INPUT_DAYS: f64 = 3.0;
 const HOUSEHOLD_CASH_PER_HEAD: f64 = 80.0;
 const HISTORY_DAYS: usize = 1000;
 /// Daily chance that a trader in town thinks about a different vehicle.
@@ -210,7 +212,7 @@ impl World {
         let routes: Vec<Routes> = config
             .transports
             .iter()
-            .map(|t| Routes::new(&map, &sites, t, config.map.km_per_tile))
+            .map(|t| Routes::new(&map, &sites, t, &config.roads, config.map.km_per_tile))
             .collect();
         let goods = config.goods.len();
         let towns = sites.len();
@@ -227,12 +229,13 @@ impl World {
                 let works = industries(&config, &map, tile, population);
                 let target = targets(&config, population, &works);
                 let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(population);
+                let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
                 let float = MARKET_FLOAT_PER_HEAD * f64::from(population);
                 Settlement {
                     name: NAMES.get(s).map_or_else(|| format!("Town {}", s + 1), |n| n.to_string()),
                     tile,
                     population,
-                    opening_money: float + households + WORKSHOP_CASH * works.len() as f64,
+                    opening_money: float + households + reserves.iter().sum::<f64>(),
                     stock: target.clone(),
                     target,
                     market_float: float,
@@ -240,11 +243,12 @@ impl World {
                     household_cash: households,
                     sites: works
                         .iter()
-                        .map(|&(recipe, capacity)| Site {
+                        .zip(&reserves)
+                        .map(|(&(recipe, capacity), &cash)| Site {
                             recipe,
                             capacity,
                             level: 0.5,
-                            cash: WORKSHOP_CASH,
+                            cash,
                             made: 0.0,
                         })
                         .collect(),
@@ -388,6 +392,7 @@ impl World {
 
     pub fn step(&mut self) {
         self.day += 1;
+        self.weather_roads();
         self.spoil();
         for town in &mut self.settlements {
             town.stalls_used = 0;
@@ -411,6 +416,24 @@ impl World {
         if let Some(mut log) = self.log.take() {
             log.sample(self);
             self.log = Some(log);
+        }
+    }
+
+    /// Traffic fades a little each day. Now and then, tracks and roads are
+    /// made or lost to match it, and land routes are worked out again.
+    fn weather_roads(&mut self) {
+        let roads = &self.config.roads;
+        for heat in &mut self.map.traffic {
+            *heat *= 1.0 - roads.fade_per_day;
+        }
+        if !self.day.is_multiple_of(roads.review_days) || !self.map.rebuild_roads(roads) {
+            return;
+        }
+        let sites: Vec<usize> = self.settlements.iter().map(|s| s.tile).collect();
+        for (table, transport) in self.routes.iter_mut().zip(&self.config.transports) {
+            if !transport.quay {
+                *table = Routes::new(&self.map, &sites, transport, roads, self.config.map.km_per_tile);
+            }
         }
     }
 
@@ -497,7 +520,7 @@ impl World {
                 units = units.min(self.settlements[s].stock[g] / n);
             }
             if cost > 0.0 {
-                units = units.min(self.settlements[s].sites[w].cash / (cost * 1.1));
+                units = units.min(self.settlements[s].sites[w].cash.max(0.0) / (cost * 1.1));
             }
             for &(g, n) in &inputs {
                 let (got, spent) = self.take(s, g, units * n, f64::MAX);
@@ -577,7 +600,8 @@ impl World {
     fn pay_wages(&mut self, s: usize) {
         let town = &mut self.settlements[s];
         for site in &mut town.sites {
-            let spare = (site.cash - WORKSHOP_CASH).max(0.0);
+            let keep = reserve(&self.config, site.recipe, site.capacity);
+            let spare = (site.cash - keep).max(0.0);
             site.cash -= spare;
             town.household_cash += spare;
         }
@@ -766,7 +790,13 @@ impl World {
     }
 
     fn depart(&mut self, i: usize, from: usize, to: usize) {
-        if let Some(route) = self.routes[self.traders[i].mode].get(from, to) {
+        let mode = self.traders[i].mode;
+        if let Some(route) = self.routes[mode].get(from, to) {
+            if !self.config.transports[mode].quay {
+                for &tile in &route.path {
+                    self.map.traffic[tile] += 1.0;
+                }
+            }
             self.traders[i].place = Place::Road { from, to, left: route.days };
         }
     }
@@ -927,6 +957,17 @@ impl World {
             self.history.remove(0);
         }
     }
+}
+
+/// The cash a workshop holds back from wages, so that it can still buy inputs
+/// when they are dear.
+fn reserve(config: &Config, recipe: usize, capacity: f64) -> f64 {
+    let inputs: f64 = config.recipes[recipe]
+        .inputs
+        .iter()
+        .map(|(name, amount)| config.good_index(name).map_or(0.0, |g| config.goods[g].base_price) * amount)
+        .sum();
+    WORKSHOP_CASH + INPUT_DAYS * inputs * capacity
 }
 
 /// The stock a market aims to hold: some days of local demand, from households

@@ -56,6 +56,8 @@ struct App {
     report: report::Report,
     /// Days between log samples.
     log_every: u64,
+    /// Shade the map by recent land traffic.
+    show_traffic: bool,
 }
 
 impl App {
@@ -72,6 +74,7 @@ impl App {
             vehicle: 0,
             report: report::Report::default(),
             log_every: 10,
+            show_traffic: false,
         }
     }
 
@@ -154,7 +157,24 @@ impl App {
         ui.separator();
         ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
         ui.small("Trader count applies on Restart.");
+        self.roads(ui);
         self.logging(ui);
+    }
+
+    fn roads(&mut self, ui: &mut egui::Ui) {
+        ui.separator();
+        ui.label("Tracks and roads");
+        ui.checkbox(&mut self.show_traffic, "show land traffic");
+        let w = &self.world;
+        let count = |level| (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) == level).count();
+        let km = w.config.map.km_per_tile;
+        ui.small(format!(
+            "about {:.0} km of track, {:.0} km of road",
+            count(1) as f64 * km,
+            count(2) as f64 * km
+        ));
+        let roads = &mut self.world.config.roads;
+        ui.add(Slider::new(&mut roads.fade_per_day, 0.0..=0.2).text("traffic fades"));
     }
 
     fn logging(&mut self, ui: &mut egui::Ui) {
@@ -266,6 +286,26 @@ impl App {
             let rect = Rect::from_min_size(corner(i), Vec2::splat(tile + 0.5));
             painter.rect_filled(rect, 0.0, terrain_color(w.map.at(i)));
         }
+        if self.show_traffic {
+            // Warmer where more have passed lately.
+            let full = w.config.roads.road_traffic;
+            for (i, &heat) in w.map.traffic.iter().enumerate().filter(|(_, &h)| h >= 1.0) {
+                let share = (heat / full).min(1.0).sqrt() as f32;
+                let color = Color32::from_rgba_unmultiplied(200, 40, 20, (30.0 + 190.0 * share) as u8);
+                painter.rect_filled(Rect::from_min_size(corner(i), Vec2::splat(tile)), 0.0, color);
+            }
+        }
+        // Worn ways, joined between neighbouring tiles.
+        for i in (0..cols * rows).filter(|&i| w.map.road(i) > 0) {
+            for j in w.map.neighbours(i).filter(|&j| j > i && w.map.road(j) > 0) {
+                let (width, color) = if w.map.road(i).min(w.map.road(j)) > 1 {
+                    (tile * 0.3, Color32::from_rgb(92, 64, 40))
+                } else {
+                    (tile * 0.15, Color32::from_rgb(140, 112, 78))
+                };
+                painter.line_segment([centre(i), centre(j)], Stroke::new(width, color));
+            }
+        }
 
         // Where the traders on the road are, and how busy each leg is.
         let mut dots = Vec::new();
@@ -294,15 +334,12 @@ impl App {
             let size = (1.8 + (transport.capacity as f32).sqrt() * 0.4).min(7.0);
             dots.push((pos + Vec2::new(a - 0.5, b - 0.5) * tile, color, size, transport.quay));
         }
-        for (&(mode, a, b), &busy) in &legs {
+        // Busy water legs; on land the worn ways show the traffic.
+        for (&(mode, a, b), &busy) in legs.iter().filter(|(k, _)| w.config.transports[k.0].quay) {
             if let Some(route) = w.routes[mode].get(a, b) {
                 let points: Vec<Pos2> = route.path.iter().map(|&i| centre(i)).collect();
                 let width = 0.5 + (busy as f32).sqrt() * 0.4;
-                let color = if w.config.transports[mode].quay {
-                    Color32::from_rgba_unmultiplied(20, 60, 130, 130)
-                } else {
-                    Color32::from_rgba_unmultiplied(110, 80, 50, 90)
-                };
+                let color = Color32::from_rgba_unmultiplied(20, 60, 130, 130);
                 painter.line(points, Stroke::new(width, color));
             }
         }

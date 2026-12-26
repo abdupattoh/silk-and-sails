@@ -2,7 +2,14 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
-## Step 4 (current)
+## Step 5 (current)
+
+- Tracks and roads wear in where many land traders pass, and fade where they stop. They make
+  land journeys quicker; routes are worked out again every 30 days if anything changed.
+- "Show land traffic" shades the map by recent journeys. The `[roads]` table in a pack sets
+  how much traffic makes a way, how fast it fades and how much it helps.
+
+## Step 4
 
 - Each trader owns one vehicle: mule, wagon, river barge or cog. Traders can trade up, or down,
   when another vehicle looks clearly better, paying the town for it.
@@ -52,11 +59,15 @@ describe the run (`pandas.read_csv(f, comment="#")`). About 150 KB per 1,000 day
 
 - Boats raise the share of meals eaten only slightly (about 1 point over 12 maps).
 - Cogs mostly go out of use: few towns lie on the sea.
-- Some towns on poor land stay hungry.
+- Some towns on poor land stay hungry, mostly because their households run out of money: coin
+  pools in the towns that sell, where households have nothing more to buy with it. More
+  traders, bigger loads, more farmland or faster news barely change this.
+- Hunger has no consequences yet: no births, deaths or moving.
+- Which towns a trader hears about is fixed at the start, so roads do not widen it.
 - Salt gets hauled back and forth, because traders act on old news.
 - Rivers are as fast upstream as down.
 
 ## Not modelled yet
 
-Congestion on roads, roads that wear in, town growth and decline, depletion, weather and
+Congestion on roads, town growth and decline, depletion, weather and
 banditry, elite buyers, rail.

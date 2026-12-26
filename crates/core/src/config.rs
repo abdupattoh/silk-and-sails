@@ -21,6 +21,7 @@ pub struct Config {
     pub transports: Vec<Transport>,
     pub traders: Traders,
     pub market: Market,
+    pub roads: Roads,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -101,6 +102,19 @@ pub struct Traders {
     pub markets_known: usize,
 }
 
+/// Ways worn by use. Traffic is land journeys over a tile, fading over time.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Roads {
+    pub fade_per_day: f64,
+    pub review_days: u64,
+    pub track_traffic: f64,
+    pub road_traffic: f64,
+    /// Difficulty of a tile with a way, as a share of open country.
+    pub track_cost: f64,
+    pub road_cost: f64,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
@@ -146,6 +160,16 @@ impl Config {
         }
         if self.traders.markets_known < 2 {
             return Err("traders: markets_known must be at least 2".into());
+        }
+        let r = &self.roads;
+        if r.review_days == 0 || !(0.0..1.0).contains(&r.fade_per_day) {
+            return Err("roads: review_days must be positive and fade_per_day below 1".into());
+        }
+        if !(r.track_traffic > 0.0 && r.road_traffic >= r.track_traffic) {
+            return Err("roads: a road needs at least as much traffic as a track".into());
+        }
+        if !(r.road_cost > 0.0 && r.track_cost >= r.road_cost && r.track_cost <= 1.0) {
+            return Err("roads: costs must fall from open country to track to road".into());
         }
         for g in &self.goods {
             if g.base_price <= 0.0 || g.bulk <= 0.0 || !(0.0..1.0).contains(&g.spoil) {

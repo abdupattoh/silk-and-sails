@@ -1,6 +1,6 @@
 //! Generated terrain, where towns arise on it, and routes between them.
 
-use crate::config::{Config, Transport};
+use crate::config::{Config, Roads, Transport};
 use crate::rng::Rng;
 use serde::Deserialize;
 use std::cmp::Reverse;
@@ -25,6 +25,10 @@ pub struct Map {
     pub width: usize,
     pub height: usize,
     tiles: Vec<Terrain>,
+    /// Recent land journeys over each tile.
+    pub traffic: Vec<f64>,
+    /// 0 open country, 1 track, 2 road.
+    road: Vec<u8>,
 }
 
 /// Smooth random values in [0, 1], `scale` tiles between control points.
@@ -76,7 +80,13 @@ impl Map {
                 Terrain::Plain
             };
         }
-        let mut map = Map { width, height, tiles };
+        let mut map = Map {
+            width,
+            height,
+            tiles,
+            traffic: vec![0.0; width * height],
+            road: vec![0; width * height],
+        };
         for river in 0..3 {
             let band = height / 3;
             let y = river * band + rng.below(band);
@@ -122,6 +132,25 @@ impl Map {
         self.tiles[i]
     }
 
+    pub fn road(&self, i: usize) -> u8 {
+        self.road[i]
+    }
+
+    /// Makes or abandons ways to match the traffic. A way is kept until
+    /// traffic falls well below what it took to make it, so it does not
+    /// flicker. Returns whether anything changed.
+    pub fn rebuild_roads(&mut self, roads: &Roads) -> bool {
+        let needed = [roads.track_traffic, roads.road_traffic];
+        let mut changed = false;
+        for (level, &heat) in self.road.iter_mut().zip(&self.traffic) {
+            let made = |share: f64| needed.iter().filter(|&&n| heat >= n * share).count() as u8;
+            let next = made(1.0).max((*level).min(made(0.5)));
+            changed |= next != *level;
+            *level = next;
+        }
+        changed
+    }
+
     pub fn xy(&self, i: usize) -> (i64, i64) {
         ((i % self.width) as i64, (i / self.width) as i64)
     }
@@ -135,7 +164,7 @@ impl Map {
             .map(|j| self.tiles[j])
     }
 
-    fn neighbours(&self, i: usize) -> impl Iterator<Item = usize> + '_ {
+    pub fn neighbours(&self, i: usize) -> impl Iterator<Item = usize> + '_ {
         let (x, y) = self.xy(i);
         [(1, 0), (-1, 0), (0, 1), (0, -1)]
             .into_iter()
@@ -216,7 +245,14 @@ impl Map {
     /// tile).
     /// Boats may tie up at any town tile next to their water, but cannot sail
     /// on through it.
-    fn spread(&self, from: usize, transport: &Transport, km: f64, towns: &[usize]) -> Vec<(u64, usize)> {
+    fn spread(
+        &self,
+        from: usize,
+        transport: &Transport,
+        roads: &Roads,
+        km: f64,
+        towns: &[usize],
+    ) -> Vec<(u64, usize)> {
         let mut best = vec![(u64::MAX, usize::MAX); self.tiles.len()];
         best[from] = (0, from);
         let mut queue = BinaryHeap::from([Reverse((0u64, from))]);
@@ -231,6 +267,13 @@ impl Map {
                     None if transport.quay && i != from && towns.contains(&j) => 1.0,
                     None => continue,
                 };
+                let way = match self.road[j] {
+                    _ if transport.quay => 1.0,
+                    0 => 1.0,
+                    1 => roads.track_cost,
+                    _ => roads.road_cost,
+                };
+                let cost = cost * way;
                 // Whole metres, so that ties break the same way everywhere.
                 let next = so_far + (cost * km * 1000.0) as u64;
                 if next < best[j].0 {
@@ -258,11 +301,17 @@ pub struct Routes {
 }
 
 impl Routes {
-    pub fn new(map: &Map, sites: &[usize], transport: &Transport, km_per_tile: f64) -> Routes {
+    pub fn new(
+        map: &Map,
+        sites: &[usize],
+        transport: &Transport,
+        roads: &Roads,
+        km_per_tile: f64,
+    ) -> Routes {
         let towns = sites.len();
         let mut routes = Vec::with_capacity(towns * towns);
         for &from in sites {
-            let spread = map.spread(from, transport, km_per_tile, sites);
+            let spread = map.spread(from, transport, roads, km_per_tile, sites);
             for &to in sites {
                 if from == to || spread[to].0 == u64::MAX {
                     routes.push(None);

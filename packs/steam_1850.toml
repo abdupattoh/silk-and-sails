@@ -137,3 +137,13 @@ markets_known = 6
 price_elasticity = 1.0
 toll = 0.5
 instant_news = false
+
+# Ways wear in where many travel and fade where they stop. traffic: land
+# journeys over a tile, fading each day. cost: difficulty against open country.
+[roads]
+fade_per_day = 0.02
+review_days = 30
+track_traffic = 150.0
+road_traffic = 600.0
+track_cost = 0.75
+road_cost = 0.55

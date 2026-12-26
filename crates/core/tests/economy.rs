@@ -88,8 +88,11 @@ fn trade_supplies_what_towns_cannot_make() {
         alone.traders.count = 0;
         let without = run(alone, 800);
         let with = run(pack(p), 800);
-        let (a, b) = (met(&without, |d, i| d.supplied[i]), met(&with, |d, i| d.supplied[i]));
-        assert!(b > a + 0.05, "pack {p}: needs met {a:.2} without trade, {b:.2} with");
+        // Food and other goods together: households buy food first, so trade
+        // that brings more of it can leave a little less for the rest.
+        let all = |w: &World| met(w, |d, i| d.fed[i]) + met(w, |d, i| d.supplied[i]);
+        let (a, b) = (all(&without), all(&with));
+        assert!(b > a + 0.1, "pack {p}: meals plus needs {a:.2} without trade, {b:.2} with");
     }
 }
 
@@ -124,6 +127,30 @@ fn fewer_berths_and_stalls_mean_queues_and_less_trade() {
     let shipped = |w: &World| w.totals.shipped.iter().sum::<f64>();
     assert!(queued(&tight) > queued(&open) * 2.0);
     assert!(shipped(&tight) < shipped(&open) * 0.8);
+}
+
+#[test]
+fn ways_wear_in_shorten_journeys_and_fade() {
+    let mut w = World::new(pack(0));
+    let tiles = w.map.width * w.map.height;
+    let ways = |w: &World| (0..tiles).filter(|&i| w.map.road(i) > 0).count();
+    let days = |w: &World| {
+        let towns = w.settlements.len();
+        (0..towns * towns).filter_map(|i| w.routes[0].get(i / towns, i % towns)).map(|r| r.days).sum::<u32>()
+    };
+    let (none, before) = (ways(&w), days(&w));
+    for _ in 0..600 {
+        w.step();
+    }
+    let worn = ways(&w);
+    assert!(none == 0 && worn > 20, "{worn} tiles");
+    assert!(days(&w) < before, "{} days, was {before}", days(&w));
+    w.traders.clear();
+    for _ in 0..600 {
+        w.step();
+    }
+    assert_eq!(ways(&w), 0);
+    assert_eq!(days(&w), before);
 }
 
 #[test]
@@ -214,6 +241,12 @@ fn summary() {
                 "  fleet {:?} queued/d {:.1}",
                 w.config.transports.iter().zip(&last.fleet).map(|(t, n)| format!("{} {n}", t.name)).collect::<Vec<_>>(),
                 mean(&w, |d| f64::from(d.queued))
+            );
+            let tiles = w.map.width * w.map.height;
+            println!(
+                "  tracks {} roads {}",
+                (0..tiles).filter(|&i| w.map.road(i) == 1).count(),
+                (0..tiles).filter(|&i| w.map.road(i) == 2).count()
             );
             let broke = w.traders.iter().filter(|t| t.cash < 5.0 && t.cargo.is_none()).count();
             println!("  broke {broke}");
