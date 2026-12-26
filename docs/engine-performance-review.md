@@ -1,0 +1,36 @@
+# Review of the engine and performance design
+
+Notes on [engine-performance-design.md](engine-performance-design.md), checked against the code at
+`96c5f9d`. The document itself is kept as received.
+
+## Confirmed by reading the code (not yet reproduced or measured)
+
+- Dealer leak: `give` pays the price before adding stock and `draw` charges before removing it, so a
+  round trip costs the market coin. How much it matters is not measured.
+- Restart after a town has been founded keeps the old town and followed trader, which can index past
+  the end. New map and changing pack are not affected.
+- A deserted town keeps working until its next review; `stalls` and `berths` never grow.
+- Founding counts grain toward food without checking that the bakery's coal is there.
+- Each recipe can employ the whole population.
+- `daily_use` splits meals evenly over every food in the pack.
+- A trader's price-impact estimate uses the destination's target, not its stock; the empty-leg
+  estimate ignores bandits and does not set the trip cost aside.
+- String lookups and `history.remove(0)` in daily loops; traders are placed even when not drawn.
+
+Not checked: the comparison with other libraries, the reseating of lords, and the gains expected
+from each performance change. `[market]` now has a few more settings than the 19 quoted.
+
+## Open questions before building it
+
+- **Proposal A removes town wealth from prices.** The design says a town short of coin sees its
+  prices fall, so that trade does not stall. Does spending power alone do that? Try it beside the
+  current rule before replacing it.
+- **Tolls.** A spread as a share of value would replace the flat toll. Should tolls stay a separate
+  tax, as more taxes are wanted?
+- **Fewer market settings** is right only where the behaviour then comes out of the model. Which
+  should stay adjustable?
+- **Proposal B** gives a town one labour pool and one wage. That fits households grouped by
+  occupation only if groups can change trade. Not decided. `per_head` would also need recalibrating.
+- **Proposal C** averages what was actually bought. An empty market sells nothing, so its aim would
+  shrink just when the town is short. It should average what was wanted.
+- **Budget-share numbers** (3x, 2x) belong in the packs.

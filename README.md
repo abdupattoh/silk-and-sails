@@ -135,3 +135,8 @@ the number of commits and the commit. It goes up with every commit by itself.
 
 Congestion on roads, depletion of resources,
 map lenses, rail.
+
+## Design documents
+
+- [Engine and performance design](docs/engine-performance-design.md), and
+  [notes from checking it against the code](docs/engine-performance-review.md)
