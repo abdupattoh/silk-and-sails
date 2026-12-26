@@ -1,6 +1,7 @@
 //! Map, charts and knobs for the simulation.
 
 mod art;
+mod dock;
 mod icons;
 mod report;
 mod rules;
@@ -32,6 +33,8 @@ fn new_log(world: &World, every: u64) -> Log {
 }
 
 const MAX_ZOOM: f32 = 10.0;
+/// Days a second on looking inside a town.
+const SCENE_SPEED: f32 = 1.0;
 /// Size of a tile from which land and towns are drawn in detail.
 const DETAIL_TILE: f32 = 22.0;
 /// Zoom from which loads are drawn as icons.
@@ -91,6 +94,9 @@ struct App {
     inside: bool,
     /// A trader being watched, whom the map stays on.
     follow: Option<usize>,
+    dock: dock::Dock,
+    /// The speed to go back to on leaving a town.
+    map_speed: Option<f32>,
     /// The open page of "How it works".
     rules: Option<Topic>,
 }
@@ -114,6 +120,8 @@ impl App {
             pan: Vec2::ZERO,
             inside: false,
             follow: None,
+            dock: dock::Dock::default(),
+            map_speed: None,
             rules: None,
         }
     }
@@ -709,7 +717,7 @@ impl App {
     fn town_scene(&mut self, ui: &mut egui::Ui) {
         let top = ui.cursor().min;
         let mut picked = None;
-        scene::show(ui, &self.world, self.town, &mut picked);
+        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked);
         let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(100.0, 24.0));
         if ui.put(rect, egui::Button::new("Back to map")).clicked() {
             self.inside = false;
@@ -784,11 +792,30 @@ impl eframe::App for App {
             // Cap the frame time so a background tab does not leap ahead.
             let dt = ui.input(|i| i.stable_dt).min(0.1);
             self.due += dt * self.days_per_second;
+            let now = ui.input(|i| i.time);
             while self.due >= 1.0 {
                 self.world.step();
+                if self.inside {
+                    self.dock.watch(&self.world, self.town);
+                    self.dock.observe(&self.world, now);
+                }
                 self.due -= 1.0;
             }
             ui.ctx().request_repaint();
+        }
+        // Inside a town time runs slower, so that the calls can be seen.
+        match (self.inside, self.map_speed) {
+            (true, None) => {
+                self.map_speed = Some(self.days_per_second);
+                self.days_per_second = self.days_per_second.min(SCENE_SPEED);
+            }
+            (false, Some(speed)) => {
+                if self.days_per_second == SCENE_SPEED {
+                    self.days_per_second = speed;
+                }
+                self.map_speed = None;
+            }
+            _ => {}
         }
         egui::Panel::left("knobs").default_size(250.0).show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| self.knobs(ui));

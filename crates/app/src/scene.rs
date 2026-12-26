@@ -2,6 +2,7 @@
 //! harbour and people, drawn from what is in the model now.
 
 use crate::art::{self, Craft, INK};
+use crate::dock::Dock;
 use crate::{hex, icons};
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Stroke, Vec2};
 use sim_core::{Place, World};
@@ -25,7 +26,8 @@ fn label(painter: &Painter, at: Pos2, text: &str, size: f32) {
     painter.text(at, Align2::CENTER_CENTER, text, font, INK);
 }
 
-pub fn show(ui: &mut egui::Ui, w: &World, s: usize, trader: &mut Option<usize>) {
+pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>) {
+    dock.watch(w, s);
     let (area, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
     let painter = ui.painter_at(area);
     let time = ui.input(|i| i.time);
@@ -209,7 +211,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, trader: &mut Option<usize>) 
         .traders
         .iter()
         .enumerate()
-        .filter(|(_, t)| matches!(t.place, Place::At(x) if x == s))
+        .filter(|(i, t)| matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
         .map(|(i, _)| i)
         .collect();
     let (mut land, mut boats) = (0, 0);
@@ -219,7 +221,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, trader: &mut Option<usize>) 
         let load = t.cargo.map(|(g, _)| hex(&w.config.goods[g].color));
         let (craft, pos, r) = if transport.quay {
             boats += 1;
-            if boats > 14 {
+            if boats > 6 {
                 continue;
             }
             let y = 0.21 + (boats - 1) as f32 * 0.054;
@@ -241,7 +243,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, trader: &mut Option<usize>) 
             *trader = Some(i);
         }
     }
-    label(&painter, at(right * 0.77, 0.965), &format!("{} traders in town", here.len()), 12.0);
+    label(&painter, at(right * 0.77, 0.965), &format!(
+        "{} waiting; yesterday {} came in and {} set out loaded",
+        here.len(), dock.arrived, dock.left
+    ), 12.0);
 
     // People about. The hungry ones are drawn in red.
     let walkers = (town.population as usize / 5).clamp(usize::from(town.population > 0), 45);
@@ -255,6 +260,13 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, trader: &mut Option<usize>) 
         let height = if hungry { 17.0 } else { 20.0 } * unit;
         art::person(&painter, feet, height, coat, ((time * 7.0) as f32 + i as f32).sin());
     }
+
+    // Those coming and going, with their porters.
+    let door = |g: usize| {
+        let span = right * 0.50 / w.config.stores.len() as f32;
+        at(0.02 + (w.store_of(g) as f32 + 0.42) * span, 0.67)
+    };
+    dock.draw(&painter, w, time, unit, &at, water_from, &door);
 
     if w.lords.iter().any(|l| l.seat == s) {
         let base = at(right * 0.535, 0.30);

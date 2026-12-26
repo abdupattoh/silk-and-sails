@@ -6,7 +6,8 @@ A bottom-up trade simulator: independent traders, local prices, goods that move.
 
 Zoomed in, the map shows woods, hills and fields, towns as their houses, and traders as mules,
 carts and boats. Click a trader to follow them. Double-click a town, or press "Look inside", for
-its houses, workshops, stores, market stalls, harbour and people.
+its houses, workshops, stores, market stalls, harbour and people, with carts and boats pulling in
+and porters carrying their loads. Time slows to a day a second while you watch.
 
 ## Stores
 

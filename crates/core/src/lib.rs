@@ -204,6 +204,22 @@ pub struct Day {
     pub carried: Vec<f64>,
 }
 
+/// Something a trader did in a town.
+#[derive(Clone, Copy, Debug)]
+pub enum Move {
+    Arrived { town: usize, trader: usize },
+    Unloaded { town: usize, trader: usize, good: usize, amount: f64 },
+    Loaded { town: usize, trader: usize, good: usize, amount: f64 },
+}
+
+impl Move {
+    pub fn town(&self) -> usize {
+        match *self {
+            Move::Arrived { town, .. } | Move::Unloaded { town, .. } | Move::Loaded { town, .. } => town,
+        }
+    }
+}
+
 /// Running totals per good.
 #[derive(Clone, Debug)]
 pub struct Totals {
@@ -231,6 +247,8 @@ pub struct World {
     /// gossip[a][b] is the freshest news market `a` has of market `b`.
     pub gossip: Vec<Vec<Report>>,
     pub totals: Totals,
+    /// Who came, unloaded and loaded on the last day, for watching.
+    pub moves: Vec<Move>,
     pub history: Vec<Day>,
     /// Sampled tables for analysis, when switched on.
     pub log: Option<Log>,
@@ -440,6 +458,7 @@ impl World {
             settlements,
             traders,
             gossip: vec![vec![base; towns]; towns],
+            moves: Vec::new(),
             totals: Totals {
                 made: zero.clone(),
                 used: zero.clone(),
@@ -534,6 +553,7 @@ impl World {
 
     pub fn step(&mut self) {
         self.day += 1;
+        self.moves.clear();
         self.misfortunes();
         self.weather_roads();
         self.spoil();
@@ -909,6 +929,7 @@ impl World {
 
     fn arrive(&mut self, i: usize, here: usize) {
         self.traders[i].place = Place::At(here);
+        self.moves.push(Move::Arrived { town: here, trader: i });
         // Share what you have seen, where it is newer than the town's news.
         for (town, report) in &self.traders[i].known {
             if report.day > self.gossip[here][*town].day {
@@ -937,6 +958,9 @@ impl World {
         self.traders[i].cash += earned;
         self.pay(i, here, self.config.market.toll * taken);
         self.totals.shipped[g] += taken;
+        if taken > 0.0 {
+            self.moves.push(Move::Unloaded { town: here, trader: i, good: g, amount: taken });
+        }
         self.traders[i].cargo.is_none()
     }
 
@@ -1070,6 +1094,7 @@ impl World {
                 self.traders[i].cash -= spent;
                 self.traders[i].cargo = Some((g, bought));
                 self.traders[i].busy = self.day;
+                self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });
                 self.depart(i, here, to);
                 return;
             }
