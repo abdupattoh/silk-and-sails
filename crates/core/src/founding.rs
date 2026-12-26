@@ -106,6 +106,7 @@ impl World {
             // The new market starts on credit.
             market_cash: 0.0,
             household_cash: carried - tools,
+            groups: Vec::new(),
             sites: works
                 .iter()
                 .zip(&reserves)
@@ -134,6 +135,7 @@ impl World {
         let text = format!("{} founded from {}", name(id), self.settlements[from].name);
         self.tell(text);
         self.retarget(id);
+        self.staff(id);
         self.join_network();
     }
 

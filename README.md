@@ -15,6 +15,12 @@ Up to 2,000 days a second can be asked for. Days are worked for at most 30 ms of
 the page stays responsive and shows the pace it manages. Above 40 days a second traders are not
 drawn one by one.
 
+## Trades
+
+Households are divided by trade, each with its own purse. A trade makes only what its people can
+work and earns what its industry sells; some of that goes round the town. People drift from poorly
+paid trades to better ones. See `[labour]` in each pack.
+
 ## Market rules
 
 How deep markets are, how far prices move, when makers stop and how many stalls and berths a town

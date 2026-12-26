@@ -36,6 +36,10 @@ impl World {
         self.pass_on_coin();
         self.move_lords();
         if self.day.is_multiple_of(p.review_days) {
+            for s in 0..self.settlements.len() {
+                self.settle(s);
+                self.change_trades(s);
+            }
             for from in 0..self.settlements.len() {
                 self.consider_moving(from);
             }

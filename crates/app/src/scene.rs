@@ -142,9 +142,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             }
         }
         label(&painter, Pos2::new(plot.center().x, plot.bottom() - 6.0 * unit), &r.name, 11.0);
+        let hands = town.groups.get(k).map_or(0.0, |g| g.people);
         explain(ui, plot, ("site", k), format!(
-            "{}: makes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
-            r.name, site.made, site.capacity, r.output, busy * 100.0, site.cash
+            "{hands:.0} {} work here\n{}: makes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
+            w.trade(s, k).0, r.name, site.made, site.capacity, r.output, busy * 100.0, site.cash
         ));
     }
 
@@ -248,17 +249,35 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         here.len(), dock.arrived, dock.left
     ), 12.0);
 
-    // People about. The hungry ones are drawn in red.
+    // People about, in the colour of what their trade makes. A red mark means
+    // that they went short of food.
     let walkers = (town.population as usize / 5).clamp(usize::from(town.population > 0), 45);
+    let people: f64 = town.groups.iter().map(|g| g.people).sum();
     for i in 0..walkers {
         let pace = 0.012 + 0.02 * art::jitter(i, 13);
         let along = (art::jitter(i, 17) + time as f32 * pace).fract();
         let (from, to) = if art::jitter(i, 19) < 0.5 { (0.0, right) } else { (right, 0.0) };
         let feet = at(from + (to - from) * along, 0.70 + 0.045 * art::jitter(i, 23));
-        let hungry = art::jitter(i, 29) > town.fed as f32;
-        let coat = if hungry { Color32::from_rgb(196, 50, 40) } else { Color32::from_rgb(70, 100, 140) };
+        // Each walker stands for an equal share of the town.
+        let mut mark = (i as f64 + 0.5) / walkers as f64 * people;
+        let Some((k, group)) = town.groups.iter().enumerate().find(|(_, g)| {
+            mark -= g.people;
+            mark <= 0.0
+        }) else {
+            continue;
+        };
+        let (called, output) = w.trade(s, k);
+        let hungry = art::jitter(i, 29) > group.fed as f32;
         let height = if hungry { 17.0 } else { 20.0 } * unit;
-        art::person(&painter, feet, height, coat, ((time * 7.0) as f32 + i as f32).sin());
+        art::person(&painter, feet, height, hex(&w.config.goods[output].color), ((time * 7.0) as f32 + i as f32).sin());
+        if hungry {
+            painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
+        }
+        let body = Rect::from_center_size(feet - Vec2::new(0.0, height * 0.5), Vec2::new(height * 0.6, height));
+        explain(ui, body, ("walker", i), format!(
+            "one of the {called}: {:.0} of them here\nearning {:.1} a day, holding {:.0} coin each\n{:.0}% of their meals eaten",
+            group.people, group.earns, group.purse / group.people.max(1.0), group.fed * 100.0
+        ));
     }
 
     // Those coming and going, with their porters.

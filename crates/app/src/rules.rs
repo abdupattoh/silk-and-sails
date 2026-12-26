@@ -218,7 +218,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. No town gains a new kind of workshop.", INVESTMENT * 100.0));
         }
         Topic::Households => {
-            ui.label("Households are split into tiers with different means. Each tier spends its share of the town's coin: food first, whichever is cheapest for what it feeds, then other goods.");
+            ui.label("A town's people are divided by trade, one for each of its industries. A trade makes only as much as its people can work. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
+            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds, then other goods, in tiers of richer and poorer households. Every few weeks some leave poorly paid trades for those that could pay them more.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));
@@ -230,6 +231,16 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             for tier in &w.config.tiers {
                 ui.label(format!("{}: {:.0}% of people, {} x the means", tier.name, tier.share * 100.0, tier.means));
             }
+            for (k, group) in s.groups.iter().enumerate() {
+                let (called, _) = w.trade(town, k);
+                ui.label(format!("{called}: {:.0} people, room for {:.0}, earning {:.1} a day", group.people, w.places(town, k), group.earns));
+            }
+            let l = &mut w.config.labour;
+            settings(ui, |ui| {
+                setting(ui, "output per worker (x per head)", &mut l.output_per_worker, 0.1..=100.0, 0.1);
+                setting(ui, "most leaving a poor trade", &mut l.change_share, 0.0..=1.0, 0.01);
+                setting(ui, "share of earnings that goes round", &mut l.shared_income, 0.0..=1.0, 0.01);
+            });
             let p = &mut w.config.people;
             settings(ui, |ui| {
                 setting(ui, "births a year (share)", &mut p.births_per_year, 0.0..=1.0, 0.001);

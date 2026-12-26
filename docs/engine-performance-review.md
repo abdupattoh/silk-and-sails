@@ -45,3 +45,5 @@ from each performance change. `[market]` now has a few more settings than the 19
   names are looked up once, history no longer shifts, asking prices are worked out once per trader,
   unseen traders are not placed, and the ground is a single picture. Left out as unlikely to matter:
   caching road counts and chart series, a flat price table and reused route buffers.
+- Labour is done, as occupation groups with their own purses in place of one wage per town.
+  `work_floor` and `work_margin` are kept, and landless workshops still do not appear in new places.

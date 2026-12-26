@@ -92,9 +92,16 @@ impl World {
     pub(crate) fn rule(&mut self) {
         let tax = self.config.tax.clone();
         let mut taken = 0.0;
-        for town in &mut self.settlements {
-            let spare = town.household_cash - tax.free_per_head * f64::from(town.population);
-            let due = spare.max(0.0) * tax.rate_per_day;
+        for s in 0..self.settlements.len() {
+            self.settle(s);
+            // Each trade is taxed on what it holds beyond its needs.
+            let town = &mut self.settlements[s];
+            let mut due = 0.0;
+            for group in &mut town.groups {
+                let owed = (group.purse - tax.free_per_head * group.people).max(0.0) * tax.rate_per_day;
+                group.purse -= owed;
+                due += owed;
+            }
             town.household_cash -= due;
             town.tax_paid += due;
             taken += due;

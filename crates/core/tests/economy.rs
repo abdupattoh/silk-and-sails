@@ -224,7 +224,15 @@ fn taxes_move_coin_from_the_rich_to_the_hungry_and_to_lords() {
         .sum();
     assert!(bought > 0.0, "no lord bought furs");
     // Relief goes where people are short.
-    assert!(w.settlements.iter().filter(|s| s.relief_got > 0.0).count() < w.settlements.len());
+    let mut w = w;
+    for town in &mut w.settlements {
+        (town.comfort, town.fed) = (1.0, 1.0);
+    }
+    (w.settlements[0].comfort, w.settlements[0].fed) = (0.2, 0.2);
+    let before: Vec<f64> = w.settlements.iter().map(|s| s.relief_got).collect();
+    w.step();
+    assert!(w.settlements[0].relief_got > before[0]);
+    assert!(w.settlements.iter().zip(before).skip(1).all(|(s, was)| s.relief_got == was));
 }
 
 #[test]
@@ -335,23 +343,29 @@ fn a_market_holds_no_more_than_its_stores() {
 
 #[test]
 fn granaries_keep_grain_and_fill_for_winter() {
-    let run_with = |keep: f64| {
+    // One day's grain, with every town holding so much that grain is cheap.
+    let grown = |keep: f64| {
         let mut c = pack(0);
         c.stores[0].keep_days = keep;
         c.events.clear();
         // Prices that fall steeply, so that farms would otherwise stop early.
-        // With the usual ones they work until well past what most towns reach.
         c.market.price_elasticity = 3.0;
         let mut w = World::new(c);
-        // Late autumn of the first year.
-        for _ in 0..230 {
+        for _ in 0..30 {
             w.step();
         }
         let grain = w.config.good_index("grain").unwrap();
-        w.settlements.iter().map(|s| s.stock[grain]).sum::<f64>()
+        for town in &mut w.settlements {
+            town.stock[grain] = town.target[grain] * 3.0;
+        }
+        let before = w.totals.made[grain];
+        for _ in 0..10 {
+            w.step();
+        }
+        w.totals.made[grain] - before
     };
-    let (with, without) = (run_with(90.0), run_with(0.0));
-    assert!(with > without * 1.2, "grain in autumn: {with:.0} laid by, {without:.0} without");
+    let (with, without) = (grown(90.0), grown(0.0));
+    assert!(with > without * 1.2, "grain grown: {with:.0} laying by, {without:.0} without");
 }
 
 #[test]
@@ -364,8 +378,9 @@ fn prices_do_not_jump_about() {
         .map(|(s, g)| w.volatility(s, g, 365))
         .sum::<f64>()
         / (towns * goods) as f64;
-    // Trade makes prices move. When markets held 5 days of use it was 7.7% a day here.
-    assert!(mean < 0.05, "prices move {:.1}% a day", mean * 100.0);
+    // Trade and people changing trades make prices move. Markets that hold only 5 days
+    // of use give 11% here.
+    assert!(mean < 0.1, "prices move {:.1}% a day", mean * 100.0);
 }
 
 #[test]
@@ -393,6 +408,50 @@ fn a_growing_town_lays_out_more_stalls_and_berths() {
         w.step();
     }
     assert!(w.settlements[0].stalls > stalls && w.settlements[0].berths > berths);
+}
+
+#[test]
+fn trades_divide_the_people_and_their_coin() {
+    let w = run(pack(0), 400);
+    for town in &w.settlements {
+        let people: f64 = town.groups.iter().map(|g| g.people).sum();
+        let coin: f64 = town.groups.iter().map(|g| g.purse).sum();
+        assert!((people - f64::from(town.population)).abs() < 1e-6);
+        assert!((coin - town.household_cash).abs() < 1e-3, "{coin} in purses, {} in all", town.household_cash);
+        assert!(town.groups.iter().all(|g| g.people >= 0.0 && g.purse >= -1e-6));
+    }
+}
+
+#[test]
+fn a_trade_makes_no_more_than_its_people_can_work() {
+    let mut w = run(pack(0), 200);
+    for _ in 0..100 {
+        let before: Vec<Vec<f64>> = w.settlements.iter().map(|t| t.groups.iter().map(|g| g.people).collect()).collect();
+        w.step();
+        for (s, before) in before.iter().enumerate() {
+            for (k, site) in w.settlements[s].sites.iter().enumerate() {
+                // People may have been born since the day's work.
+                assert!(site.made <= w.per_worker(site.recipe) * before[k] * 1.01 + 1e-9);
+            }
+        }
+    }
+}
+
+#[test]
+fn people_move_to_better_paid_work() {
+    let mut c = pack(0);
+    c.events.clear();
+    let w0 = World::new(c.clone());
+    let w = run(c, 720);
+    let changed = w0
+        .settlements
+        .iter()
+        .zip(&w.settlements)
+        .flat_map(|(a, b)| a.groups.iter().zip(&b.groups).map(move |(x, y)| {
+            (x.people / f64::from(a.population) - y.people / f64::from(b.population.max(1))).abs()
+        }))
+        .fold(0.0, f64::max);
+    assert!(changed > 0.05, "no trade changed its share by more than {changed:.3}");
 }
 
 #[test]

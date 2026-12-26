@@ -28,6 +28,7 @@ pub struct Config {
     pub elite: Elite,
     pub seasons: Seasons,
     pub bandits: Bandits,
+    pub labour: Labour,
     #[serde(rename = "store")]
     pub stores: Vec<Store>,
     #[serde(rename = "event", default)]
@@ -97,8 +98,11 @@ pub struct Recipe {
     /// Share of summer output still made in the depth of winter.
     #[serde(default = "one")]
     pub winter: f64,
-    /// Output the townspeople can work, per head.
+    /// The most a town can work, per head of everyone in it.
     pub per_head: f64,
+    /// What those who do this work are called.
+    #[serde(default)]
+    pub workers: String,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) output_id: usize,
@@ -250,6 +254,18 @@ pub struct Bandits {
     /// How much of that a fully worn road removes.
     pub road_safety: f64,
     pub coin_taken: f64,
+}
+
+/// Work and changing trades.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Labour {
+    /// How many times a recipe's `per_head` one worker of the trade can make.
+    pub output_per_worker: f64,
+    /// The most of a poorly paid trade that leaves it at one review.
+    pub change_share: f64,
+    /// Share of a trade's earnings that goes round the whole town.
+    pub shared_income: f64,
 }
 
 /// A kind of storage.
@@ -451,6 +467,10 @@ impl Config {
             if !(k.space_per_head >= 0.0 && k.least >= 0.0 && k.spoil_factor >= 0.0 && k.keep_days >= 0.0) {
                 return Err(format!("store '{}': numbers cannot be negative", k.name));
             }
+        }
+        let w = &self.labour;
+        if !(w.output_per_worker > 0.0 && w.output_per_worker.is_finite() && (0.0..=1.0).contains(&w.change_share) && (0.0..=1.0).contains(&w.shared_income)) {
+            return Err("labour: output per worker must be positive and change_share from 0 to 1".into());
         }
         let d = &self.market;
         if !(d.stock_days > 0.0 && d.min_stock > 0.0 && d.scarcity_min > 0.0 && d.scarcity_max >= d.scarcity_min) {

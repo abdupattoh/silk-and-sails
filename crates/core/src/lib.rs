@@ -21,6 +21,16 @@ pub mod log;
 pub mod map;
 mod people;
 mod store;
+mod labour;
+pub use labour::Group;
+impl World {
+    /// What the people of a trade are called, and the good they make.
+    pub fn trade(&self, s: usize, w: usize) -> (&str, usize) {
+        let r = &self.config.recipes[self.settlements[s].sites[w].recipe];
+        let called = if r.workers.is_empty() { &r.name } else { &r.workers };
+        (called, r.output_id)
+    }
+}
 pub mod rng;
 
 pub use config::Config;
@@ -110,6 +120,8 @@ pub struct Settlement {
     pub market_float: f64,
     pub market_cash: f64,
     pub household_cash: f64,
+    /// The households by trade, one group for each of `sites`.
+    pub groups: Vec<Group>,
     pub sites: Vec<Site>,
     /// Loads the market and the harbour can handle in a day.
     pub stalls: u32,
@@ -361,6 +373,7 @@ impl World {
                     market_float: float,
                     market_cash: float,
                     household_cash: households,
+                    groups: Vec::new(),
                     sites: works
                         .iter()
                         .zip(&reserves)
@@ -466,6 +479,9 @@ impl World {
             config,
         };
         world.seat_lords();
+        for s in 0..world.settlements.len() {
+            world.staff(s);
+        }
         world
     }
 
@@ -570,11 +586,13 @@ impl World {
         }
         for s in 0..self.settlements.len() {
             // Nobody works or eats where nobody lives.
+            self.settle(s);
             if self.settlements[s].population > 0 {
                 self.work(s);
                 self.consume(s);
             }
             self.pay_wages(s);
+            self.reckon(s);
         }
         // Shuffle so that no trader always gets the first pick of a market.
         let mut order = std::mem::take(&mut self.order);
@@ -589,6 +607,9 @@ impl World {
         self.order = order;
         self.rule();
         self.live();
+        for s in 0..self.settlements.len() {
+            self.settle(s);
+        }
         self.record();
         if let Some(mut log) = self.log.take() {
             log.sample(self);
@@ -686,16 +707,15 @@ impl World {
 
             let cost: f64 = self.config.recipes[kind].input_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
             let price = self.price(s, output);
-            // Work needs a margin, and stops when the market is overstocked.
-            let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
-            let worth_it = price * self.config.market.work_margin > cost && (price > floor || self.laying_by(s, output));
+            let worth_it = self.worth_making(s, output, price, cost);
             let goal = if worth_it { 1.0 } else { 0.05 };
             let level = self.settlements[s].sites[w].level;
             let level = level + (goal - level).clamp(-0.05, 0.05);
             let in_season = self.yield_factor(s, self.settlements[s].sites[w].recipe);
 
             // Limited by the inputs on the shelf and the cash to buy them.
-            let mut units = capacity * level * in_season;
+            let hands = self.per_worker(kind) * self.settlements[s].groups[w].people;
+            let mut units = (capacity * level).min(hands) * in_season;
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.
             if worth_it && cost > 0.0 {
@@ -728,20 +748,31 @@ impl World {
         }
     }
 
+    /// Work needs a margin, and stops when the market is overstocked.
+    fn worth_making(&self, s: usize, output: usize, price: f64, cost: f64) -> bool {
+        let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
+        price * self.config.market.work_margin > cost && (price > floor || self.laying_by(s, output))
+    }
+
     fn consume(&mut self, s: usize) {
-        let population = f64::from(self.settlements[s].population);
         let total: f64 = self.config.tiers.iter().map(|t| t.share * t.means).sum();
-        let cash = self.settlements[s].household_cash;
         let (mut meals_wanted, mut meals_eaten) = (0.0, 0.0);
         let (mut no_food, mut no_money) = (0.0, 0.0);
         let (mut goods_wanted, mut goods_got) = (0.0, 0.0);
+        // Each trade buys for itself. Who gets to the stalls first changes
+        // daily, so that none is always last.
+        let trades = self.settlements[s].groups.len();
+        for turn in 0..trades {
+        let w = (turn + self.day as usize) % trades;
+        let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
+        let (mut own_wanted, mut own_eaten) = (0.0, 0.0);
         for t in 0..self.config.tiers.len() {
             let tier = &self.config.tiers[t];
             let (share, means, meals) = (tier.share, tier.means, tier.meals);
             let count = population * share;
             // Each tier can spend its share of the town's coin.
             let mut budget =
-                (cash * share * means / total).min(self.settlements[s].household_cash);
+                (cash * share * means / total).min(self.settlements[s].groups[w].purse).min(self.settlements[s].household_cash);
             let start = budget;
 
             // Meals first, always from whichever food is cheapest right now.
@@ -769,6 +800,8 @@ impl World {
                 self.totals.eaten[g] += got;
             }
             meals_wanted += wanted;
+            own_wanted += wanted;
+            own_eaten += eaten;
             meals_eaten += eaten;
 
             for k in 0..self.config.tiers[t].good_ids.len() {
@@ -781,6 +814,9 @@ impl World {
                 goods_got += got;
             }
             self.settlements[s].household_cash -= start - budget;
+            self.settlements[s].groups[w].purse -= start - budget;
+        }
+        self.settlements[s].groups[w].fed = if own_wanted > 0.0 { own_eaten / own_wanted } else { 1.0 };
         }
         let town = &mut self.settlements[s];
         town.missed_no_food = no_food;
@@ -791,13 +827,14 @@ impl World {
 
     /// Workshops and the market pass spare cash back to households.
     fn pay_wages(&mut self, s: usize) {
-        let town = &mut self.settlements[s];
-        for site in &mut town.sites {
+        for w in 0..self.settlements[s].sites.len() {
+            let site = &self.settlements[s].sites[w];
             let keep = reserve(&self.config, site.recipe, site.capacity);
             let spare = (site.cash - keep).max(0.0);
-            site.cash -= spare;
-            town.household_cash += spare;
+            self.settlements[s].sites[w].cash -= spare;
+            self.earn(s, w, spare);
         }
+        let town = &mut self.settlements[s];
         // The market belongs to the town: households share its gains, and help
         // to clear its debts.
         let gap = town.market_cash - town.market_float;

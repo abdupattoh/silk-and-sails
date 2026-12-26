@@ -381,7 +381,7 @@ impl App {
         ui.small(format!("tax paid {:.0}, relief received {:.0}", town.tax_paid, town.relief_got));
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {
             let craves = &w.config.goods[lord.favourite].name;
-            ui.label(format!("A lord sits here, with {:.0} coin, keen on {craves}", lord.purse));
+            ui.label(format!("A lord sits here, with {:.0} coin, keen on {craves}", lord.purse.max(0.0)));
         }
         for trouble in &w.troubles {
             // The heart of it; neighbours may suffer too.
@@ -406,6 +406,28 @@ impl App {
             ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
             ui.small(format!("working at {:.0}%", site.level * 100.0));
         }
+        ui.separator();
+        heading(ui, &mut self.rules, "Households by trade", Topic::Households);
+        let town = &w.settlements[self.town];
+        egui::Grid::new("trades").striped(true).show(ui, |ui| {
+            for h in ["trade", "people", "coin each", "earns/day", "fed"] {
+                ui.small(h);
+            }
+            ui.end_row();
+            for (k, group) in town.groups.iter().enumerate() {
+                let (called, output) = w.trade(self.town, k);
+                ui.horizontal(|ui| {
+                    let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
+                    ui.painter().circle_filled(dot.center(), 4.0, hex(&w.config.goods[output].color));
+                    ui.small(called);
+                });
+                ui.small(format!("{:.0}", group.people));
+                ui.small(format!("{:.0}", group.purse / group.people.max(1.0)));
+                ui.small(format!("{:.1}", group.earns));
+                ui.small(format!("{:.0}%", group.fed * 100.0));
+                ui.end_row();
+            }
+        });
         ui.separator();
         heading(ui, &mut self.rules, "Stores", Topic::Stores);
         for (kind, store) in w.config.stores.iter().enumerate() {
