@@ -10,9 +10,11 @@ permissions:
   pages: write
   id-token: write
 
+# Let a publish finish: a newer push waits for it. Cancelling meant that pushes
+# close together could keep the page from ever updating.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -29,6 +31,8 @@ jobs:
             ~/.cargo/registry
             target
           key: web-${{ runner.os }}-wbg0.2.131-${{ hashFiles('Cargo.lock') }}
+          # A version bump changes Cargo.lock; most of an older build still serves.
+          restore-keys: web-${{ runner.os }}-wbg0.2.131-
       - run: rustup update stable && rustup default stable
       - run: rustup target add wasm32-unknown-unknown
       - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version 0.2.131 --locked
