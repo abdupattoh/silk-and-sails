@@ -3,7 +3,7 @@
 //! buy luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
-use crate::{targets, World, STOCK_DAYS};
+use crate::{daily_use, World, MIN_TARGET, STOCK_DAYS};
 
 /// A lord with a purse, seated in one town.
 #[derive(Clone, Debug)]
@@ -57,17 +57,26 @@ impl World {
         }
     }
 
-    /// The stock a town's market aims for, lords' demand included.
+    /// The stock a town's market aims for, lords' demand included, and which
+    /// goods it has any use for.
     pub(crate) fn retarget(&mut self, s: usize) {
         let town = &self.settlements[s];
         let works: Vec<(usize, f64)> = town.sites.iter().map(|w| (w.recipe, w.capacity)).collect();
-        let mut target = targets(&self.config, town.population, &works);
+        let mut demand = daily_use(&self.config, town.population, &works);
         for lord in self.lords.iter().filter(|l| l.seat == s) {
-            for (g, aim) in target.iter_mut().enumerate() {
-                *aim += self.craving(lord, g) * STOCK_DAYS;
+            for (g, daily) in demand.iter_mut().enumerate() {
+                *daily += self.craving(lord, g);
             }
         }
-        self.settlements[s].target = target;
+        for (g, daily) in demand.into_iter().enumerate() {
+            let made = works.iter().any(|&(r, capacity)| {
+                capacity > 0.0 && self.config.recipes[r].output == self.config.goods[g].name
+            });
+            let town = &mut self.settlements[s];
+            town.used[g] = daily > 0.0;
+            town.made_here[g] = made;
+            town.target[g] = (daily * STOCK_DAYS).max(MIN_TARGET);
+        }
     }
 
     /// One day of collecting and spending.

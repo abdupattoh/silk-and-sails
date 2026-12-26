@@ -141,19 +141,21 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
     match topic {
         Topic::Prices => {
             ui.label("A market is a dealer with its own stock and coin. It aims to hold a few days of local demand. Its price is the base price, raised when stock is below that aim and lowered when above, then scaled by how much coin the town holds compared with the start.");
+            ui.label("Demand is what households, workshops and lords there use. A town that only makes a good pays no more than a dealer's share of the base price, whatever its wealth. A market pays next to nothing for a great glut, or for a good nobody there uses or makes, but never sells to a trader below its reserve price.");
             ui.label("Coin is never made or destroyed. A market may buy on credit. Each day households get a fifth of its spare coin, or help to clear its debts.");
             let g = &w.config.goods[good];
             now(ui, &format!("{} in {name} now", g.name));
-            let scarcity = (s.target[good] / s.stock[good].max(1e-6))
-                .powf(w.config.market.price_elasticity)
-                .clamp(MIN_PRICE, MAX_PRICE);
+            let scarcity = w.scarcity(town, good);
+            if !s.used[good] {
+                ui.label(if s.made_here[good] { "Made here but not used here." } else { "Nobody here wants it." });
+            }
             ui.label(format!(
-                "base {} x scarcity {scarcity:.2} (stock {:.0}, aim {:.0}) x coin {:.2} = {:.1}",
-                g.base_price, s.stock[good], s.target[good], w.money_level(town), w.price(town, good)
+                "base {} x scarcity {scarcity:.2} (stock {:.0}, aim {:.0}) x wealth {:.2} = {:.1}",
+                g.base_price, s.stock[good], s.target[good], w.wealth(town, good), w.price(town, good)
             ));
             ui.label(format!("Market coin {:.0}, household coin {:.0}", s.market_cash, s.household_cash));
             fixed(ui, format!(
-                "aim of {STOCK_DAYS} days' demand (at least {MIN_TARGET}); scarcity between {MIN_PRICE} and {MAX_PRICE}; coin factor between {MIN_MONEY_LEVEL} and {MAX_MONEY_LEVEL}; households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head and markets with {MARKET_FLOAT_PER_HEAD}."
+                "aim of {STOCK_DAYS} days' demand (at least {MIN_TARGET}); scarcity at most {MAX_PRICE}, or {MAKERS_PRICE} where a good is only made; markets sell to traders at no less than {RESERVE} of base; a glut starts to lose all value at {GLUT_FROM} times the aim and has none at {GLUT_FULL}; coin factor between {MIN_MONEY_LEVEL} and {MAX_MONEY_LEVEL}; households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head and markets with {MARKET_FLOAT_PER_HEAD}."
             ));
             let m = &mut w.config.market;
             settings(ui, |ui| {

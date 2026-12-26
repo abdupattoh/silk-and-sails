@@ -114,6 +114,8 @@ impl World {
             death_due: 0.0,
             stock: vec![0.0; goods],
             target: targets(&self.config, party, &works),
+            used: vec![true; goods],
+            made_here: vec![true; goods],
             opening_money: carried,
             market_float: MARKET_FLOAT_PER_HEAD * movers,
             // The new market starts on credit.
@@ -145,6 +147,7 @@ impl World {
         });
         let text = format!("{} founded from {}", name(id), self.settlements[from].name);
         self.tell(text);
+        self.retarget(id);
         self.join_network();
     }
 

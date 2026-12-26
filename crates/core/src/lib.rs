@@ -32,6 +32,18 @@ use rng::Rng;
 /// Price limits, as multiples of the base price.
 pub const MIN_PRICE: f64 = 0.1;
 pub const MAX_PRICE: f64 = 10.0;
+/// Past this many times its aim a market pays less than scarcity alone would
+/// say, and at the second figure it pays next to nothing.
+pub const GLUT_FROM: f64 = 4.0;
+pub const GLUT_FULL: f64 = 8.0;
+/// The most a market pays, against the base price, for a good made there but
+/// used by nobody there.
+pub const MAKERS_PRICE: f64 = 0.35;
+/// The least a market lets a trader have a good for, against the base price. It
+/// buys a glut for next to nothing but does not give it away.
+pub const RESERVE: f64 = 0.3;
+/// Next to nothing: a price of none at all would make goods unbuyable.
+const WORTHLESS: f64 = 0.001;
 /// Daily chance that an idle trader goes to look at another market anyway.
 pub const CURIOSITY: f64 = 0.01;
 /// Share of a remembered price a trader dares to count on.
@@ -108,6 +120,9 @@ pub struct Settlement {
     pub stock: Vec<f64>,
     /// Stock at which the price equals the base price.
     pub target: Vec<f64>,
+    /// Goods someone here consumes or works with, and goods made here.
+    pub used: Vec<bool>,
+    pub made_here: Vec<bool>,
     /// Coins the town held at the start.
     pub opening_money: f64,
     pub market_float: f64,
@@ -326,6 +341,8 @@ impl World {
                     opening_money: float + households + reserves.iter().sum::<f64>(),
                     stock: target.clone(),
                     target,
+                    used: vec![true; config.goods.len()],
+                    made_here: vec![true; config.goods.len()],
                     market_float: float,
                     market_cash: float,
                     household_cash: households,
@@ -435,11 +452,41 @@ impl World {
     }
 
     pub fn price(&self, s: usize, g: usize) -> f64 {
+        self.config.goods[g].base_price * self.scarcity(s, g) * self.wealth(s, g)
+    }
+
+    /// What a trader pays a market for a good.
+    pub fn asking(&self, s: usize, g: usize) -> f64 {
+        self.price(s, g).max(self.config.goods[g].base_price * RESERVE)
+    }
+
+    /// The town's coin as a price factor. It moves what people buy for
+    /// themselves; a dealer's price for the rest is the same in rich and poor
+    /// towns, or they would trade it back and forth.
+    pub fn wealth(&self, s: usize, g: usize) -> f64 {
+        if self.settlements[s].used[g] {
+            self.money_level(s)
+        } else {
+            1.0
+        }
+    }
+
+    /// How a town's stock of a good moves its price.
+    pub fn scarcity(&self, s: usize, g: usize) -> f64 {
         let town = &self.settlements[s];
-        let ratio = town.target[g] / town.stock[g].max(1e-6);
-        self.config.goods[g].base_price
-            * ratio.powf(self.config.market.price_elasticity).clamp(MIN_PRICE, MAX_PRICE)
-            * self.money_level(s)
+        let stock = town.stock[g].max(1e-6);
+        let ratio = town.target[g] / stock;
+        let scarce = ratio.powf(self.config.market.price_elasticity).clamp(MIN_PRICE, MAX_PRICE);
+        // A market cannot use a mountain of anything.
+        let room = (GLUT_FULL - stock / town.target[g]) / (GLUT_FULL - GLUT_FROM);
+        let price = scarce * room.clamp(0.0, 1.0);
+        let price = match (town.used[g], town.made_here[g]) {
+            (true, _) => price,
+            // A maker's market is never desperate for its own product.
+            (false, true) => price.min(MAKERS_PRICE),
+            (false, false) => 0.0,
+        };
+        price.max(WORTHLESS)
     }
 
     /// How much money a town holds compared with the start, as a price factor.
@@ -549,10 +596,15 @@ impl World {
 
     /// The market sells up to `want` units. Returns units and coins owed.
     /// Priced in small lots, so large orders push the price up as they fill.
-    fn take(&mut self, s: usize, g: usize, want: f64, mut budget: f64) -> (f64, f64) {
+    fn take(&mut self, s: usize, g: usize, want: f64, budget: f64) -> (f64, f64) {
+        self.draw(s, g, want, budget, 0.0)
+    }
+
+    /// Buys from a market, which will not go below `least` a unit.
+    fn draw(&mut self, s: usize, g: usize, want: f64, mut budget: f64, least: f64) -> (f64, f64) {
         let (mut got, mut cost) = (0.0, 0.0);
         while want - got > 1e-9 {
-            let price = self.price(s, g);
+            let price = self.price(s, g).max(least);
             let lot = (want - got)
                 .min(1.0)
                 .min(self.settlements[s].stock[g])
@@ -599,7 +651,7 @@ impl World {
             let cost: f64 = inputs.iter().map(|&(g, n)| self.price(s, g) * n).sum();
             let price = self.price(s, output);
             // Work needs a margin, and stops when the market is overstocked.
-            let floor = self.config.goods[output].base_price * 0.3 * self.money_level(s);
+            let floor = self.config.goods[output].base_price * 0.3 * self.wealth(s, output);
             let worth_it = price * 0.9 > cost && price > floor;
             let goal = if worth_it { 1.0 } else { 0.05 };
             let level = self.settlements[s].sites[w].level;
@@ -922,7 +974,7 @@ impl World {
             let safe = (1.0 - self.peril(mode, here, to)).powi(days as i32);
             let trip_cost = f64::from(days) * transport.cost_per_day;
             for (g, good) in self.config.goods.iter().enumerate() {
-                let price = self.price(here, g);
+                let price = self.asking(here, g);
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
@@ -967,9 +1019,10 @@ impl World {
             // Fill the hold while each extra lot still looks profitable.
             let room = capacity / self.config.goods[g].bulk;
             let (mut bought, mut spent) = (0.0, 0.0);
-            while room - bought > 1e-9 && self.price(here, g) < worth {
+            while room - bought > 1e-9 && self.asking(here, g) < worth {
                 let budget = self.traders[i].cash - trip_cost - spent;
-                let (got, cost) = self.take(here, g, (room - bought).min(1.0), budget);
+                let least = self.config.goods[g].base_price * RESERVE;
+                let (got, cost) = self.draw(here, g, (room - bought).min(1.0), budget, least);
                 if got <= 1e-9 {
                     break;
                 }
@@ -997,7 +1050,7 @@ impl World {
             for g in 0..goods {
                 let good = &self.config.goods[g];
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let buy = there.prices[g];
+                let buy = there.prices[g].max(good.base_price * RESERVE);
                 let units = (capacity / good.bulk).min(cash / buy);
                 let profit = ((prices[g] * CAUTION - toll) * survive - buy) * units - 2.0 * trip_cost;
                 let rate = profit / f64::from(2 * days);
@@ -1075,9 +1128,8 @@ fn reserve(config: &Config, recipe: usize, capacity: f64) -> f64 {
     WORKSHOP_CASH + INPUT_DAYS * inputs * capacity
 }
 
-/// The stock a market aims to hold: some days of local demand, from households
-/// and from workshops that use the good as an input.
-fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
+/// What households and workshops in a town use of each good in a day.
+fn daily_use(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
     let meals: f64 = config.tiers.iter().map(|t| t.share * t.meals).sum::<f64>() * f64::from(population);
     let foods = config.goods.iter().filter(|g| g.food > 0.0).count().max(1) as f64;
     config
@@ -1092,7 +1144,12 @@ fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64>
             for &(recipe, capacity) in works {
                 daily += config.recipes[recipe].inputs.get(&good.name).copied().unwrap_or(0.0) * capacity;
             }
-            (daily * STOCK_DAYS).max(MIN_TARGET)
+            daily
         })
         .collect()
+}
+
+/// The stock a market aims to hold at the start: some days of local demand.
+fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
+    daily_use(config, population, works).into_iter().map(|d| (d * STOCK_DAYS).max(MIN_TARGET)).collect()
 }

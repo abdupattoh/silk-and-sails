@@ -273,6 +273,29 @@ fn bandits_rob_land_traders_and_nothing_goes_missing() {
 }
 
 #[test]
+fn a_market_pays_next_to_nothing_for_what_it_cannot_use() {
+    // With no trappers, furs are only what markets opened with.
+    let mut c = pack(0);
+    c.recipes.retain(|r| r.name != "trapper");
+    let mut w = run(c, 200);
+    let furs = w.config.good_index("furs").unwrap();
+    let base = w.config.goods[furs].base_price;
+    let idle = (0..w.settlements.len()).find(|&s| {
+        let town = &w.settlements[s];
+        w.lords.iter().all(|l| l.seat != s) && !town.used[furs] && !town.made_here[furs]
+    });
+    let s = idle.expect("a town with no use for furs");
+    w.settlements[s].stock[furs] = 0.0;
+    assert!(w.price(s, furs) < base * 0.01);
+    // Where a lord sits they are wanted, until there are far too many.
+    let seat = w.lords[0].seat;
+    w.settlements[seat].stock[furs] = 1.0;
+    assert!(w.price(seat, furs) > base * w.money_level(seat));
+    w.settlements[seat].stock[furs] = w.settlements[seat].target[furs] * sim_core::GLUT_FULL;
+    assert!(w.price(seat, furs) < base * 0.01);
+}
+
+#[test]
 fn new_settlements_join_the_world() {
     let mut c = pack(0);
     c.founding.chance = 0.5;
