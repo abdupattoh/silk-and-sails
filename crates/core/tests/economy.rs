@@ -331,6 +331,9 @@ fn granaries_keep_grain_and_fill_for_winter() {
         let mut c = pack(0);
         c.stores[0].keep_days = keep;
         c.events.clear();
+        // Prices that fall steeply, so that farms would otherwise stop early.
+        // With the usual ones they work until well past what most towns reach.
+        c.market.price_elasticity = 3.0;
         let mut w = World::new(c);
         // Late autumn of the first year.
         for _ in 0..230 {
@@ -339,7 +342,22 @@ fn granaries_keep_grain_and_fill_for_winter() {
         let grain = w.config.good_index("grain").unwrap();
         w.settlements.iter().map(|s| s.stock[grain]).sum::<f64>()
     };
-    assert!(run_with(90.0) > run_with(0.0) * 1.2);
+    let (with, without) = (run_with(90.0), run_with(0.0));
+    assert!(with > without * 1.2, "grain in autumn: {with:.0} laid by, {without:.0} without");
+}
+
+#[test]
+fn prices_do_not_jump_about() {
+    let w = run(pack(0), 800);
+    let towns = w.settlements.len();
+    let goods = w.config.goods.len();
+    let mean: f64 = (0..towns)
+        .flat_map(|s| (0..goods).map(move |g| (s, g)))
+        .map(|(s, g)| w.volatility(s, g, 365))
+        .sum::<f64>()
+        / (towns * goods) as f64;
+    // Trade makes prices move. When markets held 5 days of use it was 7.7% a day here.
+    assert!(mean < 0.05, "prices move {:.1}% a day", mean * 100.0);
 }
 
 #[test]

@@ -54,7 +54,7 @@ pub const NEWCOMER: f64 = 0.05;
 /// Daily chance that an idle trader acts on a reason to travel empty.
 pub const EAGERNESS: f64 = 0.2;
 /// Days of normal demand a market likes to hold, and the least it aims for.
-pub const STOCK_DAYS: f64 = 5.0;
+pub const STOCK_DAYS: f64 = 12.0;
 pub const MIN_TARGET: f64 = 10.0;
 pub const MARKET_FLOAT_PER_HEAD: f64 = 25.0;
 pub const MIN_MONEY_LEVEL: f64 = 0.25;
@@ -549,6 +549,18 @@ impl World {
             .map(|(_, amount)| amount)
             .sum();
         stored + carried
+    }
+
+    /// How much a price has moved from one day to the next, on average over
+    /// the last `days`, as a share of the price.
+    pub fn volatility(&self, s: usize, g: usize, days: usize) -> f64 {
+        let from = self.history.len().saturating_sub(days + 1);
+        let prices: Vec<f64> = self.history[from..].iter().filter_map(|d| d.price.get(s).map(|p| p[g])).collect();
+        if prices.len() < 2 {
+            return 0.0;
+        }
+        let moved: f64 = prices.windows(2).map(|p| (p[1] - p[0]).abs()).sum();
+        moved / prices.iter().sum::<f64>().max(1e-9) * prices.len() as f64 / (prices.len() - 1) as f64
     }
 
     pub fn step(&mut self) {

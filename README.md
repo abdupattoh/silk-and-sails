@@ -117,8 +117,7 @@ the number of commits and the commit. It goes up with every commit by itself.
   kinds of workshop.
 - Stalls, berths and the number of traders do not change with population.
 - Which towns a trader hears about is fixed at the start, so roads do not widen it.
-- Salt, wool and cloth are still carried more often than they are used, because traders act on
-  old news.
+- Prices still move several percent a day. Trade causes it; without traders they barely move.
 - Rivers are as fast upstream as down.
 
 ## Not modelled yet

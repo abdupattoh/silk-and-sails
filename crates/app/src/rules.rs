@@ -144,7 +144,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
     let people = f64::from(s.population);
     match topic {
         Topic::Prices => {
-            ui.label("A market is a dealer with its own stock and coin. It aims to hold a few days of local demand. Its price is the base price, raised when stock is below that aim and lowered when above, then scaled by how much coin the town holds compared with the start.");
+            ui.label("A market is a dealer with its own stock and coin. It aims to hold some days of local demand; the deeper it is, the less one load moves its price. Its price is the base price, raised when stock is below that aim and lowered when above, then scaled by how much coin the town holds compared with the start.");
             ui.label("Demand is what households, workshops and lords there use. A town that only makes a good pays no more than a dealer's share of the base price, whatever its wealth. A market pays next to nothing for a great glut, or for a good nobody there uses or makes, but never sells to a trader below its reserve price.");
             ui.label("Coin is never made or destroyed. A market may buy on credit. Each day households get a fifth of its spare coin, or help to clear its debts.");
             let g = &w.config.goods[good];

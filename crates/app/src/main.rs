@@ -396,7 +396,7 @@ impl App {
         ui.separator();
         heading(ui, &mut self.rules, "Market", Topic::Prices);
         egui::Grid::new("market").striped(true).show(ui, |ui| {
-            for h in ["good", "price", "stock"] {
+            for h in ["good", "price", "stock", "moves/day"] {
                 ui.small(h);
             }
             ui.end_row();
@@ -404,6 +404,8 @@ impl App {
                 ui.label(&good.name);
                 ui.label(format!("{:.1}", w.price(self.town, g)));
                 ui.label(format!("{:.0}", w.settlements[self.town].stock[g]));
+                ui.label(format!("{:.0}%", w.volatility(self.town, g, 30) * 100.0))
+                    .on_hover_text("How much the price moved from one day to the next, over the last 30 days.");
                 ui.end_row();
             }
         });
