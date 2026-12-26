@@ -2,10 +2,7 @@
 //! settle good land by water. They pay for the road, build their own houses and
 //! set up their own workshops, so no coin appears or vanishes.
 
-use crate::{
-    beats, industries, name, reserve, targets, Report, Routes, Settlement, Site, World,
-    MARKET_FLOAT_PER_HEAD, PEOPLE_PER_BERTH, PEOPLE_PER_STALL,
-};
+use crate::{beats, industries, name, reserve, targets, Report, Routes, Settlement, Site, World};
 
 impl World {
     /// Each large enough town may send a party out; hungry ones sooner.
@@ -119,7 +116,7 @@ impl World {
             used: vec![true; goods],
             made_here: vec![true; goods],
             opening_money: carried,
-            market_float: MARKET_FLOAT_PER_HEAD * movers,
+            market_float: self.config.market.market_coin_per_head * movers,
             // The new market starts on credit.
             market_cash: 0.0,
             household_cash: carried - tools,
@@ -136,8 +133,8 @@ impl World {
                 })
                 .collect(),
             // Room for a market and quay that others can come to.
-            stalls: (party / PEOPLE_PER_STALL).max(30),
-            berths: (party / PEOPLE_PER_BERTH).max(4),
+            stalls: (party / self.config.market.people_per_stall).max(self.config.market.min_stalls),
+            berths: (party / self.config.market.people_per_berth).max(self.config.market.min_berths),
             stalls_used: 0,
             berths_used: 0,
             queued: 0,

@@ -3,7 +3,7 @@
 //! can pay for the journey and a roof. No coin appears or vanishes: provisions
 //! for the road are bought at home, and the rest goes with them.
 
-use crate::{World, MARKET_FLOAT_PER_HEAD};
+use crate::{World};
 
 impl World {
     /// One day of growth, decline and decay. Every few weeks, moves too.
@@ -150,7 +150,7 @@ impl World {
                 *space = (*space).max(fitted) * 0.9 + fitted * 0.1;
             }
             self.retarget(s);
-            self.settlements[s].market_float = MARKET_FLOAT_PER_HEAD * f64::from(population);
+            self.settlements[s].market_float = self.config.market.market_coin_per_head * f64::from(population);
         }
     }
 }

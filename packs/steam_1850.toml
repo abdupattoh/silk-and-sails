@@ -144,6 +144,35 @@ markets_known = 6
 price_elasticity = 1.0
 toll = 0.5
 instant_news = false
+# A market aims to hold this many days of local demand, and at least min_stock.
+stock_days = 12.0
+min_stock = 10.0
+# How far scarcity or plenty can move a price from the base price.
+scarcity_min = 0.1
+scarcity_max = 10.0
+# A stock this many times the aim starts to lose all value, and has none at glut_full.
+glut_from = 4.0
+glut_full = 8.0
+# Share of base price for a good nobody there can use.
+worthless_price = 0.001
+# The most paid, against base, for a good made there but used by nobody there.
+makers_price = 0.35
+# A market sells to a trader for no less than this share of base.
+reserve_price = 0.3
+# Makers stop when the price is under this share of base, or inputs cost more than
+# work_margin of the price.
+work_floor = 0.3
+work_margin = 0.9
+# How far a town's wealth can move the price of what its people use.
+coin_factor_min = 0.25
+coin_factor_max = 4.0
+# Coin a market deals with, per inhabitant.
+market_coin_per_head = 25.0
+# Market stalls and harbour berths a town is laid out with.
+people_per_stall = 2
+people_per_berth = 15
+min_stalls = 30
+min_berths = 4
 
 # Ways wear in where many travel and fade where they stop. traffic: land
 # journeys over a tile, fading each day. cost: difficulty against open country.

@@ -158,13 +158,25 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 g.base_price, s.stock[good], s.target[good], w.wealth(town, good), w.price(town, good)
             ));
             ui.label(format!("Market coin {:.0}, household coin {:.0}", s.market_cash, s.household_cash));
-            fixed(ui, format!(
-                "aim of {STOCK_DAYS} days' demand (at least {MIN_TARGET}); scarcity at most {MAX_PRICE}, or {MAKERS_PRICE} where a good is only made; markets sell to traders at no less than {RESERVE} of base; a glut starts to lose all value at {GLUT_FROM} times the aim and has none at {GLUT_FULL}; coin factor between {MIN_MONEY_LEVEL} and {MAX_MONEY_LEVEL}; households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head and markets with {MARKET_FLOAT_PER_HEAD}."
-            ));
+            fixed(ui, format!("households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head."));
+            ui.weak("All of these are set in the pack, and apply at once. Aims are worked out again as towns are reviewed.");
             let m = &mut w.config.market;
             settings(ui, |ui| {
                 setting(ui, "price sensitivity", &mut m.price_elasticity, 0.1..=3.0, 0.01);
                 setting(ui, "toll per unit sold", &mut m.toll, 0.0..=100.0, 0.1);
+                setting(ui, "days of use a market aims to hold", &mut m.stock_days, 1.0..=365.0, 0.5);
+                setting(ui, "least aim, units", &mut m.min_stock, 0.1..=10000.0, 1.0);
+                setting(ui, "least scarcity factor", &mut m.scarcity_min, 0.001..=1.0, 0.01);
+                setting(ui, "most scarcity factor", &mut m.scarcity_max, 1.0..=100.0, 0.1);
+                setting(ui, "glut starts at, x aim", &mut m.glut_from, 1.0..=100.0, 0.1);
+                setting(ui, "glut worthless at, x aim", &mut m.glut_full, 1.1..=200.0, 0.1);
+                setting(ui, "price of the unusable, x base", &mut m.worthless_price, 0.0001..=1.0, 0.001);
+                setting(ui, "most paid by makers, x base", &mut m.makers_price, 0.0..=2.0, 0.01);
+                setting(ui, "reserve price, x base", &mut m.reserve_price, 0.0..=2.0, 0.01);
+                setting(ui, "makers stop under, x base", &mut m.work_floor, 0.0..=2.0, 0.01);
+                setting(ui, "inputs may cost, x price", &mut m.work_margin, 0.1..=2.0, 0.01);
+                setting(ui, "least wealth factor", &mut m.coin_factor_min, 0.01..=1.0, 0.01);
+                setting(ui, "most wealth factor", &mut m.coin_factor_max, 1.0..=100.0, 0.1);
             });
         }
         Topic::Goods => {
@@ -363,7 +375,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Buying a load or selling one takes a market stall, or a harbour berth for a boat, for that day. A trader turned away waits, paying running cost while goods spoil.");
             now(ui, &format!("{name} now"));
             ui.label(format!("Stalls {} of {} used, berths {} of {}, {} turned away", s.stalls_used, s.stalls, s.berths_used, s.berths, s.queued));
-            fixed(ui, format!("a town starts with a stall per {PEOPLE_PER_STALL} people and a berth per {PEOPLE_PER_BERTH}, and these do not grow with it."));
+            ui.weak("A town is laid out with room for its first people (set in the pack); it does not yet grow.");
             let s = &mut w.settlements[town];
             settings(ui, |ui| {
                 setting(ui, "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);

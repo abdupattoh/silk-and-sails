@@ -30,21 +30,6 @@ pub use log::Log;
 pub use map::{Map, Route, Routes, Terrain};
 use rng::Rng;
 
-/// Price limits, as multiples of the base price.
-pub const MIN_PRICE: f64 = 0.1;
-pub const MAX_PRICE: f64 = 10.0;
-/// Past this many times its aim a market pays less than scarcity alone would
-/// say, and at the second figure it pays next to nothing.
-pub const GLUT_FROM: f64 = 4.0;
-pub const GLUT_FULL: f64 = 8.0;
-/// The most a market pays, against the base price, for a good made there but
-/// used by nobody there.
-pub const MAKERS_PRICE: f64 = 0.35;
-/// The least a market lets a trader have a good for, against the base price. It
-/// buys a glut for next to nothing but does not give it away.
-pub const RESERVE: f64 = 0.3;
-/// Next to nothing: a price of none at all would make goods unbuyable.
-const WORTHLESS: f64 = 0.001;
 /// Daily chance that an idle trader goes to look at another market anyway.
 pub const CURIOSITY: f64 = 0.01;
 /// Share of a remembered price a trader dares to count on.
@@ -53,12 +38,6 @@ pub const CAUTION: f64 = 0.85;
 pub const NEWCOMER: f64 = 0.05;
 /// Daily chance that an idle trader acts on a reason to travel empty.
 pub const EAGERNESS: f64 = 0.2;
-/// Days of normal demand a market likes to hold, and the least it aims for.
-pub const STOCK_DAYS: f64 = 12.0;
-pub const MIN_TARGET: f64 = 10.0;
-pub const MARKET_FLOAT_PER_HEAD: f64 = 25.0;
-pub const MIN_MONEY_LEVEL: f64 = 0.25;
-pub const MAX_MONEY_LEVEL: f64 = 4.0;
 pub const WORKSHOP_CASH: f64 = 300.0;
 /// Days of inputs, at base prices, that a workshop keeps cash for.
 pub const INPUT_DAYS: f64 = 3.0;
@@ -72,9 +51,6 @@ pub const RETHINK: f64 = 0.03;
 pub const SWITCH_GAIN: f64 = 1.3;
 /// Part of the price got back for an old vehicle.
 pub const RESALE: f64 = 0.5;
-/// People per market stall and per harbour berth.
-pub const PEOPLE_PER_STALL: u32 = 2;
-pub const PEOPLE_PER_BERTH: u32 = 15;
 /// Days without a paying load before any better vehicle will do.
 pub const PATIENCE: u64 = 60;
 
@@ -343,7 +319,7 @@ impl World {
                 let target = targets(&config, population, &works);
                 let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
-                let float = MARKET_FLOAT_PER_HEAD * f64::from(population);
+                let float = config.market.market_coin_per_head * f64::from(population);
                 Settlement {
                     name: name(s),
                     tile,
@@ -383,8 +359,8 @@ impl World {
                             natural: capacity,
                         })
                         .collect(),
-                    stalls: (population / PEOPLE_PER_STALL).max(2),
-                    berths: (population / PEOPLE_PER_BERTH).max(1),
+                    stalls: (population / config.market.people_per_stall).max(config.market.min_stalls),
+                    berths: (population / config.market.people_per_berth).max(config.market.min_berths),
                     stalls_used: 0,
                     berths_used: 0,
                     queued: 0,
@@ -483,7 +459,7 @@ impl World {
 
     /// What a trader pays a market for a good.
     pub fn asking(&self, s: usize, g: usize) -> f64 {
-        self.price(s, g).max(self.config.goods[g].base_price * RESERVE)
+        self.price(s, g).max(self.config.goods[g].base_price * self.config.market.reserve_price)
     }
 
     /// The town's coin as a price factor. It moves what people buy for
@@ -502,17 +478,17 @@ impl World {
         let town = &self.settlements[s];
         let stock = town.stock[g].max(1e-6);
         let ratio = town.target[g] / stock;
-        let scarce = ratio.powf(self.config.market.price_elasticity).clamp(MIN_PRICE, MAX_PRICE);
+        let scarce = ratio.powf(self.config.market.price_elasticity).clamp(self.config.market.scarcity_min, self.config.market.scarcity_max);
         // A market cannot use a mountain of anything.
-        let room = (GLUT_FULL - stock / town.target[g]) / (GLUT_FULL - GLUT_FROM);
+        let room = (self.config.market.glut_full - stock / town.target[g]) / (self.config.market.glut_full - self.config.market.glut_from);
         let price = scarce * room.clamp(0.0, 1.0);
         let price = match (town.used[g], town.made_here[g]) {
             (true, _) => price,
             // A maker's market is never desperate for its own product.
-            (false, true) => price.min(MAKERS_PRICE),
+            (false, true) => price.min(self.config.market.makers_price),
             (false, false) => 0.0,
         };
-        price.max(WORTHLESS)
+        price.max(self.config.market.worthless_price)
     }
 
     /// How much money a town holds compared with the start, as a price factor.
@@ -523,7 +499,7 @@ impl World {
             + town.sites.iter().map(|w| w.cash).sum::<f64>();
         // Against what that many people held at the start.
         let people = f64::from(town.population.max(20)) / f64::from(town.reference_people);
-        (held / (town.opening_money * people)).clamp(MIN_MONEY_LEVEL, MAX_MONEY_LEVEL)
+        (held / (town.opening_money * people)).clamp(self.config.market.coin_factor_min, self.config.market.coin_factor_max)
     }
 
     pub fn total_money(&self) -> f64 {
@@ -691,8 +667,8 @@ impl World {
             let cost: f64 = inputs.iter().map(|&(g, n)| self.price(s, g) * n).sum();
             let price = self.price(s, output);
             // Work needs a margin, and stops when the market is overstocked.
-            let floor = self.config.goods[output].base_price * 0.3 * self.wealth(s, output);
-            let worth_it = price * 0.9 > cost && (price > floor || self.laying_by(s, output));
+            let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
+            let worth_it = price * self.config.market.work_margin > cost && (price > floor || self.laying_by(s, output));
             let goal = if worth_it { 1.0 } else { 0.05 };
             let level = self.settlements[s].sites[w].level;
             let level = level + (goal - level).clamp(-0.05, 0.05);
@@ -1094,7 +1070,7 @@ impl World {
             let (mut bought, mut spent) = (0.0, 0.0);
             while room - bought > 1e-9 && self.asking(here, g) < worth {
                 let budget = self.traders[i].cash - trip_cost - spent;
-                let least = self.config.goods[g].base_price * RESERVE;
+                let least = self.config.goods[g].base_price * self.config.market.reserve_price;
                 let (got, cost) = self.draw(here, g, (room - bought).min(1.0), budget, least);
                 if got <= 1e-9 {
                     break;
@@ -1124,7 +1100,7 @@ impl World {
             for g in 0..goods {
                 let good = &self.config.goods[g];
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let buy = there.prices[g].max(good.base_price * RESERVE);
+                let buy = there.prices[g].max(good.base_price * self.config.market.reserve_price);
                 let units = (capacity / good.bulk).min(cash / buy);
                 let profit = ((prices[g] * CAUTION - toll) * survive - buy) * units - 2.0 * trip_cost;
                 let rate = profit / f64::from(2 * days);
@@ -1225,5 +1201,5 @@ fn daily_use(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f6
 
 /// The stock a market aims to hold at the start: some days of local demand.
 fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
-    daily_use(config, population, works).into_iter().map(|d| (d * STOCK_DAYS).max(MIN_TARGET)).collect()
+    daily_use(config, population, works).into_iter().map(|d| (d * config.market.stock_days).max(config.market.min_stock)).collect()
 }

@@ -295,7 +295,7 @@ fn a_market_pays_next_to_nothing_for_what_it_cannot_use() {
     let seat = w.lords[0].seat;
     w.settlements[seat].stock[furs] = 1.0;
     assert!(w.price(seat, furs) > base * w.money_level(seat));
-    w.settlements[seat].stock[furs] = w.settlements[seat].target[furs] * sim_core::GLUT_FULL;
+    w.settlements[seat].stock[furs] = w.settlements[seat].target[furs] * w.config.market.glut_full;
     assert!(w.price(seat, furs) < base * 0.01);
 }
 

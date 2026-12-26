@@ -9,6 +9,11 @@ carts and boats. Click a trader to follow them. Double-click a town, or press "L
 its houses, workshops, stores, market stalls, harbour and people, with carts and boats pulling in
 and porters carrying their loads. Time slows to a day a second while you watch.
 
+## Market rules
+
+How deep markets are, how far prices move, when makers stop and how many stalls and berths a town
+has are all in `[market]` in each pack, and can be changed while running under "How it works".
+
 ## Stores
 
 Markets have limited room, in a granary, a cellar and a warehouse (`[[store]]` in the pack).

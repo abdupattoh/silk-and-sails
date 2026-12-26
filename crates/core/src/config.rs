@@ -290,6 +290,25 @@ pub struct Market {
     pub price_elasticity: f64,
     pub toll: f64,
     pub instant_news: bool,
+    // What the rest mean is told in the packs.
+    pub stock_days: f64,
+    pub min_stock: f64,
+    pub scarcity_min: f64,
+    pub scarcity_max: f64,
+    pub glut_from: f64,
+    pub glut_full: f64,
+    pub worthless_price: f64,
+    pub makers_price: f64,
+    pub reserve_price: f64,
+    pub work_floor: f64,
+    pub work_margin: f64,
+    pub coin_factor_min: f64,
+    pub coin_factor_max: f64,
+    pub market_coin_per_head: f64,
+    pub people_per_stall: u32,
+    pub people_per_berth: u32,
+    pub min_stalls: u32,
+    pub min_berths: u32,
 }
 
 impl Config {
@@ -400,6 +419,23 @@ impl Config {
             if !(k.space_per_head >= 0.0 && k.least >= 0.0 && k.spoil_factor >= 0.0 && k.keep_days >= 0.0) {
                 return Err(format!("store '{}': numbers cannot be negative", k.name));
             }
+        }
+        let d = &self.market;
+        if !(d.stock_days > 0.0 && d.min_stock > 0.0 && d.scarcity_min > 0.0 && d.scarcity_max >= d.scarcity_min) {
+            return Err("market: stock and scarcity numbers must be positive, max no less than min".into());
+        }
+        if !(d.glut_from >= 1.0 && d.glut_full > d.glut_from) {
+            return Err("market: glut_from at least 1, and glut_full above it".into());
+        }
+        let shares = [d.worthless_price, d.makers_price, d.reserve_price, d.work_floor, d.work_margin, d.market_coin_per_head];
+        if shares.iter().any(|x| !(*x >= 0.0 && x.is_finite())) || d.worthless_price <= 0.0 {
+            return Err("market: prices and coin cannot be negative".into());
+        }
+        if !(d.coin_factor_min > 0.0 && d.coin_factor_max >= d.coin_factor_min) {
+            return Err("market: coin factor limits must be positive and in order".into());
+        }
+        if d.people_per_stall == 0 || d.people_per_berth == 0 {
+            return Err("market: people per stall and berth must be at least 1".into());
         }
         let r = &self.roads;
         if r.review_days == 0 || !(0.0..1.0).contains(&r.fade_per_day) {
