@@ -99,12 +99,34 @@ means = 1.0
 meals = 1.0
 goods = { coal = 0.15, tools = 0.01 }
 
-[transport]
+[[transport]]
 name = "wagon"
 capacity = 8.0
 km_per_day = 35.0
 cost_per_day = 1.2
+price = 0.0
+share = 0.8
 cost = { plain = 1.0, fertile = 1.0, forest = 2.0, hills = 2.2, mountain = 5.0, river = 4.0 }
+
+[[transport]]
+name = "steam barge"
+capacity = 40.0
+km_per_day = 70.0
+cost_per_day = 3.0
+price = 400.0
+share = 0.12
+quay = true
+cost = { river = 1.0 }
+
+[[transport]]
+name = "steamer"
+capacity = 120.0
+km_per_day = 220.0
+cost_per_day = 10.0
+price = 1200.0
+share = 0.08
+quay = true
+cost = { sea = 1.0 }
 
 [traders]
 count = 600

@@ -214,16 +214,23 @@ impl Map {
 
     /// Cheapest path from one tile to every other, as (cost in km, previous
     /// tile).
-    fn spread(&self, from: usize, transport: &Transport, km: f64) -> Vec<(u64, usize)> {
+    /// Boats may tie up at any town tile next to their water, but cannot sail
+    /// on through it.
+    fn spread(&self, from: usize, transport: &Transport, km: f64, towns: &[usize]) -> Vec<(u64, usize)> {
         let mut best = vec![(u64::MAX, usize::MAX); self.tiles.len()];
         best[from] = (0, from);
         let mut queue = BinaryHeap::from([Reverse((0u64, from))]);
         while let Some(Reverse((so_far, i))) = queue.pop() {
-            if so_far > best[i].0 {
+            if so_far > best[i].0 || (transport.quay && i != from && towns.contains(&i)) {
                 continue;
             }
             for j in self.neighbours(i) {
-                let Some(&cost) = transport.cost.get(&self.tiles[j]) else { continue };
+                let cost = match transport.cost.get(&self.tiles[j]) {
+                    Some(&cost) => cost,
+                    // The last step, from water onto the quay.
+                    None if transport.quay && i != from && towns.contains(&j) => 1.0,
+                    None => continue,
+                };
                 // Whole metres, so that ties break the same way everywhere.
                 let next = so_far + (cost * km * 1000.0) as u64;
                 if next < best[j].0 {
@@ -255,7 +262,7 @@ impl Routes {
         let towns = sites.len();
         let mut routes = Vec::with_capacity(towns * towns);
         for &from in sites {
-            let spread = map.spread(from, transport, km_per_tile);
+            let spread = map.spread(from, transport, km_per_tile, sites);
             for &to in sites {
                 if from == to || spread[to].0 == u64::MAX {
                     routes.push(None);

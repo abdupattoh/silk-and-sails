@@ -17,7 +17,8 @@ pub struct Config {
     pub recipes: Vec<Recipe>,
     #[serde(rename = "tier")]
     pub tiers: Vec<Tier>,
-    pub transport: Transport,
+    #[serde(rename = "transport")]
+    pub transports: Vec<Transport>,
     pub traders: Traders,
     pub market: Market,
 }
@@ -82,6 +83,12 @@ pub struct Transport {
     pub capacity: f64,
     pub km_per_day: f64,
     pub cost_per_day: f64,
+    pub price: f64,
+    /// Share of traders who start with one.
+    pub share: f64,
+    /// Loads at a harbour rather than at the market gate.
+    #[serde(default)]
+    pub quay: bool,
     /// Difficulty per terrain; terrain not listed cannot be crossed.
     pub cost: BTreeMap<Terrain, f64>,
 }
@@ -121,9 +128,21 @@ impl Config {
         if m.settlements < 2 || m.population[0] == 0 || m.population[0] > m.population[1] {
             return Err("map: need two or more settlements and a valid population range".into());
         }
-        let t = &self.transport;
-        if t.capacity <= 0.0 || t.km_per_day <= 0.0 || t.cost.values().any(|&c| c <= 0.0) {
-            return Err("transport: capacity, speed and terrain costs must be positive".into());
+        for t in &self.transports {
+            if t.capacity <= 0.0 || t.km_per_day <= 0.0 || t.cost.values().any(|&c| c <= 0.0) {
+                return Err(format!("{}: capacity, speed and terrain costs must be positive", t.name));
+            }
+            if t.price < 0.0 || t.share < 0.0 {
+                return Err(format!("{}: price and share cannot be negative", t.name));
+            }
+        }
+        // Everyone must be able to fall back on something that needs no water.
+        if !self.transports.first().is_some_and(|t| !t.quay && t.price == 0.0) {
+            return Err("the first transport must be a free one that travels by land".into());
+        }
+        let shares: f64 = self.transports.iter().map(|t| t.share).sum();
+        if (shares - 1.0).abs() > 1e-6 {
+            return Err(format!("transport shares add to {shares}, not 1"));
         }
         if self.traders.markets_known < 2 {
             return Err("traders: markets_known must be at least 2".into());

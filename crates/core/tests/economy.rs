@@ -74,7 +74,8 @@ fn towns_stand_on_land_and_can_reach_each_other() {
             assert_eq!(w.settlements.len(), w.config.map.settlements, "seed {seed}");
             for (i, s) in w.settlements.iter().enumerate() {
                 assert!(!matches!(w.map.at(s.tile), Terrain::Sea | Terrain::River | Terrain::Mountain));
-                assert!((0..w.settlements.len()).all(|j| i == j || w.routes.get(i, j).is_some()));
+                // The first transport goes everywhere.
+                assert!((0..w.settlements.len()).all(|j| i == j || w.routes[0].get(i, j).is_some()));
             }
         }
     }
@@ -93,6 +94,39 @@ fn trade_supplies_what_towns_cannot_make() {
 }
 
 #[test]
+fn boats_stay_on_water() {
+    for p in 0..PACKS.len() {
+        let w = run(pack(p), 1);
+        for (m, t) in w.config.transports.iter().enumerate().filter(|(_, t)| t.quay) {
+            for a in 0..w.settlements.len() {
+                for b in 0..w.settlements.len() {
+                    let Some(route) = w.routes[m].get(a, b) else { continue };
+                    let between = &route.path[1..route.path.len() - 1];
+                    assert!(between.iter().all(|&i| t.cost.contains_key(&w.map.at(i))), "{}", t.name);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn fewer_berths_and_stalls_mean_queues_and_less_trade() {
+    let mut open = World::new(pack(0));
+    let mut tight = World::new(pack(0));
+    for town in &mut tight.settlements {
+        (town.stalls, town.berths) = (1, 1);
+    }
+    for _ in 0..600 {
+        open.step();
+        tight.step();
+    }
+    let queued = |w: &World| mean(w, |d| f64::from(d.queued));
+    let shipped = |w: &World| w.totals.shipped.iter().sum::<f64>();
+    assert!(queued(&tight) > queued(&open) * 2.0);
+    assert!(shipped(&tight) < shipped(&open) * 0.8);
+}
+
+#[test]
 fn a_bad_pack_is_refused_with_a_reason() {
     let typo = PACKS[0].replace("toll = 0.5", "tol = 0.5");
     assert!(Config::parse(&typo).unwrap_err().contains("tol"));
@@ -107,6 +141,25 @@ fn a_bigger_world_still_runs() {
     c.traders.count = 8000;
     let w = run(c, 100);
     assert_eq!(w.settlements.len(), 60);
+}
+
+#[test]
+#[ignore = "prints an experiment, run with --ignored --nocapture"]
+fn does_water_transport_feed_more_people() {
+    let mut totals = [0.0; 2];
+    for seed in 0..12 {
+        for (k, boats) in [false, true].into_iter().enumerate() {
+            let mut c = pack(0);
+            c.seed = seed;
+            if !boats {
+                c.transports.truncate(2);
+                (c.transports[0].share, c.transports[1].share) = (0.75, 0.25);
+            }
+            let w = run(c, 800);
+            totals[k] += met(&w, |d, i| d.fed[i]) / 12.0;
+        }
+    }
+    println!("meals eaten over 12 maps: land only {:.3}, with boats {:.3}", totals[0], totals[1]);
 }
 
 #[test]
@@ -139,6 +192,12 @@ fn summary() {
             for (g, good) in w.config.goods.iter().enumerate() {
                 println!("  {:12} made/d {:7.1} shipped/d {:7.1}", good.name, w.totals.made[g] / 1000.0, w.totals.shipped[g] / 1000.0);
             }
+            let last = w.history.last().unwrap();
+            println!(
+                "  fleet {:?} queued/d {:.1}",
+                w.config.transports.iter().zip(&last.fleet).map(|(t, n)| format!("{} {n}", t.name)).collect::<Vec<_>>(),
+                mean(&w, |d| f64::from(d.queued))
+            );
             let broke = w.traders.iter().filter(|t| t.cash < 5.0 && t.cargo.is_none()).count();
             println!("  broke {broke}");
         }

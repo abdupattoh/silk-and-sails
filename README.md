@@ -2,9 +2,17 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
-## Step 3 (current)
+## Step 4 (current)
 
-- A generated map: sea to the west, rivers, plains, forest, hills and mountains.
+- Each trader owns one vehicle: mule, wagon, river barge or cog. Traders can trade up, or down,
+  when another vehicle looks clearly better, paying the town for it.
+- Boats sail only between towns on water. Big loads are expected to push the price down.
+- Market stalls and harbour berths limit how many can load or unload in a day. Others wait,
+  paying upkeep while their cargo spoils.
+
+From step 3:
+
+A generated map: sea to the west, rivers, plains, forest, hills and mountains.
 - Towns are placed by what historically drew people: rivers, coast, river mouths and good soil.
   Every land-based industry gets at least one town that can work it.
 - A town's industries are limited by the land around it and by how many people it has.
@@ -35,12 +43,13 @@ with a GitHub account can file one.
 
 ## Known rough edges
 
-- Some towns on poor land stay hungry: mules carry too little grain far enough.
-- Bread and fresh fish spoil before they can usefully be moved.
+- Boats raise the share of meals eaten only slightly (about 1 point over 12 maps).
+- Cogs mostly go out of use: few towns lie on the sea.
+- Some towns on poor land stay hungry.
 - Salt gets hauled back and forth, because traders act on old news.
-- The 1850 pack uses wagons; there is no rail yet.
+- Rivers are as fast upstream as down.
 
 ## Not modelled yet
 
-Ships, barges, harbours, crowding, roads that wear in, town growth and decline, depletion,
-weather and banditry, elite buyers.
+Congestion on roads, roads that wear in, town growth and decline, depletion, weather and
+banditry, elite buyers, rail.

@@ -51,6 +51,8 @@ struct App {
     due: f32,
     good: usize,
     town: usize,
+    /// Transport whose sliders are shown.
+    vehicle: usize,
     report: report::Report,
 }
 
@@ -65,6 +67,7 @@ impl App {
             due: 0.0,
             good: 0,
             town: 0,
+            vehicle: 0,
             report: report::Report::default(),
         }
     }
@@ -74,6 +77,7 @@ impl App {
         self.pack = pack;
         self.good = 0;
         self.town = 0;
+        self.vehicle = 0;
     }
 
     fn knobs(&mut self, ui: &mut egui::Ui) {
@@ -132,9 +136,17 @@ impl App {
         ui.checkbox(&mut c.market.instant_news, "instant news of all markets");
 
         ui.separator();
-        ui.strong(format!("Transport: {}", c.transport.name));
-        ui.add(Slider::new(&mut c.transport.capacity, 0.5..=30.0).text("load"));
-        ui.add(Slider::new(&mut c.transport.cost_per_day, 0.0..=5.0).text("cost per day"));
+        ui.strong("Transport");
+        let fleet = self.world.history.last().map(|d| d.fleet.clone()).unwrap_or_default();
+        for (m, t) in c.transports.iter().enumerate() {
+            let owners = fleet.get(m).copied().unwrap_or(0);
+            ui.selectable_value(&mut self.vehicle, m, format!("{}: {owners} traders", t.name));
+        }
+        let t = &mut c.transports[self.vehicle];
+        ui.add(Slider::new(&mut t.capacity, 0.5..=300.0).logarithmic(true).text("load"));
+        ui.add(Slider::new(&mut t.cost_per_day, 0.0..=20.0).text("cost per day"));
+        ui.add(Slider::new(&mut t.price, 0.0..=2000.0).text("price"));
+        ui.separator();
         ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
         ui.small("Trader count applies on Restart.");
     }
@@ -145,8 +157,8 @@ impl App {
         let c = &w.config;
         format!(
             "build = {}\npack = {}\nseed = {}\nday = {}\ntraders = {}\ntoll = {}\n\
-             price sensitivity = {}\ninstant news = {}\nload = {}\ncost per day = {}\n\
-             town = {}\ngood = {}\n(sliders moved mid-run are not replayed by the seed)",
+             price sensitivity = {}\ninstant news = {}\nstalls = {}\nberths = {}\n\
+             town = {}\ngood = {}\ntransports = {}\n(sliders moved mid-run are not replayed by the seed)",
             option_env!("BUILD_ID").unwrap_or("local"),
             c.name,
             c.seed,
@@ -155,10 +167,15 @@ impl App {
             c.market.toll,
             c.market.price_elasticity,
             c.market.instant_news,
-            c.transport.capacity,
-            c.transport.cost_per_day,
+            w.settlements[self.town].stalls,
+            w.settlements[self.town].berths,
             w.settlements[self.town].name,
             c.goods[self.good].name,
+            c.transports
+                .iter()
+                .map(|t| format!("{} load {} cost {} price {}", t.name, t.capacity, t.cost_per_day, t.price))
+                .collect::<Vec<_>>()
+                .join("; "),
         )
     }
 
@@ -170,6 +187,15 @@ impl App {
         ui.label(format!("Meals eaten {:.0}%", town.fed * 100.0));
         ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         ui.label(format!("Household coin {:.0}", town.household_cash));
+        ui.separator();
+        ui.strong("Room");
+        ui.add(Slider::new(&mut town.stalls, 0..=500).logarithmic(true).text("market stalls"));
+        ui.small(format!("{} in use", town.stalls_used));
+        if town.harbour {
+            ui.add(Slider::new(&mut town.berths, 0..=200).logarithmic(true).text("harbour berths"));
+            ui.small(format!("{} in use", town.berths_used));
+        }
+        ui.small(format!("{} turned away today", town.queued));
         ui.separator();
         ui.strong("Industries (daily capacity)");
         for site in &mut town.sites {
@@ -218,8 +244,8 @@ impl App {
                 }
                 continue;
             };
-            let Some(route) = w.routes.get(from, to) else { continue };
-            *legs.entry((from.min(to), from.max(to))).or_insert(0u32) += 1;
+            let Some(route) = w.routes[t.mode].get(from, to) else { continue };
+            *legs.entry((t.mode, from.min(to), from.max(to))).or_insert(0u32) += 1;
             let done = (1.0 - left as f32 / route.days as f32).clamp(0.0, 1.0);
             // A fixed scatter per trader, so dots do not jitter.
             let a = (i as f32 * 0.618).fract();
@@ -229,17 +255,31 @@ impl App {
             let k = (at as usize).min(route.path.len() - 2);
             let pos = centre(route.path[k]).lerp(centre(route.path[k + 1]), at - k as f32);
             let color = t.cargo.map_or(EMPTY, |(g, _)| hex(&w.config.goods[g].color));
-            dots.push((pos + Vec2::new(a - 0.5, b - 0.5) * tile, color));
+            // Bigger vehicles are drawn bigger; boats are square.
+            let transport = &w.config.transports[t.mode];
+            let size = (1.8 + (transport.capacity as f32).sqrt() * 0.4).min(7.0);
+            dots.push((pos + Vec2::new(a - 0.5, b - 0.5) * tile, color, size, transport.quay));
         }
-        for (&(a, b), &busy) in &legs {
-            if let Some(route) = w.routes.get(a, b) {
+        for (&(mode, a, b), &busy) in &legs {
+            if let Some(route) = w.routes[mode].get(a, b) {
                 let points: Vec<Pos2> = route.path.iter().map(|&i| centre(i)).collect();
                 let width = 0.5 + (busy as f32).sqrt() * 0.4;
-                painter.line(points, Stroke::new(width, Color32::from_rgba_unmultiplied(110, 80, 50, 90)));
+                let color = if w.config.transports[mode].quay {
+                    Color32::from_rgba_unmultiplied(20, 60, 130, 130)
+                } else {
+                    Color32::from_rgba_unmultiplied(110, 80, 50, 90)
+                };
+                painter.line(points, Stroke::new(width, color));
             }
         }
-        for (pos, color) in dots {
-            painter.circle(pos, 2.8, color, Stroke::new(0.6, Color32::BLACK));
+        for (pos, color, size, boat) in dots {
+            let edge = Stroke::new(0.6, Color32::BLACK);
+            if boat {
+                let rect = Rect::from_center_size(pos, Vec2::splat(size * 1.7));
+                painter.rect(rect, 1.0, color, edge, egui::StrokeKind::Outside);
+            } else {
+                painter.circle(pos, size, color, edge);
+            }
         }
 
         for (s, town) in w.settlements.iter().enumerate() {

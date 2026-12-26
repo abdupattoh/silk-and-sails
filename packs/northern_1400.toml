@@ -118,13 +118,46 @@ means = 1.0
 meals = 1.0
 goods = { salt = 0.1, "salted fish" = 0.25, cloth = 0.03 }
 
-# cost: how hard each terrain is to cross. Terrain not listed is impassable.
-[transport]
+# A trader owns one vehicle. cost: how hard each terrain is to cross; terrain not
+# listed is impassable. Boats (quay = true) sail only between towns on water.
+# price: what it costs to buy; share: how many traders start with one.
+[[transport]]
 name = "mule"
 capacity = 3.0
 km_per_day = 30.0
 cost_per_day = 0.4
+price = 0.0
+share = 0.62
 cost = { plain = 1.0, fertile = 1.0, forest = 1.6, hills = 1.8, mountain = 3.5, river = 3.0 }
+
+[[transport]]
+name = "wagon"
+capacity = 10.0
+km_per_day = 25.0
+cost_per_day = 1.0
+price = 80.0
+share = 0.2
+cost = { plain = 1.0, fertile = 1.0, forest = 2.5, hills = 3.0, river = 4.0 }
+
+[[transport]]
+name = "river barge"
+capacity = 30.0
+km_per_day = 35.0
+cost_per_day = 2.0
+price = 250.0
+share = 0.1
+quay = true
+cost = { river = 1.0 }
+
+[[transport]]
+name = "cog"
+capacity = 60.0
+km_per_day = 90.0
+cost_per_day = 5.0
+price = 600.0
+share = 0.08
+quay = true
+cost = { sea = 1.0 }
 
 [traders]
 count = 800
