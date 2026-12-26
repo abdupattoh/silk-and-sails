@@ -1,0 +1,360 @@
+//! "How it works": what each rule does, the numbers behind it right now, and
+//! the settings that drive it. Numbers fixed in the code are read from the code,
+//! so the text cannot drift from them, and are marked as fixed.
+
+use eframe::egui::{self, DragValue, Ui};
+use sim_core::map::REACH;
+use sim_core::*;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Topic {
+    Prices,
+    Goods,
+    Industries,
+    Households,
+    Moving,
+    Founding,
+    Traders,
+    Transport,
+    Roads,
+    Crowding,
+}
+
+impl Topic {
+    const ALL: [Topic; 10] = [
+        Topic::Prices,
+        Topic::Goods,
+        Topic::Industries,
+        Topic::Households,
+        Topic::Moving,
+        Topic::Founding,
+        Topic::Traders,
+        Topic::Transport,
+        Topic::Roads,
+        Topic::Crowding,
+    ];
+
+    fn title(self) -> &'static str {
+        match self {
+            Topic::Prices => "Prices and money",
+            Topic::Goods => "Goods and spoiling",
+            Topic::Industries => "Workshops and farms",
+            Topic::Households => "Households, births and deaths",
+            Topic::Moving => "Moving and houses",
+            Topic::Founding => "New settlements",
+            Topic::Traders => "Traders",
+            Topic::Transport => "Transport",
+            Topic::Roads => "Tracks and roads",
+            Topic::Crowding => "Room in markets and harbours",
+        }
+    }
+
+    pub fn summary(self) -> &'static str {
+        match self {
+            Topic::Prices => "Prices rise as a market's stock falls and as its town holds more coin.",
+            Topic::Goods => "Each good has a base price and loses a share of itself every day.",
+            Topic::Industries => "They work when it pays, limited by land, people, inputs and cash.",
+            Topic::Households => "They eat first, then buy other things. Food decides births and deaths.",
+            Topic::Moving => "Hungry households move to better fed towns if they can pay.",
+            Topic::Founding => "Now and then a party with coin enough settles new land.",
+            Topic::Traders => "Each buys where goods seem cheap and carries them where they seem dear.",
+            Topic::Transport => "Vehicles differ in load, speed, cost and where they can go.",
+            Topic::Roads => "Much travel wears in ways that make journeys quicker.",
+            Topic::Crowding => "Only so many loads can be handled each day.",
+        }
+    }
+}
+
+/// A heading that opens its rules when clicked, with a short account on hover.
+pub fn heading(ui: &mut Ui, open: &mut Option<Topic>, text: &str, topic: Topic) {
+    let hover = format!("{}\nClick for how it works.", topic.summary());
+    // Blue and marked, so that it reads as something to click.
+    let label = egui::RichText::new(format!("{text} (?)")).strong().color(egui::Color32::from_rgb(30, 100, 180));
+    if ui.link(label).on_hover_text(hover).clicked() {
+        *open = Some(topic);
+    }
+}
+
+fn setting<N: egui::emath::Numeric>(ui: &mut Ui, label: &str, value: &mut N, range: std::ops::RangeInclusive<f64>, speed: f64) {
+    ui.label(label);
+    let range = N::from_f64(*range.start())..=N::from_f64(*range.end());
+    ui.add(DragValue::new(value).range(range).speed(speed).clamp_existing_to_range(false));
+    ui.end_row();
+}
+
+fn settings(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+    ui.add_space(6.0);
+    ui.strong("Settings (drag or click to change)");
+    egui::Grid::new("settings").striped(true).show(ui, add);
+}
+
+fn now(ui: &mut Ui, title: &str) {
+    ui.add_space(6.0);
+    ui.strong(title);
+}
+
+fn fixed(ui: &mut Ui, text: String) {
+    ui.add_space(6.0);
+    ui.weak(format!("Fixed in the code for now: {text}"));
+}
+
+/// The window. `town` and `good` are what is selected on the page.
+pub fn show(ctx: &egui::Context, open: &mut Option<Topic>, world: &mut World, town: usize, good: usize) {
+    let Some(mut topic) = *open else { return };
+    let mut stays = true;
+    egui::Window::new("How it works")
+        .open(&mut stays)
+        .default_size([640.0, 460.0])
+        .show(ctx, |ui| {
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| {
+                    ui.set_width(190.0);
+                    for t in Topic::ALL {
+                        ui.selectable_value(&mut topic, t, t.title());
+                    }
+                });
+                ui.separator();
+                egui::ScrollArea::vertical().max_height(460.0).show(ui, |ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(410.0);
+                        ui.heading(topic.title());
+                        explain(ui, topic, world, town, good);
+                    });
+                });
+            });
+        });
+    *open = stays.then_some(topic);
+}
+
+fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
+    let s = &w.settlements[town];
+    let name = s.name.clone();
+    let people = f64::from(s.population);
+    match topic {
+        Topic::Prices => {
+            ui.label("A market is a dealer with its own stock and coin. It aims to hold a few days of local demand. Its price is the base price, raised when stock is below that aim and lowered when above, then scaled by how much coin the town holds compared with the start.");
+            ui.label("Coin is never made or destroyed. A market may buy on credit. Each day households get a fifth of its spare coin, or help to clear its debts.");
+            let g = &w.config.goods[good];
+            now(ui, &format!("{} in {name} now", g.name));
+            let scarcity = (s.target[good] / s.stock[good].max(1e-6))
+                .powf(w.config.market.price_elasticity)
+                .clamp(MIN_PRICE, MAX_PRICE);
+            ui.label(format!(
+                "base {} x scarcity {scarcity:.2} (stock {:.0}, aim {:.0}) x coin {:.2} = {:.1}",
+                g.base_price, s.stock[good], s.target[good], w.money_level(town), w.price(town, good)
+            ));
+            ui.label(format!("Market coin {:.0}, household coin {:.0}", s.market_cash, s.household_cash));
+            fixed(ui, format!(
+                "aim of {STOCK_DAYS} days' demand (at least {MIN_TARGET}); scarcity between {MIN_PRICE} and {MAX_PRICE}; coin factor between {MIN_MONEY_LEVEL} and {MAX_MONEY_LEVEL}; households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head and markets with {MARKET_FLOAT_PER_HEAD}."
+            ));
+            let m = &mut w.config.market;
+            settings(ui, |ui| {
+                setting(ui, "price sensitivity", &mut m.price_elasticity, 0.1..=3.0, 0.01);
+                setting(ui, "toll per unit sold", &mut m.toll, 0.0..=100.0, 0.1);
+            });
+        }
+        Topic::Goods => {
+            ui.label("Goods lie in markets or travel with traders. Each day a share of every good spoils, wherever it is. A bulky good takes more room in a load.");
+            let g = &mut w.config.goods[good];
+            now(ui, &format!("{} (choose another in the list on the left)", g.name));
+            let t = &w.totals;
+            ui.label(format!(
+                "Since the start: made {:.0}, eaten {:.0}, used in workshops {:.0}, spoiled {:.0}, carried between towns {:.0}",
+                t.made[good], t.eaten[good], t.used[good], t.spoiled[good], t.shipped[good]
+            ));
+            settings(ui, |ui| {
+                setting(ui, "base price", &mut g.base_price, 0.1..=1000.0, 0.1);
+                setting(ui, "share spoiling a day", &mut g.spoil, 0.0..=1.0, 0.001);
+                setting(ui, "room per unit", &mut g.bulk, 0.05..=20.0, 0.05);
+            });
+        }
+        Topic::Industries => {
+            ui.label(format!("A town starts with the farms, fisheries and workshops its land (within {REACH} tiles) and people allow. Size is the smaller of the two, and is refitted as the population changes."));
+            ui.label("Work pays when the output price, less a tenth, beats the cost of inputs, and the price has not collapsed. Each day the share in use moves up to 5 points towards full or idle. Output is also limited by the inputs on the shelf and the workshop's coin. When work pays but the workshop is short of coin, households put some in. Spare coin goes to them as wages.");
+            now(ui, &format!("In {name} now"));
+            egui::Grid::new("sites").striped(true).show(ui, |ui| {
+                for h in ["", "made / capacity", "price", "input cost", "coin"] {
+                    ui.small(h);
+                }
+                ui.end_row();
+                for site in &s.sites {
+                    let r = &w.config.recipes[site.recipe];
+                    let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
+                    let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
+                    ui.label(&r.name);
+                    ui.label(format!("{:.0} / {:.0}", site.made, site.capacity));
+                    ui.label(format!("{:.1}", price(&r.output)));
+                    ui.label(format!("{cost:.1}"));
+                    ui.label(format!("{:.0}", site.cash));
+                    ui.end_row();
+                }
+            });
+            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. No town gains a new kind of workshop.", INVESTMENT * 100.0));
+        }
+        Topic::Households => {
+            ui.label("Households are split into tiers with different means. Each tier spends its share of the town's coin: meals first, from whichever food is cheapest per meal, then other goods.");
+            ui.label("A town's comfort is its share of meals eaten over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
+            let p = &w.config.people;
+            now(ui, &format!("In {name} now"));
+            let births = p.births_per_year * s.comfort;
+            let deaths = p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - s.comfort);
+            ui.label(format!("{people:.0} people, comfort {:.0}%", s.comfort * 100.0));
+            ui.label(format!("About {:.1} births and {:.1} deaths a year at this rate", births * people, deaths * people));
+            ui.label(format!("Meals missed yesterday: {:.0} for lack of food on sale, {:.0} for lack of coin", s.missed_no_food, s.missed_no_money));
+            for tier in &w.config.tiers {
+                ui.label(format!("{}: {:.0}% of people, {} x the means", tier.name, tier.share * 100.0, tier.means));
+            }
+            let p = &mut w.config.people;
+            settings(ui, |ui| {
+                setting(ui, "births a year (share)", &mut p.births_per_year, 0.0..=1.0, 0.001);
+                setting(ui, "deaths a year (share)", &mut p.deaths_per_year, 0.0..=1.0, 0.001);
+                setting(ui, "extra deaths with no food", &mut p.hunger_deaths_per_year, 0.0..=5.0, 0.005);
+                setting(ui, "days of memory", &mut p.memory_days, 1.0..=1000.0, 1.0);
+            });
+        }
+        Topic::Moving => {
+            ui.label("Every few weeks, part of a town whose comfort is low weighs up leaving, in groups. They choose among better fed towns they have heard of, favouring the much better and the near.");
+            ui.label("A group pays for provisions and for houses (empty ones are cheaper) from its share of household coin, and takes the rest along. One that cannot pay usually stays; a few walk anyway and find no roof. A move happens at once.");
+            let p = &w.config.people;
+            now(ui, &format!("From {name} now"));
+            let each = s.household_cash / people.max(1.0);
+            ui.label(format!("Comfort {:.0}%; households have about {each:.0} coin a head", s.comfort * 100.0));
+            if s.population == 0 {
+                ui.label("Nobody lives here.");
+            } else if s.comfort >= p.content {
+                ui.label("Content: nobody is thinking of leaving.");
+            } else {
+                let mut found = false;
+                for (to, there) in w.settlements.iter().enumerate() {
+                    let Some(route) = w.routes[0].get(town, to) else { continue };
+                    let gain = there.comfort - s.comfort;
+                    if to == town || there.population == 0 || gain < p.better_by || route.days > p.hear_days {
+                        continue;
+                    }
+                    let house = if there.houses * p.house_size - f64::from(there.population) >= f64::from(p.group) {
+                        p.empty_house_cost
+                    } else {
+                        p.house_cost
+                    };
+                    let need = f64::from(route.days) * p.travel_cost_per_day + house / p.house_size;
+                    ui.label(format!("{}: {} days, {:.0}% better fed, needs {need:.0} coin a head", there.name, route.days, gain * 100.0));
+                    found = true;
+                }
+                if !found {
+                    ui.label("Nowhere within reach is enough better.");
+                }
+            }
+            let p = &mut w.config.people;
+            settings(ui, |ui| {
+                setting(ui, "days between weighing up", &mut p.review_days, 1.0..=365.0, 1.0);
+                setting(ui, "share weighing it up", &mut p.move_share, 0.0..=1.0, 0.005);
+                setting(ui, "people in a group", &mut p.group, 1.0..=100.0, 1.0);
+                setting(ui, "content above (share fed)", &mut p.content, 0.0..=1.0, 0.01);
+                setting(ui, "must be better fed by", &mut p.better_by, 0.0..=1.0, 0.01);
+                setting(ui, "hear of towns within (days)", &mut p.hear_days, 1.0..=365.0, 1.0);
+                setting(ui, "travel, coin a day", &mut p.travel_cost_per_day, 0.0..=100.0, 0.1);
+                setting(ui, "people to a house", &mut p.house_size, 1.0..=50.0, 0.1);
+                setting(ui, "new house, coin", &mut p.house_cost, 0.0..=10000.0, 1.0);
+                setting(ui, "empty house, coin", &mut p.empty_house_cost, 0.0..=10000.0, 1.0);
+                setting(ui, "empty houses lost a day", &mut p.house_decay_per_day, 0.0..=1.0, 0.0001);
+                setting(ui, "chance of leaving with nothing", &mut p.destitute_share, 0.0..=1.0, 0.01);
+            });
+        }
+        Topic::Founding => {
+            ui.label("When households weigh moving, a large enough town may also send a party to settle new ground; a hungry town sooner. The party picks land with water and good soil, far enough from other towns, that could feed them.");
+            ui.label("They need coin for the journey, their workshops and a little over, so mostly rich towns manage it. They build their own houses. Traders then add the new town to their rounds.");
+            let f = &w.config.founding;
+            now(ui, &format!("{name} now"));
+            if s.population < f.min_town {
+                ui.label(format!("Too small to send a party ({} needed).", f.min_town));
+            } else {
+                let hungry = s.comfort < w.config.people.content;
+                let chance = f.chance * if hungry { f.hungry_times } else { 1.0 };
+                let tries = 365.0 / w.config.people.review_days as f64;
+                ui.label(format!("About {:.0}% chance a year of trying.", 100.0 * (1.0 - (1.0 - chance.min(1.0)).powf(tries))));
+                ui.label(format!("A party would take about {:.0} coin with it.", s.household_cash / people * f64::from(f.party)));
+            }
+            ui.label(format!("{} settlements, at most {}", w.settlements.len(), f.max_towns));
+            let f = &mut w.config.founding;
+            settings(ui, |ui| {
+                setting(ui, "chance each time", &mut f.chance, 0.0..=1.0, 0.0005);
+                setting(ui, "times likelier if hungry", &mut f.hungry_times, 0.0..=100.0, 0.1);
+                setting(ui, "smallest town to send one", &mut f.min_town, 1.0..=10000.0, 1.0);
+                setting(ui, "people in a party", &mut f.party, 1.0..=1000.0, 1.0);
+                setting(ui, "how far, tiles", &mut f.range_tiles, 1.0..=500.0, 0.5);
+                setting(ui, "apart from others, tiles", &mut f.spacing_tiles, 1.0..=100.0, 0.5);
+                setting(ui, "food land must give, x need", &mut f.food_margin, 0.0..=20.0, 0.1);
+                setting(ui, "spare coin needed a head", &mut f.coin_per_head, 0.0..=10000.0, 1.0);
+                setting(ui, "most settlements", &mut f.max_towns, 1.0..=200.0, 1.0);
+            });
+        }
+        Topic::Traders => {
+            ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. Their number does not change.");
+            ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home.");
+            ui.label("Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
+            let based = w.traders.iter().filter(|t| t.home == town).count();
+            let here = w.traders.iter().filter(|t| matches!(t.place, Place::At(x) if x == town)).count();
+            let broke = w.traders.iter().filter(|t| t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
+            now(ui, "Now");
+            ui.label(format!("{} traders; {based} call {name} home, {here} are in it; {broke} are ruined", w.traders.len()));
+            fixed(ui, format!(
+                "traders count on {:.0}% of a remembered price; {:.0}% a day think of another vehicle and change if it looks {SWITCH_GAIN} x better, getting back {:.0}% for the old one; after {PATIENCE} idle days any better one will do; {:.0}% a day act on a reason to travel empty; {:.0}% go to look anyway; a ruined trader is replaced with {:.0}% chance a day.",
+                CAUTION * 100.0, RETHINK * 100.0, RESALE * 100.0, EAGERNESS * 100.0, CURIOSITY * 100.0, NEWCOMER * 100.0
+            ));
+            let t = &mut w.config.traders;
+            let news = &mut w.config.market.instant_news;
+            settings(ui, |ui| {
+                setting(ui, "traders (on Restart)", &mut t.count, 0.0..=100000.0, 5.0);
+                setting(ui, "starting coin (on Restart)", &mut t.starting_cash, 1.0..=100000.0, 1.0);
+                setting(ui, "towns on a round", &mut t.markets_known, 1.0..=200.0, 0.2);
+                ui.label("instant news of all markets");
+                ui.checkbox(news, "");
+                ui.end_row();
+            });
+            ui.weak("Towns on a round takes effect when a new town is founded, or on Restart.");
+        }
+        Topic::Transport => {
+            ui.label("Each trader owns one vehicle. Land vehicles go overland, faster on easy ground and on worn ways. Boats sail only rivers or sea, between towns on the water. Running cost is paid each day on the road.");
+            now(ui, "Owners now");
+            let fleet = w.history.last().map(|d| d.fleet.clone()).unwrap_or_default();
+            egui::Grid::new("fleet").striped(true).show(ui, |ui| {
+                for h in ["", "owners", "load", "km a day", "coin a day", "price"] {
+                    ui.small(h);
+                }
+                ui.end_row();
+                for (m, t) in w.config.transports.iter_mut().enumerate() {
+                    ui.label(&t.name);
+                    ui.label(fleet.get(m).copied().unwrap_or(0).to_string());
+                    ui.add(DragValue::new(&mut t.capacity).speed(0.5).range(0.1..=10000.0).clamp_existing_to_range(false));
+                    ui.label(format!("{:.0}", t.km_per_day));
+                    ui.add(DragValue::new(&mut t.cost_per_day).speed(0.1).range(0.0..=1000.0).clamp_existing_to_range(false));
+                    ui.add(DragValue::new(&mut t.price).speed(5.0).range(0.0..=100000.0).clamp_existing_to_range(false));
+                    ui.end_row();
+                }
+            });
+        }
+        Topic::Roads => {
+            ui.label("Every land journey adds traffic to the tiles it crosses, and traffic fades each day. Now and then, tiles with enough become tracks or roads, which make the ground easier. A way is kept until traffic falls below half of what made it. Routes are then worked out again.");
+            let r = &mut w.config.roads;
+            settings(ui, |ui| {
+                setting(ui, "share of traffic fading a day", &mut r.fade_per_day, 0.0..=0.99, 0.002);
+                setting(ui, "days between reviews", &mut r.review_days, 1.0..=365.0, 1.0);
+                setting(ui, "traffic to make a track", &mut r.track_traffic, 1.0..=100000.0, 5.0);
+                setting(ui, "traffic to make a road", &mut r.road_traffic, 1.0..=100000.0, 5.0);
+                setting(ui, "difficulty on a track", &mut r.track_cost, 0.05..=1.0, 0.01);
+                setting(ui, "difficulty on a road", &mut r.road_cost, 0.05..=1.0, 0.01);
+            });
+        }
+        Topic::Crowding => {
+            ui.label("Buying a load or selling one takes a market stall, or a harbour berth for a boat, for that day. A trader turned away waits, paying running cost while goods spoil.");
+            now(ui, &format!("{name} now"));
+            ui.label(format!("Stalls {} of {} used, berths {} of {}, {} turned away", s.stalls_used, s.stalls, s.berths_used, s.berths, s.queued));
+            fixed(ui, format!("a town starts with a stall per {PEOPLE_PER_STALL} people and a berth per {PEOPLE_PER_BERTH}, and these do not grow with it."));
+            let s = &mut w.settlements[town];
+            settings(ui, |ui| {
+                setting(ui, "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
+                setting(ui, "harbour berths here", &mut s.berths, 0.0..=100000.0, 1.0);
+            });
+        }
+    }
+}

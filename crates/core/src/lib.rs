@@ -26,38 +26,40 @@ pub use map::{Map, Route, Routes, Terrain};
 use rng::Rng;
 
 /// Price limits, as multiples of the base price.
-const MIN_PRICE: f64 = 0.1;
-const MAX_PRICE: f64 = 10.0;
+pub const MIN_PRICE: f64 = 0.1;
+pub const MAX_PRICE: f64 = 10.0;
 /// Daily chance that an idle trader goes to look at another market anyway.
-const CURIOSITY: f64 = 0.01;
+pub const CURIOSITY: f64 = 0.01;
 /// Share of a remembered price a trader dares to count on.
-const CAUTION: f64 = 0.85;
+pub const CAUTION: f64 = 0.85;
 /// Daily chance that a ruined trader's place is taken by a newcomer.
-const NEWCOMER: f64 = 0.05;
+pub const NEWCOMER: f64 = 0.05;
 /// Daily chance that an idle trader acts on a reason to travel empty.
-const EAGERNESS: f64 = 0.2;
+pub const EAGERNESS: f64 = 0.2;
 /// Days of normal demand a market likes to hold, and the least it aims for.
-const STOCK_DAYS: f64 = 5.0;
-const MIN_TARGET: f64 = 10.0;
-const MARKET_FLOAT_PER_HEAD: f64 = 25.0;
-const MIN_MONEY_LEVEL: f64 = 0.25;
-const MAX_MONEY_LEVEL: f64 = 4.0;
-const WORKSHOP_CASH: f64 = 300.0;
+pub const STOCK_DAYS: f64 = 5.0;
+pub const MIN_TARGET: f64 = 10.0;
+pub const MARKET_FLOAT_PER_HEAD: f64 = 25.0;
+pub const MIN_MONEY_LEVEL: f64 = 0.25;
+pub const MAX_MONEY_LEVEL: f64 = 4.0;
+pub const WORKSHOP_CASH: f64 = 300.0;
 /// Days of inputs, at base prices, that a workshop keeps cash for.
-const INPUT_DAYS: f64 = 3.0;
-const HOUSEHOLD_CASH_PER_HEAD: f64 = 80.0;
+pub const INPUT_DAYS: f64 = 3.0;
+/// Most of their coin households put into one workshop in a day.
+pub const INVESTMENT: f64 = 0.02;
+pub const HOUSEHOLD_CASH_PER_HEAD: f64 = 80.0;
 const HISTORY_DAYS: usize = 1000;
 /// Daily chance that a trader in town thinks about a different vehicle.
-const RETHINK: f64 = 0.03;
+pub const RETHINK: f64 = 0.03;
 /// How much better another vehicle must look before changing.
-const SWITCH_GAIN: f64 = 1.3;
+pub const SWITCH_GAIN: f64 = 1.3;
 /// Part of the price got back for an old vehicle.
-const RESALE: f64 = 0.5;
+pub const RESALE: f64 = 0.5;
 /// People per market stall and per harbour berth.
-const PEOPLE_PER_STALL: u32 = 2;
-const PEOPLE_PER_BERTH: u32 = 15;
+pub const PEOPLE_PER_STALL: u32 = 2;
+pub const PEOPLE_PER_BERTH: u32 = 15;
 /// Days without a paying load before any better vehicle will do.
-const PATIENCE: u64 = 60;
+pub const PATIENCE: u64 = 60;
 
 #[derive(Clone, Debug)]
 pub struct Site {
@@ -568,6 +570,15 @@ impl World {
 
             // Limited by the inputs on the shelf and the cash to buy them.
             let mut units = capacity * level;
+            // Work that pays finds backers, or a workshop once out of coin
+            // could never start again.
+            if worth_it && cost > 0.0 {
+                let short = cost * units * 1.1 - self.settlements[s].sites[w].cash;
+                let town = &mut self.settlements[s];
+                let stake = short.min(town.household_cash * INVESTMENT).max(0.0);
+                town.household_cash -= stake;
+                town.sites[w].cash += stake;
+            }
             for &(g, n) in &inputs {
                 units = units.min(self.settlements[s].stock[g] / n);
             }

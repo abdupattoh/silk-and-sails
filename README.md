@@ -2,7 +2,13 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
-## Step 6 (current): people
+## Step 7 (current): how it works
+
+- Blue headings marked (?), and the "How it works" button, open a page on each rule: what it
+  does, the numbers behind it for the selected town, and its settings. Hover for one line.
+- Numbers still fixed in the code are listed there as such.
+
+## Step 6: people
 
 - Households are born, die and move. A town's reputation for food is its share of meals eaten
   over about two months. Groups of five in a poorly fed town weigh up moving to a better fed one

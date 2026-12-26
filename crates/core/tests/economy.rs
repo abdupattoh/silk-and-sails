@@ -186,6 +186,22 @@ fn a_world_with_no_food_empties_without_breaking() {
 }
 
 #[test]
+fn a_workshop_out_of_coin_can_start_again() {
+    let mut w = World::new(pack(0));
+    let bakery = w.config.recipes.iter().position(|r| r.name == "bakery").unwrap();
+    let grain = w.config.good_index("grain").unwrap();
+    let bread = w.config.good_index("bread").unwrap();
+    let town = &mut w.settlements[0];
+    town.stock[grain] = 5000.0;
+    town.stock[bread] = 0.0;
+    let site = town.sites.iter().position(|x| x.recipe == bakery).unwrap();
+    town.household_cash += town.sites[site].cash;
+    town.sites[site].cash = 0.0;
+    w.step();
+    assert!(w.settlements[0].sites[site].made > 0.0);
+}
+
+#[test]
 fn new_settlements_join_the_world() {
     let mut c = pack(0);
     c.founding.chance = 0.5;
@@ -247,7 +263,9 @@ fn logging_samples_in_time_and_changes_nothing() {
     let log = w.log.unwrap();
     // A comment, a header and 20 samples.
     assert_eq!(log.world.lines().count(), 22);
-    assert_eq!(log.towns.lines().count(), 2 + 20 * w.settlements.len());
+    // One row for each town there was at each sample.
+    let rows: usize = (1..=20).map(|k| w.history[k * 10 - 1].population.len()).sum();
+    assert_eq!(log.towns.lines().count(), 2 + rows);
     let columns = log.towns.lines().nth(1).unwrap().split(',').count();
     assert!(log.towns.lines().skip(2).all(|l| l.split(',').count() == columns));
 }

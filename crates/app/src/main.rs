@@ -1,9 +1,11 @@
 //! Map, charts and knobs for the simulation.
 
 mod report;
+mod rules;
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
+use rules::{Topic, heading};
 use sim_core::{Config, Day, Log, Place, Terrain, World};
 
 /// Set by build.rs from the commit history.
@@ -70,6 +72,8 @@ struct App {
     log_every: u64,
     /// Shade the map by recent land traffic.
     show_traffic: bool,
+    /// The open page of "How it works".
+    rules: Option<Topic>,
 }
 
 impl App {
@@ -87,6 +91,7 @@ impl App {
             report: report::Report::default(),
             log_every: 10,
             show_traffic: false,
+            rules: None,
         }
     }
 
@@ -103,6 +108,9 @@ impl App {
         ui.small(VERSION);
         if ui.button("Report a bug or idea").clicked() {
             self.report.open = true;
+        }
+        if ui.button("How it works").clicked() {
+            self.rules = Some(Topic::Prices);
         }
         let mut chosen = self.pack;
         egui::ComboBox::from_id_salt("pack")
@@ -141,7 +149,7 @@ impl App {
 
         let c = &mut self.world.config;
         ui.separator();
-        ui.strong("Good");
+        heading(ui, &mut self.rules, "Good", Topic::Goods);
         for (g, good) in c.goods.iter().enumerate() {
             ui.horizontal(|ui| {
                 ui.colored_label(hex(&good.color), "\u{25cf}");
@@ -151,13 +159,13 @@ impl App {
         ui.add(Slider::new(&mut c.goods[self.good].spoil, 0.0..=0.5).text("lost per day"));
 
         ui.separator();
-        ui.strong("Markets");
+        heading(ui, &mut self.rules, "Markets", Topic::Prices);
         ui.add(Slider::new(&mut c.market.toll, 0.0..=20.0).text("toll per unit"));
         ui.add(Slider::new(&mut c.market.price_elasticity, 0.3..=2.0).text("price sensitivity"));
         ui.checkbox(&mut c.market.instant_news, "instant news of all markets");
 
         ui.separator();
-        ui.strong("Transport");
+        heading(ui, &mut self.rules, "Transport", Topic::Transport);
         let fleet = self.world.history.last().map(|d| d.fleet.clone()).unwrap_or_default();
         for (m, t) in c.transports.iter().enumerate() {
             let owners = fleet.get(m).copied().unwrap_or(0);
@@ -168,6 +176,7 @@ impl App {
         ui.add(Slider::new(&mut t.cost_per_day, 0.0..=20.0).text("cost per day"));
         ui.add(Slider::new(&mut t.price, 0.0..=2000.0).text("price"));
         ui.separator();
+        heading(ui, &mut self.rules, "Traders", Topic::Traders);
         ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
         ui.small("Trader count applies on Restart.");
         self.roads(ui);
@@ -177,7 +186,7 @@ impl App {
 
     fn roads(&mut self, ui: &mut egui::Ui) {
         ui.separator();
-        ui.label("Tracks and roads");
+        heading(ui, &mut self.rules, "Tracks and roads", Topic::Roads);
         ui.checkbox(&mut self.show_traffic, "show land traffic");
         let w = &self.world;
         let count = |level| (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) == level).count();
@@ -193,7 +202,7 @@ impl App {
 
     fn people(&mut self, ui: &mut egui::Ui) {
         ui.separator();
-        ui.label("Households");
+        heading(ui, &mut self.rules, "Households", Topic::Households);
         let total: u32 = self.world.settlements.iter().map(|s| s.population).sum();
         ui.small(format!("{total} people in {} settlements", self.world.settlements.len()));
         let f = &mut self.world.config.founding;
@@ -267,6 +276,8 @@ impl App {
         let w = &mut self.world;
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
+        heading(ui, &mut self.rules, "People", Topic::Households);
+        heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
         if town.founded > 0 {
             ui.small(format!("founded on day {}", town.founded));
@@ -283,7 +294,7 @@ impl App {
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));
         ui.separator();
-        ui.strong("Room");
+        heading(ui, &mut self.rules, "Room", Topic::Crowding);
         ui.add(Slider::new(&mut town.stalls, 0..=500).logarithmic(true).text("market stalls"));
         ui.small(format!("{} in use", town.stalls_used));
         if town.harbour {
@@ -292,14 +303,14 @@ impl App {
         }
         ui.small(format!("{} turned away today", town.queued));
         ui.separator();
-        ui.strong("Industries (daily capacity)");
+        heading(ui, &mut self.rules, "Industries (daily capacity)", Topic::Industries);
         for site in &mut town.sites {
             let name = &w.config.recipes[site.recipe].name;
             ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
             ui.small(format!("working at {:.0}%", site.level * 100.0));
         }
         ui.separator();
-        ui.strong("Market");
+        heading(ui, &mut self.rules, "Market", Topic::Prices);
         egui::Grid::new("market").striped(true).show(ui, |ui| {
             for h in ["good", "price", "stock"] {
                 ui.small(h);
@@ -424,7 +435,7 @@ impl App {
         }
     }
 
-    fn charts(&self, ui: &mut egui::Ui) {
+    fn charts(&self, ui: &mut egui::Ui, open: &mut Option<Topic>) {
         let w = &self.world;
         let history = &w.history;
         let first = w.day as f64 - history.len() as f64 + 1.0;
@@ -449,22 +460,22 @@ impl App {
         };
         let name = w.settlements[t].name.clone();
         ui.columns(4, |cols| {
-            cols[0].label(format!("Price of {}", w.config.goods[g].name));
+            heading(&mut cols[0], open, &format!("Price of {}", w.config.goods[g].name), Topic::Prices);
             plot("price").show(&mut cols[0], |p| {
                 p.line(Line::new("all towns", series(&|d| Some(d.price.iter().map(|x| x[g]).sum::<f64>() / d.price.len() as f64))).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.price.get(t).map(|x| x[g]))).color(PICKED));
             });
-            cols[1].label("Meals eaten, %");
+            heading(&mut cols[1], open, "Meals eaten, %", Topic::Households);
             plot("meals").include_y(100.0).show(&mut cols[1], |p| {
                 p.line(Line::new("all towns", series(&|d| Some(per_head(d, &d.fed)))).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.fed.get(t).map(|x| x * 100.0))).color(PICKED));
             });
-            cols[2].label("Other needs met, %");
+            heading(&mut cols[2], open, "Other needs met, %", Topic::Households);
             plot("needs").include_y(100.0).show(&mut cols[2], |p| {
                 p.line(Line::new("all towns", series(&|d| Some(per_head(d, &d.supplied)))).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.supplied.get(t).map(|x| x * 100.0))).color(PICKED));
             });
-            cols[3].label("People");
+            heading(&mut cols[3], open, "People", Topic::Moving);
             plot("people").show(&mut cols[3], |p| {
                 p.line(Line::new("average town", series(&|d| Some(f64::from(d.population.iter().sum::<u32>()) / d.population.len() as f64))).color(AVERAGE));
                 p.line(Line::new(name.clone(), series(&|d| d.population.get(t).map(|&n| f64::from(n)))).color(PICKED));
@@ -491,9 +502,14 @@ impl eframe::App for App {
         egui::Panel::right("town").default_size(230.0).show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
         });
-        egui::Panel::bottom("charts").default_size(210.0).show(ui, |ui| self.charts(ui));
+        egui::Panel::bottom("charts").default_size(210.0).show(ui, |ui| {
+            let mut open = self.rules;
+            self.charts(ui, &mut open);
+            self.rules = open;
+        });
         egui::CentralPanel::default().show(ui, |ui| self.map(ui));
         let ctx = ui.ctx().clone();
+        rules::show(&ctx, &mut self.rules, &mut self.world, self.town, self.good);
         let mut report = std::mem::take(&mut self.report);
         report.show(&ctx, || self.state());
         self.report = report;
