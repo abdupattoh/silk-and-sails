@@ -1,0 +1,137 @@
+# Era pack: northern Europe, around 1400. Mules only until step 4.
+name = "Northern towns, 1400"
+seed = 1400
+
+[map]
+width = 80
+height = 50
+km_per_tile = 8.0
+settlements = 12
+population = [70, 180]   # smallest and largest at the start
+
+# food: meals one unit provides. spoil: share lost per day.
+# bulk: space one unit takes in a load. color: dots on the map.
+[[good]]
+name = "grain"
+base_price = 6.0
+spoil = 0.002
+color = "#d69e2e"
+
+[[good]]
+name = "bread"
+base_price = 10.0
+spoil = 0.25
+food = 1.0
+color = "#a05a2c"
+
+[[good]]
+name = "fresh fish"
+base_price = 7.0
+spoil = 0.2
+food = 1.0
+color = "#3182ce"
+
+[[good]]
+name = "salt"
+base_price = 8.0
+spoil = 0.0
+bulk = 0.5
+color = "#cbd5e0"
+
+[[good]]
+name = "salted fish"
+base_price = 11.0
+spoil = 0.005
+bulk = 0.8
+food = 1.0
+color = "#38b2ac"
+
+[[good]]
+name = "wool"
+base_price = 10.0
+spoil = 0.001
+color = "#ed64a6"
+
+[[good]]
+name = "cloth"
+base_price = 30.0
+spoil = 0.0005
+bulk = 0.5
+color = "#9f5abe"
+
+# land: daily output each nearby tile of that terrain can give.
+# per_head: daily output the townspeople can work, per head.
+[[recipe]]
+name = "grain farm"
+output = "grain"
+land = { fertile = 18.0, plain = 7.0 }
+per_head = 2.5
+
+[[recipe]]
+name = "bakery"
+output = "bread"
+inputs = { grain = 1.0 }
+per_head = 1.2
+
+[[recipe]]
+name = "fishery"
+output = "fresh fish"
+land = { sea = 8.0, river = 4.0 }
+per_head = 0.9
+
+[[recipe]]
+name = "salt pan"
+output = "salt"
+land = { sea = 3.0 }
+per_head = 0.4
+
+[[recipe]]
+name = "salter"
+output = "salted fish"
+inputs = { "fresh fish" = 1.0, salt = 0.3 }
+per_head = 0.5
+
+[[recipe]]
+name = "sheep pasture"
+output = "wool"
+land = { hills = 2.0 }
+per_head = 0.4
+
+[[recipe]]
+name = "weaver"
+output = "cloth"
+inputs = { wool = 2.0 }
+per_head = 0.1
+
+# share of the population; means: spending power per head.
+[[tier]]
+name = "burgher"
+share = 0.15
+means = 2.0
+meals = 1.0
+goods = { salt = 0.15, "salted fish" = 0.4, cloth = 0.15 }
+
+[[tier]]
+name = "commoner"
+share = 0.85
+means = 1.0
+meals = 1.0
+goods = { salt = 0.1, "salted fish" = 0.25, cloth = 0.03 }
+
+# cost: how hard each terrain is to cross. Terrain not listed is impassable.
+[transport]
+name = "mule"
+capacity = 3.0
+km_per_day = 30.0
+cost_per_day = 0.4
+cost = { plain = 1.0, fertile = 1.0, forest = 1.6, hills = 1.8, mountain = 3.5, river = 3.0 }
+
+[traders]
+count = 800
+starting_cash = 60.0
+markets_known = 6        # how many towns one trader works among
+
+[market]
+price_elasticity = 1.0
+toll = 0.5
+instant_news = false

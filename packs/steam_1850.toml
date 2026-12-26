@@ -1,0 +1,117 @@
+# A small contrasting pack to prove nothing is fixed in code. Rail arrives
+# with built track; until then goods go by wagon.
+name = "Coal and iron, 1850 (sketch)"
+seed = 1850
+
+[map]
+width = 80
+height = 50
+km_per_tile = 8.0
+settlements = 10
+population = [100, 300]
+
+[[good]]
+name = "grain"
+base_price = 6.0
+spoil = 0.001
+color = "#d69e2e"
+
+[[good]]
+name = "bread"
+base_price = 10.0
+spoil = 0.2
+food = 1.0
+color = "#a05a2c"
+
+[[good]]
+name = "coal"
+base_price = 5.0
+spoil = 0.0
+color = "#1a202c"
+
+[[good]]
+name = "iron ore"
+base_price = 6.0
+spoil = 0.0
+color = "#c05621"
+
+[[good]]
+name = "iron"
+base_price = 24.0
+spoil = 0.0
+bulk = 0.8
+color = "#718096"
+
+[[good]]
+name = "tools"
+base_price = 60.0
+spoil = 0.0
+bulk = 0.5
+color = "#e53e3e"
+
+[[recipe]]
+name = "grain farm"
+output = "grain"
+land = { fertile = 20.0, plain = 9.0 }
+per_head = 2.5
+
+[[recipe]]
+name = "steam bakery"
+output = "bread"
+inputs = { grain = 1.0, coal = 0.1 }
+per_head = 1.3
+
+[[recipe]]
+name = "colliery"
+output = "coal"
+land = { hills = 4.0, forest = 0.5 }
+per_head = 0.8
+
+[[recipe]]
+name = "iron mine"
+output = "iron ore"
+land = { mountain = 4.0, hills = 1.0 }
+per_head = 0.5
+
+[[recipe]]
+name = "furnace"
+output = "iron"
+inputs = { "iron ore" = 2.0, coal = 1.0 }
+per_head = 0.2
+
+[[recipe]]
+name = "toolworks"
+output = "tools"
+inputs = { iron = 1.0, coal = 0.5 }
+per_head = 0.1
+
+[[tier]]
+name = "middle class"
+share = 0.2
+means = 2.5
+meals = 1.0
+goods = { coal = 0.3, tools = 0.04 }
+
+[[tier]]
+name = "worker"
+share = 0.8
+means = 1.0
+meals = 1.0
+goods = { coal = 0.15, tools = 0.01 }
+
+[transport]
+name = "wagon"
+capacity = 8.0
+km_per_day = 35.0
+cost_per_day = 1.2
+cost = { plain = 1.0, fertile = 1.0, forest = 2.0, hills = 2.2, mountain = 5.0, river = 4.0 }
+
+[traders]
+count = 600
+starting_cash = 150.0
+markets_known = 6
+
+[market]
+price_elasticity = 1.0
+toll = 0.5
+instant_news = false

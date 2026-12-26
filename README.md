@@ -2,24 +2,23 @@
 
 A bottom-up trade simulator: independent traders, local prices, goods that move.
 
-## Step 2 (current)
+## Step 3 (current)
 
-Two settlements, 300 mule traders, seven goods and these chains:
+- A generated map: sea to the west, rivers, plains, forest, hills and mountains.
+- Towns are placed by what historically drew people: rivers, coast, river mouths and good soil.
+  Every land-based industry gets at least one town that can work it.
+- A town's industries are limited by the land around it and by how many people it has.
+- Traders follow the cheapest route over the terrain, and each works among a few nearby towns.
+- Everything about a period is in an era pack in `packs/`. Unknown keys and names are refused
+  with a message. There are two: northern towns around 1400, and a sketch of coal and iron in 1850.
 
-- grain to bread
-- fresh fish and salt to salted fish
-- wool to cloth
+Money is a closed loop. Markets can buy on credit, and a town short of coin sees its prices fall.
 
-How it works:
+## Scaling
 
-- Each market's price rises as its stock falls. All prices in a town fall when it is short of coin.
-- Workshops run when the output is worth more than the inputs, and pay spare cash out as wages.
-- Households (commoners and burghers) buy food first, then salt, salted fish and cloth.
-- Traders see the prices where they stand and older news of elsewhere. A ruined trader may be
-  replaced by a newcomer staked by local households.
-- Money is a closed loop. A market can buy on credit, so its cash can go below zero.
-
-The settings are in `worlds/northern_1400.toml`; many are also sliders on the page.
+Routes are worked out once per town pair and cached. Each trader considers only the few towns it
+knows, so the cost per trader does not grow with the world. A test runs 60 towns and 8,000 traders.
+Towns still share news as a town-by-town table, which would need trimming in the thousands.
 
 ## Run
 
@@ -30,10 +29,12 @@ The settings are in `worlds/northern_1400.toml`; many are also sliders on the pa
 
 ## Known rough edges
 
-- Ackerfeld stays poor: its grain is cheap, so little cloth or salted fish reaches it.
-- Salt is often hauled back and forth, because traders act on old news.
-- Much bread is lost to spoilage.
+- Some towns on poor land stay hungry: mules carry too little grain far enough.
+- Bread and fresh fish spoil before they can usefully be moved.
+- Salt gets hauled back and forth, because traders act on old news.
+- The 1850 pack uses wagons; there is no rail yet.
 
 ## Not modelled yet
 
-Ships, wagons, harbours, crowding, taxes beyond one toll, elite buyers, new settlements.
+Ships, barges, harbours, crowding, roads that wear in, town growth and decline, depletion,
+weather and banditry, elite buyers.

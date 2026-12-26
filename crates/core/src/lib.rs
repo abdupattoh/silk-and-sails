@@ -13,9 +13,11 @@
 //!   their savings go to local households.
 
 pub mod config;
+pub mod map;
 pub mod rng;
 
 pub use config::Config;
+pub use map::{Map, Routes, Terrain};
 use rng::Rng;
 
 /// Price limits, as multiples of the base price.
@@ -32,7 +34,7 @@ const EAGERNESS: f64 = 0.2;
 /// Days of normal demand a market likes to hold, and the least it aims for.
 const STOCK_DAYS: f64 = 5.0;
 const MIN_TARGET: f64 = 10.0;
-const MARKET_FLOAT: f64 = 5000.0;
+const MARKET_FLOAT_PER_HEAD: f64 = 25.0;
 const MIN_MONEY_LEVEL: f64 = 0.25;
 const MAX_MONEY_LEVEL: f64 = 4.0;
 const WORKSHOP_CASH: f64 = 300.0;
@@ -42,6 +44,8 @@ const HISTORY_DAYS: usize = 1000;
 #[derive(Clone, Debug)]
 pub struct Site {
     pub recipe: usize,
+    /// Most it can make in a day.
+    pub capacity: f64,
     /// Share of capacity in use. Follows profit, slowly.
     pub level: f64,
     pub cash: f64,
@@ -51,11 +55,16 @@ pub struct Site {
 
 #[derive(Clone, Debug)]
 pub struct Settlement {
+    pub name: String,
+    /// Map tile it stands on.
+    pub tile: usize,
+    pub population: u32,
     pub stock: Vec<f64>,
     /// Stock at which the price equals the base price.
     pub target: Vec<f64>,
     /// Coins the town held at the start.
     pub opening_money: f64,
+    pub market_float: f64,
     pub market_cash: f64,
     pub household_cash: f64,
     pub sites: Vec<Site>,
@@ -84,7 +93,15 @@ pub struct Trader {
     pub cash: f64,
     /// Good carried and how much of it.
     pub cargo: Option<(usize, f64)>,
-    pub known: Vec<Report>,
+    /// The towns this trader works among, and what they last heard of each.
+    /// A short list keeps the cost per trader flat as the world grows.
+    pub known: Vec<(usize, Report)>,
+}
+
+impl Trader {
+    fn recall(&self, town: usize) -> Option<&Report> {
+        self.known.iter().find(|k| k.0 == town).map(|k| &k.1)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -112,6 +129,8 @@ pub struct Totals {
 
 pub struct World {
     pub config: Config,
+    pub map: Map,
+    pub routes: Routes,
     pub day: u64,
     pub settlements: Vec<Settlement>,
     pub traders: Vec<Trader>,
@@ -122,29 +141,66 @@ pub struct World {
     rng: Rng,
 }
 
+const NAMES: [&str; 24] = [
+    "Ackerfeld", "Steinhafen", "Eichdorf", "Salzwedel", "Wollbach", "Fischau", "Bergheim",
+    "Lindenau", "Rabenfurt", "Kornmarkt", "Osterholm", "Weidenthal", "Hohenried", "Brackwede",
+    "Sandwik", "Dornburg", "Aalborn", "Muehlrade", "Falkenau", "Grauwerder", "Birkfeld",
+    "Hafsted", "Roggenburg", "Tannroda",
+];
+
+/// The largest each industry in a town can be, given its land and people.
+fn industries(config: &Config, map: &Map, tile: usize, population: u32) -> Vec<(usize, f64)> {
+    config
+        .recipes
+        .iter()
+        .enumerate()
+        .filter_map(|(r, recipe)| {
+            let workers = recipe.per_head * f64::from(population);
+            let land: f64 = map.around(tile).filter_map(|t| recipe.land.get(&t)).sum();
+            let capacity = if recipe.land.is_empty() { workers } else { workers.min(land) };
+            // Too small to be worth anyone's time.
+            (capacity >= 1.0).then_some((r, capacity))
+        })
+        .collect()
+}
+
 impl World {
     pub fn new(config: Config) -> World {
         let mut rng = Rng::new(config.seed);
+        let map = Map::generate(config.map.width, config.map.height, &mut rng);
+        let sites = map.sites(&config, &mut rng);
+        let routes = Routes::new(&map, &sites, &config.transport, config.map.km_per_tile);
         let goods = config.goods.len();
-        let towns = config.settlements.len();
-        let settlements: Vec<Settlement> = (0..towns)
-            .map(|s| {
-                let target = targets(&config, s);
-                let cfg = &config.settlements[s];
-                let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(cfg.commoners + cfg.burghers);
+        let towns = sites.len();
+        let [smallest, largest] = config.map.population;
+        let settlements: Vec<Settlement> = sites
+            .iter()
+            .enumerate()
+            .map(|(s, &tile)| {
+                // Sites come best first, and better sites start out bigger.
+                let rank = s as f64 / (towns - 1).max(1) as f64;
+                let jitter = 0.7 + 0.6 * rng.unit();
+                let size = f64::from(largest) - rank * f64::from(largest - smallest);
+                let population = (size * jitter).clamp(smallest.into(), largest.into()) as u32;
+                let works = industries(&config, &map, tile, population);
+                let target = targets(&config, population, &works);
+                let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(population);
+                let float = MARKET_FLOAT_PER_HEAD * f64::from(population);
                 Settlement {
-                    opening_money: MARKET_FLOAT
-                        + households
-                        + WORKSHOP_CASH * cfg.sites.len() as f64,
+                    name: NAMES.get(s).map_or_else(|| format!("Town {}", s + 1), |n| n.to_string()),
+                    tile,
+                    population,
+                    opening_money: float + households + WORKSHOP_CASH * works.len() as f64,
                     stock: target.clone(),
                     target,
-                    market_cash: MARKET_FLOAT,
+                    market_float: float,
+                    market_cash: float,
                     household_cash: households,
-                    sites: cfg
-                        .sites
-                        .keys()
-                        .map(|name| Site {
-                            recipe: config.recipes.iter().position(|r| &r.name == name).unwrap(),
+                    sites: works
+                        .iter()
+                        .map(|&(recipe, capacity)| Site {
+                            recipe,
+                            capacity,
                             level: 0.5,
                             cash: WORKSHOP_CASH,
                             made: 0.0,
@@ -156,27 +212,50 @@ impl World {
             })
             .collect();
         // Everyone starts out believing all markets trade at base prices.
-        let unknown: Vec<Report> = (0..towns)
-            .map(|_| Report { prices: config.goods.iter().map(|g| g.base_price).collect(), day: 0 })
+        let base = Report { prices: config.goods.iter().map(|g| g.base_price).collect(), day: 0 };
+        // The nearest towns to each town, itself first.
+        let beats: Vec<Vec<usize>> = (0..towns)
+            .map(|home| {
+                let mut near: Vec<(u32, usize)> = (0..towns)
+                    .filter_map(|to| routes.get(home, to).map(|r| (r.days, to)))
+                    .collect();
+                near.sort_unstable();
+                std::iter::once(home)
+                    .chain(near.iter().map(|n| n.1))
+                    .take(config.traders.markets_known)
+                    .collect()
+            })
             .collect();
+        let total: u32 = settlements.iter().map(|s| s.population).sum();
         let traders = (0..config.traders.count)
             .map(|_| {
-                let home = rng.below(towns);
+                // Bigger towns breed more traders.
+                let mut mark = rng.below(total as usize) as u32;
+                let home = settlements
+                    .iter()
+                    .position(|s| {
+                        let here = mark < s.population;
+                        mark = mark.wrapping_sub(s.population);
+                        here
+                    })
+                    .unwrap_or(0);
                 Trader {
                     home,
                     place: Place::At(home),
                     cash: config.traders.starting_cash,
                     cargo: None,
-                    known: unknown.clone(),
+                    known: beats[home].iter().map(|&t| (t, base.clone())).collect(),
                 }
             })
             .collect();
         let zero = vec![0.0; goods];
         World {
             day: 0,
+            map,
+            routes,
             settlements,
             traders,
-            gossip: vec![unknown; towns],
+            gossip: vec![vec![base; towns]; towns],
             totals: Totals {
                 made: zero.clone(),
                 used: zero.clone(),
@@ -205,11 +284,6 @@ impl World {
             + town.household_cash
             + town.sites.iter().map(|w| w.cash).sum::<f64>();
         (held / town.opening_money).clamp(MIN_MONEY_LEVEL, MAX_MONEY_LEVEL)
-    }
-
-    pub fn travel_days(&self) -> u32 {
-        let days = self.config.market.road_km / 100.0 * self.config.transport.days_per_100km;
-        (days.ceil() as u32).max(1)
     }
 
     pub fn total_money(&self) -> f64 {
@@ -319,7 +393,7 @@ impl World {
                 .iter()
                 .map(|(name, &n)| (self.config.good_index(name).unwrap(), n))
                 .collect();
-            let capacity = self.config.settlements[s].sites[&recipe.name];
+            let capacity = self.settlements[s].sites[w].capacity;
 
             let cost: f64 = inputs.iter().map(|&(g, n)| self.price(s, g) * n).sum();
             let price = self.price(s, output);
@@ -353,21 +427,17 @@ impl World {
     }
 
     fn consume(&mut self, s: usize) {
-        let cfg = &self.config.settlements[s];
-        // Burghers have twice the means of commoners.
-        let groups = [
-            (f64::from(cfg.burghers), 2.0, self.config.tiers.burgher.clone()),
-            (f64::from(cfg.commoners), 1.0, self.config.tiers.commoner.clone()),
-        ];
-        let total: f64 = groups.iter().map(|g| g.0 * g.1).sum();
-        if total == 0.0 {
-            return;
-        }
+        let population = f64::from(self.settlements[s].population);
+        let total: f64 = self.config.tiers.iter().map(|t| t.share * t.means).sum();
         let cash = self.settlements[s].household_cash;
         let (mut meals_wanted, mut meals_eaten) = (0.0, 0.0);
         let (mut goods_wanted, mut goods_got) = (0.0, 0.0);
-        for (count, means, tier) in groups {
-            let mut budget = (cash * count * means / total).min(self.settlements[s].household_cash);
+        for t in 0..self.config.tiers.len() {
+            let tier = self.config.tiers[t].clone();
+            let count = population * tier.share;
+            // Each tier can spend its share of the town's coin.
+            let mut budget =
+                (cash * tier.share * tier.means / total).min(self.settlements[s].household_cash);
             let start = budget;
 
             // Meals first, always from whichever food is cheapest right now.
@@ -419,7 +489,7 @@ impl World {
         }
         // The market belongs to the town: households share its gains, and help
         // to clear its debts.
-        let gap = town.market_cash - MARKET_FLOAT;
+        let gap = town.market_cash - town.market_float;
         let moved = if gap > 0.0 {
             gap * 0.2
         } else {
@@ -436,7 +506,7 @@ impl World {
                 if left > 1 {
                     self.traders[i].place = Place::Road { from, to, left: left - 1 };
                 } else {
-                    self.arrive(i, from, to);
+                    self.arrive(i, to);
                 }
             }
             Place::At(here) => {
@@ -473,11 +543,13 @@ impl World {
         }
     }
 
-    fn arrive(&mut self, i: usize, from: usize, here: usize) {
+    fn arrive(&mut self, i: usize, here: usize) {
         self.traders[i].place = Place::At(here);
-        // Share what you saw where you came from, if it is the newest news.
-        if self.traders[i].known[from].day > self.gossip[here][from].day {
-            self.gossip[here][from] = self.traders[i].known[from].clone();
+        // Share what you have seen, where it is newer than the town's news.
+        for (town, report) in &self.traders[i].known {
+            if report.day > self.gossip[here][*town].day {
+                self.gossip[here][*town] = report.clone();
+            }
         }
         if self.traders[i].cargo.is_some() {
             self.sell(i, here);
@@ -492,42 +564,69 @@ impl World {
         self.totals.shipped[g] += amount;
     }
 
-    fn decide(&mut self, i: usize, here: usize) {
-        let towns = self.settlements.len();
-        let goods = self.config.goods.len();
-        let prices: Vec<f64> = (0..goods).map(|g| self.price(here, g)).collect();
-        let t = &mut self.traders[i];
-        t.known[here] = Report { prices: prices.clone(), day: self.day };
-        for other in 0..towns {
-            if other != here && self.gossip[here][other].day > t.known[other].day {
-                t.known[other] = self.gossip[here][other].clone();
-            }
+    fn prices(&self, town: usize) -> Vec<f64> {
+        (0..self.config.goods.len()).map(|g| self.price(town, g)).collect()
+    }
+
+    /// Updates what a trader knows from where they stand.
+    fn learn(&mut self, i: usize, here: usize) {
+        let day = self.day;
+        for k in 0..self.traders[i].known.len() {
+            let town = self.traders[i].known[k].0;
+            let fresh = if town == here || self.config.market.instant_news {
+                Report { prices: self.prices(town), day }
+            } else if self.gossip[here][town].day > self.traders[i].known[k].1.day {
+                self.gossip[here][town].clone()
+            } else {
+                continue;
+            };
+            self.traders[i].known[k].1 = fresh;
         }
-        let days = self.travel_days();
-        let trip_cost = f64::from(days) * self.config.transport.cost_per_day;
+    }
+
+    fn depart(&mut self, i: usize, from: usize, to: usize) {
+        if let Some(route) = self.routes.get(from, to) {
+            self.traders[i].place = Place::Road { from, to, left: route.days };
+        }
+    }
+
+    fn decide(&mut self, i: usize, here: usize) {
+        self.learn(i, here);
+        let goods = self.config.goods.len();
+        let prices = self.prices(here);
         let toll = self.config.market.toll;
         let capacity = self.config.transport.capacity;
+        let daily = self.config.transport.cost_per_day;
         let cash = self.traders[i].cash;
+        // Other towns on the beat that can be reached from here.
+        let markets: Vec<(usize, u32)> = self.traders[i]
+            .known
+            .iter()
+            .filter_map(|k| self.routes.get(here, k.0).map(|r| (k.0, r.days)))
+            .collect();
 
-        // For each destination and good: what would a full load earn, allowing
-        // for what spoils on the way?
+        // For each destination and good: what would a full load earn per day,
+        // allowing for what spoils on the way?
         let mut options: Vec<(f64, usize, usize, f64)> = Vec::new();
-        for to in (0..towns).filter(|&to| to != here) {
+        for &(to, days) in &markets {
+            let trip_cost = f64::from(days) * daily;
+            let there = self.traders[i].recall(to).unwrap();
             for g in 0..goods {
                 let good = &self.config.goods[g];
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let worth = (self.traders[i].known[to].prices[g] * CAUTION - toll) * survive;
+                let worth = (there.prices[g] * CAUTION - toll) * survive;
                 let affordable = (cash - trip_cost).max(0.0) / prices[g];
                 let units = (capacity / good.bulk).min(affordable).min(self.settlements[here].stock[g]);
                 let profit = (worth - prices[g]) * units - trip_cost;
                 if profit > 0.0 {
-                    options.push((profit, to, g, worth));
+                    options.push((profit / f64::from(days), to, g, worth));
                 }
             }
         }
 
         // Traders differ: the better an option, the likelier it is picked.
         if let Some((_, to, g, worth)) = self.pick(&options) {
+            let trip_cost = f64::from(self.routes.get(here, to).map_or(0, |r| r.days)) * daily;
             // Fill the packs while each extra lot still looks profitable.
             let room = capacity / self.config.goods[g].bulk;
             let (mut bought, mut spent) = (0.0, 0.0);
@@ -543,7 +642,7 @@ impl World {
             if bought > 0.0 && worth * bought - spent > trip_cost {
                 self.traders[i].cash -= spent;
                 self.traders[i].cargo = Some((g, bought));
-                self.traders[i].place = Place::Road { from: here, to, left: days };
+                self.depart(i, here, to);
                 return;
             }
             // Not worth it after all: hand the goods back.
@@ -554,15 +653,18 @@ impl World {
         // Travel empty if fetching from elsewhere and selling here would pay
         // for both legs.
         let mut fetch: Option<(f64, usize)> = None;
-        for from in (0..towns).filter(|&from| from != here) {
+        for &(from, days) in &markets {
+            let trip_cost = f64::from(days) * daily;
+            let there = self.traders[i].recall(from).unwrap();
             for g in 0..goods {
                 let good = &self.config.goods[g];
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let there = self.traders[i].known[from].prices[g];
-                let units = (capacity / good.bulk).min(cash / there);
-                let profit = ((prices[g] - toll) * survive - there) * units - 2.0 * trip_cost;
-                if profit > fetch.map_or(0.0, |f| f.0) {
-                    fetch = Some((profit, from));
+                let buy = there.prices[g];
+                let units = (capacity / good.bulk).min(cash / buy);
+                let profit = ((prices[g] * CAUTION - toll) * survive - buy) * units - 2.0 * trip_cost;
+                let rate = profit / f64::from(2 * days);
+                if rate > fetch.map_or(0.0, |f| f.0) {
+                    fetch = Some((rate, from));
                 }
             }
         }
@@ -572,13 +674,13 @@ impl World {
             Some((_, from)) => (self.rng.unit() < EAGERNESS).then_some(from),
             // Otherwise drift home, and now and then go and see.
             None if home != here && self.rng.unit() < EAGERNESS => Some(home),
-            None if self.rng.unit() < CURIOSITY => {
-                Some((here + 1 + self.rng.below(towns - 1)) % towns)
+            None if !markets.is_empty() && self.rng.unit() < CURIOSITY => {
+                Some(markets[self.rng.below(markets.len())].0)
             }
             None => None,
         };
         if let Some(to) = go {
-            self.traders[i].place = Place::Road { from: here, to, left: days };
+            self.depart(i, here, to);
         }
     }
 
@@ -618,22 +720,20 @@ impl World {
 
 /// The stock a market aims to hold: some days of local demand, from households
 /// and from workshops that use the good as an input.
-fn targets(config: &Config, s: usize) -> Vec<f64> {
-    let town = &config.settlements[s];
-    let meals = f64::from(town.commoners) * config.tiers.commoner.meals
-        + f64::from(town.burghers) * config.tiers.burgher.meals;
+fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
+    let meals: f64 = config.tiers.iter().map(|t| t.share * t.meals).sum::<f64>() * f64::from(population);
     let foods = config.goods.iter().filter(|g| g.food > 0.0).count().max(1) as f64;
     config
         .goods
         .iter()
         .map(|good| {
             let mut daily = if good.food > 0.0 { meals / foods / good.food } else { 0.0 };
-            for (count, tier) in [(town.commoners, &config.tiers.commoner), (town.burghers, &config.tiers.burgher)] {
-                daily += f64::from(count) * tier.goods.get(&good.name).copied().unwrap_or(0.0);
+            for tier in &config.tiers {
+                let each = tier.goods.get(&good.name).copied().unwrap_or(0.0);
+                daily += f64::from(population) * tier.share * each;
             }
-            for (name, capacity) in &town.sites {
-                let recipe = config.recipes.iter().find(|r| &r.name == name).unwrap();
-                daily += recipe.inputs.get(&good.name).copied().unwrap_or(0.0) * capacity;
+            for &(recipe, capacity) in works {
+                daily += config.recipes[recipe].inputs.get(&good.name).copied().unwrap_or(0.0) * capacity;
             }
             (daily * STOCK_DAYS).max(MIN_TARGET)
         })

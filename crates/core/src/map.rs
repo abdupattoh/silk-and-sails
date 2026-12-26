@@ -1,0 +1,282 @@
+//! Generated terrain, where towns arise on it, and routes between them.
+
+use crate::config::{Config, Transport};
+use crate::rng::Rng;
+use serde::Deserialize;
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+/// Tiles a town can work in each direction.
+pub const REACH: i64 = 3;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Terrain {
+    Sea,
+    River,
+    Plain,
+    Fertile,
+    Forest,
+    Hills,
+    Mountain,
+}
+
+pub struct Map {
+    pub width: usize,
+    pub height: usize,
+    tiles: Vec<Terrain>,
+}
+
+/// Smooth random values in [0, 1], `scale` tiles between control points.
+fn noise(rng: &mut Rng, width: usize, height: usize, scale: usize) -> Vec<f64> {
+    let (gw, gh) = (width / scale + 2, height / scale + 2);
+    let grid: Vec<f64> = (0..gw * gh).map(|_| rng.unit()).collect();
+    (0..width * height)
+        .map(|i| {
+            let (x, y) = (i % width, i / width);
+            let (gx, gy) = (x / scale, y / scale);
+            let smooth = |t: f64| t * t * (3.0 - 2.0 * t);
+            let fx = smooth((x % scale) as f64 / scale as f64);
+            let fy = smooth((y % scale) as f64 / scale as f64);
+            let at = |dx: usize, dy: usize| grid[(gy + dy) * gw + gx + dx];
+            let top = at(0, 0) * (1.0 - fx) + at(1, 0) * fx;
+            let bottom = at(0, 1) * (1.0 - fx) + at(1, 1) * fx;
+            top * (1.0 - fy) + bottom * fy
+        })
+        .collect()
+}
+
+impl Map {
+    /// A sea to the west, land rising eastward, and rivers running down to the
+    /// coast.
+    pub fn generate(width: usize, height: usize, rng: &mut Rng) -> Map {
+        let broad = noise(rng, width, height, 12);
+        let fine = noise(rng, width, height, 5);
+        let woods = noise(rng, width, height, 7);
+        let shore = noise(rng, width, height, 9);
+        let mut tiles = vec![Terrain::Plain; width * height];
+        let elevation: Vec<f64> = (0..width * height)
+            .map(|i| {
+                let east = (i % width) as f64 / width as f64;
+                0.45 * east + 0.4 * broad[i] + 0.25 * fine[i]
+            })
+            .collect();
+        for i in 0..width * height {
+            let (x, y) = (i % width, i / width);
+            let coast = width as f64 * (0.08 + 0.2 * shore[y * width]);
+            tiles[i] = if (x as f64) < coast {
+                Terrain::Sea
+            } else if elevation[i] > 0.82 {
+                Terrain::Mountain
+            } else if elevation[i] > 0.63 {
+                Terrain::Hills
+            } else if woods[i] > 0.62 {
+                Terrain::Forest
+            } else {
+                Terrain::Plain
+            };
+        }
+        let mut map = Map { width, height, tiles };
+        for river in 0..3 {
+            let band = height / 3;
+            let y = river * band + rng.below(band);
+            map.carve_river(y, &elevation, rng);
+        }
+        map
+    }
+
+    /// Flows west from the uplands, taking the lower way, until it meets water.
+    fn carve_river(&mut self, mut y: usize, elevation: &[f64], rng: &mut Rng) {
+        let mut x = self.width - 2 - rng.below(self.width / 6);
+        loop {
+            let i = y * self.width + x;
+            if matches!(self.tiles[i], Terrain::Sea | Terrain::River) || x == 0 {
+                return;
+            }
+            self.tiles[i] = Terrain::River;
+            for (dx, dy) in [(0i64, 2i64), (0, -2), (1, 1), (-1, -1), (0, 1), (0, -1)] {
+                if let Some(j) = self.index(x as i64 + dx, y as i64 + dy) {
+                    if self.tiles[j] == Terrain::Plain && elevation[j] < 0.55 {
+                        self.tiles[j] = Terrain::Fertile;
+                    }
+                }
+            }
+            // Turning is a separate step, so the river has no diagonal gaps.
+            let turn = [y.saturating_sub(1), (y + 1).min(self.height - 1)]
+                .into_iter()
+                .filter(|&ny| ny != y && self.tiles[ny * self.width + x] != Terrain::River)
+                .min_by(|&a, &b| elevation[a * self.width + x].total_cmp(&elevation[b * self.width + x]));
+            match turn {
+                Some(ny) if rng.unit() < 0.35 => y = ny,
+                _ => x -= 1,
+            }
+        }
+    }
+
+    pub fn index(&self, x: i64, y: i64) -> Option<usize> {
+        let inside = x >= 0 && y >= 0 && (x as usize) < self.width && (y as usize) < self.height;
+        inside.then(|| y as usize * self.width + x as usize)
+    }
+
+    pub fn at(&self, i: usize) -> Terrain {
+        self.tiles[i]
+    }
+
+    pub fn xy(&self, i: usize) -> (i64, i64) {
+        ((i % self.width) as i64, (i / self.width) as i64)
+    }
+
+    /// Terrain of every tile within reach of a town.
+    pub fn around(&self, i: usize) -> impl Iterator<Item = Terrain> + '_ {
+        let (x, y) = self.xy(i);
+        (-REACH..=REACH)
+            .flat_map(move |dy| (-REACH..=REACH).map(move |dx| (x + dx, y + dy)))
+            .filter_map(|(x, y)| self.index(x, y))
+            .map(|j| self.tiles[j])
+    }
+
+    fn neighbours(&self, i: usize) -> impl Iterator<Item = usize> + '_ {
+        let (x, y) = self.xy(i);
+        [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            .into_iter()
+            .filter_map(move |(dx, dy)| self.index(x + dx, y + dy))
+    }
+
+    /// How attractive a tile is to settle: water, good soil and varied land.
+    fn appeal(&self, i: usize) -> f64 {
+        if matches!(self.tiles[i], Terrain::Sea | Terrain::River | Terrain::Mountain) {
+            return 0.0;
+        }
+        let by = |t| self.neighbours(i).any(|j| self.tiles[j] == t);
+        let mut score = 1.0;
+        if by(Terrain::River) {
+            score += 4.0;
+        }
+        if by(Terrain::Sea) {
+            score += 3.0;
+        }
+        let near: Vec<Terrain> = self.around(i).collect();
+        let count = |t| near.iter().filter(|&&n| n == t).count() as f64;
+        // A river mouth: river and sea both close by.
+        if count(Terrain::River) > 0.0 && count(Terrain::Sea) > 0.0 {
+            score += 4.0;
+        }
+        score += count(Terrain::Fertile).min(12.0) * 0.25;
+        for t in [Terrain::Forest, Terrain::Hills, Terrain::Mountain] {
+            score += count(t).min(6.0) * 0.1;
+        }
+        score
+    }
+
+    /// Picks town sites. Every land-based industry gets at least one town that
+    /// can work it, then the most attractive remaining places are filled.
+    pub fn sites(&self, config: &Config, rng: &mut Rng) -> Vec<usize> {
+        let n = config.map.settlements;
+        let mut ranked: Vec<(f64, usize)> = (0..self.tiles.len())
+            .map(|i| (self.appeal(i) + rng.unit() * 0.5, i))
+            .filter(|&(_, i)| self.appeal(i) > 0.0)
+            .collect();
+        ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
+
+        // Spread towns out, relaxing the spacing if the map is crowded.
+        let mut spacing = ((self.width * self.height) as f64 / n as f64).sqrt() * 0.7;
+        let mut chosen: Vec<usize> = Vec::new();
+        while chosen.len() < n && spacing >= 1.0 {
+            let clear = |chosen: &[usize], i: usize| {
+                let (x, y) = self.xy(i);
+                chosen.iter().all(|&c| {
+                    let (cx, cy) = self.xy(c);
+                    (((x - cx).pow(2) + (y - cy).pow(2)) as f64).sqrt() >= spacing
+                })
+            };
+            for recipe in config.recipes.iter().filter(|r| !r.land.is_empty()) {
+                let yields = |i: usize| -> f64 {
+                    self.around(i).filter_map(|t| recipe.land.get(&t)).sum()
+                };
+                let enough = 20.0 * recipe.per_head;
+                if chosen.len() < n && !chosen.iter().any(|&c| yields(c) >= enough) {
+                    if let Some(&(_, i)) =
+                        ranked.iter().find(|&&(_, i)| yields(i) >= enough && clear(&chosen, i))
+                    {
+                        chosen.push(i);
+                    }
+                }
+            }
+            for &(_, i) in &ranked {
+                if chosen.len() < n && clear(&chosen, i) {
+                    chosen.push(i);
+                }
+            }
+            spacing *= 0.8;
+        }
+        chosen
+    }
+
+    /// Cheapest path from one tile to every other, as (cost in km, previous
+    /// tile).
+    fn spread(&self, from: usize, transport: &Transport, km: f64) -> Vec<(u64, usize)> {
+        let mut best = vec![(u64::MAX, usize::MAX); self.tiles.len()];
+        best[from] = (0, from);
+        let mut queue = BinaryHeap::from([Reverse((0u64, from))]);
+        while let Some(Reverse((so_far, i))) = queue.pop() {
+            if so_far > best[i].0 {
+                continue;
+            }
+            for j in self.neighbours(i) {
+                let Some(&cost) = transport.cost.get(&self.tiles[j]) else { continue };
+                // Whole metres, so that ties break the same way everywhere.
+                let next = so_far + (cost * km * 1000.0) as u64;
+                if next < best[j].0 {
+                    best[j] = (next, i);
+                    queue.push(Reverse((next, j)));
+                }
+            }
+        }
+        best
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Route {
+    /// Whole days of travel.
+    pub days: u32,
+    /// Tiles passed through, from start to end.
+    pub path: Vec<usize>,
+}
+
+/// Routes between every pair of towns, worked out once and looked up after.
+pub struct Routes {
+    towns: usize,
+    routes: Vec<Option<Route>>,
+}
+
+impl Routes {
+    pub fn new(map: &Map, sites: &[usize], transport: &Transport, km_per_tile: f64) -> Routes {
+        let towns = sites.len();
+        let mut routes = Vec::with_capacity(towns * towns);
+        for &from in sites {
+            let spread = map.spread(from, transport, km_per_tile);
+            for &to in sites {
+                if from == to || spread[to].0 == u64::MAX {
+                    routes.push(None);
+                    continue;
+                }
+                let mut path = vec![to];
+                let mut i = to;
+                while i != from {
+                    i = spread[i].1;
+                    path.push(i);
+                }
+                path.reverse();
+                let km = spread[to].0 as f64 / 1000.0;
+                let days = (km / transport.km_per_day).ceil().max(1.0) as u32;
+                routes.push(Some(Route { days, path }));
+            }
+        }
+        Routes { towns, routes }
+    }
+
+    pub fn get(&self, from: usize, to: usize) -> Option<&Route> {
+        self.routes[from * self.towns + to].as_ref()
+    }
+}

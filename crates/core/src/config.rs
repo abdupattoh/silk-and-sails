@@ -1,81 +1,105 @@
-//! World description, loaded from a TOML file.
+//! Era packs: everything specific to a period, loaded from a TOML file.
+//! Unknown keys and dangling names are errors, so mistakes fail at load.
 
+use crate::map::Terrain;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Config {
+    pub name: String,
     pub seed: u64,
+    pub map: MapConfig,
     #[serde(rename = "good")]
     pub goods: Vec<Good>,
     #[serde(rename = "recipe")]
     pub recipes: Vec<Recipe>,
-    pub tiers: Tiers,
+    #[serde(rename = "tier")]
+    pub tiers: Vec<Tier>,
     pub transport: Transport,
     pub traders: Traders,
     pub market: Market,
-    #[serde(rename = "settlement")]
-    pub settlements: Vec<SettlementConfig>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapConfig {
+    pub width: usize,
+    pub height: usize,
+    pub km_per_tile: f64,
+    pub settlements: usize,
+    pub population: [u32; 2],
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Good {
     pub name: String,
     pub base_price: f64,
     pub spoil: f64,
+    #[serde(default = "one")]
     pub bulk: f64,
+    /// Meals per unit; 0 if not food.
+    #[serde(default)]
     pub food: f64,
+    pub color: String,
+}
+
+fn one() -> f64 {
+    1.0
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Recipe {
     pub name: String,
     pub output: String,
     #[serde(default)]
     pub inputs: BTreeMap<String, f64>,
+    /// Output per nearby tile; empty for crafts that need no land.
+    #[serde(default)]
+    pub land: BTreeMap<Terrain, f64>,
+    /// Output the townspeople can work, per head.
+    pub per_head: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
-pub struct Tiers {
-    pub commoner: Tier,
-    pub burgher: Tier,
-}
-
-#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Tier {
+    pub name: String,
+    pub share: f64,
+    pub means: f64,
     pub meals: f64,
     #[serde(default)]
     pub goods: BTreeMap<String, f64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Transport {
     pub name: String,
     pub capacity: f64,
-    pub days_per_100km: f64,
+    pub km_per_day: f64,
     pub cost_per_day: f64,
+    /// Difficulty per terrain; terrain not listed cannot be crossed.
+    pub cost: BTreeMap<Terrain, f64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Traders {
     pub count: usize,
     pub starting_cash: f64,
+    pub markets_known: usize,
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Market {
     pub price_elasticity: f64,
     pub toll: f64,
-    pub road_km: f64,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-pub struct SettlementConfig {
-    pub name: String,
-    pub commoners: u32,
-    pub burghers: u32,
-    /// Recipe name to the most it can make in a day.
-    pub sites: BTreeMap<String, f64>,
+    pub instant_news: bool,
 }
 
 impl Config {
@@ -90,15 +114,27 @@ impl Config {
     }
 
     fn check(&self) -> Result<(), String> {
-        if self.settlements.len() < 2 {
-            return Err("need at least two settlements".into());
+        let m = &self.map;
+        if m.width < 30 || m.height < 20 || m.km_per_tile <= 0.0 {
+            return Err("map: at least 30 by 20 tiles, with a positive size".into());
         }
-        if self.transport.capacity <= 0.0 {
-            return Err("transport capacity must be positive".into());
+        if m.settlements < 2 || m.population[0] == 0 || m.population[0] > m.population[1] {
+            return Err("map: need two or more settlements and a valid population range".into());
+        }
+        let t = &self.transport;
+        if t.capacity <= 0.0 || t.km_per_day <= 0.0 || t.cost.values().any(|&c| c <= 0.0) {
+            return Err("transport: capacity, speed and terrain costs must be positive".into());
+        }
+        if self.traders.markets_known < 2 {
+            return Err("traders: markets_known must be at least 2".into());
         }
         for g in &self.goods {
             if g.base_price <= 0.0 || g.bulk <= 0.0 || !(0.0..1.0).contains(&g.spoil) {
                 return Err(format!("good {}: bad base_price, bulk or spoil", g.name));
+            }
+            let hex = g.color.strip_prefix('#').unwrap_or("");
+            if hex.len() != 6 || u32::from_str_radix(hex, 16).is_err() {
+                return Err(format!("good {}: color must look like #aabbcc", g.name));
             }
         }
         let known = |name: &String| {
@@ -107,16 +143,19 @@ impl Config {
         for r in &self.recipes {
             known(&r.output)?;
             r.inputs.keys().try_for_each(known)?;
+            if r.per_head <= 0.0 || r.inputs.values().any(|&n| n <= 0.0) {
+                return Err(format!("recipe {}: amounts must be positive", r.name));
+            }
         }
-        for tier in [&self.tiers.commoner, &self.tiers.burgher] {
+        if self.tiers.is_empty() {
+            return Err("need at least one household tier".into());
+        }
+        for tier in &self.tiers {
             tier.goods.keys().try_for_each(known)?;
         }
-        for s in &self.settlements {
-            for site in s.sites.keys() {
-                if !self.recipes.iter().any(|r| &r.name == site) {
-                    return Err(format!("{}: unknown recipe {site}", s.name));
-                }
-            }
+        let shares: f64 = self.tiers.iter().map(|t| t.share).sum();
+        if (shares - 1.0).abs() > 1e-6 {
+            return Err(format!("tier shares add to {shares}, not 1"));
         }
         Ok(())
     }
