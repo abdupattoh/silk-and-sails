@@ -34,3 +34,10 @@ from each performance change. `[market]` now has a few more settings than the 19
 - **Proposal C** averages what was actually bought. An empty market sells nothing, so its aim would
   shrink just when the town is short. It should average what was wanted.
 - **Budget-share numbers** (3x, 2x) belong in the packs.
+
+## Decided and done since
+
+- Households are to be groups by occupation.
+- Phase 1 is done: the Restart crash, deserted towns, stalls and berths, founding without fuel,
+  and the empty-leg estimate. Stalls and berths grow by themselves for now; building them at a cost
+  is on the roadmap.

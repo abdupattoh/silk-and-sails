@@ -113,6 +113,8 @@ pub struct Settlement {
     /// Loads the market and the harbour can handle in a day.
     pub stalls: u32,
     pub berths: u32,
+    /// Stalls and berths the town's size last called for.
+    pub(crate) laid_out: (u32, u32),
     pub stalls_used: u32,
     pub berths_used: u32,
     /// Traders turned away for lack of room on the last day.
@@ -271,6 +273,15 @@ fn beats(routes: &[Routes], towns: usize, known: usize) -> Vec<Vec<Vec<usize>>> 
 }
 
 /// The most one industry in a town can be, given its land and people.
+/// Market stalls and harbour berths that a town of this size calls for.
+fn room_for_people(config: &Config, population: u32) -> (u32, u32) {
+    let m = &config.market;
+    (
+        (population / m.people_per_stall).max(m.min_stalls),
+        (population / m.people_per_berth).max(m.min_berths),
+    )
+}
+
 fn limit(config: &Config, map: &Map, tile: usize, recipe: usize, population: u32) -> f64 {
     let recipe = &config.recipes[recipe];
     let workers = recipe.per_head * f64::from(population);
@@ -359,8 +370,9 @@ impl World {
                             natural: capacity,
                         })
                         .collect(),
-                    stalls: (population / config.market.people_per_stall).max(config.market.min_stalls),
-                    berths: (population / config.market.people_per_berth).max(config.market.min_berths),
+                    stalls: room_for_people(&config, population).0,
+                    berths: room_for_people(&config, population).1,
+                    laid_out: room_for_people(&config, population),
                     stalls_used: 0,
                     berths_used: 0,
                     queued: 0,
@@ -551,8 +563,11 @@ impl World {
             town.queued = 0;
         }
         for s in 0..self.settlements.len() {
-            self.work(s);
-            self.consume(s);
+            // Nobody works or eats where nobody lives.
+            if self.settlements[s].population > 0 {
+                self.work(s);
+                self.consume(s);
+            }
             self.pay_wages(s);
         }
         // Shuffle so that no trader always gets the first pick of a market.
@@ -1101,8 +1116,11 @@ impl World {
                 let good = &self.config.goods[g];
                 let survive = (1.0 - good.spoil).powi(days as i32);
                 let buy = there.prices[g].max(good.base_price * self.config.market.reserve_price);
-                let units = (capacity / good.bulk).min(cash / buy);
-                let profit = ((prices[g] * CAUTION - toll) * survive - buy) * units - 2.0 * trip_cost;
+                // Keep back what both legs cost, and allow for robbers on the
+                // way home with the load.
+                let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
+                let safe = (1.0 - self.peril(mode, from, here)).powi(days as i32);
+                let profit = ((prices[g] * CAUTION - toll) * survive * safe - buy) * units - 2.0 * trip_cost;
                 let rate = profit / f64::from(2 * days);
                 if rate > fetch.map_or(0.0, |f| f.0) {
                     fetch = Some((rate, from));

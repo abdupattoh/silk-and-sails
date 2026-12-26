@@ -34,6 +34,7 @@ impl World {
             }
         }
         self.pass_on_coin();
+        self.move_lords();
         if self.day.is_multiple_of(p.review_days) {
             for from in 0..self.settlements.len() {
                 self.consider_moving(from);
@@ -47,7 +48,17 @@ impl World {
     /// people, so that it stays in use.
     fn pass_on_coin(&mut self) {
         for from in 0..self.settlements.len() {
-            let town = &self.settlements[from];
+            let town = &mut self.settlements[from];
+            if town.population == 0 {
+                // What the workshops and the market held is left behind too.
+                for site in &mut town.sites {
+                    town.household_cash += std::mem::take(&mut site.cash).max(0.0);
+                    (site.made, site.level) = (0.0, 0.0);
+                }
+                let held = town.market_cash.max(0.0);
+                town.market_cash -= held;
+                town.household_cash += held;
+            }
             if town.population > 0 || town.household_cash <= 0.0 {
                 continue;
             }
@@ -57,6 +68,24 @@ impl World {
             if let Some(to) = heirs {
                 let coin = std::mem::take(&mut self.settlements[from].household_cash);
                 self.settlements[to].household_cash += coin;
+            }
+        }
+    }
+
+    /// A lord whose town is deserted takes the largest town without one.
+    fn move_lords(&mut self) {
+        for l in 0..self.lords.len() {
+            let old = self.lords[l].seat;
+            if self.settlements[old].population > 0 {
+                continue;
+            }
+            let new = (0..self.settlements.len())
+                .filter(|&s| self.settlements[s].population > 0 && self.lords.iter().all(|o| o.seat != s))
+                .max_by_key(|&s| self.settlements[s].population);
+            if let Some(new) = new {
+                self.lords[l].seat = new;
+                self.retarget(old);
+                self.retarget(new);
             }
         }
     }
@@ -144,6 +173,13 @@ impl World {
                 };
                 site.natural = natural;
             }
+            // A town lays out more stalls and berths as it grows. They stay if
+            // it shrinks, and a number set by hand is only ever added to.
+            let (stalls, berths) = crate::room_for_people(&self.config, population);
+            let town = &mut self.settlements[s];
+            town.stalls += stalls.saturating_sub(town.laid_out.0);
+            town.berths += berths.saturating_sub(town.laid_out.1);
+            town.laid_out = (town.laid_out.0.max(stalls), town.laid_out.1.max(berths));
             // Stores are built or let fall as the town grows or shrinks.
             for (space, kind) in self.settlements[s].space.iter_mut().zip(&self.config.stores) {
                 let fitted = kind.room(population);

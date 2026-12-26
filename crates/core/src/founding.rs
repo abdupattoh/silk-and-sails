@@ -2,7 +2,7 @@
 //! settle good land by water. They pay for the road, build their own houses and
 //! set up their own workshops, so no coin appears or vanishes.
 
-use crate::{beats, industries, name, reserve, targets, Report, Routes, Settlement, Site, World};
+use crate::{Config, beats, industries, name, reserve, targets, Report, Routes, Settlement, Site, World};
 
 impl World {
     /// Each large enough town may send a party out; hungry ones sooner.
@@ -32,14 +32,6 @@ impl World {
             * f64::from(f.party);
         let (x0, y0) = self.map.xy(self.settlements[from].tile);
         let apart = |a: (i64, i64), b: (i64, i64)| (((a.0 - b.0).pow(2) + (a.1 - b.1).pow(2)) as f64).sqrt();
-        // Goods that are eaten, or go into something eaten.
-        let feeds = |good: &str| {
-            self.config.goods.iter().any(|g| g.name == good && g.food > 0.0)
-                || self.config.recipes.iter().any(|r| {
-                    r.inputs.contains_key(good)
-                        && self.config.goods.iter().any(|g| g.name == r.output && g.food > 0.0)
-                })
-        };
         let mut best: Option<(f64, usize, f64)> = None;
         for tile in 0..self.map.width * self.map.height {
             let appeal = self.map.appeal(tile);
@@ -51,14 +43,8 @@ impl World {
             if self.settlements.iter().any(|s| apart(self.map.xy(s.tile), at) < f.spacing_tiles) {
                 continue;
             }
-            let food: f64 = industries(&self.config, &self.map, tile, f.party)
-                .iter()
-                .filter(|&&(r, _)| {
-                    let recipe = &self.config.recipes[r];
-                    !recipe.land.is_empty() && feeds(&recipe.output)
-                })
-                .map(|&(_, capacity)| capacity)
-                .sum();
+            let works = industries(&self.config, &self.map, tile, f.party);
+            let food = meals_from(&self.config, &works, f.party);
             let score = appeal / (1.0 + far / f.range_tiles);
             if food >= meals * f.food_margin && score > best.map_or(0.0, |b| b.0) {
                 best = Some((score, tile, far));
@@ -133,8 +119,9 @@ impl World {
                 })
                 .collect(),
             // Room for a market and quay that others can come to.
-            stalls: (party / self.config.market.people_per_stall).max(self.config.market.min_stalls),
-            berths: (party / self.config.market.people_per_berth).max(self.config.market.min_berths),
+            stalls: crate::room_for_people(&self.config, party).0,
+            berths: crate::room_for_people(&self.config, party).1,
+            laid_out: crate::room_for_people(&self.config, party),
             stalls_used: 0,
             berths_used: 0,
             queued: 0,
@@ -187,5 +174,56 @@ impl World {
                 })
                 .collect();
         }
+    }
+}
+
+/// Meals a day that a new town could make from its own land. Raw food counts,
+/// and so does food that a workshop can make when every input comes from that
+/// land. Each land product is counted once, at its best use.
+fn meals_from(config: &Config, works: &[(usize, f64)], people: u32) -> f64 {
+    let index = |name: &str| config.good_index(name);
+    // What the land gives, per good.
+    let mut grown = vec![0.0; config.goods.len()];
+    for &(r, capacity) in works {
+        let recipe = &config.recipes[r];
+        if !recipe.land.is_empty() {
+            if let Some(g) = index(&recipe.output) {
+                grown[g] += capacity;
+            }
+        }
+    }
+    let mut meals = 0.0;
+    for (g, good) in config.goods.iter().enumerate().filter(|&(g, _)| grown[g] > 0.0) {
+        let mut best = grown[g] * good.food;
+        for recipe in config.recipes.iter().filter(|r| r.land.is_empty()) {
+            let Some(food) = index(&recipe.output).map(|o| config.goods[o].food) else { continue };
+            // Made mainly from this, with all the rest to be had here.
+            let Some(&need) = recipe.inputs.get(&good.name) else { continue };
+            let main = recipe.inputs.values().all(|&n| n <= need);
+            if food <= 0.0 || !main || !recipe.inputs.keys().all(|i| index(i).is_some_and(|i| grown[i] > 0.0)) {
+                continue;
+            }
+            let mut units = recipe.per_head * f64::from(people);
+            for (input, &n) in &recipe.inputs {
+                units = units.min(grown[index(input).unwrap_or(g)] / n);
+            }
+            best = best.max(units * food);
+        }
+        meals += best;
+    }
+    meals
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bread_does_not_count_without_the_coal_to_bake_it() {
+        let c = Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap();
+        let recipe = |name: &str| c.recipes.iter().position(|r| r.name == name).unwrap();
+        let farm = (recipe("grain farm"), 100.0);
+        assert_eq!(meals_from(&c, &[farm], 100), 0.0);
+        assert!(meals_from(&c, &[farm, (recipe("colliery"), 100.0)], 100) > 50.0);
     }
 }

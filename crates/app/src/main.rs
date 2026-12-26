@@ -176,6 +176,10 @@ impl App {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
+                // Towns founded since the start are gone again.
+                self.town = self.town.min(self.world.settlements.len() - 1);
+                self.follow = None;
+                self.dock = dock::Dock::default();
                 self.world.log = logging.then(|| new_log(&self.world, self.log_every));
             }
             if ui.button("New map").clicked() {
