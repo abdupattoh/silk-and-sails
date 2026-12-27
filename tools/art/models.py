@@ -150,28 +150,53 @@ def ball(x, y, z, r, material, squash=1.0, rough=0.0, seed=0, detail=2):
     return ob
 
 
-def gable(x, y, z, w, d, h, roof, wall, eave=0.07, along="x", thick=0.045):
-    """A pitched roof on walls of w by d whose tops are at z. The ridge runs along `along`."""
+def gable(x, y, z, w, d, h, roof, wall, eave=0.07, along="x", thick=0.045, flare=0.0, hip=0.0):
+    """A pitched roof on walls of w by d whose tops are at z. The ridge runs
+    along `along`. `flare` makes the eaves kick out; `hip` slopes the ends in."""
     if along == "y":
         span, length = w, d
-        put = lambda u, v, up: (x + u, y + v, z + up)
+        put = lambda u, v, up: Vector((x + u, y + v, z + up))
     else:
         span, length = d, w
-        put = lambda u, v, up: (x + v, y + u, z + up)
+        put = lambda u, v, up: Vector((x + v, y + u, z + up))
     half, end = span / 2 + eave, length / 2 + eave * 0.6
     drop = eave * h / (span / 2)
-    for side in (-1, 1):
-        a, b = put(side * half, -end, -drop), put(side * half, end, -drop)
-        c, e = put(0, end, h), put(0, -end, h)
-        up = Vector((0, 0, thick))
-        verts = [Vector(a), Vector(b), Vector(c), Vector(e)]
-        verts += [v + up for v in verts]
-        faces = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+    top = end - hip * span / 2
+    up = Vector((0, 0, thick))
+
+    def slab(pts):
+        n = len(pts)
+        verts = list(pts) + [p + up for p in pts]
+        faces = [tuple(range(n)), tuple(range(n, 2 * n))[::-1]]
+        faces += [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
         mesh(verts, faces, roof)
-    # The gable ends.
-    for v in (-length / 2, length / 2):
-        mesh([Vector(put(-span / 2, v, 0)), Vector(put(span / 2, v, 0)), Vector(put(0, v, h))], [(0, 1, 2)], wall)
-    rod(put(0, -end, h + thick), put(0, end, h + thick), 0.022, roof, 6)
+
+    # Each slope in two pitches: flatter near the eaves, steeper above.
+    turn = 0.62
+    knee_u, knee_h = span / 2 * turn, h * (1 - turn) - flare * h
+    knee_v = top + (end - top) * turn
+    for side in (-1, 1):
+        a, b = put(side * half, -end, -drop * (1 - flare)), put(side * half, end, -drop * (1 - flare))
+        k0, k1 = put(side * knee_u, -knee_v, knee_h), put(side * knee_u, knee_v, knee_h)
+        r0, r1 = put(0, -top, h), put(0, top, h)
+        slab([a, b, k1, k0])
+        slab([k0, k1, r1, r0])
+    for v in (-1, 1):
+        if hip:
+            # The sloping end of a hipped roof.
+            slab([put(-half, v * end, -drop * (1 - flare)), put(half, v * end, -drop * (1 - flare)),
+                  put(knee_u, v * knee_v, knee_h), put(0, v * top, h), put(-knee_u, v * knee_v, knee_h)])
+        else:
+            mesh([put(-span / 2, v * length / 2, 0), put(span / 2, v * length / 2, 0), put(knee_u * 0.96, v * length / 2, knee_h),
+                  put(0, v * length / 2, h), put(-knee_u * 0.96, v * length / 2, knee_h)], [(0, 1, 2, 3, 4)], wall)
+    rod(put(0, -top, h + thick), put(0, top, h + thick), 0.022, roof, 6)
+
+
+def dormer(x, y, z, roof, wall, lit=False):
+    """A small window standing out of a roof slope, looking towards -y."""
+    box(x, y, z, 0.16, 0.16, 0.14, wall)
+    gable(x, y, z + 0.14, 0.16, 0.16, 0.1, roof, wall, eave=0.035, along="y", thick=0.025)
+    window(x, y - 0.08, z + 0.03, 0.08, 0.08, lit=lit)
 
 
 def window(x, y, z, w=0.11, h=0.14, face="y", out=-1, lit=False):
@@ -223,7 +248,8 @@ def timbering(w, d, z0, z1, faces=(-1, 1), shift=0.0):
 
 
 def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_kind="tiles",
-          wall_kind="plain", ridge="x", stepped=False, chimneys=1, jetty=0.0, lit=0):
+          wall_kind="plain", ridge="x", stepped=False, chimneys=1, jetty=0.0, lit=0,
+          flare=0.07, hip=0.0, dormers=0, wing=0, leanto=0, turret=False):
     wm, rm = mat(wall, wall_kind), mat(roof, roof_kind)
     box(0, 0, 0, w + 0.04, d + 0.04, 0.07, mat("8a8274", "stone"))
     floor = 0.36
@@ -243,7 +269,8 @@ def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_ki
         rod((-w / 4, front, top + rise_ / 2), (w / 4, front, top + rise_ / 2), 0.012, beam, 4)
     deep = d + jetty * (storeys - 1)
     rise = pitch * (w if ridge == "y" else deep)
-    gable(0, -jetty * (storeys - 1) / 2, top, w, deep, rise, rm, wm, along=ridge)
+    gable(0, -jetty * (storeys - 1) / 2, top, w, deep, rise, rm, wm, along=ridge,
+          flare=0.0 if stepped else flare, hip=hip, eave=0.09 if not stepped else 0.06)
     rnd = random.Random(wall + roof)
     for s in range(storeys):
         z = 0.2 + s * floor
@@ -271,6 +298,40 @@ def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_ki
                 for side in (-1, 1):
                     box(side * half, y, top + (k + 1) * rise / steps + 0.03, 0.09, 0.07, 0.03, mat("e8dcc0"))
         window(0, -d / 2 - jetty * (storeys - 1) - 0.035, top + 0.03, 0.12, 0.13)
+    if wing:
+        # A cross wing with its own roof, stepping forward at one side.
+        ww, wd = w * 0.44, 0.34
+        wx, wy = wing * (w / 2 - ww / 2 + 0.03), -d / 2 - wd / 2 + 0.1
+        tall = top - 0.04
+        box(wx, wy, 0.07, ww, wd, tall - 0.07, wm)
+        box(wx, wy, 0, ww + 0.04, wd + 0.04, 0.07, mat("8a8274", "stone"))
+        if frame:
+            timbering(ww, wd, 0.07, tall, faces=(-1,), shift=wy) if wx == 0 else None
+            beam = mat("4a301c", "planks")
+            for bx in (wx - ww / 2, wx, wx + ww / 2):
+                box(bx, wy - wd / 2 - 0.008, 0.07, 0.028, 0.02, tall - 0.07, beam)
+            for bz in (0.4, tall - 0.03):
+                box(wx, wy - wd / 2 - 0.008, bz, ww + 0.02, 0.018, 0.028, beam)
+        gable(wx, wy + 0.06, tall, ww, wd + 0.12, pitch * ww * 1.15, rm, wm, along="y", flare=flare, eave=0.06)
+        for s in range(storeys):
+            window(wx + ww * 0.2 * -wing, wy - wd / 2 - 0.012, 0.2 + s * floor, lit=rnd.random() < 0.3)
+    if leanto:
+        # A lower shed against one end.
+        lx = leanto * (w / 2 + 0.13)
+        box(lx, 0.04, 0, 0.26, d * 0.72, 0.26, mat("8a6844", "planks"))
+        a, b = d * 0.4, leanto * 0.15
+        mesh([(lx - b, 0.04 - a, 0.42), (lx + b, 0.04 - a, 0.25), (lx + b, 0.04 + a, 0.25), (lx - b, 0.04 + a, 0.42)], [(0, 1, 2, 3)], rm)
+        door(lx, 0.04 - d * 0.36, w=0.1, h=0.19)
+    if dormers and ridge == "x":
+        for k in range(dormers):
+            dx = (k - (dormers - 1) / 2) * w * 0.36
+            dormer(dx, -deep / 4 - jetty * (storeys - 1) / 2 - 0.04, top + rise * 0.28, rm, wm, lit=rnd.random() < 0.3)
+    if turret:
+        tx, ty = w / 2 - 0.02, -d / 2 - 0.02
+        rod((tx, ty, 0.34), (tx, ty, top + 0.18), 0.12, wm, 8)
+        rod((tx, ty, 0.2), (tx, ty, 0.34), 0.02, wm, 8, 0.12)
+        rod((tx, ty, top + 0.18), (tx, ty, top + 0.56), 0.17, rm, 8, 0.0)
+        window(tx, ty - 0.11, top - 0.14, 0.06, 0.12)
     for c in range(chimneys):
         cx = (-0.3 + 0.6 * c) * w
         chimney(cx, 0.08, top + rise * 0.35, rise * 0.75 + 0.08)
@@ -278,16 +339,16 @@ def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_ki
 
 HOUSES = {
     # Timber, plaster and thatch, for the older towns.
-    "cottage": dict(wall="e4d6b4", roof="b8944e", roof_kind="thatch", w=0.95, pitch=0.6, frame=True),
-    "halftimber": dict(wall="efe6d0", roof="a4492e", storeys=2, w=0.9, pitch=0.62, frame=True, ridge="y", jetty=0.05),
-    "townhouse": dict(wall="d9a66a", roof="8e3c2a", storeys=2, w=1.0, pitch=0.55, frame=True),
-    "stepgable": dict(wall="a8553c", wall_kind="stone", roof="4c5260", storeys=2, w=0.85, d=0.8, pitch=0.75, ridge="y", stepped=True),
-    "stonehouse": dict(wall="b9b0a0", wall_kind="stone", roof="5a606c", w=1.2, pitch=0.42, chimneys=2),
+    "cottage": dict(wall="e4d6b4", roof="b8944e", roof_kind="thatch", w=0.95, pitch=0.62, frame=True, hip=0.5, leanto=1, flare=0.1),
+    "halftimber": dict(wall="efe6d0", roof="a4492e", storeys=2, w=0.9, pitch=0.7, frame=True, ridge="y", jetty=0.06, leanto=-1),
+    "townhouse": dict(wall="d9a66a", roof="8e3c2a", storeys=2, w=1.05, pitch=0.68, frame=True, wing=1, dormers=1),
+    "stepgable": dict(wall="a8553c", wall_kind="stone", roof="4c5260", storeys=2, w=0.85, d=0.8, pitch=0.8, ridge="y", stepped=True, turret=True),
+    "stonehouse": dict(wall="b9b0a0", wall_kind="stone", roof="5a606c", w=1.15, pitch=0.6, chimneys=2, wing=-1, hip=0.35),
     # Brick and slate, for the age of steam.
-    "terrace": dict(wall="9c4a36", wall_kind="stone", roof="49505e", storeys=2, w=1.2, pitch=0.32, chimneys=2),
-    "tenement": dict(wall="7e3c2e", wall_kind="stone", roof="3c424e", storeys=3, w=0.95, pitch=0.3, chimneys=2),
-    "villa": dict(wall="d8bc88", roof="50586a", storeys=2, w=1.1, d=0.85, pitch=0.36, chimneys=2),
-    "works_cottage": dict(wall="a86650", wall_kind="stone", roof="6a4438", w=0.95, pitch=0.45),
+    "terrace": dict(wall="9c4a36", wall_kind="stone", roof="49505e", storeys=2, w=1.2, pitch=0.42, chimneys=2, dormers=2, flare=0.02),
+    "tenement": dict(wall="7e3c2e", wall_kind="stone", roof="3c424e", storeys=3, w=0.95, pitch=0.38, chimneys=2, hip=0.4, wing=1, flare=0.02),
+    "villa": dict(wall="d8bc88", roof="50586a", storeys=2, w=1.1, d=0.85, pitch=0.46, chimneys=2, hip=0.9, dormers=1, leanto=1, flare=0.03),
+    "works_cottage": dict(wall="a86650", wall_kind="stone", roof="6a4438", w=0.95, pitch=0.55, leanto=-1, flare=0.04),
 }
 
 
@@ -523,20 +584,21 @@ def stall(awning_only=False):
         box(0, -0.12, 0, 0.72, 0.28, 0.2, wood)
         for x in (-0.36, 0.36):
             for y in (-0.26, 0.2):
-                rod((x, y, 0), (x, y, 0.55 if y > 0 else 0.45), 0.02, wood)
+                rod((x, y, 0), (x, y, 0.68) if y > 0 else (x, y, 0.2), 0.02, wood)
         for i in range(9):
             ball(-0.28 + (i % 5) * 0.13, -0.17 + (i // 5) * 0.1, 0.23, 0.045, mat(["c89040", "a84830", "d8c060"][i % 3]), rough=0.2, seed=i, detail=1)
         crate(0.5, -0.1, 0, 0.13, 0.4)
         barrel(-0.5, -0.05)
-    # Striped, the white stripes apart from the coloured ones.
+    # Striped, the white stripes apart from the coloured ones. It shades the
+    # back of the stall only, so that the goods show.
     n = 6
     for i in range(n):
         if awning_only != (i % 2 == 0):
             continue
         x0, x1 = -0.42 + i * 0.84 / n, -0.42 + (i + 1) * 0.84 / n
         m = mat("f4f0e6", "cloth")
-        mesh([(x0, -0.36, 0.45), (x1, -0.36, 0.45), (x1, 0.24, 0.62), (x0, 0.24, 0.62)], [(0, 1, 2, 3)], m)
-        mesh([(x0, -0.36, 0.45), (x1, -0.36, 0.45), (x1, -0.37, 0.37), (x0, -0.37, 0.37)], [(0, 1, 2, 3)], m)
+        mesh([(x0, -0.04, 0.56), (x1, -0.04, 0.56), (x1, 0.24, 0.7), (x0, 0.24, 0.7)], [(0, 1, 2, 3)], m)
+        mesh([(x0, -0.04, 0.56), (x1, -0.04, 0.56), (x1, -0.05, 0.5), (x0, -0.05, 0.5)], [(0, 1, 2, 3)], m)
 
 
 def oak(seed):
@@ -560,6 +622,14 @@ def pine(seed):
                   math.sin(i / sides * math.tau) * r * (0.85 + 0.3 * rnd.random()), z) for i in range(sides)]
         verts.append((0, 0, z + 0.36))
         mesh(verts, [(i, (i + 1) % sides, sides) for i in range(sides)], g)
+
+
+def stump():
+    bark, cut = mat("5c442c", "planks"), mat("cfa56a")
+    for x, y, r in ((0.0, 0.0, 0.075), (0.22, 0.12, 0.05), (-0.2, -0.1, 0.055)):
+        rod((x, y, 0), (x, y, r * 1.3), r, bark, 8, r * 0.85)
+        rod((x, y, r * 1.3), (x, y, r * 1.3 + 0.008), r * 0.78, cut, 8)
+    rod((0.02, -0.24, 0.03), (0.3, -0.14, 0.035), 0.03, bark, 6)
 
 
 def crops(seed, colour, tall):

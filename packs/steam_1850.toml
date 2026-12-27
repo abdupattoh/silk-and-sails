@@ -475,6 +475,14 @@ materials = { timber = 0.1 }
 days = 180.0
 stores_lost = 0.3
 
+# Cobbles are dear: most streets stay earth until a town can pay for them.
+[[work]]
+name = "paving"
+min_people = 300
+coin_per_head = 12.0
+days = 720.0
+paves = true
+
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.
 [[store]]

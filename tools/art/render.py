@@ -54,6 +54,7 @@ def jobs():
         out.append((f"oak{k}", 90, 0.7, lambda k=k: m.oak(k + 1), [0.0]))
     for k in range(2):
         out.append((f"pine{k}", 90, 0.65, lambda k=k: m.pine(k + 1), [0.0]))
+    out.append(("stump", 90, 0.6, m.stump, [0.0]))
     out.append(("wheat", 90, 0.9, lambda: m.crops(4, "d8b044", 0.17), [0.0]))
     out.append(("greens", 90, 0.9, lambda: m.crops(9, "5c8c34", 0.11), [0.0]))
     for k in range(4):

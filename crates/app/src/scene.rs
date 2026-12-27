@@ -31,7 +31,7 @@ fn label(painter: &Painter, at: Pos2, text: &str, size: f32) {
 }
 
 /// Ground, water, ways and the square.
-fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, paved: bool, houses: &[Pos2]) {
+fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, paved: f32, houses: &[Pos2]) {
     let (area, unit, winter) = (plan.area, plan.unit, light.winter);
     let white = Color32::WHITE;
     let corners = |r: Rect| [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()];
@@ -47,17 +47,32 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, paved: boo
         let w = plan.bu;
         art.way(painter, Ground::Earth, &[at - Vec2::new(w * 0.25, -w * 0.04), at + Vec2::new(w * 0.25, w * 0.04)], w * 0.25, w * 0.4, area.min, 130.0 * unit, Color32::from_white_alpha(150));
     }
-    let (kind, size) = if paved { (Ground::Cobble, 80.0 * unit) } else { (Ground::Earth, 110.0 * unit) };
+    // Earth streets, cobbled from the middle outwards as far as the town has
+    // paid for: the square first, then the main road, then the ring.
+    let earth = 110.0 * unit;
     for lane in &plan.lanes {
-        art.way(painter, kind, lane, 10.0 * unit, 4.0 * unit, area.min, size, white);
+        art.way(painter, Ground::Earth, lane, 9.0 * unit, 5.0 * unit, area.min, earth, white);
     }
-    art.way(painter, kind, &plan.road, 17.0 * unit, 6.0 * unit, area.min, size, white);
+    art.way(painter, Ground::Earth, &plan.road, 16.0 * unit, 7.0 * unit, area.min, earth, white);
     let middle = Rect::from_points(&plan.square).center();
+    let cobbles = 80.0 * unit;
+    let along = ((paved - 0.2) / 0.5).clamp(0.0, 1.0);
+    if along > 0.0 {
+        let n = plan.road.len();
+        let heart = (0..n).min_by(|&a, &b| plan.road[a].distance(middle).total_cmp(&plan.road[b].distance(middle))).unwrap_or(n / 2);
+        let reach = (along * n as f32) as usize;
+        art.way(painter, Ground::Cobble, &plan.road[heart.saturating_sub(reach)..(heart + reach + 1).min(n)], 14.0 * unit, 4.0 * unit, area.min, cobbles, white);
+    }
+    if let Some(ring) = plan.lanes.first().filter(|_| paved > 0.7) {
+        let reach = ((paved - 0.7) / 0.3 * ring.len() as f32) as usize;
+        art.way(painter, Ground::Cobble, &ring[..reach.min(ring.len())], 8.0 * unit, 3.0 * unit, area.min, cobbles, white);
+    }
     let mut fan = plan.square.clone();
     fan.push(plan.square[0]);
-    art.way(painter, Ground::Earth, &fan, 8.0 * unit, 8.0 * unit, area.min, 110.0 * unit, white);
+    art.way(painter, Ground::Earth, &fan, 8.0 * unit, 8.0 * unit, area.min, earth, white);
+    let surface = if paved > 0.2 { (Ground::Cobble, cobbles) } else { (Ground::Earth, earth) };
     for pair in fan.windows(2) {
-        art.cover(painter, Ground::Cobble, &[middle, pair[0], pair[1]], area.min, 80.0 * unit, white);
+        art.cover(painter, surface.0, &[middle, pair[0], pair[1]], area.min, surface.1, white);
     }
     if winter > 0.0 {
         painter.rect_filled(area, 0.0, Color32::from_white_alpha((winter * 120.0) as u8));
@@ -149,9 +164,32 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         .map(|t| w.config.events[t.kind].name.as_str())
         .collect();
     let footings: Vec<Pos2> = plan.houses.iter().map(|h| h.at).collect();
-    land(&painter, art, &plan, &light, town.population >= 500 || w.config.style == Style::Brick, &footings);
+    let paved = (0..w.config.works.len()).find(|&k| w.config.works[k].paves).map_or(0.0, |k| town.works[k] as f32);
+    land(&painter, art, &plan, &light, paved, &footings);
     let bu = plan.bu;
     let white = Color32::WHITE;
+    for (k, fields) in plan.fields.iter().enumerate() {
+        let Some(site) = town.sites.get(k) else { continue };
+        // Sown as far as the farm is worked; the rest lies fallow.
+        let sown = (fields.len() as f64 * site.level).round() as usize;
+        for (n, q) in fields.iter().enumerate() {
+            let crop = n < sown && winter < 0.5;
+            let tint = if crop && n % 3 == 1 { Color32::from_rgb(255, 232, 150) } else if crop && n % 3 == 2 { Color32::from_rgb(190, 225, 140) } else { white };
+            art.cover(&painter, if crop && n % 3 != 0 { Ground::Grass } else { Ground::Field }, q, plan.area.min, 60.0 * unit, tint);
+            if crop && n % 3 == 0 {
+                for i in 0..6 {
+                    let (u, v) = ((i % 3) as f32 * 0.31 + 0.19, (i / 3) as f32 * 0.42 + 0.34);
+                    let at = q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v);
+                    art.draw(&painter, "wheat", 0, at, bu * 0.62, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
+                }
+            }
+            painter.add(Shape::closed_line(q.to_vec(), Stroke::new(1.5 * unit, Color32::from_rgba_unmultiplied(62, 84, 34, 170))));
+        }
+        if let Some(&q) = fields.first() {
+            let r = Rect::from_points(&q);
+            explain(ui, r, ("field", k), format!("{}: {} fields drawn for the land it works, {sown} of them sown", w.shop_name(s, k), fields.len()));
+        }
+    }
 
     let size = w.config.people.house_size;
     let lived = (f64::from(town.population) / size).ceil() as usize;
@@ -186,6 +224,15 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         match thing {
             Thing::Tree(i) => {
                 let (at, size, kind) = plan.trees[i];
+                if !area.expand(2.0 * bu).contains(at) {
+                    continue;
+                }
+                if kind == plan::STUMP {
+                    art.draw(&painter, "stump", 0, at, size, 0.0, white);
+                    continue;
+                }
+                // The woods of a northern country; other climates will want
+                // their own.
                 let name = ["oak0", "oak1", "oak2", "pine0", "pine1"][usize::from(kind) % 5];
                 let tint = Color32::from_rgb(255, 255 - (winter * 25.0) as u8, 255 - (winter * 10.0) as u8);
                 art.draw(&painter, name, 0, at, size, (light.time as f32 * 1.1 + i as f32).sin() * 0.012, tint);
@@ -516,18 +563,10 @@ fn works(painter: &Painter, art: &Sprites, plot: &plan::Plot, look: Look, bu: f3
     };
     match look {
         Look::Farm => {
-            patch(Ground::Field, 1.0, white);
-            let ripe = Color32::from_rgb(255, 255 - (light.winter * 40.0) as u8, 255 - (light.winter * 60.0) as u8);
-            for row in 0..4 {
-                for col in 0..3 {
-                    if row == 0 && col == 0 {
-                        continue;
-                    }
-                    let p = at + Vec2::new((col as f32 - 1.0) * w * 0.29, (row as f32 - 2.2) * d * 0.22);
-                    art.draw(painter, "wheat", 0, p, w * 0.31, (light.time as f32 * 1.7 + (row + col) as f32).sin() * 0.015, ripe);
-                }
-            }
-            put("barn", -0.33, -0.38, 1.0);
+            // The farmstead; its fields are drawn about it.
+            patch(Ground::Earth, 1.0, white);
+            put("barn", -0.18, -0.05, 1.0);
+            put("cottage", 0.32, 0.12, 0.62);
         }
         Look::Pasture => {
             patch(Ground::Grass, 1.0, Color32::from_rgb(214, 236, 180));

@@ -482,6 +482,9 @@ pub struct Work {
     pub stores_lost: f64,
     #[serde(default)]
     pub extra_deaths: f64,
+    /// It lays the streets in stone, which the town is then drawn with.
+    #[serde(default)]
+    pub paves: bool,
     /// Share of ordinary deaths, not just a sickness's, spared once built.
     #[serde(default)]
     pub base_deaths: f64,

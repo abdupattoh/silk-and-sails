@@ -6,12 +6,20 @@ use crate::art::jitter;
 use crate::sprites::SQUASH;
 use eframe::egui::{Pos2, Rect, Vec2};
 use sim_core::World;
+use sim_core::map::Terrain;
 use sim_core::config::{Look, Style};
 
 /// Workers one drawn building stands for.
 const HANDS_A_BUILDING: f64 = 14.0;
 const MOST_BUILDINGS: usize = 5;
 const MOST_HOUSES: usize = 220;
+/// Fields drawn for each tile a farm works, and the most for one town.
+const FIELDS_A_TILE: f64 = 2.4;
+const MOST_FIELDS: usize = 60;
+/// The kind of tree that is only its stump.
+pub const STUMP: u8 = 5;
+/// Full days of felling that a tile of forest holds, for the picture only.
+const DAYS_OF_TIMBER: f64 = 1000.0;
 /// Towns of this many people have a wall, in the days of walls.
 const WALLED: u32 = 700;
 /// Points to a unit of the models, for each unit of the drawing.
@@ -32,6 +40,8 @@ pub struct Key {
     buildings: Vec<usize>,
     hall: bool,
     walled: bool,
+    fields: Vec<usize>,
+    woods: (i32, i32),
 }
 
 /// One building or field. `at` is the middle of its footing.
@@ -66,6 +76,8 @@ pub struct Plan {
     pub stores: Vec<Plot>,
     /// The buildings of each of the town's trades.
     pub sites: Vec<Vec<Plot>>,
+    /// The fields of each trade that farms.
+    pub fields: Vec<Vec<[Pos2; 4]>>,
     /// The houses, the innermost first.
     pub houses: Vec<Plot>,
     /// Where each tree stands, its size and its kind.
@@ -93,7 +105,57 @@ pub fn buildings(w: &World, s: usize) -> Vec<usize> {
         .collect()
 }
 
-/// Houses drawn, and how many real ones each stands for.
+/// Fields drawn for each of a town's trades: farms as far as the land they
+/// work, which is what they can grow over what the land about gives.
+pub fn fields(w: &World, s: usize) -> Vec<usize> {
+    let town = &w.settlements[s];
+    let mut tiles: Vec<f64> = town
+        .sites
+        .iter()
+        .map(|site| {
+            let r = &w.config.recipes[site.recipe];
+            if !matches!(r.look, Look::Farm) || r.land.is_empty() {
+                return 0.0;
+            }
+            // The best land is taken first.
+            let mut kinds: Vec<(f64, f64)> = r.land.iter().map(|(t, &each)| (each, w.map.around(town.tile).filter(|x| x == t).count() as f64)).collect();
+            kinds.sort_by(|a, b| b.0.total_cmp(&a.0));
+            // Farms of one kind share the land between them.
+            let grown: f64 = town.sites.iter().filter(|x| x.recipe == site.recipe).map(|x| x.capacity).sum();
+            let (mut left, mut used) = (grown, 0.0);
+            for (each, there) in kinds {
+                let take = (left / each.max(1e-9)).min(there);
+                used += take;
+                left -= take * each;
+            }
+            used * site.capacity / grown.max(1e-9)
+        })
+        .collect();
+    let total: f64 = tiles.iter().sum::<f64>() * FIELDS_A_TILE;
+    let shrink = (MOST_FIELDS as f64 / total.max(1.0)).min(1.0);
+    for t in &mut tiles {
+        *t = (*t * FIELDS_A_TILE * shrink).round();
+    }
+    tiles.into_iter().map(|t| t as usize).collect()
+}
+
+/// The share of the ground about a town that is wooded, and the share of that
+/// which its woodcutters have felled.
+pub fn woods(w: &World, s: usize) -> (f32, f32) {
+    let town = &w.settlements[s];
+    let around = w.map.around(town.tile).count().max(1);
+    let forest = w.map.around(town.tile).filter(|&t| t == Terrain::Forest).count();
+    let felled: f64 = w
+        .config
+        .recipes
+        .iter()
+        .zip(&town.dug)
+        .filter(|(r, _)| matches!(r.look, Look::Woodcutter))
+        .map(|(r, &dug)| dug / (forest as f64 * r.land.get(&Terrain::Forest).copied().unwrap_or(1.0) * DAYS_OF_TIMBER).max(1.0))
+        .sum();
+    ((forest as f32 / around as f32).clamp(0.05, 0.85), (felled as f32).min(0.9))
+}
+
 /// Houses drawn, and how many real ones each stands for.
 pub fn houses(w: &World, s: usize) -> (usize, usize) {
     let town = &w.settlements[s];
@@ -112,6 +174,11 @@ pub fn key(w: &World, s: usize, area: Rect) -> Key {
         buildings: buildings(w, s),
         hall: w.lords.iter().any(|l| l.seat == s),
         walled: walled(w, s),
+        fields: fields(w, s),
+        woods: {
+            let (share, cleared) = woods(w, s);
+            ((share * 20.0) as i32, (cleared * 20.0) as i32)
+        },
     }
 }
 
@@ -215,6 +282,7 @@ impl Plan {
             stores: self.stores.iter().map(plot).collect(),
             sites: self.sites.iter().map(|s| s.iter().map(plot).collect()).collect(),
             houses: self.houses.iter().map(plot).collect(),
+            fields: self.fields.iter().map(|f| f.iter().map(|q| q.map(move_to)).collect()).collect(),
             trees: self.trees.iter().map(|&(p, s, k)| (move_to(p), s * zoom, k)).collect(),
             yard: rect(self.yard),
             walls: self.walls.iter().map(|&(p, k)| (move_to(p), k)).collect(),
@@ -273,6 +341,7 @@ pub fn lay_out(w: &World, s: usize, view: Rect) -> Plan {
 }
 
 fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
+    let fields_of = fields(w, s);
     let town = &w.settlements[s];
     let bu = MODEL * unit;
     let base = (w.config.seed as usize).wrapping_mul(131).wrapping_add(town.tile * 7);
@@ -399,7 +468,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
                     let (x, y) = spots[pick % spots.len()];
                     let near = at(x * right.min(1.0), y);
                     let (bw, bd) = match look {
-                        Look::Farm => (3.0, 2.0),
+                        Look::Farm => (1.5, 0.9),
                         Look::Saltpan | Look::Pasture => (2.3, 1.45),
                         Look::Mine => (2.0, 1.0),
                         _ => (1.55, 0.85),
@@ -502,21 +571,91 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         }
     }
 
-    // Trees wherever nothing else is, thickest away from the town.
-    let mut trees = Vec::new();
-    for i in 0..520 {
-        let p = at(luck(i, 15), 0.02 + 0.97 * luck(i, 16));
-        let size = 0.75 + 0.45 * luck(i, 17);
-        let r = Rect::from_center_size(p - Vec2::new(0.0, 0.3 * bu), Vec2::splat(0.55 * bu));
-        let out = Vec2::new((p.x - heart.x) / area.width(), (p.y - heart.y) / area.height()).length();
-        if out > 0.12 + 0.3 * luck(i, 18) && ground.free(r) {
-            ground.taken.push(r.shrink(0.14 * bu));
-            // Firs keep to their own corners of the country.
-            let patch = jitter(((p.x - area.left()) / (3.0 * bu)) as usize * 31 + ((p.y - area.top()) / (3.0 * bu)) as usize + base, 19);
-            let kind = if patch < 0.3 { 3 + (i % 2) as u8 } else { (i % 3) as u8 };
-            trees.push((p, size * bu, kind));
+    // Fields spread outwards from each farm, as far as the land allows.
+    let want = fields_of;
+    let mut fields: Vec<Vec<[Pos2; 4]>> = vec![Vec::new(); want.len()];
+    let most = want.iter().copied().max().unwrap_or(0);
+    // Turn and turn about, so that no farm takes all the near ground.
+    for n in 0..most {
+        for k in 0..want.len() {
+            let Some(yard_of) = sites[k].first().filter(|_| n < want[k]) else { continue };
+            let seed = base + 5000 + k * 97 + n;
+            let size = Vec2::new(2.1, 1.25) * bu * (0.85 + 0.3 * luck(seed, 31));
+            for i in 0..400 {
+                let turn = i as f32 * 2.399 + luck(seed, 32) * 6.3;
+                let out = (i as f32).sqrt() * 0.5 * bu;
+                let mid = yard_of.at + Vec2::new(turn.cos() * out, turn.sin() * out * 0.72);
+                let r = Rect::from_center_size(mid, size);
+                if ground.free(r) {
+                    ground.taken.push(r);
+                    // No two sides quite alike.
+                    let corner = |j: usize, x: f32, y: f32| {
+                        mid + Vec2::new(x * size.x, y * size.y) * 0.5 + Vec2::new(luck(seed + j, 33) - 0.5, luck(seed + j, 34) - 0.5) * 0.18 * bu
+                    };
+                    fields[k].push([corner(0, -1.0, -1.0), corner(1, 1.0, -1.0), corner(2, 1.0, 1.0), corner(3, -1.0, 1.0)]);
+                    break;
+                }
+            }
         }
     }
 
-    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, hall, stores, sites, houses: homes, trees, yard, walls, towers }
+    // Woods as thick as the forest land about the town, with stumps where its
+    // woodcutters have been.
+    let (share, cleared) = woods(w, s);
+    let step = 0.62 * bu;
+    let (cols, rows) = ((area.width() / step) as usize, (area.height() / step) as usize);
+    let patch = |x: f32, y: f32| {
+        // Smooth patches a few trees across.
+        let (xi, yi) = (x.floor(), y.floor());
+        let (fx, fy) = (x - xi, y - yi);
+        let at = |dx: f32, dy: f32| jitter(((xi + dx) as usize * 57 + (yi + dy) as usize) + base, 19);
+        let top = at(0.0, 0.0) + (at(1.0, 0.0) - at(0.0, 0.0)) * fx;
+        let low = at(0.0, 1.0) + (at(1.0, 1.0) - at(0.0, 1.0)) * fx;
+        top + (low - top) * fy
+    };
+    let mut open: Vec<(f32, Pos2, usize)> = Vec::new();
+    for i in 0..cols * rows {
+        let p = area.min
+            + Vec2::new((i % cols) as f32 + luck(i, 15), (i / cols) as f32 + luck(i, 16)) * step;
+        if !ground.free(Rect::from_center_size(p - Vec2::new(0.0, 0.2 * bu), Vec2::new(1.0, 0.8) * bu)) {
+            continue;
+        }
+        let out = Vec2::new((p.x - heart.x) / area.width(), (p.y - heart.y) / area.height()).length();
+        let score = patch(p.x / (3.5 * bu), p.y / (3.5 * bu)) + 1.1 * out;
+        open.push((score, p, i));
+    }
+    open.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let wooded = ((open.len() as f32 * share) as usize).min(open.len());
+    // Felling starts nearest the woodcutters, or else nearest the town.
+    let from = town
+        .sites
+        .iter()
+        .zip(&sites)
+        .find(|(site, _)| matches!(w.config.recipes[site.recipe].look, Look::Woodcutter))
+        .and_then(|(_, plots)| plots.first())
+        .map_or(heart, |p| p.at);
+    let mut near: Vec<usize> = (0..wooded).collect();
+    near.sort_by(|&a, &b| open[a].1.distance(from).total_cmp(&open[b].1.distance(from)));
+    let mut felled = vec![false; wooded];
+    for &k in near.iter().take((wooded as f32 * cleared) as usize) {
+        felled[k] = true;
+    }
+    let mut trees = Vec::new();
+    for (n, &(_, p, i)) in open.iter().enumerate() {
+        // Firs keep to their own corners of the country.
+        let fir = patch(p.x / (5.0 * bu) + 17.0, p.y / (5.0 * bu) + 9.0) < 0.42;
+        let kind = if fir { 3 + (i % 2) as u8 } else { (i % 3) as u8 };
+        let size = (0.8 + 0.45 * luck(i, 17)) * bu;
+        if n < wooded {
+            if !felled[n] {
+                trees.push((p, size, kind));
+            } else if luck(i, 18) < 0.45 {
+                trees.push((p, size, STUMP));
+            }
+        } else if luck(i, 18) < 0.025 {
+            trees.push((p, size, kind));
+        }
+    }
+
+    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, hall, stores, sites, fields, houses: homes, trees, yard, walls, towers }
 }
