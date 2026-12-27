@@ -297,6 +297,7 @@ max_towns = 24
 rate_per_day = 0.012
 free_per_head = 60.0
 relief_share = 0.4
+posts_share = 0.3
 
 [seasons]
 year_days = 365
@@ -320,6 +321,20 @@ per_year = 0.3
 days = 180
 radius_tiles = 12.0
 output = { grain = 0.5 }
+
+[[event]]
+name = "cholera"
+per_year = 0.2
+days = 90
+radius_tiles = 8.0
+extra_deaths = 0.2
+
+[[event]]
+name = "fire"
+per_year = 0.6
+days = 5
+radius_tiles = 0.0
+stores_lost = 0.5
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.
@@ -371,6 +386,25 @@ per_worker = 4.0
 fee_meals = 1.0
 demand = { "middle class" = 0.288, worker = 0.058 }
 color = "#4c51bf"
+
+# Public posts, paid from tax (posts_share). per_head: how many a town keeps.
+# The other numbers are what a full set takes off each misfortune.
+[[service]]
+name = "constabulary and fire brigade"
+workers = "constables"
+per_worker = 1.0
+fee_meals = 1.5
+color = "#2b6cb0"
+post = { per_head = 0.02, bandits = 0.7, stores_lost = 0.6 }
+
+[[service]]
+name = "public health and clerks"
+workers = "officials"
+per_worker = 1.0
+fee_meals = 1.8
+color = "#2c7a7b"
+post = { per_head = 0.015, extra_deaths = 0.5 }
+
 
 # Loading and unloading: per_load servings for each unit of load. Paid the toll.
 [[service]]

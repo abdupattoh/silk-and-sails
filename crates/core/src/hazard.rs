@@ -1,5 +1,6 @@
 //! Seasons, sudden misfortunes and bandits.
 
+use crate::config::Post;
 use crate::{Place, World};
 
 /// A misfortune under way.
@@ -61,13 +62,32 @@ impl World {
         factor
     }
 
+    /// What is left of a misfortune here once the public posts have done
+    /// their part. `cut` picks the misfortune.
+    pub(crate) fn unguarded(&self, s: usize, cut: impl Fn(&Post) -> f64) -> f64 {
+        let town = &self.settlements[s];
+        let people = f64::from(town.population);
+        self.config
+            .services
+            .iter()
+            .enumerate()
+            .filter_map(|(i, x)| x.post.as_ref().map(|p| (i, p)))
+            .map(|(i, p)| {
+                let full = people * p.per_head;
+                let cover = if full > 0.0 { (town.served.get(i).copied().unwrap_or(0.0) / full).min(1.0) } else { 0.0 };
+                1.0 - cover * cut(p)
+            })
+            .product()
+    }
+
     /// Deaths a year, as a share, added by troubles here.
     pub fn extra_deaths(&self, s: usize) -> f64 {
-        self.troubles
+        let added: f64 = self.troubles
             .iter()
             .filter(|t| self.reaches(t, s))
             .map(|t| self.config.events[t.kind].extra_deaths)
-            .sum()
+            .sum();
+        added * self.unguarded(s, |p| p.extra_deaths)
     }
 
     /// Ends old troubles and may start new ones.
@@ -96,8 +116,9 @@ impl World {
             if event.stores_lost > 0.0 {
                 for s in 0..self.settlements.len() {
                     if self.reaches(&trouble, s) {
+                        let share = event.stores_lost * self.unguarded(s, |p| p.stores_lost);
                         for g in 0..self.config.goods.len() {
-                            let lost = self.settlements[s].stock[g] * event.stores_lost;
+                            let lost = self.settlements[s].stock[g] * share;
                             self.settlements[s].stock[g] -= lost;
                             self.totals.lost[g] += lost;
                         }
@@ -116,7 +137,9 @@ impl World {
             return 0.0;
         }
         let Some(route) = self.routes[mode].get(from, to) else { return 0.0 };
-        b.chance_per_day * (1.0 - b.road_safety * route.worn_share)
+        // The watch at both ends of the road.
+        let unwatched = (self.unguarded(from, |p| p.bandits) + self.unguarded(to, |p| p.bandits)) / 2.0;
+        b.chance_per_day * (1.0 - b.road_safety * route.worn_share) * unwatched
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.

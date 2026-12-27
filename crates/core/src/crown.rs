@@ -112,6 +112,7 @@ impl World {
         }
         self.treasury += taken;
         self.relieve(taken * tax.relief_share);
+        self.fund_posts(taken * tax.posts_share);
         // The rest of the day's takings, and anything left over, to the lords.
         if !self.lords.is_empty() {
             let each = self.treasury / self.lords.len() as f64;

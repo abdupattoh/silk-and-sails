@@ -278,6 +278,9 @@ pub struct Tax {
     pub free_per_head: f64,
     /// Part of the takings returned to hungry towns.
     pub relief_share: f64,
+    /// Part of the takings spent on public posts in the towns.
+    #[serde(default)]
+    pub posts_share: f64,
 }
 
 /// The lords and what they crave.
@@ -426,7 +429,7 @@ pub struct Service {
     pub workers: String,
     /// Times one worker can serve in a day.
     pub per_worker: f64,
-    // What calls for the work is one of: `demand`, `per_load` or `houses`.
+    // What calls for the work is one of: `demand`, `per_load`, `houses` or `post`.
     /// What one serving costs, in meals of the cheapest food on sale. Those who
     /// handle loads are paid the toll in place of this.
     #[serde(default)]
@@ -440,10 +443,28 @@ pub struct Service {
     /// Keeping houses up and building new ones. A serving is a day's work.
     #[serde(default)]
     pub houses: Option<Houses>,
+    /// A public post, paid from tax.
+    #[serde(default)]
+    pub post: Option<Post>,
     pub color: String,
     /// `demand` in the order of the tiers.
     #[serde(skip)]
     pub(crate) by_tier: Vec<f64>,
+}
+
+/// A public post: how many a town keeps, and what a full establishment takes
+/// off each misfortune, as a share of it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Post {
+    /// Servings a day for each inhabitant.
+    pub per_head: f64,
+    #[serde(default)]
+    pub bandits: f64,
+    #[serde(default)]
+    pub stores_lost: f64,
+    #[serde(default)]
+    pub extra_deaths: f64,
 }
 
 /// A kind of storage.
@@ -644,8 +665,11 @@ impl Config {
         }
         let share = |x: f64| (0.0..=1.0).contains(&x);
         let t = &self.tax;
-        if !(share(t.rate_per_day) && share(t.relief_share) && t.free_per_head >= 0.0) {
+        if !(share(t.rate_per_day) && share(t.relief_share) && share(t.posts_share) && t.free_per_head >= 0.0) {
             return Err("tax: rates must lie between 0 and 1".into());
+        }
+        if t.relief_share + t.posts_share > 1.0 {
+            return Err("tax: relief_share and posts_share come to more than the whole".into());
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
@@ -699,8 +723,14 @@ impl Config {
             if x.per_worker <= 0.0 || x.fee_meals < 0.0 || x.per_load < 0.0 || x.demand.values().any(|&n| n < 0.0) {
                 return Err(format!("service {}: per_worker must be positive, and nothing negative", x.name));
             }
-            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) != 1 {
-                return Err(format!("service {}: give one of demand, per_load or houses", x.name));
+            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) + usize::from(x.post.is_some()) != 1 {
+                return Err(format!("service {}: give one of demand, per_load, houses or post", x.name));
+            }
+            if let Some(p) = &x.post {
+                let cuts = [p.bandits, p.stores_lost, p.extra_deaths];
+                if !(p.per_head > 0.0 && p.per_head.is_finite() && cuts.iter().all(|c| (0.0..=1.0).contains(c))) {
+                    return Err(format!("service {}: a post needs per_head above 0 and cuts from 0 to 1", x.name));
+                }
             }
             if x.per_load <= 0.0 && x.fee_meals <= 0.0 {
                 return Err(format!("service {}: fee_meals must be positive", x.name));

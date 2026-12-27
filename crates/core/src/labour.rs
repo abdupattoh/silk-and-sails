@@ -275,6 +275,41 @@ impl World {
         }
     }
 
+    /// Pays the public posts out of the day's tax. Each town gets the same
+    /// share of what a full establishment would cost it.
+    pub(crate) fn fund_posts(&mut self, budget: f64) {
+        let posts: Vec<(usize, f64)> =
+            self.config.services.iter().enumerate().filter_map(|(i, x)| x.post.as_ref().map(|p| (i, p.per_head))).collect();
+        if posts.is_empty() {
+            return;
+        }
+        let towns = self.settlements.len();
+        let fees: Vec<Vec<f64>> = (0..towns).map(|s| posts.iter().map(|&(i, _)| self.service_fee(s, i)).collect()).collect();
+        let bill: f64 = (0..towns)
+            .map(|s| {
+                let people = f64::from(self.settlements[s].population);
+                posts.iter().zip(&fees[s]).map(|(&(_, per_head), fee)| people * per_head * fee).sum::<f64>()
+            })
+            .sum();
+        let share = if bill > 0.0 { (budget.min(self.treasury).max(0.0) / bill).min(1.0) } else { 0.0 };
+        for s in 0..towns {
+            let people = f64::from(self.settlements[s].population);
+            if people <= 0.0 {
+                continue;
+            }
+            let first = self.settlements[s].sites.len();
+            for (&(i, per_head), &fee) in posts.iter().zip(&fees[s]) {
+                let wanted = people * per_head * share;
+                let done = wanted.min(self.service_room(s, i));
+                let paid = (done * fee).min(self.treasury).max(0.0);
+                self.treasury -= paid;
+                self.settlements[s].household_cash += paid;
+                self.pay_group(s, first + i, paid);
+                self.note_service(s, i, wanted, done);
+            }
+        }
+    }
+
     /// Workers that would use all a town's room for an industry.
     pub fn places(&self, s: usize, w: usize) -> f64 {
         let site = &self.settlements[s].sites[w];
@@ -344,7 +379,9 @@ impl World {
             .iter()
             .map(|x| {
                 let households: f64 = self.config.tiers.iter().zip(&x.by_tier).map(|(t, &n)| population * t.share * n).sum();
-                households + x.houses.as_ref().map_or(0.0, |h| self.settlements[s].houses * h.upkeep)
+                households
+                    + x.houses.as_ref().map_or(0.0, |h| self.settlements[s].houses * h.upkeep)
+                    + x.post.as_ref().map_or(0.0, |p| population * p.per_head)
             })
             .collect();
         let mut need: Vec<f64> = self.settlements[s]

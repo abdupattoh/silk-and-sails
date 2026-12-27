@@ -1,4 +1,4 @@
-Version: v0.29.53
+Version: v0.30.54
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -928,7 +928,7 @@ wasm-bindgen target/wasm32-unknown-unknown/release/sim-app.wasm --out-dir web/pk
 
 [package]
 name = "sim-core"
-version = "0.29.0"
+version = "0.30.0"
 edition = "2021"
 
 [dependencies]
@@ -1332,6 +1332,7 @@ max_towns = 24
 rate_per_day = 0.004
 free_per_head = 60.0
 relief_share = 0.4
+posts_share = 0.25
 
 [seasons]
 year_days = 365
@@ -1409,6 +1410,25 @@ per_worker = 6.0
 fee_meals = 1.0
 demand = { burgher = 0.819, commoner = 0.325 }
 color = "#2f855a"
+
+# Public posts, paid from tax (posts_share). per_head: how many a town keeps.
+# The other numbers are what a full set takes off each misfortune.
+[[service]]
+name = "town watch"
+workers = "watchmen"
+per_worker = 1.0
+fee_meals = 1.3
+color = "#2b6cb0"
+post = { per_head = 0.015, bandits = 0.5, stores_lost = 0.3 }
+
+[[service]]
+name = "physic"
+workers = "physicians"
+per_worker = 1.0
+fee_meals = 1.3
+color = "#2c7a7b"
+post = { per_head = 0.003, extra_deaths = 0.3 }
+
 
 # Loading and unloading: per_load servings for each unit of load. Paid the toll.
 [[service]]
@@ -1793,6 +1813,7 @@ max_towns = 24
 rate_per_day = 0.012
 free_per_head = 60.0
 relief_share = 0.4
+posts_share = 0.3
 
 [seasons]
 year_days = 365
@@ -1816,6 +1837,20 @@ per_year = 0.3
 days = 180
 radius_tiles = 12.0
 output = { grain = 0.5 }
+
+[[event]]
+name = "cholera"
+per_year = 0.2
+days = 90
+radius_tiles = 8.0
+extra_deaths = 0.2
+
+[[event]]
+name = "fire"
+per_year = 0.6
+days = 5
+radius_tiles = 0.0
+stores_lost = 0.5
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.
@@ -1867,6 +1902,25 @@ per_worker = 4.0
 fee_meals = 1.0
 demand = { "middle class" = 0.288, worker = 0.058 }
 color = "#4c51bf"
+
+# Public posts, paid from tax (posts_share). per_head: how many a town keeps.
+# The other numbers are what a full set takes off each misfortune.
+[[service]]
+name = "constabulary and fire brigade"
+workers = "constables"
+per_worker = 1.0
+fee_meals = 1.5
+color = "#2b6cb0"
+post = { per_head = 0.02, bandits = 0.7, stores_lost = 0.6 }
+
+[[service]]
+name = "public health and clerks"
+workers = "officials"
+per_worker = 1.0
+fee_meals = 1.8
+color = "#2c7a7b"
+post = { per_head = 0.015, extra_deaths = 0.5 }
+
 
 # Loading and unloading: per_load servings for each unit of load. Paid the toll.
 [[service]]
@@ -2218,6 +2272,9 @@ pub struct Tax {
     pub free_per_head: f64,
     /// Part of the takings returned to hungry towns.
     pub relief_share: f64,
+    /// Part of the takings spent on public posts in the towns.
+    #[serde(default)]
+    pub posts_share: f64,
 }
 
 /// The lords and what they crave.
@@ -2366,7 +2423,7 @@ pub struct Service {
     pub workers: String,
     /// Times one worker can serve in a day.
     pub per_worker: f64,
-    // What calls for the work is one of: `demand`, `per_load` or `houses`.
+    // What calls for the work is one of: `demand`, `per_load`, `houses` or `post`.
     /// What one serving costs, in meals of the cheapest food on sale. Those who
     /// handle loads are paid the toll in place of this.
     #[serde(default)]
@@ -2380,10 +2437,28 @@ pub struct Service {
     /// Keeping houses up and building new ones. A serving is a day's work.
     #[serde(default)]
     pub houses: Option<Houses>,
+    /// A public post, paid from tax.
+    #[serde(default)]
+    pub post: Option<Post>,
     pub color: String,
     /// `demand` in the order of the tiers.
     #[serde(skip)]
     pub(crate) by_tier: Vec<f64>,
+}
+
+/// A public post: how many a town keeps, and what a full establishment takes
+/// off each misfortune, as a share of it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Post {
+    /// Servings a day for each inhabitant.
+    pub per_head: f64,
+    #[serde(default)]
+    pub bandits: f64,
+    #[serde(default)]
+    pub stores_lost: f64,
+    #[serde(default)]
+    pub extra_deaths: f64,
 }
 
 /// A kind of storage.
@@ -2584,8 +2659,11 @@ impl Config {
         }
         let share = |x: f64| (0.0..=1.0).contains(&x);
         let t = &self.tax;
-        if !(share(t.rate_per_day) && share(t.relief_share) && t.free_per_head >= 0.0) {
+        if !(share(t.rate_per_day) && share(t.relief_share) && share(t.posts_share) && t.free_per_head >= 0.0) {
             return Err("tax: rates must lie between 0 and 1".into());
+        }
+        if t.relief_share + t.posts_share > 1.0 {
+            return Err("tax: relief_share and posts_share come to more than the whole".into());
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
@@ -2639,8 +2717,14 @@ impl Config {
             if x.per_worker <= 0.0 || x.fee_meals < 0.0 || x.per_load < 0.0 || x.demand.values().any(|&n| n < 0.0) {
                 return Err(format!("service {}: per_worker must be positive, and nothing negative", x.name));
             }
-            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) != 1 {
-                return Err(format!("service {}: give one of demand, per_load or houses", x.name));
+            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) + usize::from(x.post.is_some()) != 1 {
+                return Err(format!("service {}: give one of demand, per_load, houses or post", x.name));
+            }
+            if let Some(p) = &x.post {
+                let cuts = [p.bandits, p.stores_lost, p.extra_deaths];
+                if !(p.per_head > 0.0 && p.per_head.is_finite() && cuts.iter().all(|c| (0.0..=1.0).contains(c))) {
+                    return Err(format!("service {}: a post needs per_head above 0 and cuts from 0 to 1", x.name));
+                }
             }
             if x.per_load <= 0.0 && x.fee_meals <= 0.0 {
                 return Err(format!("service {}: fee_meals must be positive", x.name));
@@ -2887,6 +2971,7 @@ impl World {
         }
         self.treasury += taken;
         self.relieve(taken * tax.relief_share);
+        self.fund_posts(taken * tax.posts_share);
         // The rest of the day's takings, and anything left over, to the lords.
         if !self.lords.is_empty() {
             let each = self.treasury / self.lords.len() as f64;
@@ -3222,6 +3307,7 @@ mod tests {
 
 //! Seasons, sudden misfortunes and bandits.
 
+use crate::config::Post;
 use crate::{Place, World};
 
 /// A misfortune under way.
@@ -3283,13 +3369,32 @@ impl World {
         factor
     }
 
+    /// What is left of a misfortune here once the public posts have done
+    /// their part. `cut` picks the misfortune.
+    pub(crate) fn unguarded(&self, s: usize, cut: impl Fn(&Post) -> f64) -> f64 {
+        let town = &self.settlements[s];
+        let people = f64::from(town.population);
+        self.config
+            .services
+            .iter()
+            .enumerate()
+            .filter_map(|(i, x)| x.post.as_ref().map(|p| (i, p)))
+            .map(|(i, p)| {
+                let full = people * p.per_head;
+                let cover = if full > 0.0 { (town.served.get(i).copied().unwrap_or(0.0) / full).min(1.0) } else { 0.0 };
+                1.0 - cover * cut(p)
+            })
+            .product()
+    }
+
     /// Deaths a year, as a share, added by troubles here.
     pub fn extra_deaths(&self, s: usize) -> f64 {
-        self.troubles
+        let added: f64 = self.troubles
             .iter()
             .filter(|t| self.reaches(t, s))
             .map(|t| self.config.events[t.kind].extra_deaths)
-            .sum()
+            .sum();
+        added * self.unguarded(s, |p| p.extra_deaths)
     }
 
     /// Ends old troubles and may start new ones.
@@ -3318,8 +3423,9 @@ impl World {
             if event.stores_lost > 0.0 {
                 for s in 0..self.settlements.len() {
                     if self.reaches(&trouble, s) {
+                        let share = event.stores_lost * self.unguarded(s, |p| p.stores_lost);
                         for g in 0..self.config.goods.len() {
-                            let lost = self.settlements[s].stock[g] * event.stores_lost;
+                            let lost = self.settlements[s].stock[g] * share;
                             self.settlements[s].stock[g] -= lost;
                             self.totals.lost[g] += lost;
                         }
@@ -3338,7 +3444,9 @@ impl World {
             return 0.0;
         }
         let Some(route) = self.routes[mode].get(from, to) else { return 0.0 };
-        b.chance_per_day * (1.0 - b.road_safety * route.worn_share)
+        // The watch at both ends of the road.
+        let unwatched = (self.unguarded(from, |p| p.bandits) + self.unguarded(to, |p| p.bandits)) / 2.0;
+        b.chance_per_day * (1.0 - b.road_safety * route.worn_share) * unwatched
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.
@@ -3972,6 +4080,41 @@ impl World {
         }
     }
 
+    /// Pays the public posts out of the day's tax. Each town gets the same
+    /// share of what a full establishment would cost it.
+    pub(crate) fn fund_posts(&mut self, budget: f64) {
+        let posts: Vec<(usize, f64)> =
+            self.config.services.iter().enumerate().filter_map(|(i, x)| x.post.as_ref().map(|p| (i, p.per_head))).collect();
+        if posts.is_empty() {
+            return;
+        }
+        let towns = self.settlements.len();
+        let fees: Vec<Vec<f64>> = (0..towns).map(|s| posts.iter().map(|&(i, _)| self.service_fee(s, i)).collect()).collect();
+        let bill: f64 = (0..towns)
+            .map(|s| {
+                let people = f64::from(self.settlements[s].population);
+                posts.iter().zip(&fees[s]).map(|(&(_, per_head), fee)| people * per_head * fee).sum::<f64>()
+            })
+            .sum();
+        let share = if bill > 0.0 { (budget.min(self.treasury).max(0.0) / bill).min(1.0) } else { 0.0 };
+        for s in 0..towns {
+            let people = f64::from(self.settlements[s].population);
+            if people <= 0.0 {
+                continue;
+            }
+            let first = self.settlements[s].sites.len();
+            for (&(i, per_head), &fee) in posts.iter().zip(&fees[s]) {
+                let wanted = people * per_head * share;
+                let done = wanted.min(self.service_room(s, i));
+                let paid = (done * fee).min(self.treasury).max(0.0);
+                self.treasury -= paid;
+                self.settlements[s].household_cash += paid;
+                self.pay_group(s, first + i, paid);
+                self.note_service(s, i, wanted, done);
+            }
+        }
+    }
+
     /// Workers that would use all a town's room for an industry.
     pub fn places(&self, s: usize, w: usize) -> f64 {
         let site = &self.settlements[s].sites[w];
@@ -4041,7 +4184,9 @@ impl World {
             .iter()
             .map(|x| {
                 let households: f64 = self.config.tiers.iter().zip(&x.by_tier).map(|(t, &n)| population * t.share * n).sum();
-                households + x.houses.as_ref().map_or(0.0, |h| self.settlements[s].houses * h.upkeep)
+                households
+                    + x.houses.as_ref().map_or(0.0, |h| self.settlements[s].houses * h.upkeep)
+                    + x.post.as_ref().map_or(0.0, |p| population * p.per_head)
             })
             .collect();
         let mut need: Vec<f64> = self.settlements[s]
@@ -7465,7 +7610,7 @@ fn few_towns_go_hungry_in_either_era() {
 
 [package]
 name = "sim-app"
-version = "0.29.0"
+version = "0.30.0"
 edition = "2021"
 
 [dependencies]
@@ -9454,6 +9599,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
             ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away. They also pay for better gear, one upgrade at a time, where it would repay them; that lasts.");
             ui.label("Porters are called for by the loads taken in and out of a town, and are paid the toll. Where an era has builders, households with coin beyond what is never taxed pay them, and buy their materials, to keep houses sound and put up more. Houses that go without slowly decay.");
+            ui.label("Public posts, such as a watch or health officers, are paid from a share of the tax, the same in every town. A full set of them takes a share off robberies on roads to and from the town, stores lost to fire, or deaths from disease.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));

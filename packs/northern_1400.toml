@@ -312,6 +312,7 @@ max_towns = 24
 rate_per_day = 0.004
 free_per_head = 60.0
 relief_share = 0.4
+posts_share = 0.25
 
 [seasons]
 year_days = 365
@@ -389,6 +390,25 @@ per_worker = 6.0
 fee_meals = 1.0
 demand = { burgher = 0.819, commoner = 0.325 }
 color = "#2f855a"
+
+# Public posts, paid from tax (posts_share). per_head: how many a town keeps.
+# The other numbers are what a full set takes off each misfortune.
+[[service]]
+name = "town watch"
+workers = "watchmen"
+per_worker = 1.0
+fee_meals = 1.3
+color = "#2b6cb0"
+post = { per_head = 0.015, bandits = 0.5, stores_lost = 0.3 }
+
+[[service]]
+name = "physic"
+workers = "physicians"
+per_worker = 1.0
+fee_meals = 1.3
+color = "#2c7a7b"
+post = { per_head = 0.003, extra_deaths = 0.3 }
+
 
 # Loading and unloading: per_load servings for each unit of load. Paid the toll.
 [[service]]
