@@ -63,7 +63,7 @@ impl App {
                 break;
             }
             stepped += 1;
-            self.world.step();
+            self.day_passes();
             if self.watching() {
                 self.dock.watch(&self.world, self.town);
                 self.dock.observe(&self.world, clock);

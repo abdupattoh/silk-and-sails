@@ -1,0 +1,71 @@
+//! The register of people keeps step with the economy's head counts.
+
+use sim_core::config::Config;
+use sim_core::folk::{Customs, Register};
+use sim_core::World;
+
+fn world() -> World {
+    let mut config = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    config.labour.settle_days = 0;
+    World::new(config)
+}
+
+fn register(w: &World) -> Register {
+    Register::new(w, Customs::read(include_str!("../../../assets/people/central_europe.toml")).unwrap())
+}
+
+fn check(w: &World, r: &Register) {
+    for (s, town) in w.settlements.iter().enumerate() {
+        assert_eq!(r.living_in(s), town.population as usize, "day {}, {}", w.day, town.name);
+        for &h in r.households_of(s) {
+            let home = &r.households[h as usize];
+            assert!(!home.members.is_empty());
+            for &p in &home.members {
+                let person = &r.people[p as usize];
+                assert!(person.died.is_none() && usize::from(person.town) == s && person.home == h);
+                if let Some(other) = person.spouse {
+                    assert_eq!(r.people[other as usize].spouse, Some(p));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn everyone_counted_has_a_name_and_a_home() {
+    let mut w = world();
+    let mut r = register(&w);
+    check(&w, &r);
+    for _ in 0..400 {
+        w.step();
+        r.follow(&w);
+    }
+    check(&w, &r);
+    assert!(r.people.iter().any(|p| p.died.is_some()));
+    assert!(r.people.iter().any(|p| p.born > 0));
+}
+
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn generations_pass_believably() {
+    let mut w = world();
+    let mut r = register(&w);
+    for day in 0..365 * 40 {
+        w.step();
+        r.follow(&w);
+        if day % 365 == 0 {
+            check(&w, &r);
+        }
+    }
+    let born: Vec<_> = r.people.iter().filter(|p| p.born > 0 && p.born < 365 * 38).collect();
+    let infants = born.iter().filter(|p| p.died.is_some_and(|d| d as i64 - p.born < 365)).count();
+    let rate = infants as f64 / born.len() as f64;
+    let young = r.people.iter().enumerate().filter(|(i, p)| p.died.is_none() && r.age(*i as u32) < 15).count();
+    let living = r.people.iter().filter(|p| p.died.is_none()).count();
+    let share = young as f64 / living as f64;
+    let wed_born = born.iter().filter(|p| p.father.is_some()).count() as f64 / born.len() as f64;
+    println!("infant deaths {rate:.3}, under 15 {share:.3}, with a father {wed_born:.3}, ever written {}", r.people.len());
+    assert!((0.1..0.4).contains(&rate), "infant deaths {rate}");
+    assert!((0.2..0.5).contains(&share), "children {share}");
+    assert!(wed_born > 0.8, "with a father {wed_born}");
+}

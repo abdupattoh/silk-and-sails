@@ -88,6 +88,8 @@ pub struct Plan {
     /// Where each pier meets the shore; it runs out to the right.
     pub piers: Vec<Pos2>,
     pub church: Plot,
+    /// Where the parish buries its dead.
+    pub yard_of_graves: Plot,
     pub hall: Option<Plot>,
     pub stores: Vec<Plot>,
     /// The buildings of each of the town's trades.
@@ -295,6 +297,7 @@ impl Plan {
             square: line(&self.square),
             piers: line(&self.piers),
             church: plot(&self.church),
+            yard_of_graves: plot(&self.yard_of_graves),
             hall: self.hall.as_ref().map(plot),
             stores: self.stores.iter().map(plot).collect(),
             sites: self.sites.iter().map(|s| s.iter().map(plot).collect()).collect(),
@@ -446,6 +449,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     };
 
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
+    let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
     let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2));
     // Stores by the water, or by the square where there is none.
     let stores: Vec<Plot> = (0..w.config.stores.len())
@@ -548,7 +552,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     let mut towers: Vec<Pos2> = Vec::new();
     if walled(w, s) {
         let mut corners = Vec::new();
-        for plot in homes.iter().chain([&church]) {
+        for plot in homes.iter().chain([&church, &graves]) {
             for k in 0..8 {
                 let a = k as f32 * std::f32::consts::FRAC_PI_4;
                 corners.push(plot.at + Vec2::new(a.cos() * 1.15, a.sin() * 0.85) * bu);
@@ -713,5 +717,5 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         }
     }
 
-    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, hall, stores, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, yard_of_graves: graves, hall, stores, sites, fields, houses: homes, trees, yard, walls, towers }
 }

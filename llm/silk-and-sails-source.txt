@@ -1,4 +1,4 @@
-Version: v0.30.114
+Version: v0.30.115
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -7,6 +7,7 @@ Left out: Cargo.lock, built output, pictures and their table, and third-party li
 
 Files:
   README.md
+  docs/ages.md
   docs/engine-performance-design.md
   docs/engine-performance-review.md
   docs/families.md
@@ -20,6 +21,7 @@ Files:
   Cargo.toml
   assets/README.md
   assets/central_europe.toml
+  assets/people/central_europe.toml
   build-web.sh
   crates/core/Cargo.toml
   tools/art/__pycache__/models.cpython-313.pyc
@@ -35,6 +37,7 @@ Files:
   packs/steam_1850.toml
   crates/core/src/config.rs
   crates/core/src/crown.rs
+  crates/core/src/folk.rs
   crates/core/src/founding.rs
   crates/core/src/hazard.rs
   crates/core/src/invest.rs
@@ -52,6 +55,7 @@ Files:
   crates/core/src/store.rs
   crates/core/src/works.rs
   crates/core/tests/economy.rs
+  crates/core/tests/folk.rs
   crates/core/tests/hard.rs
   crates/app/Cargo.toml
   crates/app/build.rs
@@ -310,6 +314,48 @@ time, and training in professions.
 - [Ownership](docs/ownership.md)
 - [Public posts and taxes](docs/public-posts-and-taxes.md)
 - [Tools and technology](docs/tools-and-technology.md)
+
+===== FILE: docs/ages.md =====
+
+# The passing of the ages: design stub
+
+Status: not designed. To be discussed before anything is built, because it is a
+real design decision and may disturb the economy.
+
+## The owner's note
+
+> The one place that we will need to discuss is the age transition, as that will
+> be a real design decision. And perhaps a bit disruptive to the economy, and
+> then mixed and changing graphics as units upgrade and tech is available due to
+> innovation investments.
+
+## What exists today
+
+- A pack is one age: its goods, workshops, transports and odds are fixed for a
+  run. 1400 and 1850 are separate worlds.
+- A running world already changes its looks with the year: each culture's asset
+  set has periods (houses, trees, fields, lettering).
+- Workshops can be upgraded, and owners invest coin in them.
+
+## Questions to settle
+
+1. What moves a world from one age to the next: the calendar, investment in
+   innovation, or both? Does each town change at its own pace?
+2. Does one world hold every age's goods and workshops, unlocked as they are
+   discovered, or are packs swapped at a boundary?
+3. What happens to workers, capital and coin when a craft becomes obsolete?
+4. How do old and new stand side by side: mule trains beside steam, old houses
+   among new?
+5. How are prices and wages kept sound through the change, and how is that
+   tested over centuries and many maps?
+6. How are births and deaths changed by food, water and medicine? (See hard
+   times and growth in the roadmap.)
+
+## Sketch of one answer, only to start the talk
+
+One world, all technologies listed with what each needs; owners and towns spend
+on innovation; a discovery spreads along trade routes; each building and vehicle
+keeps the look of the age that built it until replaced.
 
 ===== FILE: docs/engine-performance-design.md =====
 
@@ -1309,6 +1355,41 @@ length = 3.0
 width = 1.7
 bend = 0.0
 uneven = 0.0
+
+===== FILE: assets/people/central_europe.toml =====
+
+# Who lives in the towns: names and the odds of a life. A pack's asset set picks
+# this file by name. Birth and death rates are in the pack, not here.
+
+female = [
+    "Adelheid", "Agnes", "Anna", "Barbara", "Berta", "Brigitta", "Christina", "Dorothea",
+    "Elisabeth", "Elsbeth", "Gertrud", "Grete", "Gisela", "Hedwig", "Ilse", "Irmgard",
+    "Johanna", "Katharina", "Kunigunde", "Liesbeth", "Lucia", "Magdalena", "Margarete",
+    "Mechthild", "Ottilie", "Ursula", "Veronika", "Walburga",
+]
+male = [
+    "Albrecht", "Andreas", "Arnold", "Balthasar", "Berthold", "Claus", "Conrad", "Dietmar",
+    "Eberhard", "Friedrich", "Georg", "Gerhard", "Hartmann", "Heinrich", "Hermann", "Jakob",
+    "Johann", "Jost", "Kaspar", "Lorenz", "Ludwig", "Martin", "Matthias", "Michael",
+    "Niklas", "Otto", "Peter", "Rudolf", "Stefan", "Ulrich", "Veit", "Werner", "Wilhelm",
+]
+# Family names, as they came to be: from a trade, a place or a nickname.
+byname = [
+    "Ackermann", "Bauer", "Beck", "Brenner", "Fischer", "Fleischer", "Gerber", "Hirt",
+    "Holzer", "Huber", "Jaeger", "Kaufmann", "Kessler", "Koch", "Kramer", "Kuefer",
+    "Maurer", "Meier", "Mueller", "Sattler", "Schmied", "Schneider", "Schreiber", "Schuster",
+    "Seiler", "Steinmetz", "Wagner", "Weber", "Ziegler", "Zimmermann",
+    "Amsel", "Bachmann", "Berger", "Brunner", "Eichhorn", "Feld", "Lindner", "Moser",
+    "Rosenbaum", "Steinbach", "Thalmann", "Waldvogel",
+    "Gross", "Klein", "Kraus", "Lang", "Roth", "Schwarz", "Stark", "Weiss",
+]
+
+[odds]
+# Of births, the share that are twins and the share to unmarried mothers.
+twins = 0.012
+outside_marriage = 0.03
+# Chance a month that a single person old enough marries, if a match is there.
+marries = 0.04
 
 ===== FILE: build-web.sh =====
 
@@ -2522,6 +2603,30 @@ def church(brick=False):
     rod((-0.85, 0, tip + 0.14), (-0.71, 0, tip + 0.14), 0.012, gold)
 
 
+def headstone():
+    stone = mat("b9b3a4", "stone")
+    box(0, 0, 0, 0.12, 0.04, 0.15, stone, bevel=0.012)
+    rod((0, -0.02, 0.15), (0, 0.02, 0.15), 0.06, stone, 12)
+    box(0, -0.11, 0, 0.12, 0.17, 0.018, mat("6d7f3c"))
+
+
+def gravecross():
+    wood = mat("6f5236", "planks")
+    box(0, 0, 0, 0.028, 0.028, 0.24, wood)
+    box(0, 0, 0.15, 0.13, 0.026, 0.028, wood)
+    box(0, -0.11, 0, 0.12, 0.17, 0.018, mat("6d7f3c"))
+
+
+def gravenew():
+    """A grave just dug: bare earth heaped, a cross, a few flowers."""
+    wood = mat("9a744a", "planks")
+    box(0, -0.12, 0, 0.14, 0.2, 0.045, mat("6e4f34"), bevel=0.02)
+    box(0, 0, 0, 0.028, 0.028, 0.22, wood)
+    box(0, 0, 0.14, 0.12, 0.026, 0.028, wood)
+    for x, y, c in ((-0.03, -0.1, "e8e4da"), (0.02, -0.15, "d8485a"), (0.0, -0.07, "e8c84a")):
+        box(x, y, 0.045, 0.03, 0.03, 0.02, mat(c))
+
+
 def hall():
     wm, rm = mat("e6ddc4"), mat("5b4282", "tiles")
     box(0, 0, 0, 1.55, 0.8, 0.82, wm)
@@ -3397,6 +3502,7 @@ def jobs():
     # Seen a little from one side, so that they stand in the round.
     one = [18.0]
     out += [
+        ("headstone", 120, 0.6, m.headstone, one), ("gravecross", 120, 0.6, m.gravecross, one), ("gravenew", 120, 0.6, m.gravenew, one),
         ("church", 120, 2.0, m.church, one), ("church_brick", 120, 2.0, lambda: m.church(True), one),
         ("hall", 120, 2.0, m.hall, [10.0]),
         ("warehouse", 120, 1.35, m.warehouse, one), ("warehouse_brick", 120, 1.35, lambda: m.warehouse(True), one),
@@ -6756,6 +6862,572 @@ impl World {
     }
 }
 
+===== FILE: crates/core/src/folk.rs =====
+
+//! The people behind the head counts: who is born, who dies, who lives under
+//! which roof and works at what.
+//!
+//! The economy decides how many; this register decides who. It only ever reads
+//! the world, so a world runs the same whether anyone is keeping names or not.
+
+use crate::rng::Rng;
+use crate::World;
+use serde::Deserialize;
+use std::collections::VecDeque;
+
+/// What a culture calls its people, and the odds of a life.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Customs {
+    pub female: Vec<String>,
+    pub male: Vec<String>,
+    pub byname: Vec<String>,
+    pub odds: Odds,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Odds {
+    pub twins: f64,
+    pub outside_marriage: f64,
+    pub marries: f64,
+}
+
+impl Customs {
+    pub fn read(text: &str) -> Result<Customs, String> {
+        let c: Customs = toml::from_str(text).map_err(|e| e.to_string())?;
+        if c.female.is_empty() || c.male.is_empty() || c.byname.is_empty() {
+            return Err("names of women, of men and of families are all needed".into());
+        }
+        let odds = [c.odds.twins, c.odds.outside_marriage, c.odds.marries];
+        if odds.iter().any(|p| !(0.0..=1.0).contains(p)) {
+            return Err("odds run from 0 to 1".into());
+        }
+        Ok(c)
+    }
+}
+
+pub type Id = u32;
+
+#[derive(Clone, Debug)]
+pub struct Person {
+    given: u16,
+    byname: u16,
+    pub female: bool,
+    /// The day of birth; before day 0 for those already living then.
+    pub born: i64,
+    pub died: Option<u64>,
+    pub cause: &'static str,
+    pub mother: Option<Id>,
+    pub father: Option<Id>,
+    pub spouse: Option<Id>,
+    pub town: u16,
+    pub home: u32,
+}
+
+/// The kind of work a household lives by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Calling {
+    Trade(usize),
+    Service(usize),
+    Owner,
+}
+
+#[derive(Clone, Debug)]
+pub struct Household {
+    pub town: usize,
+    pub members: Vec<Id>,
+    pub calling: Calling,
+}
+
+#[derive(Clone, Debug, Default)]
+struct Roll {
+    households: Vec<u32>,
+    /// The town's births and deaths already written down.
+    born: u32,
+    died: u32,
+}
+
+/// Days between weddings and changes of work being written down.
+const MONTH: u64 = 30;
+/// Burials a churchyard remembers by name.
+const REMEMBERED: usize = 12;
+
+pub struct Register {
+    customs: Customs,
+    pub people: Vec<Person>,
+    pub households: Vec<Household>,
+    towns: Vec<Roll>,
+    buried: Vec<VecDeque<Id>>,
+    year: u64,
+    day: u64,
+    rng: Rng,
+}
+
+impl Register {
+    /// Writes down everyone now living in a world.
+    pub fn new(w: &World, customs: Customs) -> Register {
+        let year = w.config.seasons.year_days;
+        let mut register = Register {
+            customs,
+            people: Vec::new(),
+            households: Vec::new(),
+            towns: Vec::new(),
+            buried: Vec::new(),
+            year: if year == 0 { 365 } else { year },
+            day: w.day,
+            rng: Rng::new(w.config.seed ^ 0x_F01C_F01C),
+        };
+        register.make_room(w);
+        for s in 0..w.settlements.len() {
+            register.found(w, s, w.settlements[s].population as usize);
+            register.towns[s].born = w.settlements[s].born;
+            register.towns[s].died = w.settlements[s].died;
+        }
+        register.share_out_work(w, true);
+        register
+    }
+
+    pub fn name(&self, id: Id) -> String {
+        let p = &self.people[id as usize];
+        format!("{} {}", self.given(id), self.customs.byname[usize::from(p.byname)])
+    }
+
+    pub fn given(&self, id: Id) -> &str {
+        let p = &self.people[id as usize];
+        let names = if p.female { &self.customs.female } else { &self.customs.male };
+        &names[usize::from(p.given)]
+    }
+
+    /// Whole years lived, to today or to death.
+    pub fn age(&self, id: Id) -> u32 {
+        let p = &self.people[id as usize];
+        let until = p.died.unwrap_or(self.day) as i64;
+        ((until - p.born).max(0) / self.year as i64) as u32
+    }
+
+    /// A town's households, in the order their houses stand.
+    pub fn households_of(&self, town: usize) -> &[u32] {
+        self.towns.get(town).map_or(&[], |t| &t.households)
+    }
+
+    /// Those lately buried in a town, the newest first.
+    pub fn buried_in(&self, town: usize) -> impl Iterator<Item = Id> + '_ {
+        self.buried.get(town).into_iter().flatten().copied()
+    }
+
+    pub fn living_in(&self, town: usize) -> usize {
+        self.households_of(town).iter().map(|&h| self.households[h as usize].members.len()).sum()
+    }
+
+    /// Brings the register up to the world as it now stands.
+    pub fn follow(&mut self, w: &World) {
+        self.day = w.day;
+        self.make_room(w);
+        for s in 0..w.settlements.len() {
+            let town = &w.settlements[s];
+            let born = town.born - self.towns[s].born;
+            let died = town.died - self.towns[s].died;
+            (self.towns[s].born, self.towns[s].died) = (town.born, town.died);
+            self.births(s, born);
+            for _ in 0..died {
+                self.death(w, s);
+            }
+        }
+        self.moves(w);
+        if self.day.is_multiple_of(MONTH) {
+            for s in 0..w.settlements.len() {
+                self.weddings(s);
+            }
+            self.share_out_work(w, false);
+        }
+    }
+
+    fn make_room(&mut self, w: &World) {
+        let n = w.settlements.len();
+        if self.towns.len() < n {
+            self.towns.resize_with(n, Roll::default);
+            self.buried.resize_with(n, VecDeque::new);
+        }
+    }
+
+    fn person(&mut self, female: bool, age_days: i64, byname: u16, town: usize, home: u32) -> Id {
+        let names = if female { self.customs.female.len() } else { self.customs.male.len() };
+        let id = self.people.len() as Id;
+        let given = self.rng.below(names) as u16;
+        self.people.push(Person {
+            given,
+            byname,
+            female,
+            born: self.day as i64 - age_days,
+            died: None,
+            cause: "",
+            mother: None,
+            father: None,
+            spouse: None,
+            town: town as u16,
+            home,
+        });
+        self.households[home as usize].members.push(id);
+        id
+    }
+
+    fn household(&mut self, town: usize, calling: Calling) -> u32 {
+        let h = self.households.len() as u32;
+        self.households.push(Household { town, members: Vec::new(), calling });
+        self.towns[town].households.push(h);
+        h
+    }
+
+    /// The families of a town at the start: parents, children and now and then
+    /// a grandparent.
+    fn found(&mut self, w: &World, town: usize, mut left: usize) {
+        let year = self.year as i64;
+        let usual = w.config.people.house_size.round().max(2.0) as usize;
+        while left > 0 {
+            let home = self.household(town, Calling::Owner);
+            let byname = self.rng.below(self.customs.byname.len()) as u16;
+            let size = (usual - 2 + self.rng.below(5)).clamp(1, left);
+            let head_age = 20 + self.rng.below(32) as i64;
+            let days = head_age * year + self.rng.below(365) as i64;
+            let husband = self.person(false, days, byname, town, home);
+            left -= 1;
+            if size == 1 {
+                continue;
+            }
+            let wife_age = (head_age - 6 + self.rng.below(8) as i64).max(17);
+            let days = wife_age * year + self.rng.below(365) as i64;
+            let wife = self.person(true, days, byname, town, home);
+            left -= 1;
+            self.wed(husband, wife);
+            for _ in 2..size {
+                if left == 0 {
+                    break;
+                }
+                let most = (wife_age - 18).min(20);
+                if most > 0 && self.rng.unit() < 0.92 {
+                    let female = self.rng.unit() < 0.5;
+                    let age = self.rng.below(most as usize * 365) as i64 * year / 365;
+                    let child = self.person(female, age, byname, town, home);
+                    (self.people[child as usize].mother, self.people[child as usize].father) = (Some(wife), Some(husband));
+                } else {
+                    let female = self.rng.unit() < 0.6;
+                    let age = (55 + self.rng.below(20) as i64) * year;
+                    self.person(female, age, byname, town, home);
+                }
+                left -= 1;
+            }
+        }
+    }
+
+    fn wed(&mut self, a: Id, b: Id) {
+        self.people[a as usize].spouse = Some(b);
+        self.people[b as usize].spouse = Some(a);
+    }
+
+    fn living_members(&self, town: usize) -> impl Iterator<Item = Id> + '_ {
+        self.households_of(town).iter().flat_map(|&h| self.households[h as usize].members.iter().copied())
+    }
+
+    /// One of those listed, or none.
+    fn any(&mut self, list: &[Id]) -> Option<Id> {
+        (!list.is_empty()).then(|| list[self.rng.below(list.len())])
+    }
+
+    fn births(&mut self, town: usize, mut count: u32) {
+        while count > 0 {
+            let of_age: Vec<Id> = self.living_members(town).filter(|&p| self.people[p as usize].female && (17..45).contains(&self.age(p))).collect();
+            let (wives, single): (Vec<Id>, Vec<Id>) = of_age.into_iter().partition(|&p| self.people[p as usize].spouse.is_some());
+            let unwed = self.rng.unit() < self.customs.odds.outside_marriage;
+            let mother = match (unwed, self.any(&wives), self.any(&single)) {
+                (false, Some(m), _) | (true, Some(m), None) => Some(m),
+                (_, None, Some(m)) | (true, _, Some(m)) => Some(m),
+                _ => None,
+            };
+            let twins = count > 1 && self.rng.unit() < self.customs.odds.twins * 8.0;
+            for _ in 0..if twins { 2 } else { 1 } {
+                let (home, byname, father) = match mother {
+                    Some(m) => {
+                        let p = &self.people[m as usize];
+                        let father = p.spouse;
+                        (p.home, father.map_or(p.byname, |f| self.people[f as usize].byname), father)
+                    }
+                    // A foundling is taken in somewhere.
+                    None => {
+                        let home = match self.households_of(town).first() {
+                            Some(&h) => h,
+                            None => self.household(town, Calling::Owner),
+                        };
+                        (home, self.rng.below(self.customs.byname.len()) as u16, None)
+                    }
+                };
+                let female = self.rng.unit() < 0.5;
+                let child = self.person(female, 0, byname, town, home);
+                (self.people[child as usize].mother, self.people[child as usize].father) = (mother, father);
+                count -= 1;
+            }
+        }
+    }
+
+    /// Takes one person: the very young and the old far before the rest.
+    fn death(&mut self, w: &World, town: usize) {
+        let living: Vec<(Id, f64)> = self
+            .living_members(town)
+            .map(|p| {
+                let weight = match self.age(p) {
+                    0 => 22.0,
+                    1..=4 => 4.0,
+                    5..=14 => 0.6,
+                    15..=39 => 0.8,
+                    40..=54 => 1.6,
+                    55..=69 => 4.0,
+                    _ => 12.0,
+                };
+                (p, weight)
+            })
+            .collect();
+        let total: f64 = living.iter().map(|p| p.1).sum();
+        let mut mark = self.rng.unit() * total;
+        let Some(&(id, _)) = living.iter().find(|p| {
+            mark -= p.1;
+            mark < 0.0
+        }) else {
+            return;
+        };
+        let age = self.age(id);
+        let person = &self.people[id as usize];
+        let sickness = w.extra_deaths(town);
+        let catching = w.troubles.iter().any(|t| t.town == town && w.config.events[t.kind].extra_deaths > 0.0);
+        let cause = if catching && self.rng.unit() < sickness / (sickness + w.config.people.deaths_per_year) {
+            "of the sickness"
+        } else if w.settlements[town].comfort < 0.8 && self.rng.unit() < 0.6 {
+            "of hunger"
+        } else if age == 0 {
+            "in infancy"
+        } else if age >= 60 {
+            "of old age"
+        } else if person.female && (17..45).contains(&age) && self.rng.unit() < 0.35 {
+            "in childbed"
+        } else {
+            ["of a fever", "of the flux", "of a wasting sickness", "after a fall", "of a festering wound"][self.rng.below(5)]
+        };
+        let (home, spouse) = (person.home, person.spouse);
+        let person = &mut self.people[id as usize];
+        (person.died, person.cause) = (Some(self.day), cause);
+        if let Some(spouse) = spouse {
+            self.people[spouse as usize].spouse = None;
+        }
+        self.leave(home, id);
+        self.buried[town].push_front(id);
+        self.buried[town].truncate(REMEMBERED);
+        self.take_in(town, home);
+    }
+
+    fn leave(&mut self, home: u32, id: Id) {
+        self.households[home as usize].members.retain(|&m| m != id);
+        let h = &self.households[home as usize];
+        if h.members.is_empty() {
+            self.towns[h.town].households.retain(|&o| o != home);
+        }
+    }
+
+    fn join(&mut self, id: Id, home: u32) {
+        let old = self.people[id as usize].home;
+        if old == home {
+            return;
+        }
+        self.leave(old, id);
+        let town = self.households[home as usize].town;
+        self.households[home as usize].members.push(id);
+        (self.people[id as usize].home, self.people[id as usize].town) = (home, town as u16);
+    }
+
+    /// Children left with no grown person go to kin, or else to neighbours.
+    fn take_in(&mut self, town: usize, home: u32) {
+        let left = self.households[home as usize].members.clone();
+        if left.is_empty() || left.iter().any(|&m| self.age(m) >= 15) {
+            return;
+        }
+        let byname = self.people[left[0] as usize].byname;
+        let grown = |register: &Register, h: u32| {
+            h != home && register.households[h as usize].members.iter().any(|&m| register.age(m) >= 15)
+        };
+        let others: Vec<u32> = self.households_of(town).iter().copied().filter(|&h| grown(self, h)).collect();
+        let kin = others
+            .iter()
+            .copied()
+            .find(|&h| self.households[h as usize].members.iter().any(|&m| self.people[m as usize].byname == byname));
+        let Some(to) = kin.or_else(|| (!others.is_empty()).then(|| others[self.rng.below(others.len())])) else { return };
+        for child in left {
+            self.join(child, to);
+        }
+    }
+
+    /// Those the economy moved: whole families where they fit, else the young.
+    fn moves(&mut self, w: &World) {
+        let gap = |register: &Register, s: usize| w.settlements[s].population as i64 - register.living_in(s) as i64;
+        let n = w.settlements.len();
+        let gaps: Vec<i64> = (0..n).map(|s| gap(self, s)).collect();
+        if gaps.iter().all(|&g| g == 0) {
+            return;
+        }
+        let mut movers: Vec<Vec<Id>> = Vec::new();
+        for (s, &g) in gaps.iter().enumerate() {
+            let mut leaving = -g;
+            while leaving > 0 {
+                let fits: Vec<u32> = self
+                    .households_of(s)
+                    .iter()
+                    .copied()
+                    .filter(|&h| self.households[h as usize].members.len() as i64 <= leaving)
+                    .collect();
+                let single: Vec<Id> = self
+                    .living_members(s)
+                    .filter(|&p| self.people[p as usize].spouse.is_none() && (15..30).contains(&self.age(p)))
+                    .collect();
+                let group = if !fits.is_empty() && self.rng.unit() < 0.6 {
+                    let h = fits[self.rng.below(fits.len())];
+                    self.households[h as usize].members.clone()
+                } else if let Some(one) = self.any(&single) {
+                    vec![one]
+                } else {
+                    let all: Vec<Id> = self.living_members(s).collect();
+                    match self.any(&all) {
+                        Some(one) => vec![one],
+                        None => break,
+                    }
+                };
+                leaving -= group.len() as i64;
+                // Set aside until a place is found.
+                for &p in &group {
+                    let home = self.people[p as usize].home;
+                    self.leave(home, p);
+                }
+                movers.push(group);
+            }
+        }
+        for (s, &g) in gaps.iter().enumerate() {
+            let mut wanted = g;
+            while wanted > 0 {
+                let Some(mut group) = movers.pop() else {
+                    // Come from beyond anyone's records.
+                    self.found(w, s, wanted as usize);
+                    break;
+                };
+                if group.len() as i64 > wanted {
+                    movers.push(group.split_off(wanted as usize));
+                }
+                wanted -= group.len() as i64;
+                let calling = self.households[self.people[group[0] as usize].home as usize].calling;
+                let home = self.household(s, calling);
+                for p in group {
+                    self.households[home as usize].members.push(p);
+                    (self.people[p as usize].home, self.people[p as usize].town) = (home, s as u16);
+                }
+            }
+        }
+    }
+
+    fn weddings(&mut self, town: usize) {
+        let single = |register: &Register, female: bool, ages: std::ops::Range<u32>| -> Vec<Id> {
+            register
+                .living_members(town)
+                .filter(|&p| {
+                    let x = &register.people[p as usize];
+                    x.female == female && x.spouse.is_none() && ages.contains(&register.age(p))
+                })
+                .collect()
+        };
+        let mut brides = single(self, true, 17..35);
+        for groom in single(self, false, 20..45) {
+            if brides.is_empty() || self.rng.unit() >= self.customs.odds.marries {
+                continue;
+            }
+            let i = self.rng.below(brides.len());
+            let bride = brides[i];
+            let parents = |p: Id| (self.people[p as usize].mother, self.people[p as usize].father);
+            if parents(groom) == parents(bride) && parents(groom).0.is_some() {
+                continue;
+            }
+            brides.swap_remove(i);
+            self.wed(groom, bride);
+            self.people[bride as usize].byname = self.people[groom as usize].byname;
+            // A new hearth, unless the groom already heads one.
+            let old = self.people[groom as usize].home;
+            let heads = self.households[old as usize].members.first() == Some(&groom);
+            let home = if heads { old } else { self.household(town, self.households[old as usize].calling) };
+            // Their own children come with them.
+            let children: Vec<Id> = self
+                .living_members(town)
+                .filter(|&c| self.people[c as usize].mother == Some(bride) && self.age(c) < 15)
+                .collect();
+            for p in [groom, bride].into_iter().chain(children) {
+                self.join(p, home);
+            }
+            self.take_in(town, old);
+        }
+    }
+
+    /// Matches households to the trades the economy counts in each town. At the
+    /// start all are dealt out; later only as many move as must.
+    fn share_out_work(&mut self, w: &World, all: bool) {
+        for s in 0..w.settlements.len() {
+            let town = &w.settlements[s];
+            let callings: Vec<Calling> = (0..town.groups.len()).map(|k| calling_of(w, s, k)).collect();
+            // People wanted in each calling, added up over its workshops.
+            let mut wanted: Vec<(Calling, f64)> = Vec::new();
+            for (k, &c) in callings.iter().enumerate() {
+                match wanted.iter_mut().find(|x| x.0 == c) {
+                    Some(x) => x.1 += town.groups[k].people,
+                    None => wanted.push((c, town.groups[k].people)),
+                }
+            }
+            let counted: f64 = wanted.iter().map(|x| x.1).sum();
+            if counted <= 0.0 {
+                continue;
+            }
+            let here = self.living_in(s) as f64;
+            for x in &mut wanted {
+                x.1 *= here / counted;
+            }
+            let mut spare: Vec<u32> = self.households_of(s).to_vec();
+            // Small households change work more readily.
+            spare.sort_by_key(|&h| std::cmp::Reverse(self.households[h as usize].members.len()));
+            if !all {
+                // Those whose calling still has room stay in it.
+                spare.retain(|&h| {
+                    let household = &self.households[h as usize];
+                    let size = household.members.len() as f64;
+                    match wanted.iter_mut().find(|x| x.0 == household.calling && x.1 >= size * 0.5) {
+                        Some(x) => {
+                            x.1 -= size;
+                            false
+                        }
+                        None => true,
+                    }
+                });
+            }
+            for h in spare {
+                let size = self.households[h as usize].members.len() as f64;
+                if let Some(x) = wanted.iter_mut().max_by(|a, b| a.1.total_cmp(&b.1)) {
+                    self.households[h as usize].calling = x.0;
+                    x.1 -= size;
+                }
+            }
+        }
+    }
+}
+
+/// The calling of a town's group `k`.
+pub fn calling_of(w: &World, s: usize, k: usize) -> Calling {
+    let sites = &w.settlements[s].sites;
+    match sites.get(k) {
+        Some(site) => Calling::Trade(site.recipe),
+        None if k - sites.len() < w.config.services.len() => Calling::Service(k - sites.len()),
+        None => Calling::Owner,
+    }
+}
+
 ===== FILE: crates/core/src/founding.rs =====
 
 //! New settlements. Now and then a party with coin enough leaves a town to
@@ -8172,6 +8844,7 @@ fn take_from(group: &mut Group, n: f64) -> (f64, f64) {
 //!   their savings go to local households.
 
 pub mod config;
+pub mod folk;
 mod crown;
 mod hazard;
 mod invest;
@@ -13109,6 +13782,80 @@ fn towns_come_in_ranks_with_the_ports_on_the_water() {
     }
 }
 
+===== FILE: crates/core/tests/folk.rs =====
+
+//! The register of people keeps step with the economy's head counts.
+
+use sim_core::config::Config;
+use sim_core::folk::{Customs, Register};
+use sim_core::World;
+
+fn world() -> World {
+    let mut config = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    config.labour.settle_days = 0;
+    World::new(config)
+}
+
+fn register(w: &World) -> Register {
+    Register::new(w, Customs::read(include_str!("../../../assets/people/central_europe.toml")).unwrap())
+}
+
+fn check(w: &World, r: &Register) {
+    for (s, town) in w.settlements.iter().enumerate() {
+        assert_eq!(r.living_in(s), town.population as usize, "day {}, {}", w.day, town.name);
+        for &h in r.households_of(s) {
+            let home = &r.households[h as usize];
+            assert!(!home.members.is_empty());
+            for &p in &home.members {
+                let person = &r.people[p as usize];
+                assert!(person.died.is_none() && usize::from(person.town) == s && person.home == h);
+                if let Some(other) = person.spouse {
+                    assert_eq!(r.people[other as usize].spouse, Some(p));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn everyone_counted_has_a_name_and_a_home() {
+    let mut w = world();
+    let mut r = register(&w);
+    check(&w, &r);
+    for _ in 0..400 {
+        w.step();
+        r.follow(&w);
+    }
+    check(&w, &r);
+    assert!(r.people.iter().any(|p| p.died.is_some()));
+    assert!(r.people.iter().any(|p| p.born > 0));
+}
+
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn generations_pass_believably() {
+    let mut w = world();
+    let mut r = register(&w);
+    for day in 0..365 * 40 {
+        w.step();
+        r.follow(&w);
+        if day % 365 == 0 {
+            check(&w, &r);
+        }
+    }
+    let born: Vec<_> = r.people.iter().filter(|p| p.born > 0 && p.born < 365 * 38).collect();
+    let infants = born.iter().filter(|p| p.died.is_some_and(|d| d as i64 - p.born < 365)).count();
+    let rate = infants as f64 / born.len() as f64;
+    let young = r.people.iter().enumerate().filter(|(i, p)| p.died.is_none() && r.age(*i as u32) < 15).count();
+    let living = r.people.iter().filter(|p| p.died.is_none()).count();
+    let share = young as f64 / living as f64;
+    let wed_born = born.iter().filter(|p| p.father.is_some()).count() as f64 / born.len() as f64;
+    println!("infant deaths {rate:.3}, under 15 {share:.3}, with a father {wed_born:.3}, ever written {}", r.people.len());
+    assert!((0.1..0.4).contains(&rate), "infant deaths {rate}");
+    assert!((0.2..0.5).contains(&share), "children {share}");
+    assert!(wed_born > 0.8, "with a father {wed_born}");
+}
+
 ===== FILE: crates/core/tests/hard.rs =====
 
 //! Failure cases and long runs: broken packs, extreme settings, settings
@@ -13837,12 +14584,22 @@ pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, scenery: &cra
 use eframe::egui::Color32;
 use serde::Deserialize;
 use sim_core::World;
+use sim_core::folk::Customs;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 /// Every asset set, by the name packs use. The first stands in for any that is
 /// not known.
 const SETS: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/central_europe.toml"))];
+
+/// Who lives in each set's towns, by the same names.
+const PEOPLE: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/people/central_europe.toml"))];
+
+/// The names and odds of a world's people.
+pub fn customs(w: &World) -> Customs {
+    let (_, text) = PEOPLE.iter().find(|p| p.0 == w.config.scenery.assets).unwrap_or(&PEOPLE[0]);
+    Customs::read(text).expect("bundled names are sound")
+}
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Debug)]
 #[serde(deny_unknown_fields)]
@@ -14000,6 +14757,14 @@ mod tests {
                     assert!(there(name), "{set}: there is no picture called {name}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn every_set_has_its_people() {
+        for (name, _) in SETS {
+            let (_, text) = PEOPLE.iter().find(|p| p.0 == *name).unwrap_or_else(|| panic!("{name} has no people"));
+            Customs::read(text).unwrap();
         }
     }
 
@@ -15891,7 +16656,7 @@ impl App {
                 break;
             }
             stepped += 1;
-            self.world.step();
+            self.day_passes();
             if self.watching() {
                 self.dock.watch(&self.world, self.town);
                 self.dock.observe(&self.world, clock);
@@ -16177,6 +16942,7 @@ mod sprites;
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
 use rules::{Topic, heading};
+use sim_core::folk::Register;
 use sim_core::{Config, Day, Log, Place, Terrain, World};
 
 /// Set by build.rs from the commit history.
@@ -16268,6 +17034,10 @@ fn hex(color: &str) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
+fn enroll(w: &World) -> Register {
+    Register::new(w, assets::customs(w))
+}
+
 fn load(pack: usize, seed: Option<u64>) -> World {
     let mut config = Config::parse(PACKS[pack]).expect("bundled packs are valid");
     if let Some(seed) = seed {
@@ -16290,6 +17060,8 @@ struct App {
     /// When the last frame was drawn.
     last: Option<web_time::Instant>,
     world: World,
+    /// Who the people counted in the world are.
+    folk: Register,
     names: [String; PACKS.len()],
     pack: usize,
     running: bool,
@@ -16350,6 +17122,7 @@ struct Seen {
 
 impl App {
     fn new() -> App {
+        let world = load(0, None);
         App {
             roofless: false,
             view: layout::View::Map,
@@ -16358,7 +17131,8 @@ impl App {
             panels: None,
             detail: false,
             last: None,
-            world: load(0, None),
+            folk: enroll(&world),
+            world,
             names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
             pack: 0,
             running: true,
@@ -16390,9 +17164,15 @@ impl App {
         }
     }
 
+    fn day_passes(&mut self) {
+        self.world.step();
+        self.folk.follow(&self.world);
+    }
+
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
         self.follow = None;
         self.world = load(pack, seed);
+        self.folk = enroll(&self.world);
         self.seen = Seen::default();
         self.dock = dock::Dock::default();
         self.graphs = graphs::Graphs::default();
@@ -16430,12 +17210,13 @@ impl App {
             }
             if ui.button("Step").clicked() {
                 self.running = false;
-                self.world.step();
+                self.day_passes();
             }
             if ui.button("Restart").clicked() {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
+                self.folk = enroll(&self.world);
                 self.seen = Seen::default();
                 self.graphs = graphs::Graphs::default();
                 // Towns founded since the start are gone again.
@@ -17236,7 +18017,7 @@ impl App {
         let mut picked = None;
         let fast = self.fast();
         let art = self.art(ui.ctx());
-        scene::show(ui, &art, &self.world, self.town, &mut self.dock, &mut picked, self.roofless, fast);
+        scene::show(ui, &art, &self.world, &self.folk, self.town, &mut self.dock, &mut picked, self.roofless, fast);
         if !self.narrow {
             let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(360.0, 24.0));
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));
@@ -17572,6 +18353,8 @@ pub struct Plan {
     /// Where each pier meets the shore; it runs out to the right.
     pub piers: Vec<Pos2>,
     pub church: Plot,
+    /// Where the parish buries its dead.
+    pub yard_of_graves: Plot,
     pub hall: Option<Plot>,
     pub stores: Vec<Plot>,
     /// The buildings of each of the town's trades.
@@ -17779,6 +18562,7 @@ impl Plan {
             square: line(&self.square),
             piers: line(&self.piers),
             church: plot(&self.church),
+            yard_of_graves: plot(&self.yard_of_graves),
             hall: self.hall.as_ref().map(plot),
             stores: self.stores.iter().map(plot).collect(),
             sites: self.sites.iter().map(|s| s.iter().map(plot).collect()).collect(),
@@ -17930,6 +18714,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     };
 
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
+    let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
     let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2));
     // Stores by the water, or by the square where there is none.
     let stores: Vec<Plot> = (0..w.config.stores.len())
@@ -18032,7 +18817,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     let mut towers: Vec<Pos2> = Vec::new();
     if walled(w, s) {
         let mut corners = Vec::new();
-        for plot in homes.iter().chain([&church]) {
+        for plot in homes.iter().chain([&church, &graves]) {
             for k in 0..8 {
                 let a = k as f32 * std::f32::consts::FRAC_PI_4;
                 corners.push(plot.at + Vec2::new(a.cos() * 1.15, a.sin() * 0.85) * bu);
@@ -18197,7 +18982,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         }
     }
 
-    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, hall, stores, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, yard_of_graves: graves, hall, stores, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 ===== FILE: crates/app/src/report.rs =====
@@ -18983,6 +19768,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
 use crate::art;
 use crate::assets;
 use crate::cards::{self, Card};
+use sim_core::folk::{self, Register};
 use crate::sprites::{Ground, Sprites};
 use crate::buildings::{self, Light};
 use crate::dock::Dock;
@@ -18997,6 +19783,54 @@ const MOST_ZOOM: f32 = 6.0;
 /// Gives a part of the picture a card to show on hover.
 fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, style: &assets::Style, card: Card) {
     card.hover(&ui.interact(rect, ui.scope_id().with(key), Sense::hover()), style);
+}
+
+/// What is written of the families under one drawn roof.
+fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card {
+    /// Most people listed before the rest are counted.
+    const LISTED: usize = 12;
+    let mut card: Option<Card> = None;
+    let (mut listed, mut more) = (0, 0);
+    for &h in households {
+        let home = &folk.households[h as usize];
+        let grown = |female: bool| home.members.iter().copied().find(|&p| folk.people[p as usize].female == female && folk.age(p) >= 15);
+        let Some(head) = grown(false).or_else(|| grown(true)).or_else(|| home.members.first().copied()) else { continue };
+        let work = (0..w.settlements[s].groups.len())
+            .find(|&k| folk::calling_of(w, s, k) == home.calling)
+            .map_or("folk", |k| w.trade(s, k).0);
+        let family = folk.name(head);
+        let family = family.split_once(' ').map_or(family.as_str(), |n| n.1);
+        let mut c = card.take().unwrap_or_else(|| Card::new(format!("The House of {family}"), format!("{work} of {}", w.settlements[s].name)));
+        if listed > 0 {
+            c = c.row(format!("Also the {family}s"), work.to_string());
+        }
+        let wife = folk.people[head as usize].spouse;
+        for &p in std::iter::once(&head).chain(home.members.iter().filter(|&&p| p != head)) {
+            if listed >= LISTED {
+                more += 1;
+                continue;
+            }
+            listed += 1;
+            let person = &folk.people[p as usize];
+            let age = folk.age(p);
+            let of_head = |parent: Option<u32>| parent.is_some() && (parent == Some(head) || parent == wife);
+            let place = if p == head {
+                "head of the house"
+            } else if Some(p) == wife {
+                if person.female { "wife" } else { "husband" }
+            } else if of_head(person.mother) || of_head(person.father) {
+                if person.female { "daughter" } else { "son" }
+            } else if age >= 55 {
+                "elder"
+            } else {
+                "of the household"
+            };
+            c = c.row(folk.given(p).to_string(), format!("{age}, {place}"));
+        }
+        card = Some(c);
+    }
+    let card = card.unwrap_or_else(|| Card::new("A Dwelling", format!("in {}", w.settlements[s].name)));
+    if more > 0 { card.note(format!("and {more} more")) } else { card }
 }
 
 /// A name tag, lettered as the period would.
@@ -19220,13 +20054,15 @@ enum Thing {
     Site(usize, usize),
     Store(usize),
     Church,
+    Graves,
     Hall,
     Wall(usize),
     Tower(usize),
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
+#[allow(clippy::too_many_arguments)]
+pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
     if w.settlements[s].outside.is_some() {
         ui.vertical_centered(|ui| {
             ui.add_space(60.0);
@@ -19341,7 +20177,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     }
 
     let size = w.config.people.house_size;
-    let lived = (f64::from(town.population) / size).ceil() as usize;
+    let households = folk.households_of(s);
+    let lived = households.len();
     let standing = (town.houses.ceil() as usize).max(lived);
     let (_, per) = plan::houses(w, s);
     let style = w.config.style;
@@ -19359,6 +20196,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     }
     things.extend(plan.stores.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Store(i))));
     things.push((plan.church.at.y, Thing::Church));
+    things.push((plan.yard_of_graves.at.y, Thing::Graves));
     if let Some(hall) = &plan.hall {
         things.push((hall.at.y, Thing::Hall));
     }
@@ -19391,7 +20229,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
             }
             Thing::House(i) => {
                 let plot = &plan.houses[i];
-                let home = i < lived.div_ceil(per);
+                let home = i * per < households.len();
                 let family = (size.round() as usize).clamp(1, 4);
                 if open {
                     buildings::house(&painter, plot, style, home, false, family, &light);
@@ -19406,21 +20244,14 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                         art::smoke(&painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
                     }
                 }
-                let mut card = Card::new(if home { "A Dwelling" } else { "An Empty House" }, format!("in {}", town.name))
-                    .row("Townsfolk", format!("{}", town.population))
-                    .row("Houses lived in", format!("{lived}"))
-                    .row("Standing empty", format!("{}", standing - lived))
-                    .row("Meals eaten", format!("{:.0}%", town.fed * 100.0))
-                    .row("Coin a head", format!("{:.0}", town.household_cash / f64::from(town.population.max(1))));
-                // What the townsfolk mostly do.
-                let mut trades: Vec<(f64, &str)> = town.groups.iter().enumerate().map(|(k, g)| (g.people, w.trade(s, k).0)).collect();
-                trades.sort_by(|a, b| b.0.total_cmp(&a.0));
-                for (i, (people, name)) in trades.iter().take(3).enumerate() {
-                    card = card.row(if i == 0 { "Mostly" } else { "" }, format!("{name}, {people:.0}"));
-                }
-                if per > 1 {
-                    card = card.note(format!("One house drawn for {per}."));
-                }
+                let card = if home {
+                    // The last house drawn takes any families left over.
+                    let first = i * per;
+                    let last = if i + 1 == plan.houses.len() { households.len() } else { (first + per).min(households.len()) };
+                    house_card(w, folk, s, &households[first..last])
+                } else {
+                    Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", standing - lived))
+                };
                 explain(ui, around(plot), ("house", i), style_card, card);
                 if troubles.iter().any(|n| n.contains("fire")) && i % 9 == 0 {
                     art::flames(&painter, plot.at - Vec2::new(0.0, plot.w * 0.4), plot.w * 0.7, time + i as f64);
@@ -19524,6 +20355,41 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                     .note("Since the reckoning began.");
                 explain(ui, around(&plan.church), "church", style_card, card);
                 names.push((plan.church.at + Vec2::new(0.0, 0.45 * bu), "church".into()));
+            }
+            Thing::Graves => {
+                let plot = &plan.yard_of_graves;
+                // Graves from before the reckoning, and one for each since,
+                // until the ground is full and the old ones are used again.
+                const ROWS: usize = 4;
+                const COLS: usize = 9;
+                let dead = 7 + town.died as usize;
+                let r = Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.1), Vec2::new(plot.w, plot.d));
+                painter.rect_filled(r, 2.0 * unit, Color32::from_rgba_unmultiplied(70, 92, 44, 90));
+                let fence = Color32::from_rgb(110, 84, 54);
+                painter.rect_stroke(r, 2.0 * unit, Stroke::new(1.6 * unit, fence), egui::StrokeKind::Middle);
+                // The newest graves stay bare earth for a while.
+                let fresh = if town.fed < 0.9 || !troubles.is_empty() { 6 } else { 2 };
+                for n in 0..dead.min(ROWS * COLS) {
+                    let (row, col) = (n / COLS, n % COLS);
+                    let at = Pos2::new(
+                        r.left() + (col as f32 + 0.5 + (art::jitter(n, 71) - 0.5) * 0.3) * r.width() / COLS as f32,
+                        r.top() + (row as f32 + 0.85) * r.height() / ROWS as f32,
+                    );
+                    let new = dead.min(ROWS * COLS) - n <= fresh.min(town.died as usize);
+                    let name = if new { "gravenew" } else if art::jitter(n, 72) < 0.45 { "headstone" } else { "gravecross" };
+                    art.draw(&painter, name, 0, at, bu, (art::jitter(n, 73) - 0.5) * 0.12, white);
+                }
+                let mut card = Card::new("The Churchyard", format!("of {}", town.name))
+                    .row("Buried since the reckoning began", format!("{}", town.died));
+                for id in folk.buried_in(s).take(8) {
+                    let dead = &folk.people[id as usize];
+                    card = card.row(folk.name(id), format!("aged {}, {}", folk.age(id), dead.cause));
+                }
+                if town.died == 0 {
+                    card = card.note("No one has been laid here since.");
+                }
+                explain(ui, r, "graves", style_card, card);
+                names.push((Pos2::new(r.center().x, r.bottom() + 0.12 * bu), "churchyard".into()));
             }
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };

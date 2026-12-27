@@ -14,6 +14,7 @@
 //!   their savings go to local households.
 
 pub mod config;
+pub mod folk;
 mod crown;
 mod hazard;
 mod invest;

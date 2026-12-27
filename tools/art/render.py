@@ -36,6 +36,7 @@ def jobs():
     # Seen a little from one side, so that they stand in the round.
     one = [18.0]
     out += [
+        ("headstone", 120, 0.6, m.headstone, one), ("gravecross", 120, 0.6, m.gravecross, one), ("gravenew", 120, 0.6, m.gravenew, one),
         ("church", 120, 2.0, m.church, one), ("church_brick", 120, 2.0, lambda: m.church(True), one),
         ("hall", 120, 2.0, m.hall, [10.0]),
         ("warehouse", 120, 1.35, m.warehouse, one), ("warehouse_brick", 120, 1.35, lambda: m.warehouse(True), one),

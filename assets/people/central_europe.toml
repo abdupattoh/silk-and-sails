@@ -1,0 +1,32 @@
+# Who lives in the towns: names and the odds of a life. A pack's asset set picks
+# this file by name. Birth and death rates are in the pack, not here.
+
+female = [
+    "Adelheid", "Agnes", "Anna", "Barbara", "Berta", "Brigitta", "Christina", "Dorothea",
+    "Elisabeth", "Elsbeth", "Gertrud", "Grete", "Gisela", "Hedwig", "Ilse", "Irmgard",
+    "Johanna", "Katharina", "Kunigunde", "Liesbeth", "Lucia", "Magdalena", "Margarete",
+    "Mechthild", "Ottilie", "Ursula", "Veronika", "Walburga",
+]
+male = [
+    "Albrecht", "Andreas", "Arnold", "Balthasar", "Berthold", "Claus", "Conrad", "Dietmar",
+    "Eberhard", "Friedrich", "Georg", "Gerhard", "Hartmann", "Heinrich", "Hermann", "Jakob",
+    "Johann", "Jost", "Kaspar", "Lorenz", "Ludwig", "Martin", "Matthias", "Michael",
+    "Niklas", "Otto", "Peter", "Rudolf", "Stefan", "Ulrich", "Veit", "Werner", "Wilhelm",
+]
+# Family names, as they came to be: from a trade, a place or a nickname.
+byname = [
+    "Ackermann", "Bauer", "Beck", "Brenner", "Fischer", "Fleischer", "Gerber", "Hirt",
+    "Holzer", "Huber", "Jaeger", "Kaufmann", "Kessler", "Koch", "Kramer", "Kuefer",
+    "Maurer", "Meier", "Mueller", "Sattler", "Schmied", "Schneider", "Schreiber", "Schuster",
+    "Seiler", "Steinmetz", "Wagner", "Weber", "Ziegler", "Zimmermann",
+    "Amsel", "Bachmann", "Berger", "Brunner", "Eichhorn", "Feld", "Lindner", "Moser",
+    "Rosenbaum", "Steinbach", "Thalmann", "Waldvogel",
+    "Gross", "Klein", "Kraus", "Lang", "Roth", "Schwarz", "Stark", "Weiss",
+]
+
+[odds]
+# Of births, the share that are twins and the share to unmarried mothers.
+twins = 0.012
+outside_marriage = 0.03
+# Chance a month that a single person old enough marries, if a match is there.
+marries = 0.04

@@ -4,12 +4,22 @@
 use eframe::egui::Color32;
 use serde::Deserialize;
 use sim_core::World;
+use sim_core::folk::Customs;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 /// Every asset set, by the name packs use. The first stands in for any that is
 /// not known.
 const SETS: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/central_europe.toml"))];
+
+/// Who lives in each set's towns, by the same names.
+const PEOPLE: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/people/central_europe.toml"))];
+
+/// The names and odds of a world's people.
+pub fn customs(w: &World) -> Customs {
+    let (_, text) = PEOPLE.iter().find(|p| p.0 == w.config.scenery.assets).unwrap_or(&PEOPLE[0]);
+    Customs::read(text).expect("bundled names are sound")
+}
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Debug)]
 #[serde(deny_unknown_fields)]
@@ -167,6 +177,14 @@ mod tests {
                     assert!(there(name), "{set}: there is no picture called {name}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn every_set_has_its_people() {
+        for (name, _) in SETS {
+            let (_, text) = PEOPLE.iter().find(|p| p.0 == *name).unwrap_or_else(|| panic!("{name} has no people"));
+            Customs::read(text).unwrap();
         }
     }
 

@@ -20,6 +20,7 @@ mod sprites;
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
 use rules::{Topic, heading};
+use sim_core::folk::Register;
 use sim_core::{Config, Day, Log, Place, Terrain, World};
 
 /// Set by build.rs from the commit history.
@@ -111,6 +112,10 @@ fn hex(color: &str) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
+fn enroll(w: &World) -> Register {
+    Register::new(w, assets::customs(w))
+}
+
 fn load(pack: usize, seed: Option<u64>) -> World {
     let mut config = Config::parse(PACKS[pack]).expect("bundled packs are valid");
     if let Some(seed) = seed {
@@ -133,6 +138,8 @@ struct App {
     /// When the last frame was drawn.
     last: Option<web_time::Instant>,
     world: World,
+    /// Who the people counted in the world are.
+    folk: Register,
     names: [String; PACKS.len()],
     pack: usize,
     running: bool,
@@ -193,6 +200,7 @@ struct Seen {
 
 impl App {
     fn new() -> App {
+        let world = load(0, None);
         App {
             roofless: false,
             view: layout::View::Map,
@@ -201,7 +209,8 @@ impl App {
             panels: None,
             detail: false,
             last: None,
-            world: load(0, None),
+            folk: enroll(&world),
+            world,
             names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
             pack: 0,
             running: true,
@@ -233,9 +242,15 @@ impl App {
         }
     }
 
+    fn day_passes(&mut self) {
+        self.world.step();
+        self.folk.follow(&self.world);
+    }
+
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
         self.follow = None;
         self.world = load(pack, seed);
+        self.folk = enroll(&self.world);
         self.seen = Seen::default();
         self.dock = dock::Dock::default();
         self.graphs = graphs::Graphs::default();
@@ -273,12 +288,13 @@ impl App {
             }
             if ui.button("Step").clicked() {
                 self.running = false;
-                self.world.step();
+                self.day_passes();
             }
             if ui.button("Restart").clicked() {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
+                self.folk = enroll(&self.world);
                 self.seen = Seen::default();
                 self.graphs = graphs::Graphs::default();
                 // Towns founded since the start are gone again.
@@ -1079,7 +1095,7 @@ impl App {
         let mut picked = None;
         let fast = self.fast();
         let art = self.art(ui.ctx());
-        scene::show(ui, &art, &self.world, self.town, &mut self.dock, &mut picked, self.roofless, fast);
+        scene::show(ui, &art, &self.world, &self.folk, self.town, &mut self.dock, &mut picked, self.roofless, fast);
         if !self.narrow {
             let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(360.0, 24.0));
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));

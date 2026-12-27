@@ -443,6 +443,30 @@ def church(brick=False):
     rod((-0.85, 0, tip + 0.14), (-0.71, 0, tip + 0.14), 0.012, gold)
 
 
+def headstone():
+    stone = mat("b9b3a4", "stone")
+    box(0, 0, 0, 0.12, 0.04, 0.15, stone, bevel=0.012)
+    rod((0, -0.02, 0.15), (0, 0.02, 0.15), 0.06, stone, 12)
+    box(0, -0.11, 0, 0.12, 0.17, 0.018, mat("6d7f3c"))
+
+
+def gravecross():
+    wood = mat("6f5236", "planks")
+    box(0, 0, 0, 0.028, 0.028, 0.24, wood)
+    box(0, 0, 0.15, 0.13, 0.026, 0.028, wood)
+    box(0, -0.11, 0, 0.12, 0.17, 0.018, mat("6d7f3c"))
+
+
+def gravenew():
+    """A grave just dug: bare earth heaped, a cross, a few flowers."""
+    wood = mat("9a744a", "planks")
+    box(0, -0.12, 0, 0.14, 0.2, 0.045, mat("6e4f34"), bevel=0.02)
+    box(0, 0, 0, 0.028, 0.028, 0.22, wood)
+    box(0, 0, 0.14, 0.12, 0.026, 0.028, wood)
+    for x, y, c in ((-0.03, -0.1, "e8e4da"), (0.02, -0.15, "d8485a"), (0.0, -0.07, "e8c84a")):
+        box(x, y, 0.045, 0.03, 0.03, 0.02, mat(c))
+
+
 def hall():
     wm, rm = mat("e6ddc4"), mat("5b4282", "tiles")
     box(0, 0, 0, 1.55, 0.8, 0.82, wm)

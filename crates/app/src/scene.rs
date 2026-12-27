@@ -4,6 +4,7 @@
 use crate::art;
 use crate::assets;
 use crate::cards::{self, Card};
+use sim_core::folk::{self, Register};
 use crate::sprites::{Ground, Sprites};
 use crate::buildings::{self, Light};
 use crate::dock::Dock;
@@ -18,6 +19,54 @@ const MOST_ZOOM: f32 = 6.0;
 /// Gives a part of the picture a card to show on hover.
 fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, style: &assets::Style, card: Card) {
     card.hover(&ui.interact(rect, ui.scope_id().with(key), Sense::hover()), style);
+}
+
+/// What is written of the families under one drawn roof.
+fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card {
+    /// Most people listed before the rest are counted.
+    const LISTED: usize = 12;
+    let mut card: Option<Card> = None;
+    let (mut listed, mut more) = (0, 0);
+    for &h in households {
+        let home = &folk.households[h as usize];
+        let grown = |female: bool| home.members.iter().copied().find(|&p| folk.people[p as usize].female == female && folk.age(p) >= 15);
+        let Some(head) = grown(false).or_else(|| grown(true)).or_else(|| home.members.first().copied()) else { continue };
+        let work = (0..w.settlements[s].groups.len())
+            .find(|&k| folk::calling_of(w, s, k) == home.calling)
+            .map_or("folk", |k| w.trade(s, k).0);
+        let family = folk.name(head);
+        let family = family.split_once(' ').map_or(family.as_str(), |n| n.1);
+        let mut c = card.take().unwrap_or_else(|| Card::new(format!("The House of {family}"), format!("{work} of {}", w.settlements[s].name)));
+        if listed > 0 {
+            c = c.row(format!("Also the {family}s"), work.to_string());
+        }
+        let wife = folk.people[head as usize].spouse;
+        for &p in std::iter::once(&head).chain(home.members.iter().filter(|&&p| p != head)) {
+            if listed >= LISTED {
+                more += 1;
+                continue;
+            }
+            listed += 1;
+            let person = &folk.people[p as usize];
+            let age = folk.age(p);
+            let of_head = |parent: Option<u32>| parent.is_some() && (parent == Some(head) || parent == wife);
+            let place = if p == head {
+                "head of the house"
+            } else if Some(p) == wife {
+                if person.female { "wife" } else { "husband" }
+            } else if of_head(person.mother) || of_head(person.father) {
+                if person.female { "daughter" } else { "son" }
+            } else if age >= 55 {
+                "elder"
+            } else {
+                "of the household"
+            };
+            c = c.row(folk.given(p).to_string(), format!("{age}, {place}"));
+        }
+        card = Some(c);
+    }
+    let card = card.unwrap_or_else(|| Card::new("A Dwelling", format!("in {}", w.settlements[s].name)));
+    if more > 0 { card.note(format!("and {more} more")) } else { card }
 }
 
 /// A name tag, lettered as the period would.
@@ -241,13 +290,15 @@ enum Thing {
     Site(usize, usize),
     Store(usize),
     Church,
+    Graves,
     Hall,
     Wall(usize),
     Tower(usize),
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
+#[allow(clippy::too_many_arguments)]
+pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
     if w.settlements[s].outside.is_some() {
         ui.vertical_centered(|ui| {
             ui.add_space(60.0);
@@ -362,7 +413,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     }
 
     let size = w.config.people.house_size;
-    let lived = (f64::from(town.population) / size).ceil() as usize;
+    let households = folk.households_of(s);
+    let lived = households.len();
     let standing = (town.houses.ceil() as usize).max(lived);
     let (_, per) = plan::houses(w, s);
     let style = w.config.style;
@@ -380,6 +432,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     }
     things.extend(plan.stores.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Store(i))));
     things.push((plan.church.at.y, Thing::Church));
+    things.push((plan.yard_of_graves.at.y, Thing::Graves));
     if let Some(hall) = &plan.hall {
         things.push((hall.at.y, Thing::Hall));
     }
@@ -412,7 +465,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
             }
             Thing::House(i) => {
                 let plot = &plan.houses[i];
-                let home = i < lived.div_ceil(per);
+                let home = i * per < households.len();
                 let family = (size.round() as usize).clamp(1, 4);
                 if open {
                     buildings::house(&painter, plot, style, home, false, family, &light);
@@ -427,21 +480,14 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                         art::smoke(&painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
                     }
                 }
-                let mut card = Card::new(if home { "A Dwelling" } else { "An Empty House" }, format!("in {}", town.name))
-                    .row("Townsfolk", format!("{}", town.population))
-                    .row("Houses lived in", format!("{lived}"))
-                    .row("Standing empty", format!("{}", standing - lived))
-                    .row("Meals eaten", format!("{:.0}%", town.fed * 100.0))
-                    .row("Coin a head", format!("{:.0}", town.household_cash / f64::from(town.population.max(1))));
-                // What the townsfolk mostly do.
-                let mut trades: Vec<(f64, &str)> = town.groups.iter().enumerate().map(|(k, g)| (g.people, w.trade(s, k).0)).collect();
-                trades.sort_by(|a, b| b.0.total_cmp(&a.0));
-                for (i, (people, name)) in trades.iter().take(3).enumerate() {
-                    card = card.row(if i == 0 { "Mostly" } else { "" }, format!("{name}, {people:.0}"));
-                }
-                if per > 1 {
-                    card = card.note(format!("One house drawn for {per}."));
-                }
+                let card = if home {
+                    // The last house drawn takes any families left over.
+                    let first = i * per;
+                    let last = if i + 1 == plan.houses.len() { households.len() } else { (first + per).min(households.len()) };
+                    house_card(w, folk, s, &households[first..last])
+                } else {
+                    Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", standing - lived))
+                };
                 explain(ui, around(plot), ("house", i), style_card, card);
                 if troubles.iter().any(|n| n.contains("fire")) && i % 9 == 0 {
                     art::flames(&painter, plot.at - Vec2::new(0.0, plot.w * 0.4), plot.w * 0.7, time + i as f64);
@@ -545,6 +591,41 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                     .note("Since the reckoning began.");
                 explain(ui, around(&plan.church), "church", style_card, card);
                 names.push((plan.church.at + Vec2::new(0.0, 0.45 * bu), "church".into()));
+            }
+            Thing::Graves => {
+                let plot = &plan.yard_of_graves;
+                // Graves from before the reckoning, and one for each since,
+                // until the ground is full and the old ones are used again.
+                const ROWS: usize = 4;
+                const COLS: usize = 9;
+                let dead = 7 + town.died as usize;
+                let r = Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.1), Vec2::new(plot.w, plot.d));
+                painter.rect_filled(r, 2.0 * unit, Color32::from_rgba_unmultiplied(70, 92, 44, 90));
+                let fence = Color32::from_rgb(110, 84, 54);
+                painter.rect_stroke(r, 2.0 * unit, Stroke::new(1.6 * unit, fence), egui::StrokeKind::Middle);
+                // The newest graves stay bare earth for a while.
+                let fresh = if town.fed < 0.9 || !troubles.is_empty() { 6 } else { 2 };
+                for n in 0..dead.min(ROWS * COLS) {
+                    let (row, col) = (n / COLS, n % COLS);
+                    let at = Pos2::new(
+                        r.left() + (col as f32 + 0.5 + (art::jitter(n, 71) - 0.5) * 0.3) * r.width() / COLS as f32,
+                        r.top() + (row as f32 + 0.85) * r.height() / ROWS as f32,
+                    );
+                    let new = dead.min(ROWS * COLS) - n <= fresh.min(town.died as usize);
+                    let name = if new { "gravenew" } else if art::jitter(n, 72) < 0.45 { "headstone" } else { "gravecross" };
+                    art.draw(&painter, name, 0, at, bu, (art::jitter(n, 73) - 0.5) * 0.12, white);
+                }
+                let mut card = Card::new("The Churchyard", format!("of {}", town.name))
+                    .row("Buried since the reckoning began", format!("{}", town.died));
+                for id in folk.buried_in(s).take(8) {
+                    let dead = &folk.people[id as usize];
+                    card = card.row(folk.name(id), format!("aged {}, {}", folk.age(id), dead.cause));
+                }
+                if town.died == 0 {
+                    card = card.note("No one has been laid here since.");
+                }
+                explain(ui, r, "graves", style_card, card);
+                names.push((Pos2::new(r.center().x, r.bottom() + 0.12 * bu), "churchyard".into()));
             }
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
