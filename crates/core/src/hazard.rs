@@ -153,6 +153,9 @@ impl World {
             let town = open[self.luck.below(open.len())];
             self.tell(format!("{} at {}", event.name, self.settlements[town].name));
             let trouble = Trouble { kind, town, until: day + event.days };
+            if event.spreads > 0.0 {
+                self.spared.insert((town, kind), trouble.until + 365);
+            }
             if event.stores_lost > 0.0 {
                 for s in 0..self.settlements.len() {
                     if self.reaches(&trouble, s) {
@@ -165,7 +168,62 @@ impl World {
                     }
                 }
             }
+            self.strike(&trouble);
             self.troubles.push(trouble);
+        }
+        self.contagion();
+    }
+
+    /// The harm done on the first day: lives and roofs.
+    fn strike(&mut self, trouble: &Trouble) {
+        let event = &self.config.events[trouble.kind];
+        let (killed, houses) = (event.killed, event.houses_lost);
+        if killed <= 0.0 && houses <= 0.0 {
+            return;
+        }
+        for s in 0..self.settlements.len() {
+            if !self.reaches(trouble, s) {
+                continue;
+            }
+            // A watch saves roofs and those under them.
+            let left = self.unguarded(s, |p| p.stores_lost);
+            let town = &mut self.settlements[s];
+            let dead = (f64::from(town.population) * killed * left).round() as u32;
+            town.population -= dead.min(town.population);
+            town.died += dead;
+            town.houses -= town.houses * houses * left;
+        }
+    }
+
+    /// Sickness goes where the traders go. A town that has had it is spared
+    /// for a year after.
+    fn contagion(&mut self) {
+        let day = self.day;
+        let mut caught: Vec<Trouble> = Vec::new();
+        for t in &self.troubles {
+            let event = &self.config.events[t.kind];
+            if event.spreads <= 0.0 {
+                continue;
+            }
+            for trader in &self.traders {
+                let Place::Road { from, to, left: 1 } = trader.place else { continue };
+                if self.settlements[to].outside.is_some() || !self.reaches(t, from) || self.reaches(t, to) {
+                    continue;
+                }
+                let had = |x: &Trouble| x.kind == t.kind && x.town == to;
+                if caught.iter().any(had) || self.spared.get(&(to, t.kind)).is_some_and(|&until| day < until) {
+                    continue;
+                }
+                // Physicians and clean water keep some of it out.
+                if self.luck.unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
+                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days });
+                }
+            }
+        }
+        for t in caught {
+            self.spared.insert((t.town, t.kind), t.until + 365);
+            self.tell(format!("{} reaches {}", self.config.events[t.kind].name, self.settlements[t.town].name));
+            self.troubles.push(t);
         }
     }
 

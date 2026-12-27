@@ -476,7 +476,11 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     let inner = i < plan.houses.len() / 3;
                     let kinds = if inner { &scenery.inner } else { &scenery.edge };
                     let kind = &kinds[(art::jitter(plot.seed, 61) * kinds.len() as f32) as usize % kinds.len()];
-                    let tint = if home { white } else { Color32::from_gray(150) };
+                    // Where fire or flood took more roofs than have been rebuilt,
+                    // some stand charred.
+                    let lost = 1.0 - (town.houses / lived.max(1) as f64).min(1.0);
+                    let charred = f64::from(art::jitter(plot.seed, 64)) < lost;
+                    let tint = if charred { Color32::from_rgb(96, 82, 74) } else if home { white } else { Color32::from_gray(150) };
                     art.draw(&painter, kind, plot.face, plot.at, bu, 0.0, tint);
                     if home && i % 7 == 0 && winter > 0.2 {
                         art::smoke(&painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);

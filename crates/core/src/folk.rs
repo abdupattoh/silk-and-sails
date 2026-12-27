@@ -374,7 +374,7 @@ impl Register {
                 .living_members(trader.home)
                 .filter(|&p| {
                     let x = &self.people[p as usize];
-                    (16..45).contains(&self.age(p)) && !matches!(x.calling, Some(Calling::Road | Calling::Sea))
+                    (15..60).contains(&self.age(p)) && !matches!(x.calling, Some(Calling::Road | Calling::Sea))
                 })
                 .collect();
             // Men for the most part, by the custom of the time.
@@ -560,7 +560,18 @@ impl Register {
         let person = &self.people[id as usize];
         let sickness = w.extra_deaths(town);
         let catching = w.troubles.iter().any(|t| t.town == town && w.config.events[t.kind].extra_deaths > 0.0);
-        let cause = if catching && self.rng.unit() < sickness / (sickness + w.config.people.deaths_per_year) {
+        // Those lost on the day a calamity struck were lost to it.
+        let struck = w.troubles.iter().find_map(|t| {
+            let e = &w.config.events[t.kind];
+            (t.town == town && e.killed > 0.0 && t.until == w.day + e.days).then_some(match e.name.as_str() {
+                "fire" => "in the fire",
+                "flood" => "drowned in the flood",
+                _ => "in the calamity",
+            })
+        });
+        let cause = if let Some(cause) = struck {
+            cause
+        } else if catching && self.rng.unit() < sickness / (sickness + w.config.people.deaths_per_year) {
             "of the sickness"
         } else if w.settlements[town].comfort < 0.8 && self.rng.unit() < 0.6 {
             "of hunger"

@@ -803,6 +803,14 @@ pub struct Event {
     /// Share of spare coin a town's lord takes each day besides, while it lasts.
     #[serde(default)]
     pub levy: f64,
+    /// Share of the people killed at once, and of the houses destroyed.
+    #[serde(default)]
+    pub killed: f64,
+    #[serde(default)]
+    pub houses_lost: f64,
+    /// Chance that a trader arriving from a stricken town brings it along.
+    #[serde(default)]
+    pub spreads: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -1058,7 +1066,7 @@ impl Config {
             if let Some(name) = v.output.keys().find(|&n| !known(n)) {
                 return Err(format!("event '{}': unknown good '{name}'", v.name));
             }
-            if !(v.per_year >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0)) {
+            if !(v.per_year >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0) && share(v.killed) && share(v.houses_lost) && share(v.spreads)) {
                 return Err(format!("event '{}': numbers cannot be negative", v.name));
             }
         }

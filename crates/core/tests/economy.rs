@@ -298,6 +298,9 @@ fn winter_and_harvest_failure_cut_the_crop() {
         near: None,
         muster: 0.0,
         levy: 0.0,
+        killed: 0.0,
+        houses_lost: 0.0,
+        spreads: 0.0,
     }];
     let mut sick = World::new(blight);
     assert!(crop(&mut sick) < crop(&mut healthy) * 0.5);

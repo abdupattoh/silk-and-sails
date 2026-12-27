@@ -432,6 +432,8 @@ pub struct World {
     pub treasury: f64,
     pub lords: Vec<Lord>,
     pub troubles: Vec<Trouble>,
+    /// Until when a town that has had a catching sickness is spared it.
+    spared: std::collections::BTreeMap<(usize, usize), u64>,
     pub news: Vec<News>,
     pub robberies: u32,
     rng: Rng,
@@ -796,6 +798,7 @@ impl World {
             treasury: 0.0,
             lords: Vec::new(),
             troubles: Vec::new(),
+            spared: Default::default(),
             news: Vec::new(),
             robberies: 0,
             luck,

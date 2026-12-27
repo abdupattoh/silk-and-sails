@@ -403,6 +403,7 @@ output = { grain = 0.4 }
 
 [[event]]
 name = "plague"
+spreads = 0.008
 per_year = 0.2
 days = 90
 radius_tiles = 8.0
@@ -410,6 +411,8 @@ extra_deaths = 0.3
 
 [[event]]
 name = "fire"
+killed = 0.01
+houses_lost = 0.15
 per_year = 0.6
 days = 5
 radius_tiles = 0.0
@@ -417,6 +420,8 @@ stores_lost = 0.5
 
 [[event]]
 name = "flood"
+killed = 0.004
+houses_lost = 0.04
 per_year = 0.3
 days = 20
 radius_tiles = 3.0
