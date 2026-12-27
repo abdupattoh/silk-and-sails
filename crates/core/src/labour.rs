@@ -62,6 +62,9 @@ impl World {
     pub(crate) fn to_owners(&mut self, s: usize, coin: f64) {
         if let Some(k) = self.owners(s) {
             let group = &mut self.settlements[s].groups[k];
+            // Owners pay what they can; the rest falls on the town at large
+            // when the purses are next made up.
+            let coin = coin.max(-group.purse.max(0.0));
             group.purse += coin;
             group.takings += coin;
         }

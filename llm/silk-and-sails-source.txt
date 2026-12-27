@@ -1,4 +1,4 @@
-Version: v0.30.78
+Version: v0.30.79
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -42,6 +42,7 @@ Files:
   crates/core/src/store.rs
   crates/core/src/works.rs
   crates/core/tests/economy.rs
+  crates/core/tests/hard.rs
   crates/app/Cargo.toml
   crates/app/build.rs
   crates/app/src/art.rs
@@ -4281,7 +4282,7 @@ impl World {
             for site in &mut town.sites {
                 let lost = site.added * works;
                 site.added -= lost;
-                site.capacity -= lost;
+                site.capacity = (site.capacity - lost).max(0.0);
             }
             for (space, added) in town.space.iter_mut().zip(&mut town.added_space) {
                 let lost = *added * stores;
@@ -4444,6 +4445,9 @@ impl World {
     pub(crate) fn to_owners(&mut self, s: usize, coin: f64) {
         if let Some(k) = self.owners(s) {
             let group = &mut self.settlements[s].groups[k];
+            // Owners pay what they can; the rest falls on the town at large
+            // when the purses are next made up.
+            let coin = coin.max(-group.purse.max(0.0));
             group.purse += coin;
             group.takings += coin;
         }
@@ -7418,7 +7422,7 @@ impl World {
             for (site, natural) in self.settlements[s].sites.iter_mut().zip(naturals) {
                 // Scaled, so that a size set by hand keeps its proportion.
                 // What owners added keeps its own size.
-                let own = site.capacity - site.added;
+                let own = (site.capacity - site.added).max(0.0);
                 site.capacity = site.added + if site.natural > 0.0 { own * natural / site.natural } else { natural };
                 site.natural = natural;
             }
@@ -9293,6 +9297,137 @@ fn recipes_can_yield_more_and_take_substitutes_and_crafts_take_learners_slowly()
     }
     let bad = PACKS[0].replacen("inputs = { grain = 1.0 }", "inputs = { grain = 1.0 }\nbyproducts = { gold = 1.0 }", 1);
     assert!(Config::parse(&bad).is_err());
+}
+
+===== FILE: crates/core/tests/hard.rs =====
+
+//! Failure cases and long runs: broken packs, extreme settings, settings
+//! changed while running, and the books checked every day on many maps.
+
+use sim_core::{Config, World};
+
+const PACKS: [&str; 2] = [include_str!("../../../packs/northern_1400.toml"), include_str!("../../../packs/steam_1850.toml")];
+
+fn pack(p: usize) -> Config {
+    Config::parse(PACKS[p]).unwrap()
+}
+
+/// Money and goods add up, and nothing is negative or unbounded.
+struct Books {
+    money: f64,
+    goods: Vec<f64>,
+}
+
+impl Books {
+    fn open(w: &World) -> Books {
+        let goods = (0..w.config.goods.len()).map(|g| w.goods_in_world(g) - net(w, g)).collect();
+        Books { money: w.total_money(), goods }
+    }
+
+    fn check(&self, w: &World, what: &str) {
+        let slack = 1e-7 * self.money.abs().max(1000.0);
+        assert!((w.total_money() - self.money).abs() < slack, "{what}, day {}: money {} was {}", w.day, w.total_money(), self.money);
+        for (g, start) in self.goods.iter().enumerate() {
+            let (now, expected) = (w.goods_in_world(g), start + net(w, g));
+            assert!((now - expected).abs() < 1e-6 * expected.abs().max(1000.0), "{what}, day {}: good {g} {now} not {expected}", w.day);
+        }
+        for t in &w.settlements {
+            assert!(t.household_cash > -1e-6 && t.treasury > -1e-6, "{what} day {}: {} owes money: households {} treasury {} groups {}", w.day, t.name, t.household_cash, t.treasury, t.groups.iter().map(|g| g.purse).sum::<f64>());
+            assert!(t.stock.iter().all(|x| x.is_finite() && *x > -1e-6), "{what}: {} stock {:?}", t.name, t.stock);
+            assert!(t.groups.iter().all(|g| g.people > -1e-6 && g.purse > -1e-6 && g.purse.is_finite()), "{what} day {}: {} groups {:?}", w.day, t.name, t.groups.iter().map(|g| (g.people, g.purse)).collect::<Vec<_>>());
+            assert!(t.sites.iter().all(|s| s.capacity >= 0.0 && s.capacity.is_finite() && s.unsold >= -1e-6), "{what} day {}: {} sites {:?}", w.day, t.name, t.sites.iter().map(|s| (s.capacity, s.unsold)).collect::<Vec<_>>());
+        }
+        assert!(w.traders.iter().all(|t| t.cash > -1e-6 && t.cargo.is_none_or(|c| c.1 > -1e-6)), "{what}: a trader");
+    }
+}
+
+fn net(w: &World, g: usize) -> f64 {
+    let t = &w.totals;
+    t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g]
+}
+
+fn run_checked(c: Config, days: u32, what: &str) -> World {
+    let mut w = World::new(c);
+    let books = Books::open(&w);
+    for _ in 0..days {
+        w.step();
+        books.check(&w, what);
+    }
+    w
+}
+
+#[test]
+fn broken_and_empty_packs_are_refused_without_a_crash() {
+    let text = PACKS[0];
+    let cases = [
+        String::new(),
+        "not toml [[[".into(),
+        text[..text.len() / 2].into(),
+        text.replacen("[market]", "[markets]", 1),
+        text.replacen("toll = 0.5", "toll = \"dear\"", 1),
+        text.replacen("output = \"grain\"", "output = \"gold\"", 1),
+        text.replacen("town_rate = ", "town_rate = -", 1),
+    ];
+    for (k, bad) in cases.iter().enumerate() {
+        assert!(Config::parse(bad).is_err(), "case {k} was accepted");
+    }
+}
+
+#[test]
+fn extreme_settings_do_not_break_the_books() {
+    let cases: [(&str, fn(&mut Config)); 9] = [
+        ("no traders", |c| c.traders.count = 0),
+        ("one trader", |c| c.traders.count = 1),
+        ("no coin for markets", |c| c.market.market_coin_per_head = 0.0),
+        ("traders with nothing", |c| c.traders.starting_cash = 0.0),
+        ("vast market aims", |c| c.market.stock_days = 2000.0),
+        ("no stores", |c| c.stores.iter_mut().for_each(|s| (s.space_per_head, s.least) = (0.0, 0.0))),
+        ("constant trouble", |c| c.events.iter_mut().for_each(|e| e.per_year = 200.0)),
+        ("everything taxed", |c| {
+            (c.tax.realm_rate, c.tax.lord_rate, c.tax.town_rate) = (0.3, 0.3, 0.3);
+            (c.tax.free_per_head, c.tax.duty, c.tax.poll) = (0.0, 0.5, 2.0);
+        }),
+        ("robbers everywhere", |c| (c.bandits.chance_per_day, c.bandits.sea_chance) = (1.0, 1.0)),
+    ];
+    for (what, edit) in cases {
+        for p in 0..PACKS.len() {
+            let mut c = pack(p);
+            edit(&mut c);
+            run_checked(c, 240, what);
+        }
+    }
+}
+
+#[test]
+fn settings_moved_while_running_keep_the_books() {
+    for p in 0..PACKS.len() {
+        let mut w = World::new(pack(p));
+        let books = Books::open(&w);
+        for day in 0..600 {
+            match day % 120 {
+                20 => w.config.market.toll *= 5.0,
+                40 => w.settlements.iter_mut().for_each(|t| (t.stalls, t.berths) = (0, 0)),
+                60 => w.settlements.iter_mut().for_each(|t| (t.stalls, t.berths) = (50, 20)),
+                80 => w.settlements.iter_mut().flat_map(|t| &mut t.sites).for_each(|s| s.capacity = 0.0),
+                100 => w.settlements.iter_mut().flat_map(|t| &mut t.sites).for_each(|s| s.capacity = 1200.0),
+                110 => w.config.market.toll /= 5.0,
+                _ => {}
+            }
+            w.step();
+            books.check(&w, "moving settings");
+        }
+    }
+}
+
+#[test]
+fn long_runs_on_many_maps_keep_the_books() {
+    for p in 0..PACKS.len() {
+        for seed in 0..6 {
+            let mut c = pack(p);
+            c.seed = 9000 + seed * 37;
+            run_checked(c, 1800, &format!("pack {p}, seed {seed}"));
+        }
+    }
 }
 
 ===== FILE: crates/app/Cargo.toml =====

@@ -237,7 +237,7 @@ impl World {
             for site in &mut town.sites {
                 let lost = site.added * works;
                 site.added -= lost;
-                site.capacity -= lost;
+                site.capacity = (site.capacity - lost).max(0.0);
             }
             for (space, added) in town.space.iter_mut().zip(&mut town.added_space) {
                 let lost = *added * stores;

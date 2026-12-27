@@ -179,7 +179,7 @@ impl World {
             for (site, natural) in self.settlements[s].sites.iter_mut().zip(naturals) {
                 // Scaled, so that a size set by hand keeps its proportion.
                 // What owners added keeps its own size.
-                let own = site.capacity - site.added;
+                let own = (site.capacity - site.added).max(0.0);
                 site.capacity = site.added + if site.natural > 0.0 { own * natural / site.natural } else { natural };
                 site.natural = natural;
             }
