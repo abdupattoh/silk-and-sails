@@ -120,7 +120,7 @@ impl World {
             if self.settlements[o].outside.is_none() {
                 continue;
             }
-            let report = Report { prices: self.prices(o), stocks: self.settlements[o].stock.clone(), day: self.day };
+            let report = Report { prices: self.prices(o).into(), stocks: self.settlements[o].stock.as_slice().into(), day: self.day };
             for row in &mut self.gossip {
                 row[o] = report.clone();
             }

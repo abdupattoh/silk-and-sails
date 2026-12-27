@@ -230,6 +230,11 @@ impl World {
 
     /// Daily chance that bandits find a land trader on this journey. Worn roads
     /// are safer.
+    /// How well the lord of a town patrols.
+    pub(crate) fn patrols_of(&self, s: usize) -> f64 {
+        self.landlord(s).map_or(0.0, |l| self.lords[l].patrols)
+    }
+
     pub(crate) fn peril(&self, mode: usize, from: usize, to: usize) -> f64 {
         let b = &self.config.bandits;
         let boat = self.config.transports[mode].quay;
@@ -238,15 +243,15 @@ impl World {
             return 0.0;
         }
         let Some(route) = self.routes[mode].get(from, to) else { return 0.0 };
+        let (patrols, unwatched) = match &self.quiet {
+            Some(q) => ((q.patrols[from] + q.patrols[to]) / 2.0, (q.unguarded[from] + q.unguarded[to]) / 2.0),
+            None => (
+                (self.patrols_of(from) + self.patrols_of(to)) / 2.0,
+                (self.unguarded(from, |p| p.bandits) + self.unguarded(to, |p| p.bandits)) / 2.0,
+            ),
+        };
         // Their lords' patrols.
-        let patrols = [from, to]
-            .iter()
-            .map(|&s| self.landlord(s).map_or(0.0, |l| self.lords[l].patrols))
-            .sum::<f64>()
-            / 2.0;
         let patrolled = 1.0 - self.config.elite.patrol_cut * patrols;
-        // The watch at both ends of the road.
-        let unwatched = (self.unguarded(from, |p| p.bandits) + self.unguarded(to, |p| p.bandits)) / 2.0;
         let worn = if boat { 0.0 } else { b.road_safety * route.worn_share };
         chance * (1.0 - worn) * unwatched * patrolled
     }

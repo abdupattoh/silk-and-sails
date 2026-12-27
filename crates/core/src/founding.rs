@@ -180,8 +180,8 @@ impl World {
             }
         }
         let unheard = Report {
-            prices: self.config.goods.iter().map(|g| g.base_price).collect(),
-            stocks: Vec::new(),
+            prices: self.config.goods.iter().map(|g| g.base_price).collect::<Vec<_>>().into(),
+            stocks: Vec::new().into(),
             day: 0,
         };
         for row in &mut self.gossip {

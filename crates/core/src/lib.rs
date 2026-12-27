@@ -58,6 +58,7 @@ pub use crown::Lord;
 pub use hazard::{News, Trouble};
 pub use log::Log;
 pub use map::{Map, Route, Routes, Terrain};
+use std::sync::Arc;
 use std::collections::VecDeque;
 use rng::Rng;
 
@@ -299,12 +300,22 @@ pub enum Place {
     Road { from: usize, to: usize, left: u32 },
 }
 
+/// Figures that trading cannot change, worked out once for all the traders:
+/// their turns move goods and coin, but no workshop's cash and nobody's post.
+#[derive(Clone)]
+struct Quiet {
+    sites_cash: Vec<f64>,
+    unguarded: Vec<f64>,
+    patrols: Vec<f64>,
+}
+
 /// A market's prices as they were seen on one day.
 #[derive(Clone, Debug)]
 pub struct Report {
-    pub prices: Vec<f64>,
+    // Shared, so that passing news on copies nothing.
+    pub prices: Arc<[f64]>,
     /// What the market held. Empty if never heard.
-    pub stocks: Vec<f64>,
+    pub stocks: Arc<[f64]>,
     pub day: u64,
 }
 
@@ -436,6 +447,8 @@ pub struct World {
     pub troubles: Vec<Trouble>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
+    /// Set only while the traders act.
+    quiet: Option<Quiet>,
     /// Food ordered by the large towns and not yet arrived.
     pub shipments: Vec<Shipment>,
     pub news: Vec<News>,
@@ -757,7 +770,7 @@ impl World {
             })
             .collect();
         // Everyone starts out believing all markets trade at base prices.
-        let base = Report { prices: config.goods.iter().map(|g| g.base_price).collect(), stocks: Vec::new(), day: 0 };
+        let base = Report { prices: config.goods.iter().map(|g| g.base_price).collect(), stocks: Vec::new().into(), day: 0 };
         let abroad: Vec<usize> = (at_home..towns).collect();
         let beats = beats(&routes, towns, config.traders.markets_known, &abroad);
         let total: u32 = settlements.iter().map(|s| s.population).sum();
@@ -811,6 +824,7 @@ impl World {
             lords: Vec::new(),
             troubles: Vec::new(),
             spared: Default::default(),
+            quiet: None,
             shipments: Vec::new(),
             news: Vec::new(),
             robberies: 0,
@@ -911,7 +925,7 @@ impl World {
         }
         let held = town.market_cash
             + town.household_cash
-            + town.sites.iter().map(|w| w.cash).sum::<f64>();
+            + self.quiet.as_ref().map_or_else(|| self.sites_cash(s), |q| q.sites_cash[s]);
         // Against what that many people held at the start.
         let people = f64::from(town.population.max(20)) / f64::from(town.reference_people);
         (held / (town.opening_money * people)).clamp(self.config.market.coin_factor_min, self.config.market.coin_factor_max)
@@ -987,6 +1001,19 @@ impl World {
         }
     }
 
+    fn sites_cash(&self, s: usize) -> f64 {
+        self.settlements[s].sites.iter().map(|w| w.cash).sum()
+    }
+
+    fn quiet_figures(&self) -> Quiet {
+        let towns = 0..self.settlements.len();
+        Quiet {
+            sites_cash: towns.clone().map(|s| self.sites_cash(s)).collect(),
+            unguarded: towns.clone().map(|s| self.unguarded(s, |p| p.bandits)).collect(),
+            patrols: towns.map(|s| self.patrols_of(s)).collect(),
+        }
+    }
+
     pub fn step(&mut self) {
         self.day += 1;
         self.moves.clear();
@@ -1022,9 +1049,11 @@ impl World {
         for i in (1..order.len()).rev() {
             order.swap(i, self.rng.below(i + 1));
         }
+        self.quiet = Some(self.quiet_figures());
         for &i in &order {
             self.act(i);
         }
+        self.quiet = None;
         self.order = order;
         self.count_arrivals();
         for s in 0..self.settlements.len() {
@@ -1647,7 +1676,7 @@ impl World {
         for k in 0..self.traders[i].known.len() {
             let town = self.traders[i].known[k].0;
             let fresh = if town == here || self.config.market.instant_news {
-                Report { prices: self.prices(town), stocks: self.settlements[town].stock.clone(), day }
+                Report { prices: self.prices(town).into(), stocks: self.settlements[town].stock.as_slice().into(), day }
             } else if self.gossip[here][town].day > self.traders[i].known[k].1.day {
                 self.gossip[here][town].clone()
             } else {
@@ -1769,7 +1798,7 @@ impl World {
             self.settlements[here].market_cash -= spent;
         }
 
-        let here_now = Report { prices: prices.clone(), stocks: self.settlements[here].stock.clone(), day: self.day };
+        let here_now = Report { prices: prices.as_slice().into(), stocks: self.settlements[here].stock.as_slice().into(), day: self.day };
 
         // Travel empty if fetching from elsewhere and selling here would pay
         // for both legs.
@@ -1777,6 +1806,7 @@ impl World {
         for &(from, days) in &markets {
             let trip_cost = f64::from(days) * daily;
             let there = self.traders[i].recall(from).unwrap();
+            let safe = (1.0 - self.peril(mode, from, here)).powi(days as i32);
             for g in 0..goods {
                 let good = &self.config.goods[g];
                 let survive = (1.0 - good.spoil).powi(days as i32);
@@ -1784,7 +1814,6 @@ impl World {
                 // Keep back what both legs cost, and allow for robbers on the
                 // way home with the load.
                 let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
-                let safe = (1.0 - self.peril(mode, from, here)).powi(days as i32);
                 let sell = prices[g] * self.bid() * CAUTION;
                 if (sell - toll) * survive * safe <= buy {
                     continue;
