@@ -918,10 +918,14 @@ impl App {
                 let gold = Color32::from_rgb(230, 180, 30);
                 painter.add(egui::Shape::convex_polygon(diamond, gold, Stroke::new(1.0, Color32::BLACK)));
             }
+            // A name at the edge of the map moves in far enough to be read.
+            let name = format!("{} ({})", town.name, waiting[s]);
+            let half = 3.2 * name.len() as f32;
+            let across = pos.x.max(painter.clip_rect().left() + half).min(painter.clip_rect().right() - half);
             painter.text(
-                pos + Vec2::new(0.0, radius + 8.0),
+                Pos2::new(across, pos.y + radius + 8.0),
                 Align2::CENTER_CENTER,
-                format!("{} ({})", town.name, waiting[s]),
+                name,
                 FontId::proportional(12.0),
                 Color32::BLACK,
             );
@@ -1135,6 +1139,8 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
             .filter_map(|(i, d)| f(d).map(|v| [first + i as f64, v]))
             .collect()
     };
+    // Markets over the sea are not towns of this land.
+    let home = |i: usize| w.settlements[i].outside.is_none();
     // Shares across the world count people, so a deserted town adds nothing.
     let per_head = |d: &Day, share: &[f64]| {
         let people: u32 = d.population.iter().sum();
@@ -1142,13 +1148,19 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
         met / f64::from(people.max(1)) * 100.0
     };
     [
-        series(&|d| Some(d.price.iter().map(|x| x[g]).sum::<f64>() / d.price.towns() as f64)),
+        series(&|d| {
+            let prices: Vec<f64> = d.price.iter().enumerate().filter(|x| home(x.0)).map(|x| x.1[g]).collect();
+            Some(prices.iter().sum::<f64>() / prices.len() as f64)
+        }),
         series(&|d| d.price.get(t).map(|x| x[g])),
         series(&|d| Some(per_head(d, &d.fed))),
         series(&|d| d.fed.get(t).map(|x| x * 100.0)),
         series(&|d| Some(per_head(d, &d.supplied))),
         series(&|d| d.supplied.get(t).map(|x| x * 100.0)),
-        series(&|d| Some(f64::from(d.population.iter().sum::<u32>()) / d.population.len() as f64)),
+        series(&|d| {
+            let towns = (0..d.population.len()).filter(|&i| home(i)).count();
+            Some(f64::from(d.population.iter().sum::<u32>()) / towns as f64)
+        }),
         series(&|d| d.population.get(t).map(|&n| f64::from(n))),
     ]
 }
