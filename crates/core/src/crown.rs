@@ -101,6 +101,9 @@ impl World {
         let mut realm = 0.0;
         for s in 0..self.settlements.len() {
             self.settle(s);
+            self.give_alms(s);
+            realm += self.poll_and_return(s);
+            self.settle(s);
             // Each trade is taxed on what it holds beyond its needs.
             let spare: Vec<f64> = self.settlements[s]
                 .groups
@@ -188,6 +191,46 @@ impl World {
                 }
             }
         }
+    }
+
+    /// The owners give to those with next to nothing.
+    fn give_alms(&mut self, s: usize) {
+        let (share, below) = (self.config.people.alms, self.config.people.alms_below);
+        let free = self.config.tax.free_per_head;
+        let Some(k) = self.owners(s).filter(|_| share > 0.0) else { return };
+        let town = &mut self.settlements[s];
+        let short: Vec<f64> = town.groups.iter().map(|g| (below * g.people - g.purse).max(0.0)).collect();
+        let all: f64 = short.iter().sum();
+        let spare = (town.groups[k].purse - free * town.groups[k].people).max(0.0);
+        let gift = (spare * share).min(all);
+        if gift <= 0.0 {
+            return;
+        }
+        town.groups[k].purse -= gift;
+        for (group, short) in town.groups.iter_mut().zip(short) {
+            group.purse += gift * short / all;
+        }
+    }
+
+    /// The poll tax, and whatever a town's purse holds beyond a month of what
+    /// it has to pay, which goes back to its people.
+    fn poll_and_return(&mut self, s: usize) -> f64 {
+        let poll = self.config.tax.poll;
+        let keep = (self.posts_bill(s) + self.works_bill(s)) * 30.0;
+        let town = &mut self.settlements[s];
+        let over = (town.treasury - keep).max(0.0);
+        town.treasury -= over;
+        town.household_cash += over;
+        let mut taken = 0.0;
+        for group in &mut town.groups {
+            let owed = (poll * group.people).min(group.purse.max(0.0));
+            group.purse -= owed;
+            taken += owed;
+        }
+        town.household_cash -= taken;
+        town.tax_paid += taken;
+        town.levies[2] += taken;
+        taken
     }
 
     /// Shares `amount` among hungry towns, by how many mouths go unfed.

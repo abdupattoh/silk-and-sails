@@ -275,6 +275,11 @@ road_cost = 0.55
 
 # Households. Rates are shares of a town per year; costs are coin.
 [people]
+# own_labour: share of a house that those without the coin build themselves.
+own_labour = 0.5
+# alms: share of owners' spare coin given a day to those under alms_below a head.
+alms = 0.002
+alms_below = 5.0
 births_per_year = 0.035
 deaths_per_year = 0.030
 hunger_deaths_per_year = 0.10
@@ -321,6 +326,10 @@ free_per_head = 60.0
 relief_share = 1.0
 # Coin a head a day set aside while there are works to build.
 works_per_head = 0.04
+# duty: share of what a trader's load fetches, to the town. poll: coin a head a
+# day, to the realm. Both off.
+duty = 0.0
+poll = 0.0
 
 [seasons]
 year_days = 365

@@ -295,6 +295,16 @@ pub struct People {
     /// How many times the cost of the usual goods a budget must be before it
     /// buys more, and how much more again takes it halfway to the most.
     pub comfort_plenty: f64,
+    /// Share of a house's cost that a household with no coin for it can save by
+    /// cutting and building themselves.
+    #[serde(default)]
+    pub own_labour: f64,
+    /// Share of the owners' spare coin given each day to those with less than
+    /// alms_below coin a head.
+    #[serde(default)]
+    pub alms: f64,
+    #[serde(default)]
+    pub alms_below: f64,
 }
 
 /// New settlements.
@@ -338,6 +348,12 @@ pub struct Tax {
     /// Coin a head a day a town sets aside while it has works still to build.
     #[serde(default)]
     pub works_per_head: f64,
+    /// Share of what a trader's load fetches that the town takes.
+    #[serde(default)]
+    pub duty: f64,
+    /// Coin a head a day the realm takes from those who have it, rich or not.
+    #[serde(default)]
+    pub poll: f64,
 }
 
 /// Something a town builds once, out of its own purse.
@@ -796,6 +812,9 @@ impl Config {
             if let Some(name) = w.materials.keys().find(|n| self.good_index(n).is_none()) {
                 return Err(format!("work {}: unknown good '{name}'", w.name));
             }
+        }
+        if !(share(self.tax.duty) && self.tax.poll >= 0.0 && self.tax.works_per_head >= 0.0) {
+            return Err("tax: duty must lie between 0 and 1, and poll and works_per_head be no less than 0".into());
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {

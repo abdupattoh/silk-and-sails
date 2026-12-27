@@ -1324,6 +1324,10 @@ impl World {
         }
         let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
+        let duty = self.pay(i, here, earned * self.config.tax.duty);
+        // Paid to the townsfolk by `pay`, then taken into the town's purse.
+        self.settlements[here].household_cash -= duty;
+        self.settlements[here].treasury += duty;
         let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
         self.pay_porters(here, toll);
         self.settlements[here].loads += taken * self.config.goods[g].bulk;

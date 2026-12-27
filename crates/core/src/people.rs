@@ -143,7 +143,7 @@ impl World {
         let there = &self.settlements[to];
         let free = (there.houses * p.house_size - f64::from(there.population)).clamp(0.0, movers);
         let house = (free * p.empty_house_cost + (movers - free) * p.house_cost) / p.house_size;
-        let can_pay = purse >= journey + house;
+        let can_pay = purse >= journey + house * (1.0 - p.own_labour);
         if !can_pay && self.rng.unit() >= p.destitute_share {
             return;
         }

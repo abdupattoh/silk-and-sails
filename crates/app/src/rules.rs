@@ -459,6 +459,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "lord's levy a day", &mut tax.lord_rate, 0.0..=0.3, 0.0005);
                 setting(ui, "realm's tax a day", &mut tax.realm_rate, 0.0..=0.3, 0.0005);
                 setting(ui, "coin a head never taxed", &mut tax.free_per_head, 0.0..=100000.0, 1.0);
+                setting(ui, "town's duty on what a load fetches", &mut tax.duty, 0.0..=0.5, 0.005);
+                setting(ui, "realm's poll tax, coin a head a day", &mut tax.poll, 0.0..=5.0, 0.01);
+                setting(ui, "coin a head a day set aside for works", &mut tax.works_per_head, 0.0..=5.0, 0.01);
                 setting(ui, "share of realm tax kept for relief", &mut tax.relief_share, 0.0..=1.0, 0.01);
                 setting(ui, "days a fashion lasts", &mut elite.fashion_days, 1.0..=10000.0, 1.0);
                 setting(ui, "times more of it wanted", &mut elite.favourite_times, 0.0..=20.0, 0.1);
