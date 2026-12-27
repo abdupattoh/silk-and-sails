@@ -283,8 +283,9 @@ impl App {
         self.follow = None;
         self.world = load(self.region, pack, seed);
         self.folk = enroll(&self.world);
-                self.ledger = Ledger::default();
+        self.ledger = Ledger::default();
         self.seen = Seen::default();
+        self.ground = None;
         self.dock = dock::Dock::default();
         self.graphs = graphs::Graphs::default();
         self.pack = pack;
@@ -337,7 +338,7 @@ impl App {
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
                 self.folk = enroll(&self.world);
-                self.ledger = Ledger::default();
+        self.ledger = Ledger::default();
                 self.seen = Seen::default();
                 self.graphs = graphs::Graphs::default();
                 // Towns founded since the start are gone again.
