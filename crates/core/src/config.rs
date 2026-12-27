@@ -365,6 +365,13 @@ pub struct Labour {
     /// would settle at. 0 shares people out by what is wanted on paper.
     #[serde(default)]
     pub settle_days: u64,
+    /// Hands a usual workshop has room for. A trade with room for more is
+    /// several workshops. 0 keeps one workshop to a trade.
+    #[serde(default)]
+    pub shop_hands: f64,
+    /// Most workshops of one trade in a town.
+    #[serde(default)]
+    pub shop_most: usize,
 }
 
 #[derive(Clone, Debug, Deserialize)]

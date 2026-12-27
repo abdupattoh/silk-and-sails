@@ -225,12 +225,12 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     ui.small(h);
                 }
                 ui.end_row();
-                for site in &s.sites {
+                for (k, site) in s.sites.iter().enumerate() {
                     let r = &w.config.recipes[site.recipe];
                     let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
                     let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
                     let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
-                    ui.label(format!("{}{had}", r.name));
+                    ui.label(format!("{}{had}", w.shop_name(town, k)));
                     ui.label(format!("{:.0} / {:.0}", site.made, site.capacity));
                     ui.label(format!("{:.1}", price(&r.output)));
                     ui.label(format!("{cost:.1}"));

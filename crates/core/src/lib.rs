@@ -22,6 +22,7 @@ pub mod log;
 pub mod map;
 mod people;
 mod store;
+mod shops;
 mod kit;
 pub mod snap;
 mod labour;
@@ -402,9 +403,13 @@ impl World {
         }
         let mut trial = World::opening(self.config.clone());
         let towns = self.settlements.len();
-        let mut people: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.groups.len()]).collect();
-        let mut wanted: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.service_wanted.len()]).collect();
-        let mut levels: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.sites.len()]).collect();
+        // A trade's workshops are taken together, as the copy may have opened
+        // more of them. Services follow, counted from the first.
+        let recipes = self.config.recipes.len();
+        let services = self.config.services.len();
+        let mut people = vec![vec![0.0; recipes + services]; towns];
+        let mut wanted = vec![vec![0.0; services]; towns];
+        let mut levels = vec![vec![(0.0, 0.0); recipes]; towns];
         for day in 1..=days {
             trial.step();
             // The second half, past the first scramble.
@@ -414,27 +419,50 @@ impl World {
             for s in 0..towns {
                 let town = &trial.settlements[s];
                 let living = f64::from(town.population.max(1));
-                people[s].iter_mut().zip(&town.groups).for_each(|(a, g)| *a += g.people);
-                levels[s].iter_mut().zip(&town.sites).for_each(|(a, w)| *a += w.level);
+                for (w, site) in town.sites.iter().enumerate() {
+                    people[s][site.recipe] += town.groups[w].people;
+                    levels[s][site.recipe].0 += site.level;
+                    levels[s][site.recipe].1 += 1.0;
+                }
+                for i in 0..services {
+                    people[s][recipes + i] += town.groups[town.sites.len() + i].people;
+                }
                 wanted[s].iter_mut().zip(&town.service_wanted).for_each(|(a, x)| *a += x / living);
             }
         }
         let counted = (days - days / 2) as f64;
         for s in 0..towns {
-            let owners = self.owners(s);
-            let workers = owners.unwrap_or(people[s].len());
-            let seen: f64 = people[s][..workers].iter().sum();
+            let workers = self.owners(s).unwrap_or(self.settlements[s].groups.len());
+            let sites = self.settlements[s].sites.len();
+            // What each group takes of its trade goes by the room it has.
+            let want: Vec<f64> = (0..workers)
+                .map(|k| {
+                    if k < sites {
+                        let recipe = self.settlements[s].sites[k].recipe;
+                        let room: f64 = self.alike(s, k).map(|x| x.capacity).sum();
+                        people[s][recipe] * self.settlements[s].sites[k].capacity / room.max(1e-9)
+                    } else {
+                        people[s][recipes + k - sites]
+                    }
+                })
+                .collect();
+            let seen: f64 = want.iter().sum();
             let town = &mut self.settlements[s];
             // A town that died out in rehearsal keeps the paper figures.
             if seen <= 0.0 {
                 continue;
             }
             let (heads, coin) = town.groups[..workers].iter().fold((0.0, 0.0), |a, g| (a.0 + g.people, a.1 + g.purse));
-            for (group, &n) in town.groups[..workers].iter_mut().zip(&people[s]) {
+            for (group, &n) in town.groups[..workers].iter_mut().zip(&want) {
                 group.people = heads * n / seen;
                 group.purse = coin * n / seen;
             }
-            town.sites.iter_mut().zip(&levels[s]).for_each(|(w, &x)| w.level = x / counted);
+            for site in &mut town.sites {
+                let (sum, n) = levels[s][site.recipe];
+                if n > 0.0 {
+                    site.level = sum / n;
+                }
+            }
             let living = f64::from(town.population);
             town.service_wanted.iter_mut().zip(&wanted[s]).for_each(|(a, &x)| *a = x / counted * living);
         }
@@ -469,7 +497,7 @@ impl World {
                 let jitter = 0.7 + 0.6 * rng.unit();
                 let size = f64::from(largest) - rank * f64::from(largest - smallest);
                 let population = (size * jitter).clamp(smallest.into(), largest.into()) as u32;
-                let works = industries(&config, &map, tile, population);
+                let works = shops::divide(&config, industries(&config, &map, tile, population));
                 let target = targets(&config, population, &works);
                 let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
@@ -768,6 +796,7 @@ impl World {
         }
         self.rule();
         self.invest();
+        self.open_shops();
         self.live();
         for s in 0..self.settlements.len() {
             self.settle(s);

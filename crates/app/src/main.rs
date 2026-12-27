@@ -452,8 +452,9 @@ impl App {
         ui.small(format!("{} turned away today", town.queued));
         ui.separator();
         heading(ui, &mut self.rules, "Industries (daily capacity)", Topic::Industries);
-        for site in &mut town.sites {
-            let name = &w.config.recipes[site.recipe].name;
+        let names: Vec<String> = (0..town.sites.len()).map(|k| w.shop_name(self.town, k)).collect();
+        let town = &mut w.settlements[self.town];
+        for (site, name) in town.sites.iter_mut().zip(names) {
             ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
             let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
             let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
@@ -467,17 +468,26 @@ impl App {
                 ui.small(h);
             }
             ui.end_row();
+            // A trade's workshops are one line: people, coin, pay and meals.
+            let mut trades: Vec<(&str, &str, [f64; 4])> = Vec::new();
             for (k, group) in town.groups.iter().enumerate() {
                 let (called, color) = w.trade(self.town, k);
+                let sums = [group.people, group.purse, group.earns * group.people, group.fed * group.people];
+                match trades.iter_mut().find(|t| t.0 == called) {
+                    Some(t) => t.2.iter_mut().zip(sums).for_each(|(a, b)| *a += b),
+                    None => trades.push((called, color, sums)),
+                }
+            }
+            for (called, color, [people, purse, earned, fed]) in trades {
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
                     ui.painter().circle_filled(dot.center(), 4.0, hex(color));
                     ui.small(called);
                 });
-                ui.small(format!("{:.0}", group.people));
-                ui.small(format!("{:.0}", group.purse / group.people.max(1.0)));
-                ui.small(format!("{:.1}", group.earns));
-                ui.small(format!("{:.0}%", group.fed * 100.0));
+                ui.small(format!("{people:.0}"));
+                ui.small(format!("{:.0}", purse / people.max(1.0)));
+                ui.small(format!("{:.1}", earned / people.max(1e-9)));
+                ui.small(format!("{:.0}%", fed / people.max(1e-9) * 100.0));
                 ui.end_row();
             }
         });

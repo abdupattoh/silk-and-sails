@@ -1,4 +1,4 @@
-Version: v0.30.64
+Version: v0.30.65
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -37,6 +37,7 @@ Files:
   crates/core/src/market.rs
   crates/core/src/people.rs
   crates/core/src/rng.rs
+  crates/core/src/shops.rs
   crates/core/src/snap.rs
   crates/core/src/store.rs
   crates/core/tests/economy.rs
@@ -1585,6 +1586,10 @@ shared_income = 0.75
 service_budget = 0.5
 # A new world is rehearsed this many days, and its trades start as they ended.
 settle_days = 720
+# A trade with room for more than shop_hands workers is several workshops, at
+# most shop_most in a town. Each has its own people, coin, tools and upgrades.
+shop_hands = 20
+shop_most = 4
 
 ===== FILE: packs/steam_1850.toml =====
 
@@ -2074,6 +2079,10 @@ shared_income = 0.75
 service_budget = 0.2
 # A new world is rehearsed this many days, and its trades start as they ended.
 settle_days = 720
+# A trade with room for more than shop_hands workers is several workshops, at
+# most shop_most in a town. Each has its own people, coin, tools and upgrades.
+shop_hands = 20
+shop_most = 4
 
 ===== FILE: crates/core/src/config.rs =====
 
@@ -2444,6 +2453,13 @@ pub struct Labour {
     /// would settle at. 0 shares people out by what is wanted on paper.
     #[serde(default)]
     pub settle_days: u64,
+    /// Hands a usual workshop has room for. A trade with room for more is
+    /// several workshops. 0 keeps one workshop to a trade.
+    #[serde(default)]
+    pub shop_hands: f64,
+    /// Most workshops of one trade in a town.
+    #[serde(default)]
+    pub shop_most: usize,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -3239,7 +3255,7 @@ impl World {
         let purse = town.household_cash / f64::from(town.population) * movers;
         let walk = far * self.config.map.km_per_tile / self.config.transports[0].km_per_day;
         let journey = walk.ceil() * p.travel_cost_per_day * movers;
-        let works = industries(&self.config, &self.map, tile, party);
+        let works = crate::shops::divide(&self.config, industries(&self.config, &self.map, tile, party));
         let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&self.config, r, c)).collect();
         let tools: f64 = reserves.iter().sum();
         // Houses cost their labour, not coin: the party builds its own.
@@ -3758,7 +3774,9 @@ impl World {
             let mut most = (site.capacity - site.added) * plan.most_times;
             if !recipe.land.is_empty() {
                 let land: f64 = self.map.around(town.tile).filter_map(|t| recipe.land.get(&t)).sum();
-                most = most.min(land);
+                // The trade's other workshops have their part of it already.
+                let others = self.alike(s, w).map(|x| x.capacity).sum::<f64>() - site.capacity;
+                most = most.min(land - others);
             }
             let more = ((site.capacity - site.added) * plan.step).min(most - site.capacity);
             let each = self.config.goods[g].base_price * plan.cost_days;
@@ -4490,6 +4508,7 @@ pub mod log;
 pub mod map;
 mod people;
 mod store;
+mod shops;
 mod kit;
 pub mod snap;
 mod labour;
@@ -4870,9 +4889,13 @@ impl World {
         }
         let mut trial = World::opening(self.config.clone());
         let towns = self.settlements.len();
-        let mut people: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.groups.len()]).collect();
-        let mut wanted: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.service_wanted.len()]).collect();
-        let mut levels: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.sites.len()]).collect();
+        // A trade's workshops are taken together, as the copy may have opened
+        // more of them. Services follow, counted from the first.
+        let recipes = self.config.recipes.len();
+        let services = self.config.services.len();
+        let mut people = vec![vec![0.0; recipes + services]; towns];
+        let mut wanted = vec![vec![0.0; services]; towns];
+        let mut levels = vec![vec![(0.0, 0.0); recipes]; towns];
         for day in 1..=days {
             trial.step();
             // The second half, past the first scramble.
@@ -4882,27 +4905,50 @@ impl World {
             for s in 0..towns {
                 let town = &trial.settlements[s];
                 let living = f64::from(town.population.max(1));
-                people[s].iter_mut().zip(&town.groups).for_each(|(a, g)| *a += g.people);
-                levels[s].iter_mut().zip(&town.sites).for_each(|(a, w)| *a += w.level);
+                for (w, site) in town.sites.iter().enumerate() {
+                    people[s][site.recipe] += town.groups[w].people;
+                    levels[s][site.recipe].0 += site.level;
+                    levels[s][site.recipe].1 += 1.0;
+                }
+                for i in 0..services {
+                    people[s][recipes + i] += town.groups[town.sites.len() + i].people;
+                }
                 wanted[s].iter_mut().zip(&town.service_wanted).for_each(|(a, x)| *a += x / living);
             }
         }
         let counted = (days - days / 2) as f64;
         for s in 0..towns {
-            let owners = self.owners(s);
-            let workers = owners.unwrap_or(people[s].len());
-            let seen: f64 = people[s][..workers].iter().sum();
+            let workers = self.owners(s).unwrap_or(self.settlements[s].groups.len());
+            let sites = self.settlements[s].sites.len();
+            // What each group takes of its trade goes by the room it has.
+            let want: Vec<f64> = (0..workers)
+                .map(|k| {
+                    if k < sites {
+                        let recipe = self.settlements[s].sites[k].recipe;
+                        let room: f64 = self.alike(s, k).map(|x| x.capacity).sum();
+                        people[s][recipe] * self.settlements[s].sites[k].capacity / room.max(1e-9)
+                    } else {
+                        people[s][recipes + k - sites]
+                    }
+                })
+                .collect();
+            let seen: f64 = want.iter().sum();
             let town = &mut self.settlements[s];
             // A town that died out in rehearsal keeps the paper figures.
             if seen <= 0.0 {
                 continue;
             }
             let (heads, coin) = town.groups[..workers].iter().fold((0.0, 0.0), |a, g| (a.0 + g.people, a.1 + g.purse));
-            for (group, &n) in town.groups[..workers].iter_mut().zip(&people[s]) {
+            for (group, &n) in town.groups[..workers].iter_mut().zip(&want) {
                 group.people = heads * n / seen;
                 group.purse = coin * n / seen;
             }
-            town.sites.iter_mut().zip(&levels[s]).for_each(|(w, &x)| w.level = x / counted);
+            for site in &mut town.sites {
+                let (sum, n) = levels[s][site.recipe];
+                if n > 0.0 {
+                    site.level = sum / n;
+                }
+            }
             let living = f64::from(town.population);
             town.service_wanted.iter_mut().zip(&wanted[s]).for_each(|(a, &x)| *a = x / counted * living);
         }
@@ -4937,7 +4983,7 @@ impl World {
                 let jitter = 0.7 + 0.6 * rng.unit();
                 let size = f64::from(largest) - rank * f64::from(largest - smallest);
                 let population = (size * jitter).clamp(smallest.into(), largest.into()) as u32;
-                let works = industries(&config, &map, tile, population);
+                let works = shops::divide(&config, industries(&config, &map, tile, population));
                 let target = targets(&config, population, &works);
                 let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
@@ -5236,6 +5282,7 @@ impl World {
         }
         self.rule();
         self.invest();
+        self.open_shops();
         self.live();
         for s in 0..self.settlements.len() {
             self.settle(s);
@@ -6738,10 +6785,17 @@ impl World {
         for s in 0..self.settlements.len() {
             let population = self.settlements[s].population;
             let tile = self.settlements[s].tile;
-            for w in 0..self.settlements[s].sites.len() {
-                let recipe = self.settlements[s].sites[w].recipe;
-                let natural = crate::limit(&self.config, &self.map, tile, recipe, population);
-                let site = &mut self.settlements[s].sites[w];
+            // Shares are taken before any workshop is moved.
+            let naturals: Vec<f64> = (0..self.settlements[s].sites.len())
+                .map(|w| {
+                    let site = &self.settlements[s].sites[w];
+                    let trade = crate::limit(&self.config, &self.map, tile, site.recipe, population);
+                    let all: f64 = self.alike(s, w).map(|x| x.natural).sum();
+                    let share = if all > 0.0 { site.natural / all } else { 1.0 / self.alike(s, w).count() as f64 };
+                    trade * share
+                })
+                .collect();
+            for (site, natural) in self.settlements[s].sites.iter_mut().zip(naturals) {
                 // Scaled, so that a size set by hand keeps its proportion.
                 // What owners added keeps its own size.
                 let own = site.capacity - site.added;
@@ -6794,6 +6848,95 @@ impl Rng {
 
     pub fn below(&mut self, n: usize) -> usize {
         (self.next_u64() % n as u64) as usize
+    }
+}
+
+===== FILE: crates/core/src/shops.rs =====
+
+//! A town's trade may be several workshops, each with its own people, coin,
+//! tools and upgrades. They compete for hands and for inputs. One that has
+//! outgrown a workshop's size splits in two.
+
+use crate::{Config, Site, World};
+
+/// The sizes of a trade's workshops against each other, largest first.
+const SIZES: [f64; 6] = [1.0, 0.75, 0.6, 0.5, 0.45, 0.4];
+/// A workshop splits when it has room for this many times the usual hands.
+const OUTGROWN: f64 = 1.5;
+
+/// Divides each trade's capacity among as many workshops as its hands fill.
+pub(crate) fn divide(config: &Config, works: Vec<(usize, f64)>) -> Vec<(usize, f64)> {
+    let labour = &config.labour;
+    works
+        .into_iter()
+        .flat_map(|(r, capacity)| {
+            let hands = capacity / config.recipes[r].per_worker.max(1e-9);
+            let n = if labour.shop_hands > 0.0 {
+                ((hands / labour.shop_hands).round() as usize).clamp(1, labour.shop_most.max(1))
+            } else {
+                1
+            };
+            let size = |i: usize| SIZES[i.min(SIZES.len() - 1)];
+            let all: f64 = (0..n).map(size).sum();
+            (0..n).map(move |i| (r, capacity * size(i) / all))
+        })
+        .collect()
+}
+
+impl World {
+    /// The workshops of the same trade as one of a town's.
+    pub fn alike(&self, s: usize, w: usize) -> impl Iterator<Item = &Site> {
+        let sites = &self.settlements[s].sites;
+        sites.iter().filter(move |x| x.recipe == sites[w].recipe)
+    }
+
+    /// What a workshop is called, numbered where the town has more than one.
+    pub fn shop_name(&self, s: usize, w: usize) -> String {
+        let sites = &self.settlements[s].sites;
+        let name = &self.config.recipes[sites[w].recipe].name;
+        if self.alike(s, w).count() < 2 {
+            return name.clone();
+        }
+        let before = sites[..w].iter().filter(|x| x.recipe == sites[w].recipe).count();
+        format!("{name} {}", before + 1)
+    }
+
+    /// Splits workshops that have outgrown their size: half the room, coin,
+    /// tools and people go to a new one beside the old.
+    pub(crate) fn open_shops(&mut self) {
+        let (usual, most) = (self.config.labour.shop_hands, self.config.labour.shop_most);
+        if usual <= 0.0 {
+            return;
+        }
+        for s in 0..self.settlements.len() {
+            let mut w = 0;
+            while w < self.settlements[s].sites.len() {
+                if self.settlements[s].population == 0 || self.places(s, w) <= usual * OUTGROWN || self.alike(s, w).count() >= most {
+                    w += 1;
+                    continue;
+                }
+                let town = &mut self.settlements[s];
+                let old = &mut town.sites[w];
+                old.capacity /= 2.0;
+                old.natural /= 2.0;
+                old.added /= 2.0;
+                old.cash /= 2.0;
+                old.kit /= 2.0;
+                old.made /= 2.0;
+                let new = old.clone();
+                town.sites.insert(w + 1, new);
+                let group = &mut town.groups[w];
+                group.people /= 2.0;
+                group.purse /= 2.0;
+                group.takings /= 2.0;
+                let new = group.clone();
+                town.groups.insert(w + 1, new);
+                let recipe = town.sites[w].recipe;
+                let text = format!("{}: another {} opens", town.name, self.config.recipes[recipe].name);
+                self.tell(text);
+                // Look at both halves again, in case one is still too large.
+            }
+        }
     }
 }
 
@@ -10391,8 +10534,9 @@ impl App {
         ui.small(format!("{} turned away today", town.queued));
         ui.separator();
         heading(ui, &mut self.rules, "Industries (daily capacity)", Topic::Industries);
-        for site in &mut town.sites {
-            let name = &w.config.recipes[site.recipe].name;
+        let names: Vec<String> = (0..town.sites.len()).map(|k| w.shop_name(self.town, k)).collect();
+        let town = &mut w.settlements[self.town];
+        for (site, name) in town.sites.iter_mut().zip(names) {
             ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
             let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
             let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
@@ -10406,17 +10550,26 @@ impl App {
                 ui.small(h);
             }
             ui.end_row();
+            // A trade's workshops are one line: people, coin, pay and meals.
+            let mut trades: Vec<(&str, &str, [f64; 4])> = Vec::new();
             for (k, group) in town.groups.iter().enumerate() {
                 let (called, color) = w.trade(self.town, k);
+                let sums = [group.people, group.purse, group.earns * group.people, group.fed * group.people];
+                match trades.iter_mut().find(|t| t.0 == called) {
+                    Some(t) => t.2.iter_mut().zip(sums).for_each(|(a, b)| *a += b),
+                    None => trades.push((called, color, sums)),
+                }
+            }
+            for (called, color, [people, purse, earned, fed]) in trades {
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
                     ui.painter().circle_filled(dot.center(), 4.0, hex(color));
                     ui.small(called);
                 });
-                ui.small(format!("{:.0}", group.people));
-                ui.small(format!("{:.0}", group.purse / group.people.max(1.0)));
-                ui.small(format!("{:.1}", group.earns));
-                ui.small(format!("{:.0}%", group.fed * 100.0));
+                ui.small(format!("{people:.0}"));
+                ui.small(format!("{:.0}", purse / people.max(1.0)));
+                ui.small(format!("{:.1}", earned / people.max(1e-9)));
+                ui.small(format!("{:.0}%", fed / people.max(1e-9) * 100.0));
                 ui.end_row();
             }
         });
@@ -10977,6 +11130,10 @@ pub fn buildings(w: &World, s: usize) -> Vec<usize> {
         .iter()
         .enumerate()
         .map(|(k, _)| {
+            // Where a trade is several workshops, each is one building.
+            if w.config.labour.shop_hands > 0.0 {
+                return 1;
+            }
             let hands = if k < w.settlements[s].groups.len() { w.workers(s, k).min(w.places(s, k)) } else { 0.0 };
             ((hands / HANDS_A_BUILDING).ceil() as usize).clamp(1, MOST_BUILDINGS)
         })
@@ -11204,7 +11361,9 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
             let look = w.config.recipes[site.recipe].look;
             (0..counts[k])
                 .map(|i| {
-                    let pick = i + (luck(k, 8) * 4.0) as usize;
+                    // The trade's workshops go to different spots.
+                    let nth = town.sites[..k].iter().filter(|x| x.recipe == site.recipe).count();
+                    let pick = i + nth + (luck(site.recipe, 8) * 4.0) as usize;
                     let spots: &[(f32, f32)] = match look {
                         Look::Farm => &[(0.10, 0.90), (0.50, 0.94), (0.14, 0.17), (0.88, 0.90), (0.66, 0.15)],
                         Look::Pasture => &[(0.80, 0.16), (0.12, 0.78), (0.36, 0.14), (0.90, 0.80)],
@@ -11222,7 +11381,13 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
                         Look::Woodcutter => (52.0, 36.0),
                         _ => (44.0, 32.0),
                     };
-                    ground.place(near, bw * unit, bd * unit, base + 100 + k * 10 + i)
+                    // A workshop with room for more is drawn larger.
+                    let grown = if w.config.labour.shop_hands > 0.0 {
+                        ((w.places(s, k) / w.config.labour.shop_hands).sqrt() as f32).clamp(0.8, 1.3)
+                    } else {
+                        1.0
+                    };
+                    ground.place(near, bw * grown * unit, bd * grown * unit, base + 100 + site.recipe * 10 + nth * 3 + i)
                 })
                 .collect()
         })
@@ -11755,12 +11920,12 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     ui.small(h);
                 }
                 ui.end_row();
-                for site in &s.sites {
+                for (k, site) in s.sites.iter().enumerate() {
                     let r = &w.config.recipes[site.recipe];
                     let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
                     let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
                     let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
-                    ui.label(format!("{}{had}", r.name));
+                    ui.label(format!("{}{had}", w.shop_name(town, k)));
                     ui.label(format!("{:.0} / {:.0}", site.made, site.capacity));
                     ui.label(format!("{:.1}", price(&r.output)));
                     ui.label(format!("{cost:.1}"));
@@ -12269,10 +12434,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                 buildings::works(&painter, plot, r.look, good.icon, &good.color, coat, busy, drawn, site.tech, &light);
                 let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
                 explain(ui, around(plot), ("site", k, i), format!(
-                    "{}{had} ({} of {of} here)\n{hands:.0} {called} work in this trade, {:.0}% equipped\nmakes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
-                    r.name, i + 1, w.equipped(s, k) * 100.0, site.made, site.capacity, r.output, busy * 100.0, site.cash
+                    "{}{had}\n{hands:.0} {called} work here, {:.0}% equipped\nmakes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
+                    w.shop_name(s, k), w.equipped(s, k) * 100.0, site.made, site.capacity, r.output, busy * 100.0, site.cash
                 ));
-                if i == 0 {
+                if i == 0 && town.sites[..k].iter().all(|x| x.recipe != site.recipe) {
                     names.push((plot.at + Vec2::new(0.0, 9.0 * unit), r.name.clone()));
                 }
             }

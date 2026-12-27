@@ -165,10 +165,17 @@ impl World {
         for s in 0..self.settlements.len() {
             let population = self.settlements[s].population;
             let tile = self.settlements[s].tile;
-            for w in 0..self.settlements[s].sites.len() {
-                let recipe = self.settlements[s].sites[w].recipe;
-                let natural = crate::limit(&self.config, &self.map, tile, recipe, population);
-                let site = &mut self.settlements[s].sites[w];
+            // Shares are taken before any workshop is moved.
+            let naturals: Vec<f64> = (0..self.settlements[s].sites.len())
+                .map(|w| {
+                    let site = &self.settlements[s].sites[w];
+                    let trade = crate::limit(&self.config, &self.map, tile, site.recipe, population);
+                    let all: f64 = self.alike(s, w).map(|x| x.natural).sum();
+                    let share = if all > 0.0 { site.natural / all } else { 1.0 / self.alike(s, w).count() as f64 };
+                    trade * share
+                })
+                .collect();
+            for (site, natural) in self.settlements[s].sites.iter_mut().zip(naturals) {
                 // Scaled, so that a size set by hand keeps its proportion.
                 // What owners added keeps its own size.
                 let own = site.capacity - site.added;

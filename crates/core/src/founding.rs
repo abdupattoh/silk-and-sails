@@ -62,7 +62,7 @@ impl World {
         let purse = town.household_cash / f64::from(town.population) * movers;
         let walk = far * self.config.map.km_per_tile / self.config.transports[0].km_per_day;
         let journey = walk.ceil() * p.travel_cost_per_day * movers;
-        let works = industries(&self.config, &self.map, tile, party);
+        let works = crate::shops::divide(&self.config, industries(&self.config, &self.map, tile, party));
         let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&self.config, r, c)).collect();
         let tools: f64 = reserves.iter().sum();
         // Houses cost their labour, not coin: the party builds its own.

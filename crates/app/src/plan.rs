@@ -61,6 +61,10 @@ pub fn buildings(w: &World, s: usize) -> Vec<usize> {
         .iter()
         .enumerate()
         .map(|(k, _)| {
+            // Where a trade is several workshops, each is one building.
+            if w.config.labour.shop_hands > 0.0 {
+                return 1;
+            }
             let hands = if k < w.settlements[s].groups.len() { w.workers(s, k).min(w.places(s, k)) } else { 0.0 };
             ((hands / HANDS_A_BUILDING).ceil() as usize).clamp(1, MOST_BUILDINGS)
         })
@@ -288,7 +292,9 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
             let look = w.config.recipes[site.recipe].look;
             (0..counts[k])
                 .map(|i| {
-                    let pick = i + (luck(k, 8) * 4.0) as usize;
+                    // The trade's workshops go to different spots.
+                    let nth = town.sites[..k].iter().filter(|x| x.recipe == site.recipe).count();
+                    let pick = i + nth + (luck(site.recipe, 8) * 4.0) as usize;
                     let spots: &[(f32, f32)] = match look {
                         Look::Farm => &[(0.10, 0.90), (0.50, 0.94), (0.14, 0.17), (0.88, 0.90), (0.66, 0.15)],
                         Look::Pasture => &[(0.80, 0.16), (0.12, 0.78), (0.36, 0.14), (0.90, 0.80)],
@@ -306,7 +312,13 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
                         Look::Woodcutter => (52.0, 36.0),
                         _ => (44.0, 32.0),
                     };
-                    ground.place(near, bw * unit, bd * unit, base + 100 + k * 10 + i)
+                    // A workshop with room for more is drawn larger.
+                    let grown = if w.config.labour.shop_hands > 0.0 {
+                        ((w.places(s, k) / w.config.labour.shop_hands).sqrt() as f32).clamp(0.8, 1.3)
+                    } else {
+                        1.0
+                    };
+                    ground.place(near, bw * grown * unit, bd * grown * unit, base + 100 + site.recipe * 10 + nth * 3 + i)
                 })
                 .collect()
         })

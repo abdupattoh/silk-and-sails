@@ -227,10 +227,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                 buildings::works(&painter, plot, r.look, good.icon, &good.color, coat, busy, drawn, site.tech, &light);
                 let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
                 explain(ui, around(plot), ("site", k, i), format!(
-                    "{}{had} ({} of {of} here)\n{hands:.0} {called} work in this trade, {:.0}% equipped\nmakes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
-                    r.name, i + 1, w.equipped(s, k) * 100.0, site.made, site.capacity, r.output, busy * 100.0, site.cash
+                    "{}{had}\n{hands:.0} {called} work here, {:.0}% equipped\nmakes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
+                    w.shop_name(s, k), w.equipped(s, k) * 100.0, site.made, site.capacity, r.output, busy * 100.0, site.cash
                 ));
-                if i == 0 {
+                if i == 0 && town.sites[..k].iter().all(|x| x.recipe != site.recipe) {
                     names.push((plot.at + Vec2::new(0.0, 9.0 * unit), r.name.clone()));
                 }
             }

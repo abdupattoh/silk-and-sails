@@ -166,7 +166,9 @@ impl World {
             let mut most = (site.capacity - site.added) * plan.most_times;
             if !recipe.land.is_empty() {
                 let land: f64 = self.map.around(town.tile).filter_map(|t| recipe.land.get(&t)).sum();
-                most = most.min(land);
+                // The trade's other workshops have their part of it already.
+                let others = self.alike(s, w).map(|x| x.capacity).sum::<f64>() - site.capacity;
+                most = most.min(land - others);
             }
             let more = ((site.capacity - site.added) * plan.step).min(most - site.capacity);
             let each = self.config.goods[g].base_price * plan.cost_days;
