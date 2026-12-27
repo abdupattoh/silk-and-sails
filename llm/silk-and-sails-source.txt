@@ -1,4 +1,4 @@
-Version: v0.29.49
+Version: v0.29.50
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -2935,11 +2935,19 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        for (town, share) in self.settlements.iter_mut().zip(need) {
+        let owners: Vec<Option<usize>> = (0..self.settlements.len()).map(|s| self.owners(s)).collect();
+        for ((town, share), owners) in self.settlements.iter_mut().zip(need).zip(owners) {
             let dole = amount * share / total;
             town.household_cash += dole;
             town.relief_got += dole;
             self.treasury -= dole;
+            // Relief is for working households, not the owners.
+            let hands: f64 = town.groups.iter().enumerate().filter(|g| Some(g.0) != owners).map(|g| g.1.people).sum();
+            for (k, group) in town.groups.iter_mut().enumerate() {
+                if Some(k) != owners && hands > 0.0 {
+                    group.purse += dole * group.people / hands;
+                }
+            }
         }
     }
 }
@@ -3966,32 +3974,17 @@ impl World {
         for group in &mut town.groups {
             group.people = if held > 0.0 { group.people * population / held } else { population / count };
         }
-        let owners = self.owners(s);
         let town = &mut self.settlements[s];
-        let cash = town.household_cash.max(0.0);
-        let mut share = town.household_cash - town.groups.iter().map(|g| g.purse).sum::<f64>();
-        if population <= 0.0 {
-            town.groups.iter_mut().for_each(|g| g.purse = 0.0);
-            return;
-        }
-        // Coin nobody is marked as earning, the shared part of pay and famine
-        // relief among it, goes by head to those who work. A shortfall comes
-        // out of their purses before the owners'.
-        let working = |k: usize| Some(k) != owners;
-        let hands: f64 = town.groups.iter().enumerate().filter(|g| working(g.0)).map(|g| g.1.people).sum();
-        if share >= 0.0 {
-            for (_, group) in town.groups.iter_mut().enumerate().filter(|g| working(g.0)) {
-                group.purse += share * group.people / hands.max(1e-9);
-            }
-        } else {
-            let theirs: f64 = town.groups.iter().enumerate().filter(|g| working(g.0)).map(|g| g.1.purse).sum();
-            let cut = (-share).min(theirs);
-            for (_, group) in town.groups.iter_mut().enumerate().filter(|g| working(g.0)) {
-                group.purse -= cut * group.purse / theirs.max(1e-9);
-            }
-            share += cut;
-            if let Some(k) = owners.filter(|_| share < 0.0) {
-                town.groups[k].purse = (town.groups[k].purse + share).min(cash).max(0.0);
+        let purses: f64 = town.groups.iter().map(|g| g.purse).sum();
+        let cash = town.household_cash;
+        let share = cash - purses;
+        for group in &mut town.groups {
+            if population <= 0.0 {
+                group.purse = 0.0;
+            } else if share >= 0.0 {
+                group.purse += share * group.people / population;
+            } else {
+                group.purse *= cash.max(0.0) / purses.max(1e-9);
             }
         }
     }
@@ -4973,11 +4966,6 @@ impl World {
                 let stake = short.min(town.household_cash * INVESTMENT).max(0.0);
                 town.household_cash -= stake;
                 town.sites[w].cash += stake;
-                // Capital comes from the owners' purse where there are owners.
-                if let Some(k) = self.owners(s) {
-                    let group = &mut self.settlements[s].groups[k];
-                    group.purse -= stake.min(group.purse.max(0.0));
-                }
             }
             for &(g, n) in &self.config.recipes[kind].input_ids {
                 units = units.min(self.settlements[s].stock[g] / n);
@@ -9363,7 +9351,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         }
         Topic::Industries => {
             ui.label(format!("A town starts with the farms, fisheries and workshops its land (within {REACH} tiles) and people allow. Size is the smaller of the two, and is refitted as the population changes."));
-            ui.label("Work pays when the output price, less a tenth, beats the cost of inputs, and the price has not collapsed. Each day the share in use moves up to 5 points towards full or idle. Output is also limited by the inputs on the shelf and the workshop's coin. Tools, where a recipe uses them, raise output, and owners may have enlarged the workshop. When work pays but the workshop is short of coin, the town's owners put some in. It keeps enough for the inputs of what it has lately made; the rest is paid out.");
+            ui.label("Work pays when the output price, less a tenth, beats the cost of inputs, and the price has not collapsed. Each day the share in use moves up to 5 points towards full or idle. Output is also limited by the inputs on the shelf and the workshop's coin. Tools, where a recipe uses them, raise output, and owners may have enlarged the workshop. When work pays but the workshop is short of coin, households put some in. It keeps enough for the inputs of what it has lately made; the rest is paid out.");
             now(ui, &format!("In {name} now"));
             egui::Grid::new("sites").striped(true).show(ui, |ui| {
                 for h in ["", "made / capacity", "price", "input cost", "coin"] {

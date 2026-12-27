@@ -780,11 +780,6 @@ impl World {
                 let stake = short.min(town.household_cash * INVESTMENT).max(0.0);
                 town.household_cash -= stake;
                 town.sites[w].cash += stake;
-                // Capital comes from the owners' purse where there are owners.
-                if let Some(k) = self.owners(s) {
-                    let group = &mut self.settlements[s].groups[k];
-                    group.purse -= stake.min(group.purse.max(0.0));
-                }
             }
             for &(g, n) in &self.config.recipes[kind].input_ids {
                 units = units.min(self.settlements[s].stock[g] / n);

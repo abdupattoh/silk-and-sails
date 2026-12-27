@@ -291,32 +291,17 @@ impl World {
         for group in &mut town.groups {
             group.people = if held > 0.0 { group.people * population / held } else { population / count };
         }
-        let owners = self.owners(s);
         let town = &mut self.settlements[s];
-        let cash = town.household_cash.max(0.0);
-        let mut share = town.household_cash - town.groups.iter().map(|g| g.purse).sum::<f64>();
-        if population <= 0.0 {
-            town.groups.iter_mut().for_each(|g| g.purse = 0.0);
-            return;
-        }
-        // Coin nobody is marked as earning, the shared part of pay and famine
-        // relief among it, goes by head to those who work. A shortfall comes
-        // out of their purses before the owners'.
-        let working = |k: usize| Some(k) != owners;
-        let hands: f64 = town.groups.iter().enumerate().filter(|g| working(g.0)).map(|g| g.1.people).sum();
-        if share >= 0.0 {
-            for (_, group) in town.groups.iter_mut().enumerate().filter(|g| working(g.0)) {
-                group.purse += share * group.people / hands.max(1e-9);
-            }
-        } else {
-            let theirs: f64 = town.groups.iter().enumerate().filter(|g| working(g.0)).map(|g| g.1.purse).sum();
-            let cut = (-share).min(theirs);
-            for (_, group) in town.groups.iter_mut().enumerate().filter(|g| working(g.0)) {
-                group.purse -= cut * group.purse / theirs.max(1e-9);
-            }
-            share += cut;
-            if let Some(k) = owners.filter(|_| share < 0.0) {
-                town.groups[k].purse = (town.groups[k].purse + share).min(cash).max(0.0);
+        let purses: f64 = town.groups.iter().map(|g| g.purse).sum();
+        let cash = town.household_cash;
+        let share = cash - purses;
+        for group in &mut town.groups {
+            if population <= 0.0 {
+                group.purse = 0.0;
+            } else if share >= 0.0 {
+                group.purse += share * group.people / population;
+            } else {
+                group.purse *= cash.max(0.0) / purses.max(1e-9);
             }
         }
     }

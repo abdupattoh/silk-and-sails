@@ -173,11 +173,19 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        for (town, share) in self.settlements.iter_mut().zip(need) {
+        let owners: Vec<Option<usize>> = (0..self.settlements.len()).map(|s| self.owners(s)).collect();
+        for ((town, share), owners) in self.settlements.iter_mut().zip(need).zip(owners) {
             let dole = amount * share / total;
             town.household_cash += dole;
             town.relief_got += dole;
             self.treasury -= dole;
+            // Relief is for working households, not the owners.
+            let hands: f64 = town.groups.iter().enumerate().filter(|g| Some(g.0) != owners).map(|g| g.1.people).sum();
+            for (k, group) in town.groups.iter_mut().enumerate() {
+                if Some(k) != owners && hands > 0.0 {
+                    group.purse += dole * group.people / hands;
+                }
+            }
         }
     }
 }
