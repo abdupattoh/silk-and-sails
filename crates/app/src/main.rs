@@ -131,6 +131,8 @@ struct App {
     key_open: Option<bool>,
     /// Days the chart lines are averaged over; 0 shows each day.
     smooth: usize,
+    /// Days the charts under the map go back; 0 for all that is kept.
+    span: usize,
     /// How far the map is zoomed in, and where the view sits, in tiles from
     /// the middle.
     zoom: f32,
@@ -190,6 +192,7 @@ impl App {
             follow: None,
             dock: dock::Dock::default(),
             key_open: None,
+            span: 0,
             ground: None,
             map_speed: None,
             seen: Seen::default(),
@@ -1014,23 +1017,41 @@ impl App {
     }
 
     fn charts(&mut self, ui: &mut egui::Ui, open: &mut Option<Topic>) {
-        ui.horizontal(|ui| {
-            ui.small("lines show");
-            for (days, label) in [(0, "each day"), (7, "7 days"), (30, "a month"), (360, "a year")] {
-                ui.selectable_value(&mut self.smooth, days, label);
+        let year = self.world.config.seasons.year_days.max(1);
+        ui.horizontal_wrapped(|ui| {
+            ui.small("show");
+            for (days, label) in [(90, "3 months"), (365, "1 year"), (0, "3 years")] {
+                ui.selectable_value(&mut self.span, days, label);
+            }
+            ui.separator();
+            ui.small("average over");
+            for (days, label) in [(0, "1 day"), (7, "7 days"), (30, "a month"), (365, "a year")] {
+                ui.selectable_value(&mut self.smooth, days, label)
+                    .on_hover_text("Each point is the average of this many days up to it.");
             }
         });
         let w = &self.world;
         let (g, t) = (self.good, self.town);
-        let key = (w.day, g, t, self.smooth);
+        let key = (w.day, g, t, self.smooth * 10_000 + self.span);
         if self.seen.charts.as_ref().is_none_or(|c| c.0 != key) {
             let smooth = self.smooth;
-            self.seen.charts = Some((key, chart_lines(w, g, t).map(|line| running(line, smooth))));
+            // Averaged over all that is kept, then cut to the span, and dated in years.
+            let from = if self.span == 0 { 0.0 } else { w.day as f64 - self.span as f64 };
+            self.seen.charts = Some((key, chart_lines(w, g, t).map(|line| {
+                let mut line = running(line, smooth);
+                line.retain(|p| p[0] >= from);
+                for p in &mut line {
+                    p[0] = p[0] / year as f64 + 1.0;
+                }
+                line
+            })));
         }
         let Some((_, lines)) = &self.seen.charts else { return };
         let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
         let plot = |id: &'static str| {
-            Plot::new(id).height(170.0).include_y(0.0).y_axis_min_width(46.0).allow_scroll(false)
+            Plot::new(id).height(150.0).include_y(0.0)
+                .x_grid_spacer(egui_plot::uniform_grid_spacer(|_| [1.0, 0.25, 1.0 / 12.0]))
+                .x_axis_formatter(|mark, _| dated(mark.value)).y_axis_min_width(46.0).allow_scroll(false)
                 .allow_drag(false)
                 .allow_zoom(false)
                 .allow_boxed_zoom(false)
@@ -1046,18 +1067,21 @@ impl App {
             heading(&mut cols[0], open, &format!("Price of {}", w.config.goods[g].name), Topic::Prices);
             let high = top(&cols[0], "price", 0, 1);
             plot("price").show(&mut cols[0], |p| {
+                p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=high);
                 p.line(line("all towns", 0).color(AVERAGE));
                 p.line(line(&name, 1).color(PICKED));
             });
             heading(&mut cols[1], open, "Food needs met, %", Topic::Households);
             plot("meals").show(&mut cols[1], |p| {
+                p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=105.0);
                 p.line(line("all towns", 2).color(AVERAGE));
                 p.line(line(&name, 3).color(PICKED));
             });
             heading(&mut cols[2], open, "Other needs met, %", Topic::Households);
             plot("needs").show(&mut cols[2], |p| {
+                p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=105.0);
                 p.line(line("all towns", 4).color(AVERAGE));
                 p.line(line(&name, 5).color(PICKED));
@@ -1065,11 +1089,21 @@ impl App {
             heading(&mut cols[3], open, "People", Topic::Moving);
             let high = top(&cols[3], "people", 6, 7);
             plot("people").show(&mut cols[3], |p| {
+                p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=high);
                 p.line(line("average town", 6).color(AVERAGE));
                 p.line(line(&name, 7).color(PICKED));
             });
         });
+    }
+}
+
+/// A time in years, counted from the start of year 1, as a chart marks it.
+fn dated(at: f64) -> String {
+    let months = ((at - 1.0) * 12.0).round() as i64;
+    match months.rem_euclid(12) {
+        0 => format!("year {}", months.div_euclid(12) + 1),
+        m => format!("month {}", m + 1),
     }
 }
 

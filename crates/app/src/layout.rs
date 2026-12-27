@@ -251,7 +251,7 @@ impl App {
                     egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
                 });
             }
-            egui::Panel::bottom("charts").default_size(210.0).show(ui, |ui| {
+            egui::Panel::bottom("charts").default_size(230.0).show(ui, |ui| {
                 let mut open = self.rules;
                 self.charts(ui, &mut open);
                 self.rules = open;
