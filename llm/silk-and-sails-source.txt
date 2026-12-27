@@ -1,4 +1,4 @@
-Version: v0.30.128
+Version: v0.30.129
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1618,12 +1618,13 @@ names = [
 [map.terrain]
 sea_west = 0.14
 sea_south = 0.1
-hills = 0.7
-mountains = 0.93
+hills = 0.8
+mountains = 0.97
 forest_from = 0.5
-lakes = 0.2
+lakes = 0.12
 rivers = 3
-# Fields are cleared along the water, so there is bread enough.
+# The low ground near water is farmed, and great towns want fields by their
+# harbours, so there is bread enough.
 cleared_shores = true
 
 # The cold lasts, and the crops feel it.
@@ -5093,7 +5094,7 @@ pub struct Land {
     /// Share of the inland given to lakes, roughly.
     pub lakes: f64,
     pub rivers: usize,
-    /// Fields are cleared from the forest along water, lake shores included.
+    /// The low ground near any water is farmed, and ports are sited by fields.
     pub cleared_shores: bool,
 }
 
@@ -9688,6 +9689,13 @@ impl World {
                     + usize::from(beside(tile, map::Terrain::River)) * 40
                     + map.around(tile).filter(|&t| t == map::Terrain::Sea).count() * 2
                     + map.around(tile).filter(|&t| t == map::Terrain::River).count()
+                    // Where shores are farmed, a great town wants fields by its
+                    // harbour, not only water and rock.
+                    + if config.map.terrain.cleared_shores {
+                        map.around(tile).filter(|&t| t == map::Terrain::Fertile).count() * 8
+                    } else {
+                        0
+                    }
             };
             let mut ordered = Vec::with_capacity(at_home);
             rank_of.clear();
@@ -11199,11 +11207,14 @@ impl Map {
             let y = river * band + rng.below(band);
             map.carve_river(y, &elevation, land.cleared_shores, rng);
         }
-        if let (true, Some(pools)) = (land.cleared_shores, &pools) {
+        if land.cleared_shores {
+            // The low ground near any water, lake, river or coast, is farmed.
+            let wet: Vec<bool> = map.tiles.iter().map(|t| matches!(t, Terrain::Sea | Terrain::River)).collect();
             for i in 0..width * height {
                 let open = matches!(map.tiles[i], Terrain::Plain | Terrain::Forest);
-                // Beside a lake, and on the gentler side of it.
-                if open && elevation[i] < 0.55 && fine[i] < 0.6 && map.neighbours(i).any(|j| pools[j] < land.lakes && map.tiles[j] == Terrain::River) {
+                let (x, y) = map.xy(i);
+                let near = || (-2..=2).any(|dy| (-2..=2).any(|dx| map.index(x + dx, y + dy).is_some_and(|j| wet[j])));
+                if open && elevation[i] < 0.6 && fine[i] < 0.6 && near() {
                     map.tiles[i] = Terrain::Fertile;
                 }
             }

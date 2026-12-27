@@ -99,11 +99,14 @@ impl Map {
             let y = river * band + rng.below(band);
             map.carve_river(y, &elevation, land.cleared_shores, rng);
         }
-        if let (true, Some(pools)) = (land.cleared_shores, &pools) {
+        if land.cleared_shores {
+            // The low ground near any water, lake, river or coast, is farmed.
+            let wet: Vec<bool> = map.tiles.iter().map(|t| matches!(t, Terrain::Sea | Terrain::River)).collect();
             for i in 0..width * height {
                 let open = matches!(map.tiles[i], Terrain::Plain | Terrain::Forest);
-                // Beside a lake, and on the gentler side of it.
-                if open && elevation[i] < 0.55 && fine[i] < 0.6 && map.neighbours(i).any(|j| pools[j] < land.lakes && map.tiles[j] == Terrain::River) {
+                let (x, y) = map.xy(i);
+                let near = || (-2..=2).any(|dy| (-2..=2).any(|dx| map.index(x + dx, y + dy).is_some_and(|j| wet[j])));
+                if open && elevation[i] < 0.6 && fine[i] < 0.6 && near() {
                     map.tiles[i] = Terrain::Fertile;
                 }
             }

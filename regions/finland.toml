@@ -25,12 +25,13 @@ names = [
 [map.terrain]
 sea_west = 0.14
 sea_south = 0.1
-hills = 0.7
-mountains = 0.93
+hills = 0.8
+mountains = 0.97
 forest_from = 0.5
-lakes = 0.2
+lakes = 0.12
 rivers = 3
-# Fields are cleared along the water, so there is bread enough.
+# The low ground near water is farmed, and great towns want fields by their
+# harbours, so there is bread enough.
 cleared_shores = true
 
 # The cold lasts, and the crops feel it.

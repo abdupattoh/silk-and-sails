@@ -130,7 +130,7 @@ pub struct Land {
     /// Share of the inland given to lakes, roughly.
     pub lakes: f64,
     pub rivers: usize,
-    /// Fields are cleared from the forest along water, lake shores included.
+    /// The low ground near any water is farmed, and ports are sited by fields.
     pub cleared_shores: bool,
 }
 

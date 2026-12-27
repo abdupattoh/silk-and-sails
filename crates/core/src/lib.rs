@@ -621,6 +621,13 @@ impl World {
                     + usize::from(beside(tile, map::Terrain::River)) * 40
                     + map.around(tile).filter(|&t| t == map::Terrain::Sea).count() * 2
                     + map.around(tile).filter(|&t| t == map::Terrain::River).count()
+                    // Where shores are farmed, a great town wants fields by its
+                    // harbour, not only water and rock.
+                    + if config.map.terrain.cleared_shores {
+                        map.around(tile).filter(|&t| t == map::Terrain::Fertile).count() * 8
+                    } else {
+                        0
+                    }
             };
             let mut ordered = Vec::with_capacity(at_home);
             rank_of.clear();
