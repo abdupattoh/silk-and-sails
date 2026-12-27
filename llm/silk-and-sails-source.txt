@@ -1,4 +1,4 @@
-Version: v0.30.143
+Version: v0.30.144
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -450,12 +450,32 @@ shipped town passed about 570 and 1,060, so the shipped worlds are unchanged.
 | Farms twice as good, carriers only | about 1,060 | 94% |
 | Farms twice as good, ordering ahead | about 1,680 | 89% |
 
+## City income
+
+`tithe` in `[ownership]` and `at_seat` in `[elite]`. A fifth of what village land
+earns is spent in the lord's town, and half of the lords' household spending stays
+there.
+
+| Measured | Without | With |
+|---|---|---|
+| 1850, largest town after 30 years, four maps | 730 to 1,050 | 1,050 to 1,290 |
+| City of 3,000, farms twice as good, after 10 years, three maps | 1,320 to 1,680 | 1,520 to 2,080 |
+
+In the shipped 1400 world it makes no steady difference, and a city there on
+today's farms still empties for want of food.
+
+## Ideas tried and set aside
+
+From an outside analysis, each tried alone and together: a toll as a share of
+value, a smaller spread of food demand across kinds, and stocking inputs for the
+hands a workshop has. None made a gain that stood out from the difference
+between one run and another.
+
 ## Still to do
 
-- **A farm surplus** that is earned rather than given: heavier ploughs, more
-  land cleared, fewer hands needed. This is the first dated technique.
-- **City income:** rents, tithes and taxes spent where the lord, church and
-  owners live, and crafts the villages want to buy.
+- **A farm surplus** earned by better technique. This is the first dated
+  technique.
+- **Crafts the villages want to buy**, so that a city earns as well as collects.
 - **More coin** as people multiply (stage 2).
 - Show ordered food arriving on the map and in the trade figures.
 
