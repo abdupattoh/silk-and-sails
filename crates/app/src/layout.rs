@@ -1,7 +1,7 @@
 //! How the pages are laid out: side panels on a wide screen, one page at a time
 //! with tabs under the thumb on a narrow one.
 
-use crate::{App, SCENE_SPEED, hex, rules};
+use crate::{App, SCENE_SPEED, figures, hex, rules};
 use eframe::egui::{self, Button, Vec2};
 use std::time::Duration;
 
@@ -226,6 +226,19 @@ impl App {
         });
     }
 
+    /// The running figures, with the handle that folds the charts away.
+    fn figure_strip(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            if !self.narrow {
+                let (mark, tip) = if self.folded { ("\u{25b2}", "Unfold the charts") } else { ("\u{25bc}", "Fold the charts away") };
+                if ui.button(mark).on_hover_text(tip).clicked() {
+                    self.folded = !self.folded;
+                }
+            }
+            self.trading |= figures::strip(ui, &self.world, &self.ledger, self.town, self.good);
+        });
+    }
+
     fn knobs_page(&mut self, ui: &mut egui::Ui) {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().slider_width = (ui.available_width() - 160.0).clamp(120.0, 320.0);
@@ -238,6 +251,7 @@ impl App {
             self.tabs(ui);
             if self.view == View::Map && !self.inside {
                 self.town_card(ui);
+                egui::Panel::bottom("strip").show(ui, |ui| self.figure_strip(ui));
             }
         } else if self.view == View::Map {
             let panels = self.panels.unwrap_or([true, true]);
@@ -251,11 +265,20 @@ impl App {
                     egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
                 });
             }
-            egui::Panel::bottom("charts").default_size(230.0).show(ui, |ui| {
-                let mut open = self.rules;
-                self.charts(ui, &mut open);
-                self.rules = open;
-            });
+            // Folded, only the running figures show; the panel can otherwise
+            // be drawn out as tall as is liked.
+            if self.folded {
+                egui::Panel::bottom("strip").show(ui, |ui| self.figure_strip(ui));
+            } else {
+                egui::Panel::bottom("charts").resizable(true).default_size(280.0).size_range(190.0..=600.0).show(ui, |ui| {
+                    self.figure_strip(ui);
+                    ui.separator();
+                    let mut open = self.rules;
+                    self.charts(ui, &mut open);
+                    self.rules = open;
+                    ui.allocate_space(ui.available_size());
+                });
+            }
         }
         egui::CentralPanel::default().show(ui, |ui| match self.view {
             View::Graphs => {
@@ -272,6 +295,7 @@ impl App {
             View::Map if self.inside => self.town_scene(ui),
             View::Map => self.map(ui),
         });
+        figures::trade_window(ui.ctx(), &mut self.trading, &self.world, &self.ledger, &mut self.town, &mut self.good);
     }
 }
 

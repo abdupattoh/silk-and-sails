@@ -5,6 +5,7 @@ mod assets;
 mod buildings;
 mod cards;
 mod dock;
+mod figures;
 mod ground;
 mod graphs;
 mod layout;
@@ -21,6 +22,7 @@ use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Str
 use egui_plot::{Legend, Line, Plot, PlotPoints};
 use rules::{Topic, heading};
 use sim_core::folk::Register;
+use sim_core::ledger::Ledger;
 use sim_core::{Config, Day, Log, Place, Terrain, World};
 
 /// Set by build.rs from the commit history.
@@ -140,6 +142,11 @@ struct App {
     world: World,
     /// Who the people counted in the world are.
     folk: Register,
+    ledger: Ledger,
+    /// The charts under the map are folded down to the strip of figures.
+    folded: bool,
+    /// The window on who trades what is open.
+    trading: bool,
     names: [String; PACKS.len()],
     pack: usize,
     running: bool,
@@ -210,6 +217,9 @@ impl App {
             detail: false,
             last: None,
             folk: enroll(&world),
+            ledger: Ledger::default(),
+            folded: false,
+            trading: false,
             world,
             names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
             pack: 0,
@@ -245,12 +255,14 @@ impl App {
     fn day_passes(&mut self) {
         self.world.step();
         self.folk.follow(&self.world);
+        self.ledger.follow(&self.world);
     }
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
         self.follow = None;
         self.world = load(pack, seed);
         self.folk = enroll(&self.world);
+                self.ledger = Ledger::default();
         self.seen = Seen::default();
         self.dock = dock::Dock::default();
         self.graphs = graphs::Graphs::default();
@@ -295,6 +307,7 @@ impl App {
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
                 self.folk = enroll(&self.world);
+                self.ledger = Ledger::default();
                 self.seen = Seen::default();
                 self.graphs = graphs::Graphs::default();
                 // Towns founded since the start are gone again.
@@ -1138,9 +1151,11 @@ impl App {
             })));
         }
         let Some((_, lines)) = &self.seen.charts else { return };
+        // As tall as the panel has been drawn out to, under the headings.
+        let tall = (ui.available_height() - 24.0).max(100.0);
         let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
         let plot = |id: &'static str| {
-            Plot::new(id).height(150.0).include_y(0.0)
+            Plot::new(id).height(tall).include_y(0.0)
                 .x_grid_spacer(egui_plot::uniform_grid_spacer(|_| [1.0, 0.25, 1.0 / 12.0]))
                 .x_axis_formatter(|mark, _| dated(mark.value)).y_axis_min_width(46.0).allow_scroll(false)
                 .allow_drag(false)
