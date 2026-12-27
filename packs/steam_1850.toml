@@ -155,7 +155,7 @@ cost_per_day = 10.0
 price = 1200.0
 share = 0.08
 quay = true
-cost = { sea = 1.0 }
+cost = { sea = 1.0, river = 2.5 }
 
 [traders]
 count = 600
@@ -180,6 +180,9 @@ instant_news = false
 stock_days = 12.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
+# A workshop keeps cash for the inputs of reserve_output times what it last made,
+# and never for more than its room. The rest goes to its people.
+reserve_output = 1.25
 min_stock = 10.0
 # How far scarcity or plenty can move a price from the base price.
 scarcity_min = 0.1

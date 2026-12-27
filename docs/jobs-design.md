@@ -4,11 +4,11 @@ Status: stages A and B are built. Over two sets of 12 maps, of the workforce:
 
 | | 1400 | target | 1850 | target |
 |---|---|---|---|---|
-| Land work | 55% | 57% | 24% | 24% |
-| Workshops and mines | 18 to 19% | 19% | 45 to 46% | 46% |
-| Services | 19% | about 24% | 25 to 26% | about 31% |
+| Land work | 53 to 54% | 57% | 22 to 23% | 24% |
+| Workshops and mines | 19% | 19% | 42 to 43% | 46% |
+| Services | 20 to 21% | about 24% | 31 to 32% | about 31% |
 
-Food needs met are 93% and 95%. Farm and workshop figures count workers with room to work, busy
+Food needs met are 93% and 96 to 97%. Farm and workshop figures count workers with room to work, busy
 or not; service figures count all who serve. Stages C to E are a proposal.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,

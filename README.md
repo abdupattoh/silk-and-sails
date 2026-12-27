@@ -143,10 +143,9 @@ the number of commits and the commit. It goes up with every commit by itself.
 ## Known rough edges
 
 - Boats raise the share of food needs met only slightly (about 1 point over 12 maps).
-- Cogs mostly go out of use: few towns lie on the sea.
-- Some towns on poor land stay hungry, mostly because their households run out of money: coin
-  pools in the towns that sell, where households have nothing more to buy with it. More
-  traders, bigger loads, more farmland or faster news barely change this.
+- In 1400 cogs mostly go out of use: few towns lie on the sea. In 1850 steamers may use rivers.
+- Some towns stay hungry (about 9% in 1400 and 7% in 1850), mostly because households in a trade
+  that pays little run out of coin while others in the same town have plenty.
 - Moves happen at once: the journey costs money but takes no time.
 - New towns stay small, deserted towns are never resettled, and a growing town gains no new
   kinds of workshop.

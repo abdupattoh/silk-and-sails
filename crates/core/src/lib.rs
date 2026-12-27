@@ -886,7 +886,7 @@ impl World {
     fn pay_wages(&mut self, s: usize) {
         for w in 0..self.settlements[s].sites.len() {
             let site = &self.settlements[s].sites[w];
-            let keep = reserve(&self.config, site.recipe, site.capacity);
+            let keep = self.kept_back(site);
             let spare = (site.cash - keep).max(0.0);
             self.settlements[s].sites[w].cash -= spare;
             self.earn(s, w, spare);
@@ -1315,6 +1315,15 @@ impl World {
         if self.history.len() > HISTORY_DAYS {
             self.history.pop_front();
         }
+    }
+}
+
+impl World {
+    /// The cash a workshop keeps before paying out: enough for the inputs of
+    /// what it has lately made, with room to make more.
+    fn kept_back(&self, site: &Site) -> f64 {
+        let size = site.capacity.min(site.made * self.config.market.reserve_output);
+        reserve(&self.config, site.recipe, size)
     }
 }
 

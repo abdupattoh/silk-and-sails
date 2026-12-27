@@ -169,6 +169,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "least stocked of each food (1: alike)", &mut m.novelty_share, 0.0..=1.0, 0.01);
                 setting(ui, "days of use a market aims to hold", &mut m.stock_days, 1.0..=365.0, 0.5);
                 setting(ui, "but at most x days to spoil", &mut m.shelf_lives, 0.1..=10.0, 0.1);
+                setting(ui, "workshops keep input cash for x output", &mut m.reserve_output, 1.0..=1000.0, 0.05);
                 setting(ui, "least aim, units", &mut m.min_stock, 0.1..=10000.0, 1.0);
                 setting(ui, "least scarcity factor", &mut m.scarcity_min, 0.001..=1.0, 0.01);
                 setting(ui, "most scarcity factor", &mut m.scarcity_max, 1.0..=100.0, 0.1);

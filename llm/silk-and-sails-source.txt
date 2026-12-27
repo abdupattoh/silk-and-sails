@@ -191,10 +191,9 @@ the number of commits and the commit. It goes up with every commit by itself.
 ## Known rough edges
 
 - Boats raise the share of food needs met only slightly (about 1 point over 12 maps).
-- Cogs mostly go out of use: few towns lie on the sea.
-- Some towns on poor land stay hungry, mostly because their households run out of money: coin
-  pools in the towns that sell, where households have nothing more to buy with it. More
-  traders, bigger loads, more farmland or faster news barely change this.
+- In 1400 cogs mostly go out of use: few towns lie on the sea. In 1850 steamers may use rivers.
+- Some towns stay hungry (about 9% in 1400 and 7% in 1850), mostly because households in a trade
+  that pays little run out of coin while others in the same town have plenty.
 - Moves happen at once: the journey costs money but takes no time.
 - New towns stay small, deserted towns are never resettled, and a growing town gains no new
   kinds of workshop.
@@ -552,9 +551,26 @@ What the engine does now:
   1400 median meal from 5.5 to 3.2 times base on its own, but added little once joining was fixed
   and lowered food met in one run. Worth a proper test against the hungry towns.
 - **Stale text on stalls and berths** (fixed).
-- **Not yet checked:** full holds only in a trader's choice of route (cogs), boats and estuaries,
-  workshop reserves sized to room rather than workers, tool buying ahead of wages, margin ignored
-  when judging if work pays, tools stranded in deserted towns, and the speed suggestions.
+
+Checked next, over 48 maps of each era:
+
+- **Workshop reserves** (confirmed). A workshop kept cash for inputs to fill all its room, while
+  making 9 to 57% of it, so its people were paid nothing. 1850 now keeps cash for 1.25 times what
+  it last made (`[market] reserve_output`), used for wages and tools alike: hungry towns 16% to
+  11%, workers with tools 75% to 83%. In 1400 the same rule left more towns hungry (8% to 11%),
+  so it is off there.
+- **Boats and rivers** (confirmed). Steamers on rivers (cost 2.5) stay in use, about 19 against 2,
+  and with the rule above leave 7% of 1850 towns hungry. In 1400 cogs on rivers also survived
+  (28 against 6) but hungry towns rose from 8% to 10%, so it is off there.
+- **Full holds putting cogs out of use** (not borne out). Letting traders take part loads made
+  no difference to cogs and left more 1400 towns hungry.
+- **Capping tool buying ahead of wages** (tried, not adopted): fewer tools, no gain.
+- **Poor towns outbid** (mostly not the cause in 1400). Hungry 1400 towns hold about as much coin
+  a head as fed ones; the hungry are households in trades that pay little. In 1850 hungry towns
+  are poorer (83 coin a head against 222).
+- **More of each trade's earnings shared** (tried, not adopted): helps 1850, hurts 1400.
+- **Still unchecked:** margin ignored when judging if work pays, tools stranded in deserted
+  towns, and the speed suggestions.
 
 ===== FILE: docs/jobs-design.md =====
 
@@ -564,11 +580,11 @@ Status: stages A and B are built. Over two sets of 12 maps, of the workforce:
 
 | | 1400 | target | 1850 | target |
 |---|---|---|---|---|
-| Land work | 55% | 57% | 24% | 24% |
-| Workshops and mines | 18 to 19% | 19% | 45 to 46% | 46% |
-| Services | 19% | about 24% | 25 to 26% | about 31% |
+| Land work | 53 to 54% | 57% | 22 to 23% | 24% |
+| Workshops and mines | 19% | 19% | 42 to 43% | 46% |
+| Services | 20 to 21% | about 24% | 31 to 32% | about 31% |
 
-Food needs met are 93% and 95%. Farm and workshop figures count workers with room to work, busy
+Food needs met are 93% and 96 to 97%. Farm and workshop figures count workers with room to work, busy
 or not; service figures count all who serve. Stages C to E are a proposal.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,
@@ -811,7 +827,7 @@ wasm-bindgen target/wasm32-unknown-unknown/release/sim-app.wasm --out-dir web/pk
 
 [package]
 name = "sim-core"
-version = "0.24.0"
+version = "0.25.0"
 edition = "2021"
 
 [dependencies]
@@ -1117,6 +1133,10 @@ instant_news = false
 stock_days = 12.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
+# A workshop keeps cash for the inputs of reserve_output times what it last made,
+# and never for more than its room. The rest goes to its people.
+# Set high: each keeps enough for all its room, which has fed this era better.
+reserve_output = 1000.0
 min_stock = 10.0
 # How far scarcity or plenty can move a price from the base price.
 scarcity_min = 0.1
@@ -1445,7 +1465,7 @@ cost_per_day = 10.0
 price = 1200.0
 share = 0.08
 quay = true
-cost = { sea = 1.0 }
+cost = { sea = 1.0, river = 2.5 }
 
 [traders]
 count = 600
@@ -1470,6 +1490,9 @@ instant_news = false
 stock_days = 12.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
+# A workshop keeps cash for the inputs of reserve_output times what it last made,
+# and never for more than its room. The rest goes to its people.
+reserve_output = 1.25
 min_stock = 10.0
 # How far scarcity or plenty can move a price from the base price.
 scarcity_min = 0.1
@@ -2020,6 +2043,9 @@ pub struct Market {
     pub stock_days: f64,
     /// But no more than this many times the days a good takes to spoil.
     pub shelf_lives: f64,
+    /// A workshop keeps cash for the inputs of this many times what it last
+    /// made, and never for more than its room.
+    pub reserve_output: f64,
     pub min_stock: f64,
     pub scarcity_min: f64,
     pub scarcity_max: f64,
@@ -2834,7 +2860,7 @@ impl World {
 //! with none, only `bare` of that. Tools wear out in use and are replaced from
 //! the town market out of the workshop's coin.
 
-use crate::{reserve, World};
+use crate::World;
 
 impl World {
     /// Workers a trade has at work: its people, as far as there is room.
@@ -2871,7 +2897,7 @@ impl World {
         let wanted = self.at_work(s, w) * kit.need;
         let worn = site.kit.min(wanted) * level / life;
         // Cash put by for inputs is not spent on tools.
-        let spare = (site.cash - reserve(&self.config, recipe, site.capacity)).max(0.0);
+        let spare = (site.cash - self.kept_back(site)).max(0.0);
         self.settlements[s].sites[w].kit -= worn;
         self.totals.used[g] += worn;
         // An idle workshop does not equip itself.
@@ -4102,7 +4128,7 @@ impl World {
     fn pay_wages(&mut self, s: usize) {
         for w in 0..self.settlements[s].sites.len() {
             let site = &self.settlements[s].sites[w];
-            let keep = reserve(&self.config, site.recipe, site.capacity);
+            let keep = self.kept_back(site);
             let spare = (site.cash - keep).max(0.0);
             self.settlements[s].sites[w].cash -= spare;
             self.earn(s, w, spare);
@@ -4531,6 +4557,15 @@ impl World {
         if self.history.len() > HISTORY_DAYS {
             self.history.pop_front();
         }
+    }
+}
+
+impl World {
+    /// The cash a workshop keeps before paying out: enough for the inputs of
+    /// what it has lately made, with room to make more.
+    fn kept_back(&self, site: &Site) -> f64 {
+        let size = site.capacity.min(site.made * self.config.market.reserve_output);
+        reserve(&self.config, site.recipe, size)
     }
 }
 
@@ -6177,11 +6212,24 @@ fn a_service_for_an_unknown_tier_is_refused() {
     assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown tier duke")));
 }
 
+#[test]
+fn a_workshop_below_its_room_still_pays_its_people() {
+    let held = |times: f64| {
+        let mut c = pack(1);
+        c.market.reserve_output = times;
+        c.events.clear();
+        let w = run(c, 600);
+        w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.cash).sum::<f64>()
+    };
+    let (by_output, by_room) = (held(1.25), held(1000.0));
+    assert!(by_output < by_room * 0.8, "{by_output:.0} held by output, {by_room:.0} by room");
+}
+
 ===== FILE: crates/app/Cargo.toml =====
 
 [package]
 name = "sim-app"
-version = "0.24.0"
+version = "0.25.0"
 edition = "2021"
 
 [dependencies]
@@ -8093,6 +8141,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "least stocked of each food (1: alike)", &mut m.novelty_share, 0.0..=1.0, 0.01);
                 setting(ui, "days of use a market aims to hold", &mut m.stock_days, 1.0..=365.0, 0.5);
                 setting(ui, "but at most x days to spoil", &mut m.shelf_lives, 0.1..=10.0, 0.1);
+                setting(ui, "workshops keep input cash for x output", &mut m.reserve_output, 1.0..=1000.0, 0.05);
                 setting(ui, "least aim, units", &mut m.min_stock, 0.1..=10000.0, 1.0);
                 setting(ui, "least scarcity factor", &mut m.scarcity_min, 0.001..=1.0, 0.01);
                 setting(ui, "most scarcity factor", &mut m.scarcity_max, 1.0..=100.0, 0.1);

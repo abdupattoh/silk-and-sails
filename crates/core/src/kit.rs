@@ -2,7 +2,7 @@
 //! with none, only `bare` of that. Tools wear out in use and are replaced from
 //! the town market out of the workshop's coin.
 
-use crate::{reserve, World};
+use crate::World;
 
 impl World {
     /// Workers a trade has at work: its people, as far as there is room.
@@ -39,7 +39,7 @@ impl World {
         let wanted = self.at_work(s, w) * kit.need;
         let worn = site.kit.min(wanted) * level / life;
         // Cash put by for inputs is not spent on tools.
-        let spare = (site.cash - reserve(&self.config, recipe, site.capacity)).max(0.0);
+        let spare = (site.cash - self.kept_back(site)).max(0.0);
         self.settlements[s].sites[w].kit -= worn;
         self.totals.used[g] += worn;
         // An idle workshop does not equip itself.

@@ -742,3 +742,16 @@ fn a_service_for_an_unknown_tier_is_refused() {
     let text = PACKS[0].replace("burgher = 2.25", "duke = 2.25");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown tier duke")));
 }
+
+#[test]
+fn a_workshop_below_its_room_still_pays_its_people() {
+    let held = |times: f64| {
+        let mut c = pack(1);
+        c.market.reserve_output = times;
+        c.events.clear();
+        let w = run(c, 600);
+        w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.cash).sum::<f64>()
+    };
+    let (by_output, by_room) = (held(1.25), held(1000.0));
+    assert!(by_output < by_room * 0.8, "{by_output:.0} held by output, {by_room:.0} by room");
+}

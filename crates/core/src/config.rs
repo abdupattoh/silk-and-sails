@@ -380,6 +380,9 @@ pub struct Market {
     pub stock_days: f64,
     /// But no more than this many times the days a good takes to spoil.
     pub shelf_lives: f64,
+    /// A workshop keeps cash for the inputs of this many times what it last
+    /// made, and never for more than its room.
+    pub reserve_output: f64,
     pub min_stock: f64,
     pub scarcity_min: f64,
     pub scarcity_max: f64,

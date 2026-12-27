@@ -98,6 +98,23 @@ What the engine does now:
   1400 median meal from 5.5 to 3.2 times base on its own, but added little once joining was fixed
   and lowered food met in one run. Worth a proper test against the hungry towns.
 - **Stale text on stalls and berths** (fixed).
-- **Not yet checked:** full holds only in a trader's choice of route (cogs), boats and estuaries,
-  workshop reserves sized to room rather than workers, tool buying ahead of wages, margin ignored
-  when judging if work pays, tools stranded in deserted towns, and the speed suggestions.
+
+Checked next, over 48 maps of each era:
+
+- **Workshop reserves** (confirmed). A workshop kept cash for inputs to fill all its room, while
+  making 9 to 57% of it, so its people were paid nothing. 1850 now keeps cash for 1.25 times what
+  it last made (`[market] reserve_output`), used for wages and tools alike: hungry towns 16% to
+  11%, workers with tools 75% to 83%. In 1400 the same rule left more towns hungry (8% to 11%),
+  so it is off there.
+- **Boats and rivers** (confirmed). Steamers on rivers (cost 2.5) stay in use, about 19 against 2,
+  and with the rule above leave 7% of 1850 towns hungry. In 1400 cogs on rivers also survived
+  (28 against 6) but hungry towns rose from 8% to 10%, so it is off there.
+- **Full holds putting cogs out of use** (not borne out). Letting traders take part loads made
+  no difference to cogs and left more 1400 towns hungry.
+- **Capping tool buying ahead of wages** (tried, not adopted): fewer tools, no gain.
+- **Poor towns outbid** (mostly not the cause in 1400). Hungry 1400 towns hold about as much coin
+  a head as fed ones; the hungry are households in trades that pay little. In 1850 hungry towns
+  are poorer (83 coin a head against 222).
+- **More of each trade's earnings shared** (tried, not adopted): helps 1850, hurts 1400.
+- **Still unchecked:** margin ignored when judging if work pays, tools stranded in deserted
+  towns, and the speed suggestions.
