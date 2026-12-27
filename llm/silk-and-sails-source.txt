@@ -1,4 +1,4 @@
-Version: v0.30.100
+Version: v0.30.101
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -13012,6 +13012,10 @@ struct App {
     smooth: usize,
     /// Days the charts under the map go back; 0 for all that is kept.
     span: usize,
+    /// How strongly each tile's track is drawn, and which map that is of.
+    worn: ((usize, u64), Vec<f32>),
+    /// The same for water and rail legs, by transport and the two towns.
+    lanes: std::collections::BTreeMap<(usize, usize, usize), f32>,
     /// How far the map is zoomed in, and where the view sits, in tiles from
     /// the middle.
     zoom: f32,
@@ -13072,6 +13076,8 @@ impl App {
             dock: dock::Dock::default(),
             key_open: None,
             span: 0,
+            worn: ((usize::MAX, 0), Vec::new()),
+            lanes: Default::default(),
             ground: None,
             map_speed: None,
             seen: Seen::default(),
@@ -13667,15 +13673,29 @@ impl App {
                 painter.rect_filled(Rect::from_min_size(corner(i), Vec2::splat(tile)), 0.0, color);
             }
         }
-        // Worn ways, joined between neighbouring tiles.
+        // Worn ways, joined between neighbouring tiles. Traffic comes and goes
+        // from day to day, so what is drawn follows it slowly.
+        let dt = ui.input(|i| i.stable_dt).min(0.1);
+        let ease = 1.0 - (-dt / 3.0).exp();
+        let key = (self.pack, w.config.seed);
+        if self.worn.0 != key || self.worn.1.len() != cols * rows {
+            self.worn = (key, (0..cols * rows).map(|i| f32::from(w.map.road(i))).collect());
+            self.lanes.clear();
+        }
+        for (i, shown) in self.worn.1.iter_mut().enumerate() {
+            *shown += (f32::from(w.map.road(i)) - *shown) * ease;
+        }
+        let worn = &self.worn.1;
         let bent = |i: usize| centre(i) + Vec2::new(art::jitter(i, 91) - 0.5, art::jitter(i, 92) - 0.5) * tile * 0.5;
-        for i in (0..cols * rows).filter(|&i| w.map.road(i) > 0) {
-            for j in w.map.neighbours(i).filter(|&j| j > i && w.map.road(j) > 0) {
-                let (width, color) = if w.map.road(i).min(w.map.road(j)) > 1 {
-                    (tile * 0.26, Color32::from_rgb(198, 174, 130))
-                } else {
-                    (tile * 0.13, Color32::from_rgb(178, 152, 108))
-                };
+        for i in (0..cols * rows).filter(|&i| worn[i] > 0.05) {
+            for j in w.map.neighbours(i).filter(|&j| j > i && worn[j] > 0.05) {
+                let much = worn[i].min(worn[j]);
+                // A faint grey-brown track, widening into a paler metalled road.
+                let paved = (much - 1.0).clamp(0.0, 1.0);
+                let mix = |a: f32, b: f32| (a + (b - a) * paved) as u8;
+                let alpha = much.min(1.0) * (110.0 + 80.0 * paved);
+                let color = Color32::from_rgba_unmultiplied(mix(122.0, 158.0), mix(108.0, 150.0), mix(88.0, 136.0), alpha as u8);
+                let width = tile * (0.11 + 0.09 * paved);
                 painter.line_segment([bent(i), bent(j)], Stroke::new(width, color));
             }
         }
@@ -13707,26 +13727,30 @@ impl App {
                 dots.push((i, pos, color, size, transport.craft(), west, t.cargo.map(|c| c.0)));
             }
         }
-        // Busy water legs; on land the worn ways show the traffic.
-        for (&(mode, a, b), &busy) in legs.iter().filter(|(k, _)| w.config.transports[k.0].quay) {
-            if let Some(route) = w.routes[mode].get(a, b) {
-                let points = rounded(route.path.iter().map(|&i| centre(i)).collect());
-                let width = (0.3 + (busy as f32).sqrt() * 0.2) * grow;
-                let color = Color32::from_white_alpha(60);
-                painter.line(points, Stroke::new(width, color));
-            }
+        // Water legs and railway lines in use, easing in and out likewise.
+        for &leg in legs.keys().filter(|k| w.config.transports[k.0].quay || w.config.transports[k.0].needs.is_some()) {
+            self.lanes.entry(leg).or_insert(0.0);
         }
-        // Railway lines in use: dark, with sleepers across.
-        for &(mode, a, b) in legs.keys().filter(|k| w.config.transports[k.0].needs.is_some()) {
-            if let Some(route) = w.routes[mode].get(a, b) {
-                let points: Vec<Pos2> = route.path.iter().map(|&i| centre(i)).collect();
-                let iron = Stroke::new(1.2 * grow, Color32::from_rgb(45, 45, 55));
+        self.lanes.retain(|leg, shown| {
+            let target = legs.get(leg).map_or(0.0, |&n| (n as f32).sqrt());
+            *shown += (target - *shown) * ease * 0.5;
+            target > 0.0 || *shown > 0.05
+        });
+        for (&(mode, a, b), &shown) in &self.lanes {
+            let Some(route) = w.routes[mode].get(a, b) else { continue };
+            let points = rounded(route.path.iter().map(|&i| centre(i)).collect());
+            if w.config.transports[mode].quay {
+                let color = Color32::from_white_alpha((shown.min(1.0) * 38.0) as u8);
+                painter.line(points, Stroke::new((0.3 + shown * 0.15) * grow, color));
+            } else {
+                // Railway lines: dark, with sleepers across.
+                let iron = Color32::from_rgba_unmultiplied(56, 54, 58, (shown.min(1.0) * 220.0) as u8);
                 for leg in points.windows(2) {
-                    painter.line_segment([leg[0], leg[1]], iron);
+                    painter.line_segment([leg[0], leg[1]], Stroke::new(1.2 * grow, iron));
                     let across = (leg[1] - leg[0]).normalized().rot90() * 2.5 * grow;
                     for k in [0.25, 0.75] {
                         let at = leg[0] + (leg[1] - leg[0]) * k;
-                        painter.line_segment([at - across, at + across], Stroke::new(1.0, iron.color));
+                        painter.line_segment([at - across, at + across], Stroke::new(1.0, iron));
                     }
                 }
             }
