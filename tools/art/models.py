@@ -725,14 +725,32 @@ def stall(awning_only=False):
         mesh([(x0, -0.04, 0.56), (x1, -0.04, 0.56), (x1, -0.05, 0.5), (x0, -0.05, 0.5)], [(0, 1, 2, 3)], m)
 
 
-def oak(seed):
+def oak(seed, season="summer"):
     rnd = random.Random(seed)
-    rod((0, 0, 0), (0, 0, 0.4), 0.055, mat("5c442c", "planks"), 8, 0.035)
+    bark = mat("5c442c", "planks")
+    rod((0, 0, 0), (0, 0, 0.4), 0.055, bark, 8, 0.035)
+    if season == "bare":
+        for i in range(11):
+            a, r = i * 2.4 + seed, 0.12 + rnd.random() * 0.18
+            fork = (math.cos(a) * r * 0.5, math.sin(a) * r * 0.5, 0.46 + rnd.random() * 0.14)
+            rod((0, 0, 0.27 + rnd.random() * 0.12), fork, 0.022, bark, 5, 0.012)
+            for k in (-1, 1):
+                end = (math.cos(a + k * 0.5) * r, math.sin(a + k * 0.5) * r, fork[2] + 0.1 + rnd.random() * 0.14)
+                rod(fork, end, 0.012, bark, 4, 0.003)
+        return
     greens = ["4c7a2c", "5c8a34", "6a9440", "3f6a2a"]
+    if season == "fall":
+        greens = [["c8781c", "d89c24", "a85420", "b88820"], ["d8ac28", "c89420", "e0bc3c", "a87818"], ["a83c20", "c05c24", "8c3420", "b87020"]][seed % 3]
     for i in range(11):
         a, r = rnd.random() * math.tau, rnd.random() * 0.26
         ball(math.cos(a) * r, math.sin(a) * r, 0.5 + rnd.random() * 0.34 - r * 0.3, 0.17 + rnd.random() * 0.07,
              mat(greens[(seed + i) % 4], "thatch"), rough=0.35, seed=seed * 31 + i)
+    if season == "blossom":
+        petals = [mat("f6ecec"), mat("eeb4c4")]
+        for i in range(150):
+            a, h = rnd.random() * math.tau, rnd.random()
+            r = 0.36 * math.sqrt(1 - (h - 0.5) ** 2 * 2.6)
+            ball(math.cos(a) * r, math.sin(a) * r, 0.42 + h * 0.52, 0.022, petals[i % 2], seed=i, detail=1)
 
 
 def pine(seed):
@@ -922,6 +940,70 @@ def ivy(x, y, high, seed=0):
     for i in range(38):
         t = rnd.random()
         ball(x + rnd.uniform(-0.09, 0.09) * (1 - t), y, t * high, 0.028, mat(["4c7a2c", "3a6028"][i % 2], "thatch"), squash=0.8, rough=0.5, seed=seed + i, detail=1)
+
+
+# ---- Townspeople ----
+
+def person(kind, step):
+    """Someone walking towards +x: a man, a woman, a labourer or a merchant.
+    The parts in their trade's colour are marked "coat"."""
+    skin, leather = mat("e0b490"), mat("4a3020")
+    hair = mat(["3c2818", "a8783c", "5a3a20", "2c2420"][kind])
+    hose = mat(["5a4636", "6a5844", "7c6c50", "34303a"][kind], "cloth")
+    white = mat("f0ece4", "cloth", 0.9)
+
+    def coat(ob):
+        ob["coat"] = 1
+        return ob
+
+    swing = 0.055 if step == 0 else -0.055
+    if kind == 1:
+        coat(rod((0, 0, 0.03), (0, 0, 0.23), 0.095, white, 10, 0.05))
+        box(0.052, 0, 0.08, 0.015, 0.08, 0.14, mat("e4dcc8", "cloth"), bevel=0)
+        for side in (-1, 1):
+            rod((swing * side, side * 0.035, 0.035), (swing * side, side * 0.035, 0.0), 0.022, leather, 6)
+    else:
+        for side in (-1, 1):
+            rod((0, side * 0.035, 0.21), (swing * side, side * 0.035, 0.02), 0.027, hose, 7, 0.02)
+            ball(swing * side + 0.015, side * 0.035, 0.018, 0.026, leather, squash=0.7)
+    low = 0.12 if kind == 3 else 0.2
+    coat(rod((0, 0, low), (0, 0, 0.36), 0.07 if kind == 3 else 0.062, white, 10, 0.048))
+    rod((0, 0, 0.2), (0, 0, 0.222), 0.064, leather, 10)
+    for side in (-1, 1):
+        hand = (-swing * side * 0.9, side * 0.092, 0.21)
+        coat(rod((0, side * 0.062, 0.345), hand, 0.024, white, 7, 0.018))
+        ball(*hand, 0.02, skin)
+    ball(0, 0, 0.41, 0.048, skin)
+    ball(-0.012, 0, 0.425, 0.05, hair)
+    if kind == 0:
+        ball(0, 0, 0.452, 0.05, mat("7a3c30", "cloth"), squash=0.55)
+    elif kind == 1:
+        ball(-0.008, 0, 0.437, 0.055, mat("ece6d4", "cloth"), squash=0.8)
+    elif kind == 2:
+        rod((0, 0, 0.44), (0, 0, 0.475), 0.09, mat("d4ac54", "thatch"), 12, 0.025)
+        ball(-0.08, 0, 0.35, 0.075, mat("c8b084", "cloth"), squash=0.9, rough=0.25, seed=3)
+    else:
+        rod((0, 0, 0.445), (0, 0, 0.455), 0.075, mat("2c2830", "cloth"), 12)
+        rod((0, 0, 0.455), (0, 0, 0.51), 0.045, mat("2c2830", "cloth"), 10, 0.038)
+
+
+# ---- Shore ----
+
+def rocks(seed):
+    rnd = random.Random(seed)
+    for i in range(5):
+        ball(rnd.uniform(-0.22, 0.22), rnd.uniform(-0.12, 0.12), 0.01, rnd.uniform(0.04, 0.11),
+             mat(["8c867c", "a09a8c", "706a62"][i % 3]), squash=0.65, rough=0.45, seed=seed * 11 + i, detail=2)
+
+
+def reeds(seed):
+    rnd = random.Random(seed)
+    for i in range(34):
+        x, y = rnd.uniform(-0.18, 0.18), rnd.uniform(-0.1, 0.1)
+        h = rnd.uniform(0.14, 0.3)
+        rod((x, y, 0), (x + rnd.uniform(-0.05, 0.05), y, h), 0.008, mat(["8c9444", "a8a050", "6c7c34"][i % 3], "thatch"), 4, 0.002)
+        if i % 6 == 0:
+            rod((x, y, h), (x, y, h + 0.05), 0.012, mat("6c4424"), 6)
 
 
 # ---- Carts and beasts ----

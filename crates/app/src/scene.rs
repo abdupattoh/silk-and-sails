@@ -30,17 +30,71 @@ fn label(painter: &Painter, at: Pos2, text: &str, size: f32) {
     painter.text(at, Align2::CENTER_CENTER, text, font, INK);
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum Season {
+    Spring,
+    Summer,
+    Autumn,
+    Winter,
+}
+
+impl Season {
+    /// The season of a day, and how deep the snow lies. Day 0 is early spring
+    /// and midsummer comes a quarter of the year in.
+    pub fn of(w: &World) -> (Season, f32) {
+        let year = w.config.seasons.year_days;
+        if year == 0 {
+            return (Season::Summer, 0.0);
+        }
+        let eighth = (w.day % year) * 8 / year;
+        let season = [Season::Spring, Season::Summer, Season::Summer, Season::Autumn, Season::Autumn, Season::Winter, Season::Winter, Season::Spring][eighth as usize % 8];
+        (season, ((w.winter() as f32 - 0.78) / 0.17).clamp(0.0, 1.0))
+    }
+
+    pub fn name(self) -> &'static str {
+        ["spring", "summer", "autumn", "winter"][self as usize]
+    }
+
+    /// What the grass is washed with.
+    fn grass(self) -> Color32 {
+        match self {
+            Season::Spring => Color32::from_rgb(222, 255, 205),
+            Season::Summer => Color32::WHITE,
+            Season::Autumn => Color32::from_rgb(255, 214, 160),
+            Season::Winter => Color32::from_rgb(214, 204, 186),
+        }
+    }
+
+    /// The picture for one of the three kinds of oak at this time of year.
+    pub fn oak(self, kind: usize) -> &'static str {
+        match (self, kind) {
+            (Season::Winter, k) => ["oak0_bare", "oak1_bare", "oak2_bare"][k],
+            (Season::Autumn, k) => ["oak0_fall", "oak1_fall", "oak2_fall"][k],
+            // Some of the orchard sorts flower.
+            (Season::Spring, 2) => "oak2_blossom",
+            (_, k) => ["oak0", "oak1", "oak2"][k],
+        }
+    }
+}
+
 /// Ground, water, ways and the square.
-fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, paved: f32, houses: &[Pos2]) {
-    let (area, unit, winter) = (plan.area, plan.unit, light.winter);
+fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, season: Season, paved: f32, houses: &[Pos2]) {
+    let (area, unit) = (plan.area, plan.unit);
     let white = Color32::WHITE;
     let corners = |r: Rect| [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()];
-    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, white);
-    // Broad patches, so the grass is not one even green.
-    for i in 0..40 {
-        let p = area.min + Vec2::new(art::jitter(i, 71) * area.width(), art::jitter(i, 72) * area.height());
-        let shade = if i % 2 == 0 { Color32::from_black_alpha(9) } else { Color32::from_rgba_unmultiplied(230, 220, 140, 10) };
-        painter.circle_filled(p, (30.0 + 60.0 * art::jitter(i, 73)) * unit, shade);
+    let deep = art.snow.get();
+    let lying = |much: f32| Color32::from_white_alpha((deep * much) as u8);
+    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, season.grass());
+    // Drifts of longer, drier grass, so the ground is not one even green.
+    for i in 0..26 {
+        let from = area.min + Vec2::new(art::jitter(i, 71) * area.width(), art::jitter(i, 72) * area.height());
+        let bend = from + Vec2::new(art::jitter(i, 74) - 0.5, art::jitter(i, 75) - 0.5) * 110.0 * unit;
+        let to = bend + Vec2::new(art::jitter(i, 76) - 0.5, art::jitter(i, 77) - 0.5) * 110.0 * unit;
+        let wide = (14.0 + 30.0 * art::jitter(i, 73)) * unit;
+        art.way(painter, Ground::Meadow, &[from, bend, to], wide, wide * 1.1, area.min, 190.0 * unit, season.grass().gamma_multiply(0.85));
+    }
+    if deep > 0.0 {
+        art.cover(painter, Ground::Snow, &corners(area), area.min, 190.0 * unit, lying(228.0));
     }
     // Trodden earth about each house.
     for &at in houses {
@@ -56,11 +110,11 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, paved: f32
     art.way(painter, Ground::Earth, &plan.road, 16.0 * unit, 7.0 * unit, area.min, earth, white);
     let middle = Rect::from_points(&plan.square).center();
     let cobbles = 80.0 * unit;
-    let along = ((paved - 0.2) / 0.5).clamp(0.0, 1.0);
-    if along > 0.0 {
+    let gone = ((paved - 0.2) / 0.5).clamp(0.0, 1.0);
+    if gone > 0.0 {
         let n = plan.road.len();
         let heart = (0..n).min_by(|&a, &b| plan.road[a].distance(middle).total_cmp(&plan.road[b].distance(middle))).unwrap_or(n / 2);
-        let reach = (along * n as f32) as usize;
+        let reach = (gone * n as f32) as usize;
         art.way(painter, Ground::Cobble, &plan.road[heart.saturating_sub(reach)..(heart + reach + 1).min(n)], 14.0 * unit, 4.0 * unit, area.min, cobbles, white);
     }
     if let Some(ring) = plan.lanes.first().filter(|_| paved > 0.7) {
@@ -74,24 +128,60 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, paved: f32
     for pair in fan.windows(2) {
         art.cover(painter, surface.0, &[middle, pair[0], pair[1]], area.min, surface.1, white);
     }
-    if winter > 0.0 {
-        painter.rect_filled(area, 0.0, Color32::from_white_alpha((winter * 120.0) as u8));
+    if deep > 0.0 {
+        // Snow on the streets is trodden thin.
+        for lane in &plan.lanes {
+            art.way(painter, Ground::Snow, lane, 7.0 * unit, 5.0 * unit, area.min, earth, lying(130.0));
+        }
+        art.way(painter, Ground::Snow, &plan.road, 10.0 * unit, 9.0 * unit, area.min, earth, lying(110.0));
     }
 
     if !plan.harbour {
         return;
     }
-    // The water, drifting, with a beach and surf along it.
-    let drift = Vec2::new((light.time * 4.0) as f32, ((light.time * 0.4).sin() * 6.0) as f32) * unit;
+    // The sea: deeper the further out, with a second swell drifting across.
+    let t = light.time;
+    let drift = Vec2::new((t * 4.0) as f32, ((t * 0.4).sin() * 6.0) as f32) * unit;
+    let across = Vec2::new((-t * 2.3) as f32, (t * 3.1) as f32) * unit;
     for pair in plan.shore.windows(2) {
         let (a, b) = (pair[0], pair[1]);
         let far = area.right().max(a.x);
-        art.cover(painter, Ground::Water, &[a, Pos2::new(far, a.y), Pos2::new(far, b.y), b], area.min + drift, 170.0 * unit, white);
+        let sea = [a, Pos2::new(far, a.y), Pos2::new(far, b.y), b];
+        art.cover(painter, Ground::Water, &sea, area.min + drift, 230.0 * unit, white);
+        art.cover(painter, Ground::Water, &sea, area.min + across, 137.0 * unit, Color32::from_white_alpha(70));
     }
-    let sand = Color32::from_rgb(250, 232, 184);
-    art.way(painter, Ground::Earth, &plan.shore, 14.0 * unit, 10.0 * unit, area.min, 90.0 * unit, sand);
-    let surf: Vec<Pos2> = plan.shore.iter().map(|&p| p + Vec2::new((10.0 + 2.0 * (light.time as f32 * 1.4 + p.y * 0.05).sin()) * unit, 0.0)).collect();
-    painter.add(Shape::line(surf, Stroke::new(2.5 * unit, Color32::from_white_alpha(120))));
+    let out = |by: f32| -> Vec<Pos2> { plan.shore.iter().map(|&p| p + Vec2::new(by * unit, 0.0)).collect() };
+    art.way(painter, Ground::Water, &out(130.0), 40.0 * unit, 80.0 * unit, area.min + drift, 230.0 * unit, Color32::from_rgba_unmultiplied(40, 60, 110, 110));
+    // Shallows over the sand.
+    painter.add(Shape::line(out(26.0), Stroke::new(30.0 * unit, Color32::from_rgba_unmultiplied(92, 190, 176, 70))));
+    art.way(painter, Ground::Sand, &out(12.0), 6.0 * unit, 22.0 * unit, area.min, 120.0 * unit, Color32::from_rgba_unmultiplied(150, 190, 170, 170));
+    // The beach, and the wet edge of it.
+    art.way(painter, Ground::Sand, &out(-9.0), 24.0 * unit, 13.0 * unit, area.min, 120.0 * unit, white);
+    art.way(painter, Ground::Sand, &out(4.0), 5.0 * unit, 6.0 * unit, area.min, 120.0 * unit, Color32::from_rgb(176, 160, 128));
+    if deep > 0.0 {
+        art.way(painter, Ground::Snow, &out(-12.0), 18.0 * unit, 12.0 * unit, area.min, 190.0 * unit, lying(190.0));
+    }
+    // Two lines of surf that run up and fall back.
+    for (k, from) in [(0.0_f32, 9.0_f32), (2.6, 24.0)] {
+        let surf: Vec<Pos2> = plan
+            .shore
+            .iter()
+            .enumerate()
+            .map(|(i, &p)| p + Vec2::new((from + 4.0 * (t as f32 * 1.1 + k + i as f32 * 0.9).sin()) * unit, 0.0))
+            .collect();
+        let strength = (120.0 - from * 3.0) * (0.75 + 0.25 * (t as f32 * 1.1 + k).cos());
+        painter.add(Shape::line(surf, Stroke::new(3.0 * unit, Color32::from_white_alpha(strength.max(20.0) as u8))));
+    }
+    // Stones and reeds, clear of the piers.
+    for i in 0..34 {
+        let (p, _) = along(&plan.shore, art::jitter(i, 91));
+        if plan.piers.iter().any(|q| (q.y - p.y).abs() < plan.bu) {
+            continue;
+        }
+        let at = p + Vec2::new((art::jitter(i, 92) - 0.75) * 24.0 * unit, 0.0);
+        let name = ["rocks0", "rocks1", "reeds0", "reeds1"][i % 4];
+        art.draw(painter, name, 0, at, plan.bu * (0.7 + 0.6 * art::jitter(i, 93)), 0.0, white);
+    }
 }
 
 /// Something standing on the ground, drawn back to front.
@@ -130,6 +220,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     let time = ui.input(|i| i.time);
     let town = &w.settlements[s];
     let winter = w.winter() as f32;
+    let (season, deep) = Season::of(w);
+    art.snow.set(deep);
     let light = Light { winter, time, open };
     let key = plan::key(w, s, view);
     // Laid out again only when the town or the window changes.
@@ -165,7 +257,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         .collect();
     let footings: Vec<Pos2> = plan.houses.iter().map(|h| h.at).collect();
     let paved = (0..w.config.works.len()).find(|&k| w.config.works[k].paves).map_or(0.0, |k| town.works[k] as f32);
-    land(&painter, art, &plan, &light, paved, &footings);
+    land(&painter, art, &plan, &light, season, paved, &footings);
     let bu = plan.bu;
     let white = Color32::WHITE;
     for (k, fields) in plan.fields.iter().enumerate() {
@@ -173,15 +265,33 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         // Sown as far as the farm is worked; the rest lies fallow.
         let sown = (fields.len() as f64 * site.level).round() as usize;
         for (n, q) in fields.iter().enumerate() {
-            let crop = n < sown && winter < 0.5;
-            let tint = if crop && n % 3 == 1 { Color32::from_rgb(255, 232, 150) } else if crop && n % 3 == 2 { Color32::from_rgb(190, 225, 140) } else { white };
-            art.cover(&painter, if crop && n % 3 != 0 { Ground::Grass } else { Ground::Field }, q, plan.area.min, 60.0 * unit, tint);
-            if crop && n % 3 == 0 {
-                for i in 0..6 {
-                    let (u, v) = ((i % 3) as f32 * 0.31 + 0.19, (i / 3) as f32 * 0.42 + 0.34);
-                    let at = q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v);
-                    art.draw(&painter, "wheat", 0, at, bu * 0.62, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
+            let crop = n < sown && season != Season::Winter;
+            art.cover(&painter, Ground::Field, q, plan.area.min, 90.0 * unit, white);
+            // Autumn fields are gold, some of them already cut.
+            let cut = season == Season::Autumn && n % 3 == 1;
+            if crop {
+                let (wide, tint) = match season {
+                    Season::Spring => (1.8, Color32::from_rgb(190, 235, 140)),
+                    Season::Summer if n % 2 == 0 => (5.0, Color32::from_rgb(180, 225, 130)),
+                    Season::Summer => (5.0, Color32::from_rgb(250, 235, 150)),
+                    _ if cut => (1.5, Color32::from_rgb(255, 225, 140)),
+                    _ => (6.0, Color32::from_rgb(255, 205, 100)),
+                };
+                for row in 0..5 {
+                    let v = (row as f32 + 0.5) / 5.0;
+                    let (a, b) = (q[0].lerp(q[3], v), q[1].lerp(q[2], v));
+                    art.way(&painter, Ground::Meadow, &[a.lerp(b, 0.04), a.lerp(b, 0.96)], wide * unit, 2.0 * unit, plan.area.min, 90.0 * unit, tint);
                 }
+                if season == Season::Autumn && !cut {
+                    for i in 0..6 {
+                        let (u, v) = ((i % 3) as f32 * 0.31 + 0.19, (i / 3) as f32 * 0.42 + 0.34);
+                        let at = q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v);
+                        art.draw(&painter, "wheat", 0, at, bu * 0.62, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
+                    }
+                }
+            }
+            if deep > 0.0 {
+                art.cover(&painter, Ground::Snow, q, plan.area.min, 90.0 * unit, Color32::from_white_alpha((deep * 205.0) as u8));
             }
             painter.add(Shape::closed_line(q.to_vec(), Stroke::new(1.5 * unit, Color32::from_rgba_unmultiplied(62, 84, 34, 170))));
         }
@@ -233,9 +343,12 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 }
                 // The woods of a northern country; other climates will want
                 // their own.
-                let name = ["oak0", "oak1", "oak2", "pine0", "pine1"][usize::from(kind) % 5];
-                let tint = Color32::from_rgb(255, 255 - (winter * 25.0) as u8, 255 - (winter * 10.0) as u8);
-                art.draw(&painter, name, 0, at, size, (light.time as f32 * 1.1 + i as f32).sin() * 0.012, tint);
+                let name = match usize::from(kind) % 5 {
+                    k @ 0..3 => season.oak(k),
+                    3 => "pine0",
+                    _ => "pine1",
+                };
+                art.draw(&painter, name, 0, at, size, (light.time as f32 * 1.1 + i as f32).sin() * 0.012, white);
             }
             Thing::House(i) => {
                 let plot = &plan.houses[i];
@@ -289,7 +402,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                         let step = ((light.time * 5.0) as f32 + h as f32).sin() * busy;
                         let spread = (art::jitter(plot.seed + h, 62) - 0.5) * plot.w * 0.9;
                         let feet = plot.at + Vec2::new(spread, bu * (0.15 + 0.2 * art::jitter(plot.seed + h, 63)));
-                        art::person(&painter, feet, bu * 0.5, coat, step, plot.seed + h);
+                        art.person(&painter, feet, bu * 0.5, coat, step, Vec2::new(spread, bu), plot.seed + h);
                     }
                     if i == 0 {
                         icons::draw(&painter, good.icon, plot.at - Vec2::new(plot.w * 0.45, bu * 1.0), bu * 0.16, hex(&good.color));
@@ -466,7 +579,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         let (called, color) = w.trade(s, k);
         let hungry = art::jitter(i, 29) > group.fed as f32;
         let height = if hungry { 0.46 } else { 0.55 } * bu;
-        art::person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin(), i);
+        let face = if swing < 1.0 { way } else { -way };
+        art.person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin(), face, i);
         if hungry {
             painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
         }
@@ -526,7 +640,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     let mood = if town.population == 0 {
         "Deserted".to_string()
     } else {
-        format!("{}: {:.0}% of food needs met", town.name, town.fed * 100.0)
+        format!("{}: {:.0}% of food needs met, {}", town.name, town.fed * 100.0, season.name())
     };
     label(&painter, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
     dock.plan = Some((key, whole));
@@ -556,6 +670,9 @@ fn works(painter: &Painter, art: &Sprites, plot: &plan::Plot, look: Look, bu: f3
             })
             .collect();
         art.cover(painter, kind, &pts, at, 70.0 * bu / 27.0, tint);
+        if art.snow.get() > 0.0 {
+            art.cover(painter, Ground::Snow, &pts, at, 190.0 * bu / 27.0, Color32::from_white_alpha((art.snow.get() * 170.0) as u8));
+        }
         painter.add(Shape::closed_line(pts, Stroke::new(1.5, Color32::from_black_alpha(45))));
     };
     let put = |name: &'static str, x: f32, y: f32, scale: f32| {

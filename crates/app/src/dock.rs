@@ -183,7 +183,7 @@ impl Dock {
                     let feet = a + (b - a) * t as f32;
                     let h = 0.55 * bu;
                     let step = ((now * 9.0) as f32 + k as f32).sin();
-                    art::person(painter, feet, h, Color32::from_rgb(150, 100, 50), step, c.trader * 4 + k as usize);
+                    art.person(painter, feet, h, Color32::from_rgb(170, 120, 60), step, b - a, c.trader * 4 + k as usize);
                     icons::draw(painter, good.icon, feet - Vec2::new(0.0, h * 1.25), 6.0 * unit, hex(&good.color));
                 }
                 let text = format!("{}{amount:.0} {}", if off { "\u{2193} " } else { "\u{2191} " }, good.name);

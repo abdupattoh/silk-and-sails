@@ -792,6 +792,7 @@ impl App {
         let zoom = self.zoom;
         let ground = self.ground(ui.ctx());
         let pictures = self.art(ui.ctx());
+        pictures.snow.set(scene::Season::of(&self.world).1);
         // Markers grow with the zoom, but more slowly than the ground.
         let grow = zoom.sqrt();
         let w = &self.world;

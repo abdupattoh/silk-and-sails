@@ -18,21 +18,28 @@ struct Sprite {
     anchor: Vec2,
     /// Points of the picture to one unit of the model.
     fine: f32,
+    /// The snow that lies on it: sheet, place and anchor.
+    snow: Option<(usize, Rect, Vec2)>,
 }
 
 #[derive(Clone, Copy)]
 pub enum Ground {
     Grass,
+    Meadow,
     Cobble,
     Earth,
+    Sand,
     Water,
     Field,
+    Snow,
 }
 
 pub struct Sprites {
     sheets: Vec<TextureHandle>,
     ground: Vec<TextureHandle>,
     found: HashMap<(&'static str, u8), Sprite>,
+    /// How deep the snow lies where things are now being drawn, from 0 to 1.
+    pub snow: std::cell::Cell<f32>,
 }
 
 /// Reads one of our own pictures, packed into the program.
@@ -57,23 +64,33 @@ impl Sprites {
         let repeat = TextureOptions { wrap_mode: egui::TextureWrapMode::Repeat, ..smooth };
         let ground = [
             include_bytes!("../art/ground_grass.png").as_slice(),
+            include_bytes!("../art/ground_meadow.png"),
             include_bytes!("../art/ground_cobble.png"),
             include_bytes!("../art/ground_earth.png"),
+            include_bytes!("../art/ground_sand.png"),
             include_bytes!("../art/ground_water.png"),
             include_bytes!("../art/ground_field.png"),
+            include_bytes!("../art/ground_snow.png"),
         ]
         .iter()
         .enumerate()
         .map(|(i, b)| ctx.load_texture(format!("ground{i}"), picture(b), repeat))
         .collect();
-        let found = SPRITES
+        let mut found: HashMap<(&'static str, u8), Sprite> = SPRITES
             .iter()
             .map(|&(name, k, sheet, x, y, w, h, ax, ay, fine)| {
                 let at = Rect::from_min_size(Pos2::new(f32::from(x), f32::from(y)), Vec2::new(f32::from(w), f32::from(h)));
-                ((name, k), Sprite { sheet: usize::from(sheet), at, anchor: Vec2::new(ax, ay), fine })
+                ((name, k), Sprite { sheet: usize::from(sheet), at, anchor: Vec2::new(ax, ay), fine, snow: None })
             })
             .collect();
-        Sprites { sheets, ground, found }
+        for &(name, k, ..) in SPRITES {
+            let Some(under) = name.strip_suffix("_snow") else { continue };
+            let lies = found[&(name, k)];
+            if let Some(thing) = found.get_mut(&(under, k)) {
+                thing.snow = Some((lies.sheet, lies.at, lies.anchor));
+            }
+        }
+        Sprites { sheets, ground, found, snow: Default::default() }
     }
 
     /// Draws a thing standing at `at`, `unit` points to a unit of its model,
@@ -82,18 +99,27 @@ impl Sprites {
     pub fn draw(&self, painter: &Painter, name: &'static str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
         let Some(s) = self.found.get(&(name, heading)).or_else(|| self.found.get(&(name, 0))) else { return };
         let scale = unit / s.fine;
-        let texture = &self.sheets[s.sheet];
-        let whole = texture.resolution_vec2();
         let turn = egui::emath::Rot2::from_angle(roll);
-        let mut mesh = Mesh::with_texture(texture.id());
-        for (cx, cy) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-            let within = Vec2::new(cx * s.at.width(), cy * s.at.height());
-            let pos = at + turn * ((within - s.anchor) * scale);
-            let uv = Pos2::new((s.at.min.x + within.x) / whole.x, (s.at.min.y + within.y) / whole.y);
-            mesh.vertices.push(Vertex { pos, uv, color: tint });
+        let put = |sheet: usize, part: Rect, anchor: Vec2, tint: Color32| {
+            let texture = &self.sheets[sheet];
+            let whole = texture.resolution_vec2();
+            let mut mesh = Mesh::with_texture(texture.id());
+            for (cx, cy) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                let within = Vec2::new(cx * part.width(), cy * part.height());
+                let pos = at + turn * ((within - anchor) * scale);
+                let uv = Pos2::new((part.min.x + within.x) / whole.x, (part.min.y + within.y) / whole.y);
+                mesh.vertices.push(Vertex { pos, uv, color: tint });
+            }
+            mesh.indices = vec![0, 1, 2, 0, 2, 3];
+            painter.add(Shape::mesh(mesh));
+        };
+        put(s.sheet, s.at, s.anchor, tint);
+        let deep = self.snow.get();
+        if deep > 0.0 {
+            if let Some((sheet, part, anchor)) = s.snow {
+                put(sheet, part, anchor, Color32::from_white_alpha((deep * 245.0) as u8));
+            }
         }
-        mesh.indices = vec![0, 1, 2, 0, 2, 3];
-        painter.add(Shape::mesh(mesh));
     }
 
     /// A convex shape covered in a ground texture that stays put under it:
@@ -135,6 +161,28 @@ impl Sprites {
             }
         }
         painter.add(Shape::mesh(mesh));
+    }
+
+    /// Someone `high` points tall standing on `feet`, their clothes in `coat`,
+    /// facing the way `way` points on the screen. `step` swings from -1 to 1.
+    #[allow(clippy::too_many_arguments)]
+    pub fn person(&self, painter: &Painter, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize) {
+        const NAMES: [[(&str, &str); 2]; 4] = [
+            [("man0a", "man0a_coat"), ("man0b", "man0b_coat")],
+            [("man1a", "man1a_coat"), ("man1b", "man1b_coat")],
+            [("man2a", "man2a_coat"), ("man2b", "man2b_coat")],
+            [("man3a", "man3a_coat"), ("man3b", "man3b_coat")],
+        ];
+        // Men and women mostly; a few labourers, fewer merchants.
+        let kind = [0, 1, 0, 1, 2, 1, 2, 3][(crate::art::jitter(seed, 85) * 8.0) as usize % 8];
+        let (body, clothes) = NAMES[kind][usize::from(step > 0.0)];
+        let angle = (-way.y / SQUASH).atan2(way.x);
+        let heading = ((angle / std::f32::consts::TAU * 8.0).round() as i32).rem_euclid(8) as u8;
+        let unit = high / 0.5;
+        let lift = Vec2::new(0.0, -step.abs() * high * 0.02);
+        painter.add(Shape::ellipse_filled(feet, Vec2::new(high * 0.2, high * 0.07), Color32::from_black_alpha(60)));
+        self.draw(painter, body, heading, feet + lift, unit, 0.0, Color32::WHITE);
+        self.draw(painter, clothes, heading, feet + lift, unit, 0.0, coat);
     }
 
     /// A trader's vehicle about `long` points long, going the way `way` points

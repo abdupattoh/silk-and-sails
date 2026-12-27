@@ -52,9 +52,20 @@ def jobs():
     ]
     for k in range(3):
         out.append((f"oak{k}", 90, 0.7, lambda k=k: m.oak(k + 1), [0.0]))
+        for season in ("blossom", "fall", "bare"):
+            out.append((f"oak{k}_{season}", 90, 0.7, lambda k=k, s=season: m.oak(k + 1, s), [0.0]))
     for k in range(2):
         out.append((f"pine{k}", 90, 0.65, lambda k=k: m.pine(k + 1), [0.0]))
     out.append(("stump", 90, 0.6, m.stump, [0.0]))
+    for k in range(2):
+        out.append((f"rocks{k}", 110, 0.6, lambda k=k: m.rocks(k + 2), [0.0]))
+        out.append((f"reeds{k}", 110, 0.5, lambda k=k: m.reeds(k + 5), [0.0]))
+    eighths = [i * 45.0 for i in range(8)]
+    for k in range(4):
+        for step, tag in enumerate(("a", "b")):
+            build = lambda k=k, step=step: m.person(k, step)
+            out.append((f"man{k}{tag}", 220, 0.2, build, eighths))
+            out.append((f"man{k}{tag}_coat", 220, 0.2, build, eighths))
     out.append(("wheat", 90, 0.9, lambda: m.crops(4, "d8b044", 0.17), [0.0]))
     out.append(("greens", 90, 0.9, lambda: m.crops(9, "5c8c34", 0.11), [0.0]))
     for k in range(4):
@@ -69,7 +80,33 @@ def jobs():
             ("train" + tag, 100, 1.6, lambda l=loaded: m.train(l), around),
         ]
     out += [("cog", 110, 2.0, m.cog, around), ("fullrig", 110, 2.9, m.fullrig, around), ("steamer", 110, 3.0, m.steamer, around)]
+    # What stands still gathers snow in winter.
+    moving = ("cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
+    out += [(f"{n}_snow", p, s, b, t) for n, p, s, b, t in out
+            if not n.startswith(moving) and not n.endswith(("_blossom", "_fall")) and not (n.startswith("oak") and "_" not in n)]
     return out
+
+
+def snow_only():
+    """Keeps only the snow that would lie on what faces the sky."""
+    white, away = bpy.data.materials.new("snow"), bpy.data.materials.new("away")
+    white.use_nodes = True
+    bsdf = white.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (0.82, 0.86, 0.92, 1)
+    bsdf.inputs["Roughness"].default_value = 0.9
+    away.use_nodes = True
+    nodes, links = away.node_tree.nodes, away.node_tree.links
+    links.new(nodes.new("ShaderNodeHoldout").outputs[0], nodes["Material Output"].inputs["Surface"])
+    bpy.context.view_layer.update()
+    for ob in bpy.context.scene.collection.objects:
+        if ob.type != "MESH":
+            continue
+        turn = ob.matrix_world.to_3x3()
+        ob.data.materials.clear()
+        ob.data.materials.append(away)
+        ob.data.materials.append(white)
+        for p in ob.data.polygons:
+            p.material_index = 1 if (turn @ p.normal).normalized().z > 0.3 else 0
 
 
 AFLOAT = ("cog", "fullrig", "steamer", "barge", "steambarge", "pier")
@@ -106,6 +143,12 @@ def render(name, ppu, build, turn, path):
     stage()
     build()
     scene = bpy.context.scene
+    coat = name.endswith("_coat")
+    if coat:
+        # Only the parts in the trade's colour, where nothing hides them.
+        for ob in scene.collection.objects:
+            if ob.type == "MESH" and not ob.get("coat"):
+                ob.is_holdout = True
     spin = bpy.data.objects.new("spin", None)
     scene.collection.objects.link(spin)
     for ob in list(scene.collection.objects):
@@ -130,7 +173,10 @@ def render(name, ppu, build, turn, path):
     w, h = int((u1 - u0) * ppu) + 1, int((v1 - v0) * ppu) + 1
     uc, vc = (u0 + u1) / 2, (v0 + v1) / 2
     afloat = name.split("_")[0] in AFLOAT
-    if not afloat:
+    snow = name.endswith("_snow")
+    if snow:
+        snow_only()
+    if not afloat and not coat and not snow:
         ground = m.mesh([(-6, -6, -0.001), (6, -6, -0.001), (6, 6, -0.001), (-6, 6, -0.001)], [(0, 1, 2, 3)], m.mat("808080"))
         ground.is_shadow_catcher = True
     cam = bpy.data.cameras.new("cam")
