@@ -1465,3 +1465,21 @@ fn towns_come_in_ranks_with_the_ports_on_the_water() {
         assert_eq!(at, w.config.map.settlements);
     }
 }
+
+/// The trial pack in real headcounts and barrels (tools/real_scale.py).
+#[test]
+fn the_real_scale_trial_feeds_its_towns() {
+    let region = include_str!("../../../trials/real_1400.toml");
+    let mut w = World::new(Config::parse_region(include_str!("../../../packs/northern_1400.toml"), region).unwrap());
+    let money = w.total_money();
+    let people = |w: &World| w.settlements.iter().map(|s| s.population).sum::<u32>();
+    let first = people(&w);
+    assert!(first > 40_000, "{first} people");
+    for _ in 0..365 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-6 * money);
+    assert!(people(&w) * 10 > first * 9, "{} of {first} left", people(&w));
+    let fed = w.settlements.iter().map(|s| s.fed * f64::from(s.population)).sum::<f64>() / f64::from(people(&w));
+    assert!(fed > 0.8, "fed {fed:.2}");
+}

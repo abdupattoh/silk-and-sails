@@ -1,0 +1,213 @@
+# Written by tools/real_scale.py; change that, not this.
+name = "Northern towns, 1400, real scale"
+
+[map]
+"rank" = [{ "name" = "great port", "count" = 1, "population" = [10000, 14000] }, { "name" = "market town", "count" = 3, "population" = [2500, 3500] }, { "name" = "village", "count" = 40, "population" = [600, 1000] }]
+"settlements" = 44
+
+[traders]
+"count" = 500
+"starting_cash" = 200.0
+
+[market]
+"market_coin_per_head" = 0.25
+"household_coin_per_head" = 0.8
+"workshop_cash" = 39.0
+"min_stock" = 1.3
+"people_per_stall" = 26
+"people_per_berth" = 195
+
+[roads]
+"track_traffic" = 53.571429
+"road_traffic" = 214.285714
+
+[people]
+"alms_below" = 0.05
+"travel_cost_per_day" = 0.01
+"house_cost" = 1.0
+"empty_house_cost" = 0.2
+"group" = 65
+
+[founding]
+"min_town" = 1300
+"party" = 325
+"coin_per_head" = 0.2
+"max_towns" = 60
+
+[tax]
+"free_per_head" = 0.6
+"works_per_head" = 0.0004
+"poll" = 0.0
+
+[elite]
+"goods" = { "cloth" = 0.26, "furs" = 0.39, "salted fish" = 0.52, "bread" = 0.52 }
+"patrol_cost" = 0.26
+
+[investment]
+"reserve_per_head" = 0.4
+"room" = { "stall_cost" = 13.0, "berth_cost" = 52.0 }
+
+[provision]
+"from_people" = 13000
+
+[labour]
+"shop_hands" = 260
+
+[[good]]
+"name" = "grain"
+"food" = 65.0
+
+[[good]]
+"name" = "bread"
+"food" = 100.0
+
+[[good]]
+"name" = "fresh fish"
+"food" = 100.0
+
+[[good]]
+"name" = "salted fish"
+"food" = 100.0
+
+[[recipe]]
+"name" = "grain farm"
+"per_worker" = 0.074
+"per_head" = 0.025
+"land" = { "fertile" = 4.68, "plain" = 1.82 }
+
+[[recipe]]
+"name" = "bakery"
+"per_worker" = 0.35
+"per_head" = 0.012
+
+[[recipe]]
+"name" = "fishery"
+"per_worker" = 0.099
+"per_head" = 0.027
+"land" = { "sea" = 1.04, "river" = 0.52 }
+
+[[recipe]]
+"name" = "salt pan"
+"per_worker" = 0.17
+"per_head" = 0.012
+"land" = { "sea" = 0.78 }
+
+[[recipe]]
+"name" = "salter"
+"per_worker" = 0.17
+"per_head" = 0.005
+
+[[recipe]]
+"name" = "sheep pasture"
+"per_worker" = 0.066
+"per_head" = 0.012
+"land" = { "hills" = 0.26 }
+
+[[recipe]]
+"name" = "weaver"
+"per_worker" = 0.035
+"per_head" = 0.001
+"min_people" = 1950
+
+[[recipe]]
+"name" = "trapper"
+"per_worker" = 0.01
+"per_head" = 0.0024
+"land" = { "forest" = 0.13, "hills" = 0.039 }
+
+[[recipe]]
+"name" = "woodcutter"
+"per_worker" = 0.05
+"per_head" = 0.0045
+"land" = { "forest" = 0.52, "hills" = 0.13 }
+
+[[tier]]
+"name" = "burgher"
+"goods" = { "salt" = 0.0015, "salted fish" = 0.004, "cloth" = 0.0015 }
+
+[[tier]]
+"name" = "commoner"
+"goods" = { "salt" = 0.001, "salted fish" = 0.0025, "cloth" = 0.0003 }
+
+[[transport]]
+"name" = "mule"
+"capacity" = 8.0
+
+[[transport]]
+"name" = "wagon"
+"capacity" = 20.0
+
+[[transport]]
+"name" = "river barge"
+"capacity" = 250.0
+
+[[transport]]
+"name" = "cog"
+"capacity" = 1500.0
+
+[[work]]
+"name" = "wells"
+"coin_per_head" = 0.03
+"min_people" = 1040
+
+[[work]]
+"name" = "quay"
+"coin_per_head" = 0.04
+"min_people" = 1300
+"materials" = { "timber" = 0.002 }
+
+[[work]]
+"name" = "market hall"
+"coin_per_head" = 0.05
+"min_people" = 1690
+"materials" = { "timber" = 0.002 }
+
+[[work]]
+"name" = "flood banks"
+"coin_per_head" = 0.06
+"min_people" = 1300
+"materials" = { "timber" = 0.001 }
+
+[[work]]
+"name" = "paving"
+"coin_per_head" = 0.12
+"min_people" = 3900
+
+[[work]]
+"name" = "cathedral"
+"coin_per_head" = 0.6
+"min_people" = 2210
+"materials" = { "timber" = 0.015 }
+
+[[store]]
+"name" = "granary"
+"space_per_head" = 0.6
+"least" = 260.0
+
+[[store]]
+"name" = "cellar"
+"space_per_head" = 0.08
+"least" = 52.0
+
+[[store]]
+"name" = "warehouse"
+"space_per_head" = 0.2
+"least" = 130.0
+
+[[service]]
+"name" = "porterage"
+"per_load" = 100.0
+
+[[service]]
+"name" = "building"
+"houses" = { "materials" = { "timber" = 0.001 } }
+
+[[outside]]
+"name" = "Bruges"
+"credit" = 2600.0
+"goods" = { "cloth" = { "daily" = 3.9 }, "salt" = { "daily" = 7.8 }, "furs" = { "daily" = 0.78 }, "timber" = { "daily" = 7.8 }, "grain" = { "daily" = 10.4 } }
+
+[[outside]]
+"name" = "London"
+"credit" = 2600.0
+"goods" = { "wool" = { "daily" = 3.9 }, "salted fish" = { "daily" = 5.2 }, "furs" = { "daily" = 0.52 }, "cloth" = { "daily" = 1.95 } }

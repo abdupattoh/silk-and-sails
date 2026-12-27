@@ -1,6 +1,6 @@
 # Real-scale populations: review of the owner's design note
 
-Status: agreed; the town drawing and the engine guards are done, the trial pack is next.
+Status: the town drawing, the engine guards and a food trial are done. Bulk transport does not yet work at real scale.
 
 The note proposes real headcounts (about 95,000 people in 1400), one unit of goods
 as a barrel of 100 meals, and towns drawn with up to 3,000 houses.
@@ -41,5 +41,31 @@ as a barrel of 100 meals, and towns drawn with up to 3,000 houses.
 2. **Done.** The engine guards: lots in proportion past about 200 units, parties
    of at least a five-hundredth of a town, opening coin and workshop cash as
    `[market]` settings, and at most 1,000 households of one town written down.
-3. One small real-scale pack beside the others, for one region, to find the rural
-   share that feeds its towns. Convert the rest only when it holds.
+3. **Done: the trial.** `tools/real_scale.py` writes `trials/real_1400.toml`, one
+   great port of 12,000, three market towns of 3,000 and 40 villages of 800.
+
+## What the trial showed (40 years, one seed)
+
+| Villages | People at start / end | Share in villages | Largest town at end | Grain price |
+|---|---|---|---|---|
+| 10 | 28,000 / 20,000 | about 30% | 8,700 | 37 to 83 (scarce) |
+| 20 | 36,000 / 33,000 | about 45% | 8,100 | about 8 |
+| 40 | 53,000 / 50,000 | about 60% | 10,200 | about 6 |
+| 80 | 86,000 / 76,000 | about 75% | 10,200 | about 6 |
+
+- **Food holds.** From 20 villages up, towns and villages are about 90 to 100% fed
+  and grain keeps its price. No place is deserted.
+- **It is still not the historical balance.** Villages hold 60 to 75% of people
+  where 80 to 90% would be usual, and towns still grow much of their own grain.
+- **Towns do not grow.** The port loses a sixth or more, as in today's packs.
+- **No bulk transport.** After 20 years a cog carries 20 to 40 barrels of 1,500
+  and a barge 13 to 31 of 250, though their owners have the coin. The likely
+  reasons, not yet measured: markets hold little to sell, there is one great
+  port, and the markets over the sea take only a few barrels a day.
+
+## Next
+
+1. Make big loads worth carrying: several ports, larger markets over the sea, and
+   see what limits a load at each purchase.
+2. Then convert the packs and regions, the tests, and how population is shown
+   (map dots, walled towns, barrels in the labels).

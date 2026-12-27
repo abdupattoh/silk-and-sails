@@ -1,4 +1,4 @@
-Version: v0.30.150
+Version: v0.30.151
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -37,6 +37,8 @@ Files:
   tools/art/textures.py
   tools/bundle-source.sh
   tools/hooks/pre-commit
+  tools/real_scale.py
+  trials/real_1400.toml
   web/index.html
   packs/northern_1400.toml
   packs/steam_1850.toml
@@ -1204,7 +1206,7 @@ The "after" figures are one seed of 24. Not built: lords' patrols and roads, mar
 
 # Real-scale populations: review of the owner's design note
 
-Status: agreed; the town drawing and the engine guards are done, the trial pack is next.
+Status: the town drawing, the engine guards and a food trial are done. Bulk transport does not yet work at real scale.
 
 The note proposes real headcounts (about 95,000 people in 1400), one unit of goods
 as a barrel of 100 meals, and towns drawn with up to 3,000 houses.
@@ -1245,8 +1247,34 @@ as a barrel of 100 meals, and towns drawn with up to 3,000 houses.
 2. **Done.** The engine guards: lots in proportion past about 200 units, parties
    of at least a five-hundredth of a town, opening coin and workshop cash as
    `[market]` settings, and at most 1,000 households of one town written down.
-3. One small real-scale pack beside the others, for one region, to find the rural
-   share that feeds its towns. Convert the rest only when it holds.
+3. **Done: the trial.** `tools/real_scale.py` writes `trials/real_1400.toml`, one
+   great port of 12,000, three market towns of 3,000 and 40 villages of 800.
+
+## What the trial showed (40 years, one seed)
+
+| Villages | People at start / end | Share in villages | Largest town at end | Grain price |
+|---|---|---|---|---|
+| 10 | 28,000 / 20,000 | about 30% | 8,700 | 37 to 83 (scarce) |
+| 20 | 36,000 / 33,000 | about 45% | 8,100 | about 8 |
+| 40 | 53,000 / 50,000 | about 60% | 10,200 | about 6 |
+| 80 | 86,000 / 76,000 | about 75% | 10,200 | about 6 |
+
+- **Food holds.** From 20 villages up, towns and villages are about 90 to 100% fed
+  and grain keeps its price. No place is deserted.
+- **It is still not the historical balance.** Villages hold 60 to 75% of people
+  where 80 to 90% would be usual, and towns still grow much of their own grain.
+- **Towns do not grow.** The port loses a sixth or more, as in today's packs.
+- **No bulk transport.** After 20 years a cog carries 20 to 40 barrels of 1,500
+  and a barge 13 to 31 of 250, though their owners have the coin. The likely
+  reasons, not yet measured: markets hold little to sell, there is one great
+  port, and the markets over the sea take only a few barrels a day.
+
+## Next
+
+1. Make big loads worth carrying: several ports, larger markets over the sea, and
+   see what limits a load at each purchase.
+2. Then convert the packs and regions, the tests, and how population is shown
+   (map dots, walled towns, barrels in the labels).
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -3998,6 +4026,356 @@ echo "Wrote $out ($(wc -c < "$out") bytes)"
 set -e
 "$(git rev-parse --show-toplevel)/tools/bundle-source.sh" >/dev/null
 git add llm/silk-and-sails-source.txt llm/VERSION.txt
+
+===== FILE: tools/real_scale.py =====
+
+#!/usr/bin/env python3
+"""Writes trials/real_1400.toml: the 1400 pack in real headcounts and barrels.
+
+One unit of goods becomes a barrel of 100 meals, and a coin becomes what 100
+coins were, so that prices keep their numbers. A settlement holds about P times
+as many people. Amounts for each head are divided by the barrel; amounts for a
+whole settlement are also multiplied by P. The result is laid over the pack as a
+region is. Run it from the repository's root: python3 tools/real_scale.py
+"""
+import json
+import tomllib
+
+U = 100.0  # meals in a barrel
+P = 13.0   # people for each one in the pack
+VILLAGES = 40
+
+with open("packs/northern_1400.toml", "rb") as f:
+    pack = tomllib.load(f)
+
+head = lambda x: x / U          # for each inhabitant
+town = lambda x: x * P / U      # for a whole settlement
+people = lambda x: round(x * P)  # a number of people
+
+
+def named(table, change):
+    """The entries of an array of tables, each with only what changes."""
+    return [{"name": e["name"], **change(e)} for e in pack[table]]
+
+
+def scaled(d, keys, by):
+    return {k: by(d[k]) for k in keys if k in d}
+
+
+over = {"name": pack["name"] + ", real scale"}
+over["map"] = {"rank": [
+    {"name": "great port", "count": 1, "population": [10000, 14000]},
+    {"name": "market town", "count": 3, "population": [2500, 3500]},
+    {"name": "village", "count": VILLAGES, "population": [600, 1000]},
+], "settlements": 4 + VILLAGES}
+over["good"] = [{"name": g["name"], "food": g["food"] * U} for g in pack["good"] if "food" in g]
+
+
+def recipe(r):
+    out = {"per_worker": head(r["per_worker"]), "per_head": head(r["per_head"])}
+    if "land" in r:
+        out["land"] = {k: town(v) for k, v in r["land"].items()}
+    if "min_people" in r:
+        out["min_people"] = people(r["min_people"])
+    return out
+
+
+over["recipe"] = named("recipe", recipe)
+over["tier"] = named("tier", lambda t: {"goods": {k: head(v) for k, v in t["goods"].items()}})
+capacity = {"mule": 8.0, "wagon": 20.0, "river barge": 250.0, "cog": 1500.0}
+over["transport"] = named("transport", lambda t: {"capacity": capacity[t["name"]]})
+over["traders"] = {"count": 500, "starting_cash": 200.0}
+m = pack["market"]
+over["market"] = {
+    "market_coin_per_head": head(m["market_coin_per_head"]),
+    "household_coin_per_head": head(80.0),
+    "workshop_cash": town(300.0),
+    "min_stock": town(m["min_stock"]),
+    "people_per_stall": people(m["people_per_stall"]),
+    "people_per_berth": people(m["people_per_berth"]),
+}
+roads = pack["roads"]
+fewer = over["traders"]["count"] / pack["traders"]["count"]
+over["roads"] = scaled(roads, ["track_traffic", "road_traffic"], lambda x: x * fewer)
+p = pack["people"]
+over["people"] = scaled(p, ["alms_below", "travel_cost_per_day", "house_cost", "empty_house_cost"], head)
+over["people"]["group"] = people(p["group"])
+fo = pack["founding"]
+over["founding"] = {"min_town": people(fo["min_town"]), "party": people(fo["party"]),
+                    "coin_per_head": head(fo["coin_per_head"]), "max_towns": VILLAGES + 20}
+over["tax"] = scaled(pack["tax"], ["free_per_head", "works_per_head", "poll"], head)
+e = pack["elite"]
+over["elite"] = {"goods": {k: town(v) for k, v in e["goods"].items()}, "patrol_cost": town(e["patrol_cost"])}
+
+
+def work(w):
+    out = {"coin_per_head": head(w["coin_per_head"]), "min_people": people(w["min_people"])}
+    if "materials" in w:
+        out["materials"] = {k: head(v) for k, v in w["materials"].items()}
+    return out
+
+
+over["work"] = named("work", work)
+over["store"] = named("store", lambda s: {"space_per_head": head(s["space_per_head"]), "least": town(s["least"])})
+
+
+def service(s):
+    out = {}
+    if "per_load" in s:
+        out["per_load"] = s["per_load"] * U
+    if "houses" in s:
+        out["houses"] = {"materials": {k: head(v) for k, v in s["houses"]["materials"].items()}}
+    return out
+
+
+over["service"] = [x for x in named("service", service) if len(x) > 1]
+i = pack["investment"]
+over["investment"] = {"reserve_per_head": head(i["reserve_per_head"]),
+                      "room": {k: town(i["room"][k]) for k in ("stall_cost", "berth_cost")}}
+over["provision"] = {"from_people": people(pack["provision"]["from_people"])}
+over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
+over["outside"] = named("outside", lambda o: {
+    "credit": town(o["credit"]),
+    "goods": {k: {"daily": town(v["daily"])} for k, v in o["goods"].items()},
+})
+
+
+def value(v):
+    if isinstance(v, dict):
+        return "{ " + ", ".join(f"{json.dumps(k)} = {value(x)}" for k, x in v.items()) + " }"
+    if isinstance(v, list):
+        return "[" + ", ".join(value(x) for x in v) + "]"
+    if isinstance(v, float):
+        return repr(round(v, 6))
+    return json.dumps(v)
+
+
+lines = ["# Written by tools/real_scale.py; change that, not this.", f"name = {value(over.pop('name'))}"]
+for key, v in over.items():
+    if isinstance(v, dict):
+        lines += ["", f"[{key}]"] + [f"{json.dumps(k)} = {value(x)}" for k, x in v.items()]
+for key, v in over.items():
+    if isinstance(v, list):
+        for entry in v:
+            lines += ["", f"[[{key}]]"] + [f"{json.dumps(k)} = {value(x)}" for k, x in entry.items()]
+with open("trials/real_1400.toml", "w") as f:
+    f.write("\n".join(lines) + "\n")
+
+===== FILE: trials/real_1400.toml =====
+
+# Written by tools/real_scale.py; change that, not this.
+name = "Northern towns, 1400, real scale"
+
+[map]
+"rank" = [{ "name" = "great port", "count" = 1, "population" = [10000, 14000] }, { "name" = "market town", "count" = 3, "population" = [2500, 3500] }, { "name" = "village", "count" = 40, "population" = [600, 1000] }]
+"settlements" = 44
+
+[traders]
+"count" = 500
+"starting_cash" = 200.0
+
+[market]
+"market_coin_per_head" = 0.25
+"household_coin_per_head" = 0.8
+"workshop_cash" = 39.0
+"min_stock" = 1.3
+"people_per_stall" = 26
+"people_per_berth" = 195
+
+[roads]
+"track_traffic" = 53.571429
+"road_traffic" = 214.285714
+
+[people]
+"alms_below" = 0.05
+"travel_cost_per_day" = 0.01
+"house_cost" = 1.0
+"empty_house_cost" = 0.2
+"group" = 65
+
+[founding]
+"min_town" = 1300
+"party" = 325
+"coin_per_head" = 0.2
+"max_towns" = 60
+
+[tax]
+"free_per_head" = 0.6
+"works_per_head" = 0.0004
+"poll" = 0.0
+
+[elite]
+"goods" = { "cloth" = 0.26, "furs" = 0.39, "salted fish" = 0.52, "bread" = 0.52 }
+"patrol_cost" = 0.26
+
+[investment]
+"reserve_per_head" = 0.4
+"room" = { "stall_cost" = 13.0, "berth_cost" = 52.0 }
+
+[provision]
+"from_people" = 13000
+
+[labour]
+"shop_hands" = 260
+
+[[good]]
+"name" = "grain"
+"food" = 65.0
+
+[[good]]
+"name" = "bread"
+"food" = 100.0
+
+[[good]]
+"name" = "fresh fish"
+"food" = 100.0
+
+[[good]]
+"name" = "salted fish"
+"food" = 100.0
+
+[[recipe]]
+"name" = "grain farm"
+"per_worker" = 0.074
+"per_head" = 0.025
+"land" = { "fertile" = 4.68, "plain" = 1.82 }
+
+[[recipe]]
+"name" = "bakery"
+"per_worker" = 0.35
+"per_head" = 0.012
+
+[[recipe]]
+"name" = "fishery"
+"per_worker" = 0.099
+"per_head" = 0.027
+"land" = { "sea" = 1.04, "river" = 0.52 }
+
+[[recipe]]
+"name" = "salt pan"
+"per_worker" = 0.17
+"per_head" = 0.012
+"land" = { "sea" = 0.78 }
+
+[[recipe]]
+"name" = "salter"
+"per_worker" = 0.17
+"per_head" = 0.005
+
+[[recipe]]
+"name" = "sheep pasture"
+"per_worker" = 0.066
+"per_head" = 0.012
+"land" = { "hills" = 0.26 }
+
+[[recipe]]
+"name" = "weaver"
+"per_worker" = 0.035
+"per_head" = 0.001
+"min_people" = 1950
+
+[[recipe]]
+"name" = "trapper"
+"per_worker" = 0.01
+"per_head" = 0.0024
+"land" = { "forest" = 0.13, "hills" = 0.039 }
+
+[[recipe]]
+"name" = "woodcutter"
+"per_worker" = 0.05
+"per_head" = 0.0045
+"land" = { "forest" = 0.52, "hills" = 0.13 }
+
+[[tier]]
+"name" = "burgher"
+"goods" = { "salt" = 0.0015, "salted fish" = 0.004, "cloth" = 0.0015 }
+
+[[tier]]
+"name" = "commoner"
+"goods" = { "salt" = 0.001, "salted fish" = 0.0025, "cloth" = 0.0003 }
+
+[[transport]]
+"name" = "mule"
+"capacity" = 8.0
+
+[[transport]]
+"name" = "wagon"
+"capacity" = 20.0
+
+[[transport]]
+"name" = "river barge"
+"capacity" = 250.0
+
+[[transport]]
+"name" = "cog"
+"capacity" = 1500.0
+
+[[work]]
+"name" = "wells"
+"coin_per_head" = 0.03
+"min_people" = 1040
+
+[[work]]
+"name" = "quay"
+"coin_per_head" = 0.04
+"min_people" = 1300
+"materials" = { "timber" = 0.002 }
+
+[[work]]
+"name" = "market hall"
+"coin_per_head" = 0.05
+"min_people" = 1690
+"materials" = { "timber" = 0.002 }
+
+[[work]]
+"name" = "flood banks"
+"coin_per_head" = 0.06
+"min_people" = 1300
+"materials" = { "timber" = 0.001 }
+
+[[work]]
+"name" = "paving"
+"coin_per_head" = 0.12
+"min_people" = 3900
+
+[[work]]
+"name" = "cathedral"
+"coin_per_head" = 0.6
+"min_people" = 2210
+"materials" = { "timber" = 0.015 }
+
+[[store]]
+"name" = "granary"
+"space_per_head" = 0.6
+"least" = 260.0
+
+[[store]]
+"name" = "cellar"
+"space_per_head" = 0.08
+"least" = 52.0
+
+[[store]]
+"name" = "warehouse"
+"space_per_head" = 0.2
+"least" = 130.0
+
+[[service]]
+"name" = "porterage"
+"per_load" = 100.0
+
+[[service]]
+"name" = "building"
+"houses" = { "materials" = { "timber" = 0.001 } }
+
+[[outside]]
+"name" = "Bruges"
+"credit" = 2600.0
+"goods" = { "cloth" = { "daily" = 3.9 }, "salt" = { "daily" = 7.8 }, "furs" = { "daily" = 0.78 }, "timber" = { "daily" = 7.8 }, "grain" = { "daily" = 10.4 } }
+
+[[outside]]
+"name" = "London"
+"credit" = 2600.0
+"goods" = { "wool" = { "daily" = 3.9 }, "salted fish" = { "daily" = 5.2 }, "furs" = { "daily" = 0.52 }, "cloth" = { "daily" = 1.95 } }
 
 ===== FILE: web/index.html =====
 
@@ -15011,6 +15389,24 @@ fn towns_come_in_ranks_with_the_ports_on_the_water() {
         }
         assert_eq!(at, w.config.map.settlements);
     }
+}
+
+/// The trial pack in real headcounts and barrels (tools/real_scale.py).
+#[test]
+fn the_real_scale_trial_feeds_its_towns() {
+    let region = include_str!("../../../trials/real_1400.toml");
+    let mut w = World::new(Config::parse_region(include_str!("../../../packs/northern_1400.toml"), region).unwrap());
+    let money = w.total_money();
+    let people = |w: &World| w.settlements.iter().map(|s| s.population).sum::<u32>();
+    let first = people(&w);
+    assert!(first > 40_000, "{first} people");
+    for _ in 0..365 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-6 * money);
+    assert!(people(&w) * 10 > first * 9, "{} of {first} left", people(&w));
+    let fed = w.settlements.iter().map(|s| s.fed * f64::from(s.population)).sum::<f64>() / f64::from(people(&w));
+    assert!(fed > 0.8, "fed {fed:.2}");
 }
 
 ===== FILE: crates/core/tests/folk.rs =====
