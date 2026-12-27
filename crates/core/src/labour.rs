@@ -194,31 +194,62 @@ impl World {
         group.takings += own;
     }
 
+    /// Pays for building work: the builders where there are any, and other
+    /// working households where there are none.
+    pub(crate) fn pay_builders(&mut self, s: usize, coin: f64) {
+        let first = self.settlements[s].sites.len();
+        let builders = self
+            .config
+            .services
+            .iter()
+            .position(|x| x.houses.is_some())
+            .filter(|&i| self.settlements[s].groups[first + i].people >= 1.0);
+        if let Some(i) = builders {
+            // Their work is called for, as much as the coin would buy.
+            let servings = coin / self.service_fee(s, i).max(1e-9);
+            self.settlements[s].service_wanted[i] += servings / 30.0;
+            self.pay_group(s, first + i, coin);
+            return;
+        }
+        let owners = self.owners(s);
+        let groups = &mut self.settlements[s].groups;
+        let hands: f64 = groups.iter().enumerate().filter(|g| Some(g.0) != owners).map(|g| g.1.people).sum();
+        for (k, group) in groups.iter_mut().enumerate() {
+            if Some(k) != owners && hands > 0.0 {
+                let pay = coin * group.people / hands;
+                group.purse += pay;
+                group.takings += pay;
+            }
+        }
+    }
+
     /// Households keep their houses up and build more where people lack them.
     /// Builders need materials from the market; houses that go without decay.
     pub(crate) fn build(&mut self, s: usize) {
         for i in 0..self.config.services.len() {
-            let Some(h) = self.config.services[i].houses.clone() else { continue };
+            let Some(h) = self.config.services[i].houses.as_ref() else { continue };
+            let (per_house, to_build, share) = (h.upkeep, h.build, h.budget);
             let town = &self.settlements[s];
-            let upkeep = town.houses * h.upkeep;
+            let upkeep = town.houses * per_house;
             let short = (f64::from(town.population) / self.config.people.house_size - town.houses).max(0.0);
             // New building is spread over about a month.
-            let called_for = upkeep + short * h.build / 30.0;
+            let called_for = upkeep + short * to_build / 30.0;
             let fee = self.service_fee(s, i);
-            let materials: f64 = h.material_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
+            let material_ids = self.config.services[i].houses.as_ref().map_or_else(Vec::new, |h| h.material_ids.clone());
+            let materials: f64 = material_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
             // Only coin a household can spare: what the tax leaves alone is
             // left for food.
             let free = self.config.tax.free_per_head;
             let spare: Vec<f64> = town.groups.iter().map(|g| (g.purse - free * g.people).max(0.0)).collect();
             let total: f64 = spare.iter().sum();
-            let budget = (total * h.budget).min(town.household_cash).max(0.0);
+            let budget = (total * share).min(town.household_cash).max(0.0);
             let mut wanted = called_for.min(budget / (fee + materials).max(1e-9));
-            for &(g, n) in &h.material_ids {
+            for &(g, n) in &material_ids {
                 wanted = wanted.min(town.stock[g] / n);
             }
             let done = wanted.min(self.service_room(s, i));
             let mut bought = 0.0;
-            for &(g, n) in &h.material_ids {
+            for &(g, n) in &material_ids {
                 let (got, spent) = self.take(s, g, done * n, budget - bought);
                 bought += spent;
                 self.totals.used[g] += got;
@@ -239,7 +270,7 @@ impl World {
             let town = &mut self.settlements[s];
             town.upkept = if upkeep > 0.0 { (done / upkeep).min(1.0) } else { 1.0 };
             town.houses -= town.houses * self.config.people.house_decay_per_day * (1.0 - town.upkept);
-            town.houses += ((done - upkeep).max(0.0) / h.build).min(short);
+            town.houses += ((done - upkeep).max(0.0) / to_build).min(short);
             self.note_service(s, i, wanted, done);
         }
     }

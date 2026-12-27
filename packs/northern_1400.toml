@@ -436,7 +436,7 @@ land_rent = 0.05
 # at each review.
 [investment]
 review_days = 30
-reserve_per_head = 60.0
+reserve_per_head = 40.0
 most_spent = 0.25
 
 # step: added at a time, as a share of the workshop's own size. cost_days: days of

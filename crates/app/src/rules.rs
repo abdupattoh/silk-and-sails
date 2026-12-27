@@ -201,7 +201,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         }
         Topic::Industries => {
             ui.label(format!("A town starts with the farms, fisheries and workshops its land (within {REACH} tiles) and people allow. Size is the smaller of the two, and is refitted as the population changes."));
-            ui.label("Work pays when the output price, less a tenth, beats the cost of inputs, and the price has not collapsed. Each day the share in use moves up to 5 points towards full or idle. Output is also limited by the inputs on the shelf and the workshop's coin. When work pays but the workshop is short of coin, households put some in. Spare coin goes to them as wages.");
+            ui.label("Work pays when the output price, less a tenth, beats the cost of inputs, and the price has not collapsed. Each day the share in use moves up to 5 points towards full or idle. Output is also limited by the inputs on the shelf and the workshop's coin. Tools, where a recipe uses them, raise output, and owners may have enlarged the workshop. When work pays but the workshop is short of coin, the town's owners put some in. It keeps enough for the inputs of what it has lately made; the rest is paid out.");
             now(ui, &format!("In {name} now"));
             egui::Grid::new("sites").striped(true).show(ui, |ui| {
                 for h in ["", "made / capacity", "price", "input cost", "coin"] {

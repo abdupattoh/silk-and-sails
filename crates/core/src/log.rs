@@ -40,7 +40,7 @@ impl Log {
             let _ = write!(towns, ",{},{}", cell(&format!("price {}", g.name)), cell(&format!("stock {}", g.name)));
         }
         towns.push('\n');
-        let mut world = about + "day,on_road,turned_away,treasury,lords_coin,robberies,troubles";
+        let mut world = about + "day,on_road,turned_away,treasury,lords_coin,robberies,troubles,owners_coin,invested";
         for t in &c.transports {
             let _ = write!(world, ",{}", cell(&format!("owners {}", t.name)));
         }
@@ -75,9 +75,11 @@ impl Log {
         }
         if let Some(day) = w.history.back() {
             let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
+            let owners: f64 = w.settlements.iter().enumerate().filter_map(|(s, t)| w.owners(s).map(|k| t.groups[k].purse)).sum();
+            let invested: f64 = w.settlements.iter().map(|t| t.invested).sum();
             let _ = write!(
                 self.world,
-                "{},{},{},{:.0},{purses:.0},{},{}",
+                "{},{},{},{:.0},{purses:.0},{},{},{owners:.0},{invested:.0}",
                 w.day, day.on_road, day.queued, w.treasury, w.robberies, w.troubles.len()
             );
             for n in &day.fleet {

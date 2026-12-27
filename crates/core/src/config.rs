@@ -349,6 +349,9 @@ pub struct WorkshopWorks {
     pub wear_per_day: f64,
     #[serde(default)]
     pub materials: BTreeMap<String, f64>,
+    /// `materials` by position among the goods.
+    #[serde(skip)]
+    pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -362,6 +365,9 @@ pub struct StoreWorks {
     pub wear_per_day: f64,
     #[serde(default)]
     pub materials: BTreeMap<String, f64>,
+    /// `materials` by position among the goods.
+    #[serde(skip)]
+    pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -373,6 +379,9 @@ pub struct RoomWorks {
     pub berth_cost: f64,
     #[serde(default)]
     pub materials: BTreeMap<String, f64>,
+    /// `materials` by position among the goods.
+    #[serde(skip)]
+    pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -535,6 +544,11 @@ impl Config {
             if let Some(houses) = &mut service.houses {
                 houses.material_ids = by_good(&houses.materials);
             }
+        }
+        if let Some(v) = &mut self.investment {
+            v.workshops.material_ids = by_good(&v.workshops.materials);
+            v.stores.material_ids = by_good(&v.stores.materials);
+            v.room.material_ids = by_good(&v.room.materials);
         }
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
@@ -705,6 +719,9 @@ impl Config {
             if ![w.step, w.cost_days, k.step, k.cost, r.stall_cost, r.berth_cost].iter().all(|&x| x > 0.0) || w.most_times < 1.0 {
                 return Err("investment: steps and costs must be positive, and most_times at least 1".into());
             }
+            if !(w.payback_days > 0.0 && r.turned_a_day >= 0.0 && r.turned_a_day.is_finite()) {
+                return Err("investment: payback_days must be above 0 and turned_a_day not negative".into());
+            }
             for (name, &n) in w.materials.iter().chain(&k.materials).chain(&r.materials) {
                 if self.good_index(name).is_none() || n <= 0.0 {
                     return Err(format!("investment: unknown or empty material {name}"));
@@ -712,6 +729,9 @@ impl Config {
             }
         }
         let d = &self.market;
+        if !(d.shelf_lives > 0.0 && d.shelf_lives.is_finite() && d.reserve_output >= 0.0 && d.reserve_output.is_finite()) {
+            return Err("market: shelf_lives must be above 0 and reserve_output not negative".into());
+        }
         if !((0.0..1.0).contains(&d.margin) && d.demand_days >= 1.0 && (0.0..=1.0).contains(&d.novelty_share)) {
             return Err("market: margin must be from 0 to below 1, demand_days at least 1, novelty_share from 0 to 1".into());
         }
