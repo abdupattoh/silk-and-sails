@@ -1,0 +1,48 @@
+# Who lives in Spain's towns, and the odds of a life. The asset set picks this
+# file by name. Birth and death rates are in the pack, not here.
+
+female = [
+    "Aldonza", "Beatriz", "Blanca", "Catalina", "Constanza", "Elvira", "Francisca", "Inés",
+    "Isabel", "Juana", "Leonor", "Lucía", "Margarita", "María", "Mayor", "Mencía",
+    "Sancha", "Teresa", "Urraca", "Violante",
+]
+male = [
+    "Alfonso", "Álvaro", "Andrés", "Bartolomé", "Diego", "Domingo", "Esteban", "Fernando",
+    "García", "Gonzalo", "Gutierre", "Hernando", "Juan", "Lope", "Martín", "Miguel",
+    "Nuño", "Pedro", "Rodrigo", "Sancho", "Tomé",
+]
+# Patronymics, places and trades.
+byname = [
+    "García", "Fernández", "González", "Rodríguez", "López", "Martínez", "Sánchez", "Pérez",
+    "Gómez", "Ruiz", "Díaz", "Álvarez", "Jiménez", "Moreno", "Muñoz", "Romero",
+    "Navarro", "Torres", "Ortega", "Delgado", "Castro", "Ortiz", "Rubio", "Molina",
+    "Herrero", "Pastor", "Zapatero", "Molinero", "Cabrera", "Serrano", "del Río", "de la Fuente",
+]
+
+[odds]
+# Of births, the share that are twins and the share to unmarried mothers.
+twins = 0.012
+outside_marriage = 0.03
+# Chance a month that a single person old enough marries, if a match is there.
+marries = 0.04
+# Share of weddings between two towns, and of children who leave the family's
+# trade for another.
+weds_away = 0.2
+leaves_the_trade = 0.2
+
+# What the chronicle says. {name} {other} {mother} {father} {town} {trade}
+# {cause}.
+[says]
+born = "{name} was born in {town} to {mother} and {father}."
+married = "{name} wed {other} in {town}."
+married_away = "{name} wed {other}, and they made their home in {town}."
+moved = "{name} left to live in {town}."
+took_up = "{name} took up the family's work among the {trade}."
+apprenticed = "{name} was bound apprentice among the {trade}."
+child_born = "{name} had a child, {other}."
+widowed = "{name} was widowed of {other}."
+inherited = "{name} now heads the house that was {other}'s."
+taken_in = "{name} was taken into the house of {other}."
+died = "{name} died in {town} {cause}."
+to_sea = "{name} went to sea out of {town}."
+to_road = "{name} took to the road out of {town}, carrying goods."

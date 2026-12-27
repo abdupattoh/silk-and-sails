@@ -440,6 +440,10 @@ HOUSES = {
     # Painted red with white corners, as came later.
     "redcottage": dict(wall="96342a", wall_kind="planks", roof="55504c", roof_kind="planks", w=0.98, pitch=0.58, trim="ece8dc", leanto=-1, flare=0.04),
     "redhouse": dict(wall="8e2e26", wall_kind="planks", roof="454a54", storeys=2, w=1.15, pitch=0.52, trim="ece8dc", chimneys=2, flare=0.03),
+    # Whitewash and curved tiles, for the south.
+    "casa": dict(wall="f4efe2", wall_kind="plain", roof="bc6a3c", w=0.98, pitch=0.34, flare=0.05, leanto=1),
+    "casona": dict(wall="efe2c4", wall_kind="plain", roof="a8562f", storeys=2, w=1.15, d=0.82, pitch=0.34, chimneys=1, wing=-1, hip=0.7),
+    "torrecasa": dict(wall="d9b57e", wall_kind="stone", roof="b4623a", storeys=3, w=0.72, d=0.7, pitch=0.3, hip=1.0),
     # Brick and slate, for the age of steam.
     "terrace": dict(wall="9c4a36", wall_kind="brick", roof="49505e", storeys=2, w=1.2, pitch=0.42, chimneys=2, dormers=2, flare=0.02),
     "tenement": dict(wall="7e3c2e", wall_kind="brick", roof="3c424e", storeys=3, w=0.95, pitch=0.38, chimneys=2, hip=0.4, wing=1, flare=0.02),
@@ -829,6 +833,28 @@ def birch(seed, season="summer"):
         r = 0.2 * (1 - abs(h - 0.45))
         ball(lean + math.cos(a) * r, math.sin(a) * r, 0.46 + h * 0.52, 0.085 + rnd.random() * 0.045,
              mat(greens[(seed + i) % 3], "thatch"), rough=0.45, seed=seed * 17 + i)
+
+
+def olive(seed):
+    """Short and gnarled, with a grey-green head; green all year."""
+    rnd = random.Random(seed * 11)
+    bark = mat("6a5a44", "planks")
+    rod((0, 0, 0), (0.05, 0, 0.16), 0.07, bark, 7, 0.05)
+    for side in (-1, 1):
+        rod((0.04, 0, 0.14), (0.04 + side * 0.12, 0.02 * side, 0.34), 0.038, bark, 6, 0.02)
+    greens = ["7a8a5a", "8c9a6c", "68784c"]
+    for i in range(14):
+        a, r = rnd.random() * math.tau, rnd.random() * 0.26
+        ball(0.04 + math.cos(a) * r, math.sin(a) * r, 0.36 + rnd.random() * 0.2 - r * 0.2, 0.09 + rnd.random() * 0.06,
+             mat(greens[(seed + i) % 3], "thatch"), rough=0.45, seed=seed * 13 + i)
+
+
+def cypress():
+    rod((0, 0, 0), (0, 0, 0.14), 0.03, mat("4c3824", "planks"))
+    g = mat("33512f", "thatch")
+    for i in range(9):
+        z = 0.16 + i * 0.1
+        ball(0, 0, z, 0.13 * (1 - (i / 10) ** 2) + 0.02, g, rough=0.3, seed=i)
 
 
 def pine(seed):

@@ -38,7 +38,11 @@ const PACKS: [&str; 2] = [
 /// The year each pack starts in, as the choice of era.
 const ERAS: [&str; PACKS.len()] = ["1400", "1850"];
 /// Where the towns are. Each region but the first is laid over the pack.
-const REGIONS: [(&str, Option<&str>); 2] = [("Northern Europe", None), ("Finland", Some(include_str!("../../../regions/finland.toml")))];
+const REGIONS: [(&str, Option<&str>); 3] = [
+    ("Northern Europe", None),
+    ("Finland", Some(include_str!("../../../regions/finland.toml"))),
+    ("Spain", Some(include_str!("../../../regions/spain.toml"))),
+];
 const EMPTY: Color32 = Color32::from_gray(60);
 const PICKED: Color32 = Color32::from_rgb(214, 69, 65);
 const AVERAGE: Color32 = Color32::from_gray(130);
@@ -842,7 +846,7 @@ impl App {
             return texture.id();
         }
         let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-        let texture = ctx.load_texture("ground", ground::paint(&w.map), smooth);
+        let texture = ctx.load_texture("ground", ground::paint(&w.map, assets::of(w).1.dry), smooth);
         let id = texture.id();
         self.ground = Some((key, texture));
         id

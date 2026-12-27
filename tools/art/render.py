@@ -60,6 +60,9 @@ def jobs():
         for season in ("fall", "bare"):
             out.append((f"birch{k}_{season}", 90, 0.7, lambda k=k, s=season: m.birch(k + 1, s), [0.0]))
     for k in range(2):
+        out.append((f"olive{k}", 90, 0.7, lambda k=k: m.olive(k + 1), [0.0]))
+    out.append(("cypress", 90, 0.45, m.cypress, [0.0]))
+    for k in range(2):
         out.append((f"pine{k}", 90, 0.65, lambda k=k: m.pine(k + 1), [0.0]))
     out.append(("stump", 90, 0.6, m.stump, [0.0]))
     for k in range(2):

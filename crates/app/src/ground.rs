@@ -76,6 +76,7 @@ pub fn painted(x: f32, y: f32) -> (f32, f32) {
 }
 
 struct Country<'a> {
+    dry: f32,
     map: &'a Map,
     /// How far each tile of sea lies from land, in tiles.
     deep: Vec<f32>,
@@ -133,7 +134,9 @@ impl Country<'_> {
                 Terrain::Sea => sea += share,
                 Terrain::River => {}
                 _ => {
-                    let c = land(t);
+                    // Parched country yellows, the watered soil least.
+                    let parched = if t == Terrain::Fertile { self.dry * 0.4 } else { self.dry };
+                    let c = blend(land(t), [196.0, 170.0, 104.0], parched);
                     ground = [0, 1, 2].map(|k| ground[k] + c[k] * share);
                     dry += share;
                     if t == Terrain::Fertile {
@@ -255,10 +258,10 @@ fn depths(map: &Map) -> Vec<f32> {
     deep
 }
 
-pub fn paint(map: &Map) -> ColorImage {
+pub fn paint(map: &Map, dry: f32) -> ColorImage {
     let fine = FINE.min(MOST / map.width.max(map.height)).max(1);
     let size = [map.width * fine, map.height * fine];
-    let country = Country { map, deep: depths(map) };
+    let country = Country { map, deep: depths(map), dry };
     let each = 1.0 / fine as f32;
     let pixels = (0..size[0] * size[1])
         .map(|i| {
@@ -285,6 +288,7 @@ pub fn paint(map: &Map) -> ColorImage {
                 for (ty, tx, k) in spots {
                     let r = s * (0.2 + 0.11 * luck(k, 34));
                     let green = blend([58.0, 100.0, 52.0], [104.0, 138.0, 62.0], luck(k, 35));
+                    let green = blend(green, [120.0, 126.0, 74.0], dry);
                     picture.ball(tx * s + r * 0.6, ty * s + r * 0.5, r, [30.0, 40.0, 24.0], 0.38, false);
                     if luck(k, 36) < 0.3 {
                         // A fir among them.

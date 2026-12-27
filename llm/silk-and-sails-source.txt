@@ -1,4 +1,4 @@
-Version: v0.30.131
+Version: v0.30.132
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -24,9 +24,12 @@ Files:
   assets/finland.toml
   assets/people/central_europe.toml
   assets/people/finland.toml
+  assets/people/spain.toml
+  assets/spain.toml
   build-web.sh
   crates/core/Cargo.toml
   regions/finland.toml
+  regions/spain.toml
   tools/art/models.py
   tools/art/render.py
   tools/art/textures.py
@@ -1566,6 +1569,101 @@ died = "{name} died in {town} {cause}."
 to_sea = "{name} went to sea out of {town}."
 to_road = "{name} took to the road out of {town}, carrying goods."
 
+===== FILE: assets/people/spain.toml =====
+
+# Who lives in Spain's towns, and the odds of a life. The asset set picks this
+# file by name. Birth and death rates are in the pack, not here.
+
+female = [
+    "Aldonza", "Beatriz", "Blanca", "Catalina", "Constanza", "Elvira", "Francisca", "Inés",
+    "Isabel", "Juana", "Leonor", "Lucía", "Margarita", "María", "Mayor", "Mencía",
+    "Sancha", "Teresa", "Urraca", "Violante",
+]
+male = [
+    "Alfonso", "Álvaro", "Andrés", "Bartolomé", "Diego", "Domingo", "Esteban", "Fernando",
+    "García", "Gonzalo", "Gutierre", "Hernando", "Juan", "Lope", "Martín", "Miguel",
+    "Nuño", "Pedro", "Rodrigo", "Sancho", "Tomé",
+]
+# Patronymics, places and trades.
+byname = [
+    "García", "Fernández", "González", "Rodríguez", "López", "Martínez", "Sánchez", "Pérez",
+    "Gómez", "Ruiz", "Díaz", "Álvarez", "Jiménez", "Moreno", "Muñoz", "Romero",
+    "Navarro", "Torres", "Ortega", "Delgado", "Castro", "Ortiz", "Rubio", "Molina",
+    "Herrero", "Pastor", "Zapatero", "Molinero", "Cabrera", "Serrano", "del Río", "de la Fuente",
+]
+
+[odds]
+# Of births, the share that are twins and the share to unmarried mothers.
+twins = 0.012
+outside_marriage = 0.03
+# Chance a month that a single person old enough marries, if a match is there.
+marries = 0.04
+# Share of weddings between two towns, and of children who leave the family's
+# trade for another.
+weds_away = 0.2
+leaves_the_trade = 0.2
+
+# What the chronicle says. {name} {other} {mother} {father} {town} {trade}
+# {cause}.
+[says]
+born = "{name} was born in {town} to {mother} and {father}."
+married = "{name} wed {other} in {town}."
+married_away = "{name} wed {other}, and they made their home in {town}."
+moved = "{name} left to live in {town}."
+took_up = "{name} took up the family's work among the {trade}."
+apprenticed = "{name} was bound apprentice among the {trade}."
+child_born = "{name} had a child, {other}."
+widowed = "{name} was widowed of {other}."
+inherited = "{name} now heads the house that was {other}'s."
+taken_in = "{name} was taken into the house of {other}."
+died = "{name} died in {town} {cause}."
+to_sea = "{name} went to sea out of {town}."
+to_road = "{name} took to the road out of {town}, carrying goods."
+
+===== FILE: assets/spain.toml =====
+
+# Spain: whitewash, curved tiles and stone, olive and cypress on dry ground.
+# A region names this file in [scenery]; see assets/README.md.
+
+[[period]]
+from = 0
+inner = ["casona", "casa", "casona", "torrecasa", "casa", "stonehouse"]
+edge = ["casa", "casa", "casa", "casona", "stonehouse"]
+# Oaks lose their leaves; olive and cypress are green all year.
+broadleaf = ["oak1", "oak2"]
+flowering = ["oak2"]
+conifer = ["olive0", "cypress"]
+# How parched the country is, from 0 to 1.
+dry = 0.7
+
+[period.fields]
+length = 3.6
+width = 0.8
+bend = 0.5
+uneven = 0.4
+
+[period.card]
+lettering = "roman"
+paper = "#f2e3c2"
+ink = "#3a2410"
+edge = "#9a5a28"
+
+[[period]]
+from = 1750
+[period.fields]
+length = 3.0
+width = 1.2
+bend = 0.15
+uneven = 0.2
+
+[[period]]
+from = 1900
+[period.card]
+lettering = "plain"
+paper = "#f7f5ef"
+ink = "#1f2328"
+edge = "#5a6370"
+
 ===== FILE: build-web.sh =====
 
 #!/bin/sh
@@ -1710,6 +1808,105 @@ goods = ["rye", "barley"]
 name = "*"
 [outside.goods]
 tar = { price = 2.0, daily = 20.0 }
+
+===== FILE: regions/spain.toml =====
+
+# Spain, laid over an era pack: only what differs is said here.
+
+# Bread here is of wheat.
+[rename]
+grain = "wheat"
+"grain farm" = "wheat farm"
+
+[scenery]
+assets = "spain"
+
+[map]
+names = [
+    "Sevilla", "Toledo", "Córdoba", "Burgos", "Segovia", "Cuenca", "Medina", "Zamora",
+    "Cáceres", "Úbeda", "Baeza", "Écija", "Carmona", "Jerez", "Lorca", "Huete",
+    "Ávila", "Soria", "Toro", "Olmedo", "Arévalo", "Plasencia", "Trujillo", "Mérida",
+    "Osuna", "Marchena", "Andújar", "Martos", "Alcaraz", "Villena", "Requena", "Molina",
+    "Atienza", "Sepúlveda", "Roa", "Haro", "Nájera", "Estella", "Tudela", "Daroca",
+    "Alcañiz", "Morella", "Xàtiva", "Orihuela", "Ronda", "Loja", "Antequera", "Palos",
+]
+
+# Sea to the west and south, broken high country, little wood and few rivers.
+[map.terrain]
+sea_west = 0.14
+sea_south = 0.08
+hills = 0.6
+mountains = 0.82
+forest_from = 0.72
+rivers = 3
+cleared_shores = true
+
+# A mild winter: no snow lies, and the crops lose little.
+[seasons]
+depth = 0.4
+
+# Vines and olives.
+[[good]]
+name = "grapes"
+icon = "lump"
+base_price = 5.0
+spoil = 0.08
+color = "#805ad5"
+
+[[good]]
+name = "wine"
+icon = "barrel"
+base_price = 11.0
+spoil = 0.003
+color = "#8b1e3f"
+
+[[good]]
+name = "olive oil"
+icon = "barrel"
+base_price = 14.0
+spoil = 0.001
+bulk = 0.6
+color = "#8a9a2b"
+
+[[recipe]]
+name = "vineyard"
+look = "farm"
+workers = "vine dressers"
+winter = 0.6
+output = "grapes"
+land = { hills = 12.0, plain = 9.0, fertile = 14.0 }
+per_head = 0.6
+per_worker = 8.0
+
+[[recipe]]
+name = "wine press"
+look = "workshop"
+workers = "vintners"
+output = "wine"
+inputs = { grapes = 1.0 }
+per_head = 0.6
+per_worker = 20.0
+
+[[recipe]]
+name = "olive grove"
+look = "farm"
+workers = "olive growers"
+winter = 0.9
+output = "olive oil"
+land = { hills = 6.0, plain = 4.0 }
+per_head = 0.25
+per_worker = 4.0
+
+[[tier]]
+name = "*"
+goods = { wine = 0.15, "olive oil" = 0.04 }
+
+# Every market over the sea buys both.
+[[outside]]
+name = "*"
+[outside.goods]
+wine = { price = 1.8, daily = 30.0 }
+"olive oil" = { price = 1.8, daily = 15.0 }
 
 ===== FILE: tools/art/models.py =====
 
@@ -2155,6 +2352,10 @@ HOUSES = {
     # Painted red with white corners, as came later.
     "redcottage": dict(wall="96342a", wall_kind="planks", roof="55504c", roof_kind="planks", w=0.98, pitch=0.58, trim="ece8dc", leanto=-1, flare=0.04),
     "redhouse": dict(wall="8e2e26", wall_kind="planks", roof="454a54", storeys=2, w=1.15, pitch=0.52, trim="ece8dc", chimneys=2, flare=0.03),
+    # Whitewash and curved tiles, for the south.
+    "casa": dict(wall="f4efe2", wall_kind="plain", roof="bc6a3c", w=0.98, pitch=0.34, flare=0.05, leanto=1),
+    "casona": dict(wall="efe2c4", wall_kind="plain", roof="a8562f", storeys=2, w=1.15, d=0.82, pitch=0.34, chimneys=1, wing=-1, hip=0.7),
+    "torrecasa": dict(wall="d9b57e", wall_kind="stone", roof="b4623a", storeys=3, w=0.72, d=0.7, pitch=0.3, hip=1.0),
     # Brick and slate, for the age of steam.
     "terrace": dict(wall="9c4a36", wall_kind="brick", roof="49505e", storeys=2, w=1.2, pitch=0.42, chimneys=2, dormers=2, flare=0.02),
     "tenement": dict(wall="7e3c2e", wall_kind="brick", roof="3c424e", storeys=3, w=0.95, pitch=0.38, chimneys=2, hip=0.4, wing=1, flare=0.02),
@@ -2544,6 +2745,28 @@ def birch(seed, season="summer"):
         r = 0.2 * (1 - abs(h - 0.45))
         ball(lean + math.cos(a) * r, math.sin(a) * r, 0.46 + h * 0.52, 0.085 + rnd.random() * 0.045,
              mat(greens[(seed + i) % 3], "thatch"), rough=0.45, seed=seed * 17 + i)
+
+
+def olive(seed):
+    """Short and gnarled, with a grey-green head; green all year."""
+    rnd = random.Random(seed * 11)
+    bark = mat("6a5a44", "planks")
+    rod((0, 0, 0), (0.05, 0, 0.16), 0.07, bark, 7, 0.05)
+    for side in (-1, 1):
+        rod((0.04, 0, 0.14), (0.04 + side * 0.12, 0.02 * side, 0.34), 0.038, bark, 6, 0.02)
+    greens = ["7a8a5a", "8c9a6c", "68784c"]
+    for i in range(14):
+        a, r = rnd.random() * math.tau, rnd.random() * 0.26
+        ball(0.04 + math.cos(a) * r, math.sin(a) * r, 0.36 + rnd.random() * 0.2 - r * 0.2, 0.09 + rnd.random() * 0.06,
+             mat(greens[(seed + i) % 3], "thatch"), rough=0.45, seed=seed * 13 + i)
+
+
+def cypress():
+    rod((0, 0, 0), (0, 0, 0.14), 0.03, mat("4c3824", "planks"))
+    g = mat("33512f", "thatch")
+    for i in range(9):
+        z = 0.16 + i * 0.1
+        ball(0, 0, z, 0.13 * (1 - (i / 10) ** 2) + 0.02, g, rough=0.3, seed=i)
 
 
 def pine(seed):
@@ -3134,6 +3357,9 @@ def jobs():
         out.append((f"birch{k}", 90, 0.7, lambda k=k: m.birch(k + 1), [0.0]))
         for season in ("fall", "bare"):
             out.append((f"birch{k}_{season}", 90, 0.7, lambda k=k, s=season: m.birch(k + 1, s), [0.0]))
+    for k in range(2):
+        out.append((f"olive{k}", 90, 0.7, lambda k=k: m.olive(k + 1), [0.0]))
+    out.append(("cypress", 90, 0.45, m.cypress, [0.0]))
     for k in range(2):
         out.append((f"pine{k}", 90, 0.65, lambda k=k: m.pine(k + 1), [0.0]))
     out.append(("stump", 90, 0.6, m.stump, [0.0]))
@@ -5540,6 +5766,9 @@ pub struct Seasons {
     /// How long winter is: 1 is even with summer, more lingers in the cold.
     #[serde(default = "one")]
     pub length: f64,
+    /// How hard it bites: 1 is a northern winter, 0 none at all.
+    #[serde(default = "one")]
+    pub depth: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -7808,7 +8037,7 @@ impl World {
         // Midsummer comes a quarter of a year in.
         let turn = self.day as f64 / year as f64 - 0.25;
         let even = (1.0 - (turn * std::f64::consts::TAU).cos()) / 2.0;
-        even.powf(1.0 / self.config.seasons.length.max(0.1))
+        self.config.seasons.depth * even.powf(1.0 / self.config.seasons.length.max(0.1))
     }
 
     fn reaches(&self, trouble: &Trouble, s: usize) -> bool {
@@ -14426,6 +14655,32 @@ fn finland_feeds_itself() {
     }
 }
 
+/// Spain has a mild winter, its own crafts, and enough to eat.
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn spain_feeds_itself() {
+    let steam: &str = include_str!("../../../packs/steam_1850.toml");
+    for pack in [PACK, steam] {
+        let mut w = World::new(Config::parse_region(pack, include_str!("../../../regions/spain.toml")).unwrap());
+        assert!(w.config.seasons.depth < 0.5);
+        for _ in 0..365 * 3 {
+            w.step();
+        }
+        let towns = || w.settlements.iter().filter(|t| t.outside.is_none());
+        let people: f64 = towns().map(|t| f64::from(t.population)).sum();
+        let fed: f64 = towns().map(|t| f64::from(t.population) * t.comfort).sum::<f64>() / people;
+        let made = |good: &str| {
+            let g = w.config.goods.iter().position(|x| x.name == good).unwrap();
+            towns().map(|t| t.stock[g]).sum::<f64>()
+        };
+        let ports: Vec<f64> = towns().take(3).map(|t| t.comfort).collect();
+        println!("fed {fed:.3} ports {ports:.2?}, people {people}, wine {:.0}, oil {:.0}", made("wine"), made("olive oil"));
+        assert!(fed > 0.9 && ports.iter().all(|&p| p > 0.8), "fed {fed}, ports {ports:?}");
+        assert!(made("wine") > 0.0 && made("olive oil") > 0.0);
+    }
+}
+
+
 ===== FILE: crates/app/Cargo.toml =====
 
 [package]
@@ -15024,12 +15279,14 @@ use std::sync::LazyLock;
 const SETS: &[(&str, &str)] = &[
     ("central_europe", include_str!("../../../assets/central_europe.toml")),
     ("finland", include_str!("../../../assets/finland.toml")),
+    ("spain", include_str!("../../../assets/spain.toml")),
 ];
 
 /// Who lives in each set's towns, by the same names.
 const PEOPLE: &[(&str, &str)] = &[
     ("central_europe", include_str!("../../../assets/people/central_europe.toml")),
     ("finland", include_str!("../../../assets/people/finland.toml")),
+    ("spain", include_str!("../../../assets/people/spain.toml")),
 ];
 
 /// The names and odds of a world's people.
@@ -15084,6 +15341,7 @@ struct Written {
     flowering: Option<Vec<String>>,
     conifer: Option<Vec<String>>,
     fields: Option<Fields>,
+    dry: Option<f32>,
     card: Option<Paper>,
     #[serde(default)]
     swap: BTreeMap<String, String>,
@@ -15106,6 +15364,8 @@ pub struct Scenery {
     pub broadleaf: Vec<[String; 4]>,
     pub conifer: Vec<String>,
     pub fields: Fields,
+    /// How parched the country is, from 0 to 1.
+    pub dry: f32,
     pub card: Style,
     /// Pictures drawn in place of others.
     pub swap: Vec<(String, String)>,
@@ -15116,6 +15376,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
     let (mut inner, mut edge, mut broadleaf, mut flowering, mut conifer) = (vec![], vec![], vec![], vec![], vec![]);
     let (mut fields, mut swap) = (None, BTreeMap::new());
     let mut card = None;
+    let mut dry = 0.0;
     let mut out: Vec<Scenery> = Vec::new();
     for p in file.periods {
         if out.last().is_some_and(|last| p.from <= last.from) {
@@ -15127,6 +15388,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             }
         }
         fields = p.fields.or(fields);
+        dry = p.dry.unwrap_or(dry);
         swap.extend(p.swap);
         if let Some(p) = p.card {
             let colour = |hex: &str| Color32::from_hex(hex).map_err(|_| format!("{hex} is not a colour"));
@@ -15151,6 +15413,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             broadleaf: broadleaf.iter().map(year).collect(),
             conifer: conifer.clone(),
             fields,
+            dry,
             card,
             swap: swap.clone().into_iter().collect(),
         });
@@ -16913,6 +17176,7 @@ pub fn painted(x: f32, y: f32) -> (f32, f32) {
 }
 
 struct Country<'a> {
+    dry: f32,
     map: &'a Map,
     /// How far each tile of sea lies from land, in tiles.
     deep: Vec<f32>,
@@ -16970,7 +17234,9 @@ impl Country<'_> {
                 Terrain::Sea => sea += share,
                 Terrain::River => {}
                 _ => {
-                    let c = land(t);
+                    // Parched country yellows, the watered soil least.
+                    let parched = if t == Terrain::Fertile { self.dry * 0.4 } else { self.dry };
+                    let c = blend(land(t), [196.0, 170.0, 104.0], parched);
                     ground = [0, 1, 2].map(|k| ground[k] + c[k] * share);
                     dry += share;
                     if t == Terrain::Fertile {
@@ -17092,10 +17358,10 @@ fn depths(map: &Map) -> Vec<f32> {
     deep
 }
 
-pub fn paint(map: &Map) -> ColorImage {
+pub fn paint(map: &Map, dry: f32) -> ColorImage {
     let fine = FINE.min(MOST / map.width.max(map.height)).max(1);
     let size = [map.width * fine, map.height * fine];
-    let country = Country { map, deep: depths(map) };
+    let country = Country { map, deep: depths(map), dry };
     let each = 1.0 / fine as f32;
     let pixels = (0..size[0] * size[1])
         .map(|i| {
@@ -17122,6 +17388,7 @@ pub fn paint(map: &Map) -> ColorImage {
                 for (ty, tx, k) in spots {
                     let r = s * (0.2 + 0.11 * luck(k, 34));
                     let green = blend([58.0, 100.0, 52.0], [104.0, 138.0, 62.0], luck(k, 35));
+                    let green = blend(green, [120.0, 126.0, 74.0], dry);
                     picture.ball(tx * s + r * 0.6, ty * s + r * 0.5, r, [30.0, 40.0, 24.0], 0.38, false);
                     if luck(k, 36) < 0.3 {
                         // A fir among them.
@@ -17762,7 +18029,11 @@ const PACKS: [&str; 2] = [
 /// The year each pack starts in, as the choice of era.
 const ERAS: [&str; PACKS.len()] = ["1400", "1850"];
 /// Where the towns are. Each region but the first is laid over the pack.
-const REGIONS: [(&str, Option<&str>); 2] = [("Northern Europe", None), ("Finland", Some(include_str!("../../../regions/finland.toml")))];
+const REGIONS: [(&str, Option<&str>); 3] = [
+    ("Northern Europe", None),
+    ("Finland", Some(include_str!("../../../regions/finland.toml"))),
+    ("Spain", Some(include_str!("../../../regions/spain.toml"))),
+];
 const EMPTY: Color32 = Color32::from_gray(60);
 const PICKED: Color32 = Color32::from_rgb(214, 69, 65);
 const AVERAGE: Color32 = Color32::from_gray(130);
@@ -18566,7 +18837,7 @@ impl App {
             return texture.id();
         }
         let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-        let texture = ctx.load_texture("ground", ground::paint(&w.map), smooth);
+        let texture = ctx.load_texture("ground", ground::paint(&w.map, assets::of(w).1.dry), smooth);
         let id = texture.id();
         self.ground = Some((key, texture));
         id
@@ -20824,20 +21095,22 @@ fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
 }
 
 /// Ground, water, ways and the square.
-fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, year: Year, paved: f32, houses: &[Pos2]) {
+fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, year: Year, dry: f32, paved: f32, houses: &[Pos2]) {
     let (area, unit) = (plan.area, plan.unit);
     let white = Color32::WHITE;
+    // Parched country takes the green out of the grass.
+    let grass = year.grass() * mix(white, Color32::from_rgb(255, 208, 140), dry);
     let corners = |r: Rect| [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()];
     let deep = art.snow.get();
     let lying = |much: f32| Color32::from_white_alpha((deep * much) as u8);
-    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, year.grass());
+    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, grass);
     // Drifts of longer, drier grass, so the ground is not one even green.
     for i in 0..26 {
         let from = area.min + Vec2::new(art::jitter(i, 71) * area.width(), art::jitter(i, 72) * area.height());
         let bend = from + Vec2::new(art::jitter(i, 74) - 0.5, art::jitter(i, 75) - 0.5) * 110.0 * unit;
         let to = bend + Vec2::new(art::jitter(i, 76) - 0.5, art::jitter(i, 77) - 0.5) * 110.0 * unit;
         let wide = (14.0 + 30.0 * art::jitter(i, 73)) * unit;
-        art.way(painter, Ground::Meadow, &[from, bend, to], wide, wide * 1.1, area.min, 190.0 * unit, year.grass().gamma_multiply(0.85));
+        art.way(painter, Ground::Meadow, &[from, bend, to], wide, wide * 1.1, area.min, 190.0 * unit, grass.gamma_multiply(0.85));
     }
     if deep > 0.0 {
         art.cover(painter, Ground::Snow, &corners(area), area.min, 190.0 * unit, lying(228.0));
@@ -21009,7 +21282,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
         .collect();
     let footings: Vec<Pos2> = plan.houses.iter().map(|h| h.at).collect();
     let paved = (0..w.config.works.len()).find(|&k| w.config.works[k].paves).map_or(0.0, |k| town.works[k] as f32);
-    land(&painter, art, &plan, &light, year, paved, &footings);
+    land(&painter, art, &plan, &light, year, scenery.dry, paved, &footings);
     let bu = plan.bu;
     let white = Color32::WHITE;
     for (k, fields) in plan.fields.iter().enumerate() {

@@ -13,12 +13,14 @@ use std::sync::LazyLock;
 const SETS: &[(&str, &str)] = &[
     ("central_europe", include_str!("../../../assets/central_europe.toml")),
     ("finland", include_str!("../../../assets/finland.toml")),
+    ("spain", include_str!("../../../assets/spain.toml")),
 ];
 
 /// Who lives in each set's towns, by the same names.
 const PEOPLE: &[(&str, &str)] = &[
     ("central_europe", include_str!("../../../assets/people/central_europe.toml")),
     ("finland", include_str!("../../../assets/people/finland.toml")),
+    ("spain", include_str!("../../../assets/people/spain.toml")),
 ];
 
 /// The names and odds of a world's people.
@@ -73,6 +75,7 @@ struct Written {
     flowering: Option<Vec<String>>,
     conifer: Option<Vec<String>>,
     fields: Option<Fields>,
+    dry: Option<f32>,
     card: Option<Paper>,
     #[serde(default)]
     swap: BTreeMap<String, String>,
@@ -95,6 +98,8 @@ pub struct Scenery {
     pub broadleaf: Vec<[String; 4]>,
     pub conifer: Vec<String>,
     pub fields: Fields,
+    /// How parched the country is, from 0 to 1.
+    pub dry: f32,
     pub card: Style,
     /// Pictures drawn in place of others.
     pub swap: Vec<(String, String)>,
@@ -105,6 +110,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
     let (mut inner, mut edge, mut broadleaf, mut flowering, mut conifer) = (vec![], vec![], vec![], vec![], vec![]);
     let (mut fields, mut swap) = (None, BTreeMap::new());
     let mut card = None;
+    let mut dry = 0.0;
     let mut out: Vec<Scenery> = Vec::new();
     for p in file.periods {
         if out.last().is_some_and(|last| p.from <= last.from) {
@@ -116,6 +122,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             }
         }
         fields = p.fields.or(fields);
+        dry = p.dry.unwrap_or(dry);
         swap.extend(p.swap);
         if let Some(p) = p.card {
             let colour = |hex: &str| Color32::from_hex(hex).map_err(|_| format!("{hex} is not a colour"));
@@ -140,6 +147,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             broadleaf: broadleaf.iter().map(year).collect(),
             conifer: conifer.clone(),
             fields,
+            dry,
             card,
             swap: swap.clone().into_iter().collect(),
         });

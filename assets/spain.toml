@@ -1,0 +1,41 @@
+# Spain: whitewash, curved tiles and stone, olive and cypress on dry ground.
+# A region names this file in [scenery]; see assets/README.md.
+
+[[period]]
+from = 0
+inner = ["casona", "casa", "casona", "torrecasa", "casa", "stonehouse"]
+edge = ["casa", "casa", "casa", "casona", "stonehouse"]
+# Oaks lose their leaves; olive and cypress are green all year.
+broadleaf = ["oak1", "oak2"]
+flowering = ["oak2"]
+conifer = ["olive0", "cypress"]
+# How parched the country is, from 0 to 1.
+dry = 0.7
+
+[period.fields]
+length = 3.6
+width = 0.8
+bend = 0.5
+uneven = 0.4
+
+[period.card]
+lettering = "roman"
+paper = "#f2e3c2"
+ink = "#3a2410"
+edge = "#9a5a28"
+
+[[period]]
+from = 1750
+[period.fields]
+length = 3.0
+width = 1.2
+bend = 0.15
+uneven = 0.2
+
+[[period]]
+from = 1900
+[period.card]
+lettering = "plain"
+paper = "#f7f5ef"
+ink = "#1f2328"
+edge = "#5a6370"

@@ -572,6 +572,9 @@ pub struct Seasons {
     /// How long winter is: 1 is even with summer, more lingers in the cold.
     #[serde(default = "one")]
     pub length: f64,
+    /// How hard it bites: 1 is a northern winter, 0 none at all.
+    #[serde(default = "one")]
+    pub depth: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]

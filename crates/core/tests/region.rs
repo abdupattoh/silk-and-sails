@@ -56,3 +56,29 @@ fn finland_feeds_itself() {
         assert!(made("beer") > 0.0 && made("tar") > 0.0);
     }
 }
+
+/// Spain has a mild winter, its own crafts, and enough to eat.
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn spain_feeds_itself() {
+    let steam: &str = include_str!("../../../packs/steam_1850.toml");
+    for pack in [PACK, steam] {
+        let mut w = World::new(Config::parse_region(pack, include_str!("../../../regions/spain.toml")).unwrap());
+        assert!(w.config.seasons.depth < 0.5);
+        for _ in 0..365 * 3 {
+            w.step();
+        }
+        let towns = || w.settlements.iter().filter(|t| t.outside.is_none());
+        let people: f64 = towns().map(|t| f64::from(t.population)).sum();
+        let fed: f64 = towns().map(|t| f64::from(t.population) * t.comfort).sum::<f64>() / people;
+        let made = |good: &str| {
+            let g = w.config.goods.iter().position(|x| x.name == good).unwrap();
+            towns().map(|t| t.stock[g]).sum::<f64>()
+        };
+        let ports: Vec<f64> = towns().take(3).map(|t| t.comfort).collect();
+        println!("fed {fed:.3} ports {ports:.2?}, people {people}, wine {:.0}, oil {:.0}", made("wine"), made("olive oil"));
+        assert!(fed > 0.9 && ports.iter().all(|&p| p > 0.8), "fed {fed}, ports {ports:?}");
+        assert!(made("wine") > 0.0 && made("olive oil") > 0.0);
+    }
+}
+

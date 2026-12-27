@@ -175,20 +175,22 @@ fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
 }
 
 /// Ground, water, ways and the square.
-fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, year: Year, paved: f32, houses: &[Pos2]) {
+fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, year: Year, dry: f32, paved: f32, houses: &[Pos2]) {
     let (area, unit) = (plan.area, plan.unit);
     let white = Color32::WHITE;
+    // Parched country takes the green out of the grass.
+    let grass = year.grass() * mix(white, Color32::from_rgb(255, 208, 140), dry);
     let corners = |r: Rect| [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()];
     let deep = art.snow.get();
     let lying = |much: f32| Color32::from_white_alpha((deep * much) as u8);
-    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, year.grass());
+    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, grass);
     // Drifts of longer, drier grass, so the ground is not one even green.
     for i in 0..26 {
         let from = area.min + Vec2::new(art::jitter(i, 71) * area.width(), art::jitter(i, 72) * area.height());
         let bend = from + Vec2::new(art::jitter(i, 74) - 0.5, art::jitter(i, 75) - 0.5) * 110.0 * unit;
         let to = bend + Vec2::new(art::jitter(i, 76) - 0.5, art::jitter(i, 77) - 0.5) * 110.0 * unit;
         let wide = (14.0 + 30.0 * art::jitter(i, 73)) * unit;
-        art.way(painter, Ground::Meadow, &[from, bend, to], wide, wide * 1.1, area.min, 190.0 * unit, year.grass().gamma_multiply(0.85));
+        art.way(painter, Ground::Meadow, &[from, bend, to], wide, wide * 1.1, area.min, 190.0 * unit, grass.gamma_multiply(0.85));
     }
     if deep > 0.0 {
         art.cover(painter, Ground::Snow, &corners(area), area.min, 190.0 * unit, lying(228.0));
@@ -360,7 +362,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
         .collect();
     let footings: Vec<Pos2> = plan.houses.iter().map(|h| h.at).collect();
     let paved = (0..w.config.works.len()).find(|&k| w.config.works[k].paves).map_or(0.0, |k| town.works[k] as f32);
-    land(&painter, art, &plan, &light, year, paved, &footings);
+    land(&painter, art, &plan, &light, year, scenery.dry, paved, &footings);
     let bu = plan.bu;
     let white = Color32::WHITE;
     for (k, fields) in plan.fields.iter().enumerate() {

@@ -1,0 +1,96 @@
+# Spain, laid over an era pack: only what differs is said here.
+
+# Bread here is of wheat.
+[rename]
+grain = "wheat"
+"grain farm" = "wheat farm"
+
+[scenery]
+assets = "spain"
+
+[map]
+names = [
+    "Sevilla", "Toledo", "Córdoba", "Burgos", "Segovia", "Cuenca", "Medina", "Zamora",
+    "Cáceres", "Úbeda", "Baeza", "Écija", "Carmona", "Jerez", "Lorca", "Huete",
+    "Ávila", "Soria", "Toro", "Olmedo", "Arévalo", "Plasencia", "Trujillo", "Mérida",
+    "Osuna", "Marchena", "Andújar", "Martos", "Alcaraz", "Villena", "Requena", "Molina",
+    "Atienza", "Sepúlveda", "Roa", "Haro", "Nájera", "Estella", "Tudela", "Daroca",
+    "Alcañiz", "Morella", "Xàtiva", "Orihuela", "Ronda", "Loja", "Antequera", "Palos",
+]
+
+# Sea to the west and south, broken high country, little wood and few rivers.
+[map.terrain]
+sea_west = 0.14
+sea_south = 0.08
+hills = 0.6
+mountains = 0.82
+forest_from = 0.72
+rivers = 3
+cleared_shores = true
+
+# A mild winter: no snow lies, and the crops lose little.
+[seasons]
+depth = 0.4
+
+# Vines and olives.
+[[good]]
+name = "grapes"
+icon = "lump"
+base_price = 5.0
+spoil = 0.08
+color = "#805ad5"
+
+[[good]]
+name = "wine"
+icon = "barrel"
+base_price = 11.0
+spoil = 0.003
+color = "#8b1e3f"
+
+[[good]]
+name = "olive oil"
+icon = "barrel"
+base_price = 14.0
+spoil = 0.001
+bulk = 0.6
+color = "#8a9a2b"
+
+[[recipe]]
+name = "vineyard"
+look = "farm"
+workers = "vine dressers"
+winter = 0.6
+output = "grapes"
+land = { hills = 12.0, plain = 9.0, fertile = 14.0 }
+per_head = 0.6
+per_worker = 8.0
+
+[[recipe]]
+name = "wine press"
+look = "workshop"
+workers = "vintners"
+output = "wine"
+inputs = { grapes = 1.0 }
+per_head = 0.6
+per_worker = 20.0
+
+[[recipe]]
+name = "olive grove"
+look = "farm"
+workers = "olive growers"
+winter = 0.9
+output = "olive oil"
+land = { hills = 6.0, plain = 4.0 }
+per_head = 0.25
+per_worker = 4.0
+
+[[tier]]
+name = "*"
+goods = { wine = 0.15, "olive oil" = 0.04 }
+
+# Every market over the sea buys both.
+[[outside]]
+name = "*"
+[outside.goods]
+wine = { price = 1.8, daily = 30.0 }
+"olive oil" = { price = 1.8, daily = 15.0 }
