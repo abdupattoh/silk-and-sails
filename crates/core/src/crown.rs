@@ -14,6 +14,8 @@ pub struct Lord {
     pub purse: f64,
     /// The good in fashion with them.
     pub favourite: usize,
+    /// How much of a full set of patrols they paid for yesterday.
+    pub patrols: f64,
 }
 
 impl World {
@@ -24,7 +26,7 @@ impl World {
         let lords: Vec<Lord> = towns
             .into_iter()
             .take(self.config.elite.lords)
-            .map(|seat| Lord { seat, purse: 0.0, favourite: self.fancy() })
+            .map(|seat| Lord { seat, purse: 0.0, favourite: self.fancy(), patrols: 0.0 })
             .collect();
         self.lords = lords;
         for s in 0..self.settlements.len() {
@@ -114,7 +116,7 @@ impl World {
             let lord = self.landlord(s);
             let levies = [
                 (all * tax.town_rate).min(wanted),
-                if lord.is_some() { all * tax.lord_rate } else { 0.0 },
+                if lord.is_some() { all * (tax.lord_rate + self.war_levy(s)).min(0.5) } else { 0.0 },
                 all * tax.realm_rate,
             ];
             let due: f64 = levies.iter().sum();
@@ -157,6 +159,16 @@ impl World {
             let wages = self.lords[l].purse * elite.household_share;
             self.lords[l].purse -= wages;
             let held: Vec<usize> = (0..self.settlements.len()).filter(|&t| self.landlord(t) == Some(l)).collect();
+            // Patrols on the lord's lands, whose pay is spent there.
+            let bill = elite.patrol_cost * held.len() as f64;
+            let paid = bill.min(self.lords[l].purse * elite.patrol_share).max(0.0);
+            self.lords[l].patrols = if bill > 0.0 { paid / bill } else { 0.0 };
+            if paid > 0.0 {
+                self.lords[l].purse -= paid;
+                for &t in &held {
+                    self.settlements[t].household_cash += paid / held.len() as f64;
+                }
+            }
             let people: f64 = held.iter().map(|&t| f64::from(self.settlements[t].population)).sum();
             if people > 0.0 {
                 for &t in &held {

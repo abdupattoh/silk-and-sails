@@ -328,6 +328,8 @@ year_days = 365
 chance_per_day = 0.0002
 road_safety = 0.7
 coin_taken = 0.3
+# Pirates, at sea.
+sea_chance = 0.001
 
 [elite]
 lords = 2
@@ -335,6 +337,10 @@ goods = { "tools" = 1.0, "coal" = 3.0 }
 fashion_days = 180
 favourite_times = 2.0
 household_share = 0.05
+# Patrols against robbers and pirates, from the lords\' purses.
+patrol_share = 0.02
+patrol_cost = 2.0
+patrol_cut = 0.4
 
 [[event]]
 name = "harvest failure"
@@ -356,6 +362,30 @@ per_year = 0.6
 days = 5
 radius_tiles = 0.0
 stores_lost = 0.5
+
+[[event]]
+name = "flood"
+per_year = 0.3
+days = 20
+radius_tiles = 3.0
+near = "river"
+output = { grain = 0.6 }
+stores_lost = 0.2
+
+[[event]]
+name = "flux"
+per_year = 0.15
+days = 240
+radius_tiles = 4.0
+extra_deaths = 0.08
+
+[[event]]
+name = "war"
+per_year = 0.08
+days = 240
+radius_tiles = 14.0
+muster = 0.12
+levy = 0.003
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.

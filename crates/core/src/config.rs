@@ -346,6 +346,15 @@ pub struct Elite {
     pub favourite_times: f64,
     /// Share of a lord's purse paid out daily where they sit.
     pub household_share: f64,
+    /// Share of a lord's purse they may spend each day on patrols, what a day of
+    /// patrols costs for each town on their lands, and how much of the peril to
+    /// traders a full set removes.
+    #[serde(default)]
+    pub patrol_share: f64,
+    #[serde(default)]
+    pub patrol_cost: f64,
+    #[serde(default)]
+    pub patrol_cut: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -363,6 +372,9 @@ pub struct Bandits {
     /// How much of that a fully worn road removes.
     pub road_safety: f64,
     pub coin_taken: f64,
+    /// Chance each day that a boat is taken by pirates.
+    #[serde(default)]
+    pub sea_chance: f64,
 }
 
 /// Work and changing trades.
@@ -575,6 +587,15 @@ pub struct Event {
     /// Share of stored goods destroyed at once.
     #[serde(default)]
     pub stores_lost: f64,
+    /// Strikes only towns with this ground within reach, such as a river.
+    #[serde(default)]
+    pub near: Option<Terrain>,
+    /// Share of hands called away while it lasts, as for war.
+    #[serde(default)]
+    pub muster: f64,
+    /// Share of spare coin a town's lord takes each day besides, while it lasts.
+    #[serde(default)]
+    pub levy: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]

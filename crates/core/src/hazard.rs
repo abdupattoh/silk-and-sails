@@ -59,6 +59,11 @@ impl World {
         Some((1.0 - town.dug[recipe] / (land * r.deposit).max(1e-9)).clamp(0.0, 1.0))
     }
 
+    /// What troubles here let a town's lord take besides, each day.
+    pub(crate) fn war_levy(&self, s: usize) -> f64 {
+        self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| self.config.events[t.kind].levy).sum()
+    }
+
     /// Share of its usual output a town can make of a good today.
     pub(crate) fn yield_factor(&self, s: usize, recipe: usize) -> f64 {
         let r = &self.config.recipes[recipe];
@@ -66,10 +71,9 @@ impl World {
         // The last quarter of a deposit is slower and slower to win.
         factor *= self.deposit_left(s, recipe).map_or(1.0, |left| (left / 0.25).clamp(0.1, 1.0));
         for t in &self.troubles {
-            if let Some(&f) = self.config.events[t.kind].output.get(&r.output) {
-                if self.reaches(t, s) {
-                    factor *= f;
-                }
+            if self.reaches(t, s) {
+                let event = &self.config.events[t.kind];
+                factor *= event.output.get(&r.output).copied().unwrap_or(1.0) * (1.0 - event.muster);
             }
         }
         factor
@@ -122,8 +126,14 @@ impl World {
             if self.luck.unit() >= chance {
                 continue;
             }
-            let town = self.luck.below(self.settlements.len());
             let event = self.config.events[kind].clone();
+            let open: Vec<usize> = (0..self.settlements.len())
+                .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
+                .collect();
+            if open.is_empty() {
+                continue;
+            }
+            let town = open[self.luck.below(open.len())];
             self.tell(format!("{} at {}", event.name, self.settlements[town].name));
             let trouble = Trouble { kind, town, until: day + event.days };
             if event.stores_lost > 0.0 {
@@ -146,13 +156,23 @@ impl World {
     /// are safer.
     pub(crate) fn peril(&self, mode: usize, from: usize, to: usize) -> f64 {
         let b = &self.config.bandits;
-        if self.config.transports[mode].quay || b.chance_per_day <= 0.0 {
+        let boat = self.config.transports[mode].quay;
+        let chance = if boat { b.sea_chance } else { b.chance_per_day };
+        if chance <= 0.0 {
             return 0.0;
         }
         let Some(route) = self.routes[mode].get(from, to) else { return 0.0 };
+        // Their lords' patrols.
+        let patrols = [from, to]
+            .iter()
+            .map(|&s| self.landlord(s).map_or(0.0, |l| self.lords[l].patrols))
+            .sum::<f64>()
+            / 2.0;
+        let patrolled = 1.0 - self.config.elite.patrol_cut * patrols;
         // The watch at both ends of the road.
         let unwatched = (self.unguarded(from, |p| p.bandits) + self.unguarded(to, |p| p.bandits)) / 2.0;
-        b.chance_per_day * (1.0 - b.road_safety * route.worn_share) * unwatched
+        let worn = if boat { 0.0 } else { b.road_safety * route.worn_share };
+        chance * (1.0 - worn) * unwatched * patrolled
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.

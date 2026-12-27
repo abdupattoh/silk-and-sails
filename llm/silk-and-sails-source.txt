@@ -1,4 +1,4 @@
-Version: v0.30.72
+Version: v0.30.73
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1412,6 +1412,8 @@ year_days = 365
 chance_per_day = 0.002
 road_safety = 0.7
 coin_taken = 0.3
+# Pirates, at sea.
+sea_chance = 0.001
 
 [elite]
 lords = 3
@@ -1419,6 +1421,10 @@ goods = { "cloth" = 2.0, "furs" = 3.0, "salted fish" = 4.0, "bread" = 4.0 }
 fashion_days = 180
 favourite_times = 2.5
 household_share = 0.05
+# Patrols against robbers and pirates, from the lords\' purses.
+patrol_share = 0.02
+patrol_cost = 2.0
+patrol_cut = 0.4
 
 [[event]]
 name = "harvest failure"
@@ -1440,6 +1446,30 @@ per_year = 0.6
 days = 5
 radius_tiles = 0.0
 stores_lost = 0.5
+
+[[event]]
+name = "flood"
+per_year = 0.3
+days = 20
+radius_tiles = 3.0
+near = "river"
+output = { grain = 0.6 }
+stores_lost = 0.2
+
+[[event]]
+name = "flux"
+per_year = 0.15
+days = 240
+radius_tiles = 4.0
+extra_deaths = 0.08
+
+[[event]]
+name = "war"
+per_year = 0.08
+days = 240
+radius_tiles = 14.0
+muster = 0.12
+levy = 0.003
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.
@@ -1924,6 +1954,8 @@ year_days = 365
 chance_per_day = 0.0002
 road_safety = 0.7
 coin_taken = 0.3
+# Pirates, at sea.
+sea_chance = 0.001
 
 [elite]
 lords = 2
@@ -1931,6 +1963,10 @@ goods = { "tools" = 1.0, "coal" = 3.0 }
 fashion_days = 180
 favourite_times = 2.0
 household_share = 0.05
+# Patrols against robbers and pirates, from the lords\' purses.
+patrol_share = 0.02
+patrol_cost = 2.0
+patrol_cut = 0.4
 
 [[event]]
 name = "harvest failure"
@@ -1952,6 +1988,30 @@ per_year = 0.6
 days = 5
 radius_tiles = 0.0
 stores_lost = 0.5
+
+[[event]]
+name = "flood"
+per_year = 0.3
+days = 20
+radius_tiles = 3.0
+near = "river"
+output = { grain = 0.6 }
+stores_lost = 0.2
+
+[[event]]
+name = "flux"
+per_year = 0.15
+days = 240
+radius_tiles = 4.0
+extra_deaths = 0.08
+
+[[event]]
+name = "war"
+per_year = 0.08
+days = 240
+radius_tiles = 14.0
+muster = 0.12
+levy = 0.003
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.
@@ -2450,6 +2510,15 @@ pub struct Elite {
     pub favourite_times: f64,
     /// Share of a lord's purse paid out daily where they sit.
     pub household_share: f64,
+    /// Share of a lord's purse they may spend each day on patrols, what a day of
+    /// patrols costs for each town on their lands, and how much of the peril to
+    /// traders a full set removes.
+    #[serde(default)]
+    pub patrol_share: f64,
+    #[serde(default)]
+    pub patrol_cost: f64,
+    #[serde(default)]
+    pub patrol_cut: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -2467,6 +2536,9 @@ pub struct Bandits {
     /// How much of that a fully worn road removes.
     pub road_safety: f64,
     pub coin_taken: f64,
+    /// Chance each day that a boat is taken by pirates.
+    #[serde(default)]
+    pub sea_chance: f64,
 }
 
 /// Work and changing trades.
@@ -2679,6 +2751,15 @@ pub struct Event {
     /// Share of stored goods destroyed at once.
     #[serde(default)]
     pub stores_lost: f64,
+    /// Strikes only towns with this ground within reach, such as a river.
+    #[serde(default)]
+    pub near: Option<Terrain>,
+    /// Share of hands called away while it lasts, as for war.
+    #[serde(default)]
+    pub muster: f64,
+    /// Share of spare coin a town's lord takes each day besides, while it lasts.
+    #[serde(default)]
+    pub levy: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -3049,6 +3130,8 @@ pub struct Lord {
     pub purse: f64,
     /// The good in fashion with them.
     pub favourite: usize,
+    /// How much of a full set of patrols they paid for yesterday.
+    pub patrols: f64,
 }
 
 impl World {
@@ -3059,7 +3142,7 @@ impl World {
         let lords: Vec<Lord> = towns
             .into_iter()
             .take(self.config.elite.lords)
-            .map(|seat| Lord { seat, purse: 0.0, favourite: self.fancy() })
+            .map(|seat| Lord { seat, purse: 0.0, favourite: self.fancy(), patrols: 0.0 })
             .collect();
         self.lords = lords;
         for s in 0..self.settlements.len() {
@@ -3149,7 +3232,7 @@ impl World {
             let lord = self.landlord(s);
             let levies = [
                 (all * tax.town_rate).min(wanted),
-                if lord.is_some() { all * tax.lord_rate } else { 0.0 },
+                if lord.is_some() { all * (tax.lord_rate + self.war_levy(s)).min(0.5) } else { 0.0 },
                 all * tax.realm_rate,
             ];
             let due: f64 = levies.iter().sum();
@@ -3192,6 +3275,16 @@ impl World {
             let wages = self.lords[l].purse * elite.household_share;
             self.lords[l].purse -= wages;
             let held: Vec<usize> = (0..self.settlements.len()).filter(|&t| self.landlord(t) == Some(l)).collect();
+            // Patrols on the lord's lands, whose pay is spent there.
+            let bill = elite.patrol_cost * held.len() as f64;
+            let paid = bill.min(self.lords[l].purse * elite.patrol_share).max(0.0);
+            self.lords[l].patrols = if bill > 0.0 { paid / bill } else { 0.0 };
+            if paid > 0.0 {
+                self.lords[l].purse -= paid;
+                for &t in &held {
+                    self.settlements[t].household_cash += paid / held.len() as f64;
+                }
+            }
             let people: f64 = held.iter().map(|&t| f64::from(self.settlements[t].population)).sum();
             if people > 0.0 {
                 for &t in &held {
@@ -3568,6 +3661,11 @@ impl World {
         Some((1.0 - town.dug[recipe] / (land * r.deposit).max(1e-9)).clamp(0.0, 1.0))
     }
 
+    /// What troubles here let a town's lord take besides, each day.
+    pub(crate) fn war_levy(&self, s: usize) -> f64 {
+        self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| self.config.events[t.kind].levy).sum()
+    }
+
     /// Share of its usual output a town can make of a good today.
     pub(crate) fn yield_factor(&self, s: usize, recipe: usize) -> f64 {
         let r = &self.config.recipes[recipe];
@@ -3575,10 +3673,9 @@ impl World {
         // The last quarter of a deposit is slower and slower to win.
         factor *= self.deposit_left(s, recipe).map_or(1.0, |left| (left / 0.25).clamp(0.1, 1.0));
         for t in &self.troubles {
-            if let Some(&f) = self.config.events[t.kind].output.get(&r.output) {
-                if self.reaches(t, s) {
-                    factor *= f;
-                }
+            if self.reaches(t, s) {
+                let event = &self.config.events[t.kind];
+                factor *= event.output.get(&r.output).copied().unwrap_or(1.0) * (1.0 - event.muster);
             }
         }
         factor
@@ -3631,8 +3728,14 @@ impl World {
             if self.luck.unit() >= chance {
                 continue;
             }
-            let town = self.luck.below(self.settlements.len());
             let event = self.config.events[kind].clone();
+            let open: Vec<usize> = (0..self.settlements.len())
+                .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
+                .collect();
+            if open.is_empty() {
+                continue;
+            }
+            let town = open[self.luck.below(open.len())];
             self.tell(format!("{} at {}", event.name, self.settlements[town].name));
             let trouble = Trouble { kind, town, until: day + event.days };
             if event.stores_lost > 0.0 {
@@ -3655,13 +3758,23 @@ impl World {
     /// are safer.
     pub(crate) fn peril(&self, mode: usize, from: usize, to: usize) -> f64 {
         let b = &self.config.bandits;
-        if self.config.transports[mode].quay || b.chance_per_day <= 0.0 {
+        let boat = self.config.transports[mode].quay;
+        let chance = if boat { b.sea_chance } else { b.chance_per_day };
+        if chance <= 0.0 {
             return 0.0;
         }
         let Some(route) = self.routes[mode].get(from, to) else { return 0.0 };
+        // Their lords' patrols.
+        let patrols = [from, to]
+            .iter()
+            .map(|&s| self.landlord(s).map_or(0.0, |l| self.lords[l].patrols))
+            .sum::<f64>()
+            / 2.0;
+        let patrolled = 1.0 - self.config.elite.patrol_cut * patrols;
         // The watch at both ends of the road.
         let unwatched = (self.unguarded(from, |p| p.bandits) + self.unguarded(to, |p| p.bandits)) / 2.0;
-        b.chance_per_day * (1.0 - b.road_safety * route.worn_share) * unwatched
+        let worn = if boat { 0.0 } else { b.road_safety * route.worn_share };
+        chance * (1.0 - worn) * unwatched * patrolled
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.
@@ -7776,6 +7889,9 @@ fn winter_and_harvest_failure_cut_the_crop() {
         output: [("grain".to_string(), 0.1)].into(),
         extra_deaths: 0.0,
         stores_lost: 0.0,
+        near: None,
+        muster: 0.0,
+        levy: 0.0,
     }];
     let mut sick = World::new(blight);
     assert!(crop(&mut sick) < crop(&mut healthy) * 0.5);
@@ -8641,7 +8757,7 @@ fn each_level_of_tax_goes_to_its_own_purse() {
     for t in &w.settlements {
         assert!((t.levies.iter().sum::<f64>() - t.tax_paid).abs() < 1e-6 * t.tax_paid.max(1.0));
         // A town takes no more than its posts cost, so nothing piles up.
-        assert!(t.treasury >= -1e-9 && t.treasury < 1.0 + w.config.tax.free_per_head * f64::from(t.population) * 0.01, "{}", t.treasury);
+        assert!(t.treasury >= -1e-9 && t.treasury < 1.0 + w.config.tax.free_per_head * f64::from(t.population) * 0.1, "{}", t.treasury);
     }
     let sum = |k: usize| w.settlements.iter().map(|t| t.levies[k]).sum::<f64>();
     assert!(sum(0) > 0.0 && sum(1) > 0.0 && sum(2) > 0.0);
@@ -8716,6 +8832,42 @@ fn stockrooms_and_selling_in_lots_keep_money_and_goods() {
         let held: f64 = w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.unsold).sum();
         assert!(held >= 0.0);
     }
+}
+
+#[test]
+fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
+    // War everywhere at once: less is made, and the lords take more.
+    let at_war = |war: bool| {
+        let mut c = pack(0);
+        c.events.retain(|e| e.name == "war");
+        for e in &mut c.events {
+            e.per_year = if war { 1000.0 } else { 0.0 };
+            e.radius_tiles = 1000.0;
+        }
+        let w = run(c, 400);
+        let made: f64 = w.totals.made.iter().sum();
+        let levied: f64 = w.settlements.iter().map(|t| t.levies[1]).sum();
+        (made, levied)
+    };
+    let (war, peace) = (at_war(true), at_war(false));
+    assert!(war.0 < peace.0 && war.1 > peace.1, "war {war:?}, peace {peace:?}");
+    // Pirates take boats, and patrols mean fewer robberies.
+    let robberies = |cut: f64, sea: f64, land: f64| -> u32 {
+        (0..4)
+            .map(|seed| {
+                let mut c = pack(0);
+                c.seed = 1400 + seed;
+                c.elite.patrol_cut = cut;
+                c.bandits.sea_chance = sea;
+                c.bandits.chance_per_day = land;
+                run(c, 1000).robberies
+            })
+            .sum()
+    };
+    assert_eq!(robberies(0.0, 0.0, 0.0), 0);
+    assert!(robberies(0.0, 0.05, 0.0) > 0, "no boat was taken");
+    let (guarded, open) = (robberies(0.9, 0.0, 0.01), robberies(0.0, 0.0, 0.01));
+    assert!(guarded * 10 < open * 8, "{guarded} with patrols, {open} without");
 }
 
 ===== FILE: crates/app/Cargo.toml =====

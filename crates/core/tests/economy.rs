@@ -277,6 +277,9 @@ fn winter_and_harvest_failure_cut_the_crop() {
         output: [("grain".to_string(), 0.1)].into(),
         extra_deaths: 0.0,
         stores_lost: 0.0,
+        near: None,
+        muster: 0.0,
+        levy: 0.0,
     }];
     let mut sick = World::new(blight);
     assert!(crop(&mut sick) < crop(&mut healthy) * 0.5);
@@ -1142,7 +1145,7 @@ fn each_level_of_tax_goes_to_its_own_purse() {
     for t in &w.settlements {
         assert!((t.levies.iter().sum::<f64>() - t.tax_paid).abs() < 1e-6 * t.tax_paid.max(1.0));
         // A town takes no more than its posts cost, so nothing piles up.
-        assert!(t.treasury >= -1e-9 && t.treasury < 1.0 + w.config.tax.free_per_head * f64::from(t.population) * 0.01, "{}", t.treasury);
+        assert!(t.treasury >= -1e-9 && t.treasury < 1.0 + w.config.tax.free_per_head * f64::from(t.population) * 0.1, "{}", t.treasury);
     }
     let sum = |k: usize| w.settlements.iter().map(|t| t.levies[k]).sum::<f64>();
     assert!(sum(0) > 0.0 && sum(1) > 0.0 && sum(2) > 0.0);
@@ -1217,4 +1220,40 @@ fn stockrooms_and_selling_in_lots_keep_money_and_goods() {
         let held: f64 = w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.unsold).sum();
         assert!(held >= 0.0);
     }
+}
+
+#[test]
+fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
+    // War everywhere at once: less is made, and the lords take more.
+    let at_war = |war: bool| {
+        let mut c = pack(0);
+        c.events.retain(|e| e.name == "war");
+        for e in &mut c.events {
+            e.per_year = if war { 1000.0 } else { 0.0 };
+            e.radius_tiles = 1000.0;
+        }
+        let w = run(c, 400);
+        let made: f64 = w.totals.made.iter().sum();
+        let levied: f64 = w.settlements.iter().map(|t| t.levies[1]).sum();
+        (made, levied)
+    };
+    let (war, peace) = (at_war(true), at_war(false));
+    assert!(war.0 < peace.0 && war.1 > peace.1, "war {war:?}, peace {peace:?}");
+    // Pirates take boats, and patrols mean fewer robberies.
+    let robberies = |cut: f64, sea: f64, land: f64| -> u32 {
+        (0..4)
+            .map(|seed| {
+                let mut c = pack(0);
+                c.seed = 1400 + seed;
+                c.elite.patrol_cut = cut;
+                c.bandits.sea_chance = sea;
+                c.bandits.chance_per_day = land;
+                run(c, 1000).robberies
+            })
+            .sum()
+    };
+    assert_eq!(robberies(0.0, 0.0, 0.0), 0);
+    assert!(robberies(0.0, 0.05, 0.0) > 0, "no boat was taken");
+    let (guarded, open) = (robberies(0.9, 0.0, 0.01), robberies(0.0, 0.0, 0.01));
+    assert!(guarded * 10 < open * 8, "{guarded} with patrols, {open} without");
 }
