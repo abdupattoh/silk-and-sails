@@ -143,6 +143,10 @@ pub struct Recipe {
     pub per_head: f64,
     /// Units one worker can make in a day.
     pub per_worker: f64,
+    /// Days of full work the ground holds, on each tile it is worked from.
+    /// 0 never runs out.
+    #[serde(default)]
+    pub deposit: f64,
     /// What those who do this work are called.
     #[serde(default)]
     pub workers: String,

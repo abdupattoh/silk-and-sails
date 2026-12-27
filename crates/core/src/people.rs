@@ -196,6 +196,7 @@ impl World {
                 let fitted = kind.room(population);
                 *space = added + (*space - added).max(fitted) * 0.9 + fitted * 0.1;
             }
+            self.open_trades(s);
             self.retarget(s);
             self.settlements[s].market_float = self.config.market.market_coin_per_head * f64::from(population);
         }

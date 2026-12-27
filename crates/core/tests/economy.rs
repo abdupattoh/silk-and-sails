@@ -1139,3 +1139,50 @@ fn each_level_of_tax_goes_to_its_own_purse() {
     let sum = |k: usize| w.settlements.iter().map(|t| t.levies[k]).sum::<f64>();
     assert!(sum(0) > 0.0 && sum(1) > 0.0 && sum(2) > 0.0);
 }
+
+#[test]
+fn a_deposit_runs_out_when_it_is_set_to() {
+    let dug = |days: f64| {
+        let mut c = pack(1);
+        for r in c.recipes.iter_mut().filter(|r| r.output == "coal") {
+            r.deposit = days;
+        }
+        let w = run(c, 1000);
+        let coal = w.config.good_index("coal").unwrap();
+        w.totals.made[coal]
+    };
+    let (forever, short) = (dug(0.0), dug(100.0));
+    assert!(short < forever * 0.6, "{short:.0} coal from small deposits, {forever:.0} from endless ones");
+}
+
+#[test]
+fn a_town_opens_kinds_of_workshop_it_lacks_and_closes_dwindled_ones() {
+    let mut c = pack(0);
+    c.labour.settle_days = 0;
+    let mut w = World::new(c);
+    let coin = w.total_money();
+    // Take a town's first trade away; its land and people still call for it.
+    let recipe = w.settlements[0].sites[0].recipe;
+    while let Some(k) = w.settlements[0].sites.iter().position(|x| x.recipe == recipe) {
+        let town = &mut w.settlements[0];
+        let gone = town.sites.remove(k);
+        let people = town.groups.remove(k);
+        town.household_cash += gone.cash;
+        town.groups[0].people += people.people;
+        town.groups[0].purse += people.purse + gone.cash;
+    }
+    for _ in 0..60 {
+        w.step();
+    }
+    let t = &w.settlements[0];
+    assert!(t.sites.iter().any(|x| x.recipe == recipe), "the trade did not return");
+    assert_eq!(t.groups.len(), t.sites.len() + w.config.services.len() + 1);
+    assert!((w.total_money() - coin).abs() < 1e-6 * coin);
+    // Shrink one of two workshops of a trade to nothing: it closes.
+    let s = (0..w.settlements.len()).find(|&s| (0..w.settlements[s].sites.len()).any(|k| w.alike(s, k).count() > 1)).unwrap();
+    let k = (0..w.settlements[s].sites.len()).find(|&k| w.alike(s, k).count() > 1).unwrap();
+    let before = w.settlements[s].sites.len();
+    w.settlements[s].sites[k].capacity = 0.1;
+    w.step();
+    assert!(w.settlements[s].sites.len() < before);
+}

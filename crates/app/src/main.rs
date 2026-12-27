@@ -455,12 +455,18 @@ impl App {
         ui.small(format!("{} turned away today", town.queued));
         ui.separator();
         heading(ui, &mut self.rules, "Industries (daily capacity)", Topic::Industries);
-        let names: Vec<String> = (0..town.sites.len()).map(|k| w.shop_name(self.town, k)).collect();
+        let shops = w.settlements[self.town].sites.len();
+        let names: Vec<String> = (0..shops).map(|k| w.shop_name(self.town, k)).collect();
+        let left: Vec<Option<f64>> = (0..shops).map(|k| w.deposit_left(self.town, w.settlements[self.town].sites[k].recipe)).collect();
         let town = &mut w.settlements[self.town];
-        for (site, name) in town.sites.iter_mut().zip(names) {
+        for ((site, name), left) in town.sites.iter_mut().zip(names).zip(left) {
             ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
             let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
             let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
+            let with = match left {
+                Some(x) => format!("{with}; {:.0}% of the deposit left", x * 100.0),
+                None => with,
+            };
             ui.small(format!("working at {:.0}%{with}", site.level * 100.0));
         }
         ui.separator();

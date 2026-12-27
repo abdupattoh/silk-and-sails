@@ -134,6 +134,7 @@ impl World {
             stalls: crate::room_for_people(&self.config, party).0,
             berths: crate::room_for_people(&self.config, party).1,
             laid_out: crate::room_for_people(&self.config, party),
+            dug: vec![0.0; self.config.recipes.len()],
             stalls_used: 0,
             berths_used: 0,
             turned_from_stalls: 0,

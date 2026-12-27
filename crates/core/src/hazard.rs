@@ -48,10 +48,23 @@ impl World {
         (((ax - bx).pow(2) + (ay - by).pow(2)) as f64).sqrt() <= radius
     }
 
+    /// Share of a town's deposit still in the ground, where it can run out.
+    pub fn deposit_left(&self, s: usize, recipe: usize) -> Option<f64> {
+        let r = &self.config.recipes[recipe];
+        if r.deposit <= 0.0 || r.land.is_empty() {
+            return None;
+        }
+        let town = &self.settlements[s];
+        let land: f64 = self.map.around(town.tile).filter_map(|t| r.land.get(&t)).sum();
+        Some((1.0 - town.dug[recipe] / (land * r.deposit).max(1e-9)).clamp(0.0, 1.0))
+    }
+
     /// Share of its usual output a town can make of a good today.
     pub(crate) fn yield_factor(&self, s: usize, recipe: usize) -> f64 {
         let r = &self.config.recipes[recipe];
         let mut factor = 1.0 - (1.0 - r.winter) * self.winter();
+        // The last quarter of a deposit is slower and slower to win.
+        factor *= self.deposit_left(s, recipe).map_or(1.0, |left| (left / 0.25).clamp(0.1, 1.0));
         for t in &self.troubles {
             if let Some(&f) = self.config.events[t.kind].output.get(&r.output) {
                 if self.reaches(t, s) {

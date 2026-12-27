@@ -101,6 +101,8 @@ workers = "colliers"
 output = "coal"
 # Deep pits: coal feeds ovens, hearths and furnaces alike.
 land = { hills = 16.0, forest = 2.0 }
+# Days of full work the ground holds. Left at 0, it never runs out.
+deposit = 0.0
 per_head = 1.6
 per_worker = 5.0
 upgrades = [
@@ -115,6 +117,8 @@ kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "ore miners"
 output = "iron ore"
 land = { mountain = 4.0, hills = 1.0 }
+# Days of full work the ground holds. Left at 0, it never runs out.
+deposit = 0.0
 per_head = 0.5
 per_worker = 3.0
 upgrades = [

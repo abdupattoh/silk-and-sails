@@ -1,4 +1,4 @@
-Version: v0.30.69
+Version: v0.30.70
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1690,6 +1690,8 @@ workers = "colliers"
 output = "coal"
 # Deep pits: coal feeds ovens, hearths and furnaces alike.
 land = { hills = 16.0, forest = 2.0 }
+# Days of full work the ground holds. Left at 0, it never runs out.
+deposit = 0.0
 per_head = 1.6
 per_worker = 5.0
 upgrades = [
@@ -1704,6 +1706,8 @@ kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "ore miners"
 output = "iron ore"
 land = { mountain = 4.0, hills = 1.0 }
+# Days of full work the ground holds. Left at 0, it never runs out.
+deposit = 0.0
 per_head = 0.5
 per_worker = 3.0
 upgrades = [
@@ -2229,6 +2233,10 @@ pub struct Recipe {
     pub per_head: f64,
     /// Units one worker can make in a day.
     pub per_worker: f64,
+    /// Days of full work the ground holds, on each tile it is worked from.
+    /// 0 never runs out.
+    #[serde(default)]
+    pub deposit: f64,
     /// What those who do this work are called.
     #[serde(default)]
     pub workers: String,
@@ -3352,6 +3360,7 @@ impl World {
             stalls: crate::room_for_people(&self.config, party).0,
             berths: crate::room_for_people(&self.config, party).1,
             laid_out: crate::room_for_people(&self.config, party),
+            dug: vec![0.0; self.config.recipes.len()],
             stalls_used: 0,
             berths_used: 0,
             turned_from_stalls: 0,
@@ -3521,10 +3530,23 @@ impl World {
         (((ax - bx).pow(2) + (ay - by).pow(2)) as f64).sqrt() <= radius
     }
 
+    /// Share of a town's deposit still in the ground, where it can run out.
+    pub fn deposit_left(&self, s: usize, recipe: usize) -> Option<f64> {
+        let r = &self.config.recipes[recipe];
+        if r.deposit <= 0.0 || r.land.is_empty() {
+            return None;
+        }
+        let town = &self.settlements[s];
+        let land: f64 = self.map.around(town.tile).filter_map(|t| r.land.get(&t)).sum();
+        Some((1.0 - town.dug[recipe] / (land * r.deposit).max(1e-9)).clamp(0.0, 1.0))
+    }
+
     /// Share of its usual output a town can make of a good today.
     pub(crate) fn yield_factor(&self, s: usize, recipe: usize) -> f64 {
         let r = &self.config.recipes[recipe];
         let mut factor = 1.0 - (1.0 - r.winter) * self.winter();
+        // The last quarter of a deposit is slower and slower to win.
+        factor *= self.deposit_left(s, recipe).map_or(1.0, |left| (left / 0.25).clamp(0.1, 1.0));
         for t in &self.troubles {
             if let Some(&f) = self.config.events[t.kind].output.get(&r.output) {
                 if self.reaches(t, s) {
@@ -4638,6 +4660,8 @@ pub struct Settlement {
     pub relief_got: f64,
     /// Of the tax paid, what went to the town, its lord and the realm.
     pub levies: [f64; 3],
+    /// Units taken from the ground so far, by recipe.
+    pub dug: Vec<f64>,
     /// The town's own purse, from its rate, spent on its public posts.
     pub treasury: f64,
     /// People since the start.
@@ -5077,6 +5101,7 @@ impl World {
                     stalls: room_for_people(&config, population).0,
                     berths: room_for_people(&config, population).1,
                     laid_out: room_for_people(&config, population),
+                    dug: vec![0.0; config.recipes.len()],
                     stalls_used: 0,
                     berths_used: 0,
                     turned_from_stalls: 0,
@@ -5319,6 +5344,7 @@ impl World {
         }
         self.rule();
         self.invest();
+        self.close_shops();
         self.open_shops();
         self.live();
         for s in 0..self.settlements.len() {
@@ -5422,6 +5448,7 @@ impl World {
             site.cash += earned;
             site.level = level;
             site.made = units;
+            self.settlements[s].dug[kind] += units;
             self.wear_and_replace(s, w, level);
         }
     }
@@ -6853,6 +6880,7 @@ impl World {
                 let fitted = kind.room(population);
                 *space = added + (*space - added).max(fitted) * 0.9 + fitted * 0.1;
             }
+            self.open_trades(s);
             self.retarget(s);
             self.settlements[s].market_float = self.config.market.market_coin_per_head * f64::from(population);
         }
@@ -6893,14 +6921,19 @@ impl Rng {
 
 //! A town's trade may be several workshops, each with its own people, coin,
 //! tools and upgrades. They compete for hands and for inputs. One that has
-//! outgrown a workshop's size splits in two.
+//! outgrown a workshop's size splits in two, and one dwindled closes.
 
+use crate::labour::Group;
 use crate::{Config, Site, World};
 
 /// The sizes of a trade's workshops against each other, largest first.
 const SIZES: [f64; 6] = [1.0, 0.75, 0.6, 0.5, 0.45, 0.4];
 /// A workshop splits when it has room for this many times the usual hands.
 const OUTGROWN: f64 = 1.5;
+/// One with room for less than this share of the usual closes into another.
+const DWINDLED: f64 = 0.4;
+/// Hands there must be room for before a new kind of workshop opens.
+const WORTH_OPENING: f64 = 2.0;
 
 /// Divides each trade's capacity among as many workshops as its hands fill.
 pub(crate) fn divide(config: &Config, works: Vec<(usize, f64)>) -> Vec<(usize, f64)> {
@@ -6937,6 +6970,82 @@ impl World {
         }
         let before = sites[..w].iter().filter(|x| x.recipe == sites[w].recipe).count();
         format!("{name} {}", before + 1)
+    }
+
+    /// Opens kinds of workshop the town has grown big enough for, or has the
+    /// land for, and has none of yet.
+    pub(crate) fn open_trades(&mut self, s: usize) {
+        let population = self.settlements[s].population;
+        if population == 0 {
+            return;
+        }
+        for r in 0..self.config.recipes.len() {
+            if self.settlements[s].sites.iter().any(|x| x.recipe == r) {
+                continue;
+            }
+            let capacity = crate::limit(&self.config, &self.map, self.settlements[s].tile, r, population);
+            if capacity < self.config.recipes[r].per_worker * WORTH_OPENING {
+                continue;
+            }
+            let town = &mut self.settlements[s];
+            let at = town.sites.len();
+            town.sites.push(Site {
+                recipe: r,
+                capacity,
+                level: 0.5,
+                cash: 0.0,
+                made: 0.0,
+                kit: 0.0,
+                natural: capacity,
+                added: 0.0,
+                tech: 0,
+                upgrading: 0.0,
+            });
+            // Nobody works there yet; people drift in as it pays.
+            town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0 });
+            let text = format!("{}: its first {} opens", town.name, self.config.recipes[r].name);
+            self.tell(text);
+        }
+    }
+
+    /// Closes workshops too small to go on into the largest of their trade.
+    pub(crate) fn close_shops(&mut self) {
+        let usual = self.config.labour.shop_hands;
+        if usual <= 0.0 {
+            return;
+        }
+        for s in 0..self.settlements.len() {
+            let mut w = 0;
+            while w < self.settlements[s].sites.len() {
+                if self.settlements[s].population == 0 || self.places(s, w) >= usual * DWINDLED || self.alike(s, w).count() < 2 {
+                    w += 1;
+                    continue;
+                }
+                let town = &mut self.settlements[s];
+                let gone = town.sites.remove(w);
+                let people = town.groups.remove(w);
+                let into = (0..town.sites.len())
+                    .filter(|&k| town.sites[k].recipe == gone.recipe)
+                    .max_by(|&a, &b| town.sites[a].capacity.total_cmp(&town.sites[b].capacity))
+                    .expect("another of the trade");
+                let site = &mut town.sites[into];
+                site.capacity += gone.capacity;
+                site.natural += gone.natural;
+                site.added += gone.added;
+                site.cash += gone.cash;
+                site.kit += gone.kit;
+                site.made += gone.made;
+                let group = &mut town.groups[into];
+                let all = group.people + people.people;
+                if all > 0.0 {
+                    group.earns = (group.earns * group.people + people.earns * people.people) / all;
+                    group.fed = (group.fed * group.people + people.fed * people.people) / all;
+                }
+                group.people = all;
+                group.purse += people.purse;
+                group.takings += people.takings;
+            }
+        }
     }
 
     /// Splits workshops that have outgrown their size: half the room, coin,
@@ -8395,6 +8504,53 @@ fn each_level_of_tax_goes_to_its_own_purse() {
     }
     let sum = |k: usize| w.settlements.iter().map(|t| t.levies[k]).sum::<f64>();
     assert!(sum(0) > 0.0 && sum(1) > 0.0 && sum(2) > 0.0);
+}
+
+#[test]
+fn a_deposit_runs_out_when_it_is_set_to() {
+    let dug = |days: f64| {
+        let mut c = pack(1);
+        for r in c.recipes.iter_mut().filter(|r| r.output == "coal") {
+            r.deposit = days;
+        }
+        let w = run(c, 1000);
+        let coal = w.config.good_index("coal").unwrap();
+        w.totals.made[coal]
+    };
+    let (forever, short) = (dug(0.0), dug(100.0));
+    assert!(short < forever * 0.6, "{short:.0} coal from small deposits, {forever:.0} from endless ones");
+}
+
+#[test]
+fn a_town_opens_kinds_of_workshop_it_lacks_and_closes_dwindled_ones() {
+    let mut c = pack(0);
+    c.labour.settle_days = 0;
+    let mut w = World::new(c);
+    let coin = w.total_money();
+    // Take a town's first trade away; its land and people still call for it.
+    let recipe = w.settlements[0].sites[0].recipe;
+    while let Some(k) = w.settlements[0].sites.iter().position(|x| x.recipe == recipe) {
+        let town = &mut w.settlements[0];
+        let gone = town.sites.remove(k);
+        let people = town.groups.remove(k);
+        town.household_cash += gone.cash;
+        town.groups[0].people += people.people;
+        town.groups[0].purse += people.purse + gone.cash;
+    }
+    for _ in 0..60 {
+        w.step();
+    }
+    let t = &w.settlements[0];
+    assert!(t.sites.iter().any(|x| x.recipe == recipe), "the trade did not return");
+    assert_eq!(t.groups.len(), t.sites.len() + w.config.services.len() + 1);
+    assert!((w.total_money() - coin).abs() < 1e-6 * coin);
+    // Shrink one of two workshops of a trade to nothing: it closes.
+    let s = (0..w.settlements.len()).find(|&s| (0..w.settlements[s].sites.len()).any(|k| w.alike(s, k).count() > 1)).unwrap();
+    let k = (0..w.settlements[s].sites.len()).find(|&k| w.alike(s, k).count() > 1).unwrap();
+    let before = w.settlements[s].sites.len();
+    w.settlements[s].sites[k].capacity = 0.1;
+    w.step();
+    assert!(w.settlements[s].sites.len() < before);
 }
 
 ===== FILE: crates/app/Cargo.toml =====
@@ -10641,12 +10797,18 @@ impl App {
         ui.small(format!("{} turned away today", town.queued));
         ui.separator();
         heading(ui, &mut self.rules, "Industries (daily capacity)", Topic::Industries);
-        let names: Vec<String> = (0..town.sites.len()).map(|k| w.shop_name(self.town, k)).collect();
+        let shops = w.settlements[self.town].sites.len();
+        let names: Vec<String> = (0..shops).map(|k| w.shop_name(self.town, k)).collect();
+        let left: Vec<Option<f64>> = (0..shops).map(|k| w.deposit_left(self.town, w.settlements[self.town].sites[k].recipe)).collect();
         let town = &mut w.settlements[self.town];
-        for (site, name) in town.sites.iter_mut().zip(names) {
+        for ((site, name), left) in town.sites.iter_mut().zip(names).zip(left) {
             ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
             let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
             let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
+            let with = match left {
+                Some(x) => format!("{with}; {:.0}% of the deposit left", x * 100.0),
+                None => with,
+            };
             ui.small(format!("working at {:.0}%{with}", site.level * 100.0));
         }
         ui.separator();

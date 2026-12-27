@@ -121,6 +121,8 @@ pub struct Settlement {
     pub relief_got: f64,
     /// Of the tax paid, what went to the town, its lord and the realm.
     pub levies: [f64; 3],
+    /// Units taken from the ground so far, by recipe.
+    pub dug: Vec<f64>,
     /// The town's own purse, from its rate, spent on its public posts.
     pub treasury: f64,
     /// People since the start.
@@ -560,6 +562,7 @@ impl World {
                     stalls: room_for_people(&config, population).0,
                     berths: room_for_people(&config, population).1,
                     laid_out: room_for_people(&config, population),
+                    dug: vec![0.0; config.recipes.len()],
                     stalls_used: 0,
                     berths_used: 0,
                     turned_from_stalls: 0,
@@ -802,6 +805,7 @@ impl World {
         }
         self.rule();
         self.invest();
+        self.close_shops();
         self.open_shops();
         self.live();
         for s in 0..self.settlements.len() {
@@ -905,6 +909,7 @@ impl World {
             site.cash += earned;
             site.level = level;
             site.made = units;
+            self.settlements[s].dug[kind] += units;
             self.wear_and_replace(s, w, level);
         }
     }
