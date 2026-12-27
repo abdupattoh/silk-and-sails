@@ -184,6 +184,10 @@ impl World {
             t.capital[3] = built;
         }
         t.turned_away = town.queued;
+        // What lies in a market abroad is no capital of this land.
+        if town.outside.is_some() {
+            t.capital = [0.0; 4];
+        }
         t
     }
 

@@ -21,7 +21,7 @@ pub struct Lord {
 impl World {
     /// Lords sit in the largest towns, one each.
     pub(crate) fn seat_lords(&mut self) {
-        let mut towns: Vec<usize> = (0..self.settlements.len()).collect();
+        let mut towns: Vec<usize> = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_none()).collect();
         towns.sort_by_key(|&s| std::cmp::Reverse(self.settlements[s].population));
         let lords: Vec<Lord> = towns
             .into_iter()
@@ -30,6 +30,9 @@ impl World {
             .collect();
         self.lords = lords;
         for s in 0..self.settlements.len() {
+            if self.settlements[s].outside.is_some() {
+                continue;
+            }
             self.retarget(s);
             self.settlements[s].stock = self.settlements[s].target.clone();
             // Nobody starts with more than their stores hold.

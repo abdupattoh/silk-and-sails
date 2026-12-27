@@ -1,4 +1,4 @@
-Version: v0.30.94
+Version: v0.30.95
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -231,8 +231,8 @@ Unknown keys or dangling good/tier names in a pack are refused at load with an e
 
 ### Run
 
-cargo test --release                # quick checks
-cargo test --release --features sim-core/slow-tests   # every test
+    cargo test --release                # quick checks
+    cargo test --release --features sim-core/slow-tests   # every test
     cargo run --release -p sim-app      # desktop window
     ./build-web.sh                      # web page (see the script for one-time setup)
     python3 -m http.server -d web       # then open http://localhost:8000
@@ -3651,7 +3651,7 @@ pub struct Lord {
 impl World {
     /// Lords sit in the largest towns, one each.
     pub(crate) fn seat_lords(&mut self) {
-        let mut towns: Vec<usize> = (0..self.settlements.len()).collect();
+        let mut towns: Vec<usize> = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_none()).collect();
         towns.sort_by_key(|&s| std::cmp::Reverse(self.settlements[s].population));
         let lords: Vec<Lord> = towns
             .into_iter()
@@ -3660,6 +3660,9 @@ impl World {
             .collect();
         self.lords = lords;
         for s in 0..self.settlements.len() {
+            if self.settlements[s].outside.is_some() {
+                continue;
+            }
             self.retarget(s);
             self.settlements[s].stock = self.settlements[s].target.clone();
             // Nobody starts with more than their stores hold.
@@ -4106,14 +4109,14 @@ impl World {
         let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
         self.beats = beats(&self.routes, towns, self.config.traders.markets_known, &abroad);
         // A trader whose round the new town falls on takes it up, in place of
-        // the last town on it.
+        // the last town of this land on it.
         let new = towns - 1;
         for trader in &mut self.traders {
             if self.beats[trader.mode][trader.home].contains(&new) && trader.known.len() > 1 {
                 let news = self.gossip[trader.home][new].clone();
                 if trader.known.len() < self.config.traders.markets_known {
                     trader.known.push((new, news));
-                } else if let Some(last) = trader.known.last_mut() {
+                } else if let Some(last) = trader.known.iter_mut().rfind(|k| self.settlements[k.0].outside.is_none()) {
                     *last = (new, news);
                 }
             }
@@ -4688,7 +4691,9 @@ impl World {
         let (g, life) = (kit.good_id, kit.life_days);
         let wanted = self.at_work(s, w) * kit.need;
         // Hands waiting for coal break no hammers.
-        let full = site.capacity * self.tech_factor(s, w);
+        // Against what the hands present could make: tools are already counted
+        // by the hand.
+        let full = (self.at_work(s, w) * self.per_worker(recipe)).min(site.capacity) * self.tech_factor(s, w);
         let busy = if full > 0.0 { (site.made / full).clamp(0.0, 1.0) } else { 0.0 };
         let worn = site.kit.min(wanted) * busy / life;
         // Cash put by for inputs is not spent on tools.
@@ -4804,6 +4809,9 @@ impl World {
 
     /// The lord whose land a town stands on: the one seated nearest.
     pub(crate) fn landlord(&self, s: usize) -> Option<usize> {
+        if self.settlements[s].outside.is_some() {
+            return None;
+        }
         let at = self.map.xy(self.settlements[s].tile);
         (0..self.lords.len()).min_by_key(|&l| {
             let seat = self.map.xy(self.settlements[self.lords[l].seat].tile);
@@ -5917,7 +5925,14 @@ impl World {
         let mut rank_of: Vec<Option<usize>> = vec![None; at_home];
         if !config.map.ranks.is_empty() {
             let mut left: Vec<usize> = sites.clone();
-            let water = |tile: usize| map.around(tile).filter(|&t| t == map::Terrain::Sea).count() * 2 + map.around(tile).filter(|&t| t == map::Terrain::River).count();
+            // A ship needs the sea at the town's side, and a barge the river.
+            let beside = |tile: usize, ground| map.neighbours(tile).any(|j| map.at(j) == ground);
+            let water = |tile: usize| {
+                usize::from(beside(tile, map::Terrain::Sea)) * 200
+                    + usize::from(beside(tile, map::Terrain::River)) * 40
+                    + map.around(tile).filter(|&t| t == map::Terrain::Sea).count() * 2
+                    + map.around(tile).filter(|&t| t == map::Terrain::River).count()
+            };
             let mut ordered = Vec::with_capacity(at_home);
             rank_of.clear();
             for (k, rank) in config.map.ranks.iter().enumerate() {
@@ -6186,6 +6201,10 @@ impl World {
     /// How much money a town holds compared with the start, as a price factor.
     pub fn money_level(&self, s: usize) -> f64 {
         let town = &self.settlements[s];
+        // A market abroad has its own prices, whatever it holds.
+        if town.outside.is_some() {
+            return 1.0;
+        }
         let held = town.market_cash
             + town.household_cash
             + town.sites.iter().map(|w| w.cash).sum::<f64>();
@@ -6367,7 +6386,8 @@ impl World {
     fn spoil(&mut self) {
         let keeping: Vec<f64> = (0..self.config.goods.len()).map(|g| self.keeping(g)).collect();
         for (g, good) in self.config.goods.iter().enumerate() {
-            for town in &mut self.settlements {
+            // What lies abroad is kept up by the wide world, not by us.
+            for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
                 let lost = town.stock[g] * (good.spoil * keeping[g]).min(1.0);
                 town.stock[g] -= lost;
                 self.totals.spoiled[g] += lost;
@@ -6678,9 +6698,14 @@ impl World {
                 let own = &self.config.transports[self.traders[i].mode];
                 let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * 15.0);
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
-                let spent = self.pay(i, here, treat);
-                self.to_owners(here, spent);
-                self.restake(i, here);
+                // Abroad there is nobody to treat, to stake a newcomer, or to
+                // change vehicles with.
+                let abroad = self.settlements[here].outside.is_some();
+                if !abroad {
+                    let spent = self.pay(i, here, treat);
+                    self.to_owners(here, spent);
+                    self.restake(i, here);
+                }
                 if self.traders[i].cargo.is_some() {
                     // Still waiting to unload.
                     self.pay(i, here, self.upkeep(i));
@@ -6689,7 +6714,7 @@ impl World {
                         return;
                     }
                 }
-                if self.rng.unit() < RETHINK {
+                if !abroad && self.rng.unit() < RETHINK {
                     self.rethink(i, here);
                 }
                 self.decide(i, here);
@@ -7093,7 +7118,8 @@ impl World {
             .filter(|&t| self.gossip[here][t].day > 0 && (self.settlements[t].population > 0 || self.settlements[t].outside.is_some()))
             .filter(|&t| self.routes[mode].get(here, t).is_some() && known.iter().all(|k| k.0 != t))
             .collect();
-        let old: Vec<usize> = (0..known.len()).filter(|&k| known[k].0 != home && known[k].0 != here).collect();
+        // A ship keeps its markets abroad.
+        let old: Vec<usize> = (0..known.len()).filter(|&k| known[k].0 != home && known[k].0 != here && self.settlements[known[k].0].outside.is_none()).collect();
         if heard.is_empty() || old.is_empty() {
             return;
         }
@@ -8017,6 +8043,10 @@ impl World {
     fn pass_on_coin(&mut self) {
         for from in 0..self.settlements.len() {
             let town = &mut self.settlements[from];
+            // A market abroad is not a deserted town: its coin is its own.
+            if town.outside.is_some() {
+                continue;
+            }
             if town.population == 0 {
                 // What the workshops and the market held is left behind too.
                 for site in &mut town.sites {
@@ -8089,7 +8119,7 @@ impl World {
                 mark < 0.0
             });
             let &(_, to, days) = choice.unwrap_or(&choices[0]);
-            self.try_move(from, to, days);
+            self.try_move(from, to, days, true);
         }
     }
 
@@ -8124,12 +8154,13 @@ impl World {
                 mark < 0.0
             });
             let &(_, to, days) = choice.unwrap_or(&choices[0]);
-            self.try_move(from, to, days);
+            self.try_move(from, to, days, false);
         }
     }
 
-    /// One group sets out, if it can pay or is desperate enough to go anyway.
-    fn try_move(&mut self, from: usize, to: usize, days: u32) {
+    /// One group sets out, if it can pay. Of the hungry, some who cannot go
+    /// anyway.
+    fn try_move(&mut self, from: usize, to: usize, days: u32, desperate: bool) {
         let p = self.config.people.clone();
         let size = p.group.min(self.settlements[from].population);
         if size == 0 {
@@ -8143,7 +8174,7 @@ impl World {
         let free = (there.houses * p.house_size - f64::from(there.population)).clamp(0.0, movers);
         let house = (free * p.empty_house_cost + (movers - free) * p.house_cost) / p.house_size;
         let can_pay = purse >= journey + house * (1.0 - p.own_labour);
-        if !can_pay && self.rng.unit() >= p.destitute_share {
+        if !can_pay && (!desperate || self.rng.unit() >= p.destitute_share) {
             return;
         }
         // Those who cannot pay walk with what they have and find no roof.
@@ -8582,6 +8613,10 @@ impl World {
             t.capital[3] = built;
         }
         t.turned_away = town.queued;
+        // What lies in a market abroad is no capital of this land.
+        if town.outside.is_some() {
+            t.capital = [0.0; 4];
+        }
         t
     }
 
@@ -10151,21 +10186,33 @@ fn markets_abroad_are_reached_only_by_sea_and_trade() {
         assert_eq!(abroad.len(), w.config.outside.len(), "pack {p}");
         for &o in &abroad {
             assert_eq!(w.settlements[o].population, 0);
+            // It opens with its goods and its coin, and nobody's lord owns it.
+            assert_eq!(w.settlements[o].stock, w.settlements[o].target, "pack {p}");
+            assert!(w.money_level(o).is_finite());
             for (m, transport) in w.config.transports.iter().enumerate() {
                 let reached = (0..w.settlements.len()).any(|s| s != o && w.routes[m].get(s, o).is_some());
                 assert!(!reached || transport.quay, "{} goes abroad overland", transport.name);
             }
         }
-        let (money, mut called) = (w.total_money(), vec![false; 200]);
+        let (money, mut bought, mut sold) = (w.total_money(), vec![false; 200], vec![false; 200]);
         for _ in 0..1500 {
             w.step();
             for m in &w.moves {
-                if let Move::Loaded { town, .. } | Move::Unloaded { town, .. } = *m {
-                    called[town] = true;
+                match *m {
+                    Move::Loaded { town, .. } => bought[town] = true,
+                    Move::Unloaded { town, .. } => sold[town] = true,
+                    _ => {}
                 }
             }
+            // Its coin stays its own: nobody there takes it, and no town here
+            // inherits it.
+            for &o in &abroad {
+                let t = &w.settlements[o];
+                assert!(t.household_cash.abs() < 1e-6 && t.groups.iter().all(|g| g.purse.abs() < 1e-6), "pack {p} day {}: coin left {} for households", w.day, t.name);
+            }
         }
-        assert!(abroad.iter().all(|&o| called[o]), "pack {p}: a market abroad saw no trade");
+        assert!(abroad.iter().all(|&o| bought[o]), "pack {p}: nothing was bought at a market abroad");
+        assert!(abroad.iter().any(|&o| sold[o]), "pack {p}: nothing was ever sold abroad");
         assert!((w.total_money() - money).abs() < 1e-2);
         assert!(abroad.iter().all(|&o| w.settlements[o].market_cash > -1e-6), "pack {p}: a market abroad overspent");
     }
@@ -10182,6 +10229,9 @@ fn towns_come_in_ranks_with_the_ports_on_the_water() {
                 assert!((low..=high).contains(&t.population), "{}: {} people", rank.name, t.population);
                 let wet = w.map.around(t.tile).any(|x| matches!(x, Terrain::Sea | Terrain::River));
                 assert!(!rank.port || wet, "{} has no water", t.name);
+                // Ships can come in to a port.
+                let by_sea = w.map.neighbours(t.tile).any(|j| w.map.at(j) == Terrain::Sea);
+                assert!(!rank.port || by_sea, "{} is not on the sea", t.name);
                 // Only a town of some size takes up the bigger crafts.
                 assert!(t.sites.iter().all(|x| t.population >= w.config.recipes[x.recipe].min_people));
             }
@@ -11552,7 +11602,7 @@ impl Graphs {
             ui.selectable_value(&mut self.town_only, true, "One town");
             if self.town_only {
                 egui::ComboBox::from_id_salt("graph town").selected_text(&w.settlements[*town].name).show_ui(ui, |ui| {
-                    for (s, t) in w.settlements.iter().enumerate() {
+                    for (s, t) in w.settlements.iter().enumerate().filter(|t| t.1.outside.is_none()) {
                         ui.selectable_value(town, s, &t.name);
                     }
                 });
@@ -12077,7 +12127,17 @@ impl App {
                     format!("{}\n{} people, food {:.0}%, {coin:.0} coin a head", t.name, t.population, t.fed * 100.0)
                 };
                 let fed = t.fed.clamp(0.0, 1.0) as f32;
-                let health = if fed > 0.95 { "#008a17" } else if fed > 0.75 { "#f2a600" } else { "#d03b3b" };
+                let health = if t.outside.is_some() {
+                    "#285aaa"
+                } else if t.population == 0 {
+                    "#808080"
+                } else if fed > 0.95 {
+                    "#008a17"
+                } else if fed > 0.75 {
+                    "#f2a600"
+                } else {
+                    "#d03b3b"
+                };
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
                     ui.painter().circle_filled(dot.center(), 6.0, hex(health));
@@ -12108,7 +12168,7 @@ impl App {
                 if ui.button("Details").clicked() {
                     (self.view, self.detail) = (View::Towns, true);
                 }
-                if ui.button("Look inside").clicked() {
+                if t.outside.is_none() && ui.button("Look inside").clicked() {
                     self.inside = true;
                 }
             });
@@ -13994,7 +14054,13 @@ pub fn download(name: &str, contents: &[u8]) -> Result<(), String> {
     link.set_href(&url);
     link.set_download(name);
     link.click();
-    web_sys::Url::revoke_object_url(&url).map_err(js)
+    // Some phones read the file only after the click returns, so it is let go
+    // at the next download.
+    thread_local!(static LAST: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) });
+    if let Some(old) = LAST.with(|last| last.replace(Some(url))) {
+        web_sys::Url::revoke_object_url(&old).map_err(js)?;
+    }
+    Ok(())
 }
 
 /// On the desktop, writes next to where the program was started.

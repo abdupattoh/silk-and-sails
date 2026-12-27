@@ -168,7 +168,7 @@ impl Graphs {
             ui.selectable_value(&mut self.town_only, true, "One town");
             if self.town_only {
                 egui::ComboBox::from_id_salt("graph town").selected_text(&w.settlements[*town].name).show_ui(ui, |ui| {
-                    for (s, t) in w.settlements.iter().enumerate() {
+                    for (s, t) in w.settlements.iter().enumerate().filter(|t| t.1.outside.is_none()) {
                         ui.selectable_value(town, s, &t.name);
                     }
                 });

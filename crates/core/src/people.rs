@@ -57,6 +57,10 @@ impl World {
     fn pass_on_coin(&mut self) {
         for from in 0..self.settlements.len() {
             let town = &mut self.settlements[from];
+            // A market abroad is not a deserted town: its coin is its own.
+            if town.outside.is_some() {
+                continue;
+            }
             if town.population == 0 {
                 // What the workshops and the market held is left behind too.
                 for site in &mut town.sites {
@@ -129,7 +133,7 @@ impl World {
                 mark < 0.0
             });
             let &(_, to, days) = choice.unwrap_or(&choices[0]);
-            self.try_move(from, to, days);
+            self.try_move(from, to, days, true);
         }
     }
 
@@ -164,12 +168,13 @@ impl World {
                 mark < 0.0
             });
             let &(_, to, days) = choice.unwrap_or(&choices[0]);
-            self.try_move(from, to, days);
+            self.try_move(from, to, days, false);
         }
     }
 
-    /// One group sets out, if it can pay or is desperate enough to go anyway.
-    fn try_move(&mut self, from: usize, to: usize, days: u32) {
+    /// One group sets out, if it can pay. Of the hungry, some who cannot go
+    /// anyway.
+    fn try_move(&mut self, from: usize, to: usize, days: u32, desperate: bool) {
         let p = self.config.people.clone();
         let size = p.group.min(self.settlements[from].population);
         if size == 0 {
@@ -183,7 +188,7 @@ impl World {
         let free = (there.houses * p.house_size - f64::from(there.population)).clamp(0.0, movers);
         let house = (free * p.empty_house_cost + (movers - free) * p.house_cost) / p.house_size;
         let can_pay = purse >= journey + house * (1.0 - p.own_labour);
-        if !can_pay && self.rng.unit() >= p.destitute_share {
+        if !can_pay && (!desperate || self.rng.unit() >= p.destitute_share) {
             return;
         }
         // Those who cannot pay walk with what they have and find no roof.

@@ -191,14 +191,14 @@ impl World {
         let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
         self.beats = beats(&self.routes, towns, self.config.traders.markets_known, &abroad);
         // A trader whose round the new town falls on takes it up, in place of
-        // the last town on it.
+        // the last town of this land on it.
         let new = towns - 1;
         for trader in &mut self.traders {
             if self.beats[trader.mode][trader.home].contains(&new) && trader.known.len() > 1 {
                 let news = self.gossip[trader.home][new].clone();
                 if trader.known.len() < self.config.traders.markets_known {
                     trader.known.push((new, news));
-                } else if let Some(last) = trader.known.last_mut() {
+                } else if let Some(last) = trader.known.iter_mut().rfind(|k| self.settlements[k.0].outside.is_none()) {
                     *last = (new, news);
                 }
             }

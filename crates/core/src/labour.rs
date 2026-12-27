@@ -72,6 +72,9 @@ impl World {
 
     /// The lord whose land a town stands on: the one seated nearest.
     pub(crate) fn landlord(&self, s: usize) -> Option<usize> {
+        if self.settlements[s].outside.is_some() {
+            return None;
+        }
         let at = self.map.xy(self.settlements[s].tile);
         (0..self.lords.len()).min_by_key(|&l| {
             let seat = self.map.xy(self.settlements[self.lords[l].seat].tile);

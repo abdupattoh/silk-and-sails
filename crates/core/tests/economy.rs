@@ -1394,21 +1394,33 @@ fn markets_abroad_are_reached_only_by_sea_and_trade() {
         assert_eq!(abroad.len(), w.config.outside.len(), "pack {p}");
         for &o in &abroad {
             assert_eq!(w.settlements[o].population, 0);
+            // It opens with its goods and its coin, and nobody's lord owns it.
+            assert_eq!(w.settlements[o].stock, w.settlements[o].target, "pack {p}");
+            assert!(w.money_level(o).is_finite());
             for (m, transport) in w.config.transports.iter().enumerate() {
                 let reached = (0..w.settlements.len()).any(|s| s != o && w.routes[m].get(s, o).is_some());
                 assert!(!reached || transport.quay, "{} goes abroad overland", transport.name);
             }
         }
-        let (money, mut called) = (w.total_money(), vec![false; 200]);
+        let (money, mut bought, mut sold) = (w.total_money(), vec![false; 200], vec![false; 200]);
         for _ in 0..1500 {
             w.step();
             for m in &w.moves {
-                if let Move::Loaded { town, .. } | Move::Unloaded { town, .. } = *m {
-                    called[town] = true;
+                match *m {
+                    Move::Loaded { town, .. } => bought[town] = true,
+                    Move::Unloaded { town, .. } => sold[town] = true,
+                    _ => {}
                 }
             }
+            // Its coin stays its own: nobody there takes it, and no town here
+            // inherits it.
+            for &o in &abroad {
+                let t = &w.settlements[o];
+                assert!(t.household_cash.abs() < 1e-6 && t.groups.iter().all(|g| g.purse.abs() < 1e-6), "pack {p} day {}: coin left {} for households", w.day, t.name);
+            }
         }
-        assert!(abroad.iter().all(|&o| called[o]), "pack {p}: a market abroad saw no trade");
+        assert!(abroad.iter().all(|&o| bought[o]), "pack {p}: nothing was bought at a market abroad");
+        assert!(abroad.iter().any(|&o| sold[o]), "pack {p}: nothing was ever sold abroad");
         assert!((w.total_money() - money).abs() < 1e-2);
         assert!(abroad.iter().all(|&o| w.settlements[o].market_cash > -1e-6), "pack {p}: a market abroad overspent");
     }
@@ -1425,6 +1437,9 @@ fn towns_come_in_ranks_with_the_ports_on_the_water() {
                 assert!((low..=high).contains(&t.population), "{}: {} people", rank.name, t.population);
                 let wet = w.map.around(t.tile).any(|x| matches!(x, Terrain::Sea | Terrain::River));
                 assert!(!rank.port || wet, "{} has no water", t.name);
+                // Ships can come in to a port.
+                let by_sea = w.map.neighbours(t.tile).any(|j| w.map.at(j) == Terrain::Sea);
+                assert!(!rank.port || by_sea, "{} is not on the sea", t.name);
                 // Only a town of some size takes up the bigger crafts.
                 assert!(t.sites.iter().all(|x| t.population >= w.config.recipes[x.recipe].min_people));
             }

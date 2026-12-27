@@ -178,7 +178,17 @@ impl App {
                     format!("{}\n{} people, food {:.0}%, {coin:.0} coin a head", t.name, t.population, t.fed * 100.0)
                 };
                 let fed = t.fed.clamp(0.0, 1.0) as f32;
-                let health = if fed > 0.95 { "#008a17" } else if fed > 0.75 { "#f2a600" } else { "#d03b3b" };
+                let health = if t.outside.is_some() {
+                    "#285aaa"
+                } else if t.population == 0 {
+                    "#808080"
+                } else if fed > 0.95 {
+                    "#008a17"
+                } else if fed > 0.75 {
+                    "#f2a600"
+                } else {
+                    "#d03b3b"
+                };
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
                     ui.painter().circle_filled(dot.center(), 6.0, hex(health));
@@ -209,7 +219,7 @@ impl App {
                 if ui.button("Details").clicked() {
                     (self.view, self.detail) = (View::Towns, true);
                 }
-                if ui.button("Look inside").clicked() {
+                if t.outside.is_none() && ui.button("Look inside").clicked() {
                     self.inside = true;
                 }
             });

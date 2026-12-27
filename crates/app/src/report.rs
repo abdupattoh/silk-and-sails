@@ -208,7 +208,13 @@ pub fn download(name: &str, contents: &[u8]) -> Result<(), String> {
     link.set_href(&url);
     link.set_download(name);
     link.click();
-    web_sys::Url::revoke_object_url(&url).map_err(js)
+    // Some phones read the file only after the click returns, so it is let go
+    // at the next download.
+    thread_local!(static LAST: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) });
+    if let Some(old) = LAST.with(|last| last.replace(Some(url))) {
+        web_sys::Url::revoke_object_url(&old).map_err(js)?;
+    }
+    Ok(())
 }
 
 /// On the desktop, writes next to where the program was started.

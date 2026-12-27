@@ -609,7 +609,14 @@ impl World {
         let mut rank_of: Vec<Option<usize>> = vec![None; at_home];
         if !config.map.ranks.is_empty() {
             let mut left: Vec<usize> = sites.clone();
-            let water = |tile: usize| map.around(tile).filter(|&t| t == map::Terrain::Sea).count() * 2 + map.around(tile).filter(|&t| t == map::Terrain::River).count();
+            // A ship needs the sea at the town's side, and a barge the river.
+            let beside = |tile: usize, ground| map.neighbours(tile).any(|j| map.at(j) == ground);
+            let water = |tile: usize| {
+                usize::from(beside(tile, map::Terrain::Sea)) * 200
+                    + usize::from(beside(tile, map::Terrain::River)) * 40
+                    + map.around(tile).filter(|&t| t == map::Terrain::Sea).count() * 2
+                    + map.around(tile).filter(|&t| t == map::Terrain::River).count()
+            };
             let mut ordered = Vec::with_capacity(at_home);
             rank_of.clear();
             for (k, rank) in config.map.ranks.iter().enumerate() {
@@ -878,6 +885,10 @@ impl World {
     /// How much money a town holds compared with the start, as a price factor.
     pub fn money_level(&self, s: usize) -> f64 {
         let town = &self.settlements[s];
+        // A market abroad has its own prices, whatever it holds.
+        if town.outside.is_some() {
+            return 1.0;
+        }
         let held = town.market_cash
             + town.household_cash
             + town.sites.iter().map(|w| w.cash).sum::<f64>();
@@ -1059,7 +1070,8 @@ impl World {
     fn spoil(&mut self) {
         let keeping: Vec<f64> = (0..self.config.goods.len()).map(|g| self.keeping(g)).collect();
         for (g, good) in self.config.goods.iter().enumerate() {
-            for town in &mut self.settlements {
+            // What lies abroad is kept up by the wide world, not by us.
+            for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
                 let lost = town.stock[g] * (good.spoil * keeping[g]).min(1.0);
                 town.stock[g] -= lost;
                 self.totals.spoiled[g] += lost;
@@ -1370,9 +1382,14 @@ impl World {
                 let own = &self.config.transports[self.traders[i].mode];
                 let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * 15.0);
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
-                let spent = self.pay(i, here, treat);
-                self.to_owners(here, spent);
-                self.restake(i, here);
+                // Abroad there is nobody to treat, to stake a newcomer, or to
+                // change vehicles with.
+                let abroad = self.settlements[here].outside.is_some();
+                if !abroad {
+                    let spent = self.pay(i, here, treat);
+                    self.to_owners(here, spent);
+                    self.restake(i, here);
+                }
                 if self.traders[i].cargo.is_some() {
                     // Still waiting to unload.
                     self.pay(i, here, self.upkeep(i));
@@ -1381,7 +1398,7 @@ impl World {
                         return;
                     }
                 }
-                if self.rng.unit() < RETHINK {
+                if !abroad && self.rng.unit() < RETHINK {
                     self.rethink(i, here);
                 }
                 self.decide(i, here);
@@ -1785,7 +1802,8 @@ impl World {
             .filter(|&t| self.gossip[here][t].day > 0 && (self.settlements[t].population > 0 || self.settlements[t].outside.is_some()))
             .filter(|&t| self.routes[mode].get(here, t).is_some() && known.iter().all(|k| k.0 != t))
             .collect();
-        let old: Vec<usize> = (0..known.len()).filter(|&k| known[k].0 != home && known[k].0 != here).collect();
+        // A ship keeps its markets abroad.
+        let old: Vec<usize> = (0..known.len()).filter(|&k| known[k].0 != home && known[k].0 != here && self.settlements[known[k].0].outside.is_none()).collect();
         if heard.is_empty() || old.is_empty() {
             return;
         }
