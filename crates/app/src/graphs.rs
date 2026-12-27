@@ -315,15 +315,20 @@ fn plot(id: &'static str, height: f32) -> Plot<'static> {
         .x_axis_label("year")
 }
 
-/// A named figure in a space that does not change as the figure does, so the
-/// lines below stay where they are.
-fn figure(ui: &mut egui::Ui, name: &str, value: &str) {
-    let width = 6.0 * name.len() as f32 + 48.0;
-    let text = egui::RichText::new(format!("{name} {value}")).small();
-    ui.allocate_ui_with_layout(egui::Vec2::new(width, 14.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-        ui.set_min_width(width);
-        ui.add(egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend));
-    });
+/// A mark and a named figure in a space that does not change as the figure
+/// does, so the lines below stay where they are.
+fn figure(ui: &mut egui::Ui, color: Color32, line: bool, name: &str, value: &str) {
+    let size = egui::Vec2::new(6.0 * name.len() as f32 + 62.0, 14.0);
+    let (space, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let mark = egui::Pos2::new(space.left() + 7.0, space.center().y);
+    if line {
+        ui.painter().hline(space.left()..=space.left() + 14.0, mark.y, egui::Stroke::new(2.0, color));
+    } else {
+        ui.painter().circle_filled(mark, 4.0, color);
+    }
+    let font = egui::TextStyle::Small.resolve(ui.style());
+    let at = egui::Pos2::new(space.left() + 18.0, mark.y);
+    ui.painter().text(at, egui::Align2::LEFT_CENTER, format!("{name} {value}"), font, ui.visuals().text_color());
 }
 
 fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
@@ -359,14 +364,10 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
     // The latest figures in words, so that colour is never the only guide.
     ui.horizontal_wrapped(|ui| {
         for (k, (name, color)) in chart.parts.iter().enumerate() {
-            let (dot, _) = ui.allocate_exact_size(egui::Vec2::splat(8.0), egui::Sense::hover());
-            ui.painter().circle_filled(dot.center(), 4.0, *color);
-            figure(ui, name, &format!("{}{}", short((chart.value)(&seen.now, k)), chart.unit));
+            figure(ui, *color, false, name, &format!("{}{}", short((chart.value)(&seen.now, k)), chart.unit));
         }
         if let Some((name, value)) = chart.line {
-            let (dash, _) = ui.allocate_exact_size(egui::Vec2::new(14.0, 8.0), egui::Sense::hover());
-            ui.painter().hline(dash.x_range(), dash.center().y, egui::Stroke::new(2.0, ink));
-            figure(ui, name, &format!("{}{}", short(value(&seen.now)), chart.unit));
+            figure(ui, ink, true, name, &format!("{}{}", short(value(&seen.now)), chart.unit));
         }
     });
     ui.add_space(10.0);

@@ -350,16 +350,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             *trader = Some(i);
         }
     }
-    if fast {
-        // A count at each way in, in place of the traders themselves.
-        let [land, water] = town.arrivals;
-        if let Some(&gate) = plan.road.first() {
-            label(&painter, gate + Vec2::new(44.0, -16.0), &format!("{land:.0} carts/day"), 12.0);
-        }
-        if let Some(&pier) = plan.piers.first().filter(|_| plan.harbour) {
-            label(&painter, pier + Vec2::new(40.0, -16.0) * unit, &format!("{water:.0} boats/day"), 12.0);
-        }
-    } else {
+    if !fast {
         label(&painter, Pos2::new(view.center().x, view.bottom() - 10.0), &format!(
             "{} waiting; yesterday {} came in and {} set out loaded",
             here.len(), dock.arrived, dock.left
@@ -417,6 +408,21 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
     };
     let door = |g: usize| plan.stores[w.store_of(g)].at;
     dock.draw(&painter, w, time, unit, &route, &bend, &door);
+
+    // A count at each way in, in place of the traders themselves.
+    if fast {
+        let [land, water] = town.arrivals;
+        let many = |n: f64, what: &str| format!("{n:.0} {what}{}/day", if n.round() == 1.0 { "" } else { "s" });
+        if let Some(&gate) = plan.road.first() {
+            // Well inside the picture, just above the road where it comes in.
+            let x = view.left() + 62.0;
+            let y = if plan.road.len() > 1 { bend(Pos2::new(x, gate.y)).y } else { gate.y };
+            label(&painter, Pos2::new(x, y - 20.0), &many(land, "cart"), 13.0);
+        }
+        if let Some(&pier) = plan.piers.first().filter(|_| plan.harbour) {
+            label(&painter, pier + Vec2::new(40.0, -18.0) * unit, &many(water, "boat"), 13.0);
+        }
+    }
 
     // Troubles show.
     for (k, name) in troubles.iter().enumerate() {
