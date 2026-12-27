@@ -24,3 +24,5 @@ mountains = 0.93
 forest_from = 0.5
 lakes = 0.2
 rivers = 3
+# Fields are cleared along the water, so there is bread enough.
+cleared_shores = true

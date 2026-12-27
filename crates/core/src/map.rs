@@ -97,13 +97,22 @@ impl Map {
         for river in 0..land.rivers {
             let band = height / land.rivers;
             let y = river * band + rng.below(band);
-            map.carve_river(y, &elevation, rng);
+            map.carve_river(y, &elevation, land.cleared_shores, rng);
+        }
+        if let (true, Some(pools)) = (land.cleared_shores, &pools) {
+            for i in 0..width * height {
+                let open = matches!(map.tiles[i], Terrain::Plain | Terrain::Forest);
+                // Beside a lake, and on the gentler side of it.
+                if open && elevation[i] < 0.55 && fine[i] < 0.6 && map.neighbours(i).any(|j| pools[j] < land.lakes && map.tiles[j] == Terrain::River) {
+                    map.tiles[i] = Terrain::Fertile;
+                }
+            }
         }
         map
     }
 
     /// Flows west from the uplands, taking the lower way, until it meets water.
-    fn carve_river(&mut self, mut y: usize, elevation: &[f64], rng: &mut Rng) {
+    fn carve_river(&mut self, mut y: usize, elevation: &[f64], clears: bool, rng: &mut Rng) {
         let mut x = self.width - 2 - rng.below(self.width / 6);
         loop {
             let i = y * self.width + x;
@@ -113,7 +122,8 @@ impl Map {
             self.tiles[i] = Terrain::River;
             for (dx, dy) in [(0i64, 2i64), (0, -2), (1, 1), (-1, -1), (0, 1), (0, -1)] {
                 if let Some(j) = self.index(x as i64 + dx, y as i64 + dy) {
-                    if self.tiles[j] == Terrain::Plain && elevation[j] < 0.55 {
+                    let open = self.tiles[j] == Terrain::Plain || (clears && self.tiles[j] == Terrain::Forest);
+                    if open && elevation[j] < 0.55 {
                         self.tiles[j] = Terrain::Fertile;
                     }
                 }

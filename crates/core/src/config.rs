@@ -130,11 +130,13 @@ pub struct Land {
     /// Share of the inland given to lakes, roughly.
     pub lakes: f64,
     pub rivers: usize,
+    /// Fields are cleared from the forest along water, lake shores included.
+    pub cleared_shores: bool,
 }
 
 impl Default for Land {
     fn default() -> Land {
-        Land { sea_west: 0.18, sea_south: 0.0, hills: 0.63, mountains: 0.82, forest_from: 0.62, lakes: 0.0, rivers: 3 }
+        Land { sea_west: 0.18, sea_south: 0.0, hills: 0.63, mountains: 0.82, forest_from: 0.62, lakes: 0.0, rivers: 3, cleared_shores: false }
     }
 }
 

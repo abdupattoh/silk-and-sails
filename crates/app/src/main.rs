@@ -1183,7 +1183,7 @@ impl App {
         }
         let Some((_, lines)) = &self.seen.charts else { return };
         // As tall as the panel has been drawn out to, under the headings.
-        let tall = (ui.available_height() - 44.0).max(90.0);
+        let tall = (ui.available_height() - 66.0).max(90.0);
         let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
         let plot = |id: &'static str| {
             Plot::new(id).height(tall).include_y(0.0)
