@@ -1,4 +1,4 @@
-Version: v0.30.139
+Version: v0.30.140
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1327,6 +1327,16 @@ the code is, before the slow steps.
    `llm/silk-and-sails-source.txt`.
 3. Then do the slow work: tests, measurements, `./build-web.sh`, screenshots. Commit fixes the
    same way.
+
+## Roadmap
+
+The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N.
+
+- Keep it up to date. Update it when work is done, and before starting on the next step.
+- Keep the active section at the top short: what is being done, what is next, and what waits on
+  the owner.
+- Move finished and superseded entries to the archive section at the bottom, without rewording
+  them.
 
 ## Tests
 

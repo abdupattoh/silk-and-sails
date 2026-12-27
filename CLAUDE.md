@@ -10,6 +10,16 @@ the code is, before the slow steps.
 3. Then do the slow work: tests, measurements, `./build-web.sh`, screenshots. Commit fixes the
    same way.
 
+## Roadmap
+
+The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N.
+
+- Keep it up to date. Update it when work is done, and before starting on the next step.
+- Keep the active section at the top short: what is being done, what is next, and what waits on
+  the owner.
+- Move finished and superseded entries to the archive section at the bottom, without rewording
+  them.
+
 ## Tests
 
 - `cargo test --release` is the quick set, for use while working.
