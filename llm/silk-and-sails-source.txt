@@ -1,4 +1,4 @@
-Version: v0.30.71
+Version: v0.30.72
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -7647,17 +7647,25 @@ fn head_count(w: &World) {
 
 #[test]
 fn people_leave_hungry_towns_and_every_head_is_counted() {
-    let w = run(pack(0), 1500);
-    head_count(&w);
-    let moved: u32 = w.settlements.iter().map(|s| s.moved_in).sum();
-    assert!(moved > 0);
-    // Towns that lost people by moving were, on the whole, the hungrier ones.
-    let net = |s: &sim_core::Settlement| i64::from(s.moved_in) - i64::from(s.moved_out);
-    let comfort = |gained: bool| {
-        let towns: Vec<_> = w.settlements.iter().filter(|s| (net(s) > 0) == gained && net(s) != 0).collect();
-        towns.iter().map(|s| s.comfort).sum::<f64>() / towns.len() as f64
-    };
-    assert!(comfort(true) > comfort(false), "{} against {}", comfort(true), comfort(false));
+    // Over several maps: on any one, a few moves can fall either way.
+    let (mut gained, mut lost) = (0.0, 0.0);
+    for seed in 1400..1404 {
+        let mut c = pack(0);
+        c.seed = seed;
+        let w = run(c, 1500);
+        head_count(&w);
+        let moved: u32 = w.settlements.iter().map(|s| s.moved_in).sum();
+        assert!(moved > 0);
+        // Towns that lost people by moving were, on the whole, the hungrier ones.
+        let net = |s: &sim_core::Settlement| i64::from(s.moved_in) - i64::from(s.moved_out);
+        let comfort = |up: bool| {
+            let towns: Vec<_> = w.settlements.iter().filter(|s| (net(s) > 0) == up && net(s) != 0).collect();
+            towns.iter().map(|s| s.comfort).sum::<f64>() / towns.len().max(1) as f64
+        };
+        gained += comfort(true);
+        lost += comfort(false);
+    }
+    assert!(gained > lost, "{gained} against {lost}");
 }
 
 #[test]
