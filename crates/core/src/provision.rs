@@ -2,7 +2,7 @@
 //! for what it earns, which crowds grain out, so a town past a certain size
 //! orders its food ahead from places with some to spare.
 
-use crate::World;
+use crate::{Move, World};
 
 /// Food ordered and on its way.
 #[derive(Clone, Debug)]
@@ -32,6 +32,7 @@ impl World {
             }
             self.settlements[x.to].stock[x.good] += x.amount;
             self.totals.shipped[x.good] += x.amount;
+            self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
         }
         for city in 0..self.settlements.len() {
             let town = &self.settlements[city];

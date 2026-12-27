@@ -59,7 +59,7 @@ fn money_is_closed_and_goods_are_accounted_for() {
         let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
         for _ in 0..400 {
             w.step();
-            assert!((w.total_money() - money).abs() < 1e-4, "money drifted on day {}", w.day);
+            assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
             for g in 0..goods {
                 let t = &w.totals;
                 let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];

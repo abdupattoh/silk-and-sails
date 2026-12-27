@@ -58,7 +58,7 @@ fn orders_make_and_lose_nothing() {
     for _ in 0..200 {
         w.step();
         ordered |= !w.shipments.is_empty();
-        assert!((w.total_money() - money).abs() < 1e-4, "money drifted on day {}", w.day);
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
         for g in 0..goods {
             let t = &w.totals;
             let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];

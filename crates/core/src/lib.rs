@@ -394,13 +394,15 @@ pub struct Day {
 pub enum Move {
     Arrived { town: usize, trader: usize },
     Unloaded { town: usize, trader: usize, good: usize, amount: f64 },
+    /// Food a town had ordered has landed.
+    Delivered { town: usize, from: usize, good: usize, amount: f64 },
     Loaded { town: usize, trader: usize, good: usize, amount: f64 },
 }
 
 impl Move {
     pub fn town(&self) -> usize {
         match *self {
-            Move::Arrived { town, .. } | Move::Unloaded { town, .. } | Move::Loaded { town, .. } => town,
+            Move::Arrived { town, .. } | Move::Unloaded { town, .. } | Move::Loaded { town, .. } | Move::Delivered { town, .. } => town,
         }
     }
 }
@@ -417,6 +419,8 @@ pub struct Totals {
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
     pub lordly: Vec<f64>,
+    /// Coin struck since the world began.
+    pub minted: f64,
 }
 
 pub struct World {
@@ -447,6 +451,8 @@ pub struct World {
     pub troubles: Vec<Trouble>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
+    /// People at the start, against which more coin is struck.
+    first_people: u32,
     /// Set only while the traders act.
     quiet: Option<Quiet>,
     /// Food ordered by the large towns and not yet arrived.
@@ -536,6 +542,7 @@ impl World {
     pub fn new(config: Config) -> World {
         let mut world = World::opening(config);
         world.rehearse();
+        world.first_people = world.settlements.iter().map(|s| s.population).sum();
         world.keep_snap();
         world
     }
@@ -825,6 +832,7 @@ impl World {
             troubles: Vec::new(),
             spared: Default::default(),
             quiet: None,
+            first_people: 0,
             shipments: Vec::new(),
             news: Vec::new(),
             robberies: 0,
@@ -845,6 +853,7 @@ impl World {
                 shipped: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
+                minted: 0.0,
             },
             history: VecDeque::new(),
             snaps: VecDeque::new(),
@@ -1060,6 +1069,7 @@ impl World {
             self.note_loads(s);
         }
         self.rule();
+        self.mint();
         self.invest();
         self.close_shops();
         self.open_shops();

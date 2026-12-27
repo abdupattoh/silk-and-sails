@@ -88,6 +88,8 @@ impl Dock {
                         call.loading = now.max(call.unloaded());
                     }
                 }
+                // Ordered food comes in the town's own wagons, not a trader's.
+                Move::Delivered { .. } => {}
             }
         }
     }

@@ -640,6 +640,11 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "bread"]
 
+# As people multiply, coin is struck to match, a twentieth of what is wanting
+# each month, into the lords' purses.
+[mint]
+pace = 0.05
+
 [labour]
 workforce = 0.45
 change_share = 0.25

@@ -111,6 +111,28 @@ impl World {
         }
     }
 
+    /// Each month, strikes coin for the people there are beyond those the world
+    /// began with, so that prices do not fall without end as it fills. It goes
+    /// to the lords, who spend it.
+    pub(crate) fn mint(&mut self) {
+        let Some(pace) = self.config.mint.as_ref().map(|m| m.pace) else { return };
+        if !self.day.is_multiple_of(30) || self.first_people == 0 || self.lords.is_empty() {
+            return;
+        }
+        let people: u32 = self.settlements.iter().map(|s| s.population).sum();
+        let more = f64::from(people) - f64::from(self.first_people);
+        let per_head = (self.total_money() - self.totals.minted) / f64::from(self.first_people);
+        let coin = (per_head * more - self.totals.minted) * pace;
+        if coin <= 0.0 {
+            return;
+        }
+        let each = coin / self.lords.len() as f64;
+        for lord in &mut self.lords {
+            lord.purse += each;
+        }
+        self.totals.minted += coin;
+    }
+
     /// One day of collecting and spending.
     pub(crate) fn rule(&mut self) {
         let tax = self.config.tax.clone();

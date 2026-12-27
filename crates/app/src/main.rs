@@ -599,6 +599,10 @@ impl App {
             ui.label("Deserted");
         } else {
             ui.label(format!("Food needs met {:.0}%", town.fed * 100.0));
+            let meals: f64 = w.shipments.iter().filter(|x| x.to == self.town).map(|x| x.amount * w.config.goods[x.good].food).sum();
+            if meals > 0.0 {
+                ui.label(format!("Food ordered and on its way: {meals:.0} meals"));
+            }
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));

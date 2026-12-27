@@ -1,4 +1,4 @@
-Version: v0.30.145
+Version: v0.30.146
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -4605,6 +4605,11 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "salted fish"]
 
+# As people multiply, coin is struck to match, a twentieth of what is wanting
+# each month, into the lords' purses.
+[mint]
+pace = 0.05
+
 [labour]
 workforce = 0.45
 change_share = 0.25
@@ -5290,6 +5295,11 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "bread"]
 
+# As people multiply, coin is struck to match, a twentieth of what is wanting
+# each month, into the lords' purses.
+[mint]
+pace = 0.05
+
 [labour]
 workforce = 0.45
 change_share = 0.25
@@ -5399,6 +5409,9 @@ pub struct Config {
     /// Who owns land and capital. Without it, each trade keeps all it earns.
     #[serde(default)]
     pub ownership: Option<Ownership>,
+    /// Coin grows with people. Without it, the same coin goes ever further.
+    #[serde(default)]
+    pub mint: Option<Mint>,
     /// Large towns order their food ahead. Without it, only carriers bring any.
     #[serde(default)]
     pub provision: Option<Provision>,
@@ -5919,6 +5932,14 @@ pub struct Elite {
     pub patrol_cut: f64,
 }
 
+/// Striking coin as people multiply.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mint {
+    /// Share of what is wanting that is struck each month.
+    pub pace: f64,
+}
+
 /// How large towns are fed.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -6288,6 +6309,9 @@ impl Config {
 
     fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
+        if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace)) {
+            return Err("mint: pace must be from 0 to 1".into());
+        }
         if let Some(p) = &c.provision {
             if p.order_days < 1.0 || p.cover_days <= 0.0 || p.keep_days < 0.0 || p.freight < 0.0 {
                 return Err("provision: order_days from 1, cover_days above 0, keep_days and freight from 0".into());
@@ -6858,6 +6882,28 @@ impl World {
             town.made_here[g] = made;
             town.target[g] = (daily * stock_days(&self.config, g)).max(self.config.market.min_stock);
         }
+    }
+
+    /// Each month, strikes coin for the people there are beyond those the world
+    /// began with, so that prices do not fall without end as it fills. It goes
+    /// to the lords, who spend it.
+    pub(crate) fn mint(&mut self) {
+        let Some(pace) = self.config.mint.as_ref().map(|m| m.pace) else { return };
+        if !self.day.is_multiple_of(30) || self.first_people == 0 || self.lords.is_empty() {
+            return;
+        }
+        let people: u32 = self.settlements.iter().map(|s| s.population).sum();
+        let more = f64::from(people) - f64::from(self.first_people);
+        let per_head = (self.total_money() - self.totals.minted) / f64::from(self.first_people);
+        let coin = (per_head * more - self.totals.minted) * pace;
+        if coin <= 0.0 {
+            return;
+        }
+        let each = coin / self.lords.len() as f64;
+        for lord in &mut self.lords {
+            lord.purse += each;
+        }
+        self.totals.minted += coin;
     }
 
     /// One day of collecting and spending.
@@ -9491,6 +9537,12 @@ impl Ledger {
                     spell.goods[good].1 += value;
                     *spell.flows.entry((from, town)).or_insert(0.0) += value;
                 }
+                Move::Delivered { town, from, good, amount } => {
+                    let value = amount * w.price(town, good);
+                    spell.goods[good].0 += amount;
+                    spell.goods[good].1 += value;
+                    *spell.flows.entry((from, town)).or_insert(0.0) += value;
+                }
                 Move::Arrived { .. } => {}
             }
         }
@@ -9916,13 +9968,15 @@ pub struct Day {
 pub enum Move {
     Arrived { town: usize, trader: usize },
     Unloaded { town: usize, trader: usize, good: usize, amount: f64 },
+    /// Food a town had ordered has landed.
+    Delivered { town: usize, from: usize, good: usize, amount: f64 },
     Loaded { town: usize, trader: usize, good: usize, amount: f64 },
 }
 
 impl Move {
     pub fn town(&self) -> usize {
         match *self {
-            Move::Arrived { town, .. } | Move::Unloaded { town, .. } | Move::Loaded { town, .. } => town,
+            Move::Arrived { town, .. } | Move::Unloaded { town, .. } | Move::Loaded { town, .. } | Move::Delivered { town, .. } => town,
         }
     }
 }
@@ -9939,6 +9993,8 @@ pub struct Totals {
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
     pub lordly: Vec<f64>,
+    /// Coin struck since the world began.
+    pub minted: f64,
 }
 
 pub struct World {
@@ -9969,6 +10025,8 @@ pub struct World {
     pub troubles: Vec<Trouble>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
+    /// People at the start, against which more coin is struck.
+    first_people: u32,
     /// Set only while the traders act.
     quiet: Option<Quiet>,
     /// Food ordered by the large towns and not yet arrived.
@@ -10058,6 +10116,7 @@ impl World {
     pub fn new(config: Config) -> World {
         let mut world = World::opening(config);
         world.rehearse();
+        world.first_people = world.settlements.iter().map(|s| s.population).sum();
         world.keep_snap();
         world
     }
@@ -10347,6 +10406,7 @@ impl World {
             troubles: Vec::new(),
             spared: Default::default(),
             quiet: None,
+            first_people: 0,
             shipments: Vec::new(),
             news: Vec::new(),
             robberies: 0,
@@ -10367,6 +10427,7 @@ impl World {
                 shipped: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
+                minted: 0.0,
             },
             history: VecDeque::new(),
             snaps: VecDeque::new(),
@@ -10582,6 +10643,7 @@ impl World {
             self.note_loads(s);
         }
         self.rule();
+        self.mint();
         self.invest();
         self.close_shops();
         self.open_shops();
@@ -12563,7 +12625,7 @@ impl World {
 //! for what it earns, which crowds grain out, so a town past a certain size
 //! orders its food ahead from places with some to spare.
 
-use crate::World;
+use crate::{Move, World};
 
 /// Food ordered and on its way.
 #[derive(Clone, Debug)]
@@ -12593,6 +12655,7 @@ impl World {
             }
             self.settlements[x.to].stock[x.good] += x.amount;
             self.totals.shipped[x.good] += x.amount;
+            self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
         }
         for city in 0..self.settlements.len() {
             let town = &self.settlements[city];
@@ -13283,7 +13346,7 @@ fn orders_make_and_lose_nothing() {
     for _ in 0..200 {
         w.step();
         ordered |= !w.shipments.is_empty();
-        assert!((w.total_money() - money).abs() < 1e-4, "money drifted on day {}", w.day);
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
         for g in 0..goods {
             let t = &w.totals;
             let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
@@ -13413,7 +13476,7 @@ fn money_is_closed_and_goods_are_accounted_for() {
         let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
         for _ in 0..400 {
             w.step();
-            assert!((w.total_money() - money).abs() < 1e-4, "money drifted on day {}", w.day);
+            assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
             for g in 0..goods {
                 let t = &w.totals;
                 let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
@@ -16729,6 +16792,8 @@ impl Dock {
                         call.loading = now.max(call.unloaded());
                     }
                 }
+                // Ordered food comes in the town's own wagons, not a trader's.
+                Move::Delivered { .. } => {}
             }
         }
     }
@@ -19139,6 +19204,10 @@ impl App {
             ui.label("Deserted");
         } else {
             ui.label(format!("Food needs met {:.0}%", town.fed * 100.0));
+            let meals: f64 = w.shipments.iter().filter(|x| x.to == self.town).map(|x| x.amount * w.config.goods[x.good].food).sum();
+            if meals > 0.0 {
+                ui.label(format!("Food ordered and on its way: {meals:.0} meals"));
+            }
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));

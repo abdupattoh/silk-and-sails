@@ -55,6 +55,9 @@ pub struct Config {
     /// Who owns land and capital. Without it, each trade keeps all it earns.
     #[serde(default)]
     pub ownership: Option<Ownership>,
+    /// Coin grows with people. Without it, the same coin goes ever further.
+    #[serde(default)]
+    pub mint: Option<Mint>,
     /// Large towns order their food ahead. Without it, only carriers bring any.
     #[serde(default)]
     pub provision: Option<Provision>,
@@ -575,6 +578,14 @@ pub struct Elite {
     pub patrol_cut: f64,
 }
 
+/// Striking coin as people multiply.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mint {
+    /// Share of what is wanting that is struck each month.
+    pub pace: f64,
+}
+
 /// How large towns are fed.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -944,6 +955,9 @@ impl Config {
 
     fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
+        if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace)) {
+            return Err("mint: pace must be from 0 to 1".into());
+        }
         if let Some(p) = &c.provision {
             if p.order_days < 1.0 || p.cover_days <= 0.0 || p.keep_days < 0.0 || p.freight < 0.0 {
                 return Err("provision: order_days from 1, cover_days above 0, keep_days and freight from 0".into());
