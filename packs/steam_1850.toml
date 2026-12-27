@@ -100,8 +100,8 @@ land = { fertile = 120.0, plain = 54.0 }
 per_head = 5.0
 per_worker = 30.0
 upgrades = [
-  { name = "seed drills", gain = 0.2, cost_days = 15.0, materials = { timber = 0.02 } },
-  { name = "reapers", gain = 0.3, cost_days = 25.0, materials = { iron = 0.01, tools = 0.005 } },
+  { name = "seed drills", gain = 0.2, cost_days = 4.0, materials = { timber = 0.02 } },
+  { name = "reapers", from_year = 1855, gain = 0.3, cost_days = 6.0, materials = { iron = 0.01, tools = 0.005 } },
 ]
 
 [[recipe]]

@@ -110,6 +110,11 @@ impl World {
         }
     }
 
+    /// The calendar year the world has reached.
+    pub fn year(&self) -> i64 {
+        self.config.scenery.year + (self.day / self.config.seasons.year_days) as i64
+    }
+
     /// The upgrade that would repay the owners soonest: days to repay, the
     /// workshop, and the coin and materials for the whole of it.
     fn best_upgrade(&self, s: usize) -> Option<(f64, usize, f64, Vec<(usize, f64)>)> {
@@ -119,6 +124,9 @@ impl World {
         for (w, site) in town.sites.iter().enumerate() {
             let recipe = &self.config.recipes[site.recipe];
             let Some(upgrade) = recipe.upgrades.get(site.tech) else { continue };
+            if upgrade.from_year > self.year() {
+                continue;
+            }
             let g = recipe.output_id;
             let price = self.price(s, g);
             let cost = self.input_cost(s, site.recipe);

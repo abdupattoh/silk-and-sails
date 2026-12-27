@@ -110,6 +110,11 @@ output = "grain"
 land = { fertile = 36.0, plain = 14.0 }
 per_head = 2.5
 per_worker = 7.4
+# Farming that leaves more to sell. Each has a year before which nobody knows it.
+upgrades = [
+  { name = "beans in the fallow", gain = 0.15, from_year = 1420, cost_days = 0.25 },
+  { name = "convertible husbandry", gain = 0.3, from_year = 1500, cost_days = 0.5, materials = { timber = 0.02 } },
+]
 
 [[recipe]]
 name = "bakery"

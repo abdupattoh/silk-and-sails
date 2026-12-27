@@ -284,6 +284,10 @@ pub struct Recipe {
 #[serde(deny_unknown_fields)]
 pub struct Upgrade {
     pub name: String,
+    /// The first year it can be had. Whether and where it then arrives is
+    /// for owners to decide, by what it would repay them.
+    #[serde(default)]
+    pub from_year: i64,
     /// Added to output, as a share of the unimproved output.
     pub gain: f64,
     /// Coin for each unit of daily capacity, in days of the output's usual

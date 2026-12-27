@@ -1,4 +1,4 @@
-Version: v0.30.144
+Version: v0.30.145
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -4071,6 +4071,11 @@ output = "grain"
 land = { fertile = 36.0, plain = 14.0 }
 per_head = 2.5
 per_worker = 7.4
+# Farming that leaves more to sell. Each has a year before which nobody knows it.
+upgrades = [
+  { name = "beans in the fallow", gain = 0.15, from_year = 1420, cost_days = 0.25 },
+  { name = "convertible husbandry", gain = 0.3, from_year = 1500, cost_days = 0.5, materials = { timber = 0.02 } },
+]
 
 [[recipe]]
 name = "bakery"
@@ -4745,8 +4750,8 @@ land = { fertile = 120.0, plain = 54.0 }
 per_head = 5.0
 per_worker = 30.0
 upgrades = [
-  { name = "seed drills", gain = 0.2, cost_days = 15.0, materials = { timber = 0.02 } },
-  { name = "reapers", gain = 0.3, cost_days = 25.0, materials = { iron = 0.01, tools = 0.005 } },
+  { name = "seed drills", gain = 0.2, cost_days = 4.0, materials = { timber = 0.02 } },
+  { name = "reapers", from_year = 1855, gain = 0.3, cost_days = 6.0, materials = { iron = 0.01, tools = 0.005 } },
 ]
 
 [[recipe]]
@@ -5623,6 +5628,10 @@ pub struct Recipe {
 #[serde(deny_unknown_fields)]
 pub struct Upgrade {
     pub name: String,
+    /// The first year it can be had. Whether and where it then arrives is
+    /// for owners to decide, by what it would repay them.
+    #[serde(default)]
+    pub from_year: i64,
     /// Added to output, as a share of the unimproved output.
     pub gain: f64,
     /// Coin for each unit of daily capacity, in days of the output's usual
@@ -8566,6 +8575,11 @@ impl World {
         }
     }
 
+    /// The calendar year the world has reached.
+    pub fn year(&self) -> i64 {
+        self.config.scenery.year + (self.day / self.config.seasons.year_days) as i64
+    }
+
     /// The upgrade that would repay the owners soonest: days to repay, the
     /// workshop, and the coin and materials for the whole of it.
     fn best_upgrade(&self, s: usize) -> Option<(f64, usize, f64, Vec<(usize, f64)>)> {
@@ -8575,6 +8589,9 @@ impl World {
         for (w, site) in town.sites.iter().enumerate() {
             let recipe = &self.config.recipes[site.recipe];
             let Some(upgrade) = recipe.upgrades.get(site.tech) else { continue };
+            if upgrade.from_year > self.year() {
+                continue;
+            }
             let g = recipe.output_id;
             let price = self.price(s, g);
             let cost = self.input_cost(s, site.recipe);
@@ -13309,6 +13326,28 @@ fn an_income_holds_more_people_in_a_city() {
     };
     let (without, with) = (size(false), size(true));
     assert!(with * 10 > without * 11, "{with} against {without}");
+}
+
+#[test]
+fn a_technique_waits_for_its_year() {
+    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let farm = c.recipes.iter().position(|r| r.name == "grain farm").unwrap();
+    let first = c.recipes[farm].upgrades[0].from_year;
+    assert!(first > c.scenery.year);
+    // Nothing else holds it back.
+    c.recipes[farm].upgrades.iter_mut().for_each(|u| u.cost_days = 0.01);
+    c.seasons.year_days = 30;
+    c.labour.settle_days = 0;
+    let improved = |w: &World| w.settlements.iter().flat_map(|t| &t.sites).any(|x| x.recipe == farm && x.tech > 0);
+    let mut w = World::new(c);
+    while w.year() < first {
+        assert!(!improved(&w), "improved by {}", w.year());
+        w.step();
+    }
+    for _ in 0..600 {
+        w.step();
+    }
+    assert!(improved(&w));
 }
 
 ===== FILE: crates/core/tests/economy.rs =====

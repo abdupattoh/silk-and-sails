@@ -102,3 +102,25 @@ fn an_income_holds_more_people_in_a_city() {
     let (without, with) = (size(false), size(true));
     assert!(with * 10 > without * 11, "{with} against {without}");
 }
+
+#[test]
+fn a_technique_waits_for_its_year() {
+    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let farm = c.recipes.iter().position(|r| r.name == "grain farm").unwrap();
+    let first = c.recipes[farm].upgrades[0].from_year;
+    assert!(first > c.scenery.year);
+    // Nothing else holds it back.
+    c.recipes[farm].upgrades.iter_mut().for_each(|u| u.cost_days = 0.01);
+    c.seasons.year_days = 30;
+    c.labour.settle_days = 0;
+    let improved = |w: &World| w.settlements.iter().flat_map(|t| &t.sites).any(|x| x.recipe == farm && x.tech > 0);
+    let mut w = World::new(c);
+    while w.year() < first {
+        assert!(!improved(&w), "improved by {}", w.year());
+        w.step();
+    }
+    for _ in 0..600 {
+        w.step();
+    }
+    assert!(improved(&w));
+}
