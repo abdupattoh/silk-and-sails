@@ -1,6 +1,6 @@
 # Real-scale populations: review of the owner's design note
 
-Status: agreed; the town drawing is done, the engine guards are next.
+Status: agreed; the town drawing and the engine guards are done, the trial pack is next.
 
 The note proposes real headcounts (about 95,000 people in 1400), one unit of goods
 as a barrel of 100 meals, and towns drawn with up to 3,000 houses.
@@ -38,6 +38,8 @@ as a barrel of 100 meals, and towns drawn with up to 3,000 houses.
    suburbs outside it, only what is in view drawn. A town of 200,000 is laid out
    in about 13 ms. Still to do from the note: town dots and roofs on the map, and
    a family for every house pointed at.
-2. The engine guards, with today's packs.
+2. **Done.** The engine guards: lots in proportion past about 200 units, parties
+   of at least a five-hundredth of a town, opening coin and workshop cash as
+   `[market]` settings, and at most 1,000 households of one town written down.
 3. One small real-scale pack beside the others, for one region, to find the rural
    share that feeds its towns. Convert the rest only when it holds.

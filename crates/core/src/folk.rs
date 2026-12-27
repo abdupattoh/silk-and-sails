@@ -145,8 +145,14 @@ struct Roll {
     /// The town's births and deaths already written down.
     born: u32,
     died: u32,
+    /// Parts of a birth and of a burial owed by the families written down.
+    born_due: f64,
+    died_due: f64,
 }
 
+/// Households of one town written down by name at most. A greater town's
+/// families stand for the rest.
+const MOST_HEARTHS: usize = 1000;
 /// Days between weddings and changes of work being written down.
 const MONTH: u64 = 30;
 /// Burials a churchyard remembers by name.
@@ -189,7 +195,7 @@ impl Register {
         };
         register.make_room(w);
         for s in 0..w.settlements.len() {
-            register.found(w, s, w.settlements[s].population as usize);
+            register.found(w, s, (w.settlements[s].population as usize).min(most_named(w)));
             register.towns[s].born = w.settlements[s].born;
             register.towns[s].died = w.settlements[s].died;
         }
@@ -333,6 +339,20 @@ impl Register {
             let born = town.born - self.towns[s].born;
             let died = town.died - self.towns[s].died;
             (self.towns[s].born, self.towns[s].died) = (town.born, town.died);
+            // In a town too great to name, those named share in its births and
+            // deaths as their number does in its people.
+            let named = self.living_in(s) as f64 / f64::from(town.population.max(1));
+            let (born, died) = if town.population as usize > most_named(w) {
+                let roll = &mut self.towns[s];
+                roll.born_due += f64::from(born) * named;
+                roll.died_due += f64::from(died) * named;
+                let whole = (roll.born_due as u32, roll.died_due as u32);
+                roll.born_due -= f64::from(whole.0);
+                roll.died_due -= f64::from(whole.1);
+                whole
+            } else {
+                (born, died)
+            };
             self.births(s, born);
             for _ in 0..died {
                 self.death(w, s);
@@ -658,7 +678,13 @@ impl Register {
 
     /// Those the economy moved: whole families where they fit, else the young.
     fn moves(&mut self, w: &World) {
-        let gap = |register: &Register, s: usize| w.settlements[s].population as i64 - register.living_in(s) as i64;
+        let most = most_named(w);
+        // A great town's named are let drift a tenth either side.
+        let gap = |register: &Register, s: usize| {
+            let (people, named) = (w.settlements[s].population as usize, register.living_in(s));
+            let wanted = if people > most { named.clamp(most - most / 10, most + most / 10) } else { people };
+            wanted as i64 - named as i64
+        };
         let n = w.settlements.len();
         let gaps: Vec<i64> = (0..n).map(|s| gap(self, s)).collect();
         if gaps.iter().all(|&g| g == 0) {
@@ -711,16 +737,27 @@ impl Register {
                     movers.push(group.split_off(wanted as usize));
                 }
                 wanted -= group.len() as i64;
-                let calling = self.households[self.people[group[0] as usize].home as usize].calling;
-                let home = self.household(s, calling);
-                for p in group {
-                    self.households[home as usize].members.push(p);
-                    let away = self.people[p as usize].town != s as u16;
-                    (self.people[p as usize].home, self.people[p as usize].town) = (home, s as u16);
-                    if away {
-                        self.note(p, What::Moved, None);
-                    }
-                }
+                self.settle(group, s);
+            }
+        }
+        // Any still on the road have gone to a town too great to count them.
+        if let Some(s) = (0..n).filter(|&s| w.settlements[s].population as usize > most).max_by_key(|&s| w.settlements[s].population) {
+            while let Some(group) = movers.pop() {
+                self.settle(group, s);
+            }
+        }
+    }
+
+    /// Puts a party under a roof of its own in a town.
+    fn settle(&mut self, group: Vec<Id>, s: usize) {
+        let calling = self.households[self.people[group[0] as usize].home as usize].calling;
+        let home = self.household(s, calling);
+        for p in group {
+            self.households[home as usize].members.push(p);
+            let away = self.people[p as usize].town != s as u16;
+            (self.people[p as usize].home, self.people[p as usize].town) = (home, s as u16);
+            if away {
+                self.note(p, What::Moved, None);
             }
         }
     }
@@ -872,6 +909,11 @@ impl Register {
             }
         }
     }
+}
+
+/// People of one town written down by name at most.
+pub fn most_named(w: &World) -> usize {
+    MOST_HEARTHS * w.config.people.house_size.round().max(2.0) as usize
 }
 
 /// The calling of a town's group `k`.

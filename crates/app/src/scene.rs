@@ -424,12 +424,13 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
 
     let size = w.config.people.house_size;
     let households = folk.households_of(s);
-    let lived = households.len();
+    // A great town has more households than are written down by name.
+    let lived = households.len().max((f64::from(town.population) / size).ceil() as usize);
     let standing = (town.houses.ceil() as usize).max(lived);
     // The households under each roof drawn.
     let under = |i: usize| {
         let n = plan.houses.len().max(1);
-        (i * standing / n).min(lived)..((i + 1) * standing / n).min(lived)
+        (i * standing / n)..((i + 1) * standing / n)
     };
     // Only what can be seen is drawn, and only the house pointed at is asked
     // about: a great town has thousands.
@@ -486,8 +487,9 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
             }
             Thing::House(i) => {
                 let plot = &plan.houses[i];
-                let kin = &households[under(i)];
-                let home = !kin.is_empty();
+                let those = under(i);
+                let home = those.start < lived;
+                let kin = &households[those.start.min(households.len())..those.end.min(households.len())];
                 let family = (size.round() as usize).clamp(1, 4);
                 if open {
                     buildings::house(&painter, plot, style, home, false, family, &light);
@@ -507,7 +509,9 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     }
                 }
                 if pointed == Some(i) {
-                    let card = if home {
+                    let card = if home && kin.is_empty() {
+                        Card::new("A Household", format!("in {}", town.name)).note("In so great a town not every family is written down.")
+                    } else if home {
                         house_card(w, folk, s, kin).note("Click to follow this family.")
                     } else {
                         Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", standing - lived))

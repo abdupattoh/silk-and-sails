@@ -124,7 +124,7 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        let wanting = f64::from(town.population) * p.move_share / f64::from(p.group);
+        let wanting = f64::from(town.population) * p.move_share / f64::from(cohort(p.group, town.population));
         let groups = wanting.round().max(1.0) as u32;
         for _ in 0..groups {
             let mut mark = self.rng.unit() * total;
@@ -158,7 +158,7 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        let groups = f64::from(town.population) * p.town_pull / f64::from(p.group);
+        let groups = f64::from(town.population) * p.town_pull / f64::from(cohort(p.group, town.population));
         // A part of a group is a chance of one.
         let groups = groups as u32 + u32::from(self.rng.unit() < groups.fract());
         for _ in 0..groups {
@@ -176,7 +176,7 @@ impl World {
     /// anyway.
     fn try_move(&mut self, from: usize, to: usize, days: u32, desperate: bool) {
         let p = self.config.people.clone();
-        let size = p.group.min(self.settlements[from].population);
+        let size = cohort(p.group, self.settlements[from].population).min(self.settlements[from].population);
         if size == 0 {
             return;
         }
@@ -250,4 +250,10 @@ impl World {
             self.settlements[s].market_float = self.config.market.market_coin_per_head * f64::from(population);
         }
     }
+}
+
+/// How many set out together: the pack's group, or more from a great town, so
+/// that a city takes no more reckoning than a small one.
+fn cohort(group: u32, population: u32) -> u32 {
+    group.max(population / 500)
 }

@@ -1,4 +1,4 @@
-Version: v0.30.149
+Version: v0.30.150
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1204,7 +1204,7 @@ The "after" figures are one seed of 24. Not built: lords' patrols and roads, mar
 
 # Real-scale populations: review of the owner's design note
 
-Status: agreed; the town drawing is done, the engine guards are next.
+Status: agreed; the town drawing and the engine guards are done, the trial pack is next.
 
 The note proposes real headcounts (about 95,000 people in 1400), one unit of goods
 as a barrel of 100 meals, and towns drawn with up to 3,000 houses.
@@ -1242,7 +1242,9 @@ as a barrel of 100 meals, and towns drawn with up to 3,000 houses.
    suburbs outside it, only what is in view drawn. A town of 200,000 is laid out
    in about 13 ms. Still to do from the note: town dots and roofs on the map, and
    a family for every house pointed at.
-2. The engine guards, with today's packs.
+2. **Done.** The engine guards: lots in proportion past about 200 units, parties
+   of at least a five-hundredth of a town, opening coin and workshop cash as
+   `[market]` settings, and at most 1,000 households of one town written down.
 3. One small real-scale pack beside the others, for one region, to find the rural
    share that feeds its towns. Convert the rest only when it holds.
 
@@ -6346,6 +6348,12 @@ pub struct Market {
     pub coin_factor_min: f64,
     pub coin_factor_max: f64,
     pub market_coin_per_head: f64,
+    /// Coin each inhabitant's household has when the world begins.
+    #[serde(default = "household_coin")]
+    pub household_coin_per_head: f64,
+    /// Coin a workshop keeps by, besides what its inputs cost.
+    #[serde(default = "workshop_cash")]
+    pub workshop_cash: f64,
     pub people_per_stall: u32,
     pub people_per_berth: u32,
     pub min_stalls: u32,
@@ -6832,6 +6840,14 @@ fn rename(value: &mut toml::Value, names: &toml::Table) {
     }
 }
 
+fn household_coin() -> f64 {
+    crate::HOUSEHOLD_CASH_PER_HEAD
+}
+
+fn workshop_cash() -> f64 {
+    crate::WORKSHOP_CASH
+}
+
 ===== FILE: crates/core/src/crown.rs =====
 
 //! Taxes and lords. Coin households do not need is taxed at three levels. A
@@ -7291,8 +7307,14 @@ struct Roll {
     /// The town's births and deaths already written down.
     born: u32,
     died: u32,
+    /// Parts of a birth and of a burial owed by the families written down.
+    born_due: f64,
+    died_due: f64,
 }
 
+/// Households of one town written down by name at most. A greater town's
+/// families stand for the rest.
+const MOST_HEARTHS: usize = 1000;
 /// Days between weddings and changes of work being written down.
 const MONTH: u64 = 30;
 /// Burials a churchyard remembers by name.
@@ -7335,7 +7357,7 @@ impl Register {
         };
         register.make_room(w);
         for s in 0..w.settlements.len() {
-            register.found(w, s, w.settlements[s].population as usize);
+            register.found(w, s, (w.settlements[s].population as usize).min(most_named(w)));
             register.towns[s].born = w.settlements[s].born;
             register.towns[s].died = w.settlements[s].died;
         }
@@ -7479,6 +7501,20 @@ impl Register {
             let born = town.born - self.towns[s].born;
             let died = town.died - self.towns[s].died;
             (self.towns[s].born, self.towns[s].died) = (town.born, town.died);
+            // In a town too great to name, those named share in its births and
+            // deaths as their number does in its people.
+            let named = self.living_in(s) as f64 / f64::from(town.population.max(1));
+            let (born, died) = if town.population as usize > most_named(w) {
+                let roll = &mut self.towns[s];
+                roll.born_due += f64::from(born) * named;
+                roll.died_due += f64::from(died) * named;
+                let whole = (roll.born_due as u32, roll.died_due as u32);
+                roll.born_due -= f64::from(whole.0);
+                roll.died_due -= f64::from(whole.1);
+                whole
+            } else {
+                (born, died)
+            };
             self.births(s, born);
             for _ in 0..died {
                 self.death(w, s);
@@ -7804,7 +7840,13 @@ impl Register {
 
     /// Those the economy moved: whole families where they fit, else the young.
     fn moves(&mut self, w: &World) {
-        let gap = |register: &Register, s: usize| w.settlements[s].population as i64 - register.living_in(s) as i64;
+        let most = most_named(w);
+        // A great town's named are let drift a tenth either side.
+        let gap = |register: &Register, s: usize| {
+            let (people, named) = (w.settlements[s].population as usize, register.living_in(s));
+            let wanted = if people > most { named.clamp(most - most / 10, most + most / 10) } else { people };
+            wanted as i64 - named as i64
+        };
         let n = w.settlements.len();
         let gaps: Vec<i64> = (0..n).map(|s| gap(self, s)).collect();
         if gaps.iter().all(|&g| g == 0) {
@@ -7857,16 +7899,27 @@ impl Register {
                     movers.push(group.split_off(wanted as usize));
                 }
                 wanted -= group.len() as i64;
-                let calling = self.households[self.people[group[0] as usize].home as usize].calling;
-                let home = self.household(s, calling);
-                for p in group {
-                    self.households[home as usize].members.push(p);
-                    let away = self.people[p as usize].town != s as u16;
-                    (self.people[p as usize].home, self.people[p as usize].town) = (home, s as u16);
-                    if away {
-                        self.note(p, What::Moved, None);
-                    }
-                }
+                self.settle(group, s);
+            }
+        }
+        // Any still on the road have gone to a town too great to count them.
+        if let Some(s) = (0..n).filter(|&s| w.settlements[s].population as usize > most).max_by_key(|&s| w.settlements[s].population) {
+            while let Some(group) = movers.pop() {
+                self.settle(group, s);
+            }
+        }
+    }
+
+    /// Puts a party under a roof of its own in a town.
+    fn settle(&mut self, group: Vec<Id>, s: usize) {
+        let calling = self.households[self.people[group[0] as usize].home as usize].calling;
+        let home = self.household(s, calling);
+        for p in group {
+            self.households[home as usize].members.push(p);
+            let away = self.people[p as usize].town != s as u16;
+            (self.people[p as usize].home, self.people[p as usize].town) = (home, s as u16);
+            if away {
+                self.note(p, What::Moved, None);
             }
         }
     }
@@ -8018,6 +8071,11 @@ impl Register {
             }
         }
     }
+}
+
+/// People of one town written down by name at most.
+pub fn most_named(w: &World) -> usize {
+    MOST_HEARTHS * w.config.people.house_size.round().max(2.0) as usize
 }
 
 /// The calling of a town's group `k`.
@@ -10333,7 +10391,7 @@ impl World {
                 };
                 let works = shops::divide(&config, industries(&config, &map, tile, population));
                 let target = targets(&config, population, &works);
-                let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(population);
+                let households = config.market.household_coin_per_head * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
                 let float = config.market.market_coin_per_head * f64::from(population);
                 Settlement {
@@ -10986,7 +11044,10 @@ impl World {
                     break;
                 };
                 let food = self.config.goods[g].food;
-                let (got, spent) = self.take(s, g, ((wanted - eaten) / food).min(2.0), budget);
+                // Bigger bites of a bigger need, so a city takes no longer than
+                // a village.
+                let lot = (wanted / food * 0.01).max(2.0);
+                let (got, spent) = self.take(s, g, ((wanted - eaten) / food).min(lot), budget);
                 if got <= 1e-9 {
                     no_money += wanted - eaten;
                     break;
@@ -11419,7 +11480,7 @@ impl World {
             while room - bought > 1e-9 && self.asking(here, g) < worth {
                 // Keep back the toll for taking the load out.
                 let budget = self.traders[i].cash - trip_cost - spent - toll / 2.0 * (bought + 1.0);
-                let (got, cost) = self.draw(here, g, (room - bought).min(1.0), budget, true);
+                let (got, cost) = self.draw(here, g, (room - bought).min((room * 0.01).max(1.0)), budget, true);
                 if got <= 1e-9 {
                     break;
                 }
@@ -11570,7 +11631,7 @@ fn reserve(config: &Config, recipe: usize, capacity: f64) -> f64 {
         .iter()
         .map(|(name, amount)| config.good_index(name).map_or(0.0, |g| config.goods[g].base_price) * amount)
         .sum();
-    WORKSHOP_CASH + INPUT_DAYS * inputs * capacity
+    config.market.workshop_cash + INPUT_DAYS * inputs * capacity
 }
 
 /// What households and workshops in a town use of each good in a day.
@@ -12554,7 +12615,7 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        let wanting = f64::from(town.population) * p.move_share / f64::from(p.group);
+        let wanting = f64::from(town.population) * p.move_share / f64::from(cohort(p.group, town.population));
         let groups = wanting.round().max(1.0) as u32;
         for _ in 0..groups {
             let mut mark = self.rng.unit() * total;
@@ -12588,7 +12649,7 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        let groups = f64::from(town.population) * p.town_pull / f64::from(p.group);
+        let groups = f64::from(town.population) * p.town_pull / f64::from(cohort(p.group, town.population));
         // A part of a group is a chance of one.
         let groups = groups as u32 + u32::from(self.rng.unit() < groups.fract());
         for _ in 0..groups {
@@ -12606,7 +12667,7 @@ impl World {
     /// anyway.
     fn try_move(&mut self, from: usize, to: usize, days: u32, desperate: bool) {
         let p = self.config.people.clone();
-        let size = p.group.min(self.settlements[from].population);
+        let size = cohort(p.group, self.settlements[from].population).min(self.settlements[from].population);
         if size == 0 {
             return;
         }
@@ -12680,6 +12741,12 @@ impl World {
             self.settlements[s].market_float = self.config.market.market_coin_per_head * f64::from(population);
         }
     }
+}
+
+/// How many set out together: the pack's group, or more from a great town, so
+/// that a city takes no more reckoning than a small one.
+fn cohort(group: u32, population: u32) -> u32 {
+    group.max(population / 500)
 }
 
 ===== FILE: crates/core/src/provision.rs =====
@@ -14951,7 +15018,7 @@ fn towns_come_in_ranks_with_the_ports_on_the_water() {
 //! The register of people keeps step with the economy's head counts.
 
 use sim_core::config::Config;
-use sim_core::folk::{Customs, Register};
+use sim_core::folk::{most_named, Customs, Register};
 use sim_core::World;
 
 fn world() -> World {
@@ -15047,6 +15114,22 @@ fn generations_pass_believably() {
     assert!((0.2..0.5).contains(&share), "children {share}");
     assert!(wed_born > 0.8, "with a father {wed_born}");
 }
+
+#[test]
+fn a_great_town_is_known_by_some_of_its_families() {
+    let mut w = world();
+    w.settlements[0].population = 60_000;
+    let mut r = register(&w);
+    let most = most_named(&w);
+    assert!(r.living_in(0) <= most && r.living_in(0) > most * 9 / 10, "{} named", r.living_in(0));
+    for _ in 0..200 {
+        w.step();
+        r.follow(&w);
+        let named = r.living_in(0);
+        assert!(named <= most * 12 / 10 && named > most * 8 / 10, "day {}: {named} named", w.day);
+    }
+}
+
 
 ===== FILE: crates/core/tests/hard.rs =====
 
@@ -22205,12 +22288,13 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
 
     let size = w.config.people.house_size;
     let households = folk.households_of(s);
-    let lived = households.len();
+    // A great town has more households than are written down by name.
+    let lived = households.len().max((f64::from(town.population) / size).ceil() as usize);
     let standing = (town.houses.ceil() as usize).max(lived);
     // The households under each roof drawn.
     let under = |i: usize| {
         let n = plan.houses.len().max(1);
-        (i * standing / n).min(lived)..((i + 1) * standing / n).min(lived)
+        (i * standing / n)..((i + 1) * standing / n)
     };
     // Only what can be seen is drawn, and only the house pointed at is asked
     // about: a great town has thousands.
@@ -22267,8 +22351,9 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
             }
             Thing::House(i) => {
                 let plot = &plan.houses[i];
-                let kin = &households[under(i)];
-                let home = !kin.is_empty();
+                let those = under(i);
+                let home = those.start < lived;
+                let kin = &households[those.start.min(households.len())..those.end.min(households.len())];
                 let family = (size.round() as usize).clamp(1, 4);
                 if open {
                     buildings::house(&painter, plot, style, home, false, family, &light);
@@ -22288,7 +22373,9 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     }
                 }
                 if pointed == Some(i) {
-                    let card = if home {
+                    let card = if home && kin.is_empty() {
+                        Card::new("A Household", format!("in {}", town.name)).note("In so great a town not every family is written down.")
+                    } else if home {
                         house_card(w, folk, s, kin).note("Click to follow this family.")
                     } else {
                         Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", standing - lived))

@@ -696,7 +696,7 @@ impl World {
                 };
                 let works = shops::divide(&config, industries(&config, &map, tile, population));
                 let target = targets(&config, population, &works);
-                let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(population);
+                let households = config.market.household_coin_per_head * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
                 let float = config.market.market_coin_per_head * f64::from(population);
                 Settlement {
@@ -1349,7 +1349,10 @@ impl World {
                     break;
                 };
                 let food = self.config.goods[g].food;
-                let (got, spent) = self.take(s, g, ((wanted - eaten) / food).min(2.0), budget);
+                // Bigger bites of a bigger need, so a city takes no longer than
+                // a village.
+                let lot = (wanted / food * 0.01).max(2.0);
+                let (got, spent) = self.take(s, g, ((wanted - eaten) / food).min(lot), budget);
                 if got <= 1e-9 {
                     no_money += wanted - eaten;
                     break;
@@ -1782,7 +1785,7 @@ impl World {
             while room - bought > 1e-9 && self.asking(here, g) < worth {
                 // Keep back the toll for taking the load out.
                 let budget = self.traders[i].cash - trip_cost - spent - toll / 2.0 * (bought + 1.0);
-                let (got, cost) = self.draw(here, g, (room - bought).min(1.0), budget, true);
+                let (got, cost) = self.draw(here, g, (room - bought).min((room * 0.01).max(1.0)), budget, true);
                 if got <= 1e-9 {
                     break;
                 }
@@ -1933,7 +1936,7 @@ fn reserve(config: &Config, recipe: usize, capacity: f64) -> f64 {
         .iter()
         .map(|(name, amount)| config.good_index(name).map_or(0.0, |g| config.goods[g].base_price) * amount)
         .sum();
-    WORKSHOP_CASH + INPUT_DAYS * inputs * capacity
+    config.market.workshop_cash + INPUT_DAYS * inputs * capacity
 }
 
 /// What households and workshops in a town use of each good in a day.

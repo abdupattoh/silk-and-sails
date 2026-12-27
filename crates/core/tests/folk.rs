@@ -1,7 +1,7 @@
 //! The register of people keeps step with the economy's head counts.
 
 use sim_core::config::Config;
-use sim_core::folk::{Customs, Register};
+use sim_core::folk::{most_named, Customs, Register};
 use sim_core::World;
 
 fn world() -> World {
@@ -97,3 +97,19 @@ fn generations_pass_believably() {
     assert!((0.2..0.5).contains(&share), "children {share}");
     assert!(wed_born > 0.8, "with a father {wed_born}");
 }
+
+#[test]
+fn a_great_town_is_known_by_some_of_its_families() {
+    let mut w = world();
+    w.settlements[0].population = 60_000;
+    let mut r = register(&w);
+    let most = most_named(&w);
+    assert!(r.living_in(0) <= most && r.living_in(0) > most * 9 / 10, "{} named", r.living_in(0));
+    for _ in 0..200 {
+        w.step();
+        r.follow(&w);
+        let named = r.living_in(0);
+        assert!(named <= most * 12 / 10 && named > most * 8 / 10, "day {}: {named} named", w.day);
+    }
+}
+

@@ -929,6 +929,12 @@ pub struct Market {
     pub coin_factor_min: f64,
     pub coin_factor_max: f64,
     pub market_coin_per_head: f64,
+    /// Coin each inhabitant's household has when the world begins.
+    #[serde(default = "household_coin")]
+    pub household_coin_per_head: f64,
+    /// Coin a workshop keeps by, besides what its inputs cost.
+    #[serde(default = "workshop_cash")]
+    pub workshop_cash: f64,
     pub people_per_stall: u32,
     pub people_per_berth: u32,
     pub min_stalls: u32,
@@ -1413,4 +1419,12 @@ fn rename(value: &mut toml::Value, names: &toml::Table) {
         }
         _ => {}
     }
+}
+
+fn household_coin() -> f64 {
+    crate::HOUSEHOLD_CASH_PER_HEAD
+}
+
+fn workshop_cash() -> f64 {
+    crate::WORKSHOP_CASH
 }
