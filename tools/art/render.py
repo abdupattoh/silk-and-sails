@@ -56,6 +56,10 @@ def jobs():
         for season in ("blossom", "fall", "bare"):
             out.append((f"oak{k}_{season}", 90, 0.7, lambda k=k, s=season: m.oak(k + 1, s), [0.0]))
     for k in range(2):
+        out.append((f"birch{k}", 90, 0.7, lambda k=k: m.birch(k + 1), [0.0]))
+        for season in ("fall", "bare"):
+            out.append((f"birch{k}_{season}", 90, 0.7, lambda k=k, s=season: m.birch(k + 1, s), [0.0]))
+    for k in range(2):
         out.append((f"pine{k}", 90, 0.65, lambda k=k: m.pine(k + 1), [0.0]))
     out.append(("stump", 90, 0.6, m.stump, [0.0]))
     for k in range(2):
@@ -84,7 +88,7 @@ def jobs():
     # What stands still gathers snow in winter.
     moving = ("cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
     out += [(f"{n}_snow", p, s, b, t) for n, p, s, b, t in out
-            if not n.startswith(moving) and not n.endswith(("_blossom", "_fall")) and not (n.startswith("oak") and "_" not in n)]
+            if not n.startswith(moving) and not n.endswith(("_blossom", "_fall")) and not (n.startswith(("oak", "birch")) and "_" not in n)]
     return out
 
 

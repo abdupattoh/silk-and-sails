@@ -38,7 +38,8 @@ impl World {
         }
         // Midsummer comes a quarter of a year in.
         let turn = self.day as f64 / year as f64 - 0.25;
-        (1.0 - (turn * std::f64::consts::TAU).cos()) / 2.0
+        let even = (1.0 - (turn * std::f64::consts::TAU).cos()) / 2.0;
+        even.powf(1.0 / self.config.seasons.length.max(0.1))
     }
 
     fn reaches(&self, trouble: &Trouble, s: usize) -> bool {

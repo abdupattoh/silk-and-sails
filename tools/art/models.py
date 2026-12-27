@@ -300,13 +300,27 @@ def timbering(w, d, z0, z1, faces=(-1, 1), shift=0.0):
             box(x, shift + y, z0, 0.02, t, z1 - z0, beam)
 
 
+def logwork(w, d, z0, z1, wall):
+    """Round logs laid one on another, their ends crossing at the corners."""
+    logs = [mat(wall, "planks"), mat("6a553e", "planks")]
+    thick, k = 0.037, 0
+    z = z0 + thick
+    while z < z1 - thick / 2:
+        for y in (-d / 2, d / 2):
+            rod((-w / 2 - 0.06, y, z), (w / 2 + 0.06, y, z), thick, logs[k % 2], 8)
+        for x in (-w / 2, w / 2):
+            rod((x, -d / 2 - 0.06, z + thick * 0.5), (x, d / 2 + 0.06, z + thick * 0.5), thick * 0.92, logs[(k + 1) % 2], 8)
+        z += thick * 1.85
+        k += 1
+
+
 def kind_of_yard(wall, roof):
     return sum(map(ord, wall + roof)) % 3
 
 
 def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_kind="tiles",
           wall_kind="plain", ridge="x", stepped=False, chimneys=1, jetty=0.0, lit=0,
-          flare=0.07, hip=0.0, dormers=0, wing=0, leanto=0, turret=False):
+          flare=0.07, hip=0.0, dormers=0, wing=0, leanto=0, turret=False, logs=False, trim=None):
     wm, rm = mat(wall, wall_kind), mat(roof, roof_kind)
     box(0, 0, 0, w + 0.04, d + 0.04, 0.07, mat("8a8274", "stone"))
     floor = 0.36
@@ -316,6 +330,16 @@ def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_ki
         if frame:
             timbering(w, d + grow, 0.07 + s * floor, 0.07 + (s + 1) * floor, shift=-grow / 2)
     top = 0.07 + storeys * floor
+    if logs:
+        logwork(w, d, 0.07, top, wall)
+    if trim:
+        # Painted boards at the corners and under the eaves.
+        white = mat(trim, "planks")
+        for x in (-w / 2 - 0.006, w / 2 + 0.006):
+            for y in (-d / 2 - 0.006, d / 2 + 0.006):
+                box(x, y, 0.07, 0.045, 0.045, top - 0.07, white)
+        for y in (-d / 2 - 0.008, d / 2 + 0.008):
+            box(0, y, top - 0.04, w + 0.03, 0.018, 0.04, white)
     if frame and ridge == "y":
         # Beams across the gable that faces the street.
         front, rise_ = -d / 2 - jetty * (storeys - 1) - 0.008, pitch * w
@@ -410,6 +434,12 @@ HOUSES = {
     "townhouse": dict(wall="d9a66a", roof="8e3c2a", storeys=2, w=1.05, pitch=0.68, frame=True, wing=1, dormers=1),
     "stepgable": dict(wall="a8553c", wall_kind="brick", roof="4c5260", storeys=2, w=0.85, d=0.8, pitch=0.8, ridge="y", stepped=True, turret=True),
     "stonehouse": dict(wall="b9b0a0", wall_kind="stone", roof="5a606c", w=1.15, pitch=0.6, chimneys=2, wing=-1, hip=0.35),
+    # Logs, for the north: low under turf or shingle.
+    "logcabin": dict(wall="8a7256", roof="6f6a3e", roof_kind="thatch", w=0.95, pitch=0.5, logs=True, flare=0.04, leanto=1),
+    "loghouse": dict(wall="7d6950", roof="6e6256", roof_kind="planks", w=1.25, d=0.76, pitch=0.55, logs=True, chimneys=2, flare=0.04),
+    # Painted red with white corners, as came later.
+    "redcottage": dict(wall="96342a", wall_kind="planks", roof="55504c", roof_kind="planks", w=0.98, pitch=0.58, trim="ece8dc", leanto=-1, flare=0.04),
+    "redhouse": dict(wall="8e2e26", wall_kind="planks", roof="454a54", storeys=2, w=1.15, pitch=0.52, trim="ece8dc", chimneys=2, flare=0.03),
     # Brick and slate, for the age of steam.
     "terrace": dict(wall="9c4a36", wall_kind="brick", roof="49505e", storeys=2, w=1.2, pitch=0.42, chimneys=2, dormers=2, flare=0.02),
     "tenement": dict(wall="7e3c2e", wall_kind="brick", roof="3c424e", storeys=3, w=0.95, pitch=0.38, chimneys=2, hip=0.4, wing=1, flare=0.02),
@@ -775,6 +805,30 @@ def oak(seed, season="summer"):
             a, h = rnd.random() * math.tau, rnd.random()
             r = 0.36 * math.sqrt(1 - (h - 0.5) ** 2 * 2.6)
             ball(math.cos(a) * r, math.sin(a) * r, 0.42 + h * 0.52, 0.022, petals[i % 2], seed=i, detail=1)
+
+
+def birch(seed, season="summer"):
+    """A slim white trunk with dark marks and a light, loose head."""
+    rnd = random.Random(seed * 7)
+    bark, mark = mat("e4e0d4", "plain"), mat("34302a", "plain")
+    lean = (rnd.random() - 0.5) * 0.08
+    rod((0, 0, 0), (lean, 0, 0.62), 0.04, bark, 8, 0.02)
+    for i in range(6):
+        z = 0.06 + i * 0.09
+        box(lean * z / 0.62, -0.036 + z * 0.02, z, 0.045, 0.012, 0.012, mark, bevel=0)
+    if season == "bare":
+        for i in range(10):
+            a, z = i * 2.4 + seed, 0.4 + i * 0.035
+            end = (lean + math.cos(a) * 0.2, math.sin(a) * 0.2, z + 0.16 + rnd.random() * 0.1)
+            rod((lean * z / 0.62, 0, z), end, 0.011, bark, 4, 0.003)
+            rod(end, (end[0] * 1.15, end[1] * 1.15, end[2] - 0.08), 0.004, mat("5a4a3c"), 3, 0.002)
+        return
+    greens = ["d8b424", "e4c83c", "c89c1c"] if season == "fall" else ["78a43c", "8cb44a", "668c34"]
+    for i in range(16):
+        a, h = rnd.random() * math.tau, rnd.random()
+        r = 0.2 * (1 - abs(h - 0.45))
+        ball(lean + math.cos(a) * r, math.sin(a) * r, 0.46 + h * 0.52, 0.085 + rnd.random() * 0.045,
+             mat(greens[(seed + i) % 3], "thatch"), rough=0.45, seed=seed * 17 + i)
 
 
 def pine(seed):

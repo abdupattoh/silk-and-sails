@@ -1,5 +1,11 @@
 # Finland, laid over an era pack: only what differs is said here. The economy
-# is the pack's; the land, the names and the look are the region's.
+# is the pack's; the land, the names, the look, the season and a few crops and
+# crafts are the region's.
+
+# Bread here is of rye.
+[rename]
+grain = "rye"
+"grain farm" = "rye farm"
 
 [scenery]
 assets = "finland"
@@ -26,3 +32,83 @@ lakes = 0.2
 rivers = 3
 # Fields are cleared along the water, so there is bread enough.
 cleared_shores = true
+
+# The cold lasts, and the crops feel it.
+[seasons]
+length = 1.5
+
+[[recipe]]
+name = "rye farm"
+winter = 0.55
+
+[[recipe]]
+# Ice on the water.
+name = "fishery"
+if_present = true
+winter = 0.65
+
+# Barley for beer, and tar burnt from the pine stumps, much of it sold abroad.
+[[good]]
+name = "barley"
+icon = "sheaf"
+base_price = 5.0
+spoil = 0.002
+color = "#c9c06a"
+
+[[good]]
+name = "beer"
+icon = "barrel"
+base_price = 9.0
+spoil = 0.03
+color = "#b7791f"
+
+[[good]]
+name = "tar"
+icon = "barrel"
+base_price = 14.0
+spoil = 0.0
+bulk = 0.8
+color = "#3c332c"
+
+[[recipe]]
+name = "barley farm"
+look = "farm"
+workers = "barley growers"
+winter = 0.4
+output = "barley"
+land = { fertile = 16.0, plain = 8.0 }
+per_head = 0.5
+per_worker = 7.4
+
+[[recipe]]
+name = "brewery"
+look = "workshop"
+workers = "brewers"
+output = "beer"
+inputs = { barley = 1.0 }
+per_head = 0.5
+per_worker = 20.0
+
+[[recipe]]
+name = "tar kiln"
+look = "furnace"
+workers = "tar burners"
+output = "tar"
+land = { forest = 1.5 }
+per_head = 0.25
+per_worker = 3.0
+
+# Everyone drinks beer, and tars a boat or a roof.
+[[tier]]
+name = "*"
+goods = { beer = 0.15, tar = 0.01 }
+
+[[store]]
+name = "granary"
+goods = ["rye", "barley"]
+
+# Every market over the sea buys tar, whichever an era has.
+[[outside]]
+name = "*"
+[outside.goods]
+tar = { price = 2.0, daily = 20.0 }

@@ -569,6 +569,9 @@ pub struct Elite {
 pub struct Seasons {
     /// 0 for no seasons.
     pub year_days: u64,
+    /// How long winter is: 1 is even with summer, more lingers in the cold.
+    #[serde(default = "one")]
+    pub length: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -893,7 +896,13 @@ impl Config {
     /// A pack with a region laid over it: the region says only what differs.
     pub fn parse_region(text: &str, region: &str) -> Result<Config, String> {
         let mut base: toml::Value = toml::from_str(text).map_err(|e| e.to_string())?;
-        overlay(&mut base, toml::from_str(region).map_err(|e| e.to_string())?);
+        let mut region: toml::Value = toml::from_str(region).map_err(|e| e.to_string())?;
+        // Things the region calls by another name are renamed first, so that
+        // it speaks of them by its own.
+        if let Some(toml::Value::Table(names)) = region.as_table_mut().and_then(|t| t.remove("rename")) {
+            rename(&mut base, &names);
+        }
+        overlay(&mut base, region);
         Config::finish(base.try_into().map_err(|e: toml::de::Error| e.to_string())?)
     }
 
@@ -1282,7 +1291,8 @@ impl Config {
 
 /// Lays `over` on `base`. Tables merge key by key. Lists of named tables, such
 /// as goods and recipes, merge by name, new names being added. Anything else is
-/// replaced.
+/// replaced. An entry named "*" is laid over every entry of the list, and one
+/// with `if_present` is dropped if the list has none by its name.
 fn overlay(base: &mut toml::Value, over: toml::Value) {
     use toml::Value;
     match (base, over) {
@@ -1298,12 +1308,51 @@ fn overlay(base: &mut toml::Value, over: toml::Value) {
         }
         (Value::Array(base), Value::Array(over)) if over.iter().all(|v| v.get("name").is_some()) => {
             for value in over {
+                // "*" speaks to every one there is.
+                if value.get("name").and_then(Value::as_str) == Some("*") {
+                    for held in base.iter_mut() {
+                        let mut rest = value.clone();
+                        if let Some(rest) = rest.as_table_mut() {
+                            rest.remove("name");
+                        }
+                        overlay(held, rest);
+                    }
+                    continue;
+                }
+                // One marked `if_present` changes what an era has, and adds nothing.
+                let mut value = value;
+                let only_change = value.as_table_mut().and_then(|t| t.remove("if_present")).is_some();
                 match base.iter_mut().find(|held| held.get("name") == value.get("name")) {
                     Some(held) => overlay(held, value),
-                    None => base.push(value),
+                    None if !only_change => base.push(value),
+                    None => {}
                 }
             }
         }
         (base, over) => *base = over,
+    }
+}
+
+/// Renames every string and key that matches, throughout.
+fn rename(value: &mut toml::Value, names: &toml::Table) {
+    use toml::Value;
+    let new = |old: &str| names.get(old).and_then(Value::as_str).map(str::to_string);
+    match value {
+        Value::String(s) => {
+            if let Some(n) = new(s) {
+                *s = n;
+            }
+        }
+        Value::Array(list) => list.iter_mut().for_each(|v| rename(v, names)),
+        Value::Table(table) => {
+            *table = std::mem::take(table)
+                .into_iter()
+                .map(|(key, mut v)| {
+                    rename(&mut v, names);
+                    (new(&key).unwrap_or(key), v)
+                })
+                .collect();
+        }
+        _ => {}
     }
 }

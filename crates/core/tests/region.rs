@@ -12,7 +12,10 @@ fn finland_is_the_same_economy_in_another_country() {
     let mut base = Config::parse(PACK).unwrap();
     let mut there = Config::parse_region(PACK, FINLAND).unwrap();
     assert_eq!(there.scenery.assets, "finland");
-    assert_eq!(format!("{:?}{:?}", base.goods, base.recipes), format!("{:?}{:?}", there.goods, there.recipes));
+    // The same goods, grain being rye here, and three more.
+    assert_eq!(there.goods.len(), base.goods.len() + 3);
+    assert!(there.goods.iter().any(|g| g.name == "rye") && !there.goods.iter().any(|g| g.name == "grain"));
+    assert!(there.seasons.length > base.seasons.length);
     base.labour.settle_days = 0;
     there.labour.settle_days = 0;
     let (home, away) = (World::new(base), World::new(there));
@@ -29,4 +32,27 @@ fn finland_is_the_same_economy_in_another_country() {
 
 fn there_recipes(w: &World) -> Vec<usize> {
     (0..w.config.recipes.len()).filter(|&r| !w.config.recipes[r].land.is_empty()).collect()
+}
+
+/// Finland's long winter and its own crafts leave it as well fed as the north.
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn finland_feeds_itself() {
+    let steam: &str = include_str!("../../../packs/steam_1850.toml");
+    for pack in [PACK, steam] {
+        let mut w = World::new(Config::parse_region(pack, FINLAND).unwrap());
+        for _ in 0..365 * 3 {
+            w.step();
+        }
+        let towns = || w.settlements.iter().filter(|t| t.outside.is_none());
+        let people: f64 = towns().map(|t| f64::from(t.population)).sum();
+        let fed: f64 = towns().map(|t| f64::from(t.population) * t.comfort).sum::<f64>() / people;
+        let made = |good: &str| {
+            let g = w.config.goods.iter().position(|x| x.name == good).unwrap();
+            towns().map(|t| t.stock[g]).sum::<f64>()
+        };
+        println!("fed {fed:.3}, people {people}, beer {:.0}, tar {:.0}, rye {:.0}", made("beer"), made("tar"), made("rye"));
+        assert!(fed > 0.9, "fed {fed}");
+        assert!(made("beer") > 0.0 && made("tar") > 0.0);
+    }
 }
