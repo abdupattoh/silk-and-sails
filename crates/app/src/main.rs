@@ -222,6 +222,7 @@ struct Seen {
     /// The day, good and town, and the chart lines for them: all towns and
     /// the picked one, for each of the four charts.
     charts: Option<((u64, usize, usize, usize), [Vec<[f64; 2]>; 8])>,
+    figures: figures::Cache,
 }
 
 impl App {

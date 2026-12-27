@@ -1,4 +1,4 @@
-Version: v0.30.138
+Version: v0.30.139
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -16870,7 +16870,11 @@ use sim_core::ledger::Ledger;
 /// Points across a small line.
 const POINTS: usize = 90;
 
-struct Figure {
+/// The strip's figures as last worked out, and for what: the day (or run of
+/// days), the town and the good.
+pub type Cache = Option<((u64, usize, usize), Vec<Figure>)>;
+
+pub struct Figure {
     name: String,
     value: String,
     line: Vec<f64>,
@@ -16935,14 +16939,20 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
 }
 
 /// Draws the strip. Returns true when a figure of trade was clicked.
-pub fn strip(ui: &mut egui::Ui, w: &World, ledger: &Ledger, town: usize, good: usize) -> bool {
+pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: &World, ledger: &Ledger) -> bool {
+    let (_, town, good) = key;
     let mut trade = false;
     let colour = hex("#257de0");
     egui::ScrollArea::horizontal().id_salt("figures").show(ui, |ui| {
         ui.horizontal(|ui| {
             // Words that could be selected would swallow the click.
             ui.style_mut().interaction.selectable_labels = false;
-            for f in figures(w, ledger, town, good) {
+            // Adding up a year of trade every frame costs more than a day of
+            // the world does.
+            if cache.as_ref().is_none_or(|c| c.0 != key) {
+                *cache = Some((key, figures(w, ledger, town, good)));
+            }
+            for f in cache.iter().flat_map(|c| &c.1) {
                 let of_trade = f.name.contains("traded") || f.name.ends_with("out / in");
                 let response = ui
                     .allocate_ui(Vec2::new(132.0, 36.0), |ui| {
@@ -18046,7 +18056,11 @@ impl App {
         if !self.running {
             return;
         }
-        let throttle = self.view == View::Graphs && self.days_per_second > 10.0;
+        // The graphs, and a map raced through, need few frames: the rest of the
+        // time goes to the days. Not while the pointer is at work.
+        let busy = ui.input(|i| i.pointer.any_down() || i.smooth_scroll_delta != egui::Vec2::ZERO);
+        let racing = self.view == View::Map && !self.inside && self.follow.is_none() && self.days_per_second > 40.0;
+        let throttle = !busy && (self.view == View::Graphs && self.days_per_second > 10.0 || racing);
         let budget = if throttle {
             GRAPH_BUDGET
         } else if self.narrow {
@@ -18258,7 +18272,10 @@ impl App {
                     self.folded = !self.folded;
                 }
             }
-            self.trading |= figures::strip(ui, &self.world, &self.ledger, self.town, self.good);
+            // Running fast, the figures are worked out every tenth day.
+            let stride = if self.fast() { 10 } else { 1 };
+            let key = (self.world.day / stride, self.town, self.good);
+            self.trading |= figures::strip(ui, &mut self.seen.figures, key, &self.world, &self.ledger);
         });
     }
 
@@ -18612,6 +18629,7 @@ struct Seen {
     /// The day, good and town, and the chart lines for them: all towns and
     /// the picked one, for each of the four charts.
     charts: Option<((u64, usize, usize, usize), [Vec<[f64; 2]>; 8])>,
+    figures: figures::Cache,
 }
 
 impl App {

@@ -44,7 +44,11 @@ impl App {
         if !self.running {
             return;
         }
-        let throttle = self.view == View::Graphs && self.days_per_second > 10.0;
+        // The graphs, and a map raced through, need few frames: the rest of the
+        // time goes to the days. Not while the pointer is at work.
+        let busy = ui.input(|i| i.pointer.any_down() || i.smooth_scroll_delta != egui::Vec2::ZERO);
+        let racing = self.view == View::Map && !self.inside && self.follow.is_none() && self.days_per_second > 40.0;
+        let throttle = !busy && (self.view == View::Graphs && self.days_per_second > 10.0 || racing);
         let budget = if throttle {
             GRAPH_BUDGET
         } else if self.narrow {
@@ -256,7 +260,10 @@ impl App {
                     self.folded = !self.folded;
                 }
             }
-            self.trading |= figures::strip(ui, &self.world, &self.ledger, self.town, self.good);
+            // Running fast, the figures are worked out every tenth day.
+            let stride = if self.fast() { 10 } else { 1 };
+            let key = (self.world.day / stride, self.town, self.good);
+            self.trading |= figures::strip(ui, &mut self.seen.figures, key, &self.world, &self.ledger);
         });
     }
 

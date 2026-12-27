@@ -9,7 +9,11 @@ use sim_core::ledger::Ledger;
 /// Points across a small line.
 const POINTS: usize = 90;
 
-struct Figure {
+/// The strip's figures as last worked out, and for what: the day (or run of
+/// days), the town and the good.
+pub type Cache = Option<((u64, usize, usize), Vec<Figure>)>;
+
+pub struct Figure {
     name: String,
     value: String,
     line: Vec<f64>,
@@ -74,14 +78,20 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
 }
 
 /// Draws the strip. Returns true when a figure of trade was clicked.
-pub fn strip(ui: &mut egui::Ui, w: &World, ledger: &Ledger, town: usize, good: usize) -> bool {
+pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: &World, ledger: &Ledger) -> bool {
+    let (_, town, good) = key;
     let mut trade = false;
     let colour = hex("#257de0");
     egui::ScrollArea::horizontal().id_salt("figures").show(ui, |ui| {
         ui.horizontal(|ui| {
             // Words that could be selected would swallow the click.
             ui.style_mut().interaction.selectable_labels = false;
-            for f in figures(w, ledger, town, good) {
+            // Adding up a year of trade every frame costs more than a day of
+            // the world does.
+            if cache.as_ref().is_none_or(|c| c.0 != key) {
+                *cache = Some((key, figures(w, ledger, town, good)));
+            }
+            for f in cache.iter().flat_map(|c| &c.1) {
                 let of_trade = f.name.contains("traded") || f.name.ends_with("out / in");
                 let response = ui
                     .allocate_ui(Vec2::new(132.0, 36.0), |ui| {
