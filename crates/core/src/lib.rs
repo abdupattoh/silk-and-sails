@@ -954,8 +954,9 @@ impl World {
             }
             self.settlements[s].sites[w].larder.resize(inputs, 0.0);
             let larder = self.settlements[s].sites[w].larder.clone();
-            for (&(g, n), laid) in self.config.recipes[kind].input_ids.iter().zip(&larder) {
-                units = units.min((self.settlements[s].stock[g] + laid) / n);
+            for (k, (&(g, n), laid)) in self.config.recipes[kind].input_ids.iter().zip(&larder).enumerate() {
+                let stand_in = self.config.recipes[kind].substitute_ids[k].map_or(0.0, |(other, rate)| self.settlements[s].stock[other] / rate);
+                units = units.min((self.settlements[s].stock[g] + laid + stand_in) / n);
             }
             // No use making what there is nowhere to put.
             let days = self.config.labour.stockroom_days;
@@ -968,7 +969,17 @@ impl World {
                 let (g, n) = self.config.recipes[kind].input_ids[k];
                 // The stockroom first, then the market.
                 let used = (units * n).min(larder[k]);
-                let (got, spent) = self.take(s, g, units * n - used, f64::MAX);
+                let mut short = units * n - used;
+                // Whatever stands in for it, while that is the cheaper.
+                if let Some((other, rate)) = self.config.recipes[kind].substitute_ids[k] {
+                    if self.price(s, other) * rate < self.price(s, g) || self.settlements[s].stock[g] < short {
+                        let (got, spent) = self.take(s, other, short * rate, f64::MAX);
+                        self.settlements[s].sites[w].cash -= spent;
+                        self.totals.used[other] += got;
+                        short -= got / rate;
+                    }
+                }
+                let (got, spent) = self.take(s, g, short.max(0.0), f64::MAX);
                 self.settlements[s].sites[w].cash -= spent;
                 self.totals.used[g] += used + got;
                 self.settlements[s].sites[w].larder[k] -= used;
@@ -991,6 +1002,13 @@ impl World {
             let offered = offered.min(self.room_for(s, output));
             let earned = self.give(s, output, offered);
             self.settlements[s].sites[w].unsold += units - offered;
+            let mut earned = earned;
+            for k in 0..self.config.recipes[kind].byproduct_ids.len() {
+                let (g, n) = self.config.recipes[kind].byproduct_ids[k];
+                let extra = (units * n).min(self.room_for(s, g));
+                earned += self.give(s, g, extra);
+                self.totals.made[g] += extra;
+            }
             self.totals.made[output] += units;
             let site = &mut self.settlements[s].sites[w];
             site.cash += earned;
@@ -1096,7 +1114,14 @@ impl World {
             let usual: f64 = self.config.tiers[t].good_ids.iter().map(|&(g, n)| count * n * self.asking(s, g)).sum();
             let more = self.comfort_for(budget, usual);
             for k in 0..self.config.tiers[t].good_ids.len() {
-                let (g, per_head) = self.config.tiers[t].good_ids[k];
+                let (mut g, per_head) = self.config.tiers[t].good_ids[k];
+                // Buy what meets the same want for less, if it is to be had.
+                if let Some(other) = self.config.tiers[t].swap_ids[k] {
+                    let stock = &self.settlements[s].stock;
+                    if stock[other] > 1e-6 && (stock[g] <= 1e-6 || self.asking(s, other) < self.asking(s, g)) {
+                        g = other;
+                    }
+                }
                 let wanted = count * per_head;
                 let (got, spent) = self.take(s, g, wanted * more, budget);
                 budget -= spent;

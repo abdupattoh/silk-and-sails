@@ -514,19 +514,35 @@ impl World {
             return;
         }
         let share = self.config.labour.change_share;
+        let intake = self.config.labour.craft_intake;
+        let town = &self.settlements[s];
+        let leaving: Vec<f64> = value.iter().take(workers).map(|&v| share * ((mean - v) / mean).clamp(0.0, 1.0)).collect();
+        let people: f64 = town.groups.iter().zip(&leaving).map(|(g, l)| g.people * l).sum();
+        if people <= 0.0 {
+            return;
+        }
+        // Crafts, which need no land, take only so many learners at a time.
+        let taken: Vec<f64> = (0..trades)
+            .map(|w| {
+                let want = people * draw[w] / pull;
+                let craft = self.config.recipes[town.sites[w].recipe].land.is_empty();
+                if intake > 0.0 && craft { want.min(intake * town.groups[w].people.max(1.0)) } else { want }
+            })
+            .collect();
+        // Those turned away stay where they are.
+        let part = taken.iter().sum::<f64>() / people;
         let town = &mut self.settlements[s];
-        let (mut people, mut purse) = (0.0, 0.0);
-        for (group, &v) in town.groups.iter_mut().zip(&value).take(workers) {
-            let leaving = share * ((mean - v) / mean).clamp(0.0, 1.0);
-            let (n, coin) = (group.people * leaving, group.purse * leaving);
+        let (mut moved, mut purse) = (0.0, 0.0);
+        for (group, &l) in town.groups.iter_mut().zip(&leaving) {
+            let (n, coin) = (group.people * l * part, group.purse * l * part);
             group.people -= n;
             group.purse -= coin;
-            people += n;
+            moved += n;
             purse += coin;
         }
-        for (group, &d) in town.groups.iter_mut().zip(&draw) {
-            group.people += people * d / pull;
-            group.purse += purse * d / pull;
+        for (group, &n) in town.groups.iter_mut().zip(&taken) {
+            group.people += n;
+            group.purse += purse * n / moved.max(1e-9);
         }
     }
 }

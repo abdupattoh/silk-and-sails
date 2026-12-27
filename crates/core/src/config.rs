@@ -136,6 +136,18 @@ pub struct Recipe {
     pub output: String,
     #[serde(default)]
     pub inputs: BTreeMap<String, f64>,
+    /// Other goods the same work yields, in units for each unit of output.
+    #[serde(default)]
+    pub byproducts: BTreeMap<String, f64>,
+    /// Inputs another good can stand in for: the good, and how many of its
+    /// units do for one.
+    #[serde(default)]
+    pub substitutes: BTreeMap<String, (String, f64)>,
+    #[serde(skip)]
+    pub(crate) byproduct_ids: Vec<(usize, f64)>,
+    /// For each of `input_ids`, what may stand in and at what rate.
+    #[serde(skip)]
+    pub(crate) substitute_ids: Vec<Option<(usize, f64)>>,
     /// Output per nearby tile; empty for crafts that need no land.
     #[serde(default)]
     pub land: BTreeMap<Terrain, f64>,
@@ -208,9 +220,16 @@ pub struct Tier {
     pub meals: f64,
     #[serde(default)]
     pub goods: BTreeMap<String, f64>,
+    /// A wanted good that another meets as well, unit for unit: whichever is
+    /// cheaper that day is bought.
+    #[serde(default)]
+    pub instead: BTreeMap<String, String>,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) good_ids: Vec<(usize, f64)>,
+    /// For each of `good_ids`, the good that may stand in.
+    #[serde(skip)]
+    pub(crate) swap_ids: Vec<Option<usize>>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -452,6 +471,10 @@ pub struct Labour {
     /// while the price is poor. 0 keeps no stockroom.
     #[serde(default)]
     pub stockroom_days: f64,
+    /// Most a craft, meaning a trade that needs no land, can grow in one change
+    /// of trades, as a share of those already in it. 0 puts no limit.
+    #[serde(default)]
+    pub craft_intake: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -705,6 +728,8 @@ impl Config {
         for r in &mut self.recipes {
             r.output_id = index(&r.output);
             r.input_ids = by_good(&r.inputs);
+            r.byproduct_ids = by_good(&r.byproducts);
+            r.substitute_ids = r.inputs.keys().map(|k| r.substitutes.get(k).map(|(with, n)| (index(with), *n))).collect();
             for u in &mut r.upgrades {
                 u.material_ids = by_good(&u.materials);
             }
@@ -728,6 +753,7 @@ impl Config {
         }
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
+            tier.swap_ids = tier.goods.keys().map(|k| tier.instead.get(k).map(&index)).collect();
         }
     }
 
@@ -815,6 +841,17 @@ impl Config {
         }
         if !(share(self.tax.duty) && self.tax.poll >= 0.0 && self.tax.works_per_head >= 0.0) {
             return Err("tax: duty must lie between 0 and 1, and poll and works_per_head be no less than 0".into());
+        }
+        let known = |name: &String| self.good_index(name).is_some();
+        for r in &self.recipes {
+            if !r.byproducts.keys().all(known) || !r.substitutes.iter().all(|(k, (with, n))| r.inputs.contains_key(k) && known(with) && *n > 0.0) {
+                return Err(format!("recipe {}: by-products and substitutes must name goods, and substitutes an input", r.name));
+            }
+        }
+        for t in &self.tiers {
+            if !t.instead.iter().all(|(a, b)| t.goods.contains_key(a) && known(b)) {
+                return Err(format!("tier {}: instead must name a wanted good and another good", t.name));
+            }
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {

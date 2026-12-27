@@ -1288,3 +1288,27 @@ fn duties_polls_and_alms_move_coin_and_lose_none() {
     assert!(w.settlements.iter().all(|t| t.treasury >= -1e-9 && t.groups.iter().all(|g| g.purse >= -1e-6)));
     assert!(w.settlements.iter().map(|t| t.tax_paid).sum::<f64>() > 0.0);
 }
+
+#[test]
+fn recipes_can_yield_more_and_take_substitutes_and_crafts_take_learners_slowly() {
+    let text = PACKS[0]
+        .replacen("inputs = { grain = 1.0 }", "inputs = { grain = 1.0 }\nbyproducts = { furs = 0.05 }\nsubstitutes = { grain = [\"wool\", 2.0] }", 1)
+        .replace("name = \"commoner\"", "name = \"commoner\"\ninstead = { cloth = \"furs\" }");
+    let mut c = Config::parse(&text).expect("a pack with by-products and substitutes");
+    c.labour.craft_intake = 0.05;
+    let mut w = World::new(c);
+    let money = w.total_money();
+    let goods = w.config.goods.len();
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    for _ in 0..400 {
+        w.step();
+        assert!((w.total_money() - money).abs() < 1e-3);
+    }
+    for (g, start) in start.into_iter().enumerate() {
+        let t = &w.totals;
+        let expected = start + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+        assert!((w.goods_in_world(g) - expected).abs() < 1e-3, "good {g}");
+    }
+    let bad = PACKS[0].replacen("inputs = { grain = 1.0 }", "inputs = { grain = 1.0 }\nbyproducts = { gold = 1.0 }", 1);
+    assert!(Config::parse(&bad).is_err());
+}

@@ -1,4 +1,4 @@
-Version: v0.30.75
+Version: v0.30.76
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -2394,6 +2394,18 @@ pub struct Recipe {
     pub output: String,
     #[serde(default)]
     pub inputs: BTreeMap<String, f64>,
+    /// Other goods the same work yields, in units for each unit of output.
+    #[serde(default)]
+    pub byproducts: BTreeMap<String, f64>,
+    /// Inputs another good can stand in for: the good, and how many of its
+    /// units do for one.
+    #[serde(default)]
+    pub substitutes: BTreeMap<String, (String, f64)>,
+    #[serde(skip)]
+    pub(crate) byproduct_ids: Vec<(usize, f64)>,
+    /// For each of `input_ids`, what may stand in and at what rate.
+    #[serde(skip)]
+    pub(crate) substitute_ids: Vec<Option<(usize, f64)>>,
     /// Output per nearby tile; empty for crafts that need no land.
     #[serde(default)]
     pub land: BTreeMap<Terrain, f64>,
@@ -2466,9 +2478,16 @@ pub struct Tier {
     pub meals: f64,
     #[serde(default)]
     pub goods: BTreeMap<String, f64>,
+    /// A wanted good that another meets as well, unit for unit: whichever is
+    /// cheaper that day is bought.
+    #[serde(default)]
+    pub instead: BTreeMap<String, String>,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) good_ids: Vec<(usize, f64)>,
+    /// For each of `good_ids`, the good that may stand in.
+    #[serde(skip)]
+    pub(crate) swap_ids: Vec<Option<usize>>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -2710,6 +2729,10 @@ pub struct Labour {
     /// while the price is poor. 0 keeps no stockroom.
     #[serde(default)]
     pub stockroom_days: f64,
+    /// Most a craft, meaning a trade that needs no land, can grow in one change
+    /// of trades, as a share of those already in it. 0 puts no limit.
+    #[serde(default)]
+    pub craft_intake: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -2963,6 +2986,8 @@ impl Config {
         for r in &mut self.recipes {
             r.output_id = index(&r.output);
             r.input_ids = by_good(&r.inputs);
+            r.byproduct_ids = by_good(&r.byproducts);
+            r.substitute_ids = r.inputs.keys().map(|k| r.substitutes.get(k).map(|(with, n)| (index(with), *n))).collect();
             for u in &mut r.upgrades {
                 u.material_ids = by_good(&u.materials);
             }
@@ -2986,6 +3011,7 @@ impl Config {
         }
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
+            tier.swap_ids = tier.goods.keys().map(|k| tier.instead.get(k).map(&index)).collect();
         }
     }
 
@@ -3073,6 +3099,17 @@ impl Config {
         }
         if !(share(self.tax.duty) && self.tax.poll >= 0.0 && self.tax.works_per_head >= 0.0) {
             return Err("tax: duty must lie between 0 and 1, and poll and works_per_head be no less than 0".into());
+        }
+        let known = |name: &String| self.good_index(name).is_some();
+        for r in &self.recipes {
+            if !r.byproducts.keys().all(known) || !r.substitutes.iter().all(|(k, (with, n))| r.inputs.contains_key(k) && known(with) && *n > 0.0) {
+                return Err(format!("recipe {}: by-products and substitutes must name goods, and substitutes an input", r.name));
+            }
+        }
+        for t in &self.tiers {
+            if !t.instead.iter().all(|(a, b)| t.goods.contains_key(a) && known(b)) {
+                return Err(format!("tier {}: instead must name a wanted good and another good", t.name));
+            }
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
@@ -4859,19 +4896,35 @@ impl World {
             return;
         }
         let share = self.config.labour.change_share;
+        let intake = self.config.labour.craft_intake;
+        let town = &self.settlements[s];
+        let leaving: Vec<f64> = value.iter().take(workers).map(|&v| share * ((mean - v) / mean).clamp(0.0, 1.0)).collect();
+        let people: f64 = town.groups.iter().zip(&leaving).map(|(g, l)| g.people * l).sum();
+        if people <= 0.0 {
+            return;
+        }
+        // Crafts, which need no land, take only so many learners at a time.
+        let taken: Vec<f64> = (0..trades)
+            .map(|w| {
+                let want = people * draw[w] / pull;
+                let craft = self.config.recipes[town.sites[w].recipe].land.is_empty();
+                if intake > 0.0 && craft { want.min(intake * town.groups[w].people.max(1.0)) } else { want }
+            })
+            .collect();
+        // Those turned away stay where they are.
+        let part = taken.iter().sum::<f64>() / people;
         let town = &mut self.settlements[s];
-        let (mut people, mut purse) = (0.0, 0.0);
-        for (group, &v) in town.groups.iter_mut().zip(&value).take(workers) {
-            let leaving = share * ((mean - v) / mean).clamp(0.0, 1.0);
-            let (n, coin) = (group.people * leaving, group.purse * leaving);
+        let (mut moved, mut purse) = (0.0, 0.0);
+        for (group, &l) in town.groups.iter_mut().zip(&leaving) {
+            let (n, coin) = (group.people * l * part, group.purse * l * part);
             group.people -= n;
             group.purse -= coin;
-            people += n;
+            moved += n;
             purse += coin;
         }
-        for (group, &d) in town.groups.iter_mut().zip(&draw) {
-            group.people += people * d / pull;
-            group.purse += purse * d / pull;
+        for (group, &n) in town.groups.iter_mut().zip(&taken) {
+            group.people += n;
+            group.purse += purse * n / moved.max(1e-9);
         }
     }
 }
@@ -5843,8 +5896,9 @@ impl World {
             }
             self.settlements[s].sites[w].larder.resize(inputs, 0.0);
             let larder = self.settlements[s].sites[w].larder.clone();
-            for (&(g, n), laid) in self.config.recipes[kind].input_ids.iter().zip(&larder) {
-                units = units.min((self.settlements[s].stock[g] + laid) / n);
+            for (k, (&(g, n), laid)) in self.config.recipes[kind].input_ids.iter().zip(&larder).enumerate() {
+                let stand_in = self.config.recipes[kind].substitute_ids[k].map_or(0.0, |(other, rate)| self.settlements[s].stock[other] / rate);
+                units = units.min((self.settlements[s].stock[g] + laid + stand_in) / n);
             }
             // No use making what there is nowhere to put.
             let days = self.config.labour.stockroom_days;
@@ -5857,7 +5911,17 @@ impl World {
                 let (g, n) = self.config.recipes[kind].input_ids[k];
                 // The stockroom first, then the market.
                 let used = (units * n).min(larder[k]);
-                let (got, spent) = self.take(s, g, units * n - used, f64::MAX);
+                let mut short = units * n - used;
+                // Whatever stands in for it, while that is the cheaper.
+                if let Some((other, rate)) = self.config.recipes[kind].substitute_ids[k] {
+                    if self.price(s, other) * rate < self.price(s, g) || self.settlements[s].stock[g] < short {
+                        let (got, spent) = self.take(s, other, short * rate, f64::MAX);
+                        self.settlements[s].sites[w].cash -= spent;
+                        self.totals.used[other] += got;
+                        short -= got / rate;
+                    }
+                }
+                let (got, spent) = self.take(s, g, short.max(0.0), f64::MAX);
                 self.settlements[s].sites[w].cash -= spent;
                 self.totals.used[g] += used + got;
                 self.settlements[s].sites[w].larder[k] -= used;
@@ -5880,6 +5944,13 @@ impl World {
             let offered = offered.min(self.room_for(s, output));
             let earned = self.give(s, output, offered);
             self.settlements[s].sites[w].unsold += units - offered;
+            let mut earned = earned;
+            for k in 0..self.config.recipes[kind].byproduct_ids.len() {
+                let (g, n) = self.config.recipes[kind].byproduct_ids[k];
+                let extra = (units * n).min(self.room_for(s, g));
+                earned += self.give(s, g, extra);
+                self.totals.made[g] += extra;
+            }
             self.totals.made[output] += units;
             let site = &mut self.settlements[s].sites[w];
             site.cash += earned;
@@ -5985,7 +6056,14 @@ impl World {
             let usual: f64 = self.config.tiers[t].good_ids.iter().map(|&(g, n)| count * n * self.asking(s, g)).sum();
             let more = self.comfort_for(budget, usual);
             for k in 0..self.config.tiers[t].good_ids.len() {
-                let (g, per_head) = self.config.tiers[t].good_ids[k];
+                let (mut g, per_head) = self.config.tiers[t].good_ids[k];
+                // Buy what meets the same want for less, if it is to be had.
+                if let Some(other) = self.config.tiers[t].swap_ids[k] {
+                    let stock = &self.settlements[s].stock;
+                    if stock[other] > 1e-6 && (stock[g] <= 1e-6 || self.asking(s, other) < self.asking(s, g)) {
+                        g = other;
+                    }
+                }
                 let wanted = count * per_head;
                 let (got, spent) = self.take(s, g, wanted * more, budget);
                 budget -= spent;
@@ -9185,6 +9263,30 @@ fn duties_polls_and_alms_move_coin_and_lose_none() {
     }
     assert!(w.settlements.iter().all(|t| t.treasury >= -1e-9 && t.groups.iter().all(|g| g.purse >= -1e-6)));
     assert!(w.settlements.iter().map(|t| t.tax_paid).sum::<f64>() > 0.0);
+}
+
+#[test]
+fn recipes_can_yield_more_and_take_substitutes_and_crafts_take_learners_slowly() {
+    let text = PACKS[0]
+        .replacen("inputs = { grain = 1.0 }", "inputs = { grain = 1.0 }\nbyproducts = { furs = 0.05 }\nsubstitutes = { grain = [\"wool\", 2.0] }", 1)
+        .replace("name = \"commoner\"", "name = \"commoner\"\ninstead = { cloth = \"furs\" }");
+    let mut c = Config::parse(&text).expect("a pack with by-products and substitutes");
+    c.labour.craft_intake = 0.05;
+    let mut w = World::new(c);
+    let money = w.total_money();
+    let goods = w.config.goods.len();
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    for _ in 0..400 {
+        w.step();
+        assert!((w.total_money() - money).abs() < 1e-3);
+    }
+    for (g, start) in start.into_iter().enumerate() {
+        let t = &w.totals;
+        let expected = start + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+        assert!((w.goods_in_world(g) - expected).abs() < 1e-3, "good {g}");
+    }
+    let bad = PACKS[0].replacen("inputs = { grain = 1.0 }", "inputs = { grain = 1.0 }\nbyproducts = { gold = 1.0 }", 1);
+    assert!(Config::parse(&bad).is_err());
 }
 
 ===== FILE: crates/app/Cargo.toml =====
