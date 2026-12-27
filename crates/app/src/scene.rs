@@ -130,6 +130,14 @@ enum Thing {
 }
 
 pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
+    if w.settlements[s].outside.is_some() {
+        ui.vertical_centered(|ui| {
+            ui.add_space(60.0);
+            ui.heading(format!("{} lies over the sea", w.settlements[s].name));
+            ui.label("There is no town to look into here; its market is in the panel.");
+        });
+        return;
+    }
     // Days go by too fast to follow one caller in and out.
     if fast {
         dock.forget();

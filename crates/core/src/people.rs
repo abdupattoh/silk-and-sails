@@ -169,6 +169,9 @@ impl World {
     /// Fits workshops and markets to the number of people there now.
     fn resize(&mut self) {
         for s in 0..self.settlements.len() {
+            if self.settlements[s].outside.is_some() {
+                continue;
+            }
             let population = self.settlements[s].population;
             let tile = self.settlements[s].tile;
             // Shares are taken before any workshop is moved.

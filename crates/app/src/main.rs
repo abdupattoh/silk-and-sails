@@ -416,7 +416,37 @@ impl App {
         )
     }
 
+    /// What a market over the sea wants and offers, and what it has left.
+    fn outside_panel(&mut self, ui: &mut egui::Ui, k: usize) {
+        let w = &self.world;
+        let town = &w.settlements[self.town];
+        let market = &w.config.outside[k];
+        ui.heading(&town.name);
+        ui.label("A market over the sea, which only ships reach.");
+        ui.label(format!("{:.0} coin left to buy with", town.market_cash.max(0.0)));
+        ui.separator();
+        egui::Grid::new("offers").striped(true).show(ui, |ui| {
+            for heading in ["good", "price", "held", "a day"] {
+                ui.small(heading);
+            }
+            ui.end_row();
+            for (g, good) in w.config.goods.iter().enumerate() {
+                if let Some(offer) = market.goods.get(&good.name) {
+                    ui.small(&good.name);
+                    ui.small(format!("{:.1}", w.price(self.town, g)));
+                    ui.small(format!("{:.0}", town.stock[g]));
+                    ui.small(format!("{:.0}", offer.daily));
+                    ui.end_row();
+                }
+            }
+        });
+    }
+
     fn inspector(&mut self, ui: &mut egui::Ui) {
+        if let Some(k) = self.world.settlements[self.town].outside {
+            self.outside_panel(ui, k);
+            return;
+        }
         let w = &mut self.world;
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
@@ -840,7 +870,9 @@ impl App {
             let radius = ((town.population as f32).sqrt() * 0.55).max(3.0) * grow;
             // Green where the thing shown is well off, red where it is not.
             let fed = shown[s];
-            let health = if town.population == 0 {
+            let health = if town.outside.is_some() {
+                Color32::from_rgb(40, 90, 170)
+            } else if town.population == 0 {
                 Color32::GRAY
             } else {
                 Color32::from_rgb((200.0 - 150.0 * fed) as u8, (60.0 + 100.0 * fed) as u8, 60)
@@ -848,7 +880,12 @@ impl App {
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
             let edge = Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring);
             // Close in, a town is its houses, on ground showing how it fares.
-            let radius = if tile >= DETAIL_TILE {
+            let radius = if town.outside.is_some() {
+                // A market over the sea is a marker, not a place with houses.
+                let side = 7.0 * grow;
+                painter.rect(Rect::from_center_size(pos, Vec2::splat(side * 2.0)), 2.0, health, edge, egui::StrokeKind::Outside);
+                side
+            } else if tile >= DETAIL_TILE {
                 let radius = radius.max(tile * 1.2);
                 painter.circle(pos, radius, health.gamma_multiply(0.45), edge);
                 let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 9 } else { 24 });

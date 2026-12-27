@@ -47,6 +47,32 @@ pub struct Config {
     pub stores: Vec<Store>,
     #[serde(rename = "event", default)]
     pub events: Vec<Event>,
+    /// Markets beyond the map, reached by sea.
+    #[serde(rename = "outside", default)]
+    pub outside: Vec<Outside>,
+}
+
+/// A market beyond the map.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Outside {
+    pub name: String,
+    /// Coin it can pay out beyond what has come back to it.
+    pub credit: f64,
+    /// Days of sailing beyond the edge of the map.
+    #[serde(default)]
+    pub days_away: u32,
+    pub goods: BTreeMap<String, Offer>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Offer {
+    /// Against the good's base price: above 1 it is wanted there, below 1 it
+    /// is cheap there.
+    pub price: f64,
+    /// Units a day it can make or use.
+    pub daily: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -920,6 +946,16 @@ impl Config {
         let l = &self.labour;
         if ![l.shop_hands, l.stockroom_days, l.craft_intake, l.shop_outgrown, l.shop_dwindled, l.shop_worth_opening, l.starved_share].into_iter().all(amount) {
             return Err("labour: workshop and stockroom numbers cannot be negative".into());
+        }
+        for o in &self.outside {
+            if !(o.credit >= 0.0 && o.credit.is_finite() && o.days_away <= 1000) {
+                return Err(format!("outside {}: credit and days_away cannot be negative", o.name));
+            }
+            for (name, offer) in &o.goods {
+                if self.good_index(name).is_none() || !(offer.price > 0.0 && offer.price.is_finite() && offer.daily > 0.0 && offer.daily.is_finite()) {
+                    return Err(format!("outside {}: {name} needs to be a good, with a price and daily above 0", o.name));
+                }
+            }
         }
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
             return Err("elite: fashion_days must be positive and shares between 0 and 1".into());

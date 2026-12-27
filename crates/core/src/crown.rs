@@ -72,6 +72,9 @@ impl World {
     /// The stock a town's market aims for, lords' demand included, and which
     /// goods it has any use for.
     pub(crate) fn retarget(&mut self, s: usize) {
+        if self.settlements[s].outside.is_some() {
+            return;
+        }
         let town = &self.settlements[s];
         let works: Vec<(usize, f64)> = town.sites.iter().enumerate().map(|(w, site)| (site.recipe, site.capacity * self.tech_factor(s, w))).collect();
         let mut demand = daily_use(&self.config, town.population, town.houses, &works, &town.taste);

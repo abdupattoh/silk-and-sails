@@ -599,3 +599,36 @@ shop_most = 4
 # Days of inputs a workshop lays by, and of output it can hold back while the
 # price is poor. 0 keeps none, which has so far done as well.
 stockroom_days = 0.0
+
+# Markets beyond the map, which only sea-going ships reach. price is against the
+# good's base price; daily is what that market can make or use in a day.
+
+[[outside]]
+name = "London"
+credit = 40000.0
+days_away = 3
+[outside.goods]
+grain = { price = 1.4, daily = 200.0 }
+timber = { price = 2.5, daily = 120.0 }
+tools = { price = 0.8, daily = 10.0 }
+coal = { price = 0.7, daily = 80.0 }
+
+[[outside]]
+name = "Hamburg"
+credit = 30000.0
+days_away = 3
+[outside.goods]
+iron = { price = 1.4, daily = 30.0 }
+"iron ore" = { price = 1.5, daily = 40.0 }
+coal = { price = 0.8, daily = 40.0 }
+bread = { price = 1.0, daily = 5.0 }
+
+[[outside]]
+name = "New York"
+credit = 30000.0
+days_away = 9
+[outside.goods]
+tools = { price = 1.6, daily = 20.0 }
+iron = { price = 1.3, daily = 20.0 }
+grain = { price = 0.7, daily = 150.0 }
+timber = { price = 0.8, daily = 40.0 }

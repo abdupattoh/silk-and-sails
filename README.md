@@ -123,6 +123,13 @@ learners; no shipped pack uses these yet. A town that grows opens kinds of works
 **House building** spends only coin a household holds above `keep_per_head` (in `houses`), or
 above the tax allowance if that is not given. Markets stock materials for houses still to be built.
 
+### Markets over the sea
+
+Each `[[outside]]` in a pack is a market beyond the map that only ships reach. It lists goods with a
+`price` (against the base price) and how many units a day it makes or uses. It pays with its
+opening `credit` and what it has earned since, so trade settles towards balance and no coin is
+lost. 1400 has Bruges and London; 1850 has London, Hamburg and New York.
+
 ### People, seasons, and troubles
 
 The two eras differ in how people live and die: the 1850 pack has lower ordinary and hunger death

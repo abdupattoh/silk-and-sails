@@ -9,7 +9,7 @@ impl World {
     pub(crate) fn consider_founding(&mut self) {
         let f = self.config.founding.clone();
         for from in 0..self.settlements.len() {
-            if self.settlements.len() >= f.max_towns {
+            if self.settlements.iter().filter(|t| t.outside.is_none()).count() >= f.max_towns {
                 return;
             }
             let town = &self.settlements[from];
@@ -79,6 +79,7 @@ impl World {
         let id = self.settlements.len();
         let comfort = self.settlements[from].comfort;
         self.settlements.push(Settlement {
+            outside: None,
             name: name(id),
             tile,
             population: party,
@@ -166,11 +167,12 @@ impl World {
         let sites: Vec<usize> = self.settlements.iter().map(|s| s.tile).collect();
         let towns = sites.len();
         let km = self.config.map.km_per_tile;
+        let away: Vec<u32> = self.settlements.iter().map(|t| t.outside.map_or(0, |k| self.config.outside[k].days_away)).collect();
         self.routes = self
             .config
             .transports
             .iter()
-            .map(|t| Routes::new(&self.map, &sites, t, &self.config.roads, km))
+            .map(|t| Routes::new(&self.map, &sites, t, &self.config.roads, km).farther(&away))
             .collect();
         for (m, _) in self.config.transports.iter().enumerate().filter(|(_, t)| t.quay) {
             for (s, town) in self.settlements.iter_mut().enumerate() {
@@ -186,7 +188,8 @@ impl World {
             row.push(unheard.clone());
         }
         self.gossip.push(vec![unheard; towns]);
-        self.beats = beats(&self.routes, towns, self.config.traders.markets_known);
+        let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
+        self.beats = beats(&self.routes, towns, self.config.traders.markets_known, &abroad);
         // A trader whose round the new town falls on takes it up, in place of
         // the last town on it.
         let new = towns - 1;

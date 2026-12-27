@@ -20,6 +20,7 @@ mod invest;
 mod founding;
 pub mod log;
 pub mod map;
+mod outside;
 mod people;
 mod store;
 mod shops;
@@ -131,6 +132,8 @@ impl Site {
 
 #[derive(Clone, Debug)]
 pub struct Settlement {
+    /// Which of the pack's outside markets this stands for. Nobody lives there.
+    pub outside: Option<usize>,
     pub name: String,
     /// Map tile it stands on.
     pub tile: usize,
@@ -220,6 +223,70 @@ pub struct Settlement {
     /// households could not pay.
     pub missed_no_food: f64,
     pub missed_no_money: f64,
+}
+
+impl Settlement {
+    /// Nothing anywhere: the start for a town made up of little.
+    fn empty() -> Settlement {
+        Settlement {
+            outside: None,
+            name: String::new(),
+            tile: 0,
+            population: 0,
+            founders: 0,
+            reference_people: 0,
+            founded: 0,
+            comfort: 0.0,
+            houses: 0.0,
+            tax_paid: 0.0,
+            relief_got: 0.0,
+            levies: [0.0; 3],
+            dug: Vec::new(),
+            works: Vec::new(),
+            treasury: 0.0,
+            born: 0,
+            died: 0,
+            moved_in: 0,
+            moved_out: 0,
+            arrivals: [0.0; 2],
+            birth_due: 0.0,
+            death_due: 0.0,
+            stock: Vec::new(),
+            target: Vec::new(),
+            space: Vec::new(),
+            daily: Vec::new(),
+            used: Vec::new(),
+            made_here: Vec::new(),
+            opening_money: 0.0,
+            market_float: 0.0,
+            market_cash: 0.0,
+            household_cash: 0.0,
+            groups: Vec::new(),
+            service_wanted: Vec::new(),
+            served: Vec::new(),
+            loads: 0.0,
+            upkept: 0.0,
+            taste: Vec::new(),
+            sites: Vec::new(),
+            stalls: 0,
+            berths: 0,
+            laid_out: (0, 0),
+            stalls_used: 0,
+            berths_used: 0,
+            turned_from_stalls: 0,
+            turned_from_berths: 0,
+            added_stalls: 0,
+            added_berths: 0,
+            added_space: Vec::new(),
+            invested: 0.0,
+            queued: 0,
+            harbour: false,
+            fed: 0.0,
+            supplied: 0.0,
+            missed_no_food: 0.0,
+            missed_no_money: 0.0,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -383,7 +450,7 @@ fn name(s: usize) -> String {
 
 /// For each transport, the nearest towns to each town, itself first: the round
 /// a trader based there would work.
-fn beats(routes: &[Routes], towns: usize, known: usize) -> Vec<Vec<Vec<usize>>> {
+fn beats(routes: &[Routes], towns: usize, known: usize, abroad: &[usize]) -> Vec<Vec<Vec<usize>>> {
     routes
         .iter()
         .map(|table| {
@@ -394,7 +461,13 @@ fn beats(routes: &[Routes], towns: usize, known: usize) -> Vec<Vec<Vec<usize>>> 
                         .filter_map(|to| table.get(home, to).map(|r| (r.days, to)))
                         .collect();
                     near.sort_unstable();
-                    std::iter::once(home).chain(near.iter().map(|n| n.1)).take(known).collect()
+                    let mut beat: Vec<usize> = std::iter::once(home).chain(near.iter().map(|n| n.1)).take(known).collect();
+                    for &o in abroad {
+                        if o != home && table.get(home, o).is_some() && !beat.contains(&o) {
+                            beat.push(o);
+                        }
+                    }
+                    beat
                 })
                 .collect()
         })
@@ -526,21 +599,26 @@ impl World {
     fn opening(config: Config) -> World {
         let mut rng = Rng::new(config.seed);
         let map = Map::generate(config.map.width, config.map.height, &mut rng);
-        let sites = map.sites(&config, &mut rng);
+        let mut sites = map.sites(&config, &mut rng);
+        let at_home = sites.len();
+        sites.extend(outside::harbours(&map, config.outside.len()));
+        let away: Vec<u32> = (0..sites.len())
+            .map(|s| if s < at_home { 0 } else { config.outside[s - at_home].days_away })
+            .collect();
         let routes: Vec<Routes> = config
             .transports
             .iter()
-            .map(|t| Routes::new(&map, &sites, t, &config.roads, config.map.km_per_tile))
+            .map(|t| Routes::new(&map, &sites, t, &config.roads, config.map.km_per_tile).farther(&away))
             .collect();
         let goods = config.goods.len();
         let towns = sites.len();
         let [smallest, largest] = config.map.population;
-        let settlements: Vec<Settlement> = sites
+        let settlements: Vec<Settlement> = sites[..at_home]
             .iter()
             .enumerate()
             .map(|(s, &tile)| {
                 // Sites come best first, and better sites start out bigger.
-                let rank = s as f64 / (towns - 1).max(1) as f64;
+                let rank = s as f64 / (at_home - 1).max(1) as f64;
                 let jitter = 0.7 + 0.6 * rng.unit();
                 let size = f64::from(largest) - rank * f64::from(largest - smallest);
                 let population = (size * jitter).clamp(smallest.into(), largest.into()) as u32;
@@ -550,6 +628,7 @@ impl World {
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
                 let float = config.market.market_coin_per_head * f64::from(population);
                 Settlement {
+                    outside: None,
                     name: name(s),
                     tile,
                     population,
@@ -627,7 +706,8 @@ impl World {
             .collect();
         // Everyone starts out believing all markets trade at base prices.
         let base = Report { prices: config.goods.iter().map(|g| g.base_price).collect(), stocks: Vec::new(), day: 0 };
-        let beats = beats(&routes, towns, config.traders.markets_known);
+        let abroad: Vec<usize> = (at_home..towns).collect();
+        let beats = beats(&routes, towns, config.traders.markets_known, &abroad);
         let total: u32 = settlements.iter().map(|s| s.population).sum();
         let traders = (0..config.traders.count)
             .map(|_| {
@@ -709,6 +789,11 @@ impl World {
         for town in &mut world.settlements {
             town.taste = even.clone();
         }
+        for (k, &tile) in sites[at_home..].iter().enumerate() {
+            let town = world.abroad(k, tile);
+            world.settlements.push(town);
+        }
+        world.hear_of_abroad();
         world.seat_lords();
         for s in 0..world.settlements.len() {
             world.staff(s);
@@ -728,7 +813,9 @@ impl World {
     /// themselves; a dealer's price for the rest is the same in rich and poor
     /// towns, or they would trade it back and forth.
     pub fn wealth(&self, s: usize, g: usize) -> f64 {
-        if self.settlements[s].used[g] {
+        if let Some(k) = self.settlements[s].outside {
+            self.abroad_price(k, g)
+        } else if self.settlements[s].used[g] {
             self.money_level(s)
         } else {
             1.0
@@ -851,7 +938,11 @@ impl World {
             town.berths_used = 0;
             town.queued = 0;
         }
+        self.trade_abroad();
         for s in 0..self.settlements.len() {
+            if self.settlements[s].outside.is_some() {
+                continue;
+            }
             // Nobody works or eats where nobody lives.
             self.settle(s);
             if self.settlements[s].population > 0 {
@@ -908,6 +999,7 @@ impl World {
         let sites: Vec<usize> = self.settlements.iter().map(|s| s.tile).collect();
         for (table, transport) in self.routes.iter_mut().zip(&self.config.transports) {
             if !transport.quay {
+                // No road leads abroad, so there is no time out to sea to add.
                 *table = Routes::new(&self.map, &sites, transport, roads, self.config.map.km_per_tile);
             }
         }
@@ -1269,7 +1361,13 @@ impl World {
     fn pay(&mut self, i: usize, town: usize, amount: f64) -> f64 {
         let paid = amount.min(self.traders[i].cash).max(0.0);
         self.traders[i].cash -= paid;
-        self.settlements[town].household_cash += paid;
+        // Abroad there are no households here: the coin goes to the market.
+        let there = &mut self.settlements[town];
+        if there.outside.is_some() {
+            there.market_cash += paid;
+        } else {
+            there.household_cash += paid;
+        }
         paid
     }
 
@@ -1407,7 +1505,9 @@ impl World {
         }
         let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
-        let duty = self.pay(i, here, earned * self.config.tax.duty);
+        // No duty of ours is raised abroad.
+        let rate = if self.settlements[here].outside.is_some() { 0.0 } else { self.config.tax.duty };
+        let duty = self.pay(i, here, earned * rate);
         // Paid to the townsfolk by `pay`, then taken into the town's purse.
         self.settlements[here].household_cash -= duty;
         self.settlements[here].treasury += duty;
@@ -1650,7 +1750,7 @@ impl World {
         let (mode, home) = (self.traders[i].mode, self.traders[i].home);
         let known = &self.traders[i].known;
         let heard: Vec<usize> = (0..self.settlements.len())
-            .filter(|&t| self.gossip[here][t].day > 0 && self.settlements[t].population > 0)
+            .filter(|&t| self.gossip[here][t].day > 0 && (self.settlements[t].population > 0 || self.settlements[t].outside.is_some()))
             .filter(|&t| self.routes[mode].get(here, t).is_some() && known.iter().all(|k| k.0 != t))
             .collect();
         let old: Vec<usize> = (0..known.len()).filter(|&k| known[k].0 != home && known[k].0 != here).collect();

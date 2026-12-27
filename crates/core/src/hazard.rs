@@ -42,6 +42,9 @@ impl World {
     }
 
     fn reaches(&self, trouble: &Trouble, s: usize) -> bool {
+        if self.settlements[s].outside.is_some() {
+            return false;
+        }
         let radius = self.config.events[trouble.kind].radius_tiles;
         let (ax, ay) = self.map.xy(self.settlements[trouble.town].tile);
         let (bx, by) = self.map.xy(self.settlements[s].tile);
@@ -141,6 +144,7 @@ impl World {
             }
             let event = self.config.events[kind].clone();
             let open: Vec<usize> = (0..self.settlements.len())
+                .filter(|&s| self.settlements[s].outside.is_none())
                 .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
                 .collect();
             if open.is_empty() {

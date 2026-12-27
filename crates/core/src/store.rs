@@ -21,6 +21,9 @@ impl World {
 
     /// Units of a good the town could still take in.
     pub fn room_for(&self, s: usize, g: usize) -> f64 {
+        if self.settlements[s].outside.is_some() {
+            return self.abroad_room(s, g);
+        }
         let kind = self.store_of(g);
         (self.settlements[s].space[kind] - self.stored(s, kind)).max(0.0) / self.config.goods[g].bulk
     }

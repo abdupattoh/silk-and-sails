@@ -169,7 +169,9 @@ impl App {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             for s in order {
                 let t = &w.settlements[s];
-                let text = if t.population == 0 {
+                let text = if t.outside.is_some() {
+                    format!("{}\nmarket over the sea", t.name)
+                } else if t.population == 0 {
                     format!("{}\ndeserted", t.name)
                 } else {
                     let coin = t.household_cash / f64::from(t.population);
@@ -198,7 +200,11 @@ impl App {
     fn town_card(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("town card").show(ui, |ui| {
             let t = &self.world.settlements[self.town];
-            ui.label(format!("{}: {} people, food {:.0}%", t.name, t.population, t.fed * 100.0));
+            if t.outside.is_some() {
+                ui.label(format!("{}: a market over the sea", t.name));
+            } else {
+                ui.label(format!("{}: {} people, food {:.0}%", t.name, t.population, t.fed * 100.0));
+            }
             ui.horizontal(|ui| {
                 if ui.button("Details").clicked() {
                     (self.view, self.detail) = (View::Towns, true);

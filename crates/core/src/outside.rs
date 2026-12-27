@@ -1,0 +1,116 @@
+//! Markets beyond the map. Each is a town nobody lives in, out to sea, that
+//! only ships can reach. It makes and uses what its pack says, at its own
+//! prices. It keeps its own coin, which may run down to nothing but no
+//! further, so the coin in the world still adds up.
+
+use crate::map::{Map, Terrain};
+use crate::{Group, Report, Settlement, World};
+
+/// Sea tiles on the edge of the map, spread out, for `count` markets.
+pub(crate) fn harbours(map: &Map, count: usize) -> Vec<usize> {
+    let edge: Vec<usize> = (0..map.width * map.height)
+        .filter(|&i| {
+            let (x, y) = map.xy(i);
+            map.at(i) == Terrain::Sea && (x == 0 || y == 0 || y as usize == map.height - 1)
+        })
+        .collect();
+    if edge.is_empty() {
+        return Vec::new();
+    }
+    // In order down the coast, however the tiles were numbered.
+    let mut along = edge;
+    along.sort_by_key(|&i| {
+        let (x, y) = map.xy(i);
+        (y, x)
+    });
+    (0..count).map(|k| along[(2 * k + 1) * along.len() / (2 * count)]).collect()
+}
+
+impl World {
+    /// The town that stands for the pack's `k`th outside market.
+    pub(crate) fn abroad(&self, k: usize, tile: usize) -> Settlement {
+        let c = &self.config;
+        let market = &c.outside[k];
+        let goods = c.goods.len();
+        let listed = |g: usize| market.goods.get(&c.goods[g].name);
+        let target: Vec<f64> = (0..goods).map(|g| listed(g).map_or(1.0, |o| (o.daily * c.market.stock_days).max(1.0))).collect();
+        let used: Vec<bool> = (0..goods).map(|g| listed(g).is_some()).collect();
+        let none = Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0 };
+        Settlement {
+            name: market.name.clone(),
+            tile,
+            outside: Some(k),
+            stock: (0..goods).map(|g| if used[g] { target[g] } else { 0.0 }).collect(),
+            target,
+            daily: vec![0.0; goods],
+            made_here: vec![false; goods],
+            used,
+            market_float: market.credit,
+            market_cash: market.credit,
+            groups: vec![none; c.services.len() + 1],
+            service_wanted: vec![0.0; c.services.len()],
+            served: vec![0.0; c.services.len()],
+            space: vec![0.0; c.stores.len()],
+            added_space: vec![0.0; c.stores.len()],
+            dug: vec![0.0; c.recipes.len()],
+            works: vec![0.0; c.works.len()],
+            stalls: u32::MAX,
+            berths: u32::MAX,
+            harbour: true,
+            ..Settlement::empty()
+        }
+    }
+
+    /// What a unit fetches at an outside market, against its base price.
+    pub(crate) fn abroad_price(&self, k: usize, g: usize) -> f64 {
+        self.config.outside[k].goods.get(&self.config.goods[g].name).map_or(1.0, |o| o.price)
+    }
+
+    /// Units an outside market will still take: up to three times what it
+    /// aims to hold, and no more than its coin pays for.
+    pub(crate) fn abroad_room(&self, s: usize, g: usize) -> f64 {
+        let town = &self.settlements[s];
+        if !town.used[g] {
+            return 0.0;
+        }
+        let price = self.price(s, g) * self.bid();
+        let afford = town.market_cash.max(0.0) / price.max(1e-9);
+        (town.target[g] * self.config.market.glut_full - town.stock[g]).max(0.0).min(afford)
+    }
+
+    /// The wide world makes and uses its goods, a day's worth at most.
+    pub(crate) fn trade_abroad(&mut self) {
+        for s in 0..self.settlements.len() {
+            let Some(k) = self.settlements[s].outside else { continue };
+            for (g, good) in self.config.goods.iter().enumerate() {
+                let Some(offer) = self.config.outside[k].goods.get(&good.name) else { continue };
+                let town = &mut self.settlements[s];
+                let change = (town.target[g] - town.stock[g]).clamp(-offer.daily, offer.daily);
+                town.stock[g] += change;
+                if change > 0.0 {
+                    self.totals.made[g] += change;
+                } else {
+                    self.totals.used[g] -= change;
+                }
+            }
+        }
+    }
+
+    /// What is asked at an outside market is known in every port and pack.
+    pub(crate) fn hear_of_abroad(&mut self) {
+        for o in 0..self.settlements.len() {
+            if self.settlements[o].outside.is_none() {
+                continue;
+            }
+            let report = Report { prices: self.prices(o), stocks: self.settlements[o].stock.clone(), day: self.day };
+            for row in &mut self.gossip {
+                row[o] = report.clone();
+            }
+            for trader in &mut self.traders {
+                if let Some(known) = trader.known.iter_mut().find(|known| known.0 == o) {
+                    known.1 = report.clone();
+                }
+            }
+        }
+    }
+}

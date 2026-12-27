@@ -344,6 +344,16 @@ impl Routes {
         Routes { towns, routes, open: vec![true; towns] }
     }
 
+    /// Adds the days at sea beyond the map's edge to places that lie abroad.
+    pub(crate) fn farther(mut self, away: &[u32]) -> Routes {
+        for (k, route) in self.routes.iter_mut().enumerate() {
+            if let Some(route) = route {
+                route.days += away[k / self.towns] + away[k % self.towns];
+            }
+        }
+        self
+    }
+
     pub fn get(&self, from: usize, to: usize) -> Option<&Route> {
         self.routes[from * self.towns + to].as_ref().filter(|_| self.open[from] && self.open[to])
     }

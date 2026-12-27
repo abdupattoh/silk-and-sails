@@ -1,4 +1,4 @@
-use sim_core::{Config, Day, Terrain, World};
+use sim_core::{Move, Config, Day, Terrain, World};
 
 const PACKS: [&str; 2] = [
     include_str!("../../../packs/northern_1400.toml"),
@@ -72,11 +72,13 @@ fn towns_stand_on_land_and_can_reach_each_other() {
             c.seed = seed;
             c.traders.count = 0;
             let w = World::new(c);
-            assert_eq!(w.settlements.len(), w.config.map.settlements, "seed {seed}");
-            for (i, s) in w.settlements.iter().enumerate() {
+            let towns: Vec<usize> = (0..w.settlements.len()).filter(|&i| w.settlements[i].outside.is_none()).collect();
+            assert_eq!(towns.len(), w.config.map.settlements, "seed {seed}");
+            for &i in &towns {
+                let s = &w.settlements[i];
                 assert!(!matches!(w.map.at(s.tile), Terrain::Sea | Terrain::River | Terrain::Mountain));
                 // The first transport goes everywhere.
-                assert!((0..w.settlements.len()).all(|j| i == j || w.routes[0].get(i, j).is_some()));
+                assert!(towns.iter().all(|&j| i == j || w.routes[0].get(i, j).is_some()));
             }
         }
     }
@@ -342,7 +344,7 @@ fn a_market_holds_no_more_than_its_stores() {
     let start: Vec<f64> = (0..w.config.goods.len()).map(|g| w.goods_in_world(g)).collect();
     for day in 0..300 {
         w.step();
-        for s in 0..w.settlements.len() {
+        for s in (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()) {
             for kind in 0..w.config.stores.len() {
                 let (held, room) = (w.stored(s, kind), w.settlements[s].space[kind]);
                 // A shrinking town's stores fall slowly behind what is in them.
@@ -538,6 +540,8 @@ fn tools_wear_out_and_output_falls_without_them() {
     let run_for = |cut: bool| {
         let mut c = pack(1);
         c.events.clear();
+        // No tools from over the sea either.
+        c.outside.clear();
         if cut {
             c.recipes.retain(|r| r.name != "toolworks");
             for tier in &mut c.tiers {
@@ -575,11 +579,11 @@ fn new_settlements_join_the_world() {
     }
     let towns = w.settlements.len();
     assert!(towns > first, "none founded");
-    assert!(towns <= w.config.founding.max_towns);
+    assert!(w.settlements.iter().filter(|t| t.outside.is_none()).count() <= w.config.founding.max_towns);
     head_count(&w);
     assert!((w.total_money() - money).abs() < 1e-3);
     for new in first..towns {
-        assert!((0..towns).all(|j| j == new || w.routes[0].get(new, j).is_some()));
+        assert!((0..towns).all(|j| j == new || w.settlements[j].outside.is_some() || w.routes[0].get(new, j).is_some()));
         assert!(w.traders.iter().any(|t| t.known.iter().any(|k| k.0 == new)), "no trader heard of town {new}");
     }
     assert_eq!(w.history.front().unwrap().population.len(), first);
@@ -646,7 +650,7 @@ fn a_bigger_world_still_runs() {
     (c.map.width, c.map.height, c.map.settlements) = (160, 100, 60);
     c.traders.count = 8000;
     let w = run(c, 100);
-    assert_eq!(w.settlements.len(), 60);
+    assert_eq!(w.settlements.iter().filter(|t| t.outside.is_none()).count(), 60);
 }
 
 #[test]
@@ -1342,4 +1346,32 @@ fn a_worked_out_mine_gives_nothing() {
     w.settlements[s].dug[mine] = 1e12;
     w.step();
     assert!(w.settlements[s].sites.iter().filter(|x| x.recipe == mine).all(|x| x.made == 0.0));
+}
+
+#[test]
+fn markets_abroad_are_reached_only_by_sea_and_trade() {
+    for p in 0..PACKS.len() {
+        let mut w = World::new(pack(p));
+        let abroad: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_some()).collect();
+        assert_eq!(abroad.len(), w.config.outside.len(), "pack {p}");
+        for &o in &abroad {
+            assert_eq!(w.settlements[o].population, 0);
+            for (m, transport) in w.config.transports.iter().enumerate() {
+                let reached = (0..w.settlements.len()).any(|s| s != o && w.routes[m].get(s, o).is_some());
+                assert!(!reached || transport.quay, "{} goes abroad overland", transport.name);
+            }
+        }
+        let (money, mut called) = (w.total_money(), vec![false; 200]);
+        for _ in 0..1500 {
+            w.step();
+            for m in &w.moves {
+                if let Move::Loaded { town, .. } | Move::Unloaded { town, .. } = *m {
+                    called[town] = true;
+                }
+            }
+        }
+        assert!(abroad.iter().all(|&o| called[o]), "pack {p}: a market abroad saw no trade");
+        assert!((w.total_money() - money).abs() < 1e-2);
+        assert!(abroad.iter().all(|&o| w.settlements[o].market_cash > -1e-6), "pack {p}: a market abroad overspent");
+    }
 }
