@@ -1,4 +1,4 @@
-Version: v0.30.97
+Version: v0.30.98
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -10790,6 +10790,76 @@ pub fn flag(painter: &Painter, foot: Pos2, h: f32) {
         Color32::from_rgb(230, 180, 30), Stroke::new(0.8, INK));
 }
 
+/// A town seen close on the map: streets, houses in rows about a church, and a
+/// wall when it is great. `ring` shows how it fares.
+#[allow(clippy::too_many_arguments)]
+pub fn town(painter: &Painter, at: Pos2, radius: f32, houses: usize, lived: usize, walled: bool, ring: Color32, picked: Option<Color32>, time: f64, seed: usize) {
+    let squash = |x: f32, y: f32| at + Vec2::new(x, y * 0.82) * radius;
+    let round: Vec<Pos2> = (0..28)
+        .map(|k| {
+            let a = k as f32 / 28.0 * std::f32::consts::TAU;
+            squash(a.cos(), a.sin())
+        })
+        .collect();
+    if let Some(color) = picked {
+        painter.add(Shape::closed_line(round.clone(), Stroke::new(8.0, color)));
+    }
+    poly(painter, round.clone(), Color32::from_rgb(190, 170, 132), Stroke::new(3.0, ring));
+    let street = Stroke::new(radius * 0.11, Color32::from_rgb(214, 198, 164));
+    painter.line_segment([squash(-1.0, 0.04), squash(1.0, 0.04)], street);
+    painter.line_segment([squash(0.0, -0.98), squash(0.0, 0.98)], street);
+    // Places for houses in rows, filled from the middle outwards.
+    let cell = (radius * 1.55 / (houses as f32 + 5.0).sqrt()).min(radius * 0.42);
+    let mut spots = Vec::new();
+    let reach = (radius / cell) as i32 + 1;
+    for row in -reach..=reach {
+        for col in -reach..=reach {
+            let p = Vec2::new((col as f32 + 0.5) * cell, (row as f32 + 0.5) * cell * 0.95);
+            // The middle is left to the church and its yard.
+            if p.length() < radius - cell * 0.5 && p.length() > cell * 1.1 {
+                spots.push(p);
+            }
+        }
+    }
+    spots.sort_by(|a, b| a.length().total_cmp(&b.length()));
+    spots.truncate(houses);
+    let mut homes: Vec<(usize, Vec2)> = spots.into_iter().enumerate().collect();
+    homes.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
+    let church = |painter: &Painter| {
+        let w = cell * 1.3;
+        let base = at + Vec2::new(0.0, w * 0.25);
+        house(painter, base, w, Color32::from_rgb(92, 98, 112), true);
+        let tower = Rect::from_min_max(base + Vec2::new(-w * 0.72, -w * 1.25), base + Vec2::new(-w * 0.4, 0.0));
+        painter.rect(tower, 0.0, Color32::from_rgb(214, 206, 190), Stroke::new(0.8, INK), egui::StrokeKind::Inside);
+        let tip = tower.center_top() - Vec2::new(0.0, w * 0.6);
+        poly(painter, vec![tip, tower.right_top(), tower.left_top()], Color32::from_rgb(92, 98, 112), Stroke::new(0.8, INK));
+    };
+    let mut drawn_church = false;
+    for &(k, p) in &homes {
+        if !drawn_church && p.y > 0.0 {
+            church(painter);
+            drawn_church = true;
+        }
+        let base = at + Vec2::new(p.x, p.y * 0.86 + cell * 0.35);
+        let roof = [Color32::from_rgb(176, 82, 56), Color32::from_rgb(160, 70, 50), Color32::from_rgb(190, 152, 84)];
+        house(painter, base, cell * 0.82, roof[(jitter(seed + k, 95) * 3.0) as usize % 3], k < lived);
+        if k % 11 == 0 && k < lived {
+            smoke(painter, base - Vec2::new(0.0, cell * 0.7), cell * 0.25, time, k + seed);
+        }
+    }
+    if !drawn_church {
+        church(painter);
+    }
+    if walled {
+        let stone = Color32::from_rgb(168, 160, 146);
+        painter.add(Shape::closed_line(round.clone(), Stroke::new(radius * 0.07, stone)));
+        for p in round.iter().step_by(4) {
+            painter.circle(*p, radius * 0.075, stone, Stroke::new(0.8, INK));
+            painter.circle_filled(*p, radius * 0.045, Color32::from_rgb(160, 70, 50));
+        }
+    }
+}
+
 ===== FILE: crates/app/src/buildings.rs =====
 
 //! Buildings seen a little from above and to the right, with their roofs on or
@@ -11336,6 +11406,39 @@ pub fn tree(p: &Painter, at: Pos2, size: f32, pine: bool, light: &Light) {
         p.circle_filled(at - Vec2::new(size * 0.4, size * 0.8), size * 0.42, mix(leaf, Color32::BLACK, 0.08));
         p.circle_filled(at - Vec2::new(-size * 0.4, size * 0.85), size * 0.42, mix(leaf, Color32::WHITE, 0.1));
     }
+}
+
+const RAMPART: Color32 = Color32::from_rgb(170, 162, 148);
+
+/// A length of town wall, crenellated.
+pub fn wall(p: &Painter, a: Pos2, b: Pos2, unit: f32, light: &Light) {
+    if (b.y - a.y).abs() > (b.x - a.x).abs() {
+        // Running away from us, it shows its walk and one thin face.
+        let (top, foot) = if a.y < b.y { (a, b) } else { (b, a) };
+        let body = eframe::egui::Rect::from_min_max(top - Vec2::new(4.0, 15.0) * unit, foot + Vec2::new(4.0 * unit, -13.0 * unit));
+        p.rect_filled(body.translate(Vec2::new(7.0, 14.0) * unit), 0.0, mix(RAMPART, Color32::BLACK, 0.25));
+        p.rect(body, 0.0, mix(mix(RAMPART, Color32::WHITE, 0.2), Color32::WHITE, light.winter * 0.7), edge(14.0), eframe::egui::StrokeKind::Inside);
+        return;
+    }
+    let up = Vec2::new(0.0, -15.0 * unit);
+    let shade = RAMPART;
+    p.line_segment([a + Vec2::new(4.0, 3.0) * unit, b + Vec2::new(4.0, 3.0) * unit], Stroke::new(8.0 * unit, Color32::from_black_alpha(35)));
+    quad(p, [a, b, b + up, a + up], shade, 14.0);
+    let top = mix(mix(shade, Color32::WHITE, 0.2), Color32::WHITE, light.winter * 0.7);
+    p.line_segment([a + up, b + up], Stroke::new(6.0 * unit, top));
+    for t in [0.2, 0.7] {
+        let at = a.lerp(b, t) + up - Vec2::new(0.0, 2.0 * unit);
+        p.rect_filled(eframe::egui::Rect::from_center_size(at, Vec2::splat(4.5 * unit)), 0.0, shade);
+    }
+}
+
+pub fn tower(p: &Painter, at: Pos2, unit: f32, light: &Light) {
+    let body = eframe::egui::Rect::from_min_max(at - Vec2::new(8.0, 30.0) * unit, at + Vec2::new(8.0, 0.0) * unit);
+    p.rect(body, 1.0, RAMPART, edge(16.0), eframe::egui::StrokeKind::Inside);
+    let roof = mix(TILE, Color32::WHITE, light.winter * 0.8 - 0.2);
+    let tip = body.center_top() - Vec2::new(0.0, 15.0 * unit);
+    poly(p, vec![tip, body.right_top() + Vec2::new(2.5 * unit, 0.0), body.left_top() - Vec2::new(2.5 * unit, 0.0)], roof, edge(16.0));
+    p.rect_filled(eframe::egui::Rect::from_center_size(body.center() - Vec2::new(0.0, 4.0 * unit), Vec2::new(3.0, 7.0) * unit), 0.0, INK);
 }
 
 ===== FILE: crates/app/src/dock.rs =====
@@ -12034,7 +12137,7 @@ fn land(t: Terrain) -> Rgb {
 fn height(t: Terrain) -> f32 {
     match t {
         Terrain::Hills => 1.0,
-        Terrain::Mountain => 2.4,
+        Terrain::Mountain => 2.0,
         _ => 0.0,
     }
 }
@@ -12129,8 +12232,8 @@ impl Country<'_> {
         let h = self.relief(x, y);
         let slope = self.relief(x - 0.3, y - 0.3) - h;
         c = lit(c, 1.0 - slope * 0.55);
-        if h > 1.9 {
-            c = blend(c, [236.0, 238.0, 242.0], (h - 1.9) * 1.4);
+        if h > 2.1 {
+            c = blend(c, [226.0, 228.0, 232.0], (h - 2.1) * 0.9);
         }
 
         // Beach, then surf, then ever deeper water.
@@ -12259,14 +12362,14 @@ pub fn paint(map: &Map) -> ColorImage {
                     }
                 }
             }
-            Terrain::Mountain if luck(0, 41) < 0.55 => {
+            Terrain::Mountain if luck(0, 41) < 0.3 => {
                 let (cx, foot) = ((x + 0.2 + 0.6 * luck(0, 42)) * s, (y + 1.0) * s);
                 let (half, tall) = (s * (0.55 + 0.35 * luck(0, 43)), s * (0.9 + 0.6 * luck(0, 44)));
                 let top = (cx, foot - tall);
                 picture.triangle([top, (cx - half, foot), (cx, foot)], [164.0, 154.0, 140.0]);
                 picture.triangle([top, (cx, foot), (cx + half, foot)], [108.0, 100.0, 92.0]);
-                picture.triangle([top, (cx - half * 0.34, foot - tall * 0.66), (cx, foot - tall * 0.58)], [244.0, 246.0, 250.0]);
-                picture.triangle([top, (cx, foot - tall * 0.58), (cx + half * 0.34, foot - tall * 0.66)], [196.0, 204.0, 220.0]);
+                picture.triangle([top, (cx - half * 0.22, foot - tall * 0.78), (cx, foot - tall * 0.72)], [236.0, 238.0, 244.0]);
+                picture.triangle([top, (cx, foot - tall * 0.72), (cx + half * 0.22, foot - tall * 0.78)], [188.0, 196.0, 212.0]);
             }
             _ => {}
         }
@@ -12820,7 +12923,7 @@ fn new_log(world: &World, every: u64) -> Log {
     log
 }
 
-const MAX_ZOOM: f32 = 16.0;
+const MAX_ZOOM: f32 = 12.0;
 const MAX_SPEED: f32 = 2000.0;
 /// Above this many days a second, traders would only be a blur.
 const FAST: f32 = 40.0;
@@ -12975,8 +13078,9 @@ impl App {
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
         self.follow = None;
-                self.world = load(pack, seed);
-                self.seen = Seen::default();
+        self.world = load(pack, seed);
+        self.seen = Seen::default();
+        self.dock = dock::Dock::default();
         self.graphs = graphs::Graphs::default();
         self.pack = pack;
         self.good = 0;
@@ -13685,21 +13789,11 @@ impl App {
                 painter.rect(Rect::from_center_size(pos, Vec2::splat(side * 2.0)), 2.0, colour, edge, egui::StrokeKind::Outside);
                 side
             } else if tile >= DETAIL_TILE {
-                let radius = radius.max(tile * 1.2);
-                painter.circle(pos, radius, colour.gamma_multiply(0.45), edge);
-                let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 9 } else { 24 });
+                let radius = radius.max(tile * 1.4);
+                let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 16 } else { 48 });
                 let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
-                let wide = (radius * 1.5 / (houses as f32).sqrt()).min(tile * 0.55);
-                for k in 0..houses {
-                    // Spread as seeds in a flower head.
-                    let turn = k as f32 * 2.4;
-                    let out = (k as f32 / houses as f32).sqrt() * (radius - wide * 0.4);
-                    let base = pos + Vec2::new(turn.cos(), turn.sin()) * out + Vec2::new(0.0, wide * 0.3);
-                    art::house(&painter, base, wide, Color32::from_rgb(170, 80, 56), k < lived);
-                    if k % 5 == 0 && k < lived {
-                        art::smoke(&painter, base - Vec2::new(0.0, wide * 0.8), wide * 0.35, time, k + s);
-                    }
-                }
+                let picked = (s == self.town).then_some(PICKED);
+                art::town(&painter, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
                 if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
                     art::flames(&painter, pos, radius * 0.5, time);
                 }
@@ -13995,12 +14089,19 @@ fn main() {
 use crate::art::jitter;
 use eframe::egui::{Pos2, Rect, Vec2};
 use sim_core::World;
-use sim_core::config::Look;
+use sim_core::config::{Look, Style};
 
 /// Workers one drawn building stands for.
 const HANDS_A_BUILDING: f64 = 14.0;
 const MOST_BUILDINGS: usize = 5;
-const MOST_HOUSES: usize = 70;
+const MOST_HOUSES: usize = 90;
+/// Towns of this many people have a wall, in the days of walls.
+const WALLED: u32 = 700;
+
+/// A lord's seat or a large town of the timber age is walled.
+pub fn walled(w: &World, s: usize) -> bool {
+    w.config.style == Style::Timber && (w.settlements[s].population >= WALLED || w.lords.iter().any(|l| l.seat == s))
+}
 
 /// What a plan depends on. When it changes the town is laid out again.
 #[derive(PartialEq)]
@@ -14011,6 +14112,7 @@ pub struct Key {
     houses: usize,
     buildings: Vec<usize>,
     hall: bool,
+    walled: bool,
 }
 
 /// One building or field. `at` is the middle of its front, on the ground.
@@ -14044,6 +14146,9 @@ pub struct Plan {
     pub trees: Vec<(Pos2, f32)>,
     /// Where idle carts stand.
     pub yard: Rect,
+    /// Lengths of town wall and the towers on it; none for a small town.
+    pub walls: Vec<(Pos2, Pos2)>,
+    pub towers: Vec<Pos2>,
 }
 
 pub fn buildings(w: &World, s: usize) -> Vec<usize> {
@@ -14079,6 +14184,7 @@ pub fn key(w: &World, s: usize, area: Rect) -> Key {
         houses: houses(w, s).0,
         buildings: buildings(w, s),
         hall: w.lords.iter().any(|l| l.seat == s),
+        walled: walled(w, s),
     }
 }
 
@@ -14183,6 +14289,8 @@ impl Plan {
             houses: self.houses.iter().map(plot).collect(),
             trees: self.trees.iter().map(|&(p, s)| (move_to(p), s * zoom)).collect(),
             yard: rect(self.yard),
+            walls: self.walls.iter().map(|&(a, b)| (move_to(a), move_to(b))).collect(),
+            towers: line(&self.towers),
         }
     }
 }
@@ -14214,39 +14322,36 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
     };
     let right = if harbour { edge - 0.015 } else { 1.0 };
 
-    // The main road winds across; lanes wander off it.
+    // The main road runs across, with straight streets off and beside it.
     let phase = luck(1, 3) * 6.3;
-    let road_y = |x: f32| 0.62 + (x * 5.0 + phase).sin() * 0.045 + (x * 11.0 + phase * 2.0).sin() * 0.012;
+    let road_y = |x: f32| 0.6 + (x * 4.0 + phase).sin() * 0.012;
     let road: Vec<Pos2> = (0..=40).map(|i| {
         let end = ground.shore_x(at(0.0, road_y(right)).y) - 16.0 * unit;
         let x = -0.02 + ((end - area.left()) / area.width() + 0.02) * i as f32 / 40.0;
         at(x, road_y(x))
     })
     .collect();
+    let straight = |a: Pos2, b: Pos2| curve(a, a.lerp(b, 0.5), b);
+    // Three along and three down; where they end differs from town to town.
     let mut lanes = Vec::new();
-    for (k, &(from, to_x, to_y)) in [(0.14, 0.07, 0.27), (0.40, 0.47, 0.2), (0.66, 0.60, 0.3), (0.22, 0.30, 0.92), (0.62, 0.70, 0.9)].iter().enumerate() {
-        let from = from * right;
-        let start = at(from, road_y(from));
-        let end = at(to_x * right + (luck(k, 4) - 0.5) * 0.08, to_y + (luck(k, 5) - 0.5) * 0.06);
-        let mid = start.lerp(end, 0.5) + Vec2::new((luck(k, 6) - 0.5) * 0.16 * area.width(), 0.0);
-        lanes.push(curve(start, mid, end));
+    for (k, &(y, from, to)) in [(0.40, 0.17, 0.72), (0.80, 0.12, 0.76)].iter().enumerate() {
+        let shift = (luck(k, 4) - 0.5) * 0.05;
+        lanes.push(straight(at((from + shift) * right, y), at((to + shift) * right, y)));
+    }
+    for (k, &(x, from, to)) in [(0.215, 0.27, 0.90), (0.505, 0.22, 0.93), (0.68, 0.33, 0.86)].iter().enumerate() {
+        let x = (x + (luck(k, 5) - 0.5) * 0.015) * right;
+        lanes.push(straight(at(x, from + (luck(k, 6) - 0.5) * 0.06), at(x, to)));
     }
     ground.keep_clear(&road, 11.0 * unit);
     for lane in &lanes {
-        ground.keep_clear(lane, 6.0 * unit);
+        ground.keep_clear(lane, 7.0 * unit);
     }
 
     // The square, below the road, and ground for idle carts.
-    let mid = at(0.34 * right, road_y(0.34 * right) + 0.15);
-    let square: Vec<Pos2> = (0..10)
-        .map(|i| {
-            let turn = i as f32 / 10.0 * std::f32::consts::TAU;
-            let grow = 0.9 + 0.2 * luck(i, 7);
-            mid + Vec2::new(turn.cos() * 0.19 * right * area.width(), turn.sin() * 0.11 * area.height()) * grow
-        })
-        .collect();
-    ground.taken.push(Rect::from_points(&square).shrink(4.0 * unit));
-    let yard = Rect::from_min_max(at(0.74 * right, road_y(0.8 * right) + 0.06), at(0.95 * right, road_y(0.8 * right) + 0.17));
+    let paved = Rect::from_min_max(at(0.245 * right, 0.635), at(0.48 * right, 0.775));
+    let square: Vec<Pos2> = vec![paved.left_top(), paved.right_top(), paved.right_bottom(), paved.left_bottom()];
+    ground.taken.push(paved);
+    let yard = Rect::from_min_max(at(0.74 * right, road_y(0.8 * right) + 0.05), at(0.95 * right, road_y(0.8 * right) + 0.16));
     ground.taken.push(yard);
 
     let piers: Vec<Pos2> = if harbour {
@@ -14259,7 +14364,7 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
         Vec::new()
     };
 
-    let church = ground.place(at(0.34 * right, road_y(0.34 * right) - 0.1), 46.0 * unit, 40.0 * unit, base + 1);
+    let church = ground.place(at(0.36 * right, road_y(0.36 * right) - 0.06), 46.0 * unit, 40.0 * unit, base + 1);
     let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(at(0.55 * right, road_y(0.55 * right) - 0.12), 58.0 * unit, 34.0 * unit, base + 2));
     // Stores by the water, or by the square where there is none.
     let stores: Vec<Plot> = (0..w.config.stores.len())
@@ -14315,38 +14420,73 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
         })
         .collect();
 
-    // Houses line the ways, thickest near the square.
+    // Houses stand in rows along the streets, filling out from the square.
+    let wanted = houses(w, s).0;
+    let heart = paved.center();
     let mut fronts: Vec<(f32, Pos2)> = Vec::new();
-    for (l, lane) in std::iter::once(&road).chain(&lanes).enumerate() {
-        for i in 0..24 {
-            let (p, way) = along(lane, i as f32 / 23.0);
-            let side = Vec2::new(-way.y, way.x);
-            for (j, sign) in [1.0_f32, -1.0].into_iter().enumerate() {
-                let n = l * 100 + i * 2 + j;
-                let off = side * sign * (24.0 + 14.0 * luck(n, 9)) * unit;
-                fronts.push((p.distance(mid) * (0.6 + 0.8 * luck(n, 10)), p + off));
+    for y in [at(0.0, 0.40).y, at(0.0, road_y(0.36 * right)).y, at(0.0, 0.80).y] {
+        for off in [-13.0, 34.0, -42.0, 63.0] {
+            for i in 0..220 {
+                let p = Pos2::new(area.left() + 24.0 * unit + i as f32 * 4.0 * unit, y + off * unit);
+                if p.x > at(0.78 * right, 0.0).x {
+                    break;
+                }
+                let d = Vec2::new(p.x - heart.x, (p.y - heart.y) * 1.6).length();
+                fronts.push((d, p));
             }
         }
     }
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let wanted = houses(w, s).0;
     let mut homes: Vec<Plot> = Vec::new();
-    for (n, &(_, near)) in fronts.iter().enumerate() {
+    for &(_, near) in &fronts {
         if homes.len() == wanted {
             break;
         }
-        let (bw, bd) = (25.0 * unit, 20.0 * unit);
-        let jog = Vec2::new(luck(n, 11) - 0.5, luck(n, 12) - 0.5) * 8.0 * unit;
-        let r = Ground::footprint(near + jog, bw, bd);
+        let (bw, bd) = (25.0 * unit, 19.0 * unit);
+        let r = Ground::footprint(near, bw, bd).shrink2(Vec2::new(1.5 * unit, 1.0));
         if ground.free(r) {
             ground.taken.push(r);
-            homes.push(Plot { at: near + jog, w: bw, d: bd, seed: base + 1000 + n });
+            homes.push(Plot { at: near, w: bw, d: bd, seed: base + 1000 + homes.len() });
         }
     }
     while homes.len() < wanted {
         let n = homes.len();
         let near = at(0.1 + 0.65 * luck(n, 13) * right, 0.2 + 0.7 * luck(n, 14));
         homes.push(ground.place(near, 24.0 * unit, 18.0 * unit, base + 3000 + n));
+    }
+
+    // A wall about a great town, open wherever a way or a building is in the way.
+    let mut walls = Vec::new();
+    let mut towers = Vec::new();
+    if walled(w, s) {
+        let mut round = Rect::from_min_max(church.at, church.at);
+        for plot in &homes {
+            round.extend_with(plot.at - Vec2::new(0.0, plot.w));
+            round.extend_with(plot.at);
+        }
+        let round = round
+            .expand2(Vec2::new(28.0, 18.0) * unit)
+            .intersect(Rect::from_min_max(at(0.02, 0.17), at(right - 0.03, 0.96)));
+        let clear = |p: Pos2, ground: &Ground| {
+            !ground.taken.iter().any(|t| t.contains(p)) && !ground.lines.iter().any(|&(q, half)| q.distance(p) < half + 6.0 * unit)
+        };
+        let corners = [round.left_top(), round.right_top(), round.right_bottom(), round.left_bottom()];
+        for k in 0..4 {
+            let (a, b) = (corners[k], corners[(k + 1) % 4]);
+            let n = (a.distance(b) / (15.0 * unit)).ceil().max(1.0) as usize;
+            for i in 0..n {
+                let (from, to) = (a.lerp(b, i as f32 / n as f32), a.lerp(b, (i + 1) as f32 / n as f32));
+                if clear(from.lerp(to, 0.5), &ground) {
+                    walls.push((from, to));
+                }
+                if i % 9 == 0 && clear(from, &ground) {
+                    towers.push(from);
+                }
+            }
+        }
+        for &(from, to) in &walls {
+            ground.taken.push(Rect::from_two_pos(from, to).expand(5.0 * unit));
+        }
     }
 
     // Trees wherever nothing else is.
@@ -14356,13 +14496,13 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
         let size = (7.0 + 7.0 * luck(i, 17)) * unit;
         let r = Rect::from_center_size(p - Vec2::new(0.0, size), Vec2::splat(size * 1.6));
         // Thickest at the edges of the town.
-        if p.distance(mid) > area.width() * 0.22 * luck(i, 18) + 60.0 * unit && ground.free(r) {
+        if p.distance(heart) > area.width() * 0.22 * luck(i, 18) + 60.0 * unit && ground.free(r) {
             ground.taken.push(r.shrink(size * 0.4));
             trees.push((p, size));
         }
     }
 
-    Plan { area, unit, harbour, shore, road, lanes, square, piers, church, hall, stores, sites, houses: homes, trees, yard }
+    Plan { area, unit, harbour, shore, road, lanes, square, piers, church, hall, stores, sites, houses: homes, trees, yard, walls, towers }
 }
 
 ===== FILE: crates/app/src/report.rs =====
@@ -15195,25 +15335,40 @@ fn land(painter: &Painter, plan: &Plan, light: &Light) {
     painter.rect_filled(Rect::from_min_max(at(0.0, 0.11), at(1.0, 0.14)), 0.0, grass);
 
     let dirt = mix(Color32::from_rgb(198, 172, 128), Color32::from_rgb(214, 210, 204), winter);
+    let cobble = mix(Color32::from_rgb(178, 166, 146), Color32::from_rgb(220, 220, 222), winter);
     let way = |line: &[Pos2], wide: f32| {
-        painter.add(Shape::line(line.to_vec(), Stroke::new(wide * 1.3, mix(dirt, INK, 0.2))));
-        painter.add(Shape::line(line.to_vec(), Stroke::new(wide, dirt)));
-        for p in line {
-            painter.circle_filled(*p, wide * 0.45, dirt);
+        painter.add(Shape::line(line.to_vec(), Stroke::new(wide * 1.35, mix(cobble, INK, 0.35))));
+        painter.add(Shape::line(line.to_vec(), Stroke::new(wide, cobble)));
+        // Setts, here and there.
+        for (k, pair) in line.windows(2).enumerate() {
+            let along = pair[1] - pair[0];
+            let n = (along.length() / (4.0 * unit)) as usize;
+            let across = along.normalized().rot90();
+            for i in 0..n {
+                let j = k * 97 + i;
+                let p = pair[0] + along * (i as f32 / n as f32) + across * (art::jitter(j, 75) - 0.5) * wide * 0.7;
+                let shade = if j % 2 == 0 { mix(cobble, INK, 0.16) } else { mix(cobble, Color32::WHITE, 0.25) };
+                painter.circle_filled(p, 1.3 * unit, shade);
+            }
         }
     };
     for lane in &plan.lanes {
-        way(lane, 9.0 * unit);
+        way(lane, 11.0 * unit);
     }
-    way(&plan.road, 19.0 * unit);
-    let cobble = mix(Color32::from_rgb(186, 172, 150), Color32::from_rgb(220, 220, 222), winter);
-    painter.add(Shape::convex_polygon(plan.square.clone(), cobble, Stroke::new(1.5, mix(cobble, INK, 0.3))));
-    let bounds = Rect::from_points(&plan.square);
-    for i in 0..60 {
-        let p = bounds.center()
-            + Vec2::new((art::jitter(i, 75) - 0.5) * bounds.width() * 0.7, (art::jitter(i, 76) - 0.5) * bounds.height() * 0.7);
-        painter.circle_filled(p, 2.0 * unit, mix(cobble, INK, 0.14));
+    way(&plan.road, 18.0 * unit);
+    let paved = Rect::from_points(&plan.square);
+    painter.rect(paved, 2.0, mix(cobble, dirt, 0.25), Stroke::new(2.0 * unit, mix(cobble, INK, 0.35)), egui::StrokeKind::Inside);
+    let step = 9.0 * unit;
+    for row in 0..(paved.height() / step) as usize {
+        for col in 0..(paved.width() / step) as usize {
+            let p = paved.min + Vec2::new(col as f32 + 0.5 + 0.5 * (row % 2) as f32, row as f32 + 0.5) * step;
+            painter.circle_filled(p, 1.6 * unit, mix(cobble, INK, 0.12));
+        }
     }
+    // A fountain in the corner of it.
+    let well = paved.left_bottom() + Vec2::new(18.0, -12.0) * unit;
+    painter.circle(well, 9.0 * unit, Color32::from_rgb(120, 170, 206), Stroke::new(3.0 * unit, Color32::from_rgb(150, 142, 132)));
+    painter.circle_filled(well, 2.5 * unit, Color32::from_rgb(150, 142, 132));
 
     if !plan.harbour {
         return;
@@ -15271,6 +15426,8 @@ enum Thing {
     Store(usize),
     Church,
     Hall,
+    Wall(usize),
+    Tower(usize),
 }
 
 pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
@@ -15345,6 +15502,8 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
     if let Some(hall) = &plan.hall {
         things.push((hall.at.y, Thing::Hall));
     }
+    things.extend(plan.walls.iter().enumerate().map(|(i, p)| (p.0.y.max(p.1.y), Thing::Wall(i))));
+    things.extend(plan.towers.iter().enumerate().map(|(i, p)| (p.y + 1.0, Thing::Tower(i))));
     things.sort_by(|a, b| a.0.total_cmp(&b.0));
 
     // Where each trade's name is written, once all is drawn.
@@ -15416,6 +15575,8 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                     .join("\n");
                 explain(ui, around(plot), ("store", kind), format!("{}: {held:.0} of {room:.0} room used\n{list}", store.name));
             }
+            Thing::Wall(i) => buildings::wall(&painter, plan.walls[i].0, plan.walls[i].1, unit, &light),
+            Thing::Tower(i) => buildings::tower(&painter, plan.towers[i], unit, &light),
             Thing::Church => buildings::church(&painter, &plan.church, style, &light),
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
@@ -15439,7 +15600,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         let (col, row) = (i % columns, i / columns);
         let base = Pos2::new(
             square.center().x + (col as f32 - (columns as f32 - 1.0) / 2.0) * each * 1.05,
-            square.center().y + if row == 0 { -0.06 } else { 0.3 } * square.height(),
+            square.center().y + if row == 0 { -0.04 } else { 0.38 } * square.height(),
         );
         let stall = Rect::from_min_max(base - Vec2::new(each * 0.38, each * 0.38), base + Vec2::new(each * 0.38, 0.0));
         painter.rect(stall, 1.0, Color32::from_rgb(170, 134, 84), Stroke::new(1.0, INK), egui::StrokeKind::Inside);
@@ -15475,7 +15636,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         let load = t.cargo.map(|(g, _)| hex(&w.config.goods[g].color));
         let (craft, pos, r) = if transport.quay {
             boats += 1;
-            if boats > 8 || !plan.harbour {
+            if boats > 6 || !plan.harbour {
                 continue;
             }
             // Moored off the ends of the piers and out in the roads.
@@ -15483,7 +15644,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             let pier = plan.piers[n % plan.piers.len()];
             let out = Vec2::new(96.0 + 44.0 * (n / plan.piers.len()) as f32, -10.0 + 30.0 * art::jitter(i, 11)) * unit;
             let bob = ((time * 1.7) as f32 + i as f32).sin() * 2.0;
-            (transport.craft(), pier + out + Vec2::new(0.0, bob), 19.0 * unit)
+            (transport.craft(), pier + out + Vec2::new(0.0, bob), 16.0 * unit)
         } else {
             sleepers += 1;
             if sleepers > 18 {

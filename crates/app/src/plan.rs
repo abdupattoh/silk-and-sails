@@ -4,12 +4,19 @@
 use crate::art::jitter;
 use eframe::egui::{Pos2, Rect, Vec2};
 use sim_core::World;
-use sim_core::config::Look;
+use sim_core::config::{Look, Style};
 
 /// Workers one drawn building stands for.
 const HANDS_A_BUILDING: f64 = 14.0;
 const MOST_BUILDINGS: usize = 5;
-const MOST_HOUSES: usize = 70;
+const MOST_HOUSES: usize = 90;
+/// Towns of this many people have a wall, in the days of walls.
+const WALLED: u32 = 700;
+
+/// A lord's seat or a large town of the timber age is walled.
+pub fn walled(w: &World, s: usize) -> bool {
+    w.config.style == Style::Timber && (w.settlements[s].population >= WALLED || w.lords.iter().any(|l| l.seat == s))
+}
 
 /// What a plan depends on. When it changes the town is laid out again.
 #[derive(PartialEq)]
@@ -20,6 +27,7 @@ pub struct Key {
     houses: usize,
     buildings: Vec<usize>,
     hall: bool,
+    walled: bool,
 }
 
 /// One building or field. `at` is the middle of its front, on the ground.
@@ -53,6 +61,9 @@ pub struct Plan {
     pub trees: Vec<(Pos2, f32)>,
     /// Where idle carts stand.
     pub yard: Rect,
+    /// Lengths of town wall and the towers on it; none for a small town.
+    pub walls: Vec<(Pos2, Pos2)>,
+    pub towers: Vec<Pos2>,
 }
 
 pub fn buildings(w: &World, s: usize) -> Vec<usize> {
@@ -88,6 +99,7 @@ pub fn key(w: &World, s: usize, area: Rect) -> Key {
         houses: houses(w, s).0,
         buildings: buildings(w, s),
         hall: w.lords.iter().any(|l| l.seat == s),
+        walled: walled(w, s),
     }
 }
 
@@ -192,6 +204,8 @@ impl Plan {
             houses: self.houses.iter().map(plot).collect(),
             trees: self.trees.iter().map(|&(p, s)| (move_to(p), s * zoom)).collect(),
             yard: rect(self.yard),
+            walls: self.walls.iter().map(|&(a, b)| (move_to(a), move_to(b))).collect(),
+            towers: line(&self.towers),
         }
     }
 }
@@ -223,39 +237,36 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
     };
     let right = if harbour { edge - 0.015 } else { 1.0 };
 
-    // The main road winds across; lanes wander off it.
+    // The main road runs across, with straight streets off and beside it.
     let phase = luck(1, 3) * 6.3;
-    let road_y = |x: f32| 0.62 + (x * 5.0 + phase).sin() * 0.045 + (x * 11.0 + phase * 2.0).sin() * 0.012;
+    let road_y = |x: f32| 0.6 + (x * 4.0 + phase).sin() * 0.012;
     let road: Vec<Pos2> = (0..=40).map(|i| {
         let end = ground.shore_x(at(0.0, road_y(right)).y) - 16.0 * unit;
         let x = -0.02 + ((end - area.left()) / area.width() + 0.02) * i as f32 / 40.0;
         at(x, road_y(x))
     })
     .collect();
+    let straight = |a: Pos2, b: Pos2| curve(a, a.lerp(b, 0.5), b);
+    // Three along and three down; where they end differs from town to town.
     let mut lanes = Vec::new();
-    for (k, &(from, to_x, to_y)) in [(0.14, 0.07, 0.27), (0.40, 0.47, 0.2), (0.66, 0.60, 0.3), (0.22, 0.30, 0.92), (0.62, 0.70, 0.9)].iter().enumerate() {
-        let from = from * right;
-        let start = at(from, road_y(from));
-        let end = at(to_x * right + (luck(k, 4) - 0.5) * 0.08, to_y + (luck(k, 5) - 0.5) * 0.06);
-        let mid = start.lerp(end, 0.5) + Vec2::new((luck(k, 6) - 0.5) * 0.16 * area.width(), 0.0);
-        lanes.push(curve(start, mid, end));
+    for (k, &(y, from, to)) in [(0.40, 0.17, 0.72), (0.80, 0.12, 0.76)].iter().enumerate() {
+        let shift = (luck(k, 4) - 0.5) * 0.05;
+        lanes.push(straight(at((from + shift) * right, y), at((to + shift) * right, y)));
+    }
+    for (k, &(x, from, to)) in [(0.215, 0.27, 0.90), (0.505, 0.22, 0.93), (0.68, 0.33, 0.86)].iter().enumerate() {
+        let x = (x + (luck(k, 5) - 0.5) * 0.015) * right;
+        lanes.push(straight(at(x, from + (luck(k, 6) - 0.5) * 0.06), at(x, to)));
     }
     ground.keep_clear(&road, 11.0 * unit);
     for lane in &lanes {
-        ground.keep_clear(lane, 6.0 * unit);
+        ground.keep_clear(lane, 7.0 * unit);
     }
 
     // The square, below the road, and ground for idle carts.
-    let mid = at(0.34 * right, road_y(0.34 * right) + 0.15);
-    let square: Vec<Pos2> = (0..10)
-        .map(|i| {
-            let turn = i as f32 / 10.0 * std::f32::consts::TAU;
-            let grow = 0.9 + 0.2 * luck(i, 7);
-            mid + Vec2::new(turn.cos() * 0.19 * right * area.width(), turn.sin() * 0.11 * area.height()) * grow
-        })
-        .collect();
-    ground.taken.push(Rect::from_points(&square).shrink(4.0 * unit));
-    let yard = Rect::from_min_max(at(0.74 * right, road_y(0.8 * right) + 0.06), at(0.95 * right, road_y(0.8 * right) + 0.17));
+    let paved = Rect::from_min_max(at(0.245 * right, 0.635), at(0.48 * right, 0.775));
+    let square: Vec<Pos2> = vec![paved.left_top(), paved.right_top(), paved.right_bottom(), paved.left_bottom()];
+    ground.taken.push(paved);
+    let yard = Rect::from_min_max(at(0.74 * right, road_y(0.8 * right) + 0.05), at(0.95 * right, road_y(0.8 * right) + 0.16));
     ground.taken.push(yard);
 
     let piers: Vec<Pos2> = if harbour {
@@ -268,7 +279,7 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
         Vec::new()
     };
 
-    let church = ground.place(at(0.34 * right, road_y(0.34 * right) - 0.1), 46.0 * unit, 40.0 * unit, base + 1);
+    let church = ground.place(at(0.36 * right, road_y(0.36 * right) - 0.06), 46.0 * unit, 40.0 * unit, base + 1);
     let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(at(0.55 * right, road_y(0.55 * right) - 0.12), 58.0 * unit, 34.0 * unit, base + 2));
     // Stores by the water, or by the square where there is none.
     let stores: Vec<Plot> = (0..w.config.stores.len())
@@ -324,38 +335,73 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
         })
         .collect();
 
-    // Houses line the ways, thickest near the square.
+    // Houses stand in rows along the streets, filling out from the square.
+    let wanted = houses(w, s).0;
+    let heart = paved.center();
     let mut fronts: Vec<(f32, Pos2)> = Vec::new();
-    for (l, lane) in std::iter::once(&road).chain(&lanes).enumerate() {
-        for i in 0..24 {
-            let (p, way) = along(lane, i as f32 / 23.0);
-            let side = Vec2::new(-way.y, way.x);
-            for (j, sign) in [1.0_f32, -1.0].into_iter().enumerate() {
-                let n = l * 100 + i * 2 + j;
-                let off = side * sign * (24.0 + 14.0 * luck(n, 9)) * unit;
-                fronts.push((p.distance(mid) * (0.6 + 0.8 * luck(n, 10)), p + off));
+    for y in [at(0.0, 0.40).y, at(0.0, road_y(0.36 * right)).y, at(0.0, 0.80).y] {
+        for off in [-13.0, 34.0, -42.0, 63.0] {
+            for i in 0..220 {
+                let p = Pos2::new(area.left() + 24.0 * unit + i as f32 * 4.0 * unit, y + off * unit);
+                if p.x > at(0.78 * right, 0.0).x {
+                    break;
+                }
+                let d = Vec2::new(p.x - heart.x, (p.y - heart.y) * 1.6).length();
+                fronts.push((d, p));
             }
         }
     }
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let wanted = houses(w, s).0;
     let mut homes: Vec<Plot> = Vec::new();
-    for (n, &(_, near)) in fronts.iter().enumerate() {
+    for &(_, near) in &fronts {
         if homes.len() == wanted {
             break;
         }
-        let (bw, bd) = (25.0 * unit, 20.0 * unit);
-        let jog = Vec2::new(luck(n, 11) - 0.5, luck(n, 12) - 0.5) * 8.0 * unit;
-        let r = Ground::footprint(near + jog, bw, bd);
+        let (bw, bd) = (25.0 * unit, 19.0 * unit);
+        let r = Ground::footprint(near, bw, bd).shrink2(Vec2::new(1.5 * unit, 1.0));
         if ground.free(r) {
             ground.taken.push(r);
-            homes.push(Plot { at: near + jog, w: bw, d: bd, seed: base + 1000 + n });
+            homes.push(Plot { at: near, w: bw, d: bd, seed: base + 1000 + homes.len() });
         }
     }
     while homes.len() < wanted {
         let n = homes.len();
         let near = at(0.1 + 0.65 * luck(n, 13) * right, 0.2 + 0.7 * luck(n, 14));
         homes.push(ground.place(near, 24.0 * unit, 18.0 * unit, base + 3000 + n));
+    }
+
+    // A wall about a great town, open wherever a way or a building is in the way.
+    let mut walls = Vec::new();
+    let mut towers = Vec::new();
+    if walled(w, s) {
+        let mut round = Rect::from_min_max(church.at, church.at);
+        for plot in &homes {
+            round.extend_with(plot.at - Vec2::new(0.0, plot.w));
+            round.extend_with(plot.at);
+        }
+        let round = round
+            .expand2(Vec2::new(28.0, 18.0) * unit)
+            .intersect(Rect::from_min_max(at(0.02, 0.17), at(right - 0.03, 0.96)));
+        let clear = |p: Pos2, ground: &Ground| {
+            !ground.taken.iter().any(|t| t.contains(p)) && !ground.lines.iter().any(|&(q, half)| q.distance(p) < half + 6.0 * unit)
+        };
+        let corners = [round.left_top(), round.right_top(), round.right_bottom(), round.left_bottom()];
+        for k in 0..4 {
+            let (a, b) = (corners[k], corners[(k + 1) % 4]);
+            let n = (a.distance(b) / (15.0 * unit)).ceil().max(1.0) as usize;
+            for i in 0..n {
+                let (from, to) = (a.lerp(b, i as f32 / n as f32), a.lerp(b, (i + 1) as f32 / n as f32));
+                if clear(from.lerp(to, 0.5), &ground) {
+                    walls.push((from, to));
+                }
+                if i % 9 == 0 && clear(from, &ground) {
+                    towers.push(from);
+                }
+            }
+        }
+        for &(from, to) in &walls {
+            ground.taken.push(Rect::from_two_pos(from, to).expand(5.0 * unit));
+        }
     }
 
     // Trees wherever nothing else is.
@@ -365,11 +411,11 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
         let size = (7.0 + 7.0 * luck(i, 17)) * unit;
         let r = Rect::from_center_size(p - Vec2::new(0.0, size), Vec2::splat(size * 1.6));
         // Thickest at the edges of the town.
-        if p.distance(mid) > area.width() * 0.22 * luck(i, 18) + 60.0 * unit && ground.free(r) {
+        if p.distance(heart) > area.width() * 0.22 * luck(i, 18) + 60.0 * unit && ground.free(r) {
             ground.taken.push(r.shrink(size * 0.4));
             trees.push((p, size));
         }
     }
 
-    Plan { area, unit, harbour, shore, road, lanes, square, piers, church, hall, stores, sites, houses: homes, trees, yard }
+    Plan { area, unit, harbour, shore, road, lanes, square, piers, church, hall, stores, sites, houses: homes, trees, yard, walls, towers }
 }

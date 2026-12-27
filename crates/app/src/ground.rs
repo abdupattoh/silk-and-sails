@@ -52,7 +52,7 @@ fn land(t: Terrain) -> Rgb {
 fn height(t: Terrain) -> f32 {
     match t {
         Terrain::Hills => 1.0,
-        Terrain::Mountain => 2.4,
+        Terrain::Mountain => 2.0,
         _ => 0.0,
     }
 }
@@ -147,8 +147,8 @@ impl Country<'_> {
         let h = self.relief(x, y);
         let slope = self.relief(x - 0.3, y - 0.3) - h;
         c = lit(c, 1.0 - slope * 0.55);
-        if h > 1.9 {
-            c = blend(c, [236.0, 238.0, 242.0], (h - 1.9) * 1.4);
+        if h > 2.1 {
+            c = blend(c, [226.0, 228.0, 232.0], (h - 2.1) * 0.9);
         }
 
         // Beach, then surf, then ever deeper water.
@@ -277,14 +277,14 @@ pub fn paint(map: &Map) -> ColorImage {
                     }
                 }
             }
-            Terrain::Mountain if luck(0, 41) < 0.55 => {
+            Terrain::Mountain if luck(0, 41) < 0.3 => {
                 let (cx, foot) = ((x + 0.2 + 0.6 * luck(0, 42)) * s, (y + 1.0) * s);
                 let (half, tall) = (s * (0.55 + 0.35 * luck(0, 43)), s * (0.9 + 0.6 * luck(0, 44)));
                 let top = (cx, foot - tall);
                 picture.triangle([top, (cx - half, foot), (cx, foot)], [164.0, 154.0, 140.0]);
                 picture.triangle([top, (cx, foot), (cx + half, foot)], [108.0, 100.0, 92.0]);
-                picture.triangle([top, (cx - half * 0.34, foot - tall * 0.66), (cx, foot - tall * 0.58)], [244.0, 246.0, 250.0]);
-                picture.triangle([top, (cx, foot - tall * 0.58), (cx + half * 0.34, foot - tall * 0.66)], [196.0, 204.0, 220.0]);
+                picture.triangle([top, (cx - half * 0.22, foot - tall * 0.78), (cx, foot - tall * 0.72)], [236.0, 238.0, 244.0]);
+                picture.triangle([top, (cx, foot - tall * 0.72), (cx + half * 0.22, foot - tall * 0.78)], [188.0, 196.0, 212.0]);
             }
             _ => {}
         }

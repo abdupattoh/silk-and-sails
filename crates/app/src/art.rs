@@ -285,3 +285,73 @@ pub fn flag(painter: &Painter, foot: Pos2, h: f32) {
     poly(painter, vec![top, top + Vec2::new(h * 0.55, h * 0.18), top + Vec2::new(0.0, h * 0.36)],
         Color32::from_rgb(230, 180, 30), Stroke::new(0.8, INK));
 }
+
+/// A town seen close on the map: streets, houses in rows about a church, and a
+/// wall when it is great. `ring` shows how it fares.
+#[allow(clippy::too_many_arguments)]
+pub fn town(painter: &Painter, at: Pos2, radius: f32, houses: usize, lived: usize, walled: bool, ring: Color32, picked: Option<Color32>, time: f64, seed: usize) {
+    let squash = |x: f32, y: f32| at + Vec2::new(x, y * 0.82) * radius;
+    let round: Vec<Pos2> = (0..28)
+        .map(|k| {
+            let a = k as f32 / 28.0 * std::f32::consts::TAU;
+            squash(a.cos(), a.sin())
+        })
+        .collect();
+    if let Some(color) = picked {
+        painter.add(Shape::closed_line(round.clone(), Stroke::new(8.0, color)));
+    }
+    poly(painter, round.clone(), Color32::from_rgb(190, 170, 132), Stroke::new(3.0, ring));
+    let street = Stroke::new(radius * 0.11, Color32::from_rgb(214, 198, 164));
+    painter.line_segment([squash(-1.0, 0.04), squash(1.0, 0.04)], street);
+    painter.line_segment([squash(0.0, -0.98), squash(0.0, 0.98)], street);
+    // Places for houses in rows, filled from the middle outwards.
+    let cell = (radius * 1.55 / (houses as f32 + 5.0).sqrt()).min(radius * 0.42);
+    let mut spots = Vec::new();
+    let reach = (radius / cell) as i32 + 1;
+    for row in -reach..=reach {
+        for col in -reach..=reach {
+            let p = Vec2::new((col as f32 + 0.5) * cell, (row as f32 + 0.5) * cell * 0.95);
+            // The middle is left to the church and its yard.
+            if p.length() < radius - cell * 0.5 && p.length() > cell * 1.1 {
+                spots.push(p);
+            }
+        }
+    }
+    spots.sort_by(|a, b| a.length().total_cmp(&b.length()));
+    spots.truncate(houses);
+    let mut homes: Vec<(usize, Vec2)> = spots.into_iter().enumerate().collect();
+    homes.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
+    let church = |painter: &Painter| {
+        let w = cell * 1.3;
+        let base = at + Vec2::new(0.0, w * 0.25);
+        house(painter, base, w, Color32::from_rgb(92, 98, 112), true);
+        let tower = Rect::from_min_max(base + Vec2::new(-w * 0.72, -w * 1.25), base + Vec2::new(-w * 0.4, 0.0));
+        painter.rect(tower, 0.0, Color32::from_rgb(214, 206, 190), Stroke::new(0.8, INK), egui::StrokeKind::Inside);
+        let tip = tower.center_top() - Vec2::new(0.0, w * 0.6);
+        poly(painter, vec![tip, tower.right_top(), tower.left_top()], Color32::from_rgb(92, 98, 112), Stroke::new(0.8, INK));
+    };
+    let mut drawn_church = false;
+    for &(k, p) in &homes {
+        if !drawn_church && p.y > 0.0 {
+            church(painter);
+            drawn_church = true;
+        }
+        let base = at + Vec2::new(p.x, p.y * 0.86 + cell * 0.35);
+        let roof = [Color32::from_rgb(176, 82, 56), Color32::from_rgb(160, 70, 50), Color32::from_rgb(190, 152, 84)];
+        house(painter, base, cell * 0.82, roof[(jitter(seed + k, 95) * 3.0) as usize % 3], k < lived);
+        if k % 11 == 0 && k < lived {
+            smoke(painter, base - Vec2::new(0.0, cell * 0.7), cell * 0.25, time, k + seed);
+        }
+    }
+    if !drawn_church {
+        church(painter);
+    }
+    if walled {
+        let stone = Color32::from_rgb(168, 160, 146);
+        painter.add(Shape::closed_line(round.clone(), Stroke::new(radius * 0.07, stone)));
+        for p in round.iter().step_by(4) {
+            painter.circle(*p, radius * 0.075, stone, Stroke::new(0.8, INK));
+            painter.circle_filled(*p, radius * 0.045, Color32::from_rgb(160, 70, 50));
+        }
+    }
+}

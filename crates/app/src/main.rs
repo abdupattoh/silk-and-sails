@@ -44,7 +44,7 @@ fn new_log(world: &World, every: u64) -> Log {
     log
 }
 
-const MAX_ZOOM: f32 = 16.0;
+const MAX_ZOOM: f32 = 12.0;
 const MAX_SPEED: f32 = 2000.0;
 /// Above this many days a second, traders would only be a blur.
 const FAST: f32 = 40.0;
@@ -199,8 +199,9 @@ impl App {
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
         self.follow = None;
-                self.world = load(pack, seed);
-                self.seen = Seen::default();
+        self.world = load(pack, seed);
+        self.seen = Seen::default();
+        self.dock = dock::Dock::default();
         self.graphs = graphs::Graphs::default();
         self.pack = pack;
         self.good = 0;
@@ -909,21 +910,11 @@ impl App {
                 painter.rect(Rect::from_center_size(pos, Vec2::splat(side * 2.0)), 2.0, colour, edge, egui::StrokeKind::Outside);
                 side
             } else if tile >= DETAIL_TILE {
-                let radius = radius.max(tile * 1.2);
-                painter.circle(pos, radius, colour.gamma_multiply(0.45), edge);
-                let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 9 } else { 24 });
+                let radius = radius.max(tile * 1.4);
+                let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 16 } else { 48 });
                 let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
-                let wide = (radius * 1.5 / (houses as f32).sqrt()).min(tile * 0.55);
-                for k in 0..houses {
-                    // Spread as seeds in a flower head.
-                    let turn = k as f32 * 2.4;
-                    let out = (k as f32 / houses as f32).sqrt() * (radius - wide * 0.4);
-                    let base = pos + Vec2::new(turn.cos(), turn.sin()) * out + Vec2::new(0.0, wide * 0.3);
-                    art::house(&painter, base, wide, Color32::from_rgb(170, 80, 56), k < lived);
-                    if k % 5 == 0 && k < lived {
-                        art::smoke(&painter, base - Vec2::new(0.0, wide * 0.8), wide * 0.35, time, k + s);
-                    }
-                }
+                let picked = (s == self.town).then_some(PICKED);
+                art::town(&painter, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
                 if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
                     art::flames(&painter, pos, radius * 0.5, time);
                 }

@@ -51,25 +51,40 @@ fn land(painter: &Painter, plan: &Plan, light: &Light) {
     painter.rect_filled(Rect::from_min_max(at(0.0, 0.11), at(1.0, 0.14)), 0.0, grass);
 
     let dirt = mix(Color32::from_rgb(198, 172, 128), Color32::from_rgb(214, 210, 204), winter);
+    let cobble = mix(Color32::from_rgb(178, 166, 146), Color32::from_rgb(220, 220, 222), winter);
     let way = |line: &[Pos2], wide: f32| {
-        painter.add(Shape::line(line.to_vec(), Stroke::new(wide * 1.3, mix(dirt, INK, 0.2))));
-        painter.add(Shape::line(line.to_vec(), Stroke::new(wide, dirt)));
-        for p in line {
-            painter.circle_filled(*p, wide * 0.45, dirt);
+        painter.add(Shape::line(line.to_vec(), Stroke::new(wide * 1.35, mix(cobble, INK, 0.35))));
+        painter.add(Shape::line(line.to_vec(), Stroke::new(wide, cobble)));
+        // Setts, here and there.
+        for (k, pair) in line.windows(2).enumerate() {
+            let along = pair[1] - pair[0];
+            let n = (along.length() / (4.0 * unit)) as usize;
+            let across = along.normalized().rot90();
+            for i in 0..n {
+                let j = k * 97 + i;
+                let p = pair[0] + along * (i as f32 / n as f32) + across * (art::jitter(j, 75) - 0.5) * wide * 0.7;
+                let shade = if j % 2 == 0 { mix(cobble, INK, 0.16) } else { mix(cobble, Color32::WHITE, 0.25) };
+                painter.circle_filled(p, 1.3 * unit, shade);
+            }
         }
     };
     for lane in &plan.lanes {
-        way(lane, 9.0 * unit);
+        way(lane, 11.0 * unit);
     }
-    way(&plan.road, 19.0 * unit);
-    let cobble = mix(Color32::from_rgb(186, 172, 150), Color32::from_rgb(220, 220, 222), winter);
-    painter.add(Shape::convex_polygon(plan.square.clone(), cobble, Stroke::new(1.5, mix(cobble, INK, 0.3))));
-    let bounds = Rect::from_points(&plan.square);
-    for i in 0..60 {
-        let p = bounds.center()
-            + Vec2::new((art::jitter(i, 75) - 0.5) * bounds.width() * 0.7, (art::jitter(i, 76) - 0.5) * bounds.height() * 0.7);
-        painter.circle_filled(p, 2.0 * unit, mix(cobble, INK, 0.14));
+    way(&plan.road, 18.0 * unit);
+    let paved = Rect::from_points(&plan.square);
+    painter.rect(paved, 2.0, mix(cobble, dirt, 0.25), Stroke::new(2.0 * unit, mix(cobble, INK, 0.35)), egui::StrokeKind::Inside);
+    let step = 9.0 * unit;
+    for row in 0..(paved.height() / step) as usize {
+        for col in 0..(paved.width() / step) as usize {
+            let p = paved.min + Vec2::new(col as f32 + 0.5 + 0.5 * (row % 2) as f32, row as f32 + 0.5) * step;
+            painter.circle_filled(p, 1.6 * unit, mix(cobble, INK, 0.12));
+        }
     }
+    // A fountain in the corner of it.
+    let well = paved.left_bottom() + Vec2::new(18.0, -12.0) * unit;
+    painter.circle(well, 9.0 * unit, Color32::from_rgb(120, 170, 206), Stroke::new(3.0 * unit, Color32::from_rgb(150, 142, 132)));
+    painter.circle_filled(well, 2.5 * unit, Color32::from_rgb(150, 142, 132));
 
     if !plan.harbour {
         return;
@@ -127,6 +142,8 @@ enum Thing {
     Store(usize),
     Church,
     Hall,
+    Wall(usize),
+    Tower(usize),
 }
 
 pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
@@ -201,6 +218,8 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
     if let Some(hall) = &plan.hall {
         things.push((hall.at.y, Thing::Hall));
     }
+    things.extend(plan.walls.iter().enumerate().map(|(i, p)| (p.0.y.max(p.1.y), Thing::Wall(i))));
+    things.extend(plan.towers.iter().enumerate().map(|(i, p)| (p.y + 1.0, Thing::Tower(i))));
     things.sort_by(|a, b| a.0.total_cmp(&b.0));
 
     // Where each trade's name is written, once all is drawn.
@@ -272,6 +291,8 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                     .join("\n");
                 explain(ui, around(plot), ("store", kind), format!("{}: {held:.0} of {room:.0} room used\n{list}", store.name));
             }
+            Thing::Wall(i) => buildings::wall(&painter, plan.walls[i].0, plan.walls[i].1, unit, &light),
+            Thing::Tower(i) => buildings::tower(&painter, plan.towers[i], unit, &light),
             Thing::Church => buildings::church(&painter, &plan.church, style, &light),
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
@@ -295,7 +316,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         let (col, row) = (i % columns, i / columns);
         let base = Pos2::new(
             square.center().x + (col as f32 - (columns as f32 - 1.0) / 2.0) * each * 1.05,
-            square.center().y + if row == 0 { -0.06 } else { 0.3 } * square.height(),
+            square.center().y + if row == 0 { -0.04 } else { 0.38 } * square.height(),
         );
         let stall = Rect::from_min_max(base - Vec2::new(each * 0.38, each * 0.38), base + Vec2::new(each * 0.38, 0.0));
         painter.rect(stall, 1.0, Color32::from_rgb(170, 134, 84), Stroke::new(1.0, INK), egui::StrokeKind::Inside);
@@ -331,7 +352,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         let load = t.cargo.map(|(g, _)| hex(&w.config.goods[g].color));
         let (craft, pos, r) = if transport.quay {
             boats += 1;
-            if boats > 8 || !plan.harbour {
+            if boats > 6 || !plan.harbour {
                 continue;
             }
             // Moored off the ends of the piers and out in the roads.
@@ -339,7 +360,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             let pier = plan.piers[n % plan.piers.len()];
             let out = Vec2::new(96.0 + 44.0 * (n / plan.piers.len()) as f32, -10.0 + 30.0 * art::jitter(i, 11)) * unit;
             let bob = ((time * 1.7) as f32 + i as f32).sin() * 2.0;
-            (transport.craft(), pier + out + Vec2::new(0.0, bob), 19.0 * unit)
+            (transport.craft(), pier + out + Vec2::new(0.0, bob), 16.0 * unit)
         } else {
             sleepers += 1;
             if sleepers > 18 {
