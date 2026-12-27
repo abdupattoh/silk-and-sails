@@ -77,6 +77,7 @@ fn broken_and_empty_packs_are_refused_without_a_crash() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn extreme_settings_do_not_break_the_books() {
     let cases: [(&str, fn(&mut Config)); 9] = [
         ("no traders", |c| c.traders.count = 0),
@@ -123,6 +124,7 @@ fn settings_moved_while_running_keep_the_books() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn long_runs_on_many_maps_keep_the_books() {
     for p in 0..PACKS.len() {
         for seed in 0..6 {

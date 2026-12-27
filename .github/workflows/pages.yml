@@ -17,6 +17,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Every test, slow ones too, beside the build rather than before it.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: test-${{ runner.os }}-
+      - run: rustup update stable && rustup default stable
+      - run: cargo test --release --features sim-core/slow-tests
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -36,7 +51,6 @@ jobs:
       - run: rustup update stable && rustup default stable
       - run: rustup target add wasm32-unknown-unknown
       - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version 0.2.131 --locked
-      - run: cargo test --release
       - run: ./build-web.sh
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
@@ -44,7 +58,7 @@ jobs:
           path: web
 
   deploy:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

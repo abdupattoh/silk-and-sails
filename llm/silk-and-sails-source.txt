@@ -1,4 +1,4 @@
-Version: v0.30.93
+Version: v0.30.94
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -231,7 +231,8 @@ Unknown keys or dangling good/tier names in a pack are refused at load with an e
 
 ### Run
 
-cargo test                          # economy checks
+cargo test --release                # quick checks
+cargo test --release --features sim-core/slow-tests   # every test
     cargo run --release -p sim-app      # desktop window
     ./build-web.sh                      # web page (see the script for one-time setup)
     python3 -m http.server -d web       # then open http://localhost:8000
@@ -941,6 +942,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Every test, slow ones too, beside the build rather than before it.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: test-${{ runner.os }}-
+      - run: rustup update stable && rustup default stable
+      - run: cargo test --release --features sim-core/slow-tests
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -960,7 +976,6 @@ jobs:
       - run: rustup update stable && rustup default stable
       - run: rustup target add wasm32-unknown-unknown
       - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version 0.2.131 --locked
-      - run: cargo test --release
       - run: ./build-web.sh
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
@@ -968,7 +983,7 @@ jobs:
           path: web
 
   deploy:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -993,8 +1008,18 @@ the code is, before the slow steps.
    copy and `llm/VERSION.txt` and includes them.
 2. As soon as a code change is written and passes `cargo check`: commit, push, and hand over
    `llm/silk-and-sails-source.txt`.
-3. Then do the slow work: `cargo test --release`, measurements, `./build-web.sh`, screenshots.
-   Commit fixes the same way.
+3. Then do the slow work: tests, measurements, `./build-web.sh`, screenshots. Commit fixes the
+   same way.
+
+## Tests
+
+- `cargo test --release` is the quick set, for use while working.
+- `cargo test --release --features sim-core/slow-tests` is every test. Run it once before handing
+  over a change to the engine or to a pack. The publish workflow runs it too.
+- A test that takes more than a few seconds is marked
+  `#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]`.
+- In `tests/economy.rs`, `pack()` opens a world without rehearsal, which is most of the cost of a
+  new world. Use `shipped()` only to judge how a shipped world turns out.
 
 The publish workflow runs the tests first, so a push that fails them does not reach the web page.
 Say which tests and measurements are still pending when handing over the file.
@@ -1030,6 +1055,10 @@ edition = "2021"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 toml = "1"
+
+[features]
+# Runs the long tests too: whole eras, many maps, settings pushed hard.
+slow-tests = []
 
 ===== FILE: tools/bundle-source.sh =====
 
@@ -6306,7 +6335,10 @@ impl World {
         }
         let sites: Vec<usize> = self.settlements.iter().map(|s| s.tile).collect();
         for (table, transport) in self.routes.iter_mut().zip(&self.config.transports) {
-            if !transport.quay {
+            if transport.needs.is_some() {
+                // Roads do not move a railway, only how much of it they follow.
+                table.recount_worn(&self.map);
+            } else if !transport.quay {
                 // No road leads abroad, so there is no time out to sea to add.
                 *table = Routes::new(&self.map, &sites, transport, roads, self.config.map.km_per_tile);
             }
@@ -7522,17 +7554,35 @@ impl Map {
         chosen
     }
 
-    /// Cheapest path from one tile to every other, as (cost in km, previous
-    /// tile).
-    /// Boats may tie up at any town tile next to their water, but cannot sail
-    /// on through it.
+    /// What stepping onto each tile costs, in metres of open going, or None
+    /// where this transport cannot go.
+    fn steps(&self, transport: &Transport, roads: &Roads, km: f64) -> Vec<Option<u64>> {
+        self.tiles
+            .iter()
+            .zip(&self.road)
+            .map(|(tile, &road)| {
+                let way = match road {
+                    // Nor does a worn road help a boat or a train.
+                    _ if transport.quay || transport.needs.is_some() => 1.0,
+                    0 => 1.0,
+                    1 => roads.track_cost,
+                    _ => roads.road_cost,
+                };
+                // Whole metres, so that ties break the same way everywhere.
+                transport.cost.get(tile).map(|&cost| (cost * way * km * 1000.0) as u64)
+            })
+            .collect()
+    }
+
+    /// Cheapest way from a town to every other, as the tile each is reached from.
+    #[allow(clippy::too_many_arguments)]
     fn spread(
         &self,
         from: usize,
-        transport: &Transport,
-        roads: &Roads,
+        quay: bool,
         km: f64,
-        towns: &[usize],
+        steps: &[Option<u64>],
+        town: &[bool],
         // Kept between searches, so that each need not ask for its own.
         best: &mut Vec<(u64, usize)>,
         queue: &mut BinaryHeap<Reverse<(u64, usize)>>,
@@ -7542,27 +7592,29 @@ impl Map {
         best[from] = (0, from);
         queue.clear();
         queue.push(Reverse((0, from)));
+        // Once every town is reached there is nothing more to learn.
+        let mut unreached = town.iter().filter(|&&t| t).count();
         while let Some(Reverse((so_far, i))) = queue.pop() {
-            if so_far > best[i].0 || (transport.quay && i != from && towns.contains(&i)) {
+            if so_far > best[i].0 {
                 continue;
             }
+            if town[i] {
+                unreached -= 1;
+                if unreached == 0 {
+                    break;
+                }
+                if quay && i != from {
+                    continue;
+                }
+            }
             for j in self.neighbours(i) {
-                let cost = match transport.cost.get(&self.tiles[j]) {
-                    Some(&cost) => cost,
+                let step = match steps[j] {
+                    Some(step) => step,
                     // The last step, from water onto the quay.
-                    None if transport.quay && i != from && towns.contains(&j) => 1.0,
+                    None if quay && i != from && town[j] => (km * 1000.0) as u64,
                     None => continue,
                 };
-                let way = match self.road[j] {
-                    // Nor does a worn road help a boat or a train.
-                    _ if transport.quay || transport.needs.is_some() => 1.0,
-                    0 => 1.0,
-                    1 => roads.track_cost,
-                    _ => roads.road_cost,
-                };
-                let cost = cost * way;
-                // Whole metres, so that ties break the same way everywhere.
-                let next = so_far + (cost * km * 1000.0) as u64;
+                let next = so_far + step;
                 if next < best[j].0 {
                     best[j] = (next, i);
                     queue.push(Reverse((next, j)));
@@ -7601,8 +7653,11 @@ impl Routes {
         let towns = sites.len();
         let mut routes = Vec::with_capacity(towns * towns);
         let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
+        let steps = map.steps(transport, roads, km_per_tile);
+        let mut town = vec![false; map.tiles.len()];
+        sites.iter().for_each(|&s| town[s] = true);
         for &from in sites {
-            map.spread(from, transport, roads, km_per_tile, sites, &mut spread, &mut queue);
+            map.spread(from, transport.quay, km_per_tile, &steps, &town, &mut spread, &mut queue);
             for &to in sites {
                 if from == to || spread[to].0 == u64::MAX {
                     routes.push(None);
@@ -7623,6 +7678,15 @@ impl Routes {
             }
         }
         Routes { towns, routes, open: vec![true; towns] }
+    }
+
+    /// Counts again how much of each way is worn, for a transport whose ways
+    /// the roads do not move.
+    pub(crate) fn recount_worn(&mut self, map: &Map) {
+        for route in self.routes.iter_mut().flatten() {
+            let worn = route.path.iter().filter(|&&t| map.road(t) > 0).count();
+            route.worn_share = worn as f64 / route.path.len().max(1) as f64;
+        }
     }
 
     /// Adds the days at sea beyond the map's edge to places that lie abroad.
@@ -8698,8 +8762,17 @@ const PACKS: [&str; 2] = [
     include_str!("../../../packs/steam_1850.toml"),
 ];
 
-fn pack(i: usize) -> Config {
+/// A pack as shipped, rehearsal and all, for tests of how its world turns out.
+fn shipped(i: usize) -> Config {
     Config::parse(PACKS[i]).unwrap()
+}
+
+/// A pack that opens without rehearsing, which is most of the cost of a new
+/// world: enough for a test of how one part works.
+fn pack(i: usize) -> Config {
+    let mut c = shipped(i);
+    c.labour.settle_days = 0;
+    c
 }
 
 fn run(config: Config, days: u32) -> World {
@@ -8778,6 +8851,7 @@ fn towns_stand_on_land_and_can_reach_each_other() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn trade_supplies_what_towns_cannot_make() {
     for p in 0..PACKS.len() {
         // Food and other goods together: households buy food first, so trade
@@ -8845,6 +8919,7 @@ fn head_count(w: &World) {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn people_leave_hungry_towns_and_every_head_is_counted() {
     // Over several maps: on any one, a few moves can fall either way.
     let (mut gained, mut lost) = (0.0, 0.0);
@@ -8880,6 +8955,7 @@ fn a_house_nobody_can_pay_for_stops_all_but_the_desperate() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_world_with_no_food_empties_without_breaking() {
     let mut c = pack(0);
     c.recipes.retain(|r| r.output != "grain" && r.output != "fresh fish");
@@ -8916,6 +8992,7 @@ fn a_workshop_out_of_coin_can_start_again() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn taxes_move_coin_from_the_rich_to_the_hungry_and_to_lords() {
     let w = run(pack(0), 800);
     let paid: f64 = w.settlements.iter().map(|s| s.tax_paid).sum();
@@ -9061,7 +9138,7 @@ fn granaries_keep_grain_and_fill_for_winter() {
     // Ten days of grain, with every town holding enough that grain is cheap
     // and its granary still has room.
     let grown = |keep: f64| {
-        let mut c = pack(0);
+        let mut c = shipped(0);
         c.stores[0].keep_days = keep;
         c.events.clear();
         // Prices that fall steeply, so that farms would otherwise stop early.
@@ -9195,6 +9272,7 @@ fn selling_and_buying_back_costs_only_the_margin() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn the_well_off_buy_more_than_their_usual_goods() {
     // These goods are often short, so the effect is small and varies by map.
     let bought = |most: f64| -> f64 {
@@ -9219,7 +9297,7 @@ fn the_well_off_buy_more_than_their_usual_goods() {
 fn traders_come_to_work_further_from_home() {
     let strayed = |wander: f64| {
         // A small, even world, where little else changes traders' rounds.
-        let mut c = pack(0);
+        let mut c = shipped(0);
         c.map.ranks.clear();
         (c.map.width, c.map.height, c.map.settlements, c.map.population) = (80, 50, 12, [70, 180]);
         c.traders.markets_known = 6;
@@ -9242,6 +9320,7 @@ fn traders_come_to_work_further_from_home() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn tools_wear_out_and_output_falls_without_them() {
     // The same towns, with and without any way of getting more tools.
     let run_for = |cut: bool| {
@@ -9629,6 +9708,7 @@ fn investment_needs_owners_to_pay_for_it() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn upgrades_are_paid_for_and_raise_output() {
     let run_with = |upgrades: bool| {
         let mut c = pack(1);
@@ -9665,11 +9745,12 @@ fn loads_pay_porters_going_out_as_well_as_in() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn few_towns_go_hungry_in_either_era() {
     for p in 0..PACKS.len() {
         let (mut towns, mut hungry, mut owners_fed) = (0.0, 0.0, 0.0);
         for seed in 0..4 {
-            let mut c = pack(p);
+            let mut c = shipped(p);
             c.seed = seed;
             let w = run(c, 1500);
             for (s, t) in w.settlements.iter().enumerate().filter(|t| t.1.population > 0) {
@@ -9684,6 +9765,7 @@ fn few_towns_go_hungry_in_either_era() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn public_posts_are_paid_from_taxes_and_employ_people() {
     for p in 0..PACKS.len() {
         let staff = |share: f64| {
@@ -9706,6 +9788,7 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_watch_means_fewer_robberies() {
     let robberies = |share: f64| -> u32 {
         (0..4)
@@ -9790,6 +9873,7 @@ fn gini_runs_from_alike_to_one_holds_all() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_new_world_starts_near_its_settled_shape() {
     for p in 0..PACKS.len() {
         let shares = |w: &World| {
@@ -9797,8 +9881,8 @@ fn a_new_world_starts_near_its_settled_shape() {
             let all: f64 = t.sectors.iter().sum();
             t.sectors.map(|x| x / all)
         };
-        let start = shares(&World::new(pack(p)));
-        let later = shares(&run(pack(p), 720));
+        let start = shares(&World::new(shipped(p)));
+        let later = shares(&run(shipped(p), 720));
         for k in 0..start.len() {
             assert!((start[k] - later[k]).abs() < 0.15, "pack {p}: started {start:?}, later {later:?}");
         }
@@ -9937,6 +10021,7 @@ fn stockrooms_and_selling_in_lots_keep_money_and_goods() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
     // War everywhere at once: less is made, and the lords take more.
     let at_war = |war: bool| {
@@ -9973,6 +10058,7 @@ fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn towns_build_their_works_from_their_own_purse() {
     for p in 0..PACKS.len() {
         let mut w = World::new(pack(p));
@@ -10025,6 +10111,7 @@ fn recipes_can_yield_more_and_take_substitutes_and_crafts_take_learners_slowly()
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn trains_run_only_between_towns_with_stations() {
     let c = pack(1);
     let train = c.transports.iter().position(|t| t.name == "train").expect("a train");
@@ -10056,6 +10143,7 @@ fn a_worked_out_mine_gives_nothing() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn markets_abroad_are_reached_only_by_sea_and_trade() {
     for p in 0..PACKS.len() {
         let mut w = World::new(pack(p));
@@ -10184,6 +10272,7 @@ fn broken_and_empty_packs_are_refused_without_a_crash() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn extreme_settings_do_not_break_the_books() {
     let cases: [(&str, fn(&mut Config)); 9] = [
         ("no traders", |c| c.traders.count = 0),
@@ -10230,6 +10319,7 @@ fn settings_moved_while_running_keep_the_books() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn long_runs_on_many_maps_keep_the_books() {
     for p in 0..PACKS.len() {
         for seed in 0..6 {

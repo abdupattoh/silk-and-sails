@@ -6,3 +6,7 @@ edition = "2021"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 toml = "1"
+
+[features]
+# Runs the long tests too: whole eras, many maps, settings pushed hard.
+slow-tests = []

@@ -241,17 +241,35 @@ impl Map {
         chosen
     }
 
-    /// Cheapest path from one tile to every other, as (cost in km, previous
-    /// tile).
-    /// Boats may tie up at any town tile next to their water, but cannot sail
-    /// on through it.
+    /// What stepping onto each tile costs, in metres of open going, or None
+    /// where this transport cannot go.
+    fn steps(&self, transport: &Transport, roads: &Roads, km: f64) -> Vec<Option<u64>> {
+        self.tiles
+            .iter()
+            .zip(&self.road)
+            .map(|(tile, &road)| {
+                let way = match road {
+                    // Nor does a worn road help a boat or a train.
+                    _ if transport.quay || transport.needs.is_some() => 1.0,
+                    0 => 1.0,
+                    1 => roads.track_cost,
+                    _ => roads.road_cost,
+                };
+                // Whole metres, so that ties break the same way everywhere.
+                transport.cost.get(tile).map(|&cost| (cost * way * km * 1000.0) as u64)
+            })
+            .collect()
+    }
+
+    /// Cheapest way from a town to every other, as the tile each is reached from.
+    #[allow(clippy::too_many_arguments)]
     fn spread(
         &self,
         from: usize,
-        transport: &Transport,
-        roads: &Roads,
+        quay: bool,
         km: f64,
-        towns: &[usize],
+        steps: &[Option<u64>],
+        town: &[bool],
         // Kept between searches, so that each need not ask for its own.
         best: &mut Vec<(u64, usize)>,
         queue: &mut BinaryHeap<Reverse<(u64, usize)>>,
@@ -261,27 +279,29 @@ impl Map {
         best[from] = (0, from);
         queue.clear();
         queue.push(Reverse((0, from)));
+        // Once every town is reached there is nothing more to learn.
+        let mut unreached = town.iter().filter(|&&t| t).count();
         while let Some(Reverse((so_far, i))) = queue.pop() {
-            if so_far > best[i].0 || (transport.quay && i != from && towns.contains(&i)) {
+            if so_far > best[i].0 {
                 continue;
             }
+            if town[i] {
+                unreached -= 1;
+                if unreached == 0 {
+                    break;
+                }
+                if quay && i != from {
+                    continue;
+                }
+            }
             for j in self.neighbours(i) {
-                let cost = match transport.cost.get(&self.tiles[j]) {
-                    Some(&cost) => cost,
+                let step = match steps[j] {
+                    Some(step) => step,
                     // The last step, from water onto the quay.
-                    None if transport.quay && i != from && towns.contains(&j) => 1.0,
+                    None if quay && i != from && town[j] => (km * 1000.0) as u64,
                     None => continue,
                 };
-                let way = match self.road[j] {
-                    // Nor does a worn road help a boat or a train.
-                    _ if transport.quay || transport.needs.is_some() => 1.0,
-                    0 => 1.0,
-                    1 => roads.track_cost,
-                    _ => roads.road_cost,
-                };
-                let cost = cost * way;
-                // Whole metres, so that ties break the same way everywhere.
-                let next = so_far + (cost * km * 1000.0) as u64;
+                let next = so_far + step;
                 if next < best[j].0 {
                     best[j] = (next, i);
                     queue.push(Reverse((next, j)));
@@ -320,8 +340,11 @@ impl Routes {
         let towns = sites.len();
         let mut routes = Vec::with_capacity(towns * towns);
         let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
+        let steps = map.steps(transport, roads, km_per_tile);
+        let mut town = vec![false; map.tiles.len()];
+        sites.iter().for_each(|&s| town[s] = true);
         for &from in sites {
-            map.spread(from, transport, roads, km_per_tile, sites, &mut spread, &mut queue);
+            map.spread(from, transport.quay, km_per_tile, &steps, &town, &mut spread, &mut queue);
             for &to in sites {
                 if from == to || spread[to].0 == u64::MAX {
                     routes.push(None);
@@ -342,6 +365,15 @@ impl Routes {
             }
         }
         Routes { towns, routes, open: vec![true; towns] }
+    }
+
+    /// Counts again how much of each way is worn, for a transport whose ways
+    /// the roads do not move.
+    pub(crate) fn recount_worn(&mut self, map: &Map) {
+        for route in self.routes.iter_mut().flatten() {
+            let worn = route.path.iter().filter(|&&t| map.road(t) > 0).count();
+            route.worn_share = worn as f64 / route.path.len().max(1) as f64;
+        }
     }
 
     /// Adds the days at sea beyond the map's edge to places that lie abroad.

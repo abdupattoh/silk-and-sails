@@ -1027,7 +1027,10 @@ impl World {
         }
         let sites: Vec<usize> = self.settlements.iter().map(|s| s.tile).collect();
         for (table, transport) in self.routes.iter_mut().zip(&self.config.transports) {
-            if !transport.quay {
+            if transport.needs.is_some() {
+                // Roads do not move a railway, only how much of it they follow.
+                table.recount_worn(&self.map);
+            } else if !transport.quay {
                 // No road leads abroad, so there is no time out to sea to add.
                 *table = Routes::new(&self.map, &sites, transport, roads, self.config.map.km_per_tile);
             }

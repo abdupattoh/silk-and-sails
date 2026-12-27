@@ -5,8 +5,17 @@ const PACKS: [&str; 2] = [
     include_str!("../../../packs/steam_1850.toml"),
 ];
 
-fn pack(i: usize) -> Config {
+/// A pack as shipped, rehearsal and all, for tests of how its world turns out.
+fn shipped(i: usize) -> Config {
     Config::parse(PACKS[i]).unwrap()
+}
+
+/// A pack that opens without rehearsing, which is most of the cost of a new
+/// world: enough for a test of how one part works.
+fn pack(i: usize) -> Config {
+    let mut c = shipped(i);
+    c.labour.settle_days = 0;
+    c
 }
 
 fn run(config: Config, days: u32) -> World {
@@ -85,6 +94,7 @@ fn towns_stand_on_land_and_can_reach_each_other() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn trade_supplies_what_towns_cannot_make() {
     for p in 0..PACKS.len() {
         // Food and other goods together: households buy food first, so trade
@@ -152,6 +162,7 @@ fn head_count(w: &World) {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn people_leave_hungry_towns_and_every_head_is_counted() {
     // Over several maps: on any one, a few moves can fall either way.
     let (mut gained, mut lost) = (0.0, 0.0);
@@ -187,6 +198,7 @@ fn a_house_nobody_can_pay_for_stops_all_but_the_desperate() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_world_with_no_food_empties_without_breaking() {
     let mut c = pack(0);
     c.recipes.retain(|r| r.output != "grain" && r.output != "fresh fish");
@@ -223,6 +235,7 @@ fn a_workshop_out_of_coin_can_start_again() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn taxes_move_coin_from_the_rich_to_the_hungry_and_to_lords() {
     let w = run(pack(0), 800);
     let paid: f64 = w.settlements.iter().map(|s| s.tax_paid).sum();
@@ -368,7 +381,7 @@ fn granaries_keep_grain_and_fill_for_winter() {
     // Ten days of grain, with every town holding enough that grain is cheap
     // and its granary still has room.
     let grown = |keep: f64| {
-        let mut c = pack(0);
+        let mut c = shipped(0);
         c.stores[0].keep_days = keep;
         c.events.clear();
         // Prices that fall steeply, so that farms would otherwise stop early.
@@ -502,6 +515,7 @@ fn selling_and_buying_back_costs_only_the_margin() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn the_well_off_buy_more_than_their_usual_goods() {
     // These goods are often short, so the effect is small and varies by map.
     let bought = |most: f64| -> f64 {
@@ -526,7 +540,7 @@ fn the_well_off_buy_more_than_their_usual_goods() {
 fn traders_come_to_work_further_from_home() {
     let strayed = |wander: f64| {
         // A small, even world, where little else changes traders' rounds.
-        let mut c = pack(0);
+        let mut c = shipped(0);
         c.map.ranks.clear();
         (c.map.width, c.map.height, c.map.settlements, c.map.population) = (80, 50, 12, [70, 180]);
         c.traders.markets_known = 6;
@@ -549,6 +563,7 @@ fn traders_come_to_work_further_from_home() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn tools_wear_out_and_output_falls_without_them() {
     // The same towns, with and without any way of getting more tools.
     let run_for = |cut: bool| {
@@ -936,6 +951,7 @@ fn investment_needs_owners_to_pay_for_it() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn upgrades_are_paid_for_and_raise_output() {
     let run_with = |upgrades: bool| {
         let mut c = pack(1);
@@ -972,11 +988,12 @@ fn loads_pay_porters_going_out_as_well_as_in() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn few_towns_go_hungry_in_either_era() {
     for p in 0..PACKS.len() {
         let (mut towns, mut hungry, mut owners_fed) = (0.0, 0.0, 0.0);
         for seed in 0..4 {
-            let mut c = pack(p);
+            let mut c = shipped(p);
             c.seed = seed;
             let w = run(c, 1500);
             for (s, t) in w.settlements.iter().enumerate().filter(|t| t.1.population > 0) {
@@ -991,6 +1008,7 @@ fn few_towns_go_hungry_in_either_era() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn public_posts_are_paid_from_taxes_and_employ_people() {
     for p in 0..PACKS.len() {
         let staff = |share: f64| {
@@ -1013,6 +1031,7 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_watch_means_fewer_robberies() {
     let robberies = |share: f64| -> u32 {
         (0..4)
@@ -1097,6 +1116,7 @@ fn gini_runs_from_alike_to_one_holds_all() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_new_world_starts_near_its_settled_shape() {
     for p in 0..PACKS.len() {
         let shares = |w: &World| {
@@ -1104,8 +1124,8 @@ fn a_new_world_starts_near_its_settled_shape() {
             let all: f64 = t.sectors.iter().sum();
             t.sectors.map(|x| x / all)
         };
-        let start = shares(&World::new(pack(p)));
-        let later = shares(&run(pack(p), 720));
+        let start = shares(&World::new(shipped(p)));
+        let later = shares(&run(shipped(p), 720));
         for k in 0..start.len() {
             assert!((start[k] - later[k]).abs() < 0.15, "pack {p}: started {start:?}, later {later:?}");
         }
@@ -1244,6 +1264,7 @@ fn stockrooms_and_selling_in_lots_keep_money_and_goods() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
     // War everywhere at once: less is made, and the lords take more.
     let at_war = |war: bool| {
@@ -1280,6 +1301,7 @@ fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn towns_build_their_works_from_their_own_purse() {
     for p in 0..PACKS.len() {
         let mut w = World::new(pack(p));
@@ -1332,6 +1354,7 @@ fn recipes_can_yield_more_and_take_substitutes_and_crafts_take_learners_slowly()
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn trains_run_only_between_towns_with_stations() {
     let c = pack(1);
     let train = c.transports.iter().position(|t| t.name == "train").expect("a train");
@@ -1363,6 +1386,7 @@ fn a_worked_out_mine_gives_nothing() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn markets_abroad_are_reached_only_by_sea_and_trade() {
     for p in 0..PACKS.len() {
         let mut w = World::new(pack(p));

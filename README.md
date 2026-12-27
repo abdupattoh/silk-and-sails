@@ -169,7 +169,8 @@ Unknown keys or dangling good/tier names in a pack are refused at load with an e
 
 ### Run
 
-cargo test                          # economy checks
+cargo test --release                # quick checks
+cargo test --release --features sim-core/slow-tests   # every test
     cargo run --release -p sim-app      # desktop window
     ./build-web.sh                      # web page (see the script for one-time setup)
     python3 -m http.server -d web       # then open http://localhost:8000

@@ -7,8 +7,18 @@ the code is, before the slow steps.
    copy and `llm/VERSION.txt` and includes them.
 2. As soon as a code change is written and passes `cargo check`: commit, push, and hand over
    `llm/silk-and-sails-source.txt`.
-3. Then do the slow work: `cargo test --release`, measurements, `./build-web.sh`, screenshots.
-   Commit fixes the same way.
+3. Then do the slow work: tests, measurements, `./build-web.sh`, screenshots. Commit fixes the
+   same way.
+
+## Tests
+
+- `cargo test --release` is the quick set, for use while working.
+- `cargo test --release --features sim-core/slow-tests` is every test. Run it once before handing
+  over a change to the engine or to a pack. The publish workflow runs it too.
+- A test that takes more than a few seconds is marked
+  `#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]`.
+- In `tests/economy.rs`, `pack()` opens a world without rehearsal, which is most of the cost of a
+  new world. Use `shipped()` only to judge how a shipped world turns out.
 
 The publish workflow runs the tests first, so a push that fails them does not reach the web page.
 Say which tests and measurements are still pending when handing over the file.
