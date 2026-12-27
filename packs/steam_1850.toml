@@ -90,7 +90,7 @@ workers = "farmers"
 winter = 0.6
 output = "grain"
 # Steam ploughs and drills: far more grain from the same land and hands.
-land = { fertile = 60.0, plain = 27.0 }
+land = { fertile = 120.0, plain = 54.0 }
 per_head = 5.0
 per_worker = 30.0
 upgrades = [

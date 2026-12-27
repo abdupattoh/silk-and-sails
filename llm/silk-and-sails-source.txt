@@ -1,4 +1,4 @@
-Version: v0.30.91
+Version: v0.30.92
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1854,7 +1854,7 @@ workers = "farmers"
 winter = 0.6
 output = "grain"
 # Steam ploughs and drills: far more grain from the same land and hands.
-land = { fertile = 60.0, plain = 27.0 }
+land = { fertile = 120.0, plain = 54.0 }
 per_head = 5.0
 per_worker = 30.0
 upgrades = [
