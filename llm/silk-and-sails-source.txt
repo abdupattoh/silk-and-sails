@@ -1,4 +1,4 @@
-Version: v0.30.86
+Version: v0.30.87
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -180,6 +180,9 @@ waits, up to `patience_days`. Workshops can keep stockrooms (`stockroom_days`, o
 have a `deposit` that runs out (off). Recipes can also yield `byproducts` and take `substitutes`,
 a tier can accept one good `instead` of another, and `craft_intake` limits how fast crafts take
 learners; no shipped pack uses these yet. A town that grows opens kinds of workshop it lacked.
+
+**House building** spends only coin a household holds above `keep_per_head` (in `houses`), or
+above the tax allowance if that is not given. Markets stock materials for houses still to be built.
 
 ### People, seasons, and troubles
 

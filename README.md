@@ -120,6 +120,9 @@ have a `deposit` that runs out (off). Recipes can also yield `byproducts` and ta
 a tier can accept one good `instead` of another, and `craft_intake` limits how fast crafts take
 learners; no shipped pack uses these yet. A town that grows opens kinds of workshop it lacked.
 
+**House building** spends only coin a household holds above `keep_per_head` (in `houses`), or
+above the tax allowance if that is not given. Markets stock materials for houses still to be built.
+
 ### People, seasons, and troubles
 
 Food satisfaction over about two months forms a town's comfort, driving births and deaths. Hungry
