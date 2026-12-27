@@ -932,7 +932,9 @@ impl App {
                 let gold = Color32::from_rgb(230, 180, 30);
                 painter.add(egui::Shape::convex_polygon(diamond, gold, Stroke::new(1.0, Color32::BLACK)));
             }
-            key::name(&painter, pos + Vec2::new(0.0, radius + 8.0), &town.name, waiting[s]);
+            // On a small overview the counts crowd the names out.
+            let shown_waiting = if tile >= 6.0 { waiting[s] } else { 0 };
+            key::name(&painter, pos + Vec2::new(0.0, radius + 8.0), &town.name, shown_waiting);
             // Too fast to draw them one by one: say how many come in.
             let came = town.arrivals[0] + town.arrivals[1];
             if fast && came >= 0.5 {
