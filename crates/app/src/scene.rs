@@ -11,7 +11,7 @@ use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Sh
 use sim_core::config::{Look, Style};
 use sim_core::{Place, World};
 
-const MOST_ZOOM: f32 = 8.0;
+const MOST_ZOOM: f32 = 6.0;
 
 /// Gives a part of the picture an account of itself on hover.
 fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, text: String) {
@@ -377,7 +377,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         let (col, row) = (i % columns, i / columns);
         let base = Pos2::new(
             square.center().x + (col as f32 - (columns as f32 - 1.0) / 2.0) * each,
-            square.center().y + if row == 0 { -0.08 } else { 0.24 } * square.height(),
+            square.center().y + if row == 0 { -0.4 } else { 0.8 } * each,
         );
         let scale = each / 1.05;
         art.draw(&painter, "stall", 0, base, scale, 0.0, white);
