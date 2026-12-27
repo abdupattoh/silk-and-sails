@@ -1060,3 +1060,19 @@ fn gini_runs_from_alike_to_one_holds_all() {
     assert!(gini(vec![(5.0, 10.0), (3.0, 10.0)]).abs() < 1e-12);
     assert!((gini(vec![(99.0, 0.0), (1.0, 50.0)]) - 0.99).abs() < 1e-9);
 }
+
+#[test]
+fn a_new_world_starts_near_its_settled_shape() {
+    for p in 0..PACKS.len() {
+        let shares = |w: &World| {
+            let t = w.snapshot().world;
+            let all: f64 = t.sectors.iter().sum();
+            t.sectors.map(|x| x / all)
+        };
+        let start = shares(&World::new(pack(p)));
+        let later = shares(&run(pack(p), 720));
+        for k in 0..start.len() {
+            assert!((start[k] - later[k]).abs() < 0.12, "pack {p}: started {start:?}, later {later:?}");
+        }
+    }
+}

@@ -327,6 +327,10 @@ pub struct Labour {
     /// The most of a household's coin left after goods that it spends on
     /// services in a day.
     pub service_budget: f64,
+    /// Days a new world is rehearsed, to start each trade near the size it
+    /// would settle at. 0 shares people out by what is wanted on paper.
+    #[serde(default)]
+    pub settle_days: u64,
 }
 
 #[derive(Clone, Debug, Deserialize)]

@@ -387,6 +387,68 @@ fn industries(config: &Config, map: &Map, tile: usize, population: u32) -> Vec<(
 
 impl World {
     pub fn new(config: Config) -> World {
+        let mut world = World::opening(config);
+        world.rehearse();
+        world.keep_snap();
+        world
+    }
+
+    /// Takes the share of each trade, how hard each workshop works and what
+    /// services are asked for from a copy of this world run for `labour.settle_days`. Nothing else moves.
+    fn rehearse(&mut self) {
+        let days = self.config.labour.settle_days;
+        if days == 0 {
+            return;
+        }
+        let mut trial = World::opening(self.config.clone());
+        let towns = self.settlements.len();
+        let mut people: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.groups.len()]).collect();
+        let mut wanted: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.service_wanted.len()]).collect();
+        let mut levels: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.sites.len()]).collect();
+        for day in 1..=days {
+            trial.step();
+            // The second half, past the first scramble.
+            if day <= days / 2 {
+                continue;
+            }
+            for s in 0..towns {
+                let town = &trial.settlements[s];
+                let living = f64::from(town.population.max(1));
+                people[s].iter_mut().zip(&town.groups).for_each(|(a, g)| *a += g.people);
+                levels[s].iter_mut().zip(&town.sites).for_each(|(a, w)| *a += w.level);
+                wanted[s].iter_mut().zip(&town.service_wanted).for_each(|(a, x)| *a += x / living);
+            }
+        }
+        let counted = (days - days / 2) as f64;
+        for s in 0..towns {
+            let owners = self.owners(s);
+            let workers = owners.unwrap_or(people[s].len());
+            let seen: f64 = people[s][..workers].iter().sum();
+            let town = &mut self.settlements[s];
+            // A town that died out in rehearsal keeps the paper figures.
+            if seen <= 0.0 {
+                continue;
+            }
+            let (heads, coin) = town.groups[..workers].iter().fold((0.0, 0.0), |a, g| (a.0 + g.people, a.1 + g.purse));
+            for (group, &n) in town.groups[..workers].iter_mut().zip(&people[s]) {
+                group.people = heads * n / seen;
+                group.purse = coin * n / seen;
+            }
+            town.sites.iter_mut().zip(&levels[s]).for_each(|(w, &x)| w.level = x / counted);
+            let living = f64::from(town.population);
+            town.service_wanted.iter_mut().zip(&wanted[s]).for_each(|(a, &x)| *a = x / counted * living);
+        }
+        // Tools for the hands there now are.
+        if self.config.recipes.iter().any(|r| r.kit.is_some()) {
+            self.equip();
+            for s in 0..towns {
+                self.retarget(s);
+            }
+        }
+    }
+
+    /// The world as laid out on paper, before any rehearsal.
+    fn opening(config: Config) -> World {
         let mut rng = Rng::new(config.seed);
         let map = Map::generate(config.map.width, config.map.height, &mut rng);
         let sites = map.sites(&config, &mut rng);
@@ -575,7 +637,6 @@ impl World {
                 world.retarget(s);
             }
         }
-        world.keep_snap();
         world
     }
 

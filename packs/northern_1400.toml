@@ -491,3 +491,5 @@ change_share = 0.25
 shared_income = 0.75
 # The most of the coin left after goods that goes on services in a day.
 service_budget = 0.5
+# A new world is rehearsed this many days, and its trades start as they ended.
+settle_days = 720

@@ -1,4 +1,4 @@
-Version: v0.30.61
+Version: v0.30.62
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1564,6 +1564,8 @@ change_share = 0.25
 shared_income = 0.75
 # The most of the coin left after goods that goes on services in a day.
 service_budget = 0.5
+# A new world is rehearsed this many days, and its trades start as they ended.
+settle_days = 720
 
 ===== FILE: packs/steam_1850.toml =====
 
@@ -2042,6 +2044,8 @@ change_share = 0.25
 shared_income = 0.75
 # The most of the coin left after goods that goes on services in a day.
 service_budget = 0.2
+# A new world is rehearsed this many days, and its trades start as they ended.
+settle_days = 720
 
 ===== FILE: crates/core/src/config.rs =====
 
@@ -2374,6 +2378,10 @@ pub struct Labour {
     /// The most of a household's coin left after goods that it spends on
     /// services in a day.
     pub service_budget: f64,
+    /// Days a new world is rehearsed, to start each trade near the size it
+    /// would settle at. 0 shares people out by what is wanted on paper.
+    #[serde(default)]
+    pub settle_days: u64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -4785,6 +4793,68 @@ fn industries(config: &Config, map: &Map, tile: usize, population: u32) -> Vec<(
 
 impl World {
     pub fn new(config: Config) -> World {
+        let mut world = World::opening(config);
+        world.rehearse();
+        world.keep_snap();
+        world
+    }
+
+    /// Takes the share of each trade, how hard each workshop works and what
+    /// services are asked for from a copy of this world run for `labour.settle_days`. Nothing else moves.
+    fn rehearse(&mut self) {
+        let days = self.config.labour.settle_days;
+        if days == 0 {
+            return;
+        }
+        let mut trial = World::opening(self.config.clone());
+        let towns = self.settlements.len();
+        let mut people: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.groups.len()]).collect();
+        let mut wanted: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.service_wanted.len()]).collect();
+        let mut levels: Vec<Vec<f64>> = self.settlements.iter().map(|t| vec![0.0; t.sites.len()]).collect();
+        for day in 1..=days {
+            trial.step();
+            // The second half, past the first scramble.
+            if day <= days / 2 {
+                continue;
+            }
+            for s in 0..towns {
+                let town = &trial.settlements[s];
+                let living = f64::from(town.population.max(1));
+                people[s].iter_mut().zip(&town.groups).for_each(|(a, g)| *a += g.people);
+                levels[s].iter_mut().zip(&town.sites).for_each(|(a, w)| *a += w.level);
+                wanted[s].iter_mut().zip(&town.service_wanted).for_each(|(a, x)| *a += x / living);
+            }
+        }
+        let counted = (days - days / 2) as f64;
+        for s in 0..towns {
+            let owners = self.owners(s);
+            let workers = owners.unwrap_or(people[s].len());
+            let seen: f64 = people[s][..workers].iter().sum();
+            let town = &mut self.settlements[s];
+            // A town that died out in rehearsal keeps the paper figures.
+            if seen <= 0.0 {
+                continue;
+            }
+            let (heads, coin) = town.groups[..workers].iter().fold((0.0, 0.0), |a, g| (a.0 + g.people, a.1 + g.purse));
+            for (group, &n) in town.groups[..workers].iter_mut().zip(&people[s]) {
+                group.people = heads * n / seen;
+                group.purse = coin * n / seen;
+            }
+            town.sites.iter_mut().zip(&levels[s]).for_each(|(w, &x)| w.level = x / counted);
+            let living = f64::from(town.population);
+            town.service_wanted.iter_mut().zip(&wanted[s]).for_each(|(a, &x)| *a = x / counted * living);
+        }
+        // Tools for the hands there now are.
+        if self.config.recipes.iter().any(|r| r.kit.is_some()) {
+            self.equip();
+            for s in 0..towns {
+                self.retarget(s);
+            }
+        }
+    }
+
+    /// The world as laid out on paper, before any rehearsal.
+    fn opening(config: Config) -> World {
         let mut rng = Rng::new(config.seed);
         let map = Map::generate(config.map.width, config.map.height, &mut rng);
         let sites = map.sites(&config, &mut rng);
@@ -4973,7 +5043,6 @@ impl World {
                 world.retarget(s);
             }
         }
-        world.keep_snap();
         world
     }
 
@@ -8001,6 +8070,22 @@ fn gini_runs_from_alike_to_one_holds_all() {
     use sim_core::snap::gini;
     assert!(gini(vec![(5.0, 10.0), (3.0, 10.0)]).abs() < 1e-12);
     assert!((gini(vec![(99.0, 0.0), (1.0, 50.0)]) - 0.99).abs() < 1e-9);
+}
+
+#[test]
+fn a_new_world_starts_near_its_settled_shape() {
+    for p in 0..PACKS.len() {
+        let shares = |w: &World| {
+            let t = w.snapshot().world;
+            let all: f64 = t.sectors.iter().sum();
+            t.sectors.map(|x| x / all)
+        };
+        let start = shares(&World::new(pack(p)));
+        let later = shares(&run(pack(p), 720));
+        for k in 0..start.len() {
+            assert!((start[k] - later[k]).abs() < 0.12, "pack {p}: started {start:?}, later {later:?}");
+        }
+    }
 }
 
 ===== FILE: crates/app/Cargo.toml =====
