@@ -66,15 +66,14 @@ Cost to watch: a century runs in a few minutes at most without a screen. Six
 centuries watched at 120 days a second would take half an hour, and a larger
 population would slow it.
 
-## Decisions wanted
+## Decisions (the owner's, taken)
 
-1. **What moves the age on?** Suggested: each technique has an earliest year,
-   and investment decides when and where it actually arrives.
-2. **How close to real history?** Dates that follow history, or a world that
-   can run early or late.
-3. **Cities first?** Suggested: yes. An industrial age without growing cities
-   would not look or behave like one.
-4. **May the economy be disturbed?** Stages 1 and 2 will change how existing
-   worlds turn out, and their tests with them.
-5. **How should time feel?** One day a step throughout, or a faster clock for
-   quiet centuries, which is a much bigger change.
+1. **Cities first**, and measure why imports do not feed a big town.
+2. **What moves the age on:** an earliest date for each technique, and investment
+   decides when and where it arrives.
+3. **A world may run early or late.**
+
+Still open: how much the economy may be disturbed (assumed: it may, for cities),
+and whether quiet centuries need a faster clock.
+
+Stage 1 has its own notes: [cities.md](cities.md).

@@ -1,0 +1,84 @@
+use sim_core::config::Config;
+use sim_core::{Move, World};
+
+/// One town of 3,000 among villages, on land good enough to leave them a
+/// surplus.
+fn city(orders: bool) -> World {
+    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    c.map.ranks[0].count = 1;
+    c.map.ranks[0].population = [3000, 3000];
+    c.map.ranks[2].count = 20;
+    for r in c.recipes.iter_mut().filter(|r| r.name == "grain farm") {
+        r.per_worker *= 2.0;
+        r.per_head *= 2.0;
+        r.land.values_mut().for_each(|v| *v *= 2.0);
+    }
+    if !orders {
+        c.provision = None;
+    }
+    World::new(c)
+}
+
+fn largest(w: &World) -> usize {
+    (0..w.settlements.len()).max_by_key(|&s| w.settlements[s].population).unwrap()
+}
+
+/// Food a city takes in over its first two years, by carrier and by order.
+fn food_in(mut w: World) -> f64 {
+    let big = largest(&w);
+    let meals: Vec<f64> = w.config.goods.iter().map(|g| g.food).collect();
+    let mut total = 0.0;
+    for _ in 0..730 {
+        w.step();
+        for m in &w.moves {
+            if let Move::Unloaded { town, good, amount, .. } = *m {
+                if town == big {
+                    total += amount * meals[good];
+                }
+            }
+        }
+        total += w.shipments.iter().filter(|x| x.to == big && x.arrives == w.day + 1).map(|x| x.amount * meals[x.good]).sum::<f64>();
+    }
+    total
+}
+
+#[test]
+fn ordering_ahead_brings_a_city_more_food() {
+    let (without, with) = (food_in(city(false)), food_in(city(true)));
+    assert!(with > without * 1.5, "{with} against {without}");
+}
+
+#[test]
+fn orders_make_and_lose_nothing() {
+    let mut w = city(true);
+    let goods = w.config.goods.len();
+    let money = w.total_money();
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    let mut ordered = false;
+    for _ in 0..200 {
+        w.step();
+        ordered |= !w.shipments.is_empty();
+        assert!((w.total_money() - money).abs() < 1e-4, "money drifted on day {}", w.day);
+        for g in 0..goods {
+            let t = &w.totals;
+            let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+            assert!((w.goods_in_world(g) - expected).abs() < 1e-4, "good {g} on day {}", w.day);
+        }
+    }
+    assert!(ordered);
+}
+
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn a_fed_city_holds_more_people() {
+    let size = |orders| {
+        let mut w = city(orders);
+        let big = largest(&w);
+        for _ in 0..3650 {
+            w.step();
+        }
+        w.settlements[big].population
+    };
+    let (without, with) = (size(false), size(true));
+    assert!(with * 4 > without * 5, "{with} against {without}");
+}

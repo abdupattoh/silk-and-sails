@@ -1,4 +1,4 @@
-Version: v0.30.134
+Version: v0.30.135
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -8,6 +8,7 @@ Left out: Cargo.lock, built output, pictures and their table, and third-party li
 Files:
   README.md
   docs/ages.md
+  docs/cities.md
   docs/engine-performance-design.md
   docs/engine-performance-review.md
   docs/families.md
@@ -53,11 +54,13 @@ Files:
   crates/core/src/market.rs
   crates/core/src/outside.rs
   crates/core/src/people.rs
+  crates/core/src/provision.rs
   crates/core/src/rng.rs
   crates/core/src/shops.rs
   crates/core/src/snap.rs
   crates/core/src/store.rs
   crates/core/src/works.rs
+  crates/core/tests/city.rs
   crates/core/tests/economy.rs
   crates/core/tests/folk.rs
   crates/core/tests/hard.rs
@@ -400,18 +403,60 @@ Cost to watch: a century runs in a few minutes at most without a screen. Six
 centuries watched at 120 days a second would take half an hour, and a larger
 population would slow it.
 
-## Decisions wanted
+## Decisions (the owner's, taken)
 
-1. **What moves the age on?** Suggested: each technique has an earliest year,
-   and investment decides when and where it actually arrives.
-2. **How close to real history?** Dates that follow history, or a world that
-   can run early or late.
-3. **Cities first?** Suggested: yes. An industrial age without growing cities
-   would not look or behave like one.
-4. **May the economy be disturbed?** Stages 1 and 2 will change how existing
-   worlds turn out, and their tests with them.
-5. **How should time feel?** One day a step throughout, or a faster clock for
-   quiet centuries, which is a much bigger change.
+1. **Cities first**, and measure why imports do not feed a big town.
+2. **What moves the age on:** an earliest date for each technique, and investment
+   decides when and where it arrives.
+3. **A world may run early or late.**
+
+Still open: how much the economy may be disturbed (assumed: it may, for cities),
+and whether quiet centuries need a faster clock.
+
+Stage 1 has its own notes: [cities.md](cities.md).
+
+===== FILE: docs/cities.md =====
+
+# Cities
+
+Status: stage 1 of [ages.md](ages.md), under way.
+
+## Why imports did not feed a big town
+
+One town of 3,000 among villages, 1400 pack, measured over one to ten years.
+
+1. **The countryside has little to spare.** Village farms grow about what the
+   villages eat. Grain stocks there run at a few days' use.
+2. **Carriers do not bring what there is.** Each trader picks the one load that
+   earns most a day, and grain is bulky and cheap. With farms twice as good, a
+   hungry city still received only about 230 meals a day.
+3. **The city cannot pay for ever.** It buys food and sells little back: its
+   craft workshops stand mostly idle, and nothing carries rent or tax into it
+   from the countryside. Its market runs into debt and its prices fall.
+
+Tried and found not to be the limit on their own: stalls and berths, room in
+store, how fast news travels, more traders, traders acting at once.
+
+## The first fix: ordering ahead
+
+`[provision]` in a pack. A town of `from_people` or more orders food from
+places with some to spare, pays for it and its carriage, and receives it after
+the journey. No shipped town is that large, so the shipped worlds are unchanged.
+
+| City of 3,000 after ten years | People left | Fed |
+|---|---|---|
+| As before | about 520 | 90% |
+| Farms twice as good, carriers only | about 1,060 | 94% |
+| Farms twice as good, ordering ahead | about 1,680 | 89% |
+
+## Still to do
+
+- **A farm surplus** that is earned rather than given: heavier ploughs, more
+  land cleared, fewer hands needed. This is the first dated technique.
+- **City income:** rents, tithes and taxes spent where the lord, church and
+  owners live, and crafts the villages want to buy.
+- **More coin** as people multiply (stage 2).
+- Show ordered food arriving on the map and in the trade figures.
 
 ===== FILE: docs/engine-performance-design.md =====
 
@@ -4510,6 +4555,16 @@ berth_cost = 400.0
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.
+# A town this large orders food ahead from places with some to spare, and pays
+# for it and its carriage.
+[provision]
+from_people = 1000
+cover_days = 20.0
+order_days = 5.0
+keep_days = 10.0
+freight = 0.05
+goods = ["grain", "salted fish"]
+
 [labour]
 workforce = 0.45
 change_share = 0.25
@@ -5181,6 +5236,16 @@ materials = { timber = 5.0 }
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.
+# A town this large orders food ahead from places with some to spare, and pays
+# for it and its carriage.
+[provision]
+from_people = 1000
+cover_days = 20.0
+order_days = 5.0
+keep_days = 10.0
+freight = 0.05
+goods = ["grain", "bread"]
+
 [labour]
 workforce = 0.45
 change_share = 0.25
@@ -5290,6 +5355,9 @@ pub struct Config {
     /// Who owns land and capital. Without it, each trade keeps all it earns.
     #[serde(default)]
     pub ownership: Option<Ownership>,
+    /// Large towns order their food ahead. Without it, only carriers bring any.
+    #[serde(default)]
+    pub provision: Option<Provision>,
     /// What owners build with spare coin. Without it, they build nothing.
     #[serde(default)]
     pub investment: Option<Investment>,
@@ -5799,6 +5867,24 @@ pub struct Elite {
     pub patrol_cut: f64,
 }
 
+/// How large towns are fed.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Provision {
+    /// Towns of this many people order ahead.
+    pub from_people: u32,
+    /// Days of use a town tries to hold or have coming.
+    pub cover_days: f64,
+    /// The gap is ordered over this many days.
+    pub order_days: f64,
+    /// Days of its own use a supplier will not part with.
+    pub keep_days: f64,
+    /// Coin to carry one unit of bulk for one day.
+    pub freight: f64,
+    /// The foods ordered.
+    pub goods: Vec<String>,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Seasons {
@@ -6146,6 +6232,14 @@ impl Config {
 
     fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
+        if let Some(p) = &c.provision {
+            if p.order_days < 1.0 || p.cover_days <= 0.0 || p.keep_days < 0.0 || p.freight < 0.0 {
+                return Err("provision: order_days from 1, cover_days above 0, keep_days and freight from 0".into());
+            }
+            if let Some(g) = p.goods.iter().find(|g| c.good_index(g).is_none()) {
+                return Err(format!("provision: unknown good '{g}'"));
+            }
+        }
         c.resolve();
         Ok(c)
     }
@@ -9368,6 +9462,8 @@ mod outside;
 mod people;
 mod store;
 mod shops;
+mod provision;
+pub use provision::Shipment;
 mod works;
 mod kit;
 pub mod snap;
@@ -9776,6 +9872,8 @@ pub struct World {
     pub troubles: Vec<Trouble>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
+    /// Food ordered by the large towns and not yet arrived.
+    pub shipments: Vec<Shipment>,
     pub news: Vec<News>,
     pub robberies: u32,
     rng: Rng,
@@ -10149,6 +10247,7 @@ impl World {
             lords: Vec::new(),
             troubles: Vec::new(),
             spared: Default::default(),
+            shipments: Vec::new(),
             news: Vec::new(),
             robberies: 0,
             luck,
@@ -10276,6 +10375,7 @@ impl World {
             .filter(|&(good, _)| good == g)
             .map(|(_, amount)| amount)
             .sum();
+        let ordered: f64 = self.shipments.iter().filter(|x| x.good == g).map(|x| x.amount).sum();
         let held: f64 = self
             .settlements
             .iter()
@@ -10293,7 +10393,7 @@ impl World {
             .filter(|site| self.config.recipes[site.recipe].kit.as_ref().is_some_and(|k| k.good_id == g))
             .map(|site| site.kit)
             .sum();
-        stored + carried + held + kits
+        stored + carried + held + kits + ordered
     }
 
     /// How much a price has moved from one day to the next, on average over
@@ -10336,6 +10436,7 @@ impl World {
             town.queued = 0;
         }
         self.trade_abroad();
+        self.provision();
         for s in 0..self.settlements.len() {
             if self.settlements[s].outside.is_some() {
                 continue;
@@ -12320,6 +12421,116 @@ impl World {
     }
 }
 
+===== FILE: crates/core/src/provision.rs =====
+
+//! How a large town is fed from far off. Carriers choose one load at a time
+//! for what it earns, which crowds grain out, so a town past a certain size
+//! orders its food ahead from places with some to spare.
+
+use crate::World;
+
+/// Food ordered and on its way.
+#[derive(Clone, Debug)]
+pub struct Shipment {
+    pub from: usize,
+    pub to: usize,
+    pub good: usize,
+    pub amount: f64,
+    pub arrives: u64,
+}
+
+impl World {
+    /// Food of a good on its way to a town.
+    pub fn coming(&self, s: usize, g: usize) -> f64 {
+        self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
+    }
+
+    /// Lands what has arrived, then lets each large town order for the days
+    /// ahead.
+    pub(crate) fn provision(&mut self) {
+        let Some(rules) = self.config.provision.clone() else { return };
+        let day = self.day;
+        for x in std::mem::take(&mut self.shipments) {
+            if x.arrives > day {
+                self.shipments.push(x);
+                continue;
+            }
+            self.settlements[x.to].stock[x.good] += x.amount;
+            self.totals.shipped[x.good] += x.amount;
+        }
+        for city in 0..self.settlements.len() {
+            let town = &self.settlements[city];
+            if town.outside.is_some() || town.population < rules.from_people {
+                continue;
+            }
+            for name in &rules.goods {
+                let Some(g) = self.config.good_index(name) else { continue };
+                let town = &self.settlements[city];
+                if !town.used[g] {
+                    continue;
+                }
+                let aim = town.daily[g] * rules.cover_days;
+                let have = town.stock[g] + self.coming(city, g);
+                let mut wanted = (aim - have).min(self.room_for(city, g) - self.coming(city, g));
+                // A share of the gap each day, so that orders are spread.
+                wanted /= rules.order_days;
+                if wanted > 0.0 {
+                    self.order(city, g, wanted);
+                }
+            }
+        }
+    }
+
+    /// Buys up to `wanted` units for a town, where they come cheapest
+    /// delivered.
+    fn order(&mut self, city: usize, g: usize, mut wanted: f64) {
+        let Some(rules) = self.config.provision.clone() else { return };
+        let bulk = self.config.goods[g].bulk;
+        let price = self.price(city, g);
+        // Delivered price, days on the way and where from.
+        let mut offers: Vec<(f64, u32, usize)> = (0..self.settlements.len())
+            .filter(|&s| s != city)
+            .filter(|&s| self.settlements[s].stock[g] > self.settlements[s].daily[g] * rules.keep_days)
+            .filter_map(|s| {
+                let days = self.routes.iter().filter_map(|r| r.get(city, s).map(|r| r.days)).min()?;
+                let delivered = self.asking(s, g) + rules.freight * bulk * f64::from(days);
+                (delivered < price).then_some((delivered, days, s))
+            })
+            .collect();
+        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+        // The town buys on credit, within reason.
+        let credit = f64::from(self.settlements[city].population) * self.config.market.market_coin_per_head;
+        for (_, days, from) in offers {
+            let funds = self.settlements[city].market_cash + credit;
+            if wanted <= 1e-9 || funds <= 1.0 {
+                break;
+            }
+            let spare = self.settlements[from].stock[g] - self.settlements[from].daily[g] * rules.keep_days;
+            let freight = rules.freight * bulk * f64::from(days);
+            // Room in the budget for the freight as well.
+            let budget = funds * self.asking(from, g) / (self.asking(from, g) + freight);
+            let (got, cost) = self.draw(from, g, wanted.min(spare), budget, true);
+            if got <= 1e-9 {
+                continue;
+            }
+            let carriage = freight * got;
+            self.settlements[city].market_cash -= cost + carriage;
+            // The carriers are the supplier's people, where it has any.
+            let seller = &mut self.settlements[from];
+            if seller.population > 0 {
+                seller.household_cash += carriage;
+            } else {
+                seller.market_cash += carriage;
+            }
+            wanted -= got;
+            // Some spoils on the way.
+            let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
+            self.totals.spoiled[g] += got - sound;
+            self.shipments.push(Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days) });
+        }
+    }
+}
+
 ===== FILE: crates/core/src/rng.rs =====
 
 //! Small seeded generator (SplitMix64), so runs repeat on every platform.
@@ -12600,6 +12811,10 @@ impl World {
     /// The figures as they stand.
     pub fn snapshot(&self) -> Snap {
         let mut towns: Vec<Tally> = (0..self.settlements.len()).map(|s| self.tally(s)).collect();
+        // Food on its way belongs to the town that ordered it.
+        for x in &self.shipments {
+            towns[x.to].capital[0] += x.amount * self.config.goods[x.good].base_price;
+        }
         for t in &self.traders {
             let town = &mut towns[t.home];
             town.coin[3] += t.cash;
@@ -12868,6 +13083,93 @@ impl World {
             self.settle(s);
         }
     }
+}
+
+===== FILE: crates/core/tests/city.rs =====
+
+use sim_core::config::Config;
+use sim_core::{Move, World};
+
+/// One town of 3,000 among villages, on land good enough to leave them a
+/// surplus.
+fn city(orders: bool) -> World {
+    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    c.map.ranks[0].count = 1;
+    c.map.ranks[0].population = [3000, 3000];
+    c.map.ranks[2].count = 20;
+    for r in c.recipes.iter_mut().filter(|r| r.name == "grain farm") {
+        r.per_worker *= 2.0;
+        r.per_head *= 2.0;
+        r.land.values_mut().for_each(|v| *v *= 2.0);
+    }
+    if !orders {
+        c.provision = None;
+    }
+    World::new(c)
+}
+
+fn largest(w: &World) -> usize {
+    (0..w.settlements.len()).max_by_key(|&s| w.settlements[s].population).unwrap()
+}
+
+/// Food a city takes in over its first two years, by carrier and by order.
+fn food_in(mut w: World) -> f64 {
+    let big = largest(&w);
+    let meals: Vec<f64> = w.config.goods.iter().map(|g| g.food).collect();
+    let mut total = 0.0;
+    for _ in 0..730 {
+        w.step();
+        for m in &w.moves {
+            if let Move::Unloaded { town, good, amount, .. } = *m {
+                if town == big {
+                    total += amount * meals[good];
+                }
+            }
+        }
+        total += w.shipments.iter().filter(|x| x.to == big && x.arrives == w.day + 1).map(|x| x.amount * meals[x.good]).sum::<f64>();
+    }
+    total
+}
+
+#[test]
+fn ordering_ahead_brings_a_city_more_food() {
+    let (without, with) = (food_in(city(false)), food_in(city(true)));
+    assert!(with > without * 1.5, "{with} against {without}");
+}
+
+#[test]
+fn orders_make_and_lose_nothing() {
+    let mut w = city(true);
+    let goods = w.config.goods.len();
+    let money = w.total_money();
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    let mut ordered = false;
+    for _ in 0..200 {
+        w.step();
+        ordered |= !w.shipments.is_empty();
+        assert!((w.total_money() - money).abs() < 1e-4, "money drifted on day {}", w.day);
+        for g in 0..goods {
+            let t = &w.totals;
+            let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+            assert!((w.goods_in_world(g) - expected).abs() < 1e-4, "good {g} on day {}", w.day);
+        }
+    }
+    assert!(ordered);
+}
+
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn a_fed_city_holds_more_people() {
+    let size = |orders| {
+        let mut w = city(orders);
+        let big = largest(&w);
+        for _ in 0..3650 {
+            w.step();
+        }
+        w.settlements[big].population
+    };
+    let (without, with) = (size(false), size(true));
+    assert!(with * 4 > without * 5, "{with} against {without}");
 }
 
 ===== FILE: crates/core/tests/economy.rs =====

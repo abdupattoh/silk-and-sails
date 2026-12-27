@@ -625,6 +625,16 @@ berth_cost = 400.0
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.
+# A town this large orders food ahead from places with some to spare, and pays
+# for it and its carriage.
+[provision]
+from_people = 1000
+cover_days = 20.0
+order_days = 5.0
+keep_days = 10.0
+freight = 0.05
+goods = ["grain", "salted fish"]
+
 [labour]
 workforce = 0.45
 change_share = 0.25

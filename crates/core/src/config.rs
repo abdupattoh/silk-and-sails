@@ -55,6 +55,9 @@ pub struct Config {
     /// Who owns land and capital. Without it, each trade keeps all it earns.
     #[serde(default)]
     pub ownership: Option<Ownership>,
+    /// Large towns order their food ahead. Without it, only carriers bring any.
+    #[serde(default)]
+    pub provision: Option<Provision>,
     /// What owners build with spare coin. Without it, they build nothing.
     #[serde(default)]
     pub investment: Option<Investment>,
@@ -564,6 +567,24 @@ pub struct Elite {
     pub patrol_cut: f64,
 }
 
+/// How large towns are fed.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Provision {
+    /// Towns of this many people order ahead.
+    pub from_people: u32,
+    /// Days of use a town tries to hold or have coming.
+    pub cover_days: f64,
+    /// The gap is ordered over this many days.
+    pub order_days: f64,
+    /// Days of its own use a supplier will not part with.
+    pub keep_days: f64,
+    /// Coin to carry one unit of bulk for one day.
+    pub freight: f64,
+    /// The foods ordered.
+    pub goods: Vec<String>,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Seasons {
@@ -911,6 +932,14 @@ impl Config {
 
     fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
+        if let Some(p) = &c.provision {
+            if p.order_days < 1.0 || p.cover_days <= 0.0 || p.keep_days < 0.0 || p.freight < 0.0 {
+                return Err("provision: order_days from 1, cover_days above 0, keep_days and freight from 0".into());
+            }
+            if let Some(g) = p.goods.iter().find(|g| c.good_index(g).is_none()) {
+                return Err(format!("provision: unknown good '{g}'"));
+            }
+        }
         c.resolve();
         Ok(c)
     }

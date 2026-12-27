@@ -26,6 +26,8 @@ mod outside;
 mod people;
 mod store;
 mod shops;
+mod provision;
+pub use provision::Shipment;
 mod works;
 mod kit;
 pub mod snap;
@@ -434,6 +436,8 @@ pub struct World {
     pub troubles: Vec<Trouble>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
+    /// Food ordered by the large towns and not yet arrived.
+    pub shipments: Vec<Shipment>,
     pub news: Vec<News>,
     pub robberies: u32,
     rng: Rng,
@@ -807,6 +811,7 @@ impl World {
             lords: Vec::new(),
             troubles: Vec::new(),
             spared: Default::default(),
+            shipments: Vec::new(),
             news: Vec::new(),
             robberies: 0,
             luck,
@@ -934,6 +939,7 @@ impl World {
             .filter(|&(good, _)| good == g)
             .map(|(_, amount)| amount)
             .sum();
+        let ordered: f64 = self.shipments.iter().filter(|x| x.good == g).map(|x| x.amount).sum();
         let held: f64 = self
             .settlements
             .iter()
@@ -951,7 +957,7 @@ impl World {
             .filter(|site| self.config.recipes[site.recipe].kit.as_ref().is_some_and(|k| k.good_id == g))
             .map(|site| site.kit)
             .sum();
-        stored + carried + held + kits
+        stored + carried + held + kits + ordered
     }
 
     /// How much a price has moved from one day to the next, on average over
@@ -994,6 +1000,7 @@ impl World {
             town.queued = 0;
         }
         self.trade_abroad();
+        self.provision();
         for s in 0..self.settlements.len() {
             if self.settlements[s].outside.is_some() {
                 continue;
