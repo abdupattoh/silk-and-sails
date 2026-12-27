@@ -87,7 +87,18 @@ impl World {
         let Some(o) = &self.config.ownership else { return (0.0, 0.0) };
         let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
         let rent = if land && !self.lords.is_empty() { o.land_rent } else { 0.0 };
-        (rent, (1.0 - rent) * o.capital_share)
+        (rent, (1.0 - rent - o.tithe).max(0.0) * o.capital_share)
+    }
+
+    /// Where a trade's tithe goes and what share it is: only what the land
+    /// earns is tithed, and at the seat itself it never leaves.
+    fn tithe_from(&self, s: usize, w: usize) -> Option<(usize, f64)> {
+        let share = self.config.ownership.as_ref()?.tithe;
+        if share <= 0.0 || self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty() {
+            return None;
+        }
+        let seat = self.lords[self.landlord(s)?].seat;
+        (seat != s && self.settlements[seat].population > 0).then_some((seat, share))
     }
 
     pub(crate) fn owners_share_of(&self, s: usize, w: usize) -> f64 {
@@ -361,8 +372,14 @@ impl World {
         if let Some(l) = self.landlord(s).filter(|_| rent > 0.0) {
             self.lords[l].purse += coin * rent;
         }
+        // The tithe leaves too, for the lord's seat.
+        let tithe = self.tithe_from(s, w);
+        if let Some((seat, share)) = tithe {
+            self.settlements[seat].household_cash += coin * share;
+        }
+        let gone = rent + tithe.map_or(0.0, |t| t.1);
         let owned = coin * capital;
-        let worked = coin * (1.0 - rent - capital);
+        let worked = coin * (1.0 - gone - capital).max(0.0);
         let own = worked * (1.0 - self.config.labour.shared_income);
         let coin = owned + worked;
         let town = &mut self.settlements[s];

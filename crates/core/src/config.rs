@@ -556,6 +556,10 @@ pub struct Elite {
     pub favourite_times: f64,
     /// Share of a lord's purse paid out daily where they sit.
     pub household_share: f64,
+    /// Of that, the share spent at the seat itself. The rest is spread over the
+    /// lord's lands.
+    #[serde(default)]
+    pub at_seat: f64,
     /// Share of a lord's purse they may spend each day on patrols, what a day of
     /// patrols costs for each town on their lands, and how much of the peril to
     /// traders a full set removes.
@@ -681,6 +685,10 @@ pub struct Ownership {
     pub capital_share: f64,
     /// The lords' share of what is earned from the land.
     pub land_rent: f64,
+    /// Tithes and great owners' rents: the share of what a village's land earns
+    /// that is spent at its lord's seat, where church and landowners live.
+    #[serde(default)]
+    pub tithe: f64,
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,
@@ -1132,7 +1140,7 @@ impl Config {
                 }
             }
         }
-        if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
+        if e.fashion_days == 0 || !share(e.household_share) || !share(e.at_seat) || e.favourite_times < 0.0 {
             return Err("elite: fashion_days must be positive and shares between 0 and 1".into());
         }
         let known = |name: &String| self.goods.iter().any(|g| &g.name == name);
@@ -1214,8 +1222,8 @@ impl Config {
             if self.tiers.len() < 2 || !(tier.share > 0.0 && tier.share < 1.0) {
                 return Err("ownership: the owners need a share between 0 and 1, and others to work".into());
             }
-            if !((0.0..=1.0).contains(&o.capital_share) && (0.0..=1.0).contains(&o.land_rent)) {
-                return Err("ownership: capital_share and land_rent must be from 0 to 1".into());
+            if !([o.capital_share, o.land_rent, o.tithe].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
+                return Err("ownership: capital_share, land_rent and tithe must be from 0 to 1, rent and tithe together no more".into());
             }
         }
         if let Some(v) = &self.investment {

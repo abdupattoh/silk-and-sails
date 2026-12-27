@@ -389,6 +389,8 @@ goods = { "cloth" = 2.0, "furs" = 3.0, "salted fish" = 4.0, "bread" = 4.0 }
 fashion_days = 180
 favourite_times = 2.5
 household_share = 0.05
+# Half of it at the seat, the rest across the lord's lands.
+at_seat = 0.5
 # Patrols against robbers and pirates, from the lords\' purses.
 patrol_share = 0.02
 patrol_cost = 2.0
@@ -594,6 +596,8 @@ houses = { upkeep = 0.025, build = 25.0, materials = { timber = 0.1 }, budget = 
 owners = "burgher"
 capital_share = 0.05
 land_rent = 0.05
+# Tithes and great owners' rents, spent in the lord's town.
+tithe = 0.2
 
 # What owners build. They keep reserve_per_head and put in most_spent of the rest
 # at each review.

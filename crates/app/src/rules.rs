@@ -281,6 +281,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 if let Some(o) = &mut w.config.ownership {
                     setting(ui, "owners' share of earnings", &mut o.capital_share, 0.0..=1.0, 0.01);
                     setting(ui, "lords' rent from the land", &mut o.land_rent, 0.0..=1.0, 0.01);
+                setting(ui, "tithes to the lord's seat", &mut o.tithe, 0.0..=0.5, 0.01);
                 }
             });
             let p = &mut w.config.people;
@@ -470,6 +471,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "days a fashion lasts", &mut elite.fashion_days, 1.0..=10000.0, 1.0);
                 setting(ui, "times more of it wanted", &mut elite.favourite_times, 0.0..=20.0, 0.1);
                 setting(ui, "share of purse paid to servants", &mut elite.household_share, 0.0..=1.0, 0.001);
+                setting(ui, "of that, spent at the lord's seat", &mut elite.at_seat, 0.0..=1.0, 0.05);
             });
         }
         Topic::Hazards => {
