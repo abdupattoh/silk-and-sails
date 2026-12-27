@@ -39,6 +39,9 @@ Porters follow the loads handled in a town and are paid the toll, half going out
 in. Builders buy timber and keep houses sound, paid by households with coin to spare; houses left
 alone decay.
 
+A share of the tax pays public posts (a watch, fire and health officers), who cut robberies, fire
+losses and disease deaths. See `docs/public-posts-and-taxes.md`.
+
 In each town the owners (burghers, the middle class) are a household group with their own purse:
 they take dealers' profits, traders' spending and a share of what workshops and land earn, and
 stake new traders. Owners also pay for more stalls, berths, store room, larger workshops and upgrades. Lords

@@ -978,27 +978,52 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
 }
 
 #[test]
-fn public_posts_curb_bandits_fire_and_disease() {
-    // The same misfortunes befall, guarded or not.
+fn a_watch_means_fewer_robberies() {
+    let robberies = |share: f64| -> u32 {
+        (0..4)
+            .map(|seed| {
+                let mut c = pack(0);
+                c.seed = seed;
+                c.tax.posts_share = share;
+                run(c, 1440).robberies
+            })
+            .sum()
+    };
+    let (guarded, open) = (robberies(0.6), robberies(0.0));
+    assert!(guarded * 10 < open * 9, "{guarded} robberies with a watch, {open} without");
+}
+
+#[test]
+fn public_posts_curb_fire_and_disease() {
+    // Robberies and disasters draw on the same luck, so make disasters certain
+    // and everywhere: one of each a day, reaching every town.
     let harm = |share: f64| {
-        let (mut robberies, mut lost, mut disease) = (0.0, 0.0, 0.0);
-        for seed in 0..4 {
-            let mut c = pack(0);
-            c.seed = seed;
-            c.tax.posts_share = share;
-            // Deaths a year that disease adds, summed over towns and days.
-            let mut w = World::new(c);
-            for _ in 0..1440 {
-                w.step();
-                disease += (0..w.settlements.len()).map(|s| w.extra_deaths(s)).sum::<f64>();
-            }
-            robberies += w.robberies as f64;
-            lost += w.totals.lost.iter().sum::<f64>();
+        let mut c = pack(0);
+        c.tax.posts_share = share;
+        c.bandits.chance_per_day = 0.0;
+        c.events.retain(|e| e.name == "plague" || e.name == "fire");
+        for e in &mut c.events {
+            e.per_year = 1000.0;
+            e.radius_tiles = 1000.0;
+            e.days = 1;
+            e.extra_deaths = e.extra_deaths.min(0.01);
+            e.stores_lost = e.stores_lost.min(0.005);
         }
-        (robberies, lost, disease)
+        let mut w = World::new(c);
+        let (mut disease, mut burnt) = (0.0, 0.0);
+        for _ in 0..720 {
+            // Losses as a share of what is in store, so that fuller stores
+            // do not count against the watch.
+            let held: f64 = w.settlements.iter().flat_map(|t| &t.stock).sum();
+            let lost: f64 = w.totals.lost.iter().sum();
+            w.step();
+            burnt += (w.totals.lost.iter().sum::<f64>() - lost) / held.max(1.0);
+            disease += (0..w.settlements.len()).map(|s| w.extra_deaths(s)).sum::<f64>();
+        }
+        (disease, burnt)
     };
     let (guarded, open) = (harm(0.6), harm(0.0));
-    assert!(guarded.0 < open.0 * 0.9 && guarded.1 < open.1 && guarded.2 < open.2, "guarded {guarded:?}, open {open:?}");
+    assert!(guarded.0 < open.0 * 0.97 && guarded.1 < open.1 * 0.97, "disease and fire {guarded:?} with posts, {open:?} without");
 }
 
 #[test]

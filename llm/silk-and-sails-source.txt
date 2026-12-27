@@ -1,4 +1,4 @@
-Version: v0.30.57
+Version: v0.30.58
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -11,6 +11,7 @@ Files:
   docs/engine-performance-review.md
   docs/jobs-design.md
   docs/ownership.md
+  docs/public-posts-and-taxes.md
   docs/tools-and-technology.md
   .github/workflows/pages.yml
   .gitignore
@@ -90,6 +91,9 @@ holds no more of a good than it takes to spoil (`[market] shelf_lives`).
 Porters follow the loads handled in a town and are paid the toll, half going out and half coming
 in. Builders buy timber and keep houses sound, paid by households with coin to spare; houses left
 alone decay.
+
+A share of the tax pays public posts (a watch, fire and health officers), who cut robberies, fire
+losses and disease deaths. See `docs/public-posts-and-taxes.md`.
 
 In each town the owners (burghers, the middle class) are a household group with their own purse:
 they take dealers' profits, traders' spending and a share of what workshops and land earn, and
@@ -607,7 +611,7 @@ busy or not; service, porter and builder figures count all in the trade.
 toll, half at each end. Builders need timber; households with coin beyond the untaxed amount pay
 for both, and houses without upkeep decay. 1400 building uses light medieval costs. The table
 above is from stage C; `docs/ownership.md` has the current figures. Road building is still
-automatic. Stages D and E are a proposal.
+automatic. Stage D is built (`docs/public-posts-and-taxes.md`); stage E is a proposal.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,
 then industry, then services and office work.
@@ -749,6 +753,41 @@ repay it in two years.
 - No ownership of particular workshops, mines, houses or ships, and no rents on houses.
 - Owners keep part of the town's shared coin. Leaving them out, or having them put up workshops'
   cash, left them too poor to eat.
+
+===== FILE: docs/public-posts-and-taxes.md =====
+
+# Public posts and taxes
+
+## Built (jobs stage D)
+
+A post is a `[[service]]` with `post = { per_head, bandits, stores_lost, extra_deaths }`. A share
+of each day's tax (`[tax] posts_share`) pays them, the same share of a full establishment in every
+town. A full set takes the stated share off robberies on roads to and from the town, stores lost to
+fire, or deaths from disease; a part-filled one takes off in proportion.
+
+| | 1400 | 1850 |
+|---|---|---|
+| Posts | watch, physicians | constables and fire brigade, health and clerks |
+| Tax on coin above 60 a head | 2.4% a day | 1.2% a day |
+| Of which posts | 60% | 60% |
+| Establishment filled | about 36% | about 56% |
+| Share of the workforce | 1.9% | 4.5% |
+| Robberies, against no posts | about 23% fewer | about 37% fewer |
+
+1850 gained fire and cholera so that its posts have something to guard against.
+
+## Not built: taxes at three levels
+
+Today there is one tax and one treasury for the whole map. Lords take land rent but set no taxes,
+and towns have no treasury. The proposal:
+
+| Level | Raises | Pays for |
+|---|---|---|
+| Town | Market and gate dues, a household rate | Watch, fire, health; later walls, docks, bridges |
+| Lord | Land rent (built), a levy on their towns | Their household, roads and patrols on their lands |
+| Realm | Tax on idle coin | Famine relief; later war levies and soldiers |
+
+Each rate would be a pack setting.
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -7630,27 +7669,52 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
 }
 
 #[test]
-fn public_posts_curb_bandits_fire_and_disease() {
-    // The same misfortunes befall, guarded or not.
+fn a_watch_means_fewer_robberies() {
+    let robberies = |share: f64| -> u32 {
+        (0..4)
+            .map(|seed| {
+                let mut c = pack(0);
+                c.seed = seed;
+                c.tax.posts_share = share;
+                run(c, 1440).robberies
+            })
+            .sum()
+    };
+    let (guarded, open) = (robberies(0.6), robberies(0.0));
+    assert!(guarded * 10 < open * 9, "{guarded} robberies with a watch, {open} without");
+}
+
+#[test]
+fn public_posts_curb_fire_and_disease() {
+    // Robberies and disasters draw on the same luck, so make disasters certain
+    // and everywhere: one of each a day, reaching every town.
     let harm = |share: f64| {
-        let (mut robberies, mut lost, mut disease) = (0.0, 0.0, 0.0);
-        for seed in 0..4 {
-            let mut c = pack(0);
-            c.seed = seed;
-            c.tax.posts_share = share;
-            // Deaths a year that disease adds, summed over towns and days.
-            let mut w = World::new(c);
-            for _ in 0..1440 {
-                w.step();
-                disease += (0..w.settlements.len()).map(|s| w.extra_deaths(s)).sum::<f64>();
-            }
-            robberies += w.robberies as f64;
-            lost += w.totals.lost.iter().sum::<f64>();
+        let mut c = pack(0);
+        c.tax.posts_share = share;
+        c.bandits.chance_per_day = 0.0;
+        c.events.retain(|e| e.name == "plague" || e.name == "fire");
+        for e in &mut c.events {
+            e.per_year = 1000.0;
+            e.radius_tiles = 1000.0;
+            e.days = 1;
+            e.extra_deaths = e.extra_deaths.min(0.01);
+            e.stores_lost = e.stores_lost.min(0.005);
         }
-        (robberies, lost, disease)
+        let mut w = World::new(c);
+        let (mut disease, mut burnt) = (0.0, 0.0);
+        for _ in 0..720 {
+            // Losses as a share of what is in store, so that fuller stores
+            // do not count against the watch.
+            let held: f64 = w.settlements.iter().flat_map(|t| &t.stock).sum();
+            let lost: f64 = w.totals.lost.iter().sum();
+            w.step();
+            burnt += (w.totals.lost.iter().sum::<f64>() - lost) / held.max(1.0);
+            disease += (0..w.settlements.len()).map(|s| w.extra_deaths(s)).sum::<f64>();
+        }
+        (disease, burnt)
     };
     let (guarded, open) = (harm(0.6), harm(0.0));
-    assert!(guarded.0 < open.0 * 0.9 && guarded.1 < open.1 && guarded.2 < open.2, "guarded {guarded:?}, open {open:?}");
+    assert!(guarded.0 < open.0 * 0.97 && guarded.1 < open.1 * 0.97, "disease and fire {guarded:?} with posts, {open:?} without");
 }
 
 #[test]

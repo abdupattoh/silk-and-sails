@@ -17,7 +17,7 @@ busy or not; service, porter and builder figures count all in the trade.
 toll, half at each end. Builders need timber; households with coin beyond the untaxed amount pay
 for both, and houses without upkeep decay. 1400 building uses light medieval costs. The table
 above is from stage C; `docs/ownership.md` has the current figures. Road building is still
-automatic. Stages D and E are a proposal.
+automatic. Stage D is built (`docs/public-posts-and-taxes.md`); stage E is a proposal.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,
 then industry, then services and office work.
