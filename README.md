@@ -12,6 +12,8 @@ and goods that physically move. Everything specific to an era lives in a TOML pa
   workshops, granaries, market stalls, harbour, and townsfolk, with carts and boats pulling in and
   porters carrying loads to the stores. Roofs stay on, or lift off (Look in) to show the work
   inside. Time slows to a day a second while inside.
+- **Map colouring:** Towns can be coloured by food, plenty of the picked good, coin, stalls in use
+  or deposits left. Chart lines can be averaged over a week, a month or a year.
 - **Graphs:** Headline figures (food, real capital a head, who holds the coin, upgrades made) and
   stacked charts of work, meals, coin, building and carrying capacity, for the world or one town.
 - **On a phone:** Below 760 points wide the page opens on Graphs, with tabs for Graphs, Towns, Map
@@ -102,6 +104,22 @@ takes only what its public posts cost, at most `town_rate`, into its own purse. 
 towns, and what is left goes to the lords, who pay retainers across their lands and buy fashionable
 luxuries at their seats.
 
+**Duties and alms:** A town can also take a share of what each load fetches (`duty`), and the
+realm a tax on every head (`poll`); both are off. Owners give a little to those with almost nothing
+(`alms`).
+
+**Public works** (`[[work]]`): From its own purse a town builds, in turn, wells, a quay, a market
+hall, flood banks and, in 1400, a cathedral; in 1850 a railway station first. Each costs builders'
+pay and materials, and some add stalls, berths or protection.
+
+### Selling, storage, and deposits
+
+A trader sells a load only down to `sell_floor` times what it cost, then carries the rest on or
+waits, up to `patience_days`. Workshops can keep stockrooms (`stockroom_days`, off). A recipe can
+have a `deposit` that runs out (off). Recipes can also yield `byproducts` and take `substitutes`,
+a tier can accept one good `instead` of another, and `craft_intake` limits how fast crafts take
+learners; no shipped pack uses these yet. A town that grows opens kinds of workshop it lacked.
+
 ### People, seasons, and troubles
 
 Food satisfaction over about two months forms a town's comfort, driving births and deaths. Hungry
@@ -110,8 +128,9 @@ house costs (a `destitute_share` walks with nothing). Now and then a prosperous 
 sends a party of 25 to found a new settlement on fertile land by water (`[founding]`).
 
 Farm, fishery, and salt yields fall in winter (`[seasons]`). Harvest failures, fires, and
-epidemics (`[[event]]`) strike towns and their surroundings, while bandits (`[bandits]`) rob land
-traders and spend the loot nearby.
+epidemics, floods, lingering disease and war (`[[event]]`) strike towns and their surroundings;
+war calls hands away and lets lords levy more. Bandits (`[bandits]`) rob land traders and pirates
+take boats, less often where lords pay for patrols.
 
 ## Era packs
 
@@ -120,8 +139,8 @@ traders and spend the loot nearby.
   capital share, 5% land rent), town watch, physicians, harvest failure, plague, and fire.
 - `packs/steam_1850.toml` (Coal and iron, 1850, a sketch): grain, bread, coal, iron ore, iron,
   tools, and timber; tool kits on every industry and mechanisation upgrades (seed drills, reapers,
-  horse whims, steam pit pumps, hot blast, power lathes); wagons, steam barges, and river-capable
-  steamers; 35% capital share, constables, health officials, cholera, and fire.
+  horse whims, steam pit pumps, hot blast, power lathes); wagons, steam barges, river-capable
+  steamers and, between towns with stations, trains; 35% capital share, constables, health officials, cholera, and fire.
 
 Unknown keys or dangling good/tier names in a pack are refused at load with an error message.
 
@@ -167,18 +186,20 @@ Towns still share news as a town-by-town table, which would need trimming in the
 
 ### Known rough edges
 
-- Some towns stay hungry (about 10% in 1400 and 2% in 1850), mostly households in a trade that pays
+- Some towns stay hungry (about 7% in 1400 and 1% in 1850), mostly households in a trade that pays
   little running out of coin while others in the same town have plenty.
+- Daily prices still move about 8% (1400) and 10% (1850), mostly from trade itself.
+- Some crafts, such as toolmaking, can sit with almost no earnings for years.
 - In 1400 only about half of the needs other than food are met.
 - Moves happen at once: the journey costs money but takes no time.
-- New towns stay small, deserted towns are never resettled, and a growing town gains no new kinds
-  of workshop.
+- New towns stay small, deserted towns are never resettled, and new towns gain trades only slowly.
 - The number of traders does not change with population.
 - Rivers are as fast upstream as down.
 
 ### Not modelled yet
 
-Congestion on roads, depletion of resources, map lenses, rail.
+Congestion on roads, shops between market and household, several warehouses a town, bridges, loading
+time, and training in professions.
 
 ### Design documents
 
