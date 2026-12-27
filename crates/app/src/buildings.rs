@@ -168,7 +168,7 @@ pub fn house(p: &Painter, plot: &Plot, style: Style, lived: bool, smoking: bool,
                 let u = 0.18 + 0.64 * jitter(plot.seed + k, 62);
                 let v = 0.12 + 0.4 * jitter(plot.seed + k, 63);
                 let coat = [Color32::from_rgb(70, 100, 140), Color32::from_rgb(140, 80, 60), Color32::from_rgb(90, 120, 70)][(plot.seed + k) % 3];
-                art::person(p, on(u, v), s.w * if k > 1 { 0.34 } else { 0.48 }, coat, 0.2);
+                art::person(p, on(u, v), s.w * if k > 1 { 0.36 } else { 0.52 }, coat, 0.2, plot.seed + k);
             }
         }
         return;
@@ -216,7 +216,7 @@ pub fn works(p: &Painter, plot: &Plot, look: Look, icon: Icon, good: &str, coat:
     let workers_out = |from: usize| {
         for k in from..hands {
             let step = ((light.time * 4.0) as f32 + (plot.seed + k) as f32).sin() * busy;
-            art::person(p, outside(k), w * 0.17, coat, step);
+            art::person(p, outside(k), w * 0.2, coat, step, plot.seed + k);
         }
     };
     let goods = |n: usize, place: &dyn Fn(usize) -> Pos2| {
@@ -231,7 +231,7 @@ pub fn works(p: &Painter, plot: &Plot, look: Look, icon: Icon, good: &str, coat:
             let u = 0.2 + 0.6 * jitter(plot.seed + k, 67);
             let v = 0.08 + 0.45 * jitter(plot.seed + k, 68);
             let step = ((light.time * 5.0) as f32 + k as f32).sin() * busy;
-            art::person(p, on(u, v), s.w * 0.3, coat, step);
+            art::person(p, on(u, v), s.w * 0.36, coat, step, plot.seed + k);
         }
         // What has been made, by the door.
         for i in 0..(busy * 3.0).round() as usize {
@@ -512,7 +512,7 @@ pub fn hall(p: &Painter, plot: &Plot, light: &Light) {
     if light.open {
         let on = open_shell(p, at, s, Color32::from_rgb(150, 60, 70));
         quad(p, [on(0.2, 0.4), on(0.8, 0.4), on(0.8, 0.65), on(0.2, 0.65)], WOOD, w);
-        art::person(p, on(0.5, 0.75), w * 0.3, Color32::from_rgb(230, 180, 30), 0.0);
+        art::person(p, on(0.5, 0.75), w * 0.34, Color32::from_rgb(230, 180, 30), 0.0, plot.seed);
         return;
     }
     shell(p, at, s, light);

@@ -223,7 +223,8 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
     let phase = luck(1, 3) * 6.3;
     let road_y = |x: f32| 0.62 + (x * 5.0 + phase).sin() * 0.045 + (x * 11.0 + phase * 2.0).sin() * 0.012;
     let road: Vec<Pos2> = (0..=40).map(|i| {
-        let x = -0.02 + (ground.shore_x(at(0.0, road_y(right)).y) - area.left()) / area.width() * 1.02 * i as f32 / 40.0;
+        let end = ground.shore_x(at(0.0, road_y(right)).y) - 16.0 * unit;
+        let x = -0.02 + ((end - area.left()) / area.width() + 0.02) * i as f32 / 40.0;
         at(x, road_y(x))
     })
     .collect();

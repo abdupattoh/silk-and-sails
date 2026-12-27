@@ -1,4 +1,4 @@
-Version: v0.30.63
+Version: v0.30.64
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -8348,14 +8348,65 @@ pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<C
     }
 }
 
-/// A small walking figure. `step` swings the legs.
-pub fn person(painter: &Painter, feet: Pos2, h: f32, coat: Color32, step: f32) {
+/// A walking figure `h` tall. `step` swings arms and legs; `seed` gives each
+/// their own hair, skin, hat and cut of clothes.
+pub fn person(painter: &Painter, feet: Pos2, h: f32, coat: Color32, step: f32, seed: usize) {
     let p = |x: f32, y: f32| feet + Vec2::new(x, y) * h;
-    let leg = Stroke::new(h * 0.11, INK);
-    painter.line_segment([p(0.0, -0.35), p(0.16 * step, 0.0)], leg);
-    painter.line_segment([p(0.0, -0.35), p(-0.16 * step, 0.0)], leg);
-    poly(painter, vec![p(0.0, -0.78), p(0.2, -0.32), p(-0.2, -0.32)], coat, Stroke::new(0.5, INK));
-    painter.circle(p(0.0, -0.86), h * 0.14, Color32::from_rgb(230, 196, 164), Stroke::new(0.5, INK));
+    let skin = [(236, 200, 168), (214, 170, 132), (190, 140, 104), (240, 212, 184)][(jitter(seed, 81) * 4.0) as usize % 4];
+    let skin = Color32::from_rgb(skin.0, skin.1, skin.2);
+    let hair = [(60, 40, 24), (112, 74, 40), (176, 140, 82), (44, 36, 32), (150, 80, 44)][(jitter(seed, 82) * 5.0) as usize % 5];
+    let hair = Color32::from_rgb(hair.0, hair.1, hair.2);
+    let dress = jitter(seed, 83) < 0.45;
+    let shade = Color32::from_rgb((f32::from(coat.r()) * 0.7) as u8, (f32::from(coat.g()) * 0.7) as u8, (f32::from(coat.b()) * 0.7) as u8);
+    let line = |a: Pos2, b: Pos2, wide: f32, color: Color32| {
+        painter.line_segment([a, b], Stroke::new((h * wide).max(0.8), color));
+    };
+    let swing = step * 0.11;
+    painter.circle_filled(p(0.0, 0.0), h * 0.13, Color32::from_black_alpha(28));
+    // Legs and shoes, the far one first.
+    for (side, out) in [(1.0_f32, swing), (-1.0, -swing)] {
+        let foot = p(0.055 * side + out, -0.02);
+        line(p(0.05 * side, -0.42), foot, 0.085, Color32::from_rgb(78, 62, 50));
+        line(foot, foot + Vec2::new(h * 0.07, 0.0), 0.06, INK);
+    }
+    // The far arm, behind the body.
+    line(p(0.09, -0.69), p(0.15 - swing * 0.8, -0.43), 0.065, shade);
+    let edge = Stroke::new((h * 0.012).clamp(0.3, 0.8), INK);
+    if dress {
+        poly(painter, vec![p(-0.09, -0.73), p(0.09, -0.73), p(0.17, -0.16), p(-0.17, -0.16)], coat, edge);
+        poly(painter, vec![p(-0.05, -0.55), p(0.05, -0.55), p(0.09, -0.2), p(-0.09, -0.2)], Color32::from_rgb(232, 224, 204), Stroke::NONE);
+    } else {
+        poly(painter, vec![p(-0.12, -0.73), p(0.12, -0.73), p(0.095, -0.38), p(-0.095, -0.38)], coat, edge);
+        line(p(-0.095, -0.45), p(0.095, -0.45), 0.035, Color32::from_rgb(90, 60, 36));
+    }
+    // The near arm and its hand.
+    let hand = p(-0.15 + swing * 0.8, -0.43);
+    line(p(-0.09, -0.69), hand, 0.07, mix_to_white(coat, 0.12));
+    painter.circle_filled(hand, h * 0.033, skin);
+    // Head, hair and sometimes a hat.
+    line(p(0.0, -0.75), p(0.0, -0.72), 0.07, skin);
+    let head = p(0.0, -0.84);
+    painter.circle_filled(head + Vec2::new(-h * 0.012, -h * 0.012), h * 0.108, hair);
+    painter.circle_filled(head + Vec2::new(h * 0.014, h * 0.012), h * 0.092, skin);
+    if h >= 22.0 {
+        painter.circle_filled(head + Vec2::new(h * 0.048, -h * 0.004), h * 0.014, INK);
+    }
+    match (jitter(seed, 84) * 5.0) as usize {
+        // A straw hat.
+        0 => {
+            let straw = Color32::from_rgb(214, 180, 96);
+            line(p(-0.16, -0.91), p(0.16, -0.91), 0.04, straw);
+            poly(painter, vec![p(-0.08, -0.92), p(-0.06, -1.0), p(0.06, -1.0), p(0.08, -0.92)], straw, edge);
+        }
+        // A cap or hood.
+        1 => poly(painter, vec![p(-0.12, -0.87), p(-0.06, -0.98), p(0.07, -0.97), p(0.12, -0.9)], shade, edge),
+        _ => {}
+    }
+}
+
+fn mix_to_white(c: Color32, t: f32) -> Color32 {
+    let m = |x: u8| (f32::from(x) + (255.0 - f32::from(x)) * t) as u8;
+    Color32::from_rgb(m(c.r()), m(c.g()), m(c.b()))
 }
 
 /// Puffs rising from a chimney.
@@ -8559,7 +8610,7 @@ pub fn house(p: &Painter, plot: &Plot, style: Style, lived: bool, smoking: bool,
                 let u = 0.18 + 0.64 * jitter(plot.seed + k, 62);
                 let v = 0.12 + 0.4 * jitter(plot.seed + k, 63);
                 let coat = [Color32::from_rgb(70, 100, 140), Color32::from_rgb(140, 80, 60), Color32::from_rgb(90, 120, 70)][(plot.seed + k) % 3];
-                art::person(p, on(u, v), s.w * if k > 1 { 0.34 } else { 0.48 }, coat, 0.2);
+                art::person(p, on(u, v), s.w * if k > 1 { 0.36 } else { 0.52 }, coat, 0.2, plot.seed + k);
             }
         }
         return;
@@ -8607,7 +8658,7 @@ pub fn works(p: &Painter, plot: &Plot, look: Look, icon: Icon, good: &str, coat:
     let workers_out = |from: usize| {
         for k in from..hands {
             let step = ((light.time * 4.0) as f32 + (plot.seed + k) as f32).sin() * busy;
-            art::person(p, outside(k), w * 0.17, coat, step);
+            art::person(p, outside(k), w * 0.2, coat, step, plot.seed + k);
         }
     };
     let goods = |n: usize, place: &dyn Fn(usize) -> Pos2| {
@@ -8622,7 +8673,7 @@ pub fn works(p: &Painter, plot: &Plot, look: Look, icon: Icon, good: &str, coat:
             let u = 0.2 + 0.6 * jitter(plot.seed + k, 67);
             let v = 0.08 + 0.45 * jitter(plot.seed + k, 68);
             let step = ((light.time * 5.0) as f32 + k as f32).sin() * busy;
-            art::person(p, on(u, v), s.w * 0.3, coat, step);
+            art::person(p, on(u, v), s.w * 0.36, coat, step, plot.seed + k);
         }
         // What has been made, by the door.
         for i in 0..(busy * 3.0).round() as usize {
@@ -8903,7 +8954,7 @@ pub fn hall(p: &Painter, plot: &Plot, light: &Light) {
     if light.open {
         let on = open_shell(p, at, s, Color32::from_rgb(150, 60, 70));
         quad(p, [on(0.2, 0.4), on(0.8, 0.4), on(0.8, 0.65), on(0.2, 0.65)], WOOD, w);
-        art::person(p, on(0.5, 0.75), w * 0.3, Color32::from_rgb(230, 180, 30), 0.0);
+        art::person(p, on(0.5, 0.75), w * 0.34, Color32::from_rgb(230, 180, 30), 0.0, plot.seed);
         return;
     }
     shell(p, at, s, light);
@@ -9113,9 +9164,9 @@ impl Dock {
                         continue;
                     }
                     let feet = a + (b - a) * t as f32;
-                    let h = 16.0 * unit;
+                    let h = 20.0 * unit;
                     let step = ((now * 9.0) as f32 + k as f32).sin();
-                    art::person(painter, feet, h, Color32::from_rgb(150, 100, 50), step);
+                    art::person(painter, feet, h, Color32::from_rgb(150, 100, 50), step, c.trader * 4 + k as usize);
                     icons::draw(painter, good.icon, feet - Vec2::new(0.0, h * 1.25), 6.0 * unit, hex(&good.color));
                 }
                 let text = format!("{}{amount:.0} {}", if off { "\u{2193} " } else { "\u{2191} " }, good.name);
@@ -10456,7 +10507,11 @@ impl App {
                 let at = along * (route.path.len() - 1) as f32;
                 let k = (at as usize).min(route.path.len() - 2);
                 let here = centre(route.path[k]);
-                here + (centre(route.path[k + 1]) - here) * (at - k as f32) + Vec2::new(a - 0.5, b - 0.5) * 0.7
+                let on = here + (centre(route.path[k + 1]) - here) * (at - k as f32);
+                let aside = on + Vec2::new(a - 0.5, b - 0.5) * 0.7;
+                // Spread out so they can be told apart, but never off the land.
+                let wet = |p: Vec2| matches!(w.map.at(p.y as usize * cols + p.x as usize), Terrain::Sea);
+                if !w.config.transports[t.mode].quay && wet(aside) { on } else { aside }
             }
         })
     }
@@ -11084,7 +11139,8 @@ pub fn lay_out(w: &World, s: usize, area: Rect) -> Plan {
     let phase = luck(1, 3) * 6.3;
     let road_y = |x: f32| 0.62 + (x * 5.0 + phase).sin() * 0.045 + (x * 11.0 + phase * 2.0).sin() * 0.012;
     let road: Vec<Pos2> = (0..=40).map(|i| {
-        let x = -0.02 + (ground.shore_x(at(0.0, road_y(right)).y) - area.left()) / area.width() * 1.02 * i as f32 / 40.0;
+        let end = ground.shore_x(at(0.0, road_y(right)).y) - 16.0 * unit;
+        let x = -0.02 + ((end - area.left()) / area.width() + 0.02) * i as f32 / 40.0;
         at(x, road_y(x))
     })
     .collect();
@@ -12357,8 +12413,8 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         };
         let (called, color) = w.trade(s, k);
         let hungry = art::jitter(i, 29) > group.fed as f32;
-        let height = if hungry { 13.0 } else { 15.0 } * unit;
-        art::person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin());
+        let height = if hungry { 17.0 } else { 20.0 } * unit;
+        art::person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin(), i);
         if hungry {
             painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
         }
@@ -12379,7 +12435,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         } else {
             let right = plan.road.last().map_or(area.right(), |p| p.x);
             let stop = area.left() + (right - area.left()) * (0.12 + bay as f32 * 0.15);
-            (bend(Pos2::new(area.left() - 30.0, 0.0)), bend(Pos2::new(stop, 0.0)), bend(Pos2::new(right, 0.0)))
+            let inland = area.left() - 30.0;
+            // Where the road ends at the water, they turn back the way they came.
+            let away = if plan.harbour { inland } else { area.right() + 30.0 };
+            (bend(Pos2::new(inland, 0.0)), bend(Pos2::new(stop, 0.0)), bend(Pos2::new(away, 0.0)))
         }
     };
     let door = |g: usize| plan.stores[w.store_of(g)].at;

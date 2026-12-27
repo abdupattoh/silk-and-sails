@@ -371,8 +371,8 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         };
         let (called, color) = w.trade(s, k);
         let hungry = art::jitter(i, 29) > group.fed as f32;
-        let height = if hungry { 13.0 } else { 15.0 } * unit;
-        art::person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin());
+        let height = if hungry { 17.0 } else { 20.0 } * unit;
+        art::person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin(), i);
         if hungry {
             painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
         }
@@ -393,7 +393,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         } else {
             let right = plan.road.last().map_or(area.right(), |p| p.x);
             let stop = area.left() + (right - area.left()) * (0.12 + bay as f32 * 0.15);
-            (bend(Pos2::new(area.left() - 30.0, 0.0)), bend(Pos2::new(stop, 0.0)), bend(Pos2::new(right, 0.0)))
+            let inland = area.left() - 30.0;
+            // Where the road ends at the water, they turn back the way they came.
+            let away = if plan.harbour { inland } else { area.right() + 30.0 };
+            (bend(Pos2::new(inland, 0.0)), bend(Pos2::new(stop, 0.0)), bend(Pos2::new(away, 0.0)))
         }
     };
     let door = |g: usize| plan.stores[w.store_of(g)].at;

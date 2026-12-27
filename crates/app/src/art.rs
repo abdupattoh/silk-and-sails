@@ -140,14 +140,65 @@ pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<C
     }
 }
 
-/// A small walking figure. `step` swings the legs.
-pub fn person(painter: &Painter, feet: Pos2, h: f32, coat: Color32, step: f32) {
+/// A walking figure `h` tall. `step` swings arms and legs; `seed` gives each
+/// their own hair, skin, hat and cut of clothes.
+pub fn person(painter: &Painter, feet: Pos2, h: f32, coat: Color32, step: f32, seed: usize) {
     let p = |x: f32, y: f32| feet + Vec2::new(x, y) * h;
-    let leg = Stroke::new(h * 0.11, INK);
-    painter.line_segment([p(0.0, -0.35), p(0.16 * step, 0.0)], leg);
-    painter.line_segment([p(0.0, -0.35), p(-0.16 * step, 0.0)], leg);
-    poly(painter, vec![p(0.0, -0.78), p(0.2, -0.32), p(-0.2, -0.32)], coat, Stroke::new(0.5, INK));
-    painter.circle(p(0.0, -0.86), h * 0.14, Color32::from_rgb(230, 196, 164), Stroke::new(0.5, INK));
+    let skin = [(236, 200, 168), (214, 170, 132), (190, 140, 104), (240, 212, 184)][(jitter(seed, 81) * 4.0) as usize % 4];
+    let skin = Color32::from_rgb(skin.0, skin.1, skin.2);
+    let hair = [(60, 40, 24), (112, 74, 40), (176, 140, 82), (44, 36, 32), (150, 80, 44)][(jitter(seed, 82) * 5.0) as usize % 5];
+    let hair = Color32::from_rgb(hair.0, hair.1, hair.2);
+    let dress = jitter(seed, 83) < 0.45;
+    let shade = Color32::from_rgb((f32::from(coat.r()) * 0.7) as u8, (f32::from(coat.g()) * 0.7) as u8, (f32::from(coat.b()) * 0.7) as u8);
+    let line = |a: Pos2, b: Pos2, wide: f32, color: Color32| {
+        painter.line_segment([a, b], Stroke::new((h * wide).max(0.8), color));
+    };
+    let swing = step * 0.11;
+    painter.circle_filled(p(0.0, 0.0), h * 0.13, Color32::from_black_alpha(28));
+    // Legs and shoes, the far one first.
+    for (side, out) in [(1.0_f32, swing), (-1.0, -swing)] {
+        let foot = p(0.055 * side + out, -0.02);
+        line(p(0.05 * side, -0.42), foot, 0.085, Color32::from_rgb(78, 62, 50));
+        line(foot, foot + Vec2::new(h * 0.07, 0.0), 0.06, INK);
+    }
+    // The far arm, behind the body.
+    line(p(0.09, -0.69), p(0.15 - swing * 0.8, -0.43), 0.065, shade);
+    let edge = Stroke::new((h * 0.012).clamp(0.3, 0.8), INK);
+    if dress {
+        poly(painter, vec![p(-0.09, -0.73), p(0.09, -0.73), p(0.17, -0.16), p(-0.17, -0.16)], coat, edge);
+        poly(painter, vec![p(-0.05, -0.55), p(0.05, -0.55), p(0.09, -0.2), p(-0.09, -0.2)], Color32::from_rgb(232, 224, 204), Stroke::NONE);
+    } else {
+        poly(painter, vec![p(-0.12, -0.73), p(0.12, -0.73), p(0.095, -0.38), p(-0.095, -0.38)], coat, edge);
+        line(p(-0.095, -0.45), p(0.095, -0.45), 0.035, Color32::from_rgb(90, 60, 36));
+    }
+    // The near arm and its hand.
+    let hand = p(-0.15 + swing * 0.8, -0.43);
+    line(p(-0.09, -0.69), hand, 0.07, mix_to_white(coat, 0.12));
+    painter.circle_filled(hand, h * 0.033, skin);
+    // Head, hair and sometimes a hat.
+    line(p(0.0, -0.75), p(0.0, -0.72), 0.07, skin);
+    let head = p(0.0, -0.84);
+    painter.circle_filled(head + Vec2::new(-h * 0.012, -h * 0.012), h * 0.108, hair);
+    painter.circle_filled(head + Vec2::new(h * 0.014, h * 0.012), h * 0.092, skin);
+    if h >= 22.0 {
+        painter.circle_filled(head + Vec2::new(h * 0.048, -h * 0.004), h * 0.014, INK);
+    }
+    match (jitter(seed, 84) * 5.0) as usize {
+        // A straw hat.
+        0 => {
+            let straw = Color32::from_rgb(214, 180, 96);
+            line(p(-0.16, -0.91), p(0.16, -0.91), 0.04, straw);
+            poly(painter, vec![p(-0.08, -0.92), p(-0.06, -1.0), p(0.06, -1.0), p(0.08, -0.92)], straw, edge);
+        }
+        // A cap or hood.
+        1 => poly(painter, vec![p(-0.12, -0.87), p(-0.06, -0.98), p(0.07, -0.97), p(0.12, -0.9)], shade, edge),
+        _ => {}
+    }
+}
+
+fn mix_to_white(c: Color32, t: f32) -> Color32 {
+    let m = |x: u8| (f32::from(x) + (255.0 - f32::from(x)) * t) as u8;
+    Color32::from_rgb(m(c.r()), m(c.g()), m(c.b()))
 }
 
 /// Puffs rising from a chimney.

@@ -568,7 +568,11 @@ impl App {
                 let at = along * (route.path.len() - 1) as f32;
                 let k = (at as usize).min(route.path.len() - 2);
                 let here = centre(route.path[k]);
-                here + (centre(route.path[k + 1]) - here) * (at - k as f32) + Vec2::new(a - 0.5, b - 0.5) * 0.7
+                let on = here + (centre(route.path[k + 1]) - here) * (at - k as f32);
+                let aside = on + Vec2::new(a - 0.5, b - 0.5) * 0.7;
+                // Spread out so they can be told apart, but never off the land.
+                let wet = |p: Vec2| matches!(w.map.at(p.y as usize * cols + p.x as usize), Terrain::Sea);
+                if !w.config.transports[t.mode].quay && wet(aside) { on } else { aside }
             }
         })
     }
