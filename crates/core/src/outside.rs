@@ -66,6 +66,24 @@ impl World {
         self.config.outside[k].goods.get(&self.config.goods[g].name).map_or(1.0, |o| o.price)
     }
 
+    /// The coin an outside market will still take for its goods. It gathers no
+    /// more than twice what it opened with, so trade with it can run out of
+    /// balance only by its credit, either way.
+    pub(crate) fn abroad_wants(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        (2.0 * town.market_float - town.market_cash).max(0.0)
+    }
+
+    /// Units a market has to sell: all it holds, unless it is abroad and has
+    /// all the coin it will take.
+    pub(crate) fn for_sale(&self, s: usize, g: usize) -> f64 {
+        let town = &self.settlements[s];
+        if town.outside.is_none() {
+            return town.stock[g];
+        }
+        town.stock[g].min(self.abroad_wants(s) / (self.price(s, g) * (2.0 - self.bid())).max(1e-9))
+    }
+
     /// Units an outside market will still take: up to three times what it
     /// aims to hold, and no more than its coin pays for.
     pub(crate) fn abroad_room(&self, s: usize, g: usize) -> f64 {

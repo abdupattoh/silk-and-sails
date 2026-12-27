@@ -1,4 +1,4 @@
-Version: v0.30.95
+Version: v0.30.96
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -196,9 +196,10 @@ size.
 ### Markets over the sea
 
 Each `[[outside]]` in a pack is a market beyond the map that only ships reach. It lists goods with a
-`price` (against the base price) and how many units a day it makes or uses. It pays with its
-opening `credit` and what it has earned since, so trade settles towards balance and no coin is
-lost. 1400 has Bruges and London; 1850 has London, Hamburg and New York.
+`price` (against the base price) and how many units a day it makes or uses. It opens with
+`credit` coin. It buys only while it has coin, and sells only while it holds less than twice
+that, so trade with it can run out of balance by `credit` either way. Its prices rise and fall
+with the coin it holds. Running costs and tolls abroad are paid at home. 1400 has Bruges and London; 1850 has London, Hamburg and New York.
 
 ### People, seasons, and troubles
 
@@ -6166,7 +6167,7 @@ impl World {
     /// towns, or they would trade it back and forth.
     pub fn wealth(&self, s: usize, g: usize) -> f64 {
         if let Some(k) = self.settlements[s].outside {
-            self.abroad_price(k, g)
+            self.abroad_price(k, g) * self.money_level(s)
         } else if self.settlements[s].used[g] {
             self.money_level(s)
         } else {
@@ -6201,9 +6202,11 @@ impl World {
     /// How much money a town holds compared with the start, as a price factor.
     pub fn money_level(&self, s: usize) -> f64 {
         let town = &self.settlements[s];
-        // A market abroad has its own prices, whatever it holds.
+        // A market abroad goes by its coin against what it opened with, as a
+        // town does: its prices rise as coin flows to it.
         if town.outside.is_some() {
-            return 1.0;
+            let share = town.market_cash / town.market_float.max(1e-9);
+            return if town.market_float > 0.0 { share.clamp(self.config.market.coin_factor_min, self.config.market.coin_factor_max) } else { 1.0 };
         }
         let held = town.market_cash
             + town.household_cash
@@ -6726,13 +6729,11 @@ impl World {
     fn pay(&mut self, i: usize, town: usize, amount: f64) -> f64 {
         let paid = amount.min(self.traders[i].cash).max(0.0);
         self.traders[i].cash -= paid;
-        // Abroad there are no households here: the coin goes to the market.
-        let there = &mut self.settlements[town];
-        if there.outside.is_some() {
-            there.market_cash += paid;
-        } else {
-            there.household_cash += paid;
-        }
+        // What a voyage costs abroad is spent by the crew's own households, so
+        // that only trade in goods moves a market's coin.
+        let home = self.traders[i].home;
+        let town = if self.settlements[town].outside.is_some() { home } else { town };
+        self.settlements[town].household_cash += paid;
         paid
     }
 
@@ -6876,8 +6877,10 @@ impl World {
         // Paid to the townsfolk by `pay`, then taken into the town's purse.
         self.settlements[here].household_cash -= duty;
         self.settlements[here].treasury += duty;
-        let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
-        self.pay_porters(here, toll);
+        if self.settlements[here].outside.is_none() {
+            let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
+            self.pay_porters(here, toll);
+        }
         self.settlements[here].loads += taken * self.config.goods[g].bulk;
         self.totals.shipped[g] += taken;
         if taken > 0.0 {
@@ -6990,7 +6993,7 @@ impl World {
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
-                    .min(self.settlements[here].stock[g]);
+                    .min(self.for_sale(here, g));
                 let survive = (1.0 - good.spoil).powi(days as i32);
                 let fetched = there.prices[g] * self.bid() * CAUTION;
                 // Not worth working out if even the price as heard is too low.
@@ -7046,8 +7049,10 @@ impl World {
             }
             if bought > 0.0 && worth * bought - spent > trip_cost {
                 self.traders[i].cash -= spent;
-                let out = self.pay(i, here, toll / 2.0 * bought);
-                self.pay_porters(here, out);
+                if self.settlements[here].outside.is_none() {
+                    let out = self.pay(i, here, toll / 2.0 * bought);
+                    self.pay_porters(here, out);
+                }
                 self.traders[i].cargo = Some((g, bought));
                 self.traders[i].paid = spent / bought;
                 self.traders[i].busy = self.day;
@@ -7802,6 +7807,7 @@ impl World {
     pub(crate) fn draw(&mut self, s: usize, g: usize, want: f64, budget: f64, reserved: bool) -> (f64, f64) {
         let least = if reserved { self.reserve_of(g) } else { 0.0 };
         let ask = self.ask();
+        let budget = if self.settlements[s].outside.is_some() { budget.min(self.abroad_wants(s)) } else { budget };
         let (mut got, mut cost) = (0.0, 0.0);
         // A lot trimmed to the budget can leave a little over to spend.
         for _ in 0..4 {
@@ -7931,6 +7937,24 @@ impl World {
     /// What a unit fetches at an outside market, against its base price.
     pub(crate) fn abroad_price(&self, k: usize, g: usize) -> f64 {
         self.config.outside[k].goods.get(&self.config.goods[g].name).map_or(1.0, |o| o.price)
+    }
+
+    /// The coin an outside market will still take for its goods. It gathers no
+    /// more than twice what it opened with, so trade with it can run out of
+    /// balance only by its credit, either way.
+    pub(crate) fn abroad_wants(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        (2.0 * town.market_float - town.market_cash).max(0.0)
+    }
+
+    /// Units a market has to sell: all it holds, unless it is abroad and has
+    /// all the coin it will take.
+    pub(crate) fn for_sale(&self, s: usize, g: usize) -> f64 {
+        let town = &self.settlements[s];
+        if town.outside.is_none() {
+            return town.stock[g];
+        }
+        town.stock[g].min(self.abroad_wants(s) / (self.price(s, g) * (2.0 - self.bid())).max(1e-9))
     }
 
     /// Units an outside market will still take: up to three times what it
@@ -10187,7 +10211,8 @@ fn markets_abroad_are_reached_only_by_sea_and_trade() {
         for &o in &abroad {
             assert_eq!(w.settlements[o].population, 0);
             // It opens with its goods and its coin, and nobody's lord owns it.
-            assert_eq!(w.settlements[o].stock, w.settlements[o].target, "pack {p}");
+            let town = &w.settlements[o];
+            assert!((0..w.config.goods.len()).all(|g| !town.used[g] || town.stock[g] == town.target[g]), "pack {p}: {} opened short", town.name);
             assert!(w.money_level(o).is_finite());
             for (m, transport) in w.config.transports.iter().enumerate() {
                 let reached = (0..w.settlements.len()).any(|s| s != o && w.routes[m].get(s, o).is_some());
@@ -10209,6 +10234,8 @@ fn markets_abroad_are_reached_only_by_sea_and_trade() {
             for &o in &abroad {
                 let t = &w.settlements[o];
                 assert!(t.household_cash.abs() < 1e-6 && t.groups.iter().all(|g| g.purse.abs() < 1e-6), "pack {p} day {}: coin left {} for households", w.day, t.name);
+                let most = 2.0 * t.market_float;
+                assert!(t.market_cash > -1e-6 && t.market_cash < most + 1e-6, "pack {p} day {}: {} holds {:.0} of at most {most:.0}", w.day, t.name, t.market_cash);
             }
         }
         assert!(abroad.iter().all(|&o| bought[o]), "pack {p}: nothing was bought at a market abroad");

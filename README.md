@@ -134,9 +134,10 @@ size.
 ### Markets over the sea
 
 Each `[[outside]]` in a pack is a market beyond the map that only ships reach. It lists goods with a
-`price` (against the base price) and how many units a day it makes or uses. It pays with its
-opening `credit` and what it has earned since, so trade settles towards balance and no coin is
-lost. 1400 has Bruges and London; 1850 has London, Hamburg and New York.
+`price` (against the base price) and how many units a day it makes or uses. It opens with
+`credit` coin. It buys only while it has coin, and sells only while it holds less than twice
+that, so trade with it can run out of balance by `credit` either way. Its prices rise and fall
+with the coin it holds. Running costs and tolls abroad are paid at home. 1400 has Bruges and London; 1850 has London, Hamburg and New York.
 
 ### People, seasons, and troubles
 

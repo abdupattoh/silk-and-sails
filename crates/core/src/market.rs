@@ -68,6 +68,7 @@ impl World {
     pub(crate) fn draw(&mut self, s: usize, g: usize, want: f64, budget: f64, reserved: bool) -> (f64, f64) {
         let least = if reserved { self.reserve_of(g) } else { 0.0 };
         let ask = self.ask();
+        let budget = if self.settlements[s].outside.is_some() { budget.min(self.abroad_wants(s)) } else { budget };
         let (mut got, mut cost) = (0.0, 0.0);
         // A lot trimmed to the budget can leave a little over to spend.
         for _ in 0..4 {

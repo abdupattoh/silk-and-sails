@@ -850,7 +850,7 @@ impl World {
     /// towns, or they would trade it back and forth.
     pub fn wealth(&self, s: usize, g: usize) -> f64 {
         if let Some(k) = self.settlements[s].outside {
-            self.abroad_price(k, g)
+            self.abroad_price(k, g) * self.money_level(s)
         } else if self.settlements[s].used[g] {
             self.money_level(s)
         } else {
@@ -885,9 +885,11 @@ impl World {
     /// How much money a town holds compared with the start, as a price factor.
     pub fn money_level(&self, s: usize) -> f64 {
         let town = &self.settlements[s];
-        // A market abroad has its own prices, whatever it holds.
+        // A market abroad goes by its coin against what it opened with, as a
+        // town does: its prices rise as coin flows to it.
         if town.outside.is_some() {
-            return 1.0;
+            let share = town.market_cash / town.market_float.max(1e-9);
+            return if town.market_float > 0.0 { share.clamp(self.config.market.coin_factor_min, self.config.market.coin_factor_max) } else { 1.0 };
         }
         let held = town.market_cash
             + town.household_cash
@@ -1410,13 +1412,11 @@ impl World {
     fn pay(&mut self, i: usize, town: usize, amount: f64) -> f64 {
         let paid = amount.min(self.traders[i].cash).max(0.0);
         self.traders[i].cash -= paid;
-        // Abroad there are no households here: the coin goes to the market.
-        let there = &mut self.settlements[town];
-        if there.outside.is_some() {
-            there.market_cash += paid;
-        } else {
-            there.household_cash += paid;
-        }
+        // What a voyage costs abroad is spent by the crew's own households, so
+        // that only trade in goods moves a market's coin.
+        let home = self.traders[i].home;
+        let town = if self.settlements[town].outside.is_some() { home } else { town };
+        self.settlements[town].household_cash += paid;
         paid
     }
 
@@ -1560,8 +1560,10 @@ impl World {
         // Paid to the townsfolk by `pay`, then taken into the town's purse.
         self.settlements[here].household_cash -= duty;
         self.settlements[here].treasury += duty;
-        let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
-        self.pay_porters(here, toll);
+        if self.settlements[here].outside.is_none() {
+            let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
+            self.pay_porters(here, toll);
+        }
         self.settlements[here].loads += taken * self.config.goods[g].bulk;
         self.totals.shipped[g] += taken;
         if taken > 0.0 {
@@ -1674,7 +1676,7 @@ impl World {
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
-                    .min(self.settlements[here].stock[g]);
+                    .min(self.for_sale(here, g));
                 let survive = (1.0 - good.spoil).powi(days as i32);
                 let fetched = there.prices[g] * self.bid() * CAUTION;
                 // Not worth working out if even the price as heard is too low.
@@ -1730,8 +1732,10 @@ impl World {
             }
             if bought > 0.0 && worth * bought - spent > trip_cost {
                 self.traders[i].cash -= spent;
-                let out = self.pay(i, here, toll / 2.0 * bought);
-                self.pay_porters(here, out);
+                if self.settlements[here].outside.is_none() {
+                    let out = self.pay(i, here, toll / 2.0 * bought);
+                    self.pay_porters(here, out);
+                }
                 self.traders[i].cargo = Some((g, bought));
                 self.traders[i].paid = spent / bought;
                 self.traders[i].busy = self.day;

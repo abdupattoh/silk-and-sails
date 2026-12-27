@@ -1395,7 +1395,8 @@ fn markets_abroad_are_reached_only_by_sea_and_trade() {
         for &o in &abroad {
             assert_eq!(w.settlements[o].population, 0);
             // It opens with its goods and its coin, and nobody's lord owns it.
-            assert_eq!(w.settlements[o].stock, w.settlements[o].target, "pack {p}");
+            let town = &w.settlements[o];
+            assert!((0..w.config.goods.len()).all(|g| !town.used[g] || town.stock[g] == town.target[g]), "pack {p}: {} opened short", town.name);
             assert!(w.money_level(o).is_finite());
             for (m, transport) in w.config.transports.iter().enumerate() {
                 let reached = (0..w.settlements.len()).any(|s| s != o && w.routes[m].get(s, o).is_some());
@@ -1417,6 +1418,8 @@ fn markets_abroad_are_reached_only_by_sea_and_trade() {
             for &o in &abroad {
                 let t = &w.settlements[o];
                 assert!(t.household_cash.abs() < 1e-6 && t.groups.iter().all(|g| g.purse.abs() < 1e-6), "pack {p} day {}: coin left {} for households", w.day, t.name);
+                let most = 2.0 * t.market_float;
+                assert!(t.market_cash > -1e-6 && t.market_cash < most + 1e-6, "pack {p} day {}: {} holds {:.0} of at most {most:.0}", w.day, t.name, t.market_cash);
             }
         }
         assert!(abroad.iter().all(|&o| bought[o]), "pack {p}: nothing was bought at a market abroad");
