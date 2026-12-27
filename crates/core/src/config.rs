@@ -83,6 +83,21 @@ pub struct MapConfig {
     pub km_per_tile: f64,
     pub settlements: usize,
     pub population: [u32; 2],
+    /// Kinds of town by size, largest first. Without any, sizes run evenly
+    /// over `population`; with them, their counts add to `settlements`.
+    #[serde(default, rename = "rank")]
+    pub ranks: Vec<Rank>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rank {
+    pub name: String,
+    pub count: usize,
+    pub population: [u32; 2],
+    /// Takes the sites with most water about them before others choose.
+    #[serde(default)]
+    pub port: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -181,6 +196,9 @@ pub struct Recipe {
     #[serde(default = "one")]
     pub winter: f64,
     /// The most a town can work, per head of everyone in it.
+    /// No town smaller than this takes the trade up.
+    #[serde(default)]
+    pub min_people: u32,
     pub per_head: f64,
     /// Units one worker can make in a day.
     pub per_worker: f64,
@@ -329,6 +347,10 @@ pub struct People {
     /// Share of meals above which nobody thinks of leaving.
     pub content: f64,
     /// How much better fed another town must be.
+    /// Share of a town that, each review, sets out for a well-fed one at least
+    /// twice its size. 0 means only hunger moves people.
+    #[serde(default)]
+    pub town_pull: f64,
     pub better_by: f64,
     /// Days' walk within which households hear of a town.
     pub hear_days: u32,
@@ -828,6 +850,14 @@ impl Config {
         if m.width < 30 || m.height < 20 || m.km_per_tile <= 0.0 {
             return Err("map: at least 30 by 20 tiles, with a positive size".into());
         }
+        if !m.ranks.is_empty() {
+            if m.ranks.iter().map(|r| r.count).sum::<usize>() != m.settlements {
+                return Err("map: the ranks' counts must add to settlements".into());
+            }
+            if m.ranks.iter().any(|r| r.population[0] == 0 || r.population[0] > r.population[1]) {
+                return Err("map: each rank needs a valid population range".into());
+            }
+        }
         if m.settlements < 2 || m.population[0] == 0 || m.population[0] > m.population[1] {
             return Err("map: need two or more settlements and a valid population range".into());
         }
@@ -921,7 +951,7 @@ impl Config {
         let share = |x: f64| (0.0..=1.0).contains(&x);
         let amount = |x: f64| x >= 0.0 && x.is_finite();
         let p = &self.people;
-        if !(share(p.own_labour) && share(p.alms) && amount(p.alms_below)) {
+        if !(share(p.own_labour) && share(p.alms) && amount(p.alms_below) && share(p.town_pull)) {
             return Err("people: own_labour and alms must lie between 0 and 1, alms_below be no less than 0".into());
         }
         let e = &self.elite;

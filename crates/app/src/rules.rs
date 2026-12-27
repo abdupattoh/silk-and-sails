@@ -353,7 +353,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 ui.label(format!("About {:.0}% chance a year of trying.", 100.0 * (1.0 - (1.0 - chance.min(1.0)).powf(tries))));
                 ui.label(format!("A party would take about {:.0} coin with it.", s.household_cash / people * f64::from(f.party)));
             }
-            ui.label(format!("{} settlements, at most {}", w.settlements.len(), f.max_towns));
+            ui.label(format!("{} settlements, at most {}", w.settlements.iter().filter(|t| t.outside.is_none()).count(), f.max_towns));
             let f = &mut w.config.founding;
             settings(ui, |ui| {
                 setting(ui, "chance each time", &mut f.chance, 0.0..=1.0, 0.0005);

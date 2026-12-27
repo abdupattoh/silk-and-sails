@@ -317,7 +317,7 @@ impl App {
         ui.separator();
         heading(ui, &mut self.rules, "Households", Topic::Households);
         let total: u32 = self.world.settlements.iter().map(|s| s.population).sum();
-        ui.small(format!("{total} people in {} settlements", self.world.settlements.len()));
+        ui.small(format!("{total} people in {} settlements", self.world.settlements.iter().filter(|t| t.outside.is_none()).count()));
         let f = &mut self.world.config.founding;
         ui.add(Slider::new(&mut f.chance, 0.0..=0.05).text("found new towns"));
         let p = &mut self.world.config.people;

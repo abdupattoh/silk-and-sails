@@ -123,6 +123,14 @@ learners; no shipped pack uses these yet. A town that grows opens kinds of works
 **House building** spends only coin a household holds above `keep_per_head` (in `houses`), or
 above the tax allowance if that is not given. Markets stock materials for houses still to be built.
 
+### Villages, market towns, and great ports
+
+Each `[[map.rank]]` gives a number of towns, their size, and whether they take the waterside sites
+first. Both packs start with 3 great ports, 6 market towns, and 15 to 18 villages on a 120 by 75
+map. A recipe's `min_people` keeps a craft out of small places (weaving in 1400; furnaces and
+toolworks in 1850). Each month `town_pull` of a town sets out for a fed town at least twice its
+size.
+
 ### Markets over the sea
 
 Each `[[outside]]` in a pack is a market beyond the map that only ships reach. It lists goods with a

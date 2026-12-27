@@ -45,6 +45,7 @@ impl World {
             }
             for from in 0..self.settlements.len() {
                 self.consider_moving(from);
+                self.seek_town(from);
             }
             self.consider_founding();
             self.resize();
@@ -121,6 +122,41 @@ impl World {
         }
         let wanting = f64::from(town.population) * p.move_share / f64::from(p.group);
         let groups = wanting.round().max(1.0) as u32;
+        for _ in 0..groups {
+            let mut mark = self.rng.unit() * total;
+            let choice = choices.iter().find(|c| {
+                mark -= c.0;
+                mark < 0.0
+            });
+            let &(_, to, days) = choice.unwrap_or(&choices[0]);
+            self.try_move(from, to, days);
+        }
+    }
+
+    /// Some leave a smaller place for one at least twice its size that is
+    /// tolerably fed: a city draws even when life there is harder.
+    fn seek_town(&mut self, from: usize) {
+        let p = &self.config.people;
+        let town = &self.settlements[from];
+        if p.town_pull <= 0.0 || town.population == 0 {
+            return;
+        }
+        // Larger places draw more, nearer ones too.
+        let choices: Vec<(f64, usize, u32)> = (0..self.settlements.len())
+            .filter_map(|to| {
+                let there = &self.settlements[to];
+                let days = self.routes[0].get(from, to)?.days;
+                (there.population >= 2 * town.population && there.comfort >= p.content - p.better_by && days <= p.hear_days)
+                    .then(|| (f64::from(there.population) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
+            })
+            .collect();
+        let total: f64 = choices.iter().map(|c| c.0).sum();
+        if total <= 0.0 {
+            return;
+        }
+        let groups = f64::from(town.population) * p.town_pull / f64::from(p.group);
+        // A part of a group is a chance of one.
+        let groups = groups as u32 + u32::from(self.rng.unit() < groups.fract());
         for _ in 0..groups {
             let mut mark = self.rng.unit() * total;
             let choice = choices.iter().find(|c| {

@@ -437,11 +437,12 @@ pub struct World {
     luck: Rng,
 }
 
-const NAMES: [&str; 24] = [
+const NAMES: [&str; 48] = [
     "Ackerfeld", "Steinhafen", "Eichdorf", "Salzwedel", "Wollbach", "Fischau", "Bergheim",
     "Lindenau", "Rabenfurt", "Kornmarkt", "Osterholm", "Weidenthal", "Hohenried", "Brackwede",
     "Sandwik", "Dornburg", "Aalborn", "Muehlrade", "Falkenau", "Grauwerder", "Birkfeld",
     "Hafsted", "Roggenburg", "Tannroda",
+    "Altmark", "Birkenau", "Dorfen", "Erlbach", "Fichtel", "Gruenau", "Haselund", "Ilsede", "Jarsund", "Kalkberg", "Lohfeld", "Marienau", "Nordwik", "Oster", "Pinneby", "Quellgrund", "Rothenkamp", "Sturmey", "Torvig", "Uhlenbrook", "Varelsand", "Windheim", "Zarrentin", "Ebbsand",
 ];
 
 fn name(s: usize) -> String {
@@ -499,6 +500,9 @@ fn limit(config: &Config, map: &Map, tile: usize, recipe: usize, population: u32
 fn industries(config: &Config, map: &Map, tile: usize, population: u32) -> Vec<(usize, f64)> {
     (0..config.recipes.len())
         .filter_map(|r| {
+            if population < config.recipes[r].min_people {
+                return None;
+            }
             let capacity = limit(config, map, tile, r, population);
             // Too small to be worth anyone's time.
             (capacity >= 1.0).then_some((r, capacity))
@@ -601,6 +605,28 @@ impl World {
         let map = Map::generate(config.map.width, config.map.height, &mut rng);
         let mut sites = map.sites(&config, &mut rng);
         let at_home = sites.len();
+        // Ports go to the sites with most water, then the rest as they come.
+        let mut rank_of: Vec<Option<usize>> = vec![None; at_home];
+        if !config.map.ranks.is_empty() {
+            let mut left: Vec<usize> = sites.clone();
+            let water = |tile: usize| map.around(tile).filter(|&t| t == map::Terrain::Sea).count() * 2 + map.around(tile).filter(|&t| t == map::Terrain::River).count();
+            let mut ordered = Vec::with_capacity(at_home);
+            rank_of.clear();
+            for (k, rank) in config.map.ranks.iter().enumerate() {
+                if rank.port {
+                    // Stable, so that equal shores keep the order of appeal.
+                    left.sort_by_key(|&tile| std::cmp::Reverse(water(tile)));
+                }
+                let take = rank.count.min(left.len());
+                ordered.extend(left.drain(..take));
+                rank_of.extend(std::iter::repeat_n(Some(k), take));
+            }
+            // Any sites the ranks do not cover are sized as without ranks.
+            rank_of.resize(ordered.len() + left.len(), None);
+            ordered.append(&mut left);
+            sites = ordered;
+        }
+        let at_home = sites.len();
         sites.extend(outside::harbours(&map, config.outside.len()));
         let away: Vec<u32> = (0..sites.len())
             .map(|s| if s < at_home { 0 } else { config.outside[s - at_home].days_away })
@@ -621,7 +647,10 @@ impl World {
                 let rank = s as f64 / (at_home - 1).max(1) as f64;
                 let jitter = 0.7 + 0.6 * rng.unit();
                 let size = f64::from(largest) - rank * f64::from(largest - smallest);
-                let population = (size * jitter).clamp(smallest.into(), largest.into()) as u32;
+                let population = match rank_of[s].map(|k| config.map.ranks[k].population) {
+                    Some([low, high]) => low + (f64::from(high - low) * (jitter - 0.7) / 0.6).round() as u32,
+                    None => (size * jitter).clamp(smallest.into(), largest.into()) as u32,
+                };
                 let works = shops::divide(&config, industries(&config, &map, tile, population));
                 let target = targets(&config, population, &works);
                 let households = HOUSEHOLD_CASH_PER_HEAD * f64::from(population);

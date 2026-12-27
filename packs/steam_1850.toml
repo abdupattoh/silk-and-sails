@@ -6,11 +6,26 @@ seed = 1850
 style = "brick"
 
 [map]
-width = 80
-height = 50
+width = 120
+height = 75
 km_per_tile = 8.0
-settlements = 10
-population = [100, 300]
+settlements = 24
+population = [40, 900]   # used only without ranks
+
+# Many villages, some market towns and a few great ports.
+[[map.rank]]
+name = "great port"
+count = 3
+population = [600, 900]
+port = true
+[[map.rank]]
+name = "market town"
+count = 6
+population = [200, 350]
+[[map.rank]]
+name = "village"
+count = 15
+population = [50, 100]
 
 [[good]]
 name = "grain"
@@ -103,7 +118,7 @@ output = "coal"
 land = { hills = 16.0, forest = 2.0 }
 # Days of full work the ground holds. Left at 0, it never runs out.
 deposit = 0.0
-per_head = 1.6
+per_head = 4.8
 per_worker = 5.0
 upgrades = [
   { name = "horse whim", gain = 0.25, cost_days = 15.0, materials = { timber = 0.05 } },
@@ -119,7 +134,7 @@ output = "iron ore"
 land = { mountain = 4.0, hills = 1.0 }
 # Days of full work the ground holds. Left at 0, it never runs out.
 deposit = 0.0
-per_head = 0.5
+per_head = 1.5
 per_worker = 3.0
 upgrades = [
   { name = "steam pit pump", gain = 0.4, cost_days = 30.0, materials = { iron = 0.04, tools = 0.01 } },
@@ -127,6 +142,7 @@ upgrades = [
 
 [[recipe]]
 name = "furnace"
+min_people = 150
 look = "furnace"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "furnacemen"
@@ -140,6 +156,7 @@ upgrades = [
 
 [[recipe]]
 name = "toolworks"
+min_people = 200
 look = "smithy"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "toolmakers"
@@ -157,7 +174,7 @@ look = "woodcutter"
 workers = "woodcutters"
 output = "timber"
 land = { forest = 4.0, hills = 1.0 }
-per_head = 0.15
+per_head = 0.45
 per_worker = 5.0
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 
@@ -216,9 +233,9 @@ needs = "station"
 cost = { plain = 1.0, fertile = 1.0, forest = 1.1, hills = 1.5, mountain = 3.0, river = 1.5 }
 
 [traders]
-count = 600
+count = 1000
 starting_cash = 150.0
-markets_known = 6
+markets_known = 10
 # Chance a day that one with nothing to do takes up a town they have only heard
 # talk of, in place of one on their round.
 wander = 0.02
@@ -302,6 +319,9 @@ move_share = 0.05
 group = 5
 content = 0.95
 better_by = 0.15
+# Villagers drawn to towns: the share of a town that leaves each month for a
+# well-fed one at least twice its size.
+town_pull = 0.006
 hear_days = 15
 travel_cost_per_day = 1.0
 house_size = 5.0
@@ -325,7 +345,7 @@ range_tiles = 25.0
 spacing_tiles = 6.0
 food_margin = 2.0
 coin_per_head = 20.0
-max_towns = 24
+max_towns = 40
 
 # Taxes on coin households do not need, at three levels, each a share a day.
 # The realm's pays famine relief (relief_share of it) and the lords the rest.
