@@ -40,6 +40,16 @@ fn met(w: &World, f: impl Fn(&Day, usize) -> f64) -> f64 {
     })
 }
 
+/// For tests of one mechanism on one map, where city income moves the
+/// outcome about as much as the thing under test.
+fn without_city_income(mut c: Config) -> Config {
+    if let Some(o) = &mut c.ownership {
+        o.tithe = 0.0;
+    }
+    c.elite.at_seat = 0.0;
+    c
+}
+
 #[test]
 fn money_is_closed_and_goods_are_accounted_for() {
     for p in 0..PACKS.len() {
@@ -543,7 +553,7 @@ fn the_well_off_buy_more_than_their_usual_goods() {
 fn traders_come_to_work_further_from_home() {
     let strayed = |wander: f64| {
         // A small, even world, where little else changes traders' rounds.
-        let mut c = shipped(0);
+        let mut c = without_city_income(shipped(0));
         c.map.ranks.clear();
         (c.map.width, c.map.height, c.map.settlements, c.map.population) = (80, 50, 12, [70, 180]);
         c.traders.markets_known = 6;
@@ -570,7 +580,7 @@ fn traders_come_to_work_further_from_home() {
 fn tools_wear_out_and_output_falls_without_them() {
     // The same towns, with and without any way of getting more tools.
     let run_for = |cut: bool| {
-        let mut c = pack(1);
+        let mut c = without_city_income(pack(1));
         c.events.clear();
         // No tools from over the sea either.
         c.outside.clear();
@@ -957,7 +967,7 @@ fn investment_needs_owners_to_pay_for_it() {
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn upgrades_are_paid_for_and_raise_output() {
     let run_with = |upgrades: bool| {
-        let mut c = pack(1);
+        let mut c = without_city_income(pack(1));
         if !upgrades {
             c.recipes.iter_mut().for_each(|r| r.upgrades.clear());
         }

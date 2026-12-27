@@ -82,3 +82,23 @@ fn a_fed_city_holds_more_people() {
     let (without, with) = (size(false), size(true));
     assert!(with * 4 > without * 5, "{with} against {without}");
 }
+
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn an_income_holds_more_people_in_a_city() {
+    let size = |income: bool| {
+        let mut c = city(true).config;
+        if !income {
+            c.ownership.as_mut().unwrap().tithe = 0.0;
+            c.elite.at_seat = 0.0;
+        }
+        let mut w = World::new(c);
+        let big = largest(&w);
+        for _ in 0..3650 {
+            w.step();
+        }
+        w.settlements[big].population
+    };
+    let (without, with) = (size(false), size(true));
+    assert!(with * 10 > without * 11, "{with} against {without}");
+}

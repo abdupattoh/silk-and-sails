@@ -1,4 +1,4 @@
-Version: v0.30.141
+Version: v0.30.142
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -13271,6 +13271,26 @@ fn a_fed_city_holds_more_people() {
     assert!(with * 4 > without * 5, "{with} against {without}");
 }
 
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn an_income_holds_more_people_in_a_city() {
+    let size = |income: bool| {
+        let mut c = city(true).config;
+        if !income {
+            c.ownership.as_mut().unwrap().tithe = 0.0;
+            c.elite.at_seat = 0.0;
+        }
+        let mut w = World::new(c);
+        let big = largest(&w);
+        for _ in 0..3650 {
+            w.step();
+        }
+        w.settlements[big].population
+    };
+    let (without, with) = (size(false), size(true));
+    assert!(with * 10 > without * 11, "{with} against {without}");
+}
+
 ===== FILE: crates/core/tests/economy.rs =====
 
 use sim_core::{Move, Config, Day, Terrain, World};
@@ -13313,6 +13333,16 @@ fn met(w: &World, f: impl Fn(&Day, usize) -> f64) -> f64 {
         let sum: f64 = d.population.iter().enumerate().map(|(i, &n)| f(d, i) * f64::from(n)).sum();
         sum / f64::from(people.max(1))
     })
+}
+
+/// For tests of one mechanism on one map, where city income moves the
+/// outcome about as much as the thing under test.
+fn without_city_income(mut c: Config) -> Config {
+    if let Some(o) = &mut c.ownership {
+        o.tithe = 0.0;
+    }
+    c.elite.at_seat = 0.0;
+    c
 }
 
 #[test]
@@ -13818,7 +13848,7 @@ fn the_well_off_buy_more_than_their_usual_goods() {
 fn traders_come_to_work_further_from_home() {
     let strayed = |wander: f64| {
         // A small, even world, where little else changes traders' rounds.
-        let mut c = shipped(0);
+        let mut c = without_city_income(shipped(0));
         c.map.ranks.clear();
         (c.map.width, c.map.height, c.map.settlements, c.map.population) = (80, 50, 12, [70, 180]);
         c.traders.markets_known = 6;
@@ -13845,7 +13875,7 @@ fn traders_come_to_work_further_from_home() {
 fn tools_wear_out_and_output_falls_without_them() {
     // The same towns, with and without any way of getting more tools.
     let run_for = |cut: bool| {
-        let mut c = pack(1);
+        let mut c = without_city_income(pack(1));
         c.events.clear();
         // No tools from over the sea either.
         c.outside.clear();
@@ -14232,7 +14262,7 @@ fn investment_needs_owners_to_pay_for_it() {
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn upgrades_are_paid_for_and_raise_output() {
     let run_with = |upgrades: bool| {
-        let mut c = pack(1);
+        let mut c = without_city_income(pack(1));
         if !upgrades {
             c.recipes.iter_mut().for_each(|r| r.upgrades.clear());
         }
