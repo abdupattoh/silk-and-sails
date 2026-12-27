@@ -260,7 +260,12 @@ impl App {
         egui::CentralPanel::default().show(ui, |ui| match self.view {
             View::Graphs => {
                 let seed = self.world.config.seed ^ (self.pack as u64) << 24;
-                self.graphs.show(ui, &self.world, &mut self.town, seed);
+                if let Some(town) = self.graphs.show(ui, &self.world, &mut self.town, seed) {
+                    self.town = town;
+                    self.follow = None;
+                    self.view = View::Map;
+                    self.inside = false;
+                }
             }
             View::Towns => self.towns(ui),
             View::Knobs => self.knobs_page(ui),

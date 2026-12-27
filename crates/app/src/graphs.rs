@@ -162,7 +162,9 @@ fn since(now: f64, then: f64, young: bool) -> String {
 }
 
 impl Graphs {
-    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64) {
+    /// Returns a town whose name was clicked, to be looked at.
+    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64) -> Option<usize> {
+        let mut picked = None;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.town_only, false, "All towns");
             ui.selectable_value(&mut self.town_only, true, "One town");
@@ -184,12 +186,13 @@ impl Graphs {
         if self.seen.as_ref().is_none_or(|s| s.0 != key) {
             self.seen = Some((key, gather(w, self.window, town)));
         }
-        let Some((_, seen)) = &self.seen else { return };
+        let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             cards(ui, seen, town.is_none());
             charts(ui, w, seen);
-            by_town(ui, w);
+            picked = by_town(ui, w);
         });
+        picked
     }
 }
 
@@ -243,15 +246,18 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
 }
 
 /// The headline figures broken down town by town.
-fn by_town(ui: &mut egui::Ui, w: &World) {
+fn by_town(ui: &mut egui::Ui, w: &World) -> Option<usize> {
+    let mut open = None;
     ui.collapsing("Break down by town", |ui| {
         egui::Grid::new("by town").striped(true).show(ui, |ui| {
             for head in ["town", "people", "food met", "coin a head", "workshops", "upgrades"] {
                 ui.strong(head);
             }
             ui.end_row();
-            for t in w.settlements.iter().filter(|t| t.population > 0) {
-                ui.label(&t.name);
+            for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.population > 0) {
+                if ui.link(&t.name).clicked() {
+                    open = Some(s);
+                }
                 ui.label(format!("{}", t.population));
                 ui.label(format!("{:.0}%", t.fed * 100.0));
                 ui.label(format!("{:.0}", t.household_cash / f64::from(t.population)));
@@ -261,6 +267,7 @@ fn by_town(ui: &mut egui::Ui, w: &World) {
             }
         });
     });
+    open
 }
 
 /// One stacked chart: the names and colours of its parts, and how to read them.

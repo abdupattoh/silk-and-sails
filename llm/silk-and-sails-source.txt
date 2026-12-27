@@ -1,4 +1,4 @@
-Version: v0.30.96
+Version: v0.30.97
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -50,7 +50,9 @@ Files:
   crates/app/src/buildings.rs
   crates/app/src/dock.rs
   crates/app/src/graphs.rs
+  crates/app/src/ground.rs
   crates/app/src/icons.rs
+  crates/app/src/key.rs
   crates/app/src/layout.rs
   crates/app/src/main.rs
   crates/app/src/plan.rs
@@ -1342,6 +1344,7 @@ goods = { salt = 0.1, "salted fish" = 0.25, cloth = 0.03 }
 # price: what it costs to buy; share: how many traders start with one.
 [[transport]]
 name = "mule"
+look = "mule"
 capacity = 3.0
 km_per_day = 30.0
 cost_per_day = 0.4
@@ -1351,6 +1354,7 @@ cost = { plain = 1.0, fertile = 1.0, forest = 1.6, hills = 1.8, mountain = 3.5, 
 
 [[transport]]
 name = "wagon"
+look = "cart"
 capacity = 10.0
 km_per_day = 25.0
 cost_per_day = 1.0
@@ -1360,6 +1364,7 @@ cost = { plain = 1.0, fertile = 1.0, forest = 2.5, hills = 3.0, river = 4.0 }
 
 [[transport]]
 name = "river barge"
+look = "barge"
 capacity = 30.0
 km_per_day = 35.0
 cost_per_day = 2.0
@@ -1370,6 +1375,7 @@ cost = { river = 1.0 }
 
 [[transport]]
 name = "cog"
+look = "sail"
 capacity = 60.0
 km_per_day = 90.0
 cost_per_day = 5.0
@@ -1988,6 +1994,7 @@ goods = { coal = 0.15, tools = 0.01 }
 
 [[transport]]
 name = "wagon"
+look = "cart"
 capacity = 8.0
 km_per_day = 35.0
 cost_per_day = 1.2
@@ -1997,6 +2004,7 @@ cost = { plain = 1.0, fertile = 1.0, forest = 2.0, hills = 2.2, mountain = 5.0, 
 
 [[transport]]
 name = "steam barge"
+look = "steam"
 capacity = 40.0
 km_per_day = 70.0
 cost_per_day = 3.0
@@ -2007,6 +2015,7 @@ cost = { river = 1.0 }
 
 [[transport]]
 name = "steamer"
+look = "steam"
 capacity = 120.0
 km_per_day = 220.0
 cost_per_day = 10.0
@@ -2018,6 +2027,7 @@ cost = { sea = 1.0, river = 2.5 }
 # The railway: fast and large, but only between towns that have built a station.
 [[transport]]
 name = "train"
+look = "train"
 capacity = 80.0
 km_per_day = 250.0
 cost_per_day = 7.0
@@ -2746,6 +2756,35 @@ pub struct Transport {
     pub needs: Option<String>,
     /// Difficulty per terrain; terrain not listed cannot be crossed.
     pub cost: BTreeMap<Terrain, f64>,
+    /// How it is drawn; left out, it is guessed from the rest.
+    #[serde(default)]
+    pub look: Option<Craft>,
+}
+
+/// The kinds of vehicle there are pictures of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Craft {
+    Mule,
+    Cart,
+    Barge,
+    Sail,
+    Steam,
+    Train,
+}
+
+impl Transport {
+    pub fn craft(&self) -> Craft {
+        self.look.unwrap_or(if self.quay {
+            if self.cost.contains_key(&Terrain::Sea) { Craft::Sail } else { Craft::Barge }
+        } else if self.needs.is_some() {
+            Craft::Train
+        } else if self.capacity >= 8.0 {
+            Craft::Cart
+        } else {
+            Craft::Mule
+        })
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -10467,7 +10506,6 @@ fn main() {
 //! files are needed.
 
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Shape, Stroke, Vec2};
-use sim_core::Terrain;
 
 pub const INK: Color32 = Color32::from_rgb(55, 40, 30);
 
@@ -10481,58 +10519,17 @@ pub fn jitter(seed: usize, salt: u32) -> f32 {
     ((x ^ (x >> 15)).wrapping_mul(2_246_822_519) >> 8) as f32 / 16_777_216.0
 }
 
-/// Trees, peaks, furrows and waves, once tiles are big enough to hold them.
-pub fn terrain(painter: &Painter, kind: Terrain, rect: Rect, seed: usize) {
-    let s = rect.width();
-    let at = |x: f32, y: f32| rect.min + Vec2::new(x, y) * s;
-    let (a, b) = (jitter(seed, 1), jitter(seed, 2));
-    match kind {
-        Terrain::Forest => {
-            for (i, (x, y)) in [(0.25, 0.45), (0.68, 0.7), (0.62, 0.28)].into_iter().enumerate() {
-                if i == 2 && a < 0.4 {
-                    continue;
-                }
-                let (x, y) = (x + (a - 0.5) * 0.2, y + (b - 0.5) * 0.2);
-                painter.line_segment([at(x, y), at(x, y + 0.14)], Stroke::new(s * 0.04, INK));
-                poly(painter, vec![at(x, y - 0.28), at(x + 0.17, y + 0.04), at(x - 0.17, y + 0.04)],
-                    Color32::from_rgb(66, 108, 68), Stroke::NONE);
-            }
-        }
-        Terrain::Hills => {
-            let (x, y) = (0.3 + a * 0.4, 0.55 + (b - 0.5) * 0.3);
-            let points = (0..=8).map(|k| {
-                let t = k as f32 / 8.0;
-                at(x - 0.28 + 0.56 * t, y - (t * std::f32::consts::PI).sin() * 0.22)
-            });
-            painter.add(Shape::line(points.collect(), Stroke::new(s * 0.05, Color32::from_rgb(140, 118, 82))));
-        }
-        Terrain::Mountain => {
-            let top = at(0.5 + (a - 0.5) * 0.3, 0.1);
-            poly(painter, vec![top, at(0.92, 0.85), at(0.08, 0.85)], Color32::from_rgb(132, 118, 108), Stroke::NONE);
-            let (l, r) = (top.lerp(at(0.08, 0.85), 0.3), top.lerp(at(0.92, 0.85), 0.3));
-            poly(painter, vec![top, r, l], Color32::from_gray(235), Stroke::NONE);
-        }
-        Terrain::Fertile => {
-            for k in 0..3 {
-                let y = 0.25 + k as f32 * 0.25;
-                painter.line_segment([at(0.15, y + 0.05 * a), at(0.85, y - 0.05 * a)],
-                    Stroke::new(s * 0.05, Color32::from_rgb(168, 184, 96)));
-            }
-        }
-        Terrain::Plain if a < 0.3 => {
-            let tuft = Stroke::new(s * 0.035, Color32::from_rgb(160, 170, 110));
-            let (x, y) = (0.2 + b * 0.6, 0.6);
-            for d in [-0.08, 0.0, 0.08] {
-                painter.line_segment([at(x, y), at(x + d, y - 0.14)], tuft);
-            }
-        }
-        Terrain::Sea | Terrain::River if a < 0.35 => {
-            let (x, y) = (0.15 + b * 0.4, 0.3 + a);
-            let wave = [at(x, y), at(x + 0.1, y - 0.07), at(x + 0.2, y), at(x + 0.3, y - 0.07), at(x + 0.4, y)];
-            painter.add(Shape::line(wave.to_vec(), Stroke::new(s * 0.035, Color32::from_white_alpha(130))));
-        }
-        _ => {}
+/// Glints on the water of a tile, drifting.
+pub fn waves(painter: &Painter, rect: Rect, seed: usize, time: f64) {
+    if jitter(seed, 1) > 0.3 {
+        return;
     }
+    let s = rect.width();
+    let drift = ((time * 0.9) as f32 + seed as f32).sin() * 0.12;
+    let at = |x: f32, y: f32| rect.min + Vec2::new(x + drift, y) * s;
+    let (x, y) = (0.15 + jitter(seed, 2) * 0.4, 0.3 + jitter(seed, 3) * 0.4);
+    let wave = [at(x, y), at(x + 0.1, y - 0.05), at(x + 0.2, y), at(x + 0.3, y - 0.05)];
+    painter.add(Shape::line(wave.to_vec(), Stroke::new(s * 0.025, Color32::from_white_alpha(80))));
 }
 
 /// A house `w` wide standing on `base`. An empty one has a holed, grey roof.
@@ -10559,60 +10556,146 @@ pub fn house(painter: &Painter, base: Pos2, w: f32, roof: Color32, lived: bool) 
     }
 }
 
-#[derive(Clone, Copy)]
-pub enum Craft {
-    Mule,
-    Cart,
-    Boat,
-    Train,
-}
+pub use sim_core::config::Craft;
 
-/// A trader's vehicle, `r` being half its width. The load shows its colour.
-pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<Color32>) {
-    let p = |x: f32, y: f32| at + Vec2::new(x, y) * r;
-    let edge = Stroke::new((r * 0.1).clamp(0.5, 1.2), INK);
+/// A trader's vehicle, `r` being half its length, heading west or east. The
+/// load shows its colour.
+pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<Color32>, west: bool) {
+    let way = if west { -1.0 } else { 1.0 };
+    let p = |x: f32, y: f32| at + Vec2::new(x * way, y) * r;
+    let block = |x0: f32, y0: f32, x1: f32, y1: f32| Rect::from_two_pos(p(x0, y0), p(x1, y1));
+    let edge = Stroke::new((r * 0.07).clamp(0.4, 1.2), INK);
+    let line = |a: (f32, f32), b: (f32, f32), wide: f32, color: Color32| {
+        painter.line_segment([p(a.0, a.1), p(b.0, b.1)], Stroke::new((r * wide).max(0.5), color));
+    };
+    let shape = |points: &[(f32, f32)], fill: Color32| {
+        poly(painter, points.iter().map(|&(x, y)| p(x, y)).collect(), fill, edge);
+    };
+    let wood = Color32::from_rgb(150, 110, 70);
+    let canvas = Color32::from_rgb(242, 236, 218);
+    // Foam along the waterline and a wake behind.
+    let water = |stern: f32, bow: f32, low: f32| {
+        let foam = Color32::from_white_alpha(170);
+        line((stern, low), (bow, low), 0.07, foam);
+        for k in 1..4 {
+            let back = k as f32 * 0.32;
+            let fade = Color32::from_white_alpha(150 - k * 38);
+            line((stern - back, low - 0.02 - k as f32 * 0.04), (stern - back + 0.22, low - 0.02), 0.06, fade);
+            line((stern - back, low + 0.04 + k as f32 * 0.05), (stern - back + 0.22, low + 0.04), 0.06, fade);
+        }
+    };
     match craft {
         Craft::Mule => {
             let hide = Color32::from_rgb(138, 104, 76);
             for x in [-0.55, -0.25, 0.25, 0.5] {
-                painter.line_segment([p(x, 0.2), p(x, 0.8)], Stroke::new(r * 0.14, hide));
+                line((x, 0.2), (x, 0.8), 0.14, hide);
             }
-            painter.rect(Rect::from_min_max(p(-0.7, -0.15), p(0.6, 0.35)), r * 0.25, hide, edge, egui::StrokeKind::Outside);
-            poly(painter, vec![p(0.45, -0.1), p(0.75, -0.65), p(1.05, -0.35), p(0.7, 0.1)], hide, edge);
-            painter.line_segment([p(0.75, -0.65), p(0.68, -0.98)], Stroke::new(r * 0.13, hide));
+            painter.rect(block(-0.7, -0.15, 0.6, 0.35), r * 0.25, hide, edge, egui::StrokeKind::Outside);
+            shape(&[(0.45, -0.1), (0.75, -0.65), (1.05, -0.35), (0.7, 0.1)], hide);
+            line((0.75, -0.65), (0.68, -0.98), 0.13, hide);
             if let Some(color) = load {
-                painter.rect(Rect::from_min_max(p(-0.45, -0.6), p(0.25, -0.1)), r * 0.2, color, edge, egui::StrokeKind::Outside);
+                painter.rect(block(-0.45, -0.6, 0.25, -0.1), r * 0.2, color, edge, egui::StrokeKind::Outside);
             }
         }
         Craft::Cart => {
-            let wood = Color32::from_rgb(150, 110, 70);
-            if let Some(color) = load {
-                poly(painter, vec![p(-0.75, -0.15), p(-0.45, -0.75), p(0.3, -0.75), p(0.55, -0.15)], color, edge);
+            // The wagon behind, and the horse in the shafts.
+            let hide = Color32::from_rgb(112, 76, 52);
+            for x in [0.62, 0.74, 1.0, 1.12] {
+                line((x, 0.25), (x, 0.72), 0.09, hide);
             }
-            painter.rect(Rect::from_min_max(p(-0.85, -0.15), p(0.65, 0.3)), 1.0, wood, edge, egui::StrokeKind::Outside);
-            painter.line_segment([p(0.65, 0.05), p(1.2, 0.05)], Stroke::new(r * 0.12, INK));
-            for x in [-0.5, 0.3] {
-                painter.circle(p(x, 0.5), r * 0.3, wood, edge);
-                painter.circle_filled(p(x, 0.5), r * 0.07, INK);
+            painter.rect(block(0.55, 0.0, 1.18, 0.36), r * 0.16, hide, edge, egui::StrokeKind::Outside);
+            shape(&[(1.05, 0.08), (1.2, -0.34), (1.45, -0.14), (1.22, 0.2)], hide);
+            line((0.1, 0.18), (0.75, 0.2), 0.07, INK);
+            if let Some(color) = load {
+                shape(&[(-0.95, -0.12), (-0.8, -0.55), (-0.45, -0.72), (0.05, -0.55), (0.2, -0.12)], color);
+                line((-0.62, -0.12), (-0.5, -0.66), 0.05, INK);
+            }
+            painter.rect(block(-1.05, -0.14, 0.3, 0.26), 1.0, wood, edge, egui::StrokeKind::Outside);
+            for x in [-0.72, -0.04] {
+                painter.circle(p(x, 0.45), r * 0.28, wood, edge);
+                line((x - 0.2, 0.45), (x + 0.2, 0.45), 0.05, INK);
+                line((x, 0.25), (x, 0.65), 0.05, INK);
             }
         }
         Craft::Train => {
             // A boiler, a cab, a chimney and wheels, with a wagon behind.
             let iron = Color32::from_rgb(48, 52, 60);
-            painter.rect_filled(Rect::from_min_max(p(-0.1, -0.35), p(0.8, 0.2)), r * 0.2, iron);
-            painter.rect_filled(Rect::from_min_max(p(-0.45, -0.7), p(-0.1, 0.2)), 1.0, iron);
-            painter.rect_filled(Rect::from_min_max(p(0.45, -0.7), p(0.65, -0.35)), 0.0, iron);
-            painter.rect_filled(Rect::from_min_max(p(-1.3, -0.2), p(-0.55, 0.2)), 1.0, load.unwrap_or(Color32::from_rgb(120, 90, 60)));
+            painter.rect_filled(block(-0.1, -0.35, 0.8, 0.2), r * 0.2, iron);
+            painter.rect_filled(block(-0.45, -0.7, -0.1, 0.2), 1.0, iron);
+            painter.rect_filled(block(0.45, -0.7, 0.65, -0.35), 0.0, iron);
+            painter.rect_filled(block(-1.3, -0.2, -0.55, 0.2), 1.0, load.unwrap_or(Color32::from_rgb(120, 90, 60)));
             for x in [-1.15, -0.75, -0.25, 0.25, 0.65] {
                 painter.circle(p(x, 0.3), r * 0.16, iron, Stroke::new(0.6, Color32::WHITE));
             }
         }
-        Craft::Boat => {
-            poly(painter, vec![p(-1.1, 0.15), p(1.1, 0.15), p(0.7, 0.7), p(-0.7, 0.7)], Color32::from_rgb(112, 78, 52), edge);
-            painter.line_segment([p(0.0, 0.15), p(0.0, -1.0)], Stroke::new(r * 0.1, INK));
-            let sail = load.unwrap_or(Color32::from_rgb(240, 236, 224));
-            poly(painter, vec![p(0.08, -0.95), p(0.85, -0.2), p(0.08, -0.05)], sail, edge);
-            poly(painter, vec![p(-0.08, -0.75), p(-0.08, -0.05), p(-0.65, -0.1)], Color32::from_rgb(240, 236, 224), edge);
+        Craft::Barge => {
+            water(-1.2, 1.1, 0.46);
+            shape(&[(-1.2, 0.08), (1.25, 0.02), (0.95, 0.45), (-1.0, 0.45)], Color32::from_rgb(112, 78, 52));
+            line((-1.14, 0.2), (1.12, 0.15), 0.05, Color32::from_rgb(160, 120, 80));
+            if let Some(color) = load {
+                for (x, y) in [(-0.55, 0.0), (-0.1, 0.0), (0.35, 0.0), (-0.33, -0.3), (0.12, -0.3)] {
+                    painter.rect(block(x, y - 0.3, x + 0.4, y + 0.04), r * 0.08, color, edge, egui::StrokeKind::Inside);
+                }
+            }
+            // A bargee and their pole.
+            line((-0.9, 0.05), (-0.9, -0.38), 0.14, Color32::from_rgb(70, 96, 130));
+            painter.circle_filled(p(-0.9, -0.5), r * 0.11, Color32::from_rgb(220, 180, 140));
+            line((-0.75, -0.6), (-1.15, 0.6), 0.05, INK);
+        }
+        Craft::Sail => {
+            water(-1.15, 1.0, 0.64);
+            // A round-bellied hull with a castle at each end.
+            let hull = Color32::from_rgb(106, 70, 44);
+            shape(&[(-1.15, -0.05), (-0.55, 0.14), (0.6, 0.14), (1.2, -0.12), (0.9, 0.44), (0.55, 0.64), (-0.75, 0.64), (-1.05, 0.36)], hull);
+            shape(&[(-1.2, -0.38), (-0.62, -0.3), (-0.58, 0.12), (-1.12, -0.04)], wood);
+            shape(&[(0.72, -0.14), (1.22, -0.3), (1.16, -0.08), (0.76, 0.08)], wood);
+            for y in [0.28, 0.46] {
+                line((-0.98, y), (0.92, y), 0.035, Color32::from_rgb(160, 118, 76));
+            }
+            // Mast, rigging and one great square sail full of wind.
+            line((0.0, 0.14), (0.0, -1.62), 0.075, INK);
+            if r >= 7.0 {
+                line((0.0, -1.55), (1.18, -0.2), 0.02, INK);
+                line((0.0, -1.55), (-1.12, -0.36), 0.02, INK);
+                line((1.15, -0.14), (1.55, -0.42), 0.055, INK);
+                painter.rect_filled(block(-0.14, -1.5, 0.14, -1.38), 0.0, hull);
+            }
+            line((-0.72, -1.32), (0.72, -1.32), 0.07, INK);
+            shape(&[(-0.66, -1.3), (0.66, -1.3), (0.82, -0.9), (0.84, -0.55), (0.66, -0.2), (-0.62, -0.26), (-0.5, -0.56), (-0.52, -0.95)], canvas);
+            let stripe = load.unwrap_or(Color32::from_rgb(170, 60, 50));
+            for x in [-0.3, 0.2] {
+                shape(&[(x, -1.29), (x + 0.2, -1.29), (x + 0.34, -0.86), (x + 0.34, -0.55), (x + 0.2, -0.23), (x, -0.24), (x + 0.12, -0.56), (x + 0.13, -0.88)], stripe);
+            }
+            shape(&[(0.0, -1.62), (-0.55, -1.54), (-0.4, -1.47), (0.0, -1.48)], Color32::from_rgb(190, 40, 40));
+        }
+        Craft::Steam => {
+            water(-1.25, 1.2, 0.62);
+            let iron = Color32::from_rgb(40, 42, 50);
+            shape(&[(-1.3, 0.05), (1.38, -0.02), (1.02, 0.62), (-1.05, 0.62)], iron);
+            line((-1.12, 0.48), (1.1, 0.48), 0.13, Color32::from_rgb(160, 58, 44));
+            line((-1.24, 0.11), (1.3, 0.05), 0.04, canvas);
+            if let Some(color) = load {
+                for x in [-1.0, 0.66, 0.96] {
+                    painter.rect(block(x, -0.26, x + 0.26, 0.02), 1.0, color, edge, egui::StrokeKind::Inside);
+                }
+            }
+            painter.rect(block(-0.6, -0.34, 0.52, 0.04), 1.0, canvas, edge, egui::StrokeKind::Outside);
+            for k in 0..5 {
+                painter.circle_filled(p(-0.46 + 0.22 * k as f32, -0.15), r * 0.05, iron);
+            }
+            // Funnel and smoke.
+            shape(&[(-0.14, -0.34), (-0.2, -1.05), (0.1, -1.05), (0.14, -0.34)], Color32::from_rgb(176, 60, 44));
+            line((-0.2, -1.0), (0.1, -1.0), 0.13, iron);
+            for k in 0..4 {
+                let t = k as f32;
+                painter.circle_filled(p(-0.16 - 0.3 * t, -1.26 - 0.09 * t), r * (0.13 + 0.05 * t), Color32::from_rgba_unmultiplied(90, 90, 96, 150 - 30 * k));
+            }
+            if r >= 7.0 {
+                for x in [-0.86, 0.82] {
+                    line((x, 0.02), (x, -1.2), 0.045, INK);
+                    line((x, -1.15), (x + 0.3, -0.02), 0.015, INK);
+                }
+            }
         }
     }
 }
@@ -11010,7 +11093,7 @@ pub fn works(p: &Painter, plot: &Plot, look: Look, icon: Icon, good: &str, coat:
                 p.line_segment([at + Vec2::new(x, -d * 0.7), at + Vec2::new(x + w * 0.04, -d * 0.25)], Stroke::new(0.8, INK));
                 p.line_segment([at + Vec2::new(w * 0.06, -d * 0.3 - i as f32 * d * 0.1), at + Vec2::new(w * 0.5, -d * 0.3 - i as f32 * d * 0.1)], Stroke::new(0.8, INK));
             }
-            art::vehicle(p, art::Craft::Boat, at + Vec2::new(w * 0.3, -2.0), hut.w * 0.35, None);
+            art::vehicle(p, art::Craft::Sail, at + Vec2::new(w * 0.3, -2.0), hut.w * 0.22, None, false);
             goods((busy * 4.0) as usize, &|i| at + Vec2::new(-w * 0.35 + i as f32 * w * 0.12, -3.0));
             workers_out(1);
         }
@@ -11261,7 +11344,7 @@ pub fn tree(p: &Painter, at: Pos2, size: f32, pine: bool, light: &Light) {
 //! in a moment, so each call is played out over a few seconds of real time,
 //! as many at once as there are bays and berths.
 
-use crate::art::{self, Craft};
+use crate::art;
 use crate::{hex, icons};
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Vec2};
 use sim_core::{Move, World};
@@ -11391,15 +11474,7 @@ impl Dock {
         self.calls.retain(|c| now < c.leaves() + LEAVE);
         for c in &self.calls {
             let transport = &w.config.transports[c.mode];
-            let craft = if transport.quay {
-                Craft::Boat
-            } else if transport.needs.is_some() {
-                Craft::Train
-            } else if transport.capacity >= 8.0 {
-                Craft::Cart
-            } else {
-                Craft::Mule
-            };
+            let craft = transport.craft();
             // In along the road or up the water, and on again.
             let (from, stop, to) = route(transport.quay, c.bay);
             let ease = |t: f64| {
@@ -11422,9 +11497,10 @@ impl Dock {
             } else {
                 None
             };
-            let r = if transport.quay { 14.0 } else { 11.0 } * unit;
+            let r = if transport.quay { 24.0 } else { 13.0 } * unit;
+            let west = if now < c.start + ARRIVE { stop.x < from.x } else { to.x < stop.x };
             let pos = if transport.quay { pos } else { bend(pos) };
-            art::vehicle(painter, craft, pos, r, aboard.map(|g| hex(&w.config.goods[g].color)));
+            art::vehicle(painter, craft, pos, r, aboard.map(|g| hex(&w.config.goods[g].color)), west);
             for (lot, begin, off) in [(c.unload, unloading, true), (c.load, c.loading, false)] {
                 let Some((g, amount)) = lot else { continue };
                 if now < begin || now > begin + CARRY {
@@ -11623,7 +11699,9 @@ fn since(now: f64, then: f64, young: bool) -> String {
 }
 
 impl Graphs {
-    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64) {
+    /// Returns a town whose name was clicked, to be looked at.
+    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64) -> Option<usize> {
+        let mut picked = None;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.town_only, false, "All towns");
             ui.selectable_value(&mut self.town_only, true, "One town");
@@ -11645,12 +11723,13 @@ impl Graphs {
         if self.seen.as_ref().is_none_or(|s| s.0 != key) {
             self.seen = Some((key, gather(w, self.window, town)));
         }
-        let Some((_, seen)) = &self.seen else { return };
+        let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             cards(ui, seen, town.is_none());
             charts(ui, w, seen);
-            by_town(ui, w);
+            picked = by_town(ui, w);
         });
+        picked
     }
 }
 
@@ -11704,15 +11783,18 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
 }
 
 /// The headline figures broken down town by town.
-fn by_town(ui: &mut egui::Ui, w: &World) {
+fn by_town(ui: &mut egui::Ui, w: &World) -> Option<usize> {
+    let mut open = None;
     ui.collapsing("Break down by town", |ui| {
         egui::Grid::new("by town").striped(true).show(ui, |ui| {
             for head in ["town", "people", "food met", "coin a head", "workshops", "upgrades"] {
                 ui.strong(head);
             }
             ui.end_row();
-            for t in w.settlements.iter().filter(|t| t.population > 0) {
-                ui.label(&t.name);
+            for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.population > 0) {
+                if ui.link(&t.name).clicked() {
+                    open = Some(s);
+                }
                 ui.label(format!("{}", t.population));
                 ui.label(format!("{:.0}%", t.fed * 100.0));
                 ui.label(format!("{:.0}", t.household_cash / f64::from(t.population)));
@@ -11722,6 +11804,7 @@ fn by_town(ui: &mut egui::Ui, w: &World) {
             }
         });
     });
+    open
 }
 
 /// One stacked chart: the names and colours of its parts, and how to read them.
@@ -11895,6 +11978,302 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
     }
 }
 
+===== FILE: crates/app/src/ground.rs =====
+
+//! The country painted as one picture, once for each map: coasts with beaches,
+//! deepening sea, winding rivers, fields, woods and shaded hills. The model
+//! works in square tiles; noise bends their edges so that they do not show.
+
+use crate::art::jitter;
+use eframe::egui::{Color32, ColorImage};
+use sim_core::{Map, Terrain};
+
+/// Points of the picture along the side of a tile, and the most along a side of
+/// the whole picture that every graphics card will take.
+const FINE: usize = 16;
+const MOST: usize = 2048;
+
+type Rgb = [f32; 3];
+
+fn blend(a: Rgb, b: Rgb, t: f32) -> Rgb {
+    let t = t.clamp(0.0, 1.0);
+    [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t)
+}
+
+fn lit(a: Rgb, by: f32) -> Rgb {
+    a.map(|c| (c * by).clamp(0.0, 255.0))
+}
+
+fn smooth(t: f32) -> f32 {
+    t * t * (3.0 - 2.0 * t)
+}
+
+fn hash(x: i64, y: i64, salt: u32) -> f32 {
+    jitter((x.wrapping_mul(73_856_093) ^ y.wrapping_mul(19_349_663)) as usize, salt)
+}
+
+/// Gently varying noise from 0 to 1.
+fn noise(x: f32, y: f32, salt: u32) -> f32 {
+    let (i, j) = (x.floor() as i64, y.floor() as i64);
+    let (a, b) = (smooth(x - x.floor()), smooth(y - y.floor()));
+    let top = hash(i, j, salt) + (hash(i + 1, j, salt) - hash(i, j, salt)) * a;
+    let low = hash(i, j + 1, salt) + (hash(i + 1, j + 1, salt) - hash(i, j + 1, salt)) * a;
+    top + (low - top) * b
+}
+
+fn land(t: Terrain) -> Rgb {
+    match t {
+        Terrain::Fertile => [164.0, 180.0, 88.0],
+        Terrain::Forest => [96.0, 128.0, 70.0],
+        Terrain::Hills => [166.0, 158.0, 104.0],
+        Terrain::Mountain => [146.0, 136.0, 122.0],
+        _ => [147.0, 172.0, 94.0],
+    }
+}
+
+fn height(t: Terrain) -> f32 {
+    match t {
+        Terrain::Hills => 1.0,
+        Terrain::Mountain => 2.4,
+        _ => 0.0,
+    }
+}
+
+struct Country<'a> {
+    map: &'a Map,
+    /// How far each tile of sea lies from land, in tiles.
+    deep: Vec<f32>,
+}
+
+impl Country<'_> {
+    fn at(&self, x: i64, y: i64) -> Terrain {
+        let x = x.clamp(0, self.map.width as i64 - 1);
+        let y = y.clamp(0, self.map.height as i64 - 1);
+        self.map.at(y as usize * self.map.width + x as usize)
+    }
+
+    /// The four tiles whose middles surround a point, each with its share.
+    fn around(&self, u: f32, v: f32) -> [(i64, i64, f32); 4] {
+        let (x, y) = (u - 0.5, v - 0.5);
+        let (i, j) = (x.floor() as i64, y.floor() as i64);
+        let (a, b) = (x - x.floor(), y - y.floor());
+        [(i, j, (1.0 - a) * (1.0 - b)), (i + 1, j, a * (1.0 - b)), (i, j + 1, (1.0 - a) * b), (i + 1, j + 1, a * b)]
+    }
+
+    fn relief(&self, u: f32, v: f32) -> f32 {
+        let h: f32 = self.around(u, v).iter().map(|&(i, j, s)| height(self.at(i, j)) * s).sum();
+        h * (0.55 + 0.9 * noise(u * 2.3, v * 2.3, 7))
+    }
+
+    /// How far a point is from the nearest river's middle line, in tiles.
+    fn river(&self, u: f32, v: f32) -> f32 {
+        let (i, j) = (u.floor() as i64, v.floor() as i64);
+        let mut near = 9.0_f32;
+        for (x, y) in (i - 1..=i + 1).flat_map(|x| (j - 1..=j + 1).map(move |y| (x, y))) {
+            if self.at(x, y) != Terrain::River {
+                continue;
+            }
+            let (cx, cy) = (x as f32 + 0.5, y as f32 + 0.5);
+            near = near.min((u - cx).hypot(v - cy));
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                if !matches!(self.at(x + dx, y + dy), Terrain::River | Terrain::Sea) {
+                    continue;
+                }
+                let along = ((u - cx) * dx as f32 + (v - cy) * dy as f32).clamp(0.0, 1.0);
+                near = near.min((u - cx - along * dx as f32).hypot(v - cy - along * dy as f32));
+            }
+        }
+        near
+    }
+
+    fn colour(&self, u: f32, v: f32) -> Rgb {
+        // Bent, coarsely and finely.
+        let bend = |salt| (noise(u * 0.9, v * 0.9, salt) - 0.5) * 0.7 + (noise(u * 3.1, v * 3.1, salt + 1) - 0.5) * 0.25;
+        let (x, y) = (u + bend(11), v + bend(13));
+        let corners = self.around(x, y);
+        let (mut sea, mut dry, mut ground, mut fertile) = (0.0, 0.0, [0.0; 3], 0.0);
+        for (i, j, share) in corners {
+            let t = self.at(i, j);
+            match t {
+                Terrain::Sea => sea += share,
+                Terrain::River => {}
+                _ => {
+                    let c = land(t);
+                    ground = [0, 1, 2].map(|k| ground[k] + c[k] * share);
+                    dry += share;
+                    if t == Terrain::Fertile {
+                        fertile += share;
+                    }
+                }
+            }
+        }
+        let mut c = if dry > 0.0 { ground.map(|g| g / dry) } else { land(Terrain::Plain) };
+        // A patchwork of crops on the good soil, ploughed one way or the other.
+        if fertile > 0.55 {
+            let (px, py) = ((x * 1.7).floor() as i64, (y * 2.3).floor() as i64);
+            let pick = hash(px, py, 21);
+            let crop = match (pick * 4.0) as u32 {
+                0 => [206.0, 178.0, 82.0],
+                1 => [134.0, 164.0, 66.0],
+                2 => [172.0, 134.0, 86.0],
+                _ => [184.0, 184.0, 90.0],
+            };
+            let furrow = if hash(px, py, 22) < 0.5 { x } else { y };
+            let hedge = (x * 1.7).fract() < 0.07 || (y * 2.3).fract() < 0.09;
+            let ridge = if (furrow * 11.0).fract() < 0.4 { 0.87 } else { 1.04 };
+            c = if hedge { [92.0, 116.0, 58.0] } else { lit(crop, ridge) };
+        }
+        // Grass in patches.
+        c = lit(c, 0.9 + 0.16 * noise(u * 0.7, v * 0.7, 3) + 0.08 * noise(u * 6.0, v * 6.0, 5));
+        // Light from the north west.
+        let h = self.relief(x, y);
+        let slope = self.relief(x - 0.3, y - 0.3) - h;
+        c = lit(c, 1.0 - slope * 0.55);
+        if h > 1.9 {
+            c = blend(c, [236.0, 238.0, 242.0], (h - 1.9) * 1.4);
+        }
+
+        // Beach, then surf, then ever deeper water.
+        if sea > 0.34 {
+            let sand = [218.0, 201.0, 150.0];
+            c = blend(c, sand, (sea - 0.34) * 9.0);
+            if sea > 0.5 {
+                let far: f32 = corners.iter().map(|&(i, j, s)| {
+                    let i = i.clamp(0, self.map.width as i64 - 1) as usize;
+                    let j = j.clamp(0, self.map.height as i64 - 1) as usize;
+                    self.deep[j * self.map.width + i] * s
+                }).sum();
+                let water = blend([88.0, 168.0, 178.0], [38.0, 90.0, 138.0], (far - 0.5) / 3.5);
+                let swell = 0.95 + 0.1 * noise(u * 1.8, v * 4.5, 9);
+                c = lit(water, swell);
+                if sea < 0.6 {
+                    c = blend([222.0, 238.0, 236.0], c, (sea - 0.5) * 10.0);
+                }
+            }
+        }
+        let river = self.river(x, y);
+        if river < 0.5 && sea <= 0.5 {
+            let water = lit([66.0, 130.0, 170.0], 0.93 + 0.14 * noise(u * 5.0, v * 5.0, 17));
+            let bank = lit(c, 0.72);
+            c = if river < 0.33 { water } else { blend(water, bank, (river - 0.33) * 14.0) };
+        }
+        c
+    }
+}
+
+struct Picture {
+    size: [usize; 2],
+    pixels: Vec<Color32>,
+}
+
+impl Picture {
+    fn mix(&mut self, x: i64, y: i64, colour: Rgb, alpha: f32) {
+        if x < 0 || y < 0 || x >= self.size[0] as i64 || y >= self.size[1] as i64 {
+            return;
+        }
+        let at = &mut self.pixels[y as usize * self.size[0] + x as usize];
+        let old = [f32::from(at.r()), f32::from(at.g()), f32::from(at.b())];
+        let c = blend(old, colour, alpha);
+        *at = Color32::from_rgb(c[0] as u8, c[1] as u8, c[2] as u8);
+    }
+
+    /// A round crown lit from the north west, or a soft shadow.
+    fn ball(&mut self, cx: f32, cy: f32, r: f32, colour: Rgb, alpha: f32, shaded: bool) {
+        for y in (cy - r - 1.0) as i64..=(cy + r + 1.0) as i64 {
+            for x in (cx - r - 1.0) as i64..=(cx + r + 1.0) as i64 {
+                let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+                let edge = (r - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
+                if edge > 0.0 {
+                    let light = if shaded { 1.0 - (dx + dy) / r * 0.24 } else { 1.0 };
+                    self.mix(x, y, lit(colour, light), alpha * edge);
+                }
+            }
+        }
+    }
+
+    fn triangle(&mut self, p: [(f32, f32); 3], colour: Rgb) {
+        let low = |k: fn(&(f32, f32)) -> f32| p.iter().map(k).fold(f32::MAX, f32::min);
+        let high = |k: fn(&(f32, f32)) -> f32| p.iter().map(k).fold(f32::MIN, f32::max);
+        for y in low(|a| a.1) as i64..=high(|a| a.1) as i64 {
+            for x in low(|a| a.0) as i64..=high(|a| a.0) as i64 {
+                let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                let side = |a: (f32, f32), b: (f32, f32)| (b.0 - a.0) * (py - a.1) - (b.1 - a.1) * (px - a.0);
+                let d = [side(p[0], p[1]), side(p[1], p[2]), side(p[2], p[0])];
+                if d.iter().all(|&v| v >= 0.0) || d.iter().all(|&v| v <= 0.0) {
+                    self.mix(x, y, colour, 1.0);
+                }
+            }
+        }
+    }
+}
+
+/// How far each tile of sea lies from land, up to a few tiles.
+fn depths(map: &Map) -> Vec<f32> {
+    let n = map.width * map.height;
+    let mut deep: Vec<f32> = (0..n).map(|i| if map.at(i) == Terrain::Sea { 5.0 } else { 0.0 }).collect();
+    for _ in 0..5 {
+        for i in 0..n {
+            let near = map.neighbours(i).map(|j| deep[j] + 1.0).fold(f32::MAX, f32::min);
+            deep[i] = deep[i].min(near);
+        }
+    }
+    deep
+}
+
+pub fn paint(map: &Map) -> ColorImage {
+    let fine = FINE.min(MOST / map.width.max(map.height)).max(1);
+    let size = [map.width * fine, map.height * fine];
+    let country = Country { map, deep: depths(map) };
+    let each = 1.0 / fine as f32;
+    let pixels = (0..size[0] * size[1])
+        .map(|i| {
+            let c = country.colour((i % size[0]) as f32 * each, (i / size[0]) as f32 * each);
+            Color32::from_rgb(c[0] as u8, c[1] as u8, c[2] as u8)
+        })
+        .collect();
+    let mut picture = Picture { size, pixels };
+    let s = fine as f32;
+    // Back to front, so that each tree stands before the one behind.
+    for i in 0..map.width * map.height {
+        let (x, y) = ((i % map.width) as f32, (i / map.width) as f32);
+        let luck = |k: usize, salt| jitter(i * 16 + k, salt);
+        match map.at(i) {
+            Terrain::Forest | Terrain::Plain | Terrain::Hills => {
+                let many = match map.at(i) {
+                    Terrain::Forest => 6,
+                    Terrain::Hills => usize::from(luck(0, 31) < 0.35),
+                    _ => usize::from(luck(0, 31) < 0.09),
+                };
+                let mut spots: Vec<(f32, f32, usize)> =
+                    (0..many).map(|k| (y + luck(k, 32), x + luck(k, 33), k)).collect();
+                spots.sort_by(|a, b| a.0.total_cmp(&b.0));
+                for (ty, tx, k) in spots {
+                    let r = s * (0.2 + 0.11 * luck(k, 34));
+                    let green = blend([58.0, 100.0, 52.0], [104.0, 138.0, 62.0], luck(k, 35));
+                    picture.ball(tx * s + r * 0.6, ty * s + r * 0.5, r, [30.0, 40.0, 24.0], 0.38, false);
+                    if luck(k, 36) < 0.3 {
+                        // A fir among them.
+                        picture.triangle([(tx * s, ty * s - r * 1.9), (tx * s + r, ty * s + r * 0.4), (tx * s - r, ty * s + r * 0.4)], lit(green, 0.86));
+                    } else {
+                        picture.ball(tx * s, ty * s - r * 0.4, r, green, 1.0, true);
+                    }
+                }
+            }
+            Terrain::Mountain if luck(0, 41) < 0.55 => {
+                let (cx, foot) = ((x + 0.2 + 0.6 * luck(0, 42)) * s, (y + 1.0) * s);
+                let (half, tall) = (s * (0.55 + 0.35 * luck(0, 43)), s * (0.9 + 0.6 * luck(0, 44)));
+                let top = (cx, foot - tall);
+                picture.triangle([top, (cx - half, foot), (cx, foot)], [164.0, 154.0, 140.0]);
+                picture.triangle([top, (cx, foot), (cx + half, foot)], [108.0, 100.0, 92.0]);
+                picture.triangle([top, (cx - half * 0.34, foot - tall * 0.66), (cx, foot - tall * 0.58)], [244.0, 246.0, 250.0]);
+                picture.triangle([top, (cx, foot - tall * 0.58), (cx + half * 0.34, foot - tall * 0.66)], [196.0, 204.0, 220.0]);
+            }
+            _ => {}
+        }
+    }
+    ColorImage::new(picture.size, picture.pixels)
+}
+
 ===== FILE: crates/app/src/icons.rs =====
 
 //! Small drawings of goods, chosen per good in the pack.
@@ -11970,6 +12349,98 @@ pub fn draw(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color3
         }
         Icon::Lump => shape(&[(-0.8, 0.5), (-0.5, -0.4), (0.1, -0.7), (0.8, -0.1), (0.6, 0.6)]),
     }
+}
+
+===== FILE: crates/app/src/key.rs =====
+
+//! What the marks on the map mean: the names under the towns, and a key that
+//! also picks what the towns are coloured by.
+
+use crate::art::{self, Craft};
+use crate::{Lens, health};
+use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Stroke, Vec2};
+
+/// A town's name, and under it a cart with the number of traders waiting
+/// there. A name at the edge of the map moves in far enough to be read.
+pub fn name(painter: &Painter, at: Pos2, name: &str, waiting: u32) {
+    let clip = painter.clip_rect();
+    let galley = painter.layout_no_wrap(name.to_string(), FontId::proportional(12.0), Color32::BLACK);
+    let half = galley.size().x / 2.0 + 4.0;
+    let at = Pos2::new(at.x.clamp(clip.left() + half, (clip.right() - half).max(clip.left() + half)), at.y);
+    let back = Rect::from_center_size(at, galley.size() + Vec2::new(6.0, 0.0));
+    painter.rect_filled(back, 3.0, Color32::from_white_alpha(150));
+    painter.galley(back.min + Vec2::new(3.0, 0.0), galley, Color32::BLACK);
+    if waiting == 0 {
+        return;
+    }
+    let below = at + Vec2::new(0.0, 12.0);
+    art::vehicle(painter, Craft::Cart, below - Vec2::new(8.0, 0.0), 5.0, None, false);
+    painter.text(below, Align2::LEFT_CENTER, waiting.to_string(), FontId::proportional(10.0), Color32::BLACK);
+}
+
+/// The key, in the top right corner. Folded on a narrow screen until opened.
+pub fn show(ui: &mut egui::Ui, area: Rect, lens: &mut Lens, open: &mut Option<bool>) {
+    let shown = *open.get_or_insert(area.width() > 700.0);
+    egui::Area::new(ui.scope_id().with("map key"))
+        .order(egui::Order::Middle)
+        .pivot(Align2::RIGHT_TOP)
+        .fixed_pos(area.right_top() + Vec2::new(-6.0, 6.0))
+        .show(ui.ctx(), |ui| {
+            egui::Frame::popup(ui.style()).show(ui, |ui| {
+                if !shown {
+                    if ui.button("Key").clicked() {
+                        *open = Some(true);
+                    }
+                    return;
+                }
+                ui.set_width(196.0);
+                ui.horizontal(|ui| {
+                    ui.strong("Key");
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.small_button("hide").clicked() {
+                            *open = Some(false);
+                        }
+                    });
+                });
+                ui.small("Towns are coloured by");
+                egui::ComboBox::from_id_salt("lens").width(180.0).selected_text(lens.name()).show_ui(ui, |ui| {
+                    for l in Lens::ALL {
+                        ui.selectable_value(lens, l, l.name());
+                    }
+                });
+                let (bar, _) = ui.allocate_exact_size(Vec2::new(188.0, 10.0), Sense::hover());
+                for k in 0..24 {
+                    let part = Rect::from_min_size(bar.min + Vec2::new(k as f32 * bar.width() / 24.0, 0.0), Vec2::new(bar.width() / 24.0 + 0.5, bar.height()));
+                    ui.painter().rect_filled(part, 0.0, health(k as f32 / 23.0));
+                }
+                ui.horizontal(|ui| {
+                    ui.small("badly off");
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.small("well off"));
+                });
+                let row = |ui: &mut egui::Ui, text: &str, draw: &dyn Fn(&Painter, Pos2)| {
+                    ui.horizontal(|ui| {
+                        let (mark, _) = ui.allocate_exact_size(Vec2::new(18.0, 14.0), Sense::hover());
+                        draw(ui.painter(), mark.center());
+                        ui.small(text);
+                    });
+                };
+                let ink = Stroke::new(1.0, Color32::BLACK);
+                row(ui, "a town; larger has more people", &|p, c| {
+                    p.circle(c, 5.0, health(0.8), ink);
+                });
+                row(ui, "a lord's seat", &|p, c| {
+                    let d = [(0.0, -5.0), (5.0, 0.0), (0.0, 5.0), (-5.0, 0.0)].map(|(x, y)| c + Vec2::new(x, y));
+                    art::poly(p, d.to_vec(), Color32::from_rgb(230, 180, 30), ink);
+                });
+                row(ui, "a market over the sea", &|p, c| {
+                    p.rect(Rect::from_center_size(c, Vec2::splat(10.0)), 2.0, Color32::from_rgb(40, 90, 170), ink, egui::StrokeKind::Outside);
+                });
+                row(ui, "and a number: traders waiting", &|p, c| art::vehicle(p, Craft::Cart, c, 6.0, None, false));
+                row(ui, "a trader, coloured by its load", &|p, c| {
+                    p.circle(c, 3.0, Color32::from_rgb(150, 90, 180), ink);
+                });
+            });
+        });
 }
 
 ===== FILE: crates/app/src/layout.rs =====
@@ -12236,7 +12707,12 @@ impl App {
         egui::CentralPanel::default().show(ui, |ui| match self.view {
             View::Graphs => {
                 let seed = self.world.config.seed ^ (self.pack as u64) << 24;
-                self.graphs.show(ui, &self.world, &mut self.town, seed);
+                if let Some(town) = self.graphs.show(ui, &self.world, &mut self.town, seed) {
+                    self.town = town;
+                    self.follow = None;
+                    self.view = View::Map;
+                    self.inside = false;
+                }
             }
             View::Towns => self.towns(ui),
             View::Knobs => self.knobs_page(ui),
@@ -12303,10 +12779,12 @@ impl eframe::App for App {
 mod art;
 mod buildings;
 mod dock;
+mod ground;
 mod graphs;
 mod layout;
 mod plan;
 mod icons;
+mod key;
 mod report;
 mod rules;
 mod scene;
@@ -12342,7 +12820,7 @@ fn new_log(world: &World, every: u64) -> Log {
     log
 }
 
-const MAX_ZOOM: f32 = 10.0;
+const MAX_ZOOM: f32 = 16.0;
 const MAX_SPEED: f32 = 2000.0;
 /// Above this many days a second, traders would only be a blur.
 const FAST: f32 = 40.0;
@@ -12356,17 +12834,26 @@ const ICON_ZOOM: f32 = 3.0;
 /// Zoom taken on picking a trader to follow.
 const FOLLOW_ZOOM: f32 = 5.0;
 
-fn terrain_color(t: Terrain) -> Color32 {
-    let [r, g, b] = match t {
-        Terrain::Sea => [138, 180, 214],
-        Terrain::River => [108, 160, 210],
-        Terrain::Plain => [214, 221, 178],
-        Terrain::Fertile => [190, 212, 140],
-        Terrain::Forest => [140, 172, 122],
-        Terrain::Hills => [196, 178, 140],
-        Terrain::Mountain => [156, 142, 128],
-    };
-    Color32::from_rgb(r, g, b)
+/// A line with its corners rounded off.
+fn rounded(mut points: Vec<Pos2>) -> Vec<Pos2> {
+    for _ in 0..2 {
+        if points.len() < 3 {
+            break;
+        }
+        let mut next = vec![points[0]];
+        for pair in points.windows(2) {
+            next.push(pair[0].lerp(pair[1], 0.25));
+            next.push(pair[0].lerp(pair[1], 0.75));
+        }
+        next.extend(points.last());
+        points = next;
+    }
+    points
+}
+
+/// From red, badly off, to green, well off.
+fn health(share: f32) -> Color32 {
+    Color32::from_rgb((200.0 - 150.0 * share) as u8, (60.0 + 100.0 * share) as u8, 60)
 }
 
 /// "#aabbcc", already checked when the pack was loaded.
@@ -12416,6 +12903,8 @@ struct App {
     show_traffic: bool,
     /// What the colour of a town on the map shows.
     lens: Lens,
+    /// The key to the map is unfolded.
+    key_open: Option<bool>,
     /// Days the chart lines are averaged over; 0 shows each day.
     smooth: usize,
     /// How far the map is zoomed in, and where the view sits, in tiles from
@@ -12427,7 +12916,7 @@ struct App {
     /// A trader being watched, whom the map stays on.
     follow: Option<usize>,
     dock: dock::Dock,
-    /// The ground as a picture, one point a tile, and the map it was made from.
+    /// The ground as a painted picture, and the map it was made from.
     ground: Option<((usize, u64), egui::TextureHandle)>,
     /// The speed to go back to on leaving a town.
     map_speed: Option<f32>,
@@ -12476,6 +12965,7 @@ impl App {
             inside: false,
             follow: None,
             dock: dock::Dock::default(),
+            key_open: None,
             ground: None,
             map_speed: None,
             seen: Seen::default(),
@@ -12550,53 +13040,67 @@ impl App {
         });
         ui.small(if self.fast() { "Running fast: traders are shown as counts." } else { " " });
 
-        let c = &mut self.world.config;
-        ui.separator();
-        heading(ui, &mut self.rules, "Good", Topic::Goods);
+        self.section(ui, "Good", Topic::Goods, true, |app, ui| {
+        let c = &mut app.world.config;
         for (g, good) in c.goods.iter().enumerate() {
             ui.horizontal(|ui| {
                 ui.colored_label(hex(&good.color), "\u{25cf}");
-                ui.selectable_value(&mut self.good, g, &good.name);
+                ui.selectable_value(&mut app.good, g, &good.name);
             });
         }
-        ui.add(Slider::new(&mut c.goods[self.good].spoil, 0.0..=0.5).text("lost per day"));
+        ui.add(Slider::new(&mut c.goods[app.good].spoil, 0.0..=0.5).text("lost per day"));
+        });
 
-        ui.separator();
-        heading(ui, &mut self.rules, "Markets", Topic::Prices);
+        self.section(ui, "Markets", Topic::Prices, false, |app, ui| {
+        let c = &mut app.world.config;
         ui.add(Slider::new(&mut c.market.toll, 0.0..=20.0).text("toll per unit"));
         ui.add(Slider::new(&mut c.market.price_elasticity, 0.3..=2.0).text("price sensitivity"));
         ui.checkbox(&mut c.market.instant_news, "instant news of all markets");
+        });
 
-        ui.separator();
-        heading(ui, &mut self.rules, "Transport", Topic::Transport);
-        let fleet = self.world.history.back().map(|d| d.fleet.clone()).unwrap_or_default();
+        self.section(ui, "Transport", Topic::Transport, true, |app, ui| {
+        let fleet = app.world.history.back().map(|d| d.fleet.clone()).unwrap_or_default();
+        let c = &mut app.world.config;
         for (m, t) in c.transports.iter().enumerate() {
             let owners = fleet.get(m).copied().unwrap_or(0);
-            ui.selectable_value(&mut self.vehicle, m, format!("{}: {owners} traders", t.name));
+            ui.selectable_value(&mut app.vehicle, m, format!("{}: {owners} traders", t.name));
         }
-        let t = &mut c.transports[self.vehicle];
+        let t = &mut c.transports[app.vehicle];
         ui.add(Slider::new(&mut t.capacity, 0.5..=300.0).logarithmic(true).text("load"));
         ui.add(Slider::new(&mut t.cost_per_day, 0.0..=20.0).text("cost per day"));
         ui.add(Slider::new(&mut t.price, 0.0..=2000.0).text("price"));
-        ui.separator();
-        heading(ui, &mut self.rules, "Traders", Topic::Traders);
+        });
+        self.section(ui, "Traders", Topic::Traders, false, |app, ui| {
+        let c = &mut app.world.config;
         ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
         ui.small("Trader count applies on Restart.");
-        self.roads(ui);
-        self.people(ui);
-        self.crown(ui);
-        self.logging(ui);
+        });
+        self.section(ui, "Tracks and roads", Topic::Roads, false, Self::roads);
+        self.section(ui, "Households", Topic::Households, false, Self::people);
+        self.section(ui, "Taxes and lords", Topic::Crown, false, Self::crown);
+        self.section(ui, "Seasons and troubles", Topic::Hazards, false, Self::hazards);
+        ui.separator();
+        egui::CollapsingHeader::new("Logging").show(ui, |ui| self.logging(ui));
+    }
+
+    /// A group of settings that folds away under its heading.
+    fn section(
+        &mut self,
+        ui: &mut egui::Ui,
+        name: &str,
+        topic: Topic,
+        open: bool,
+        body: impl FnOnce(&mut Self, &mut egui::Ui),
+    ) {
+        ui.separator();
+        let id = ui.make_persistent_id(("section", name));
+        egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, open)
+            .show_header(ui, |ui| heading(ui, &mut self.rules, name, topic))
+            .body_unindented(|ui| body(self, ui));
     }
 
     fn roads(&mut self, ui: &mut egui::Ui) {
-        ui.separator();
-        heading(ui, &mut self.rules, "Tracks and roads", Topic::Roads);
         ui.checkbox(&mut self.show_traffic, "show land traffic");
-        egui::ComboBox::from_label("towns coloured by").selected_text(self.lens.name()).show_ui(ui, |ui| {
-            for lens in Lens::ALL {
-                ui.selectable_value(&mut self.lens, lens, lens.name());
-            }
-        });
         let w = &self.world;
         let count = |level| (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) == level).count();
         let (_, track, road) = match self.seen.ways {
@@ -12614,8 +13118,6 @@ impl App {
     }
 
     fn people(&mut self, ui: &mut egui::Ui) {
-        ui.separator();
-        heading(ui, &mut self.rules, "Households", Topic::Households);
         let total: u32 = self.world.settlements.iter().map(|s| s.population).sum();
         ui.small(format!("{total} people in {} settlements", self.world.settlements.iter().filter(|t| t.outside.is_none()).count()));
         let f = &mut self.world.config.founding;
@@ -12630,8 +13132,6 @@ impl App {
     }
 
     fn crown(&mut self, ui: &mut egui::Ui) {
-        ui.separator();
-        heading(ui, &mut self.rules, "Taxes and lords", Topic::Crown);
         let w = &mut self.world;
         let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
         ui.small(format!("lords hold {purses:.0} coin"));
@@ -12640,7 +13140,10 @@ impl App {
         ui.add(Slider::new(&mut w.config.tax.realm_rate, 0.0..=0.02).text("realm's tax"));
         ui.add(Slider::new(&mut w.config.tax.relief_share, 0.0..=1.0).text("back as relief"));
         ui.separator();
-        heading(ui, &mut self.rules, "Seasons and troubles", Topic::Hazards);
+    }
+
+    fn hazards(&mut self, ui: &mut egui::Ui) {
+        let w = &mut self.world;
         let season = match w.winter() {
             x if x > 0.75 => "winter",
             x if x < 0.25 => "summer",
@@ -12661,7 +13164,6 @@ impl App {
     }
 
     fn logging(&mut self, ui: &mut egui::Ui) {
-        ui.separator();
         let mut on = self.world.log.is_some();
         if ui.checkbox(&mut on, "Log samples for analysis").changed() {
             self.world.log = on.then(|| new_log(&self.world, self.log_every));
@@ -13013,10 +13515,8 @@ impl App {
         if let Some((_, texture)) = self.ground.as_ref().filter(|g| g.0 == key) {
             return texture.id();
         }
-        let size = [w.map.width, w.map.height];
-        let pixels = (0..size[0] * size[1]).map(|i| terrain_color(w.map.at(i))).collect();
-        let image = egui::ColorImage::new(size, pixels);
-        let texture = ctx.load_texture("ground", image, egui::TextureOptions::NEAREST);
+        let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
+        let texture = ctx.load_texture("ground", ground::paint(&w.map), smooth);
         let id = texture.id();
         self.ground = Some((key, texture));
         id
@@ -13044,10 +13544,10 @@ impl App {
         let all = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
         painter.image(ground, whole, all, Color32::WHITE);
         if tile >= DETAIL_TILE {
-            for i in 0..cols * rows {
-                let rect = Rect::from_min_size(corner(i), Vec2::splat(tile + 0.5));
+            for i in (0..cols * rows).filter(|&i| w.map.at(i) == Terrain::Sea) {
+                let rect = Rect::from_min_size(corner(i), Vec2::splat(tile));
                 if rect.intersects(area) {
-                    art::terrain(&painter, w.map.at(i), rect, i);
+                    art::waves(&painter, rect, i, time);
                 }
             }
         }
@@ -13061,14 +13561,15 @@ impl App {
             }
         }
         // Worn ways, joined between neighbouring tiles.
+        let bent = |i: usize| centre(i) + Vec2::new(art::jitter(i, 91) - 0.5, art::jitter(i, 92) - 0.5) * tile * 0.5;
         for i in (0..cols * rows).filter(|&i| w.map.road(i) > 0) {
             for j in w.map.neighbours(i).filter(|&j| j > i && w.map.road(j) > 0) {
                 let (width, color) = if w.map.road(i).min(w.map.road(j)) > 1 {
-                    (tile * 0.3, Color32::from_rgb(92, 64, 40))
+                    (tile * 0.26, Color32::from_rgb(198, 174, 130))
                 } else {
-                    (tile * 0.15, Color32::from_rgb(140, 112, 78))
+                    (tile * 0.13, Color32::from_rgb(178, 152, 108))
                 };
-                painter.line_segment([centre(i), centre(j)], Stroke::new(width, color));
+                painter.line_segment([bent(i), bent(j)], Stroke::new(width, color));
             }
         }
 
@@ -13095,24 +13596,16 @@ impl App {
             let Some(at) = positions[i] else { continue };
             let pos = origin + at * tile;
             if area.expand(20.0).contains(pos) {
-                let craft = if transport.quay {
-                    art::Craft::Boat
-                } else if transport.needs.is_some() {
-                    art::Craft::Train
-                } else if transport.capacity >= 8.0 {
-                    art::Craft::Cart
-                } else {
-                    art::Craft::Mule
-                };
-                dots.push((i, pos, color, size, craft, t.cargo.map(|c| c.0)));
+                let west = w.settlements[to].tile % cols < w.settlements[from].tile % cols;
+                dots.push((i, pos, color, size, transport.craft(), west, t.cargo.map(|c| c.0)));
             }
         }
         // Busy water legs; on land the worn ways show the traffic.
         for (&(mode, a, b), &busy) in legs.iter().filter(|(k, _)| w.config.transports[k.0].quay) {
             if let Some(route) = w.routes[mode].get(a, b) {
-                let points: Vec<Pos2> = route.path.iter().map(|&i| centre(i)).collect();
-                let width = (0.5 + (busy as f32).sqrt() * 0.4) * grow;
-                let color = Color32::from_rgba_unmultiplied(20, 60, 130, 130);
+                let points = rounded(route.path.iter().map(|&i| centre(i)).collect());
+                let width = (0.3 + (busy as f32).sqrt() * 0.2) * grow;
+                let color = Color32::from_white_alpha(60);
                 painter.line(points, Stroke::new(width, color));
             }
         }
@@ -13131,20 +13624,26 @@ impl App {
                 }
             }
         }
-        for &(i, pos, color, size, craft, cargo) in &dots {
+        for &(i, pos, color, size, craft, west, cargo) in &dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
+            let ship = matches!(craft, art::Craft::Sail | art::Craft::Steam);
+            let load = cargo.map(|_| color);
             if zoom >= ICON_ZOOM {
-                // Close in, the carts, mules and boats themselves.
-                let r = (tile * 0.14).clamp(4.0, 11.0) * if cargo.is_some() { 1.0 } else { 0.75 };
-                let load = cargo.map(|_| color);
-                art::vehicle(&painter, craft, pos, r, load);
+                // Close in, the carts, mules and ships themselves.
+                let r = if ship {
+                    (tile * 0.42).clamp(7.0, 46.0)
+                } else {
+                    (tile * 0.16).clamp(4.0, 15.0)
+                } * if cargo.is_some() { 1.0 } else { 0.8 };
+                art::vehicle(&painter, craft, pos, r, load, west);
                 if let Some(g) = cargo.filter(|_| zoom >= ICON_ZOOM * 2.0) {
-                    let at = pos - Vec2::new(r * 0.2, r * 1.5);
-                    icons::draw(&painter, w.config.goods[g].icon, at, r * 0.42, hex(&w.config.goods[g].color));
+                    let at = pos - Vec2::new(0.0, r * if ship { 2.0 } else { 1.5 });
+                    icons::draw(&painter, w.config.goods[g].icon, at, (r * 0.3).clamp(3.0, 9.0), hex(&w.config.goods[g].color));
                 }
-            } else if matches!(craft, art::Craft::Boat) {
-                let rect = Rect::from_center_size(pos, Vec2::splat(size * 1.7));
-                painter.rect(rect, 1.0, color, edge, egui::StrokeKind::Outside);
+            } else if ship {
+                art::vehicle(&painter, craft, pos, 6.5 * grow, load, west);
+            } else if matches!(craft, art::Craft::Barge) {
+                art::vehicle(&painter, craft, pos, 5.0 * grow, load, west);
             } else if matches!(craft, art::Craft::Train) {
                 let rect = Rect::from_center_size(pos, Vec2::new(size * 2.4, size * 1.2));
                 painter.rect(rect, 1.0, color, Stroke::new(1.0, Color32::BLACK), egui::StrokeKind::Outside);
@@ -13170,12 +13669,12 @@ impl App {
             let radius = ((town.population as f32).sqrt() * 0.55).max(3.0) * grow;
             // Green where the thing shown is well off, red where it is not.
             let fed = shown[s];
-            let health = if town.outside.is_some() {
+            let colour = if town.outside.is_some() {
                 Color32::from_rgb(40, 90, 170)
             } else if town.population == 0 {
                 Color32::GRAY
             } else {
-                Color32::from_rgb((200.0 - 150.0 * fed) as u8, (60.0 + 100.0 * fed) as u8, 60)
+                health(fed)
             };
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
             let edge = Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring);
@@ -13183,11 +13682,11 @@ impl App {
             let radius = if town.outside.is_some() {
                 // A market over the sea is a marker, not a place with houses.
                 let side = 7.0 * grow;
-                painter.rect(Rect::from_center_size(pos, Vec2::splat(side * 2.0)), 2.0, health, edge, egui::StrokeKind::Outside);
+                painter.rect(Rect::from_center_size(pos, Vec2::splat(side * 2.0)), 2.0, colour, edge, egui::StrokeKind::Outside);
                 side
             } else if tile >= DETAIL_TILE {
                 let radius = radius.max(tile * 1.2);
-                painter.circle(pos, radius, health.gamma_multiply(0.45), edge);
+                painter.circle(pos, radius, colour.gamma_multiply(0.45), edge);
                 let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 9 } else { 24 });
                 let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
                 let wide = (radius * 1.5 / (houses as f32).sqrt()).min(tile * 0.55);
@@ -13206,7 +13705,7 @@ impl App {
                 }
                 radius
             } else {
-                painter.circle(pos, radius, health, edge);
+                painter.circle(pos, radius, colour, edge);
                 radius
             };
             if w.lords.iter().any(|l| l.seat == s) {
@@ -13218,22 +13717,12 @@ impl App {
                 let gold = Color32::from_rgb(230, 180, 30);
                 painter.add(egui::Shape::convex_polygon(diamond, gold, Stroke::new(1.0, Color32::BLACK)));
             }
-            // A name at the edge of the map moves in far enough to be read.
-            let name = format!("{} ({})", town.name, waiting[s]);
-            let half = 3.2 * name.len() as f32;
-            let across = pos.x.max(painter.clip_rect().left() + half).min(painter.clip_rect().right() - half);
-            painter.text(
-                Pos2::new(across, pos.y + radius + 8.0),
-                Align2::CENTER_CENTER,
-                name,
-                FontId::proportional(12.0),
-                Color32::BLACK,
-            );
+            key::name(&painter, pos + Vec2::new(0.0, radius + 8.0), &town.name, waiting[s]);
             // Too fast to draw them one by one: say how many come in.
             let came = town.arrivals[0] + town.arrivals[1];
             if fast && came >= 0.5 {
                 painter.text(
-                    pos + Vec2::new(0.0, radius + 20.0),
+                    pos + Vec2::new(0.0, radius + 22.0),
                     Align2::CENTER_CENTER,
                     format!("{came:.0}/day"),
                     FontId::proportional(10.0),
@@ -13268,6 +13757,7 @@ impl App {
             }
         }
         self.zoom_buttons(ui, area);
+        key::show(ui, area, &mut self.lens, &mut self.key_open);
         self.trader_card(ui, area);
     }
 
@@ -13323,7 +13813,13 @@ impl App {
         let Some((_, lines)) = &self.seen.charts else { return };
         let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
         let plot = |id: &'static str| {
-            Plot::new(id).height(170.0).include_y(0.0).y_axis_min_width(46.0).allow_scroll(false).legend(Legend::default())
+            Plot::new(id).height(170.0).include_y(0.0).y_axis_min_width(46.0).allow_scroll(false)
+                .allow_drag(false)
+                .allow_zoom(false)
+                .allow_boxed_zoom(false)
+                .allow_axis_zoom_drag(false)
+                .sense(Sense::drag())
+                .legend(Legend::default())
         };
         let top = |ui: &egui::Ui, id: &str, a: usize, b: usize| {
             graphs::steady_top(ui, id, lines[a].iter().chain(&lines[b]).map(|p| p[1]).fold(0.0, f64::max))
@@ -14649,7 +15145,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
 //! Looking inside a town: its ways and square, houses, workshops and fields,
 //! warehouses, market, harbour and people, drawn from what is in the model now.
 
-use crate::art::{self, Craft, INK};
+use crate::art::{self, INK};
 use crate::buildings::{self, Light, mix};
 use crate::dock::Dock;
 use crate::plan::{self, Plan, along, height_at};
@@ -14985,27 +15481,20 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             // Moored off the ends of the piers and out in the roads.
             let n = boats - 1;
             let pier = plan.piers[n % plan.piers.len()];
-            let out = Vec2::new(88.0 + 34.0 * (n / plan.piers.len()) as f32, -16.0 + 30.0 * art::jitter(i, 11)) * unit;
+            let out = Vec2::new(96.0 + 44.0 * (n / plan.piers.len()) as f32, -10.0 + 30.0 * art::jitter(i, 11)) * unit;
             let bob = ((time * 1.7) as f32 + i as f32).sin() * 2.0;
-            (Craft::Boat, pier + out + Vec2::new(0.0, bob), 11.0 * unit)
+            (transport.craft(), pier + out + Vec2::new(0.0, bob), 19.0 * unit)
         } else {
             sleepers += 1;
             if sleepers > 18 {
                 continue;
             }
             let (row, col) = ((sleepers - 1) / 6, (sleepers - 1) % 6);
-            let craft = if transport.needs.is_some() {
-                Craft::Train
-            } else if transport.capacity >= 8.0 {
-                Craft::Cart
-            } else {
-                Craft::Mule
-            };
             let spot = plan.yard.min
                 + Vec2::new((col as f32 + 0.5) / 6.0 * plan.yard.width(), (row as f32 + 0.5) / 3.0 * plan.yard.height());
-            (craft, spot, 8.0 * unit)
+            (transport.craft(), spot, 9.0 * unit)
         };
-        art::vehicle(&painter, craft, pos, r, load);
+        art::vehicle(&painter, craft, pos, r, load, art::jitter(i, 14) < 0.5);
         let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
         let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
         if hit.on_hover_text(format!("{} from {}, {cargo}, {:.0} coin\nClick to follow", transport.name, w.settlements[t.home].name, t.cash)).clicked() {

@@ -2,7 +2,7 @@
 //! in a moment, so each call is played out over a few seconds of real time,
 //! as many at once as there are bays and berths.
 
-use crate::art::{self, Craft};
+use crate::art;
 use crate::{hex, icons};
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Vec2};
 use sim_core::{Move, World};
@@ -132,15 +132,7 @@ impl Dock {
         self.calls.retain(|c| now < c.leaves() + LEAVE);
         for c in &self.calls {
             let transport = &w.config.transports[c.mode];
-            let craft = if transport.quay {
-                Craft::Boat
-            } else if transport.needs.is_some() {
-                Craft::Train
-            } else if transport.capacity >= 8.0 {
-                Craft::Cart
-            } else {
-                Craft::Mule
-            };
+            let craft = transport.craft();
             // In along the road or up the water, and on again.
             let (from, stop, to) = route(transport.quay, c.bay);
             let ease = |t: f64| {
@@ -163,9 +155,10 @@ impl Dock {
             } else {
                 None
             };
-            let r = if transport.quay { 14.0 } else { 11.0 } * unit;
+            let r = if transport.quay { 24.0 } else { 13.0 } * unit;
+            let west = if now < c.start + ARRIVE { stop.x < from.x } else { to.x < stop.x };
             let pos = if transport.quay { pos } else { bend(pos) };
-            art::vehicle(painter, craft, pos, r, aboard.map(|g| hex(&w.config.goods[g].color)));
+            art::vehicle(painter, craft, pos, r, aboard.map(|g| hex(&w.config.goods[g].color)), west);
             for (lot, begin, off) in [(c.unload, unloading, true), (c.load, c.loading, false)] {
                 let Some((g, amount)) = lot else { continue };
                 if now < begin || now > begin + CARRY {

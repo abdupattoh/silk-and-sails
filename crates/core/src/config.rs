@@ -295,6 +295,35 @@ pub struct Transport {
     pub needs: Option<String>,
     /// Difficulty per terrain; terrain not listed cannot be crossed.
     pub cost: BTreeMap<Terrain, f64>,
+    /// How it is drawn; left out, it is guessed from the rest.
+    #[serde(default)]
+    pub look: Option<Craft>,
+}
+
+/// The kinds of vehicle there are pictures of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Craft {
+    Mule,
+    Cart,
+    Barge,
+    Sail,
+    Steam,
+    Train,
+}
+
+impl Transport {
+    pub fn craft(&self) -> Craft {
+        self.look.unwrap_or(if self.quay {
+            if self.cost.contains_key(&Terrain::Sea) { Craft::Sail } else { Craft::Barge }
+        } else if self.needs.is_some() {
+            Craft::Train
+        } else if self.capacity >= 8.0 {
+            Craft::Cart
+        } else {
+            Craft::Mule
+        })
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]

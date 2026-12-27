@@ -2,7 +2,6 @@
 //! files are needed.
 
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Shape, Stroke, Vec2};
-use sim_core::Terrain;
 
 pub const INK: Color32 = Color32::from_rgb(55, 40, 30);
 
@@ -16,58 +15,17 @@ pub fn jitter(seed: usize, salt: u32) -> f32 {
     ((x ^ (x >> 15)).wrapping_mul(2_246_822_519) >> 8) as f32 / 16_777_216.0
 }
 
-/// Trees, peaks, furrows and waves, once tiles are big enough to hold them.
-pub fn terrain(painter: &Painter, kind: Terrain, rect: Rect, seed: usize) {
-    let s = rect.width();
-    let at = |x: f32, y: f32| rect.min + Vec2::new(x, y) * s;
-    let (a, b) = (jitter(seed, 1), jitter(seed, 2));
-    match kind {
-        Terrain::Forest => {
-            for (i, (x, y)) in [(0.25, 0.45), (0.68, 0.7), (0.62, 0.28)].into_iter().enumerate() {
-                if i == 2 && a < 0.4 {
-                    continue;
-                }
-                let (x, y) = (x + (a - 0.5) * 0.2, y + (b - 0.5) * 0.2);
-                painter.line_segment([at(x, y), at(x, y + 0.14)], Stroke::new(s * 0.04, INK));
-                poly(painter, vec![at(x, y - 0.28), at(x + 0.17, y + 0.04), at(x - 0.17, y + 0.04)],
-                    Color32::from_rgb(66, 108, 68), Stroke::NONE);
-            }
-        }
-        Terrain::Hills => {
-            let (x, y) = (0.3 + a * 0.4, 0.55 + (b - 0.5) * 0.3);
-            let points = (0..=8).map(|k| {
-                let t = k as f32 / 8.0;
-                at(x - 0.28 + 0.56 * t, y - (t * std::f32::consts::PI).sin() * 0.22)
-            });
-            painter.add(Shape::line(points.collect(), Stroke::new(s * 0.05, Color32::from_rgb(140, 118, 82))));
-        }
-        Terrain::Mountain => {
-            let top = at(0.5 + (a - 0.5) * 0.3, 0.1);
-            poly(painter, vec![top, at(0.92, 0.85), at(0.08, 0.85)], Color32::from_rgb(132, 118, 108), Stroke::NONE);
-            let (l, r) = (top.lerp(at(0.08, 0.85), 0.3), top.lerp(at(0.92, 0.85), 0.3));
-            poly(painter, vec![top, r, l], Color32::from_gray(235), Stroke::NONE);
-        }
-        Terrain::Fertile => {
-            for k in 0..3 {
-                let y = 0.25 + k as f32 * 0.25;
-                painter.line_segment([at(0.15, y + 0.05 * a), at(0.85, y - 0.05 * a)],
-                    Stroke::new(s * 0.05, Color32::from_rgb(168, 184, 96)));
-            }
-        }
-        Terrain::Plain if a < 0.3 => {
-            let tuft = Stroke::new(s * 0.035, Color32::from_rgb(160, 170, 110));
-            let (x, y) = (0.2 + b * 0.6, 0.6);
-            for d in [-0.08, 0.0, 0.08] {
-                painter.line_segment([at(x, y), at(x + d, y - 0.14)], tuft);
-            }
-        }
-        Terrain::Sea | Terrain::River if a < 0.35 => {
-            let (x, y) = (0.15 + b * 0.4, 0.3 + a);
-            let wave = [at(x, y), at(x + 0.1, y - 0.07), at(x + 0.2, y), at(x + 0.3, y - 0.07), at(x + 0.4, y)];
-            painter.add(Shape::line(wave.to_vec(), Stroke::new(s * 0.035, Color32::from_white_alpha(130))));
-        }
-        _ => {}
+/// Glints on the water of a tile, drifting.
+pub fn waves(painter: &Painter, rect: Rect, seed: usize, time: f64) {
+    if jitter(seed, 1) > 0.3 {
+        return;
     }
+    let s = rect.width();
+    let drift = ((time * 0.9) as f32 + seed as f32).sin() * 0.12;
+    let at = |x: f32, y: f32| rect.min + Vec2::new(x + drift, y) * s;
+    let (x, y) = (0.15 + jitter(seed, 2) * 0.4, 0.3 + jitter(seed, 3) * 0.4);
+    let wave = [at(x, y), at(x + 0.1, y - 0.05), at(x + 0.2, y), at(x + 0.3, y - 0.05)];
+    painter.add(Shape::line(wave.to_vec(), Stroke::new(s * 0.025, Color32::from_white_alpha(80))));
 }
 
 /// A house `w` wide standing on `base`. An empty one has a holed, grey roof.
@@ -94,60 +52,146 @@ pub fn house(painter: &Painter, base: Pos2, w: f32, roof: Color32, lived: bool) 
     }
 }
 
-#[derive(Clone, Copy)]
-pub enum Craft {
-    Mule,
-    Cart,
-    Boat,
-    Train,
-}
+pub use sim_core::config::Craft;
 
-/// A trader's vehicle, `r` being half its width. The load shows its colour.
-pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<Color32>) {
-    let p = |x: f32, y: f32| at + Vec2::new(x, y) * r;
-    let edge = Stroke::new((r * 0.1).clamp(0.5, 1.2), INK);
+/// A trader's vehicle, `r` being half its length, heading west or east. The
+/// load shows its colour.
+pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<Color32>, west: bool) {
+    let way = if west { -1.0 } else { 1.0 };
+    let p = |x: f32, y: f32| at + Vec2::new(x * way, y) * r;
+    let block = |x0: f32, y0: f32, x1: f32, y1: f32| Rect::from_two_pos(p(x0, y0), p(x1, y1));
+    let edge = Stroke::new((r * 0.07).clamp(0.4, 1.2), INK);
+    let line = |a: (f32, f32), b: (f32, f32), wide: f32, color: Color32| {
+        painter.line_segment([p(a.0, a.1), p(b.0, b.1)], Stroke::new((r * wide).max(0.5), color));
+    };
+    let shape = |points: &[(f32, f32)], fill: Color32| {
+        poly(painter, points.iter().map(|&(x, y)| p(x, y)).collect(), fill, edge);
+    };
+    let wood = Color32::from_rgb(150, 110, 70);
+    let canvas = Color32::from_rgb(242, 236, 218);
+    // Foam along the waterline and a wake behind.
+    let water = |stern: f32, bow: f32, low: f32| {
+        let foam = Color32::from_white_alpha(170);
+        line((stern, low), (bow, low), 0.07, foam);
+        for k in 1..4 {
+            let back = k as f32 * 0.32;
+            let fade = Color32::from_white_alpha(150 - k * 38);
+            line((stern - back, low - 0.02 - k as f32 * 0.04), (stern - back + 0.22, low - 0.02), 0.06, fade);
+            line((stern - back, low + 0.04 + k as f32 * 0.05), (stern - back + 0.22, low + 0.04), 0.06, fade);
+        }
+    };
     match craft {
         Craft::Mule => {
             let hide = Color32::from_rgb(138, 104, 76);
             for x in [-0.55, -0.25, 0.25, 0.5] {
-                painter.line_segment([p(x, 0.2), p(x, 0.8)], Stroke::new(r * 0.14, hide));
+                line((x, 0.2), (x, 0.8), 0.14, hide);
             }
-            painter.rect(Rect::from_min_max(p(-0.7, -0.15), p(0.6, 0.35)), r * 0.25, hide, edge, egui::StrokeKind::Outside);
-            poly(painter, vec![p(0.45, -0.1), p(0.75, -0.65), p(1.05, -0.35), p(0.7, 0.1)], hide, edge);
-            painter.line_segment([p(0.75, -0.65), p(0.68, -0.98)], Stroke::new(r * 0.13, hide));
+            painter.rect(block(-0.7, -0.15, 0.6, 0.35), r * 0.25, hide, edge, egui::StrokeKind::Outside);
+            shape(&[(0.45, -0.1), (0.75, -0.65), (1.05, -0.35), (0.7, 0.1)], hide);
+            line((0.75, -0.65), (0.68, -0.98), 0.13, hide);
             if let Some(color) = load {
-                painter.rect(Rect::from_min_max(p(-0.45, -0.6), p(0.25, -0.1)), r * 0.2, color, edge, egui::StrokeKind::Outside);
+                painter.rect(block(-0.45, -0.6, 0.25, -0.1), r * 0.2, color, edge, egui::StrokeKind::Outside);
             }
         }
         Craft::Cart => {
-            let wood = Color32::from_rgb(150, 110, 70);
-            if let Some(color) = load {
-                poly(painter, vec![p(-0.75, -0.15), p(-0.45, -0.75), p(0.3, -0.75), p(0.55, -0.15)], color, edge);
+            // The wagon behind, and the horse in the shafts.
+            let hide = Color32::from_rgb(112, 76, 52);
+            for x in [0.62, 0.74, 1.0, 1.12] {
+                line((x, 0.25), (x, 0.72), 0.09, hide);
             }
-            painter.rect(Rect::from_min_max(p(-0.85, -0.15), p(0.65, 0.3)), 1.0, wood, edge, egui::StrokeKind::Outside);
-            painter.line_segment([p(0.65, 0.05), p(1.2, 0.05)], Stroke::new(r * 0.12, INK));
-            for x in [-0.5, 0.3] {
-                painter.circle(p(x, 0.5), r * 0.3, wood, edge);
-                painter.circle_filled(p(x, 0.5), r * 0.07, INK);
+            painter.rect(block(0.55, 0.0, 1.18, 0.36), r * 0.16, hide, edge, egui::StrokeKind::Outside);
+            shape(&[(1.05, 0.08), (1.2, -0.34), (1.45, -0.14), (1.22, 0.2)], hide);
+            line((0.1, 0.18), (0.75, 0.2), 0.07, INK);
+            if let Some(color) = load {
+                shape(&[(-0.95, -0.12), (-0.8, -0.55), (-0.45, -0.72), (0.05, -0.55), (0.2, -0.12)], color);
+                line((-0.62, -0.12), (-0.5, -0.66), 0.05, INK);
+            }
+            painter.rect(block(-1.05, -0.14, 0.3, 0.26), 1.0, wood, edge, egui::StrokeKind::Outside);
+            for x in [-0.72, -0.04] {
+                painter.circle(p(x, 0.45), r * 0.28, wood, edge);
+                line((x - 0.2, 0.45), (x + 0.2, 0.45), 0.05, INK);
+                line((x, 0.25), (x, 0.65), 0.05, INK);
             }
         }
         Craft::Train => {
             // A boiler, a cab, a chimney and wheels, with a wagon behind.
             let iron = Color32::from_rgb(48, 52, 60);
-            painter.rect_filled(Rect::from_min_max(p(-0.1, -0.35), p(0.8, 0.2)), r * 0.2, iron);
-            painter.rect_filled(Rect::from_min_max(p(-0.45, -0.7), p(-0.1, 0.2)), 1.0, iron);
-            painter.rect_filled(Rect::from_min_max(p(0.45, -0.7), p(0.65, -0.35)), 0.0, iron);
-            painter.rect_filled(Rect::from_min_max(p(-1.3, -0.2), p(-0.55, 0.2)), 1.0, load.unwrap_or(Color32::from_rgb(120, 90, 60)));
+            painter.rect_filled(block(-0.1, -0.35, 0.8, 0.2), r * 0.2, iron);
+            painter.rect_filled(block(-0.45, -0.7, -0.1, 0.2), 1.0, iron);
+            painter.rect_filled(block(0.45, -0.7, 0.65, -0.35), 0.0, iron);
+            painter.rect_filled(block(-1.3, -0.2, -0.55, 0.2), 1.0, load.unwrap_or(Color32::from_rgb(120, 90, 60)));
             for x in [-1.15, -0.75, -0.25, 0.25, 0.65] {
                 painter.circle(p(x, 0.3), r * 0.16, iron, Stroke::new(0.6, Color32::WHITE));
             }
         }
-        Craft::Boat => {
-            poly(painter, vec![p(-1.1, 0.15), p(1.1, 0.15), p(0.7, 0.7), p(-0.7, 0.7)], Color32::from_rgb(112, 78, 52), edge);
-            painter.line_segment([p(0.0, 0.15), p(0.0, -1.0)], Stroke::new(r * 0.1, INK));
-            let sail = load.unwrap_or(Color32::from_rgb(240, 236, 224));
-            poly(painter, vec![p(0.08, -0.95), p(0.85, -0.2), p(0.08, -0.05)], sail, edge);
-            poly(painter, vec![p(-0.08, -0.75), p(-0.08, -0.05), p(-0.65, -0.1)], Color32::from_rgb(240, 236, 224), edge);
+        Craft::Barge => {
+            water(-1.2, 1.1, 0.46);
+            shape(&[(-1.2, 0.08), (1.25, 0.02), (0.95, 0.45), (-1.0, 0.45)], Color32::from_rgb(112, 78, 52));
+            line((-1.14, 0.2), (1.12, 0.15), 0.05, Color32::from_rgb(160, 120, 80));
+            if let Some(color) = load {
+                for (x, y) in [(-0.55, 0.0), (-0.1, 0.0), (0.35, 0.0), (-0.33, -0.3), (0.12, -0.3)] {
+                    painter.rect(block(x, y - 0.3, x + 0.4, y + 0.04), r * 0.08, color, edge, egui::StrokeKind::Inside);
+                }
+            }
+            // A bargee and their pole.
+            line((-0.9, 0.05), (-0.9, -0.38), 0.14, Color32::from_rgb(70, 96, 130));
+            painter.circle_filled(p(-0.9, -0.5), r * 0.11, Color32::from_rgb(220, 180, 140));
+            line((-0.75, -0.6), (-1.15, 0.6), 0.05, INK);
+        }
+        Craft::Sail => {
+            water(-1.15, 1.0, 0.64);
+            // A round-bellied hull with a castle at each end.
+            let hull = Color32::from_rgb(106, 70, 44);
+            shape(&[(-1.15, -0.05), (-0.55, 0.14), (0.6, 0.14), (1.2, -0.12), (0.9, 0.44), (0.55, 0.64), (-0.75, 0.64), (-1.05, 0.36)], hull);
+            shape(&[(-1.2, -0.38), (-0.62, -0.3), (-0.58, 0.12), (-1.12, -0.04)], wood);
+            shape(&[(0.72, -0.14), (1.22, -0.3), (1.16, -0.08), (0.76, 0.08)], wood);
+            for y in [0.28, 0.46] {
+                line((-0.98, y), (0.92, y), 0.035, Color32::from_rgb(160, 118, 76));
+            }
+            // Mast, rigging and one great square sail full of wind.
+            line((0.0, 0.14), (0.0, -1.62), 0.075, INK);
+            if r >= 7.0 {
+                line((0.0, -1.55), (1.18, -0.2), 0.02, INK);
+                line((0.0, -1.55), (-1.12, -0.36), 0.02, INK);
+                line((1.15, -0.14), (1.55, -0.42), 0.055, INK);
+                painter.rect_filled(block(-0.14, -1.5, 0.14, -1.38), 0.0, hull);
+            }
+            line((-0.72, -1.32), (0.72, -1.32), 0.07, INK);
+            shape(&[(-0.66, -1.3), (0.66, -1.3), (0.82, -0.9), (0.84, -0.55), (0.66, -0.2), (-0.62, -0.26), (-0.5, -0.56), (-0.52, -0.95)], canvas);
+            let stripe = load.unwrap_or(Color32::from_rgb(170, 60, 50));
+            for x in [-0.3, 0.2] {
+                shape(&[(x, -1.29), (x + 0.2, -1.29), (x + 0.34, -0.86), (x + 0.34, -0.55), (x + 0.2, -0.23), (x, -0.24), (x + 0.12, -0.56), (x + 0.13, -0.88)], stripe);
+            }
+            shape(&[(0.0, -1.62), (-0.55, -1.54), (-0.4, -1.47), (0.0, -1.48)], Color32::from_rgb(190, 40, 40));
+        }
+        Craft::Steam => {
+            water(-1.25, 1.2, 0.62);
+            let iron = Color32::from_rgb(40, 42, 50);
+            shape(&[(-1.3, 0.05), (1.38, -0.02), (1.02, 0.62), (-1.05, 0.62)], iron);
+            line((-1.12, 0.48), (1.1, 0.48), 0.13, Color32::from_rgb(160, 58, 44));
+            line((-1.24, 0.11), (1.3, 0.05), 0.04, canvas);
+            if let Some(color) = load {
+                for x in [-1.0, 0.66, 0.96] {
+                    painter.rect(block(x, -0.26, x + 0.26, 0.02), 1.0, color, edge, egui::StrokeKind::Inside);
+                }
+            }
+            painter.rect(block(-0.6, -0.34, 0.52, 0.04), 1.0, canvas, edge, egui::StrokeKind::Outside);
+            for k in 0..5 {
+                painter.circle_filled(p(-0.46 + 0.22 * k as f32, -0.15), r * 0.05, iron);
+            }
+            // Funnel and smoke.
+            shape(&[(-0.14, -0.34), (-0.2, -1.05), (0.1, -1.05), (0.14, -0.34)], Color32::from_rgb(176, 60, 44));
+            line((-0.2, -1.0), (0.1, -1.0), 0.13, iron);
+            for k in 0..4 {
+                let t = k as f32;
+                painter.circle_filled(p(-0.16 - 0.3 * t, -1.26 - 0.09 * t), r * (0.13 + 0.05 * t), Color32::from_rgba_unmultiplied(90, 90, 96, 150 - 30 * k));
+            }
+            if r >= 7.0 {
+                for x in [-0.86, 0.82] {
+                    line((x, 0.02), (x, -1.2), 0.045, INK);
+                    line((x, -1.15), (x + 0.3, -0.02), 0.015, INK);
+                }
+            }
         }
     }
 }

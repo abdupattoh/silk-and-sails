@@ -1,7 +1,7 @@
 //! Looking inside a town: its ways and square, houses, workshops and fields,
 //! warehouses, market, harbour and people, drawn from what is in the model now.
 
-use crate::art::{self, Craft, INK};
+use crate::art::{self, INK};
 use crate::buildings::{self, Light, mix};
 use crate::dock::Dock;
 use crate::plan::{self, Plan, along, height_at};
@@ -337,27 +337,20 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             // Moored off the ends of the piers and out in the roads.
             let n = boats - 1;
             let pier = plan.piers[n % plan.piers.len()];
-            let out = Vec2::new(88.0 + 34.0 * (n / plan.piers.len()) as f32, -16.0 + 30.0 * art::jitter(i, 11)) * unit;
+            let out = Vec2::new(96.0 + 44.0 * (n / plan.piers.len()) as f32, -10.0 + 30.0 * art::jitter(i, 11)) * unit;
             let bob = ((time * 1.7) as f32 + i as f32).sin() * 2.0;
-            (Craft::Boat, pier + out + Vec2::new(0.0, bob), 11.0 * unit)
+            (transport.craft(), pier + out + Vec2::new(0.0, bob), 19.0 * unit)
         } else {
             sleepers += 1;
             if sleepers > 18 {
                 continue;
             }
             let (row, col) = ((sleepers - 1) / 6, (sleepers - 1) % 6);
-            let craft = if transport.needs.is_some() {
-                Craft::Train
-            } else if transport.capacity >= 8.0 {
-                Craft::Cart
-            } else {
-                Craft::Mule
-            };
             let spot = plan.yard.min
                 + Vec2::new((col as f32 + 0.5) / 6.0 * plan.yard.width(), (row as f32 + 0.5) / 3.0 * plan.yard.height());
-            (craft, spot, 8.0 * unit)
+            (transport.craft(), spot, 9.0 * unit)
         };
-        art::vehicle(&painter, craft, pos, r, load);
+        art::vehicle(&painter, craft, pos, r, load, art::jitter(i, 14) < 0.5);
         let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
         let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
         if hit.on_hover_text(format!("{} from {}, {cargo}, {:.0} coin\nClick to follow", transport.name, w.settlements[t.home].name, t.cash)).clicked() {

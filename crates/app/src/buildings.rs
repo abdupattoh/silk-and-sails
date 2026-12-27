@@ -299,7 +299,7 @@ pub fn works(p: &Painter, plot: &Plot, look: Look, icon: Icon, good: &str, coat:
                 p.line_segment([at + Vec2::new(x, -d * 0.7), at + Vec2::new(x + w * 0.04, -d * 0.25)], Stroke::new(0.8, INK));
                 p.line_segment([at + Vec2::new(w * 0.06, -d * 0.3 - i as f32 * d * 0.1), at + Vec2::new(w * 0.5, -d * 0.3 - i as f32 * d * 0.1)], Stroke::new(0.8, INK));
             }
-            art::vehicle(p, art::Craft::Boat, at + Vec2::new(w * 0.3, -2.0), hut.w * 0.35, None);
+            art::vehicle(p, art::Craft::Sail, at + Vec2::new(w * 0.3, -2.0), hut.w * 0.22, None, false);
             goods((busy * 4.0) as usize, &|i| at + Vec2::new(-w * 0.35 + i as f32 * w * 0.12, -3.0));
             workers_out(1);
         }

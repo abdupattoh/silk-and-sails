@@ -194,6 +194,7 @@ goods = { coal = 0.15, tools = 0.01 }
 
 [[transport]]
 name = "wagon"
+look = "cart"
 capacity = 8.0
 km_per_day = 35.0
 cost_per_day = 1.2
@@ -203,6 +204,7 @@ cost = { plain = 1.0, fertile = 1.0, forest = 2.0, hills = 2.2, mountain = 5.0, 
 
 [[transport]]
 name = "steam barge"
+look = "steam"
 capacity = 40.0
 km_per_day = 70.0
 cost_per_day = 3.0
@@ -213,6 +215,7 @@ cost = { river = 1.0 }
 
 [[transport]]
 name = "steamer"
+look = "steam"
 capacity = 120.0
 km_per_day = 220.0
 cost_per_day = 10.0
@@ -224,6 +227,7 @@ cost = { sea = 1.0, river = 2.5 }
 # The railway: fast and large, but only between towns that have built a station.
 [[transport]]
 name = "train"
+look = "train"
 capacity = 80.0
 km_per_day = 250.0
 cost_per_day = 7.0
