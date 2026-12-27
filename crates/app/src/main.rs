@@ -5,6 +5,7 @@ mod assets;
 mod buildings;
 mod cards;
 mod dock;
+mod family;
 mod figures;
 mod ground;
 mod graphs;
@@ -147,6 +148,8 @@ struct App {
     folded: bool,
     /// The window on who trades what is open.
     trading: bool,
+    /// The window on the followed family is open.
+    kin: bool,
     names: [String; PACKS.len()],
     pack: usize,
     running: bool,
@@ -220,6 +223,7 @@ impl App {
             ledger: Ledger::default(),
             folded: false,
             trading: false,
+            kin: false,
             world,
             names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
             pack: 0,
@@ -1108,7 +1112,12 @@ impl App {
         let mut picked = None;
         let fast = self.fast();
         let art = self.art(ui.ctx());
-        scene::show(ui, &art, &self.world, &self.folk, self.town, &mut self.dock, &mut picked, self.roofless, fast);
+        let mut hearth = None;
+        scene::show(ui, &art, &self.world, &self.folk, self.town, &mut self.dock, &mut picked, &mut hearth, self.roofless, fast);
+        if let Some(h) = hearth {
+            self.folk.follow_family(h);
+            self.kin = true;
+        }
         if !self.narrow {
             let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(360.0, 24.0));
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));

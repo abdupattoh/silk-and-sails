@@ -7,7 +7,7 @@
 use crate::rng::Rng;
 use crate::World;
 use serde::Deserialize;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// What a culture calls its people, and the odds of a life.
 #[derive(Clone, Debug, Deserialize)]
@@ -17,6 +17,8 @@ pub struct Customs {
     pub male: Vec<String>,
     pub byname: Vec<String>,
     pub odds: Odds,
+    /// What the chronicle says of each kind of event.
+    pub says: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -25,6 +27,10 @@ pub struct Odds {
     pub twins: f64,
     pub outside_marriage: f64,
     pub marries: f64,
+    /// Share of weddings that are across two towns.
+    pub weds_away: f64,
+    /// Share of children who take up another trade than the family's.
+    pub leaves_the_trade: f64,
 }
 
 impl Customs {
@@ -33,7 +39,10 @@ impl Customs {
         if c.female.is_empty() || c.male.is_empty() || c.byname.is_empty() {
             return Err("names of women, of men and of families are all needed".into());
         }
-        let odds = [c.odds.twins, c.odds.outside_marriage, c.odds.marries];
+        let odds = [c.odds.twins, c.odds.outside_marriage, c.odds.marries, c.odds.weds_away, c.odds.leaves_the_trade];
+        if let Some(missing) = What::ALL.iter().find(|w| !c.says.contains_key(w.key())) {
+            return Err(format!("the chronicle has no words for {}", missing.key()));
+        }
         if odds.iter().any(|p| !(0.0..=1.0).contains(p)) {
             return Err("odds run from 0 to 1".into());
         }
@@ -42,6 +51,51 @@ impl Customs {
 }
 
 pub type Id = u32;
+
+/// Something that happened in a life.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum What {
+    Born,
+    Married,
+    MarriedAway,
+    Moved,
+    TookUp,
+    Apprenticed,
+    ChildBorn,
+    Widowed,
+    Inherited,
+    TakenIn,
+    Died,
+}
+
+impl What {
+    const ALL: [What; 11] = [
+        What::Born,
+        What::Married,
+        What::MarriedAway,
+        What::Moved,
+        What::TookUp,
+        What::Apprenticed,
+        What::ChildBorn,
+        What::Widowed,
+        What::Inherited,
+        What::TakenIn,
+        What::Died,
+    ];
+
+    /// Its name in the people file.
+    fn key(self) -> &'static str {
+        ["born", "married", "married_away", "moved", "took_up", "apprenticed", "child_born", "widowed", "inherited", "taken_in", "died"][self as usize]
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Event {
+    pub day: u64,
+    pub what: What,
+    pub other: Option<Id>,
+    pub town: u16,
+}
 
 #[derive(Clone, Debug)]
 pub struct Person {
@@ -57,6 +111,10 @@ pub struct Person {
     pub spouse: Option<Id>,
     pub town: u16,
     pub home: u32,
+    /// Their own work, once old enough for it.
+    pub calling: Option<Calling>,
+    pub children: Vec<Id>,
+    pub events: Vec<Event>,
 }
 
 /// The kind of work a household lives by.
@@ -86,6 +144,8 @@ struct Roll {
 const MONTH: u64 = 30;
 /// Burials a churchyard remembers by name.
 const REMEMBERED: usize = 12;
+/// The age at which a child is put to work or bound apprentice.
+const WORKING: u32 = 12;
 
 pub struct Register {
     customs: Customs,
@@ -96,6 +156,9 @@ pub struct Register {
     year: u64,
     day: u64,
     rng: Rng,
+    /// The followed family: its founders, their descendants and whom they marry.
+    followed: BTreeSet<Id>,
+    founders: Vec<Id>,
 }
 
 impl Register {
@@ -111,6 +174,8 @@ impl Register {
             year: if year == 0 { 365 } else { year },
             day: w.day,
             rng: Rng::new(w.config.seed ^ 0x_F01C_F01C),
+            followed: BTreeSet::new(),
+            founders: Vec::new(),
         };
         register.make_room(w);
         for s in 0..w.settlements.len() {
@@ -119,6 +184,13 @@ impl Register {
             register.towns[s].died = w.settlements[s].died;
         }
         register.share_out_work(w, true);
+        // Those already grown are at their family's work.
+        for id in 0..register.people.len() as Id {
+            if register.age(id) >= WORKING {
+                let home = register.people[id as usize].home;
+                register.people[id as usize].calling = Some(register.households[home as usize].calling);
+            }
+        }
         register
     }
 
@@ -154,6 +226,87 @@ impl Register {
         self.households_of(town).iter().map(|&h| self.households[h as usize].members.len()).sum()
     }
 
+    fn note(&mut self, id: Id, what: What, other: Option<Id>) {
+        let town = self.people[id as usize].town;
+        let day = self.day;
+        self.people[id as usize].events.push(Event { day, what, other, town });
+    }
+
+    /// Follows the family under one roof from now on.
+    pub fn follow_family(&mut self, household: u32) {
+        let Some(home) = self.households.get(household as usize) else { return };
+        let mut members = home.members.clone();
+        members.sort_by_key(|&m| self.people[m as usize].born);
+        self.followed.clear();
+        self.founders.clear();
+        // The founders are those here without a parent here.
+        let here = |p: Option<Id>| p.is_some_and(|p| members.contains(&p));
+        for &m in &members {
+            let x = &self.people[m as usize];
+            if !here(x.mother) && !here(x.father) {
+                self.founders.push(m);
+            }
+        }
+        let mut waiting = members;
+        while let Some(m) = waiting.pop() {
+            if self.followed.insert(m) {
+                waiting.extend(self.people[m as usize].children.iter().copied());
+            }
+        }
+    }
+
+    pub fn follows(&self, id: Id) -> bool {
+        self.followed.contains(&id)
+    }
+
+    pub fn founders(&self) -> &[Id] {
+        &self.founders
+    }
+
+    pub fn family(&self) -> impl Iterator<Item = Id> + '_ {
+        self.followed.iter().copied()
+    }
+
+    /// The calendar year of a day, counted from the world's first.
+    pub fn year_of(&self, w: &World, day: i64) -> i64 {
+        w.config.scenery.year + day.div_euclid(self.year as i64)
+    }
+
+    /// What a calling's people are called.
+    pub fn trade_name<'a>(&self, w: &'a World, calling: Calling) -> &'a str {
+        match calling {
+            Calling::Trade(r) => {
+                let recipe = &w.config.recipes[r];
+                if recipe.workers.is_empty() { &recipe.name } else { &recipe.workers }
+            }
+            Calling::Service(i) => &w.config.services[i].workers,
+            Calling::Owner => w.config.ownership.as_ref().map_or("householders", |o| &o.owners),
+        }
+    }
+
+    /// The chronicle's words for an event in a life.
+    pub fn told(&self, w: &World, id: Id, event: &Event) -> String {
+        let person = &self.people[id as usize];
+        let words = self.customs.says.get(event.what.key()).map_or("", String::as_str);
+        let named = |p: Option<Id>| p.map_or_else(|| "a stranger".to_string(), |p| self.name(p));
+        words
+            .replace("{name}", &self.name(id))
+            .replace("{other}", &named(event.other))
+            .replace("{mother}", &named(person.mother))
+            .replace("{father}", &named(person.father))
+            .replace("{town}", &w.settlements[usize::from(event.town)].name)
+            .replace("{trade}", person.calling.map_or("householders", |c| self.trade_name(w, c)))
+            .replace("{cause}", person.cause)
+    }
+
+    /// The newest happenings in the followed family.
+    pub fn chronicle(&self, most: usize) -> Vec<(Id, Event)> {
+        let mut all: Vec<(Id, Event)> = self.followed.iter().flat_map(|&id| self.people[id as usize].events.iter().map(move |&e| (id, e))).collect();
+        all.sort_by_key(|e| std::cmp::Reverse(e.1.day));
+        all.truncate(most);
+        all
+    }
+
     /// Brings the register up to the world as it now stands.
     pub fn follow(&mut self, w: &World) {
         self.day = w.day;
@@ -171,9 +324,10 @@ impl Register {
         self.moves(w);
         if self.day.is_multiple_of(MONTH) {
             for s in 0..w.settlements.len() {
-                self.weddings(s);
+                self.weddings(w, s);
             }
             self.share_out_work(w, false);
+            self.coming_of_age(w);
         }
     }
 
@@ -201,6 +355,9 @@ impl Register {
             spouse: None,
             town: town as u16,
             home,
+            calling: None,
+            children: Vec::new(),
+            events: Vec::new(),
         });
         self.households[home as usize].members.push(id);
         id
@@ -243,7 +400,7 @@ impl Register {
                     let female = self.rng.unit() < 0.5;
                     let age = self.rng.below(most as usize * 365) as i64 * year / 365;
                     let child = self.person(female, age, byname, town, home);
-                    (self.people[child as usize].mother, self.people[child as usize].father) = (Some(wife), Some(husband));
+                    self.parents(child, Some(wife), Some(husband));
                 } else {
                     let female = self.rng.unit() < 0.6;
                     let age = (55 + self.rng.below(20) as i64) * year;
@@ -251,6 +408,13 @@ impl Register {
                 }
                 left -= 1;
             }
+        }
+    }
+
+    fn parents(&mut self, child: Id, mother: Option<Id>, father: Option<Id>) {
+        (self.people[child as usize].mother, self.people[child as usize].father) = (mother, father);
+        for parent in [mother, father].into_iter().flatten() {
+            self.people[parent as usize].children.push(child);
         }
     }
 
@@ -297,7 +461,14 @@ impl Register {
                 };
                 let female = self.rng.unit() < 0.5;
                 let child = self.person(female, 0, byname, town, home);
-                (self.people[child as usize].mother, self.people[child as usize].father) = (mother, father);
+                self.parents(child, mother, father);
+                self.note(child, What::Born, None);
+                for parent in [mother, father].into_iter().flatten() {
+                    self.note(parent, What::ChildBorn, Some(child));
+                }
+                if [mother, father].into_iter().flatten().any(|p| self.followed.contains(&p)) {
+                    self.followed.insert(child);
+                }
                 count -= 1;
             }
         }
@@ -348,13 +519,31 @@ impl Register {
         let (home, spouse) = (person.home, person.spouse);
         let person = &mut self.people[id as usize];
         (person.died, person.cause) = (Some(self.day), cause);
+        self.note(id, What::Died, None);
         if let Some(spouse) = spouse {
             self.people[spouse as usize].spouse = None;
+            self.note(spouse, What::Widowed, Some(id));
         }
+        let headed = self.head(home) == Some(id);
         self.leave(home, id);
+        // The hearth passes to whoever now stands first.
+        if headed {
+            if let Some(heir) = self.head(home).filter(|&h| self.age(h) >= 15) {
+                self.note(heir, What::Inherited, Some(id));
+            }
+        }
         self.buried[town].push_front(id);
         self.buried[town].truncate(REMEMBERED);
         self.take_in(town, home);
+    }
+
+    /// Who heads a household: the eldest man, else the eldest woman.
+    pub fn head(&self, home: u32) -> Option<Id> {
+        let members = &self.households.get(home as usize)?.members;
+        let eldest = |female: bool| {
+            members.iter().copied().filter(|&m| self.people[m as usize].female == female && self.age(m) >= 15).min_by_key(|&m| self.people[m as usize].born)
+        };
+        eldest(false).or_else(|| eldest(true)).or_else(|| members.first().copied())
     }
 
     fn leave(&mut self, home: u32, id: Id) {
@@ -394,6 +583,8 @@ impl Register {
         let Some(to) = kin.or_else(|| (!others.is_empty()).then(|| others[self.rng.below(others.len())])) else { return };
         for child in left {
             self.join(child, to);
+            let taker = self.head(to);
+            self.note(child, What::TakenIn, taker);
         }
     }
 
@@ -456,49 +647,112 @@ impl Register {
                 let home = self.household(s, calling);
                 for p in group {
                     self.households[home as usize].members.push(p);
+                    let away = self.people[p as usize].town != s as u16;
                     (self.people[p as usize].home, self.people[p as usize].town) = (home, s as u16);
+                    if away {
+                        self.note(p, What::Moved, None);
+                    }
                 }
             }
         }
     }
 
-    fn weddings(&mut self, town: usize) {
-        let single = |register: &Register, female: bool, ages: std::ops::Range<u32>| -> Vec<Id> {
-            register
-                .living_members(town)
-                .filter(|&p| {
-                    let x = &register.people[p as usize];
-                    x.female == female && x.spouse.is_none() && ages.contains(&register.age(p))
-                })
-                .collect()
-        };
-        let mut brides = single(self, true, 17..35);
-        for groom in single(self, false, 20..45) {
-            if brides.is_empty() || self.rng.unit() >= self.customs.odds.marries {
+    fn single(&self, town: usize, female: bool) -> Vec<Id> {
+        let ages = if female { 17..35 } else { 20..45 };
+        self.living_members(town)
+            .filter(|&p| {
+                let x = &self.people[p as usize];
+                x.female == female && x.spouse.is_none() && ages.contains(&self.age(p))
+            })
+            .collect()
+    }
+
+    fn weddings(&mut self, w: &World, town: usize) {
+        let mut brides = self.single(town, true);
+        for groom in self.single(town, false) {
+            if brides.is_empty() || self.people[groom as usize].spouse.is_some() || self.rng.unit() >= self.customs.odds.marries {
                 continue;
             }
             let i = self.rng.below(brides.len());
             let bride = brides[i];
-            let parents = |p: Id| (self.people[p as usize].mother, self.people[p as usize].father);
-            if parents(groom) == parents(bride) && parents(groom).0.is_some() {
+            if self.siblings(groom, bride) || self.people[bride as usize].spouse.is_some() {
                 continue;
             }
             brides.swap_remove(i);
-            self.wed(groom, bride);
-            self.people[bride as usize].byname = self.people[groom as usize].byname;
-            // A new hearth, unless the groom already heads one.
-            let old = self.people[groom as usize].home;
-            let heads = self.households[old as usize].members.first() == Some(&groom);
-            let home = if heads { old } else { self.household(town, self.households[old as usize].calling) };
-            // Their own children come with them.
-            let children: Vec<Id> = self
-                .living_members(town)
-                .filter(|&c| self.people[c as usize].mother == Some(bride) && self.age(c) < 15)
-                .collect();
-            for p in [groom, bride].into_iter().chain(children) {
-                self.join(p, home);
+            if self.rng.unit() < self.customs.odds.weds_away && self.marry_across(w, groom, bride) {
+                continue;
             }
-            self.take_in(town, old);
+            self.marry(groom, bride, What::Married);
+        }
+    }
+
+    fn siblings(&self, a: Id, b: Id) -> bool {
+        let parents = |p: Id| (self.people[p as usize].mother, self.people[p as usize].father);
+        parents(a) == parents(b) && parents(a).0.is_some()
+    }
+
+    /// Two weddings between neighbouring towns, a bride going each way, so
+    /// that neither town gains or loses a head.
+    fn marry_across(&mut self, w: &World, groom: Id, bride: Id) -> bool {
+        let here = usize::from(self.people[groom as usize].town);
+        let near = (0..w.settlements.len())
+            .filter(|&s| s != here && !self.households_of(s).is_empty())
+            .filter_map(|s| w.routes[0].get(here, s).map(|r| (r.days, s)))
+            .min();
+        let Some((_, there)) = near else { return false };
+        let (grooms, others) = (self.single(there, false), self.single(there, true));
+        let (Some(their_groom), Some(their_bride)) = (self.any(&grooms), self.any(&others)) else { return false };
+        if self.siblings(their_groom, bride) || self.siblings(groom, their_bride) {
+            return false;
+        }
+        self.marry(groom, their_bride, What::MarriedAway);
+        self.marry(their_groom, bride, What::MarriedAway);
+        true
+    }
+
+    fn marry(&mut self, groom: Id, bride: Id, how: What) {
+        let town = usize::from(self.people[groom as usize].town);
+        let her_old = self.people[bride as usize].home;
+        let old = self.people[groom as usize].home;
+        self.wed(groom, bride);
+        // A new hearth, unless the groom already heads one.
+        let home = if self.head(old) == Some(groom) { old } else { self.household(town, self.households[old as usize].calling) };
+        if let Some(c) = self.people[groom as usize].calling {
+            self.households[home as usize].calling = c;
+        }
+        let children: Vec<Id> = self.households[her_old as usize]
+            .members
+            .iter()
+            .copied()
+            .filter(|&c| self.people[c as usize].mother == Some(bride) && self.age(c) < 15)
+            .collect();
+        for p in [groom, bride].into_iter().chain(children) {
+            self.join(p, home);
+        }
+        // Named for him from now on; the entry is written first, as she was.
+        self.note(groom, how, Some(bride));
+        self.note(bride, how, Some(groom));
+        self.people[bride as usize].byname = self.people[groom as usize].byname;
+        if self.followed.contains(&groom) || self.followed.contains(&bride) {
+            self.followed.extend([groom, bride]);
+        }
+        self.take_in(usize::from(self.households[her_old as usize].town as u16), her_old);
+        self.take_in(town, old);
+    }
+
+    /// Children old enough to work take up a trade: mostly the family's.
+    fn coming_of_age(&mut self, w: &World) {
+        for s in 0..w.settlements.len() {
+            let came: Vec<Id> = self.living_members(s).filter(|&p| self.people[p as usize].calling.is_none() && self.age(p) >= WORKING).collect();
+            let groups = w.settlements[s].groups.len();
+            for id in came {
+                let family = self.households[self.people[id as usize].home as usize].calling;
+                let other = (groups > 0 && self.rng.unit() < self.customs.odds.leaves_the_trade)
+                    .then(|| calling_of(w, s, self.rng.below(groups)))
+                    .filter(|&c| c != family && c != Calling::Owner);
+                self.people[id as usize].calling = Some(other.unwrap_or(family));
+                self.note(id, if other.is_some() { What::Apprenticed } else { What::TookUp }, None);
+            }
         }
     }
 

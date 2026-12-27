@@ -46,6 +46,25 @@ fn everyone_counted_has_a_name_and_a_home() {
 }
 
 #[test]
+fn a_followed_family_has_a_story() {
+    let mut w = world();
+    let mut r = register(&w);
+    let home = r.households_of(0).iter().copied().max_by_key(|&h| r.households[h as usize].members.len()).unwrap();
+    r.follow_family(home);
+    let at_first = r.family().count();
+    for _ in 0..365 * 12 {
+        w.step();
+        r.follow(&w);
+    }
+    check(&w, &r);
+    assert!(r.family().count() > at_first);
+    let told: Vec<String> = r.chronicle(500).iter().map(|(id, e)| r.told(&w, *id, e)).collect();
+    assert!(!told.is_empty() && told.iter().all(|t| !t.contains('{')), "{told:?}");
+    let away = r.people.iter().flat_map(|p| &p.events).filter(|e| e.what == sim_core::folk::What::MarriedAway).count();
+    assert!(away > 0);
+}
+
+#[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn generations_pass_believably() {
     let mut w = world();

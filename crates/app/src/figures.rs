@@ -130,7 +130,7 @@ fn spark(ui: &egui::Ui, rect: egui::Rect, line: &[f64], colour: Color32) {
 
 /// Who sells, who buys, what moves and where, over the past year.
 pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Ledger, town: &mut usize, good: &mut usize) {
-    egui::Window::new("Trade, past year").open(open).default_width(360.0).vscroll(true).show(ctx, |ui| {
+    egui::Window::new("Trade, past year").open(open).default_pos([270.0, 60.0]).default_width(360.0).default_height(520.0).vscroll(true).show(ctx, |ui| {
         let year = ledger.year();
         if year.value() <= 0.0 {
             ui.label("Nothing has been delivered yet.");

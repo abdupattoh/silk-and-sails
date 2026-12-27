@@ -299,7 +299,7 @@ enum Thing {
 
 #[allow(clippy::too_many_arguments)]
 #[allow(clippy::too_many_arguments)]
-pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
+pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usize, dock: &mut Dock, trader: &mut Option<usize>, hearth: &mut Option<u32>, open: bool, fast: bool) {
     if w.settlements[s].outside.is_some() {
         ui.vertical_centered(|ui| {
             ui.add_space(60.0);
@@ -443,6 +443,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
 
     // Where each trade's name is written, once all is drawn.
     let mut names: Vec<(Pos2, String)> = Vec::new();
+    let mut marks: Vec<Pos2> = Vec::new();
     for (_, thing) in things {
         match thing {
             Thing::Tree(i) => {
@@ -489,7 +490,17 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                 } else {
                     Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", standing - lived))
                 };
-                explain(ui, around(plot), ("house", i), style_card, card);
+                let response = ui.interact(around(plot), ui.scope_id().with(("house", i)), Sense::click());
+                let card = if home { card.note("Click to follow this family.") } else { card };
+                card.hover(&response, style_card);
+                let under = if home { &households[i * per..((i + 1) * per).min(households.len())] } else { &[] };
+                if response.clicked() {
+                    *hearth = under.first().copied();
+                }
+                // A mark over the houses of the followed family.
+                if under.iter().any(|&h| folk.households[h as usize].members.iter().any(|&p| folk.follows(p))) {
+                    marks.push(plot.at - Vec2::new(0.0, 1.35 * bu));
+                }
                 if troubles.iter().any(|n| n.contains("fire")) && i % 9 == 0 {
                     art::flames(&painter, plot.at - Vec2::new(0.0, plot.w * 0.4), plot.w * 0.7, time + i as f64);
                 }
@@ -683,6 +694,16 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
             .row("Price", format!("{:.1} coin", w.price(s, g)))
             .row("Used here", format!("{:.1} a day", town.daily[g]));
         explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), style_card, card);
+    }
+    for at in marks {
+        // A pennant in gold.
+        painter.line_segment([at + Vec2::new(0.0, 0.35 * bu), at - Vec2::new(0.0, 0.15 * bu)], Stroke::new(1.6 * unit, Color32::from_rgb(60, 40, 20)));
+        let top = at - Vec2::new(0.0, 0.15 * bu);
+        painter.add(Shape::convex_polygon(
+            vec![top, top + Vec2::new(0.32 * bu, 0.09 * bu), top + Vec2::new(0.0, 0.18 * bu)],
+            Color32::from_rgb(240, 190, 50),
+            Stroke::new(1.0, Color32::from_rgb(110, 80, 20)),
+        ));
     }
     for (at, name) in names {
         label(&painter, style_card, at, &name, (12.0 * unit).clamp(9.0, 12.0));

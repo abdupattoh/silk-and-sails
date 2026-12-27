@@ -30,3 +30,22 @@ twins = 0.012
 outside_marriage = 0.03
 # Chance a month that a single person old enough marries, if a match is there.
 marries = 0.04
+# Share of weddings between two towns, and of children who leave the family's
+# trade for another.
+weds_away = 0.2
+leaves_the_trade = 0.2
+
+# What the chronicle says. {name} {other} {mother} {father} {town} {trade}
+# {cause}.
+[says]
+born = "{name} was born in {town} to {mother} and {father}."
+married = "{name} wed {other} in {town}."
+married_away = "{name} wed {other}, and they made their home in {town}."
+moved = "{name} left to live in {town}."
+took_up = "{name} took up the family's work among the {trade}."
+apprenticed = "{name} was bound apprentice among the {trade}."
+child_born = "{name} had a child, {other}."
+widowed = "{name} was widowed of {other}."
+inherited = "{name} now heads the house that was {other}'s."
+taken_in = "{name} was taken into the house of {other}."
+died = "{name} died in {town} {cause}."

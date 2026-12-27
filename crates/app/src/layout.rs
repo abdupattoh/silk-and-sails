@@ -1,7 +1,7 @@
 //! How the pages are laid out: side panels on a wide screen, one page at a time
 //! with tabs under the thumb on a narrow one.
 
-use crate::{App, SCENE_SPEED, figures, hex, rules};
+use crate::{App, SCENE_SPEED, family, figures, hex, rules};
 use eframe::egui::{self, Button, Vec2};
 use std::time::Duration;
 
@@ -119,6 +119,8 @@ impl App {
                 ui.label(self.when());
                 ui.separator();
                 self.speeds(ui);
+                ui.separator();
+                ui.toggle_value(&mut self.kin, "Family");
                 if let Some(panels) = self.panels.as_mut().filter(|_| !self.narrow && self.view == View::Map) {
                     ui.separator();
                     ui.toggle_value(&mut panels[0], "Knobs");
@@ -296,6 +298,10 @@ impl App {
             View::Map => self.map(ui),
         });
         figures::trade_window(ui.ctx(), &mut self.trading, &self.world, &self.ledger, &mut self.town, &mut self.good);
+        if let Some(town) = family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk) {
+            self.town = town;
+            (self.view, self.inside, self.kin) = (View::Map, true, false);
+        }
     }
 }
 
