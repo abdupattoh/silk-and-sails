@@ -19,6 +19,12 @@ carry, for the whole world or one town, over 1 year, 3 years or everything. Figu
 On a screen narrower than 760 points, as on a phone, the page opens on Graphs, with tabs for
 Graphs, Towns, Map and Knobs in place of the side panels.
 
+**Inside town** draws the picked town with winding ways, a market square, a waterfront with piers,
+warehouses, a church and any lord's hall. Roofs stay on, or lift off to show the people and work
+inside; the wheel, a pinch or the buttons zoom. The model has one workshop per trade in a town; a
+bigger one is drawn as several buildings in different places. A recipe's `look` picks its
+buildings and a pack's `style` its houses.
+
 ## Speed
 
 Up to 2,000 days a second can be asked for. Days are worked for at most 30 ms of each frame, so

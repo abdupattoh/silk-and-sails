@@ -47,6 +47,12 @@ pub struct Dock {
     /// Arrivals and departures on the last day.
     pub arrived: usize,
     pub left: usize,
+    /// How the town is laid out, kept from frame to frame.
+    pub plan: Option<(crate::plan::Key, crate::plan::Plan)>,
+    /// How much closer than the whole town the view is, and how far it has
+    /// been dragged.
+    pub zoom: f32,
+    pub pan: Vec2,
 }
 
 impl Dock {
@@ -105,16 +111,17 @@ impl Dock {
         self.calls.iter().any(|c| c.trader == trader)
     }
 
-    /// Draws the calls under way. `at` places a point of the scene, `water` is
-    /// where the harbour begins and `store` gives the door of a good's store.
+    /// Draws the calls under way. `route` gives where a bay's callers come
+    /// from, stop and go to; `bend` holds a land caller to the road and
+    /// `store` gives the door of a good's store.
     pub fn draw(
         &mut self,
         painter: &Painter,
         w: &World,
         now: f64,
         unit: f32,
-        at: &dyn Fn(f32, f32) -> Pos2,
-        water: f32,
+        route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2),
+        bend: &dyn Fn(Pos2) -> Pos2,
         store: &dyn Fn(usize) -> Pos2,
     ) {
         self.calls.retain(|c| now < c.leaves() + LEAVE);
@@ -128,13 +135,7 @@ impl Dock {
                 Craft::Mule
             };
             // In along the road or up the water, and on again.
-            let (from, stop, to) = if transport.quay {
-                let y = 0.56 + c.bay as f32 * 0.11;
-                (at(water + 0.08, 1.06), at(water + 0.035, y), at(water + 0.12, 1.06))
-            } else {
-                let x = 0.08 + c.bay as f32 * 0.13;
-                (at(-0.06, 0.73), at(x, 0.73), at(water + 0.01, 0.73))
-            };
+            let (from, stop, to) = route(transport.quay, c.bay);
             let ease = |t: f64| {
                 let t = t.clamp(0.0, 1.0) as f32;
                 t * t * (3.0 - 2.0 * t)
@@ -155,7 +156,8 @@ impl Dock {
             } else {
                 None
             };
-            let r = if transport.quay { 20.0 } else { 18.0 } * unit;
+            let r = if transport.quay { 14.0 } else { 11.0 } * unit;
+            let pos = if transport.quay { pos } else { bend(pos) };
             art::vehicle(painter, craft, pos, r, aboard.map(|g| hex(&w.config.goods[g].color)));
             for (lot, begin, off) in [(c.unload, unloading, true), (c.load, c.loading, false)] {
                 let Some((g, amount)) = lot else { continue };
@@ -172,7 +174,7 @@ impl Dock {
                         continue;
                     }
                     let feet = a + (b - a) * t as f32;
-                    let h = 22.0 * unit;
+                    let h = 16.0 * unit;
                     let step = ((now * 9.0) as f32 + k as f32).sin();
                     art::person(painter, feet, h, Color32::from_rgb(150, 100, 50), step);
                     icons::draw(painter, good.icon, feet - Vec2::new(0.0, h * 1.25), 6.0 * unit, hex(&good.color));

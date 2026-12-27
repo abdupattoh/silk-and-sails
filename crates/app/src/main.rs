@@ -1,9 +1,11 @@
 //! Map, charts and knobs for the simulation.
 
 mod art;
+mod buildings;
 mod dock;
 mod graphs;
 mod layout;
+mod plan;
 mod icons;
 mod report;
 mod rules;
@@ -76,6 +78,8 @@ fn load(pack: usize, seed: Option<u64>) -> World {
 }
 
 struct App {
+    /// Looking into the buildings of a town, their roofs lifted off.
+    roofless: bool,
     view: layout::View,
     graphs: graphs::Graphs,
     /// A screen too narrow for side panels, as on a phone.
@@ -135,6 +139,7 @@ struct Seen {
 impl App {
     fn new() -> App {
         App {
+            roofless: false,
             view: layout::View::Map,
             graphs: graphs::Graphs::default(),
             narrow: false,
@@ -698,7 +703,8 @@ impl App {
             let color = t.cargo.map_or(EMPTY, |(g, _)| hex(&w.config.goods[g].color));
             // Bigger vehicles are drawn bigger; boats are square.
             let transport = &w.config.transports[t.mode];
-            let size = (1.8 + (transport.capacity as f32).sqrt() * 0.4).min(7.0) * grow;
+            // Small, and smaller still when empty, so that towns can be seen.
+            let size = (1.1 + (transport.capacity as f32).sqrt() * 0.25).min(4.5) * grow * if t.cargo.is_some() { 1.0 } else { 0.7 };
             let Some(at) = positions[i] else { continue };
             let pos = origin + at * tile;
             if area.expand(20.0).contains(pos) {
@@ -725,10 +731,10 @@ impl App {
             let edge = Stroke::new(0.6, Color32::BLACK);
             if zoom >= ICON_ZOOM {
                 // Close in, the carts, mules and boats themselves.
-                let r = (tile * 0.28).clamp(7.0, 22.0);
+                let r = (tile * 0.14).clamp(4.0, 11.0) * if cargo.is_some() { 1.0 } else { 0.75 };
                 let load = cargo.map(|_| color);
                 art::vehicle(&painter, craft, pos, r, load);
-                if let Some(g) = cargo {
+                if let Some(g) = cargo.filter(|_| zoom >= ICON_ZOOM * 2.0) {
                     let at = pos - Vec2::new(r * 0.2, r * 1.5);
                     icons::draw(&painter, w.config.goods[g].icon, at, r * 0.42, hex(&w.config.goods[g].color));
                 }
@@ -840,6 +846,8 @@ impl App {
         if ui.button("Back to map").clicked() {
             self.inside = false;
         }
+        ui.selectable_value(&mut self.roofless, false, "Roofs");
+        ui.selectable_value(&mut self.roofless, true, "Look in");
         let towns = self.world.settlements.len();
         for (label, step) in [(" < ", towns - 1), (" > ", 1)] {
             if ui.button(label).on_hover_text("Another town").clicked() {
@@ -855,9 +863,9 @@ impl App {
             ui.horizontal(|ui| self.scene_buttons(ui));
         }
         let mut picked = None;
-        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked);
+        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked, self.roofless);
         if !self.narrow {
-            let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(200.0, 24.0));
+            let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(360.0, 24.0));
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));
         }
         if let Some(i) = picked {

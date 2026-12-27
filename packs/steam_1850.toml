@@ -2,6 +2,8 @@
 # with built track; until then goods go by wagon.
 name = "Coal and iron, 1850 (sketch)"
 seed = 1850
+# What houses are built of, for drawing: "timber" or "brick".
+style = "brick"
 
 [map]
 width = 80
@@ -67,6 +69,7 @@ color = "#8b6f47"
 
 [[recipe]]
 name = "grain farm"
+look = "farm"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "farmers"
 winter = 0.6
@@ -82,6 +85,7 @@ upgrades = [
 
 [[recipe]]
 name = "steam bakery"
+look = "bakery"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "bakers"
 output = "bread"
@@ -91,6 +95,7 @@ per_worker = 10.0
 
 [[recipe]]
 name = "colliery"
+look = "mine"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "colliers"
 output = "coal"
@@ -105,6 +110,7 @@ upgrades = [
 
 [[recipe]]
 name = "iron mine"
+look = "mine"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "ore miners"
 output = "iron ore"
@@ -117,6 +123,7 @@ upgrades = [
 
 [[recipe]]
 name = "furnace"
+look = "furnace"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "furnacemen"
 output = "iron"
@@ -129,6 +136,7 @@ upgrades = [
 
 [[recipe]]
 name = "toolworks"
+look = "smithy"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 workers = "toolmakers"
 output = "tools"
@@ -141,6 +149,7 @@ upgrades = [
 
 [[recipe]]
 name = "woodcutter"
+look = "woodcutter"
 workers = "woodcutters"
 output = "timber"
 land = { forest = 4.0, hills = 1.0 }

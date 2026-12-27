@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 pub struct Config {
     pub name: String,
     pub seed: u64,
+    #[serde(default)]
+    pub style: Style,
     pub map: MapConfig,
     #[serde(rename = "good")]
     pub goods: Vec<Good>,
@@ -74,6 +76,35 @@ pub struct Good {
     pub icon: Icon,
 }
 
+/// How a trade's buildings are drawn. It changes nothing in the model.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Look {
+    #[default]
+    Workshop,
+    Farm,
+    Bakery,
+    Fishery,
+    Saltpan,
+    Salter,
+    Pasture,
+    Weaver,
+    Trapper,
+    Woodcutter,
+    Mine,
+    Furnace,
+    Smithy,
+}
+
+/// What a pack's houses are built of.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Style {
+    #[default]
+    Timber,
+    Brick,
+}
+
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Icon {
@@ -121,6 +152,9 @@ pub struct Recipe {
     /// Improvements owners can pay for, taken in turn.
     #[serde(default)]
     pub upgrades: Vec<Upgrade>,
+    /// How its buildings are drawn.
+    #[serde(default)]
+    pub look: Look,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) output_id: usize,

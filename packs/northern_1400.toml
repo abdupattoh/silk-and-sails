@@ -1,6 +1,8 @@
 # Era pack: northern Europe, around 1400. Mules only until step 4.
 name = "Northern towns, 1400"
 seed = 1400
+# What houses are built of, for drawing: "timber" or "brick".
+style = "timber"
 
 [map]
 width = 80
@@ -80,6 +82,7 @@ color = "#744210"
 
 [[recipe]]
 name = "grain farm"
+look = "farm"
 workers = "farmers"
 winter = 0.6
 output = "grain"
@@ -89,6 +92,7 @@ per_worker = 7.4
 
 [[recipe]]
 name = "bakery"
+look = "bakery"
 workers = "bakers"
 output = "bread"
 inputs = { grain = 1.0 }
@@ -100,6 +104,7 @@ upgrades = [
 
 [[recipe]]
 name = "fishery"
+look = "fishery"
 workers = "fishers"
 winter = 0.8
 output = "fresh fish"
@@ -109,6 +114,7 @@ per_worker = 9.9
 
 [[recipe]]
 name = "salt pan"
+look = "saltpan"
 workers = "salt boilers"
 winter = 0.5
 output = "salt"
@@ -118,6 +124,7 @@ per_worker = 17.0
 
 [[recipe]]
 name = "salter"
+look = "salter"
 workers = "fish salters"
 output = "salted fish"
 inputs = { "fresh fish" = 1.0, salt = 0.3 }
@@ -126,6 +133,7 @@ per_worker = 17.0
 
 [[recipe]]
 name = "sheep pasture"
+look = "pasture"
 workers = "shepherds"
 output = "wool"
 land = { hills = 2.0 }
@@ -134,6 +142,7 @@ per_worker = 6.6
 
 [[recipe]]
 name = "weaver"
+look = "weaver"
 workers = "weavers"
 output = "cloth"
 inputs = { wool = 2.0 }
@@ -144,6 +153,7 @@ per_worker = 3.5
 # Poor forest and hill land has something lords will pay for.
 [[recipe]]
 name = "trapper"
+look = "trapper"
 workers = "trappers"
 output = "furs"
 land = { forest = 1.0, hills = 0.3 }
@@ -429,6 +439,7 @@ color = "#8b6f47"
 
 [[recipe]]
 name = "woodcutter"
+look = "woodcutter"
 workers = "woodcutters"
 output = "timber"
 land = { forest = 4.0, hills = 1.0 }
