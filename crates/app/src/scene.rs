@@ -750,6 +750,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
         let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
         let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
         Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
+            .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
             .row("Carrying", cargo)
             .row("Purse", format!("{:.0} coin", t.cash))
             .note("Click to follow.")

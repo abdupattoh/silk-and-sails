@@ -15,6 +15,13 @@ fn register(w: &World) -> Register {
 }
 
 fn check(w: &World, r: &Register) {
+    for i in 0..w.traders.len() {
+        if let Some(id) = r.hand_of(i) {
+            assert!(r.people[id as usize].died.is_none() || r.people[id as usize].died == Some(w.day));
+        }
+    }
+    let manned = (0..w.traders.len()).filter(|&i| r.hand_of(i).is_some()).count();
+    assert!(manned * 10 >= w.traders.len() * 9, "{manned} of {}", w.traders.len());
     for (s, town) in w.settlements.iter().enumerate() {
         assert_eq!(r.living_in(s), town.population as usize, "day {}, {}", w.day, town.name);
         for &h in r.households_of(s) {

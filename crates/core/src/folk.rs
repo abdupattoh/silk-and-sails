@@ -66,10 +66,12 @@ pub enum What {
     Inherited,
     TakenIn,
     Died,
+    ToSea,
+    ToRoad,
 }
 
 impl What {
-    const ALL: [What; 11] = [
+    const ALL: [What; 13] = [
         What::Born,
         What::Married,
         What::MarriedAway,
@@ -81,11 +83,13 @@ impl What {
         What::Inherited,
         What::TakenIn,
         What::Died,
+        What::ToSea,
+        What::ToRoad,
     ];
 
     /// Its name in the people file.
     fn key(self) -> &'static str {
-        ["born", "married", "married_away", "moved", "took_up", "apprenticed", "child_born", "widowed", "inherited", "taken_in", "died"][self as usize]
+        ["born", "married", "married_away", "moved", "took_up", "apprenticed", "child_born", "widowed", "inherited", "taken_in", "died", "to_sea", "to_road"][self as usize]
     }
 }
 
@@ -123,6 +127,9 @@ pub enum Calling {
     Trade(usize),
     Service(usize),
     Owner,
+    /// Carrying goods, by land or by water.
+    Road,
+    Sea,
 }
 
 #[derive(Clone, Debug)]
@@ -159,6 +166,8 @@ pub struct Register {
     /// The followed family: its founders, their descendants and whom they marry.
     followed: BTreeSet<Id>,
     founders: Vec<Id>,
+    /// Who drives or captains each of the world's traders.
+    hands: Vec<Option<Id>>,
 }
 
 impl Register {
@@ -176,6 +185,7 @@ impl Register {
             rng: Rng::new(w.config.seed ^ 0x_F01C_F01C),
             followed: BTreeSet::new(),
             founders: Vec::new(),
+            hands: Vec::new(),
         };
         register.make_room(w);
         for s in 0..w.settlements.len() {
@@ -190,6 +200,11 @@ impl Register {
                 let home = register.people[id as usize].home;
                 register.people[id as usize].calling = Some(register.households[home as usize].calling);
             }
+        }
+        register.man_the_traders(w);
+        // Those already on the road have nothing new to tell.
+        for person in &mut register.people {
+            person.events.clear();
         }
         register
     }
@@ -281,6 +296,8 @@ impl Register {
             }
             Calling::Service(i) => &w.config.services[i].workers,
             Calling::Owner => w.config.ownership.as_ref().map_or("householders", |o| &o.owners),
+            Calling::Road => "carriers",
+            Calling::Sea => "sailors",
         }
     }
 
@@ -322,12 +339,52 @@ impl Register {
             }
         }
         self.moves(w);
+        self.man_the_traders(w);
         if self.day.is_multiple_of(MONTH) {
             for s in 0..w.settlements.len() {
                 self.weddings(w, s);
             }
             self.share_out_work(w, false);
             self.coming_of_age(w);
+        }
+    }
+
+    /// Who drives or captains a trader.
+    pub fn hand_of(&self, trader: usize) -> Option<Id> {
+        self.hands.get(trader).copied().flatten()
+    }
+
+    /// Which trader a person drives or captains.
+    pub fn trader_of(&self, id: Id) -> Option<usize> {
+        self.hands.iter().position(|&h| h == Some(id))
+    }
+
+    /// Gives every trader without a living hand one from its home town.
+    fn man_the_traders(&mut self, w: &World) {
+        self.hands.resize(w.traders.len().max(self.hands.len()), None);
+        for (i, trader) in w.traders.iter().enumerate() {
+            let afloat = w.config.transports[trader.mode].quay;
+            let wanted = if afloat { Calling::Sea } else { Calling::Road };
+            if let Some(id) = self.hands[i].filter(|&id| self.people[id as usize].died.is_none()) {
+                // A trader who changes from cart to ship takes their hand along.
+                self.people[id as usize].calling = Some(wanted);
+                continue;
+            }
+            let free: Vec<Id> = self
+                .living_members(trader.home)
+                .filter(|&p| {
+                    let x = &self.people[p as usize];
+                    (16..45).contains(&self.age(p)) && !matches!(x.calling, Some(Calling::Road | Calling::Sea))
+                })
+                .collect();
+            // Men for the most part, by the custom of the time.
+            let men: Vec<Id> = free.iter().copied().filter(|&p| !self.people[p as usize].female).collect();
+            let pick = if !men.is_empty() && (afloat || self.rng.unit() < 0.85) { self.any(&men) } else { self.any(&free) };
+            self.hands[i] = pick;
+            if let Some(id) = pick {
+                self.people[id as usize].calling = Some(wanted);
+                self.note(id, if afloat { What::ToSea } else { What::ToRoad }, None);
+            }
         }
     }
 

@@ -11,8 +11,14 @@ use std::collections::BTreeSet;
 /// Generations deeper than this are drawn no further in.
 const DEEPEST: usize = 6;
 
-/// Draws the window. Returns the town to look into, when one is asked for.
-pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register) -> Option<usize> {
+/// Where the window asks to be taken.
+pub enum Go {
+    Town(usize),
+    Trader(usize),
+}
+
+/// Draws the window.
+pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register) -> Option<Go> {
     if !*open {
         return None;
     }
@@ -45,7 +51,15 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register) 
             if let Some(&p) = living.first() {
                 let town = usize::from(folk.people[p as usize].town);
                 if ui.button(format!("Look into {}", w.settlements[town].name)).clicked() {
-                    go = Some(town);
+                    go = Some(Go::Town(town));
+                }
+            }
+            for &p in &living {
+                if let Some(i) = folk.trader_of(p) {
+                    let transport = &w.config.transports[w.traders[i].mode].name;
+                    if ui.button(format!("Find {} and the {transport} on the map", folk.given(p))).clicked() {
+                        go = Some(Go::Trader(i));
+                    }
                 }
             }
             ui.separator();

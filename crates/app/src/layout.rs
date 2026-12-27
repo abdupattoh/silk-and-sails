@@ -298,9 +298,17 @@ impl App {
             View::Map => self.map(ui),
         });
         figures::trade_window(ui.ctx(), &mut self.trading, &self.world, &self.ledger, &mut self.town, &mut self.good);
-        if let Some(town) = family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk) {
-            self.town = town;
-            (self.view, self.inside, self.kin) = (View::Map, true, false);
+        match family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk) {
+            Some(family::Go::Town(town)) => {
+                self.town = town;
+                (self.view, self.inside, self.kin) = (View::Map, true, false);
+            }
+            Some(family::Go::Trader(i)) => {
+                self.follow = Some(i);
+                self.zoom = self.zoom.max(crate::FOLLOW_ZOOM);
+                (self.view, self.inside, self.kin) = (View::Map, false, false);
+            }
+            None => {}
         }
     }
 }
