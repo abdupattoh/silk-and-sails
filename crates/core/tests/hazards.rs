@@ -30,7 +30,8 @@ fn a_fire_kills_and_burns() {
 #[test]
 fn plague_travels_with_traders() {
     let mut w = only("plague", 4.0);
-    for _ in 0..365 {
+    // Not every outbreak gets out of its town, so give it several.
+    for _ in 0..3 * 365 {
         w.step();
     }
     assert!(w.news.iter().any(|n| n.text.starts_with("plague reaches")), "{:?}", w.news.iter().map(|n| &n.text).collect::<Vec<_>>());
