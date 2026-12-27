@@ -80,7 +80,7 @@ impl Log {
             let _ = write!(
                 self.world,
                 "{},{},{},{:.0},{purses:.0},{},{},{owners:.0},{invested:.0}",
-                w.day, day.on_road, day.queued, w.treasury, w.robberies, w.troubles.len()
+                w.day, day.on_road, day.queued, w.treasury + w.settlements.iter().map(|t| t.treasury).sum::<f64>(), w.robberies, w.troubles.len()
             );
             for n in &day.fleet {
                 let _ = write!(self.world, ",{n}");

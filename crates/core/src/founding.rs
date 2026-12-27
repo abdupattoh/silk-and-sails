@@ -89,6 +89,8 @@ impl World {
             houses: (movers / p.house_size).ceil(),
             tax_paid: 0.0,
             relief_got: 0.0,
+            levies: [0.0; 3],
+            treasury: 0.0,
             born: 0,
             died: 0,
             moved_in: party,

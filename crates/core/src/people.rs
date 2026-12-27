@@ -59,6 +59,7 @@ impl World {
                     town.household_cash += std::mem::take(&mut site.cash).max(0.0);
                     (site.made, site.level) = (0.0, 0.0);
                 }
+                town.household_cash += std::mem::take(&mut town.treasury);
                 let held = town.market_cash.max(0.0);
                 town.market_cash -= held;
                 town.household_cash += held;

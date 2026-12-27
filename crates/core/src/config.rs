@@ -306,15 +306,21 @@ pub struct Founding {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tax {
-    /// Share of households' spare coin taken each day.
-    pub rate_per_day: f64,
+    /// Share of households' spare coin the realm takes each day, for famine
+    /// relief.
+    pub realm_rate: f64,
+    /// Share a town's lord takes each day, on top of rent from the land.
+    #[serde(default)]
+    pub lord_rate: f64,
+    /// The most a town takes each day. It takes only what its public posts
+    /// cost, so a poor town may not fill them.
+    #[serde(default)]
+    pub town_rate: f64,
     /// Coin a head that is never taxed.
     pub free_per_head: f64,
-    /// Part of the takings returned to hungry towns.
+    /// Part of the realm's takings returned to hungry towns. The rest, and
+    /// whatever no town needs, goes to the lords.
     pub relief_share: f64,
-    /// Part of the takings spent on public posts in the towns.
-    #[serde(default)]
-    pub posts_share: f64,
 }
 
 /// The lords and what they crave.
@@ -710,11 +716,11 @@ impl Config {
         }
         let share = |x: f64| (0.0..=1.0).contains(&x);
         let t = &self.tax;
-        if !(share(t.rate_per_day) && share(t.relief_share) && share(t.posts_share) && t.free_per_head >= 0.0) {
+        if ![t.realm_rate, t.lord_rate, t.town_rate, t.relief_share].into_iter().all(share) || !(t.free_per_head >= 0.0) {
             return Err("tax: rates must lie between 0 and 1".into());
         }
-        if t.relief_share + t.posts_share > 1.0 {
-            return Err("tax: relief_share and posts_share come to more than the whole".into());
+        if t.realm_rate + t.lord_rate + t.town_rate > 1.0 {
+            return Err("tax: the three rates come to more than the whole".into());
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {

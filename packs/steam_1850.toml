@@ -300,13 +300,16 @@ food_margin = 2.0
 coin_per_head = 20.0
 max_towns = 24
 
-# Taxes on coin households do not need. relief_share goes back to hungry towns,
-# the rest to the lords.
+# Taxes on coin households do not need, at three levels, each a share a day.
+# The realm's pays famine relief (relief_share of it) and the lords the rest.
+# A town's lord takes a levy on top of land rent. A town takes only what its
+# public posts cost, up to town_rate, into its own purse.
 [tax]
-rate_per_day = 0.012
+realm_rate = 0.005
+lord_rate = 0.001
+town_rate = 0.016
 free_per_head = 60.0
-relief_share = 0.4
-posts_share = 0.6
+relief_share = 1.0
 
 [seasons]
 year_days = 365

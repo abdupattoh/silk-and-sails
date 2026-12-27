@@ -1,6 +1,7 @@
-//! Taxes and lords. A share of the coin households do not need goes to a
-//! treasury. Part returns as relief to hungry towns; the rest pays lords, who
-//! buy luxuries where they sit and keep a household there. No coin appears or
+//! Taxes and lords. Coin households do not need is taxed at three levels. A
+//! town's rate pays its own public posts; its lord takes a levy; the realm's
+//! takings return as relief to hungry towns, or else go to the lords, who buy
+//! luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
 use crate::stock_days;
@@ -95,24 +96,44 @@ impl World {
     /// One day of collecting and spending.
     pub(crate) fn rule(&mut self) {
         let tax = self.config.tax.clone();
-        let mut taken = 0.0;
+        let mut realm = 0.0;
         for s in 0..self.settlements.len() {
             self.settle(s);
             // Each trade is taxed on what it holds beyond its needs.
+            let spare: Vec<f64> = self.settlements[s]
+                .groups
+                .iter()
+                .map(|g| (g.purse - tax.free_per_head * g.people).max(0.0))
+                .collect();
+            let all: f64 = spare.iter().sum();
+            if all <= 0.0 {
+                continue;
+            }
+            // A town asks only for what its posts still need.
+            let wanted = (self.posts_bill(s) - self.settlements[s].treasury).max(0.0);
+            let lord = self.landlord(s);
+            let levies = [
+                (all * tax.town_rate).min(wanted),
+                if lord.is_some() { all * tax.lord_rate } else { 0.0 },
+                all * tax.realm_rate,
+            ];
+            let due: f64 = levies.iter().sum();
             let town = &mut self.settlements[s];
-            let mut due = 0.0;
-            for group in &mut town.groups {
-                let owed = (group.purse - tax.free_per_head * group.people).max(0.0) * tax.rate_per_day;
-                group.purse -= owed;
-                due += owed;
+            for (group, spare) in town.groups.iter_mut().zip(spare) {
+                group.purse -= due * spare / all;
             }
             town.household_cash -= due;
             town.tax_paid += due;
-            taken += due;
+            town.levies.iter_mut().zip(levies).for_each(|(a, b)| *a += b);
+            town.treasury += levies[0];
+            if let Some(l) = lord {
+                self.lords[l].purse += levies[1];
+            }
+            realm += levies[2];
         }
-        self.treasury += taken;
-        self.relieve(taken * tax.relief_share);
-        self.fund_posts(taken * tax.posts_share);
+        self.treasury += realm;
+        self.relieve(realm * tax.relief_share);
+        self.fund_posts();
         // The rest of the day's takings, and anything left over, to the lords.
         if !self.lords.is_empty() {
             let each = self.treasury / self.lords.len() as f64;

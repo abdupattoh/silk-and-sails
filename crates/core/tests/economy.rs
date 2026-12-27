@@ -960,7 +960,7 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
     for p in 0..PACKS.len() {
         let staff = |share: f64| {
             let mut c = pack(p);
-            c.tax.posts_share = share;
+            c.tax.town_rate = share;
             let w = run(c, 720);
             let (mut served, mut people) = (0.0, 0.0);
             for t in &w.settlements {
@@ -972,7 +972,7 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
             }
             served / people
         };
-        let (paid, unpaid) = (staff(pack(p).tax.posts_share), staff(0.0));
+        let (paid, unpaid) = (staff(pack(p).tax.town_rate), staff(0.0));
         assert!(paid > 0.004 && unpaid == 0.0, "pack {p}: {paid:.4} a head on post when paid, {unpaid:.4} when not");
     }
 }
@@ -984,12 +984,12 @@ fn a_watch_means_fewer_robberies() {
             .map(|seed| {
                 let mut c = pack(0);
                 c.seed = seed;
-                c.tax.posts_share = share;
+                c.tax.town_rate = share;
                 run(c, 1440).robberies
             })
             .sum()
     };
-    let (guarded, open) = (robberies(0.6), robberies(0.0));
+    let (guarded, open) = (robberies(0.03), robberies(0.0));
     assert!(guarded * 10 < open * 9, "{guarded} robberies with a watch, {open} without");
 }
 
@@ -999,7 +999,7 @@ fn public_posts_curb_fire_and_disease() {
     // and everywhere: one of each a day, reaching every town.
     let harm = |share: f64| {
         let mut c = pack(0);
-        c.tax.posts_share = share;
+        c.tax.town_rate = share;
         c.bandits.chance_per_day = 0.0;
         c.events.retain(|e| e.name == "plague" || e.name == "fire");
         for e in &mut c.events {
@@ -1022,13 +1022,13 @@ fn public_posts_curb_fire_and_disease() {
         }
         (disease, burnt)
     };
-    let (guarded, open) = (harm(0.6), harm(0.0));
+    let (guarded, open) = (harm(0.03), harm(0.0));
     assert!(guarded.0 < open.0 * 0.97 && guarded.1 < open.1 * 0.97, "disease and fire {guarded:?} with posts, {open:?} without");
 }
 
 #[test]
-fn tax_shares_cannot_exceed_the_tax() {
-    let text = PACKS[0].replace("posts_share = 0.6", "posts_share = 0.7");
+fn tax_rates_cannot_exceed_the_whole() {
+    let text = PACKS[0].replace("town_rate = 0.03", "town_rate = 0.999");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("more than the whole")));
 }
 
@@ -1123,4 +1123,16 @@ fn a_workshop_that_outgrows_its_size_splits_and_nothing_is_lost() {
     let now = sums(&w);
     assert!((now.3 - had.3).abs() < 1e-6 * had.3, "coin {} became {}", had.3, now.3);
     assert!((now.2 - f64::from(t.population)).abs() < 1e-6);
+}
+
+#[test]
+fn each_level_of_tax_goes_to_its_own_purse() {
+    let w = run(pack(0), 400);
+    for t in &w.settlements {
+        assert!((t.levies.iter().sum::<f64>() - t.tax_paid).abs() < 1e-6 * t.tax_paid.max(1.0));
+        // A town takes no more than its posts cost, so nothing piles up.
+        assert!(t.treasury >= -1e-9 && t.treasury < 1.0 + w.config.tax.free_per_head * f64::from(t.population) * 0.01, "{}", t.treasury);
+    }
+    let sum = |k: usize| w.settlements.iter().map(|t| t.levies[k]).sum::<f64>();
+    assert!(sum(0) > 0.0 && sum(1) > 0.0 && sum(2) > 0.0);
 }

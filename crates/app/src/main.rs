@@ -318,7 +318,9 @@ impl App {
         let w = &mut self.world;
         let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
         ui.small(format!("lords hold {purses:.0} coin"));
-        ui.add(Slider::new(&mut w.config.tax.rate_per_day, 0.0..=0.02).text("tax a day"));
+        ui.add(Slider::new(&mut w.config.tax.town_rate, 0.0..=0.05).text("town rate, at most"));
+        ui.add(Slider::new(&mut w.config.tax.lord_rate, 0.0..=0.02).text("lord's levy"));
+        ui.add(Slider::new(&mut w.config.tax.realm_rate, 0.0..=0.02).text("realm's tax"));
         ui.add(Slider::new(&mut w.config.tax.relief_share, 0.0..=1.0).text("back as relief"));
         ui.separator();
         heading(ui, &mut self.rules, "Seasons and troubles", Topic::Hazards);
@@ -429,7 +431,8 @@ impl App {
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));
-        ui.small(format!("tax paid {:.0}, relief received {:.0}", town.tax_paid, town.relief_got));
+        let [to_town, to_lord, to_realm] = town.levies;
+        ui.small(format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got));
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {
             let craves = &w.config.goods[lord.favourite].name;
             ui.label(format!("A lord sits here, with {:.0} coin, keen on {craves}", lord.purse.max(0.0)));

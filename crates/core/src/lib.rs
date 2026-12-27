@@ -119,6 +119,10 @@ pub struct Settlement {
     /// Coin paid in tax and received as relief since the start.
     pub tax_paid: f64,
     pub relief_got: f64,
+    /// Of the tax paid, what went to the town, its lord and the realm.
+    pub levies: [f64; 3],
+    /// The town's own purse, from its rate, spent on its public posts.
+    pub treasury: f64,
     /// People since the start.
     pub born: u32,
     pub died: u32,
@@ -513,6 +517,8 @@ impl World {
                     houses: (f64::from(population) / config.people.house_size).ceil(),
                     tax_paid: 0.0,
                     relief_got: 0.0,
+                    levies: [0.0; 3],
+                    treasury: 0.0,
                     born: 0,
                     died: 0,
                     moved_in: 0,
@@ -718,7 +724,7 @@ impl World {
         let towns: f64 = self
             .settlements
             .iter()
-            .map(|s| s.market_cash + s.household_cash + s.sites.iter().map(|w| w.cash).sum::<f64>())
+            .map(|s| s.market_cash + s.household_cash + s.treasury + s.sites.iter().map(|w| w.cash).sum::<f64>())
             .sum();
         towns
             + self.traders.iter().map(|t| t.cash).sum::<f64>()

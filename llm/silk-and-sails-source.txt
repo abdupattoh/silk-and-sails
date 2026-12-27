@@ -1,4 +1,4 @@
-Version: v0.30.66
+Version: v0.30.67
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1391,13 +1391,16 @@ food_margin = 2.0
 coin_per_head = 20.0
 max_towns = 24
 
-# Taxes on coin households do not need. relief_share goes back to hungry towns,
-# the rest to the lords.
+# Taxes on coin households do not need, at three levels, each a share a day.
+# The realm's pays famine relief (relief_share of it) and the lords the rest.
+# A town's lord takes a levy on top of land rent. A town takes only what its
+# public posts cost, up to town_rate, into its own purse.
 [tax]
-rate_per_day = 0.024
+realm_rate = 0.01
+lord_rate = 0.002
+town_rate = 0.03
 free_per_head = 60.0
-relief_share = 0.4
-posts_share = 0.6
+relief_share = 1.0
 
 [seasons]
 year_days = 365
@@ -1888,13 +1891,16 @@ food_margin = 2.0
 coin_per_head = 20.0
 max_towns = 24
 
-# Taxes on coin households do not need. relief_share goes back to hungry towns,
-# the rest to the lords.
+# Taxes on coin households do not need, at three levels, each a share a day.
+# The realm's pays famine relief (relief_share of it) and the lords the rest.
+# A town's lord takes a levy on top of land rent. A town takes only what its
+# public posts cost, up to town_rate, into its own purse.
 [tax]
-rate_per_day = 0.012
+realm_rate = 0.005
+lord_rate = 0.001
+town_rate = 0.016
 free_per_head = 60.0
-relief_share = 0.4
-posts_share = 0.6
+relief_share = 1.0
 
 [seasons]
 year_days = 365
@@ -2387,15 +2393,21 @@ pub struct Founding {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tax {
-    /// Share of households' spare coin taken each day.
-    pub rate_per_day: f64,
+    /// Share of households' spare coin the realm takes each day, for famine
+    /// relief.
+    pub realm_rate: f64,
+    /// Share a town's lord takes each day, on top of rent from the land.
+    #[serde(default)]
+    pub lord_rate: f64,
+    /// The most a town takes each day. It takes only what its public posts
+    /// cost, so a poor town may not fill them.
+    #[serde(default)]
+    pub town_rate: f64,
     /// Coin a head that is never taxed.
     pub free_per_head: f64,
-    /// Part of the takings returned to hungry towns.
+    /// Part of the realm's takings returned to hungry towns. The rest, and
+    /// whatever no town needs, goes to the lords.
     pub relief_share: f64,
-    /// Part of the takings spent on public posts in the towns.
-    #[serde(default)]
-    pub posts_share: f64,
 }
 
 /// The lords and what they crave.
@@ -2791,11 +2803,11 @@ impl Config {
         }
         let share = |x: f64| (0.0..=1.0).contains(&x);
         let t = &self.tax;
-        if !(share(t.rate_per_day) && share(t.relief_share) && share(t.posts_share) && t.free_per_head >= 0.0) {
+        if ![t.realm_rate, t.lord_rate, t.town_rate, t.relief_share].into_iter().all(share) || !(t.free_per_head >= 0.0) {
             return Err("tax: rates must lie between 0 and 1".into());
         }
-        if t.relief_share + t.posts_share > 1.0 {
-            return Err("tax: relief_share and posts_share come to more than the whole".into());
+        if t.realm_rate + t.lord_rate + t.town_rate > 1.0 {
+            return Err("tax: the three rates come to more than the whole".into());
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
@@ -2989,9 +3001,10 @@ impl Config {
 
 ===== FILE: crates/core/src/crown.rs =====
 
-//! Taxes and lords. A share of the coin households do not need goes to a
-//! treasury. Part returns as relief to hungry towns; the rest pays lords, who
-//! buy luxuries where they sit and keep a household there. No coin appears or
+//! Taxes and lords. Coin households do not need is taxed at three levels. A
+//! town's rate pays its own public posts; its lord takes a levy; the realm's
+//! takings return as relief to hungry towns, or else go to the lords, who buy
+//! luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
 use crate::stock_days;
@@ -3086,24 +3099,44 @@ impl World {
     /// One day of collecting and spending.
     pub(crate) fn rule(&mut self) {
         let tax = self.config.tax.clone();
-        let mut taken = 0.0;
+        let mut realm = 0.0;
         for s in 0..self.settlements.len() {
             self.settle(s);
             // Each trade is taxed on what it holds beyond its needs.
+            let spare: Vec<f64> = self.settlements[s]
+                .groups
+                .iter()
+                .map(|g| (g.purse - tax.free_per_head * g.people).max(0.0))
+                .collect();
+            let all: f64 = spare.iter().sum();
+            if all <= 0.0 {
+                continue;
+            }
+            // A town asks only for what its posts still need.
+            let wanted = (self.posts_bill(s) - self.settlements[s].treasury).max(0.0);
+            let lord = self.landlord(s);
+            let levies = [
+                (all * tax.town_rate).min(wanted),
+                if lord.is_some() { all * tax.lord_rate } else { 0.0 },
+                all * tax.realm_rate,
+            ];
+            let due: f64 = levies.iter().sum();
             let town = &mut self.settlements[s];
-            let mut due = 0.0;
-            for group in &mut town.groups {
-                let owed = (group.purse - tax.free_per_head * group.people).max(0.0) * tax.rate_per_day;
-                group.purse -= owed;
-                due += owed;
+            for (group, spare) in town.groups.iter_mut().zip(spare) {
+                group.purse -= due * spare / all;
             }
             town.household_cash -= due;
             town.tax_paid += due;
-            taken += due;
+            town.levies.iter_mut().zip(levies).for_each(|(a, b)| *a += b);
+            town.treasury += levies[0];
+            if let Some(l) = lord {
+                self.lords[l].purse += levies[1];
+            }
+            realm += levies[2];
         }
-        self.treasury += taken;
-        self.relieve(taken * tax.relief_share);
-        self.fund_posts(taken * tax.posts_share);
+        self.treasury += realm;
+        self.relieve(realm * tax.relief_share);
+        self.fund_posts();
         // The rest of the day's takings, and anything left over, to the lords.
         if !self.lords.is_empty() {
             let each = self.treasury / self.lords.len() as f64;
@@ -3275,6 +3308,8 @@ impl World {
             houses: (movers / p.house_size).ceil(),
             tax_paid: 0.0,
             relief_got: 0.0,
+            levies: [0.0; 3],
+            treasury: 0.0,
             born: 0,
             died: 0,
             moved_in: party,
@@ -4214,34 +4249,38 @@ impl World {
         }
     }
 
-    /// Pays the public posts out of the day's tax. Each town gets the same
-    /// share of what a full establishment would cost it.
-    pub(crate) fn fund_posts(&mut self, budget: f64) {
+    /// What a full set of public posts costs a town for a day.
+    pub fn posts_bill(&self, s: usize) -> f64 {
+        let people = f64::from(self.settlements[s].population);
+        self.config
+            .services
+            .iter()
+            .enumerate()
+            .filter_map(|(i, x)| x.post.as_ref().map(|p| people * p.per_head * self.service_fee(s, i)))
+            .sum()
+    }
+
+    /// Each town pays its public posts from its own purse, as far as it goes.
+    pub(crate) fn fund_posts(&mut self) {
         let posts: Vec<(usize, f64)> =
             self.config.services.iter().enumerate().filter_map(|(i, x)| x.post.as_ref().map(|p| (i, p.per_head))).collect();
         if posts.is_empty() {
             return;
         }
-        let towns = self.settlements.len();
-        let fees: Vec<Vec<f64>> = (0..towns).map(|s| posts.iter().map(|&(i, _)| self.service_fee(s, i)).collect()).collect();
-        let bill: f64 = (0..towns)
-            .map(|s| {
-                let people = f64::from(self.settlements[s].population);
-                posts.iter().zip(&fees[s]).map(|(&(_, per_head), fee)| people * per_head * fee).sum::<f64>()
-            })
-            .sum();
-        let share = if bill > 0.0 { (budget.min(self.treasury).max(0.0) / bill).min(1.0) } else { 0.0 };
-        for s in 0..towns {
+        for s in 0..self.settlements.len() {
             let people = f64::from(self.settlements[s].population);
             if people <= 0.0 {
                 continue;
             }
+            let bill = self.posts_bill(s);
+            let share = if bill > 0.0 { (self.settlements[s].treasury / bill).clamp(0.0, 1.0) } else { 0.0 };
             let first = self.settlements[s].sites.len();
-            for (&(i, per_head), &fee) in posts.iter().zip(&fees[s]) {
+            for &(i, per_head) in &posts {
+                let fee = self.service_fee(s, i);
                 let wanted = people * per_head * share;
                 let done = wanted.min(self.service_room(s, i));
-                let paid = (done * fee).min(self.treasury).max(0.0);
-                self.treasury -= paid;
+                let paid = (done * fee).min(self.settlements[s].treasury).max(0.0);
+                self.settlements[s].treasury -= paid;
                 self.settlements[s].household_cash += paid;
                 self.pay_group(s, first + i, paid);
                 self.note_service(s, i, wanted, done);
@@ -4598,6 +4637,10 @@ pub struct Settlement {
     /// Coin paid in tax and received as relief since the start.
     pub tax_paid: f64,
     pub relief_got: f64,
+    /// Of the tax paid, what went to the town, its lord and the realm.
+    pub levies: [f64; 3],
+    /// The town's own purse, from its rate, spent on its public posts.
+    pub treasury: f64,
     /// People since the start.
     pub born: u32,
     pub died: u32,
@@ -4992,6 +5035,8 @@ impl World {
                     houses: (f64::from(population) / config.people.house_size).ceil(),
                     tax_paid: 0.0,
                     relief_got: 0.0,
+                    levies: [0.0; 3],
+                    treasury: 0.0,
                     born: 0,
                     died: 0,
                     moved_in: 0,
@@ -5197,7 +5242,7 @@ impl World {
         let towns: f64 = self
             .settlements
             .iter()
-            .map(|s| s.market_cash + s.household_cash + s.sites.iter().map(|w| w.cash).sum::<f64>())
+            .map(|s| s.market_cash + s.household_cash + s.treasury + s.sites.iter().map(|w| w.cash).sum::<f64>())
             .sum();
         towns
             + self.traders.iter().map(|t| t.cash).sum::<f64>()
@@ -6113,7 +6158,7 @@ impl Log {
             let _ = write!(
                 self.world,
                 "{},{},{},{:.0},{purses:.0},{},{},{owners:.0},{invested:.0}",
-                w.day, day.on_road, day.queued, w.treasury, w.robberies, w.troubles.len()
+                w.day, day.on_road, day.queued, w.treasury + w.settlements.iter().map(|t| t.treasury).sum::<f64>(), w.robberies, w.troubles.len()
             );
             for n in &day.fleet {
                 let _ = write!(self.world, ",{n}");
@@ -6672,6 +6717,7 @@ impl World {
                     town.household_cash += std::mem::take(&mut site.cash).max(0.0);
                     (site.made, site.level) = (0.0, 0.0);
                 }
+                town.household_cash += std::mem::take(&mut town.treasury);
                 let held = town.market_cash.max(0.0);
                 town.market_cash -= held;
                 town.household_cash += held;
@@ -6952,7 +6998,7 @@ pub const SECTORS: [&str; 6] = ["farm and fish", "mine and wood", "workshops", "
 /// How well people ate, in the order of `Tally::meals`.
 pub const MEALS: [&str; 3] = ["well fed", "pinched", "hungry"];
 /// Who holds coin, in the order of `Tally::coin`.
-pub const HOLDERS: [&str; 5] = ["workers", "owners", "lords and treasury", "traders", "markets and workshops"];
+pub const HOLDERS: [&str; 5] = ["workers", "owners", "lords and treasuries", "traders", "markets and workshops"];
 /// What has been made and still stands, in the order of `Tally::capital`.
 pub const CAPITAL: [&str; 4] = ["goods and tools", "houses", "vehicles", "added and upgraded"];
 
@@ -7038,6 +7084,9 @@ impl World {
         }
         for lord in &self.lords {
             towns[lord.seat].coin[2] += lord.purse;
+        }
+        for (tally, town) in towns.iter_mut().zip(&self.settlements) {
+            tally.coin[2] += town.treasury;
         }
         let mut world = Tally::default();
         towns.iter().for_each(|t| world.add(t));
@@ -8169,7 +8218,7 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
     for p in 0..PACKS.len() {
         let staff = |share: f64| {
             let mut c = pack(p);
-            c.tax.posts_share = share;
+            c.tax.town_rate = share;
             let w = run(c, 720);
             let (mut served, mut people) = (0.0, 0.0);
             for t in &w.settlements {
@@ -8181,7 +8230,7 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
             }
             served / people
         };
-        let (paid, unpaid) = (staff(pack(p).tax.posts_share), staff(0.0));
+        let (paid, unpaid) = (staff(pack(p).tax.town_rate), staff(0.0));
         assert!(paid > 0.004 && unpaid == 0.0, "pack {p}: {paid:.4} a head on post when paid, {unpaid:.4} when not");
     }
 }
@@ -8193,12 +8242,12 @@ fn a_watch_means_fewer_robberies() {
             .map(|seed| {
                 let mut c = pack(0);
                 c.seed = seed;
-                c.tax.posts_share = share;
+                c.tax.town_rate = share;
                 run(c, 1440).robberies
             })
             .sum()
     };
-    let (guarded, open) = (robberies(0.6), robberies(0.0));
+    let (guarded, open) = (robberies(0.03), robberies(0.0));
     assert!(guarded * 10 < open * 9, "{guarded} robberies with a watch, {open} without");
 }
 
@@ -8208,7 +8257,7 @@ fn public_posts_curb_fire_and_disease() {
     // and everywhere: one of each a day, reaching every town.
     let harm = |share: f64| {
         let mut c = pack(0);
-        c.tax.posts_share = share;
+        c.tax.town_rate = share;
         c.bandits.chance_per_day = 0.0;
         c.events.retain(|e| e.name == "plague" || e.name == "fire");
         for e in &mut c.events {
@@ -8231,13 +8280,13 @@ fn public_posts_curb_fire_and_disease() {
         }
         (disease, burnt)
     };
-    let (guarded, open) = (harm(0.6), harm(0.0));
+    let (guarded, open) = (harm(0.03), harm(0.0));
     assert!(guarded.0 < open.0 * 0.97 && guarded.1 < open.1 * 0.97, "disease and fire {guarded:?} with posts, {open:?} without");
 }
 
 #[test]
-fn tax_shares_cannot_exceed_the_tax() {
-    let text = PACKS[0].replace("posts_share = 0.6", "posts_share = 0.7");
+fn tax_rates_cannot_exceed_the_whole() {
+    let text = PACKS[0].replace("town_rate = 0.03", "town_rate = 0.999");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("more than the whole")));
 }
 
@@ -8332,6 +8381,18 @@ fn a_workshop_that_outgrows_its_size_splits_and_nothing_is_lost() {
     let now = sums(&w);
     assert!((now.3 - had.3).abs() < 1e-6 * had.3, "coin {} became {}", had.3, now.3);
     assert!((now.2 - f64::from(t.population)).abs() < 1e-6);
+}
+
+#[test]
+fn each_level_of_tax_goes_to_its_own_purse() {
+    let w = run(pack(0), 400);
+    for t in &w.settlements {
+        assert!((t.levies.iter().sum::<f64>() - t.tax_paid).abs() < 1e-6 * t.tax_paid.max(1.0));
+        // A town takes no more than its posts cost, so nothing piles up.
+        assert!(t.treasury >= -1e-9 && t.treasury < 1.0 + w.config.tax.free_per_head * f64::from(t.population) * 0.01, "{}", t.treasury);
+    }
+    let sum = |k: usize| w.settlements.iter().map(|t| t.levies[k]).sum::<f64>();
+    assert!(sum(0) > 0.0 && sum(1) > 0.0 && sum(2) > 0.0);
 }
 
 ===== FILE: crates/app/Cargo.toml =====
@@ -10441,7 +10502,9 @@ impl App {
         let w = &mut self.world;
         let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
         ui.small(format!("lords hold {purses:.0} coin"));
-        ui.add(Slider::new(&mut w.config.tax.rate_per_day, 0.0..=0.02).text("tax a day"));
+        ui.add(Slider::new(&mut w.config.tax.town_rate, 0.0..=0.05).text("town rate, at most"));
+        ui.add(Slider::new(&mut w.config.tax.lord_rate, 0.0..=0.02).text("lord's levy"));
+        ui.add(Slider::new(&mut w.config.tax.realm_rate, 0.0..=0.02).text("realm's tax"));
         ui.add(Slider::new(&mut w.config.tax.relief_share, 0.0..=1.0).text("back as relief"));
         ui.separator();
         heading(ui, &mut self.rules, "Seasons and troubles", Topic::Hazards);
@@ -10552,7 +10615,8 @@ impl App {
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));
-        ui.small(format!("tax paid {:.0}, relief received {:.0}", town.tax_paid, town.relief_got));
+        let [to_town, to_lord, to_realm] = town.levies;
+        ui.small(format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got));
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {
             let craves = &w.config.goods[lord.favourite].name;
             ui.label(format!("A lord sits here, with {:.0} coin, keen on {craves}", lord.purse.max(0.0)));
@@ -11806,7 +11870,7 @@ impl Topic {
             Topic::Transport => "Vehicles differ in load, speed, cost and where they can go.",
             Topic::Roads => "Much travel wears in ways that make journeys quicker.",
             Topic::Crowding => "Only so many loads can be handled each day.",
-            Topic::Crown => "Spare coin is taxed; some returns as relief, the rest the lords spend.",
+            Topic::Crown => "The town, its lord and the realm each tax spare coin.",
             Topic::Hazards => "Winter, sudden misfortunes and robbers on the road.",
             Topic::Stores => "A market holds only what there is room for.",
         }
@@ -11983,7 +12047,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
             ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away. They also pay for better gear, one upgrade at a time, where it would repay them; that lasts.");
             ui.label("Porters are called for by the loads taken in and out of a town, and are paid the toll. Where an era has builders, households with coin beyond what is never taxed pay them, and buy their materials, to keep houses sound and put up more. Houses that go without slowly decay.");
-            ui.label("Public posts, such as a watch or health officers, are paid from a share of the tax, the same in every town. A full set of them takes a share off robberies on roads to and from the town, stores lost to fire, or deaths from disease.");
+            ui.label("Public posts, such as a watch or health officers, are paid from each town's own rate, so a town with little spare coin may not fill them. A full set of them takes a share off robberies on roads to and from the town, stores lost to fire, or deaths from disease.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));
@@ -12172,7 +12236,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Crown => {
-            ui.label("Each day a share of the coin households hold above a free amount goes to the treasury. Part returns to towns that are short of food, by the number of mouths unfed. The rest goes to the lords.");
+            ui.label("Each day coin households hold above a free amount is taxed three times over. The town takes only what its public posts cost, up to its rate, into its own purse. Its lord takes a levy, besides the rent from the land. The realm's tax returns to towns that are short of food, by the number of mouths unfed; what no town needs goes to the lords.");
             ui.label("A lord sits in one of the towns that were largest at the start, pays a household there and buys luxuries from its market. One good is in fashion at a time, and wanted more.");
             now(ui, "Lords now");
             for l in &w.lords {
@@ -12185,14 +12249,17 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let relief: f64 = w.settlements.iter().map(|s| s.relief_got).sum();
             let here = &w.settlements[town];
             ui.label(format!("Since the start: {paid:.0} taxed, {relief:.0} given as relief"));
-            ui.label(format!("{name}: {:.0} paid, {:.0} received", here.tax_paid, here.relief_got));
+            let [to_town, to_lord, to_realm] = here.levies;
+            ui.label(format!("{name}: {to_town:.0} to the town, {to_lord:.0} to its lord, {to_realm:.0} to the realm, {:.0} received", here.relief_got));
             let wants: Vec<String> = w.config.elite.goods.iter().map(|(g, n)| format!("{n} {g}")).collect();
             ui.label(format!("Each lord wants daily: {}", wants.join(", ")));
             let (tax, elite) = (&mut w.config.tax, &mut w.config.elite);
             settings(ui, |ui| {
-                setting(ui, "share of spare coin taxed a day", &mut tax.rate_per_day, 0.0..=1.0, 0.0005);
+                setting(ui, "town rate a day, at most", &mut tax.town_rate, 0.0..=0.3, 0.0005);
+                setting(ui, "lord's levy a day", &mut tax.lord_rate, 0.0..=0.3, 0.0005);
+                setting(ui, "realm's tax a day", &mut tax.realm_rate, 0.0..=0.3, 0.0005);
                 setting(ui, "coin a head never taxed", &mut tax.free_per_head, 0.0..=100000.0, 1.0);
-                setting(ui, "share back as relief", &mut tax.relief_share, 0.0..=1.0, 0.01);
+                setting(ui, "share of realm tax kept for relief", &mut tax.relief_share, 0.0..=1.0, 0.01);
                 setting(ui, "days a fashion lasts", &mut elite.fashion_days, 1.0..=10000.0, 1.0);
                 setting(ui, "times more of it wanted", &mut elite.favourite_times, 0.0..=20.0, 0.1);
                 setting(ui, "share of purse paid to servants", &mut elite.household_share, 0.0..=1.0, 0.001);

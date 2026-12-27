@@ -70,7 +70,7 @@ impl Topic {
             Topic::Transport => "Vehicles differ in load, speed, cost and where they can go.",
             Topic::Roads => "Much travel wears in ways that make journeys quicker.",
             Topic::Crowding => "Only so many loads can be handled each day.",
-            Topic::Crown => "Spare coin is taxed; some returns as relief, the rest the lords spend.",
+            Topic::Crown => "The town, its lord and the realm each tax spare coin.",
             Topic::Hazards => "Winter, sudden misfortunes and robbers on the road.",
             Topic::Stores => "A market holds only what there is room for.",
         }
@@ -247,7 +247,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
             ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away. They also pay for better gear, one upgrade at a time, where it would repay them; that lasts.");
             ui.label("Porters are called for by the loads taken in and out of a town, and are paid the toll. Where an era has builders, households with coin beyond what is never taxed pay them, and buy their materials, to keep houses sound and put up more. Houses that go without slowly decay.");
-            ui.label("Public posts, such as a watch or health officers, are paid from a share of the tax, the same in every town. A full set of them takes a share off robberies on roads to and from the town, stores lost to fire, or deaths from disease.");
+            ui.label("Public posts, such as a watch or health officers, are paid from each town's own rate, so a town with little spare coin may not fill them. A full set of them takes a share off robberies on roads to and from the town, stores lost to fire, or deaths from disease.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));
@@ -436,7 +436,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Crown => {
-            ui.label("Each day a share of the coin households hold above a free amount goes to the treasury. Part returns to towns that are short of food, by the number of mouths unfed. The rest goes to the lords.");
+            ui.label("Each day coin households hold above a free amount is taxed three times over. The town takes only what its public posts cost, up to its rate, into its own purse. Its lord takes a levy, besides the rent from the land. The realm's tax returns to towns that are short of food, by the number of mouths unfed; what no town needs goes to the lords.");
             ui.label("A lord sits in one of the towns that were largest at the start, pays a household there and buys luxuries from its market. One good is in fashion at a time, and wanted more.");
             now(ui, "Lords now");
             for l in &w.lords {
@@ -449,14 +449,17 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let relief: f64 = w.settlements.iter().map(|s| s.relief_got).sum();
             let here = &w.settlements[town];
             ui.label(format!("Since the start: {paid:.0} taxed, {relief:.0} given as relief"));
-            ui.label(format!("{name}: {:.0} paid, {:.0} received", here.tax_paid, here.relief_got));
+            let [to_town, to_lord, to_realm] = here.levies;
+            ui.label(format!("{name}: {to_town:.0} to the town, {to_lord:.0} to its lord, {to_realm:.0} to the realm, {:.0} received", here.relief_got));
             let wants: Vec<String> = w.config.elite.goods.iter().map(|(g, n)| format!("{n} {g}")).collect();
             ui.label(format!("Each lord wants daily: {}", wants.join(", ")));
             let (tax, elite) = (&mut w.config.tax, &mut w.config.elite);
             settings(ui, |ui| {
-                setting(ui, "share of spare coin taxed a day", &mut tax.rate_per_day, 0.0..=1.0, 0.0005);
+                setting(ui, "town rate a day, at most", &mut tax.town_rate, 0.0..=0.3, 0.0005);
+                setting(ui, "lord's levy a day", &mut tax.lord_rate, 0.0..=0.3, 0.0005);
+                setting(ui, "realm's tax a day", &mut tax.realm_rate, 0.0..=0.3, 0.0005);
                 setting(ui, "coin a head never taxed", &mut tax.free_per_head, 0.0..=100000.0, 1.0);
-                setting(ui, "share back as relief", &mut tax.relief_share, 0.0..=1.0, 0.01);
+                setting(ui, "share of realm tax kept for relief", &mut tax.relief_share, 0.0..=1.0, 0.01);
                 setting(ui, "days a fashion lasts", &mut elite.fashion_days, 1.0..=10000.0, 1.0);
                 setting(ui, "times more of it wanted", &mut elite.favourite_times, 0.0..=20.0, 0.1);
                 setting(ui, "share of purse paid to servants", &mut elite.household_share, 0.0..=1.0, 0.001);

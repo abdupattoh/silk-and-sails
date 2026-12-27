@@ -275,34 +275,38 @@ impl World {
         }
     }
 
-    /// Pays the public posts out of the day's tax. Each town gets the same
-    /// share of what a full establishment would cost it.
-    pub(crate) fn fund_posts(&mut self, budget: f64) {
+    /// What a full set of public posts costs a town for a day.
+    pub fn posts_bill(&self, s: usize) -> f64 {
+        let people = f64::from(self.settlements[s].population);
+        self.config
+            .services
+            .iter()
+            .enumerate()
+            .filter_map(|(i, x)| x.post.as_ref().map(|p| people * p.per_head * self.service_fee(s, i)))
+            .sum()
+    }
+
+    /// Each town pays its public posts from its own purse, as far as it goes.
+    pub(crate) fn fund_posts(&mut self) {
         let posts: Vec<(usize, f64)> =
             self.config.services.iter().enumerate().filter_map(|(i, x)| x.post.as_ref().map(|p| (i, p.per_head))).collect();
         if posts.is_empty() {
             return;
         }
-        let towns = self.settlements.len();
-        let fees: Vec<Vec<f64>> = (0..towns).map(|s| posts.iter().map(|&(i, _)| self.service_fee(s, i)).collect()).collect();
-        let bill: f64 = (0..towns)
-            .map(|s| {
-                let people = f64::from(self.settlements[s].population);
-                posts.iter().zip(&fees[s]).map(|(&(_, per_head), fee)| people * per_head * fee).sum::<f64>()
-            })
-            .sum();
-        let share = if bill > 0.0 { (budget.min(self.treasury).max(0.0) / bill).min(1.0) } else { 0.0 };
-        for s in 0..towns {
+        for s in 0..self.settlements.len() {
             let people = f64::from(self.settlements[s].population);
             if people <= 0.0 {
                 continue;
             }
+            let bill = self.posts_bill(s);
+            let share = if bill > 0.0 { (self.settlements[s].treasury / bill).clamp(0.0, 1.0) } else { 0.0 };
             let first = self.settlements[s].sites.len();
-            for (&(i, per_head), &fee) in posts.iter().zip(&fees[s]) {
+            for &(i, per_head) in &posts {
+                let fee = self.service_fee(s, i);
                 let wanted = people * per_head * share;
                 let done = wanted.min(self.service_room(s, i));
-                let paid = (done * fee).min(self.treasury).max(0.0);
-                self.treasury -= paid;
+                let paid = (done * fee).min(self.settlements[s].treasury).max(0.0);
+                self.settlements[s].treasury -= paid;
                 self.settlements[s].household_cash += paid;
                 self.pay_group(s, first + i, paid);
                 self.note_service(s, i, wanted, done);

@@ -15,7 +15,7 @@ pub const SECTORS: [&str; 6] = ["farm and fish", "mine and wood", "workshops", "
 /// How well people ate, in the order of `Tally::meals`.
 pub const MEALS: [&str; 3] = ["well fed", "pinched", "hungry"];
 /// Who holds coin, in the order of `Tally::coin`.
-pub const HOLDERS: [&str; 5] = ["workers", "owners", "lords and treasury", "traders", "markets and workshops"];
+pub const HOLDERS: [&str; 5] = ["workers", "owners", "lords and treasuries", "traders", "markets and workshops"];
 /// What has been made and still stands, in the order of `Tally::capital`.
 pub const CAPITAL: [&str; 4] = ["goods and tools", "houses", "vehicles", "added and upgraded"];
 
@@ -101,6 +101,9 @@ impl World {
         }
         for lord in &self.lords {
             towns[lord.seat].coin[2] += lord.purse;
+        }
+        for (tally, town) in towns.iter_mut().zip(&self.settlements) {
+            tally.coin[2] += town.treasury;
         }
         let mut world = Tally::default();
         towns.iter().for_each(|t| world.add(t));
