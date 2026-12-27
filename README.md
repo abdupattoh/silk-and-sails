@@ -25,6 +25,7 @@ paid trades to better ones. See `[labour]` in each pack.
 
 `llm/silk-and-sails-source.txt` holds the README, design notes, build files, packs and code, each
 under a header with its path, for assistants that cannot read GitHub. `build-web.sh` rewrites it.
+Its first line gives the version, as shown on the page, and `llm/VERSION.txt` holds the same.
 To have each commit rewrite it too, run once: `git config core.hooksPath tools/hooks`
 
 ## Work

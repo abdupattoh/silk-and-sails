@@ -1,3 +1,4 @@
+Version: v0.28.45
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -75,6 +76,7 @@ paid trades to better ones. See `[labour]` in each pack.
 
 `llm/silk-and-sails-source.txt` holds the README, design notes, build files, packs and code, each
 under a header with its path, for assistants that cannot read GitHub. `build-web.sh` rewrites it.
+Its first line gives the version, as shown on the page, and `llm/VERSION.txt` holds the same.
 To have each commit rewrite it too, run once: `git config core.hooksPath tools/hooks`
 
 ## Work
@@ -911,6 +913,16 @@ set -e
 cd "$(dirname "$0")/.."
 out=llm/silk-and-sails-source.txt
 mkdir -p llm
+# The same version the page shows: major.minor from Cargo.toml and the number
+# of commits. With changes waiting, this is the commit about to be made.
+base=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\)\..*/\1/p' crates/app/Cargo.toml)
+count=$(git rev-list --count HEAD)
+if [ -n "$(git status --porcelain --untracked-files=no -- . ':!llm')" ]; then
+  count=$((count + 1))
+fi
+[ "$(git rev-parse --is-shallow-repository)" = false ] || count='?'
+version="v$base.$count"
+echo "$version" > llm/VERSION.txt
 # Only files git tracks, so that a stray local file is never published.
 files=$( (git ls-files) |
   grep -v -e '^llm/' -e '^Cargo\.lock$' |
@@ -924,6 +936,7 @@ files=$( (git ls-files) |
        { print "2 " $0 }' |
   LC_ALL=C sort | cut -d' ' -f2-)
 {
+  echo "Version: $version"
   echo "Silk and Sails: all the source of this repository in one file."
   echo "A bottom-up trade and economy simulator in Rust, shown as a web page."
   echo "Each file starts with a line of the form ===== FILE: path ====="
@@ -947,7 +960,7 @@ echo "Wrote $out ($(wc -c < "$out") bytes)"
 # Turn on once per clone: git config core.hooksPath tools/hooks
 set -e
 "$(git rev-parse --show-toplevel)/tools/bundle-source.sh" >/dev/null
-git add llm/silk-and-sails-source.txt
+git add llm/silk-and-sails-source.txt llm/VERSION.txt
 
 ===== FILE: web/index.html =====
 

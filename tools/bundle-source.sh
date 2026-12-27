@@ -6,6 +6,16 @@ set -e
 cd "$(dirname "$0")/.."
 out=llm/silk-and-sails-source.txt
 mkdir -p llm
+# The same version the page shows: major.minor from Cargo.toml and the number
+# of commits. With changes waiting, this is the commit about to be made.
+base=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\)\..*/\1/p' crates/app/Cargo.toml)
+count=$(git rev-list --count HEAD)
+if [ -n "$(git status --porcelain --untracked-files=no -- . ':!llm')" ]; then
+  count=$((count + 1))
+fi
+[ "$(git rev-parse --is-shallow-repository)" = false ] || count='?'
+version="v$base.$count"
+echo "$version" > llm/VERSION.txt
 # Only files git tracks, so that a stray local file is never published.
 files=$( (git ls-files) |
   grep -v -e '^llm/' -e '^Cargo\.lock$' |
@@ -19,6 +29,7 @@ files=$( (git ls-files) |
        { print "2 " $0 }' |
   LC_ALL=C sort | cut -d' ' -f2-)
 {
+  echo "Version: $version"
   echo "Silk and Sails: all the source of this repository in one file."
   echo "A bottom-up trade and economy simulator in Rust, shown as a web page."
   echo "Each file starts with a line of the form ===== FILE: path ====="
