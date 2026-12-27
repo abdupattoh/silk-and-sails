@@ -3,7 +3,7 @@
 
 use crate::hex;
 use eframe::egui::{self, Color32, RichText};
-use egui_plot::{Bar, BarChart, Legend, Line, Plot, PlotPoints};
+use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
 use sim_core::World;
 use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, SNAP_DAYS, Snap, Tally};
 
@@ -50,13 +50,15 @@ struct Seen {
     now: Tally,
     /// The figures a year ago, or the first there are.
     then: Tally,
+    /// The world is not yet a year old.
+    young: bool,
     hungry_towns: u32,
     living_towns: usize,
     gini: f64,
     stalls: u32,
     berths: u32,
     road_km: f64,
-    /// Days one bar stands for, and each bar: the middle day and its average.
+    /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
 }
@@ -113,7 +115,7 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
         let slot = kept[i].0 / wide;
         let end = i + kept[i..].iter().take_while(|k| k.0 / wide == slot).count();
         let group: Vec<&Tally> = kept[i..end].iter().map(|k| &k.1).collect();
-        bars.push(((slot as f64 + 0.5) * wide as f64, average(&group)));
+        bars.push(((slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
         i = end;
     }
     let inside = |s: usize| town.is_none_or(|t| t == s);
@@ -121,13 +123,14 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
     Seen {
         now,
         then,
+        young: w.day < year,
         hungry_towns: latest.towns.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.hungry_towns).sum(),
         living_towns: w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.population > 0).count(),
         gini: w.coin_gini(),
         stalls: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_stalls).sum(),
         berths: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_berths).sum(),
         road_km: tiles as f64 * w.config.map.km_per_tile,
-        wide: wide as f64,
+        wide: wide as f64 / year as f64,
         bars,
     }
 }
@@ -145,7 +148,7 @@ fn short(x: f64) -> String {
 }
 
 /// The change since `then`, as an arrow and a figure.
-fn since(now: f64, then: f64, unit: &str) -> String {
+fn since(now: f64, then: f64, young: bool) -> String {
     let change = now - then;
     let arrow = if change.abs() < 0.5 {
         "\u{2192}"
@@ -154,7 +157,8 @@ fn since(now: f64, then: f64, unit: &str) -> String {
     } else {
         "\u{2193}"
     };
-    format!("{arrow} {}{unit} in a year", short(change.abs()))
+    let over = if young { "since the start" } else { "in a year" };
+    format!("{arrow} {} {over}", short(change.abs()))
 }
 
 impl Graphs {
@@ -199,12 +203,12 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
             "Food needs met",
             format!("{:.0}%", now.fed() * 100.0),
             format!("{} of {} towns hungry", seen.hungry_towns, seen.living_towns),
-            format!("{} people, {}; other needs {:.0}%", short(now.people), since(now.people, then.people, ""), now.supplied() * 100.0),
+            format!("{} people, {}; other needs {:.0}%", short(now.people), since(now.people, then.people, seen.young), now.supplied() * 100.0),
         ),
         (
             "Real capital a head",
             short(head(now, now.real_capital())),
-            since(head(now, now.real_capital()), head(then, then.real_capital()), ""),
+            since(head(now, now.real_capital()), head(then, then.real_capital()), seen.young),
             format!("goods and tools {}; houses, vehicles and works {} a head", short(head(now, now.capital[0])), short(other)),
         ),
         (
@@ -216,7 +220,7 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
         (
             "Upgrades made",
             format!("{} of {}", now.upgrades, now.upgrades_possible),
-            since(f64::from(now.upgrades), f64::from(then.upgrades), ""),
+            since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young),
             format!("+{} stalls, +{} berths; {} km of road and track in all", seen.stalls, seen.berths, short(seen.road_km)),
         ),
     ];
@@ -242,12 +246,14 @@ struct Stack<'a> {
     id: &'static str,
     title: &'a str,
     parts: Vec<(String, Color32)>,
+    /// What follows each figure, such as a percent sign.
+    unit: &'static str,
     value: &'a dyn Fn(&Tally, usize) -> f64,
     line: Option<(&'a str, &'a dyn Fn(&Tally) -> f64)>,
 }
 
 fn plot(id: &'static str, height: f32) -> Plot<'static> {
-    // Charts do not scroll or drag, so that a thumb can scroll the page.
+    // Charts stay put; a drag on one is passed on to scroll the page.
     Plot::new(id)
         .height(height)
         .include_y(0.0)
@@ -255,21 +261,24 @@ fn plot(id: &'static str, height: f32) -> Plot<'static> {
         .allow_drag(false)
         .allow_zoom(false)
         .allow_boxed_zoom(false)
-        .x_axis_label("day")
-        .legend(Legend::default())
+        .allow_axis_zoom_drag(false)
+        .sense(egui::Sense::drag())
+        .x_axis_label("year")
 }
 
 fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
     ui.strong(chart.title);
     let mut drawn: Vec<BarChart> = Vec::new();
     for (k, (name, color)) in chart.parts.iter().enumerate() {
-        let bars = seen.bars.iter().map(|(day, t)| Bar::new(*day, (chart.value)(t, k)).width(seen.wide * 0.82)).collect();
+        // Solid, with a thin gap of page between neighbouring parts.
+        let gap = egui::Stroke::new(1.0, ui.visuals().panel_fill);
+        let bars = seen.bars.iter().map(|(day, t)| Bar::new(*day, (chart.value)(t, k)).width(seen.wide * 0.82).fill(*color).stroke(gap)).collect();
         let below: Vec<&BarChart> = drawn.iter().collect();
         let next = BarChart::new(name.clone(), bars).color(*color).stack_on(&below);
         drawn.push(next);
     }
     let ink = ui.visuals().strong_text_color();
-    plot(chart.id, 210.0).show(ui, |p| {
+    let drawn_on = plot(chart.id, 210.0).show(ui, |p| {
         for bars in drawn {
             p.bar_chart(bars);
         }
@@ -278,12 +287,20 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
             p.line(Line::new(name, PlotPoints::from(points)).color(ink).width(2.0));
         }
     });
+    if drawn_on.response.dragged() {
+        ui.scroll_with_delta(egui::Vec2::new(0.0, drawn_on.response.drag_delta().y));
+    }
     // The latest figures in words, so that colour is never the only guide.
     ui.horizontal_wrapped(|ui| {
         for (k, (name, color)) in chart.parts.iter().enumerate() {
             let (dot, _) = ui.allocate_exact_size(egui::Vec2::splat(8.0), egui::Sense::hover());
             ui.painter().circle_filled(dot.center(), 4.0, *color);
-            ui.small(format!("{name} {}", short((chart.value)(&seen.now, k))));
+            ui.small(format!("{name} {}{}", short((chart.value)(&seen.now, k)), chart.unit));
+        }
+        if let Some((name, value)) = chart.line {
+            let (dash, _) = ui.allocate_exact_size(egui::Vec2::new(14.0, 8.0), egui::Sense::hover());
+            ui.painter().hline(dash.x_range(), dash.center().y, egui::Stroke::new(2.0, ink));
+            ui.small(format!("{name} {}{}", short(value(&seen.now)), chart.unit));
         }
     });
     ui.add_space(10.0);
@@ -301,13 +318,15 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
     let stacks = [
         Stack {
             id: "work",
+            unit: "%",
             title: "Who works at what, % of workers",
             parts: named(&SECTORS, &SERIES),
             value: &workforce,
-            line: Some(("food needs met, %", &fed)),
+            line: Some(("food needs met", &fed)),
         },
         Stack {
             id: "meals",
+            unit: "",
             title: "Who eats, people",
             parts: named(&MEALS, &STATE),
             value: &meals,
@@ -315,6 +334,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         },
         Stack {
             id: "coin",
+            unit: "",
             title: "Who holds the coin, against what has been built",
             parts: named(&HOLDERS, &SERIES),
             value: &coin,
@@ -322,6 +342,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         },
         Stack {
             id: "capital",
+            unit: "",
             title: "What has been built, at base prices",
             parts: named(&CAPITAL, &SERIES),
             value: &built,
@@ -329,6 +350,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         },
         Stack {
             id: "fleet",
+            unit: "",
             title: "What the vehicles can carry",
             parts: w.config.transports.iter().zip(SERIES).map(|(t, c)| (t.name.clone(), hex(c))).collect(),
             value: &fleet,

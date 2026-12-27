@@ -9,6 +9,16 @@ carts and boats. Click a trader to follow them. Double-click a town, or press "L
 its houses, workshops, stores, market stalls, harbour and people, with carts and boats pulling in
 and porters carrying their loads. Time slows to a day a second while you watch.
 
+## Watching it
+
+The **Graphs** page shows four headline figures (food, real capital a head, who holds the coin,
+upgrades made) and stacked charts of work, meals, coin, what has been built and what vehicles can
+carry, for the whole world or one town, over 1 year, 3 years or everything. Figures are kept every
+10 days, up to about 33 years; a bar is the average of the days it covers.
+
+On a screen narrower than 760 points, as on a phone, the page opens on Graphs, with tabs for
+Graphs, Towns, Map and Knobs in place of the side panels.
+
 ## Speed
 
 Up to 2,000 days a second can be asked for. Days are worked for at most 30 ms of each frame, so

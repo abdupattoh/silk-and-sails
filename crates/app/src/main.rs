@@ -835,21 +835,30 @@ impl App {
         self.trader_card(ui, area);
     }
 
-    fn town_scene(&mut self, ui: &mut egui::Ui) {
-        let top = ui.cursor().min;
-        let mut picked = None;
-        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked);
-        let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(100.0, 24.0));
-        if ui.put(rect, egui::Button::new("Back to map")).clicked() {
+    /// Back to the map, and through the towns without going back.
+    fn scene_buttons(&mut self, ui: &mut egui::Ui) {
+        if ui.button("Back to map").clicked() {
             self.inside = false;
         }
-        // Step through the towns without going back.
         let towns = self.world.settlements.len();
-        for (x, label, step) in [(112.0, "<", towns - 1), (140.0, ">", 1)] {
-            let rect = Rect::from_min_size(top + Vec2::new(x, 6.0), Vec2::new(24.0, 24.0));
-            if ui.put(rect, egui::Button::new(label)).on_hover_text("Another town").clicked() {
+        for (label, step) in [(" < ", towns - 1), (" > ", 1)] {
+            if ui.button(label).on_hover_text("Another town").clicked() {
                 self.town = (self.town + step) % towns;
             }
+        }
+    }
+
+    fn town_scene(&mut self, ui: &mut egui::Ui) {
+        let top = ui.cursor().min;
+        // A narrow screen keeps the buttons clear of the picture's title.
+        if self.narrow {
+            ui.horizontal(|ui| self.scene_buttons(ui));
+        }
+        let mut picked = None;
+        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked);
+        if !self.narrow {
+            let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(200.0, 24.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));
         }
         if let Some(i) = picked {
             self.follow = Some(i);

@@ -2,7 +2,7 @@
 //! with tabs under the thumb on a narrow one.
 
 use crate::{App, SCENE_SPEED, hex, rules};
-use eframe::egui::{self, Button, Slider, Vec2};
+use eframe::egui::{self, Button, Vec2};
 use std::time::Duration;
 
 /// Below this many points across, the screen is treated as a phone's.
@@ -90,7 +90,9 @@ impl App {
                 self.days_per_second = speed;
             }
         }
-        ui.small("days/s");
+        if !self.narrow {
+            ui.small("days/s");
+        }
     }
 
     fn when(&self) -> String {
@@ -178,8 +180,9 @@ impl App {
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
                     ui.painter().circle_filled(dot.center(), 6.0, hex(health));
-                    let size = Vec2::new(ui.available_width(), 48.0);
-                    if ui.add_sized(size, Button::new(text)).clicked() {
+                    // The empty right text keeps the words to the left.
+                    let button = Button::new(text).right_text("").min_size(Vec2::new(ui.available_width(), 48.0));
+                    if ui.add(button).clicked() {
                         picked = Some(s);
                     }
                 });
@@ -211,8 +214,6 @@ impl App {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().slider_width = (ui.available_width() - 160.0).clamp(120.0, 320.0);
             self.knobs(ui);
-            ui.add_space(8.0);
-            ui.add(Slider::new(&mut self.days_per_second, 0.2..=crate::MAX_SPEED).logarithmic(true).text("days/s"));
         });
     }
 
@@ -273,6 +274,8 @@ impl eframe::App for App {
             let spacing = &mut ui.style_mut().spacing;
             spacing.interact_size.y = 34.0;
             spacing.button_padding = Vec2::new(10.0, 6.0);
+            // A finger drawn over words scrolls; it does not select them.
+            ui.style_mut().interaction.selectable_labels = false;
         }
         self.advance(ui);
         // Inside a town time runs slower, so that the calls can be seen.

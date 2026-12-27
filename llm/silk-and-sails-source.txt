@@ -1,4 +1,4 @@
-Version: v0.30.60
+Version: v0.30.61
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -64,6 +64,16 @@ Zoomed in, the map shows woods, hills and fields, towns as their houses, and tra
 carts and boats. Click a trader to follow them. Double-click a town, or press "Look inside", for
 its houses, workshops, stores, market stalls, harbour and people, with carts and boats pulling in
 and porters carrying their loads. Time slows to a day a second while you watch.
+
+## Watching it
+
+The **Graphs** page shows four headline figures (food, real capital a head, who holds the coin,
+upgrades made) and stacked charts of work, meals, coin, what has been built and what vehicles can
+carry, for the whole world or one town, over 1 year, 3 years or everything. Figures are kept every
+10 days, up to about 33 years; a bar is the average of the days it covers.
+
+On a screen narrower than 760 points, as on a phone, the page opens on Graphs, with tabs for
+Graphs, Towns, Map and Knobs in place of the side panels.
 
 ## Speed
 
@@ -8430,7 +8440,7 @@ impl Dock {
 
 use crate::hex;
 use eframe::egui::{self, Color32, RichText};
-use egui_plot::{Bar, BarChart, Legend, Line, Plot, PlotPoints};
+use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
 use sim_core::World;
 use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, SNAP_DAYS, Snap, Tally};
 
@@ -8477,13 +8487,15 @@ struct Seen {
     now: Tally,
     /// The figures a year ago, or the first there are.
     then: Tally,
+    /// The world is not yet a year old.
+    young: bool,
     hungry_towns: u32,
     living_towns: usize,
     gini: f64,
     stalls: u32,
     berths: u32,
     road_km: f64,
-    /// Days one bar stands for, and each bar: the middle day and its average.
+    /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
 }
@@ -8540,7 +8552,7 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
         let slot = kept[i].0 / wide;
         let end = i + kept[i..].iter().take_while(|k| k.0 / wide == slot).count();
         let group: Vec<&Tally> = kept[i..end].iter().map(|k| &k.1).collect();
-        bars.push(((slot as f64 + 0.5) * wide as f64, average(&group)));
+        bars.push(((slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
         i = end;
     }
     let inside = |s: usize| town.is_none_or(|t| t == s);
@@ -8548,13 +8560,14 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
     Seen {
         now,
         then,
+        young: w.day < year,
         hungry_towns: latest.towns.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.hungry_towns).sum(),
         living_towns: w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.population > 0).count(),
         gini: w.coin_gini(),
         stalls: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_stalls).sum(),
         berths: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_berths).sum(),
         road_km: tiles as f64 * w.config.map.km_per_tile,
-        wide: wide as f64,
+        wide: wide as f64 / year as f64,
         bars,
     }
 }
@@ -8572,7 +8585,7 @@ fn short(x: f64) -> String {
 }
 
 /// The change since `then`, as an arrow and a figure.
-fn since(now: f64, then: f64, unit: &str) -> String {
+fn since(now: f64, then: f64, young: bool) -> String {
     let change = now - then;
     let arrow = if change.abs() < 0.5 {
         "\u{2192}"
@@ -8581,7 +8594,8 @@ fn since(now: f64, then: f64, unit: &str) -> String {
     } else {
         "\u{2193}"
     };
-    format!("{arrow} {}{unit} in a year", short(change.abs()))
+    let over = if young { "since the start" } else { "in a year" };
+    format!("{arrow} {} {over}", short(change.abs()))
 }
 
 impl Graphs {
@@ -8626,12 +8640,12 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
             "Food needs met",
             format!("{:.0}%", now.fed() * 100.0),
             format!("{} of {} towns hungry", seen.hungry_towns, seen.living_towns),
-            format!("{} people, {}; other needs {:.0}%", short(now.people), since(now.people, then.people, ""), now.supplied() * 100.0),
+            format!("{} people, {}; other needs {:.0}%", short(now.people), since(now.people, then.people, seen.young), now.supplied() * 100.0),
         ),
         (
             "Real capital a head",
             short(head(now, now.real_capital())),
-            since(head(now, now.real_capital()), head(then, then.real_capital()), ""),
+            since(head(now, now.real_capital()), head(then, then.real_capital()), seen.young),
             format!("goods and tools {}; houses, vehicles and works {} a head", short(head(now, now.capital[0])), short(other)),
         ),
         (
@@ -8643,7 +8657,7 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
         (
             "Upgrades made",
             format!("{} of {}", now.upgrades, now.upgrades_possible),
-            since(f64::from(now.upgrades), f64::from(then.upgrades), ""),
+            since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young),
             format!("+{} stalls, +{} berths; {} km of road and track in all", seen.stalls, seen.berths, short(seen.road_km)),
         ),
     ];
@@ -8669,12 +8683,14 @@ struct Stack<'a> {
     id: &'static str,
     title: &'a str,
     parts: Vec<(String, Color32)>,
+    /// What follows each figure, such as a percent sign.
+    unit: &'static str,
     value: &'a dyn Fn(&Tally, usize) -> f64,
     line: Option<(&'a str, &'a dyn Fn(&Tally) -> f64)>,
 }
 
 fn plot(id: &'static str, height: f32) -> Plot<'static> {
-    // Charts do not scroll or drag, so that a thumb can scroll the page.
+    // Charts stay put; a drag on one is passed on to scroll the page.
     Plot::new(id)
         .height(height)
         .include_y(0.0)
@@ -8682,21 +8698,24 @@ fn plot(id: &'static str, height: f32) -> Plot<'static> {
         .allow_drag(false)
         .allow_zoom(false)
         .allow_boxed_zoom(false)
-        .x_axis_label("day")
-        .legend(Legend::default())
+        .allow_axis_zoom_drag(false)
+        .sense(egui::Sense::drag())
+        .x_axis_label("year")
 }
 
 fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
     ui.strong(chart.title);
     let mut drawn: Vec<BarChart> = Vec::new();
     for (k, (name, color)) in chart.parts.iter().enumerate() {
-        let bars = seen.bars.iter().map(|(day, t)| Bar::new(*day, (chart.value)(t, k)).width(seen.wide * 0.82)).collect();
+        // Solid, with a thin gap of page between neighbouring parts.
+        let gap = egui::Stroke::new(1.0, ui.visuals().panel_fill);
+        let bars = seen.bars.iter().map(|(day, t)| Bar::new(*day, (chart.value)(t, k)).width(seen.wide * 0.82).fill(*color).stroke(gap)).collect();
         let below: Vec<&BarChart> = drawn.iter().collect();
         let next = BarChart::new(name.clone(), bars).color(*color).stack_on(&below);
         drawn.push(next);
     }
     let ink = ui.visuals().strong_text_color();
-    plot(chart.id, 210.0).show(ui, |p| {
+    let drawn_on = plot(chart.id, 210.0).show(ui, |p| {
         for bars in drawn {
             p.bar_chart(bars);
         }
@@ -8705,12 +8724,20 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
             p.line(Line::new(name, PlotPoints::from(points)).color(ink).width(2.0));
         }
     });
+    if drawn_on.response.dragged() {
+        ui.scroll_with_delta(egui::Vec2::new(0.0, drawn_on.response.drag_delta().y));
+    }
     // The latest figures in words, so that colour is never the only guide.
     ui.horizontal_wrapped(|ui| {
         for (k, (name, color)) in chart.parts.iter().enumerate() {
             let (dot, _) = ui.allocate_exact_size(egui::Vec2::splat(8.0), egui::Sense::hover());
             ui.painter().circle_filled(dot.center(), 4.0, *color);
-            ui.small(format!("{name} {}", short((chart.value)(&seen.now, k))));
+            ui.small(format!("{name} {}{}", short((chart.value)(&seen.now, k)), chart.unit));
+        }
+        if let Some((name, value)) = chart.line {
+            let (dash, _) = ui.allocate_exact_size(egui::Vec2::new(14.0, 8.0), egui::Sense::hover());
+            ui.painter().hline(dash.x_range(), dash.center().y, egui::Stroke::new(2.0, ink));
+            ui.small(format!("{name} {}{}", short(value(&seen.now)), chart.unit));
         }
     });
     ui.add_space(10.0);
@@ -8728,13 +8755,15 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
     let stacks = [
         Stack {
             id: "work",
+            unit: "%",
             title: "Who works at what, % of workers",
             parts: named(&SECTORS, &SERIES),
             value: &workforce,
-            line: Some(("food needs met, %", &fed)),
+            line: Some(("food needs met", &fed)),
         },
         Stack {
             id: "meals",
+            unit: "",
             title: "Who eats, people",
             parts: named(&MEALS, &STATE),
             value: &meals,
@@ -8742,6 +8771,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         },
         Stack {
             id: "coin",
+            unit: "",
             title: "Who holds the coin, against what has been built",
             parts: named(&HOLDERS, &SERIES),
             value: &coin,
@@ -8749,6 +8779,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         },
         Stack {
             id: "capital",
+            unit: "",
             title: "What has been built, at base prices",
             parts: named(&CAPITAL, &SERIES),
             value: &built,
@@ -8756,6 +8787,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         },
         Stack {
             id: "fleet",
+            unit: "",
             title: "What the vehicles can carry",
             parts: w.config.transports.iter().zip(SERIES).map(|(t, c)| (t.name.clone(), hex(c))).collect(),
             value: &fleet,
@@ -8855,7 +8887,7 @@ pub fn draw(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color3
 //! with tabs under the thumb on a narrow one.
 
 use crate::{App, SCENE_SPEED, hex, rules};
-use eframe::egui::{self, Button, Slider, Vec2};
+use eframe::egui::{self, Button, Vec2};
 use std::time::Duration;
 
 /// Below this many points across, the screen is treated as a phone's.
@@ -8943,7 +8975,9 @@ impl App {
                 self.days_per_second = speed;
             }
         }
-        ui.small("days/s");
+        if !self.narrow {
+            ui.small("days/s");
+        }
     }
 
     fn when(&self) -> String {
@@ -9031,8 +9065,9 @@ impl App {
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
                     ui.painter().circle_filled(dot.center(), 6.0, hex(health));
-                    let size = Vec2::new(ui.available_width(), 48.0);
-                    if ui.add_sized(size, Button::new(text)).clicked() {
+                    // The empty right text keeps the words to the left.
+                    let button = Button::new(text).right_text("").min_size(Vec2::new(ui.available_width(), 48.0));
+                    if ui.add(button).clicked() {
                         picked = Some(s);
                     }
                 });
@@ -9064,8 +9099,6 @@ impl App {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().slider_width = (ui.available_width() - 160.0).clamp(120.0, 320.0);
             self.knobs(ui);
-            ui.add_space(8.0);
-            ui.add(Slider::new(&mut self.days_per_second, 0.2..=crate::MAX_SPEED).logarithmic(true).text("days/s"));
         });
     }
 
@@ -9126,6 +9159,8 @@ impl eframe::App for App {
             let spacing = &mut ui.style_mut().spacing;
             spacing.interact_size.y = 34.0;
             spacing.button_padding = Vec2::new(10.0, 6.0);
+            // A finger drawn over words scrolls; it does not select them.
+            ui.style_mut().interaction.selectable_labels = false;
         }
         self.advance(ui);
         // Inside a town time runs slower, so that the calls can be seen.
@@ -9991,21 +10026,30 @@ impl App {
         self.trader_card(ui, area);
     }
 
-    fn town_scene(&mut self, ui: &mut egui::Ui) {
-        let top = ui.cursor().min;
-        let mut picked = None;
-        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked);
-        let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(100.0, 24.0));
-        if ui.put(rect, egui::Button::new("Back to map")).clicked() {
+    /// Back to the map, and through the towns without going back.
+    fn scene_buttons(&mut self, ui: &mut egui::Ui) {
+        if ui.button("Back to map").clicked() {
             self.inside = false;
         }
-        // Step through the towns without going back.
         let towns = self.world.settlements.len();
-        for (x, label, step) in [(112.0, "<", towns - 1), (140.0, ">", 1)] {
-            let rect = Rect::from_min_size(top + Vec2::new(x, 6.0), Vec2::new(24.0, 24.0));
-            if ui.put(rect, egui::Button::new(label)).on_hover_text("Another town").clicked() {
+        for (label, step) in [(" < ", towns - 1), (" > ", 1)] {
+            if ui.button(label).on_hover_text("Another town").clicked() {
                 self.town = (self.town + step) % towns;
             }
+        }
+    }
+
+    fn town_scene(&mut self, ui: &mut egui::Ui) {
+        let top = ui.cursor().min;
+        // A narrow screen keeps the buttons clear of the picture's title.
+        if self.narrow {
+            ui.horizontal(|ui| self.scene_buttons(ui));
+        }
+        let mut picked = None;
+        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked);
+        if !self.narrow {
+            let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(200.0, 24.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));
         }
         if let Some(i) = picked {
             self.follow = Some(i);
