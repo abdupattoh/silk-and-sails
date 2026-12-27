@@ -544,7 +544,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                     .row("Went away", format!("{}", town.moved_out))
                     .note("Since the reckoning began.");
                 explain(ui, around(&plan.church), "church", style_card, card);
-                label(&painter, style_card, plan.church.at + Vec2::new(0.0, 0.45 * bu), "church", (11.0 * unit).clamp(9.0, 12.0));
+                names.push((plan.church.at + Vec2::new(0.0, 0.45 * bu), "church".into()));
             }
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
@@ -559,7 +559,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                         .row("Fond of", w.config.goods[lord.favourite].name.clone())
                         .row("Paid by this town", format!("{:.0} coin", town.levies[1]));
                     explain(ui, around(plot), "hall", style_card, card);
-                    label(&painter, style_card, plot.at + Vec2::new(0.0, 0.5 * bu), "lord's hall", (11.0 * unit).clamp(9.0, 12.0));
+                    names.push((plot.at + Vec2::new(0.0, 0.5 * bu), "lord's hall".into()));
                 }
             }
             Thing::Fountain => {
