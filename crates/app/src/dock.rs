@@ -107,6 +107,11 @@ impl Dock {
         Some(self.calls.len() - 1)
     }
 
+    /// Drops the calls under way; how the town is viewed stays.
+    pub fn forget(&mut self) {
+        self.calls.clear();
+    }
+
     pub fn holds(&self, trader: usize) -> bool {
         self.calls.iter().any(|c| c.trader == trader)
     }

@@ -281,7 +281,7 @@ const AXIS: f32 = 46.0;
 /// The height of a chart, which glides to fit its figures instead of jumping.
 /// It holds still until they outgrow it or fall well short of it.
 pub(crate) fn steady_top(ui: &egui::Ui, id: &str, max: f64) -> f64 {
-    let id = egui::Id::new(("chart top", id));
+    let id = ui.make_persistent_id(("chart top", id));
     let max = max.max(1e-6);
     let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
     let (mut shown, mut aim) = ui.data(|d| d.get_temp::<(f64, f64)>(id)).unwrap_or((0.0, 0.0));

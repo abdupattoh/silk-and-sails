@@ -1,4 +1,4 @@
-Version: v0.30.82
+Version: v0.30.83
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -10490,6 +10490,11 @@ impl Dock {
         Some(self.calls.len() - 1)
     }
 
+    /// Drops the calls under way; how the town is viewed stays.
+    pub fn forget(&mut self) {
+        self.calls.clear();
+    }
+
     pub fn holds(&self, trader: usize) -> bool {
         self.calls.iter().any(|c| c.trader == trader)
     }
@@ -10861,7 +10866,7 @@ const AXIS: f32 = 46.0;
 /// The height of a chart, which glides to fit its figures instead of jumping.
 /// It holds still until they outgrow it or fall well short of it.
 pub(crate) fn steady_top(ui: &egui::Ui, id: &str, max: f64) -> f64 {
-    let id = egui::Id::new(("chart top", id));
+    let id = ui.make_persistent_id(("chart top", id));
     let max = max.max(1e-6);
     let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
     let (mut shown, mut aim) = ui.data(|d| d.get_temp::<(f64, f64)>(id)).unwrap_or((0.0, 0.0));
@@ -13799,7 +13804,7 @@ enum Thing {
 pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
     // Days go by too fast to follow one caller in and out.
     if fast {
-        *dock = Dock { zoom: dock.zoom, pan: dock.pan, plan: dock.plan.take(), ..Default::default() };
+        dock.forget();
     } else {
         dock.watch(w, s);
     }

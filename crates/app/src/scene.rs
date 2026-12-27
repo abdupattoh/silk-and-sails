@@ -132,7 +132,7 @@ enum Thing {
 pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
     // Days go by too fast to follow one caller in and out.
     if fast {
-        *dock = Dock { zoom: dock.zoom, pan: dock.pan, plan: dock.plan.take(), ..Default::default() };
+        dock.forget();
     } else {
         dock.watch(w, s);
     }
