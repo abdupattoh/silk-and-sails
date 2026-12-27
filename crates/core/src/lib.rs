@@ -16,6 +16,7 @@
 pub mod config;
 mod crown;
 mod hazard;
+mod invest;
 mod founding;
 pub mod log;
 pub mod map;
@@ -90,6 +91,8 @@ pub struct Site {
     pub kit: f64,
     /// What land and people allowed when the size was last set.
     natural: f64,
+    /// Part of the capacity that owners have paid to add.
+    pub added: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -154,6 +157,14 @@ pub struct Settlement {
     pub(crate) laid_out: (u32, u32),
     pub stalls_used: u32,
     pub berths_used: u32,
+    /// Traders turned away since the owners last looked.
+    pub(crate) turned_from_stalls: u32,
+    pub(crate) turned_from_berths: u32,
+    /// What owners have paid to add, and the coin they have put in.
+    pub added_stalls: u32,
+    pub added_berths: u32,
+    pub added_space: Vec<f64>,
+    pub invested: f64,
     /// Traders turned away for lack of room on the last day.
     pub queued: u32,
     /// Has water a boat can tie up on.
@@ -439,6 +450,7 @@ impl World {
                             made: 0.0,
                             kit: 0.0,
                             natural: capacity,
+                            added: 0.0,
                         })
                         .collect(),
                     stalls: room_for_people(&config, population).0,
@@ -446,6 +458,12 @@ impl World {
                     laid_out: room_for_people(&config, population),
                     stalls_used: 0,
                     berths_used: 0,
+                    turned_from_stalls: 0,
+                    turned_from_berths: 0,
+                    added_stalls: 0,
+                    added_berths: 0,
+                    added_space: vec![0.0; config.stores.len()],
+                    invested: 0.0,
                     queued: 0,
                     harbour: false,
                     fed: 1.0,
@@ -678,6 +696,7 @@ impl World {
             self.note_loads(s);
         }
         self.rule();
+        self.invest();
         self.live();
         for s in 0..self.settlements.len() {
             self.settle(s);
@@ -1019,6 +1038,11 @@ impl World {
             true
         } else {
             town.queued += 1;
+            if quay {
+                town.turned_from_berths += 1;
+            } else {
+                town.turned_from_stalls += 1;
+            }
             false
         }
     }

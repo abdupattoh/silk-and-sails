@@ -40,7 +40,8 @@ pack has builders written out but switched off.
 
 In each town the owners (burghers, the middle class) are a household group with their own purse:
 they take dealers' profits, traders' spending and a share of what workshops and land earn, and
-stake new traders. Lords take rent from the land. See `docs/ownership.md`.
+stake new traders. Owners also pay for more stalls, berths, store room and larger workshops. Lords
+take rent from the land. See `docs/ownership.md`.
 
 ## Dealer pricing
 

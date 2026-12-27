@@ -847,3 +847,53 @@ fn rent_reaches_the_lords_and_an_unknown_owner_is_refused() {
     let text = PACKS[0].replace("owners = \"burgher\"", "owners = \"nobody\"");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown tier")));
 }
+
+#[test]
+fn owners_invest_in_what_the_town_is_short_of() {
+    // Little room and full workshops, and owners with coin to put in.
+    let built = |invest: bool| {
+        let mut c = pack(0);
+        if !invest {
+            c.investment = None;
+        }
+        c.ownership.as_mut().unwrap().capital_share = 0.15;
+        c.market.people_per_stall = 8;
+        c.market.min_stalls = 8;
+        run(c, 720)
+    };
+    let (with, without) = (built(true), built(false));
+    let sum = |w: &World, f: &dyn Fn(&sim_core::Settlement) -> f64| w.settlements.iter().map(f).sum::<f64>();
+    assert!(sum(&with, &|t| f64::from(t.added_stalls)) > 0.0);
+    assert!(sum(&with, &|t| t.sites.iter().map(|x| x.added).sum()) > 0.0);
+    assert!(sum(&with, &|t| f64::from(t.stalls)) > sum(&without, &|t| f64::from(t.stalls)));
+    assert_eq!(sum(&without, &|t| t.invested), 0.0);
+}
+
+#[test]
+fn what_owners_add_wears_away() {
+    let mut c = pack(0);
+    c.investment.as_mut().unwrap().review_days = 100_000;
+    let mut w = World::new(c);
+    w.step();
+    let (size, room) = (w.settlements[0].sites[0].capacity, w.settlements[0].space[0]);
+    w.settlements[0].sites[0].added = 10.0;
+    w.settlements[0].sites[0].capacity += 10.0;
+    w.settlements[0].added_space[0] = 100.0;
+    w.settlements[0].space[0] += 100.0;
+    for _ in 0..1000 {
+        w.step();
+    }
+    let t = &w.settlements[0];
+    assert!(t.sites[0].added < 4.0 && t.added_space[0] < 40.0, "{} and {}", t.sites[0].added, t.added_space[0]);
+    // The town's own size changes too, so allow for that.
+    assert!(t.sites[0].capacity < (size + 10.0) * 1.5 && t.space[0] < (room + 100.0) * 1.5);
+}
+
+#[test]
+fn investment_needs_owners_to_pay_for_it() {
+    let mut text = PACKS[0].to_string();
+    let from = text.find("[ownership]").unwrap();
+    let to = text.find("# What owners build").unwrap();
+    text.replace_range(from..to, "");
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("needs [ownership]")));
+}

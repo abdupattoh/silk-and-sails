@@ -382,6 +382,11 @@ impl App {
         heading(ui, &mut self.rules, "People", Topic::Households);
         heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
+        if w.config.investment.is_some() {
+            let workshops: f64 = town.sites.iter().map(|x| x.added).sum();
+            let stores: f64 = town.added_space.iter().sum();
+            ui.small(format!("owners built: {} stalls, {} berths, +{stores:.0} store room, +{workshops:.0} a day in workshops", town.added_stalls, town.added_berths));
+        }
         if w.config.services.iter().any(|x| x.houses.is_some()) {
             ui.small(format!("upkeep met {:.0}%", town.upkept * 100.0));
         }

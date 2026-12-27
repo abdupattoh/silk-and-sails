@@ -170,11 +170,9 @@ impl World {
                 let natural = crate::limit(&self.config, &self.map, tile, recipe, population);
                 let site = &mut self.settlements[s].sites[w];
                 // Scaled, so that a size set by hand keeps its proportion.
-                site.capacity = if site.natural > 0.0 {
-                    site.capacity * natural / site.natural
-                } else {
-                    natural
-                };
+                // What owners added keeps its own size.
+                let own = site.capacity - site.added;
+                site.capacity = site.added + if site.natural > 0.0 { own * natural / site.natural } else { natural };
                 site.natural = natural;
             }
             // A town lays out more stalls and berths as it grows. They stay if
@@ -185,9 +183,10 @@ impl World {
             town.berths += berths.saturating_sub(town.laid_out.1);
             town.laid_out = (town.laid_out.0.max(stalls), town.laid_out.1.max(berths));
             // Stores are built or let fall as the town grows or shrinks.
-            for (space, kind) in self.settlements[s].space.iter_mut().zip(&self.config.stores) {
+            let town = &mut self.settlements[s];
+            for ((space, &added), kind) in town.space.iter_mut().zip(&town.added_space).zip(&self.config.stores) {
                 let fitted = kind.room(population);
-                *space = (*space).max(fitted) * 0.9 + fitted * 0.1;
+                *space = added + (*space - added).max(fitted) * 0.9 + fitted * 0.1;
             }
             self.retarget(s);
             self.settlements[s].market_float = self.config.market.market_coin_per_head * f64::from(population);

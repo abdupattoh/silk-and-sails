@@ -32,6 +32,9 @@ pub struct Config {
     /// Who owns land and capital. Without it, each trade keeps all it earns.
     #[serde(default)]
     pub ownership: Option<Ownership>,
+    /// What owners build with spare coin. Without it, they build nothing.
+    #[serde(default)]
+    pub investment: Option<Investment>,
     /// Work that is bought on the spot and cannot be stored or carried.
     #[serde(rename = "service", default)]
     pub services: Vec<Service>,
@@ -318,6 +321,58 @@ pub struct Ownership {
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Investment {
+    pub review_days: u64,
+    /// Coin an owner keeps, and the share of the rest put in at one review.
+    pub reserve_per_head: f64,
+    pub most_spent: f64,
+    pub workshops: WorkshopWorks,
+    pub stores: StoreWorks,
+    pub room: RoomWorks,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkshopWorks {
+    /// Added at a time, as a share of the workshop's own size, and the most it
+    /// can grow to, in times that size. Land still limits what uses land.
+    pub step: f64,
+    pub most_times: f64,
+    /// Coin for each unit of daily output, in days of that output's usual price.
+    pub cost_days: f64,
+    /// Not built unless the owners' share would repay it within this.
+    pub payback_days: f64,
+    pub wear_per_day: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoreWorks {
+    /// Enlarged when this full, by this share of the usual room.
+    pub full: f64,
+    pub step: f64,
+    /// Coin for each load of room.
+    pub cost: f64,
+    pub wear_per_day: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoomWorks {
+    /// A stall or berth is added when this many traders a day are turned away.
+    pub turned_a_day: f64,
+    pub stall_cost: f64,
+    pub berth_cost: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -636,6 +691,24 @@ impl Config {
             }
             if !((0.0..=1.0).contains(&o.capital_share) && (0.0..=1.0).contains(&o.land_rent)) {
                 return Err("ownership: capital_share and land_rent must be from 0 to 1".into());
+            }
+        }
+        if let Some(v) = &self.investment {
+            if self.ownership.is_none() {
+                return Err("investment: needs [ownership], as owners pay for it".into());
+            }
+            let (w, k, r) = (&v.workshops, &v.stores, &v.room);
+            let shares = [v.most_spent, w.wear_per_day, k.full, k.wear_per_day];
+            if v.review_days == 0 || v.reserve_per_head < 0.0 || shares.iter().any(|x| !(0.0..=1.0).contains(x)) {
+                return Err("investment: review_days must be above 0, shares from 0 to 1, the reserve not negative".into());
+            }
+            if ![w.step, w.cost_days, k.step, k.cost, r.stall_cost, r.berth_cost].iter().all(|&x| x > 0.0) || w.most_times < 1.0 {
+                return Err("investment: steps and costs must be positive, and most_times at least 1".into());
+            }
+            for (name, &n) in w.materials.iter().chain(&k.materials).chain(&r.materials) {
+                if self.good_index(name).is_none() || n <= 0.0 {
+                    return Err(format!("investment: unknown or empty material {name}"));
+                }
             }
         }
         let d = &self.market;

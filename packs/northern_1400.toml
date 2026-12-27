@@ -432,6 +432,33 @@ owners = "burgher"
 capital_share = 0.05
 land_rent = 0.05
 
+# What owners build. They keep reserve_per_head and put in most_spent of the rest
+# at each review.
+[investment]
+review_days = 30
+reserve_per_head = 60.0
+most_spent = 0.25
+
+# step: added at a time, as a share of the workshop's own size. cost_days: days of
+# a unit's output, at its usual price, that each unit of daily output costs.
+[investment.workshops]
+step = 0.1
+most_times = 2.0
+cost_days = 30.0
+payback_days = 730.0
+wear_per_day = 0.001
+
+[investment.stores]
+full = 0.9
+step = 0.1
+cost = 2.0
+wear_per_day = 0.001
+
+[investment.room]
+turned_a_day = 0.5
+stall_cost = 100.0
+berth_cost = 400.0
+
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.

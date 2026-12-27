@@ -84,6 +84,10 @@ impl World {
         (rent, (1.0 - rent) * o.capital_share)
     }
 
+    pub(crate) fn owners_share_of(&self, s: usize, w: usize) -> f64 {
+        self.dues(s, w).1
+    }
+
     /// Workers busy giving a service on the last day.
     pub fn serving(&self, s: usize, i: usize) -> f64 {
         self.settlements[s].served.get(i).map_or(0.0, |n| n / self.config.services[i].per_worker)

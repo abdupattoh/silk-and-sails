@@ -25,6 +25,7 @@ Files:
   crates/core/src/crown.rs
   crates/core/src/founding.rs
   crates/core/src/hazard.rs
+  crates/core/src/invest.rs
   crates/core/src/kit.rs
   crates/core/src/labour.rs
   crates/core/src/lib.rs
@@ -89,7 +90,8 @@ pack has builders written out but switched off.
 
 In each town the owners (burghers, the middle class) are a household group with their own purse:
 they take dealers' profits, traders' spending and a share of what workshops and land earn, and
-stake new traders. Lords take rent from the land. See `docs/ownership.md`.
+stake new traders. Owners also pay for more stalls, berths, store room and larger workshops. Lords
+take rent from the land. See `docs/ownership.md`.
 
 ## Dealer pricing
 
@@ -704,13 +706,18 @@ class) own capital and take profit, and working households own their skill and t
 - **Rent:** `land_rent` of what the land earns goes to the nearest lord, who pays household wages
   across the towns on their lands.
 - Both shares are pack settings and can be changed on the page.
+- **Investment** (`[investment]`): every 30 days owners put a quarter of their spare coin into
+  stalls and berths where traders are turned away, store room where stores are full, and the
+  workshop that would repay them soonest, if it is busy and full of hands. The coin goes to the
+  working households as building pay, and in 1850 also buys timber. Additions to stores and
+  workshops wear away at 0.1% a day; stalls and berths stay.
 
 ## Settings, and why
 
 | | 1400 | 1850 |
 |---|---|---|
 | Owners | burghers, 15% | middle class, 20% |
-| capital_share | 0.05 | 0.25 |
+| capital_share | 0.05 | 0.35 |
 | land_rent | 0.05 | 0.05 |
 
 Higher shares leave more coin idle and more towns hungry: 1400 with rent at 0.2 had 16 to 30% of
@@ -720,8 +727,9 @@ coin at 1.2% a day (was 0.4%).
 
 ## Not built
 
-- **Investment.** Owners do not yet pay for new workshops, upgrades, stores, berths or stalls.
-  This is what should let the shares rise.
+- **New kinds of workshop and upgrades.** Investment only enlarges workshops a town has.
+- Workshops grow little: most are short of hands or already use all their land. 1400 with a
+  capital share of 0.1 still left more towns hungry (14% against 10%), so it stays at 0.05.
 - Owners' share of a town does not change with its wealth.
 - No ownership of particular workshops, mines, houses or ships, and no rents on houses.
 
@@ -886,7 +894,7 @@ wasm-bindgen target/wasm32-unknown-unknown/release/sim-app.wasm --out-dir web/pk
 
 [package]
 name = "sim-core"
-version = "0.27.0"
+version = "0.28.0"
 edition = "2021"
 
 [dependencies]
@@ -1399,6 +1407,33 @@ owners = "burgher"
 capital_share = 0.05
 land_rent = 0.05
 
+# What owners build. They keep reserve_per_head and put in most_spent of the rest
+# at each review.
+[investment]
+review_days = 30
+reserve_per_head = 60.0
+most_spent = 0.25
+
+# step: added at a time, as a share of the workshop's own size. cost_days: days of
+# a unit's output, at its usual price, that each unit of daily output costs.
+[investment.workshops]
+step = 0.1
+most_times = 2.0
+cost_days = 30.0
+payback_days = 730.0
+wear_per_day = 0.001
+
+[investment.stores]
+full = 0.9
+step = 0.1
+cost = 2.0
+wear_per_day = 0.001
+
+[investment.room]
+turned_a_day = 0.5
+stall_cost = 100.0
+berth_cost = 400.0
+
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.
@@ -1793,8 +1828,38 @@ houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 
 # Works and mines pay their owners a large share; little is owed for land.
 [ownership]
 owners = "middle class"
-capital_share = 0.25
+capital_share = 0.35
 land_rent = 0.05
+
+# What owners build. They keep reserve_per_head and put in most_spent of the rest
+# at each review.
+[investment]
+review_days = 30
+reserve_per_head = 60.0
+most_spent = 0.25
+
+# step: added at a time, as a share of the workshop's own size. cost_days: days of
+# a unit's output, at its usual price, that each unit of daily output costs.
+[investment.workshops]
+step = 0.1
+most_times = 2.0
+cost_days = 30.0
+payback_days = 730.0
+wear_per_day = 0.001
+materials = { timber = 2.0 }
+
+[investment.stores]
+full = 0.9
+step = 0.1
+cost = 2.0
+wear_per_day = 0.001
+materials = { timber = 0.05 }
+
+[investment.room]
+turned_a_day = 0.5
+stall_cost = 100.0
+berth_cost = 400.0
+materials = { timber = 5.0 }
 
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
@@ -1843,6 +1908,9 @@ pub struct Config {
     /// Who owns land and capital. Without it, each trade keeps all it earns.
     #[serde(default)]
     pub ownership: Option<Ownership>,
+    /// What owners build with spare coin. Without it, they build nothing.
+    #[serde(default)]
+    pub investment: Option<Investment>,
     /// Work that is bought on the spot and cannot be stored or carried.
     #[serde(rename = "service", default)]
     pub services: Vec<Service>,
@@ -2129,6 +2197,58 @@ pub struct Ownership {
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Investment {
+    pub review_days: u64,
+    /// Coin an owner keeps, and the share of the rest put in at one review.
+    pub reserve_per_head: f64,
+    pub most_spent: f64,
+    pub workshops: WorkshopWorks,
+    pub stores: StoreWorks,
+    pub room: RoomWorks,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkshopWorks {
+    /// Added at a time, as a share of the workshop's own size, and the most it
+    /// can grow to, in times that size. Land still limits what uses land.
+    pub step: f64,
+    pub most_times: f64,
+    /// Coin for each unit of daily output, in days of that output's usual price.
+    pub cost_days: f64,
+    /// Not built unless the owners' share would repay it within this.
+    pub payback_days: f64,
+    pub wear_per_day: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoreWorks {
+    /// Enlarged when this full, by this share of the usual room.
+    pub full: f64,
+    pub step: f64,
+    /// Coin for each load of room.
+    pub cost: f64,
+    pub wear_per_day: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoomWorks {
+    /// A stall or berth is added when this many traders a day are turned away.
+    pub turned_a_day: f64,
+    pub stall_cost: f64,
+    pub berth_cost: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -2447,6 +2567,24 @@ impl Config {
             }
             if !((0.0..=1.0).contains(&o.capital_share) && (0.0..=1.0).contains(&o.land_rent)) {
                 return Err("ownership: capital_share and land_rent must be from 0 to 1".into());
+            }
+        }
+        if let Some(v) = &self.investment {
+            if self.ownership.is_none() {
+                return Err("investment: needs [ownership], as owners pay for it".into());
+            }
+            let (w, k, r) = (&v.workshops, &v.stores, &v.room);
+            let shares = [v.most_spent, w.wear_per_day, k.full, k.wear_per_day];
+            if v.review_days == 0 || v.reserve_per_head < 0.0 || shares.iter().any(|x| !(0.0..=1.0).contains(x)) {
+                return Err("investment: review_days must be above 0, shares from 0 to 1, the reserve not negative".into());
+            }
+            if ![w.step, w.cost_days, k.step, k.cost, r.stall_cost, r.berth_cost].iter().all(|&x| x > 0.0) || w.most_times < 1.0 {
+                return Err("investment: steps and costs must be positive, and most_times at least 1".into());
+            }
+            for (name, &n) in w.materials.iter().chain(&k.materials).chain(&r.materials) {
+                if self.good_index(name).is_none() || n <= 0.0 {
+                    return Err(format!("investment: unknown or empty material {name}"));
+                }
             }
         }
         let d = &self.market;
@@ -2831,6 +2969,7 @@ impl World {
                     made: 0.0,
                     kit: 0.0,
                     natural: capacity,
+                    added: 0.0,
                 })
                 .collect(),
             // Room for a market and quay that others can come to.
@@ -2839,6 +2978,12 @@ impl World {
             laid_out: crate::room_for_people(&self.config, party),
             stalls_used: 0,
             berths_used: 0,
+            turned_from_stalls: 0,
+            turned_from_berths: 0,
+            added_stalls: 0,
+            added_berths: 0,
+            added_space: vec![0.0; self.config.stores.len()],
+            invested: 0.0,
             queued: 0,
             harbour: false,
             fed: 1.0,
@@ -3089,6 +3234,191 @@ impl World {
     }
 }
 
+===== FILE: crates/core/src/invest.rs =====
+
+//! Owners put spare coin into what their town is short of: room at the market
+//! and quay, room in the stores, and larger workshops. The coin goes to the
+//! households that do the building, and to the market for materials. What is
+//! built in stores and workshops wears away unless more is put in.
+
+use std::collections::BTreeMap;
+
+use crate::World;
+
+/// What a town is short of, and what it would take to add to it.
+#[derive(Clone, Copy)]
+enum Want {
+    Stall,
+    Berth,
+    Store(usize, f64),
+    Workshop(usize, f64),
+}
+
+impl World {
+    pub(crate) fn invest(&mut self) {
+        let Some(plan) = self.config.investment.clone() else { return };
+        self.wear_works(plan.workshops.wear_per_day, plan.stores.wear_per_day);
+        if !self.day.is_multiple_of(plan.review_days) {
+            return;
+        }
+        for s in 0..self.settlements.len() {
+            let Some(k) = self.owners(s) else { continue };
+            if self.settlements[s].population == 0 {
+                continue;
+            }
+            let owners = &self.settlements[s].groups[k];
+            let mut budget = ((owners.purse - plan.reserve_per_head * owners.people) * plan.most_spent)
+                .min(self.settlements[s].household_cash)
+                .max(0.0);
+            // Room that traders and goods have been turned away for comes
+            // first, being cheap; then the workshop that pays back soonest.
+            let town = &self.settlements[s];
+            let days = plan.review_days as f64;
+            let mut wants: Vec<(Want, f64, &BTreeMap<String, f64>)> = Vec::new();
+            if f64::from(town.turned_from_stalls) / days >= plan.room.turned_a_day {
+                wants.push((Want::Stall, plan.room.stall_cost, &plan.room.materials));
+            }
+            if f64::from(town.turned_from_berths) / days >= plan.room.turned_a_day {
+                wants.push((Want::Berth, plan.room.berth_cost, &plan.room.materials));
+            }
+            for (i, kind) in self.config.stores.iter().enumerate() {
+                if town.space[i] > 0.0 && self.stored(s, i) >= town.space[i] * plan.stores.full {
+                    let more = kind.room(town.population) * plan.stores.step;
+                    wants.push((Want::Store(i, more), plan.stores.cost, &plan.stores.materials));
+                }
+            }
+            if let Some((w, more, cost)) = self.best_workshop(s) {
+                wants.push((Want::Workshop(w, more), cost, &plan.workshops.materials));
+            }
+            for (want, each, materials) in wants {
+                let size = match want {
+                    Want::Stall | Want::Berth => 1.0,
+                    Want::Store(_, more) | Want::Workshop(_, more) => more,
+                };
+                // Stalls and berths come whole; the rest can be built in part.
+                let whole = matches!(want, Want::Stall | Want::Berth);
+                let built = self.build_for_owners(s, k, size, each, materials, whole, &mut budget);
+                if built <= 0.0 {
+                    continue;
+                }
+                let town = &mut self.settlements[s];
+                match want {
+                    Want::Stall => {
+                        town.stalls += 1;
+                        town.added_stalls += 1;
+                    }
+                    Want::Berth => {
+                        town.berths += 1;
+                        town.added_berths += 1;
+                    }
+                    Want::Store(i, _) => {
+                        town.space[i] += built;
+                        town.added_space[i] += built;
+                    }
+                    Want::Workshop(w, _) => {
+                        town.sites[w].capacity += built;
+                        town.sites[w].added += built;
+                        self.retarget(s);
+                    }
+                }
+            }
+            let town = &mut self.settlements[s];
+            town.turned_from_stalls = 0;
+            town.turned_from_berths = 0;
+        }
+    }
+
+    /// The workshop whose enlargement would repay the owners soonest, with how
+    /// much to add and the coin each unit of daily output costs.
+    fn best_workshop(&self, s: usize) -> Option<(usize, f64, f64)> {
+        let plan = &self.config.investment.as_ref()?.workshops;
+        let town = &self.settlements[s];
+        let mut best: Option<(f64, usize, f64, f64)> = None;
+        for (w, site) in town.sites.iter().enumerate() {
+            let recipe = &self.config.recipes[site.recipe];
+            let g = recipe.output_id;
+            let price = self.price(s, g);
+            let cost: f64 = recipe.input_ids.iter().map(|&(i, n)| self.price(s, i) * n).sum();
+            // Only one that is busy, full of hands, sells and has a margin.
+            let full = self.workers(s, w) >= self.places(s, w) * 0.95;
+            if !(full && site.level > 0.9 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.capacity) {
+                continue;
+            }
+            // Land cannot be made: a farm can only fill what it has.
+            let mut most = (site.capacity - site.added) * plan.most_times;
+            if !recipe.land.is_empty() {
+                let land: f64 = self.map.around(town.tile).filter_map(|t| recipe.land.get(&t)).sum();
+                most = most.min(land);
+            }
+            let more = ((site.capacity - site.added) * plan.step).min(most - site.capacity);
+            let each = self.config.goods[g].base_price * plan.cost_days;
+            let gain = (price - cost) * self.yield_factor(s, site.recipe) * self.owners_share_of(s, w);
+            if more <= 0.0 || gain <= 0.0 {
+                continue;
+            }
+            let payback = each / gain;
+            if payback <= plan.payback_days && best.is_none_or(|b| payback < b.0) {
+                best = Some((payback, w, more, each));
+            }
+        }
+        best.map(|(_, w, more, each)| (w, more, each))
+    }
+
+    /// Buys the materials and pays for the building of up to `size` units,
+    /// from the owners' purse. Returns the units built.
+    #[allow(clippy::too_many_arguments)]
+    fn build_for_owners(&mut self, s: usize, k: usize, size: f64, each: f64, materials: &BTreeMap<String, f64>, whole: bool, budget: &mut f64) -> f64 {
+        let materials: Vec<(usize, f64)> = materials.iter().filter_map(|(name, &n)| Some((self.config.good_index(name)?, n))).collect();
+        let price: f64 = each + materials.iter().map(|&(g, n)| self.price(s, g) * n).sum::<f64>();
+        let mut units = size.min(*budget / price.max(1e-9));
+        for &(g, n) in &materials {
+            units = units.min(self.settlements[s].stock[g] / n);
+        }
+        if units <= 1e-9 || (whole && units < size) {
+            return 0.0;
+        }
+        let mut bought = 0.0;
+        for &(g, n) in &materials {
+            let (got, spent) = self.take(s, g, units * n, *budget - bought);
+            bought += spent;
+            self.totals.used[g] += got;
+        }
+        let wages = (units * each).min(*budget - bought).max(0.0);
+        *budget -= bought + wages;
+        // Materials leave the households' coin; wages stay in it, and pass
+        // from the owners to the working households.
+        let town = &mut self.settlements[s];
+        town.household_cash -= bought;
+        town.groups[k].purse -= bought + wages;
+        let hands: f64 = town.groups.iter().enumerate().filter(|g| g.0 != k).map(|g| g.1.people).sum();
+        for (w, group) in town.groups.iter_mut().enumerate() {
+            if w != k && hands > 0.0 {
+                let pay = wages * group.people / hands;
+                group.purse += pay;
+                group.takings += pay;
+            }
+        }
+        town.invested += bought + wages;
+        units
+    }
+
+    /// Enlargements wear away.
+    fn wear_works(&mut self, works: f64, stores: f64) {
+        for town in &mut self.settlements {
+            for site in &mut town.sites {
+                let lost = site.added * works;
+                site.added -= lost;
+                site.capacity -= lost;
+            }
+            for (space, added) in town.space.iter_mut().zip(&mut town.added_space) {
+                let lost = *added * stores;
+                *added -= lost;
+                *space -= lost;
+            }
+        }
+    }
+}
+
 ===== FILE: crates/core/src/kit.rs =====
 
 //! Workshops' own tools. A worker with a full set makes what the recipe says;
@@ -3254,6 +3584,10 @@ impl World {
         let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
         let rent = if land && !self.lords.is_empty() { o.land_rent } else { 0.0 };
         (rent, (1.0 - rent) * o.capital_share)
+    }
+
+    pub(crate) fn owners_share_of(&self, s: usize, w: usize) -> f64 {
+        self.dues(s, w).1
     }
 
     /// Workers busy giving a service on the last day.
@@ -3640,6 +3974,7 @@ fn take_from(group: &mut Group, n: f64) -> (f64, f64) {
 pub mod config;
 mod crown;
 mod hazard;
+mod invest;
 mod founding;
 pub mod log;
 pub mod map;
@@ -3714,6 +4049,8 @@ pub struct Site {
     pub kit: f64,
     /// What land and people allowed when the size was last set.
     natural: f64,
+    /// Part of the capacity that owners have paid to add.
+    pub added: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -3778,6 +4115,14 @@ pub struct Settlement {
     pub(crate) laid_out: (u32, u32),
     pub stalls_used: u32,
     pub berths_used: u32,
+    /// Traders turned away since the owners last looked.
+    pub(crate) turned_from_stalls: u32,
+    pub(crate) turned_from_berths: u32,
+    /// What owners have paid to add, and the coin they have put in.
+    pub added_stalls: u32,
+    pub added_berths: u32,
+    pub added_space: Vec<f64>,
+    pub invested: f64,
     /// Traders turned away for lack of room on the last day.
     pub queued: u32,
     /// Has water a boat can tie up on.
@@ -4063,6 +4408,7 @@ impl World {
                             made: 0.0,
                             kit: 0.0,
                             natural: capacity,
+                            added: 0.0,
                         })
                         .collect(),
                     stalls: room_for_people(&config, population).0,
@@ -4070,6 +4416,12 @@ impl World {
                     laid_out: room_for_people(&config, population),
                     stalls_used: 0,
                     berths_used: 0,
+                    turned_from_stalls: 0,
+                    turned_from_berths: 0,
+                    added_stalls: 0,
+                    added_berths: 0,
+                    added_space: vec![0.0; config.stores.len()],
+                    invested: 0.0,
                     queued: 0,
                     harbour: false,
                     fed: 1.0,
@@ -4302,6 +4654,7 @@ impl World {
             self.note_loads(s);
         }
         self.rule();
+        self.invest();
         self.live();
         for s in 0..self.settlements.len() {
             self.settle(s);
@@ -4643,6 +4996,11 @@ impl World {
             true
         } else {
             town.queued += 1;
+            if quay {
+                town.turned_from_berths += 1;
+            } else {
+                town.turned_from_stalls += 1;
+            }
             false
         }
     }
@@ -5792,11 +6150,9 @@ impl World {
                 let natural = crate::limit(&self.config, &self.map, tile, recipe, population);
                 let site = &mut self.settlements[s].sites[w];
                 // Scaled, so that a size set by hand keeps its proportion.
-                site.capacity = if site.natural > 0.0 {
-                    site.capacity * natural / site.natural
-                } else {
-                    natural
-                };
+                // What owners added keeps its own size.
+                let own = site.capacity - site.added;
+                site.capacity = site.added + if site.natural > 0.0 { own * natural / site.natural } else { natural };
                 site.natural = natural;
             }
             // A town lays out more stalls and berths as it grows. They stay if
@@ -5807,9 +6163,10 @@ impl World {
             town.berths += berths.saturating_sub(town.laid_out.1);
             town.laid_out = (town.laid_out.0.max(stalls), town.laid_out.1.max(berths));
             // Stores are built or let fall as the town grows or shrinks.
-            for (space, kind) in self.settlements[s].space.iter_mut().zip(&self.config.stores) {
+            let town = &mut self.settlements[s];
+            for ((space, &added), kind) in town.space.iter_mut().zip(&town.added_space).zip(&self.config.stores) {
                 let fitted = kind.room(population);
-                *space = (*space).max(fitted) * 0.9 + fitted * 0.1;
+                *space = added + (*space - added).max(fitted) * 0.9 + fitted * 0.1;
             }
             self.retarget(s);
             self.settlements[s].market_float = self.config.market.market_coin_per_head * f64::from(population);
@@ -6742,11 +7099,61 @@ fn rent_reaches_the_lords_and_an_unknown_owner_is_refused() {
     assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown tier")));
 }
 
+#[test]
+fn owners_invest_in_what_the_town_is_short_of() {
+    // Little room and full workshops, and owners with coin to put in.
+    let built = |invest: bool| {
+        let mut c = pack(0);
+        if !invest {
+            c.investment = None;
+        }
+        c.ownership.as_mut().unwrap().capital_share = 0.15;
+        c.market.people_per_stall = 8;
+        c.market.min_stalls = 8;
+        run(c, 720)
+    };
+    let (with, without) = (built(true), built(false));
+    let sum = |w: &World, f: &dyn Fn(&sim_core::Settlement) -> f64| w.settlements.iter().map(f).sum::<f64>();
+    assert!(sum(&with, &|t| f64::from(t.added_stalls)) > 0.0);
+    assert!(sum(&with, &|t| t.sites.iter().map(|x| x.added).sum()) > 0.0);
+    assert!(sum(&with, &|t| f64::from(t.stalls)) > sum(&without, &|t| f64::from(t.stalls)));
+    assert_eq!(sum(&without, &|t| t.invested), 0.0);
+}
+
+#[test]
+fn what_owners_add_wears_away() {
+    let mut c = pack(0);
+    c.investment.as_mut().unwrap().review_days = 100_000;
+    let mut w = World::new(c);
+    w.step();
+    let (size, room) = (w.settlements[0].sites[0].capacity, w.settlements[0].space[0]);
+    w.settlements[0].sites[0].added = 10.0;
+    w.settlements[0].sites[0].capacity += 10.0;
+    w.settlements[0].added_space[0] = 100.0;
+    w.settlements[0].space[0] += 100.0;
+    for _ in 0..1000 {
+        w.step();
+    }
+    let t = &w.settlements[0];
+    assert!(t.sites[0].added < 4.0 && t.added_space[0] < 40.0, "{} and {}", t.sites[0].added, t.added_space[0]);
+    // The town's own size changes too, so allow for that.
+    assert!(t.sites[0].capacity < (size + 10.0) * 1.5 && t.space[0] < (room + 100.0) * 1.5);
+}
+
+#[test]
+fn investment_needs_owners_to_pay_for_it() {
+    let mut text = PACKS[0].to_string();
+    let from = text.find("[ownership]").unwrap();
+    let to = text.find("# What owners build").unwrap();
+    text.replace_range(from..to, "");
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("needs [ownership]")));
+}
+
 ===== FILE: crates/app/Cargo.toml =====
 
 [package]
 name = "sim-app"
-version = "0.27.0"
+version = "0.28.0"
 edition = "2021"
 
 [dependencies]
@@ -7635,6 +8042,11 @@ impl App {
         heading(ui, &mut self.rules, "People", Topic::Households);
         heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
+        if w.config.investment.is_some() {
+            let workshops: f64 = town.sites.iter().map(|x| x.added).sum();
+            let stores: f64 = town.added_space.iter().sum();
+            ui.small(format!("owners built: {} stalls, {} berths, +{stores:.0} store room, +{workshops:.0} a day in workshops", town.added_stalls, town.added_berths));
+        }
         if w.config.services.iter().any(|x| x.houses.is_some()) {
             ui.small(format!("upkeep met {:.0}%", town.upkept * 100.0));
         }
@@ -8725,6 +9137,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more.");
             ui.label("Services, such as servants and inns, are bought with coin left after goods, and cannot be stored or carried. A serving costs so many meals. People take up the work as it is wanted, first those with no room to work in their own trade.");
             ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
+            ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away.");
             ui.label("Porters are called for by the loads taken in and out of a town, and are paid the toll. Where an era has builders, households with coin beyond what is never taxed pay them, and buy their materials, to keep houses sound and put up more. Houses that go without slowly decay.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;

@@ -123,6 +123,7 @@ impl World {
                     made: 0.0,
                     kit: 0.0,
                     natural: capacity,
+                    added: 0.0,
                 })
                 .collect(),
             // Room for a market and quay that others can come to.
@@ -131,6 +132,12 @@ impl World {
             laid_out: crate::room_for_people(&self.config, party),
             stalls_used: 0,
             berths_used: 0,
+            turned_from_stalls: 0,
+            turned_from_berths: 0,
+            added_stalls: 0,
+            added_berths: 0,
+            added_space: vec![0.0; self.config.stores.len()],
+            invested: 0.0,
             queued: 0,
             harbour: false,
             fed: 1.0,
