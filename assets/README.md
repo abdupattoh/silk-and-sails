@@ -22,3 +22,9 @@ To add a set:
 
 `cargo test` checks that every picture named exists and that every shipped
 pack names a set there is.
+
+## Lettering
+
+`[period.card]` sets the name tags and hover cards: `lettering` ("blackletter",
+"roman" or "plain") and the `paper`, `ink` and `edge` colours. The typefaces are
+in crates/app/fonts, both under the Open Font Licence.

@@ -3,6 +3,7 @@
 mod art;
 mod assets;
 mod buildings;
+mod cards;
 mod dock;
 mod ground;
 mod graphs;
@@ -1287,7 +1288,10 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Silk and Sails",
         eframe::NativeOptions::default(),
-        Box::new(|_| Ok(Box::new(App::new()))),
+        Box::new(|cc| {
+            cards::install(&cc.egui_ctx);
+            Ok(Box::new(App::new()))
+        }),
     )
 }
 
@@ -1302,7 +1306,14 @@ fn main() {
             .dyn_into::<web_sys::HtmlCanvasElement>()
             .expect("sim is a canvas");
         eframe::WebRunner::new()
-            .start(canvas, eframe::WebOptions::default(), Box::new(|_| Ok(Box::new(App::new()))))
+            .start(
+                canvas,
+                eframe::WebOptions::default(),
+                Box::new(|cc| {
+                    cards::install(&cc.egui_ctx);
+                    Ok(Box::new(App::new()))
+                }),
+            )
             .await
             .expect("failed to start");
     });

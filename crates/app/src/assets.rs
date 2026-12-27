@@ -1,6 +1,7 @@
 //! What a culture's towns look like through the centuries, read from the TOML
 //! files in assets/.
 
+use eframe::egui::Color32;
 use serde::Deserialize;
 use sim_core::World;
 use std::collections::BTreeMap;
@@ -19,6 +20,32 @@ pub struct Fields {
     pub uneven: f32,
 }
 
+#[derive(Clone, Copy, Deserialize, PartialEq, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Lettering {
+    Blackletter,
+    Roman,
+    Plain,
+}
+
+/// How name tags and cards are lettered and coloured, as written.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Paper {
+    lettering: Lettering,
+    paper: String,
+    ink: String,
+    edge: String,
+}
+
+#[derive(Clone, Copy)]
+pub struct Style {
+    pub lettering: Lettering,
+    pub paper: Color32,
+    pub ink: Color32,
+    pub edge: Color32,
+}
+
 /// A period as written: only what changes need be said.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -30,6 +57,7 @@ struct Written {
     flowering: Option<Vec<String>>,
     conifer: Option<Vec<String>>,
     fields: Option<Fields>,
+    card: Option<Paper>,
     #[serde(default)]
     swap: BTreeMap<String, String>,
 }
@@ -51,6 +79,7 @@ pub struct Scenery {
     pub broadleaf: Vec<[String; 4]>,
     pub conifer: Vec<String>,
     pub fields: Fields,
+    pub card: Style,
     /// Pictures drawn in place of others.
     pub swap: Vec<(String, String)>,
 }
@@ -59,6 +88,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
     let file: File = toml::from_str(text).map_err(|e| e.to_string())?;
     let (mut inner, mut edge, mut broadleaf, mut flowering, mut conifer) = (vec![], vec![], vec![], vec![], vec![]);
     let (mut fields, mut swap) = (None, BTreeMap::new());
+    let mut card = None;
     let mut out: Vec<Scenery> = Vec::new();
     for p in file.periods {
         if out.last().is_some_and(|last| p.from <= last.from) {
@@ -71,6 +101,11 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
         }
         fields = p.fields.or(fields);
         swap.extend(p.swap);
+        if let Some(p) = p.card {
+            let colour = |hex: &str| Color32::from_hex(hex).map_err(|_| format!("{hex} is not a colour"));
+            card = Some(Style { lettering: p.lettering, paper: colour(&p.paper)?, ink: colour(&p.ink)?, edge: colour(&p.edge)? });
+        }
+        let Some(card) = card else { return Err("the first period must give a card".into()) };
         let Some(fields) = fields else { return Err("the first period must give fields".into()) };
         if [&inner, &edge, &broadleaf, &conifer].iter().any(|l| l.is_empty()) {
             return Err("the first period must give houses and trees".into());
@@ -89,6 +124,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             broadleaf: broadleaf.iter().map(year).collect(),
             conifer: conifer.clone(),
             fields,
+            card,
             swap: swap.clone().into_iter().collect(),
         });
     }

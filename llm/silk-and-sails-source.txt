@@ -1,4 +1,4 @@
-Version: v0.30.110
+Version: v0.30.111
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -54,9 +54,12 @@ Files:
   crates/core/tests/hard.rs
   crates/app/Cargo.toml
   crates/app/build.rs
+  crates/app/fonts/OFL-imfellenglish.txt
+  crates/app/fonts/OFL-unifrakturmaguntia.txt
   crates/app/src/art.rs
   crates/app/src/assets.rs
   crates/app/src/buildings.rs
+  crates/app/src/cards.rs
   crates/app/src/dock.rs
   crates/app/src/graphs.rs
   crates/app/src/ground.rs
@@ -1073,6 +1076,12 @@ To add a set:
 `cargo test` checks that every picture named exists and that every shipped
 pack names a set there is.
 
+## Lettering
+
+`[period.card]` sets the name tags and hover cards: `lettering` ("blackletter",
+"roman" or "plain") and the `paper`, `ink` and `edge` colours. The typefaces are
+in crates/app/fonts, both under the Open Font Licence.
+
 ===== FILE: assets/central_europe.toml =====
 
 # The look of one culture's towns through the centuries. A pack names this file
@@ -1100,6 +1109,14 @@ width = 0.7
 bend = 0.55
 uneven = 0.45
 
+# Name tags and the cards shown on hover. lettering: "blackletter" (headings in
+# blackletter), "roman" or "plain".
+[period.card]
+lettering = "blackletter"
+paper = "#eee0bd"
+ink = "#34220f"
+edge = "#7a5526"
+
 [[period]]
 from = 1550
 [period.fields]
@@ -1107,6 +1124,11 @@ length = 3.4
 width = 0.95
 bend = 0.3
 uneven = 0.25
+[period.card]
+lettering = "roman"
+paper = "#f1e8d0"
+ink = "#2b2118"
+edge = "#6d5a40"
 
 # Enclosure, and brick.
 [[period]]
@@ -1125,6 +1147,11 @@ warehouse = "warehouse_brick"
 
 [[period]]
 from = 1900
+[period.card]
+lettering = "plain"
+paper = "#f7f5ef"
+ink = "#1f2328"
+edge = "#5a6370"
 [period.fields]
 length = 3.0
 width = 1.7
@@ -3657,7 +3684,7 @@ version="v$base.$count"
 echo "$version" > llm/VERSION.txt
 # Only files git tracks, so that a stray local file is never published.
 files=$( (git ls-files) |
-  grep -v -e '^llm/' -e '^Cargo\.lock$' -e '\.png$' -e '^crates/app/src/sheets\.rs$' |
+  grep -v -e '^llm/' -e '^Cargo\.lock$' -e '\.png$' -e '\.ttf$' -e '^crates/app/src/sheets\.rs$' |
   LC_ALL=C sort -u |
   awk '/^README\.md$/ { print "0 " $0; next }
        /^docs\//      { print "1 " $0; next }
@@ -13126,6 +13153,199 @@ fn main() {
     println!("cargo:rustc-env=APP_VERSION={version}");
 }
 
+===== FILE: crates/app/fonts/OFL-imfellenglish.txt =====
+
+Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+===== FILE: crates/app/fonts/OFL-unifrakturmaguntia.txt =====
+
+Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturMaguntia.
+Copyright (c) 2009, Peter Wiegel.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
 ===== FILE: crates/app/src/art.rs =====
 
 //! Drawings for the map and the town scene. All plain shapes, so no image
@@ -13463,6 +13683,7 @@ pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, scenery: &cra
 //! What a culture's towns look like through the centuries, read from the TOML
 //! files in assets/.
 
+use eframe::egui::Color32;
 use serde::Deserialize;
 use sim_core::World;
 use std::collections::BTreeMap;
@@ -13481,6 +13702,32 @@ pub struct Fields {
     pub uneven: f32,
 }
 
+#[derive(Clone, Copy, Deserialize, PartialEq, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Lettering {
+    Blackletter,
+    Roman,
+    Plain,
+}
+
+/// How name tags and cards are lettered and coloured, as written.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Paper {
+    lettering: Lettering,
+    paper: String,
+    ink: String,
+    edge: String,
+}
+
+#[derive(Clone, Copy)]
+pub struct Style {
+    pub lettering: Lettering,
+    pub paper: Color32,
+    pub ink: Color32,
+    pub edge: Color32,
+}
+
 /// A period as written: only what changes need be said.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -13492,6 +13739,7 @@ struct Written {
     flowering: Option<Vec<String>>,
     conifer: Option<Vec<String>>,
     fields: Option<Fields>,
+    card: Option<Paper>,
     #[serde(default)]
     swap: BTreeMap<String, String>,
 }
@@ -13513,6 +13761,7 @@ pub struct Scenery {
     pub broadleaf: Vec<[String; 4]>,
     pub conifer: Vec<String>,
     pub fields: Fields,
+    pub card: Style,
     /// Pictures drawn in place of others.
     pub swap: Vec<(String, String)>,
 }
@@ -13521,6 +13770,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
     let file: File = toml::from_str(text).map_err(|e| e.to_string())?;
     let (mut inner, mut edge, mut broadleaf, mut flowering, mut conifer) = (vec![], vec![], vec![], vec![], vec![]);
     let (mut fields, mut swap) = (None, BTreeMap::new());
+    let mut card = None;
     let mut out: Vec<Scenery> = Vec::new();
     for p in file.periods {
         if out.last().is_some_and(|last| p.from <= last.from) {
@@ -13533,6 +13783,11 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
         }
         fields = p.fields.or(fields);
         swap.extend(p.swap);
+        if let Some(p) = p.card {
+            let colour = |hex: &str| Color32::from_hex(hex).map_err(|_| format!("{hex} is not a colour"));
+            card = Some(Style { lettering: p.lettering, paper: colour(&p.paper)?, ink: colour(&p.ink)?, edge: colour(&p.edge)? });
+        }
+        let Some(card) = card else { return Err("the first period must give a card".into()) };
         let Some(fields) = fields else { return Err("the first period must give fields".into()) };
         if [&inner, &edge, &broadleaf, &conifer].iter().any(|l| l.is_empty()) {
             return Err("the first period must give houses and trees".into());
@@ -13551,6 +13806,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             broadleaf: broadleaf.iter().map(year).collect(),
             conifer: conifer.clone(),
             fields,
+            card,
             swap: swap.clone().into_iter().collect(),
         });
     }
@@ -14134,6 +14390,102 @@ pub fn hall(p: &Painter, plot: &Plot, light: &Light) {
     art::flag(p, at + Vec2::new(0.0, -w * 0.86), w * 0.45);
 }
 
+
+===== FILE: crates/app/src/cards.rs =====
+
+//! Name tags and the cards shown on hover, lettered to suit the period.
+//! Which paper, ink and lettering comes from the asset set.
+
+use crate::assets::{Lettering, Style};
+use eframe::egui::{self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Margin, RichText, Stroke};
+
+/// Makes the period typefaces known. Both are under the Open Font Licence.
+pub fn install(ctx: &egui::Context) {
+    let mut fonts = FontDefinitions::default();
+    let spare = fonts.families[&FontFamily::Proportional].clone();
+    for (name, bytes) in [
+        ("fell", &include_bytes!("../fonts/IMFeENrm28P.ttf")[..]),
+        ("blackletter", &include_bytes!("../fonts/UnifrakturMaguntia-Book.ttf")[..]),
+    ] {
+        fonts.font_data.insert(name.into(), FontData::from_static(bytes).into());
+        // The usual face stands in for any letter these lack.
+        let mut faces = vec![name.to_string()];
+        faces.extend(spare.iter().cloned());
+        fonts.families.insert(FontFamily::Name(name.into()), faces);
+    }
+    ctx.set_fonts(fonts);
+}
+
+/// The face for a lettering at a size; `heading` picks the showier one.
+pub fn font(lettering: Lettering, heading: bool, size: f32) -> FontId {
+    match lettering {
+        Lettering::Blackletter if heading => FontId::new(size * 1.1, FontFamily::Name("blackletter".into())),
+        Lettering::Blackletter | Lettering::Roman => FontId::new(size * 1.08, FontFamily::Name("fell".into())),
+        Lettering::Plain => FontId::proportional(size),
+    }
+}
+
+/// What a card says.
+#[derive(Default)]
+pub struct Card {
+    pub title: String,
+    pub sub: String,
+    pub rows: Vec<(String, String)>,
+    pub note: String,
+}
+
+impl Card {
+    pub fn new(title: impl Into<String>, sub: impl Into<String>) -> Card {
+        Card { title: title.into(), sub: sub.into(), ..Card::default() }
+    }
+
+    pub fn row(mut self, name: impl Into<String>, value: impl Into<String>) -> Card {
+        self.rows.push((name.into(), value.into()));
+        self
+    }
+
+    pub fn note(mut self, note: impl Into<String>) -> Card {
+        self.note = note.into();
+        self
+    }
+
+    /// Shows the card while the pointer is on what `response` watches.
+    pub fn hover(self, response: &egui::Response, style: &Style) {
+        let (paper, ink, edge) = (style.paper, style.ink, style.edge);
+        let lettering = style.lettering;
+        let mut tip = egui::Tooltip::for_enabled(response);
+        tip.popup = tip.popup.frame(
+            Frame::new()
+                .fill(paper)
+                .stroke(Stroke::new(2.0, edge))
+                .corner_radius(CornerRadius::same(3))
+                .inner_margin(Margin::same(10)),
+        );
+        tip.show(|ui| {
+            ui.set_max_width(280.0);
+            let text = |t: &str, heading: bool, size: f32, colour: Color32| RichText::new(t).font(font(lettering, heading, size)).color(colour);
+            ui.label(text(&self.title, true, 20.0, ink));
+            if !self.sub.is_empty() {
+                ui.label(text(&self.sub, false, 13.0, edge));
+            }
+            if !self.rows.is_empty() {
+                // A ruled line, as under a heading in a ledger.
+                let (line, _) = ui.allocate_exact_size(egui::vec2(ui.min_rect().width().max(160.0), 5.0), egui::Sense::hover());
+                ui.painter().hline(line.x_range(), line.center().y, Stroke::new(1.0, edge));
+                egui::Grid::new("card").num_columns(2).spacing([14.0, 2.0]).show(ui, |ui| {
+                    for (name, value) in &self.rows {
+                        ui.label(text(name, false, 13.0, edge));
+                        ui.label(text(value, false, 13.0, ink));
+                        ui.end_row();
+                    }
+                });
+            }
+            if !self.note.is_empty() {
+                ui.label(text(&self.note, false, 12.0, edge));
+            }
+        });
+    }
+}
 
 ===== FILE: crates/app/src/dock.rs =====
 
@@ -15657,6 +16009,7 @@ impl eframe::App for App {
 mod art;
 mod assets;
 mod buildings;
+mod cards;
 mod dock;
 mod ground;
 mod graphs;
@@ -16941,7 +17294,10 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Silk and Sails",
         eframe::NativeOptions::default(),
-        Box::new(|_| Ok(Box::new(App::new()))),
+        Box::new(|cc| {
+            cards::install(&cc.egui_ctx);
+            Ok(Box::new(App::new()))
+        }),
     )
 }
 
@@ -16956,7 +17312,14 @@ fn main() {
             .dyn_into::<web_sys::HtmlCanvasElement>()
             .expect("sim is a canvas");
         eframe::WebRunner::new()
-            .start(canvas, eframe::WebOptions::default(), Box::new(|_| Ok(Box::new(App::new()))))
+            .start(
+                canvas,
+                eframe::WebOptions::default(),
+                Box::new(|cc| {
+                    cards::install(&cc.egui_ctx);
+                    Ok(Box::new(App::new()))
+                }),
+            )
             .await
             .expect("failed to start");
     });
@@ -18462,8 +18825,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
 //! Looking inside a town: its ways and square, houses, workshops and fields,
 //! warehouses, market, harbour and people, drawn from what is in the model now.
 
-use crate::art::{self, INK};
+use crate::art;
 use crate::assets;
+use crate::cards::{self, Card};
 use crate::sprites::{Ground, Sprites};
 use crate::buildings::{self, Light};
 use crate::dock::Dock;
@@ -18475,21 +18839,33 @@ use sim_core::{Place, World};
 
 const MOST_ZOOM: f32 = 6.0;
 
-/// Gives a part of the picture an account of itself on hover.
-fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, text: String) {
-    ui.interact(rect, ui.scope_id().with(key), Sense::hover()).on_hover_text(text);
+/// Gives a part of the picture a card to show on hover.
+fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, style: &assets::Style, card: Card) {
+    card.hover(&ui.interact(rect, ui.scope_id().with(key), Sense::hover()), style);
 }
 
-fn label(painter: &Painter, at: Pos2, text: &str, size: f32) {
-    let font = FontId::proportional(size);
-    let galley = painter.layout_no_wrap(text.to_string(), font.clone(), INK);
+/// A name tag, lettered as the period would.
+fn label(painter: &Painter, style: &assets::Style, at: Pos2, text: &str, size: f32) {
+    let font = cards::font(style.lettering, false, size);
+    let galley = painter.layout_no_wrap(text.to_string(), font.clone(), style.ink);
     // Kept inside the picture.
-    let half = galley.size().x / 2.0 + 4.0;
+    let half = galley.size().x / 2.0 + 5.0;
     let clip = painter.clip_rect();
     let at = Pos2::new(at.x.clamp(clip.left() + half, (clip.right() - half).max(clip.left() + half)), at.y);
-    let back = Rect::from_center_size(at, galley.size() + Vec2::new(8.0, 2.0));
-    painter.rect_filled(back, 3.0, Color32::from_white_alpha(200));
-    painter.text(at, Align2::CENTER_CENTER, text, font, INK);
+    let back = Rect::from_center_size(at, galley.size() + Vec2::new(9.0, 2.0));
+    painter.rect_filled(back, 2.0, style.paper.gamma_multiply(0.92));
+    painter.rect_stroke(back, 2.0, Stroke::new(1.0, style.edge), egui::StrokeKind::Outside);
+    painter.text(at, Align2::CENTER_CENTER, text, font, style.ink);
+}
+
+fn title_case(name: &str) -> String {
+    name.split(' ')
+        .map(|word| {
+            let mut letters = word.chars();
+            letters.next().map_or(String::new(), |first| first.to_uppercase().chain(letters).collect())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -18720,6 +19096,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     art.snow.set(deep);
     let scenery = assets::of(w).1;
     art.swap.set(&scenery.swap);
+    let style_card = &scenery.card;
     let light = Light { winter, time, open };
     let key = plan::key(w, s, view);
     // Laid out again only when the town or the window changes.
@@ -18799,7 +19176,12 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         }
         if let Some(q) = fields.first() {
             let r = Rect::from_points(&q.across(0.5)).expand(0.4 * bu);
-            explain(ui, r, ("field", k), format!("{}: {} fields drawn for the land it works, {sown} of them sown", w.shop_name(s, k), fields.len()));
+            let card = Card::new(format!("The Fields of {}", title_case(&w.shop_name(s, k))), "Strips held in the common field")
+                .row("Drawn", format!("{} strips", fields.len()))
+                .row("Sown", format!("{sown}"))
+                .row("Lying fallow", format!("{}", fields.len().saturating_sub(sown)))
+                .row("Season", year.name());
+            explain(ui, r, ("field", k), style_card, card);
         }
     }
 
@@ -18869,11 +19251,22 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                         art::smoke(&painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
                     }
                 }
-                let note = if per > 1 { format!(", one drawn for {per}") } else { String::new() };
-                explain(ui, around(plot), ("house", i), format!(
-                    "{}\n{} people in {lived} houses; {} standing empty{note}",
-                    if home { "a household's home" } else { "standing empty" }, town.population, standing - lived
-                ));
+                let mut card = Card::new(if home { "A Dwelling" } else { "An Empty House" }, format!("in {}", town.name))
+                    .row("Townsfolk", format!("{}", town.population))
+                    .row("Houses lived in", format!("{lived}"))
+                    .row("Standing empty", format!("{}", standing - lived))
+                    .row("Meals eaten", format!("{:.0}%", town.fed * 100.0))
+                    .row("Coin a head", format!("{:.0}", town.household_cash / f64::from(town.population.max(1))));
+                // What the townsfolk mostly do.
+                let mut trades: Vec<(f64, &str)> = town.groups.iter().enumerate().map(|(k, g)| (g.people, w.trade(s, k).0)).collect();
+                trades.sort_by(|a, b| b.0.total_cmp(&a.0));
+                for (i, (people, name)) in trades.iter().take(3).enumerate() {
+                    card = card.row(if i == 0 { "Mostly" } else { "" }, format!("{name}, {people:.0}"));
+                }
+                if per > 1 {
+                    card = card.note(format!("One house drawn for {per}."));
+                }
+                explain(ui, around(plot), ("house", i), style_card, card);
                 if troubles.iter().any(|n| n.contains("fire")) && i % 9 == 0 {
                     art::flames(&painter, plot.at - Vec2::new(0.0, plot.w * 0.4), plot.w * 0.7, time + i as f64);
                 }
@@ -18905,11 +19298,24 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                         icons::draw(&painter, good.icon, plot.at - Vec2::new(plot.w * 0.45, bu * 1.0), bu * 0.16, hex(&good.color));
                     }
                 }
-                let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
-                explain(ui, around(plot), ("site", k, i), format!(
-                    "{}{had}\n{hands:.0} {called} work here, {:.0}% equipped\nmakes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
-                    w.shop_name(s, k), w.equipped(s, k) * 100.0, site.made, site.capacity, r.output, busy * 100.0, site.cash
-                ));
+                let mut card = Card::new(format!("The {}", title_case(&w.shop_name(s, k))), format!("{hands:.0} {called} at work in {}", town.name))
+                    .row("Made today", format!("{:.0} {}", site.made, r.output))
+                    .row("Could make", format!("{:.0} a day", site.capacity))
+                    .row("Working at", format!("{:.0}%", busy * 100.0))
+                    .row("Tools", format!("{:.0}%", w.equipped(s, k) * 100.0))
+                    .row("Price at market", format!("{:.1} coin", w.price(s, output)))
+                    .row("Coin in the till", format!("{:.0}", site.cash));
+                if let Some(group) = town.groups.get(k) {
+                    card = card
+                        .row("Households", format!("{:.0}", group.people / size))
+                        .row("Earnings", format!("{:.2} coin a head a day", group.earns))
+                        .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
+                }
+                let had: Vec<&str> = r.upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
+                if !had.is_empty() {
+                    card = card.note(format!("Improved with {}.", had.join(", ")));
+                }
+                explain(ui, around(plot), ("site", k, i), style_card, card);
                 if i == 0 && town.sites[..k].iter().all(|x| x.recipe != site.recipe) {
                     names.push((plot.at + Vec2::new(0.0, 0.5 * bu), r.name.clone()));
                 }
@@ -18939,12 +19345,14 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                     icons::draw(&painter, w.config.goods[g].icon, pos, bu * 0.16, hex(&w.config.goods[g].color));
                 }
                 names.push((plot.at + Vec2::new(0.0, 0.55 * bu), format!("{} {:.0}%", store.name, full * 100.0)));
-                let list = inside
-                    .iter()
-                    .map(|&g| format!("{} {:.0}", w.config.goods[g].name, town.stock[g]))
-                    .collect::<Vec<_>>()
-                    .join("\n");
-                explain(ui, around(plot), ("store", kind), format!("{}: {held:.0} of {room:.0} room used\n{list}", store.name));
+                let mut card = Card::new(format!("The {}", title_case(&store.name)), format!("{held:.0} of {room:.0} room used"));
+                for &g in inside.iter().take(8) {
+                    card = card.row(title_case(&w.config.goods[g].name), format!("{:.0}", town.stock[g]));
+                }
+                if inside.is_empty() {
+                    card = card.note("The shelves are bare.");
+                }
+                explain(ui, around(plot), ("store", kind), style_card, card);
             }
             Thing::Church => {
                 if open {
@@ -18952,6 +19360,15 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 } else {
                     art.draw(&painter, "church", 0, plan.church.at, bu, 0.0, white);
                 }
+                let card = Card::new("The Parish Church", format!("of {}", town.name))
+                    .row("Souls", format!("{}", town.population))
+                    .row("Christened", format!("{}", town.born))
+                    .row("Buried", format!("{}", town.died))
+                    .row("Came to live here", format!("{}", town.moved_in))
+                    .row("Went away", format!("{}", town.moved_out))
+                    .note("Since the reckoning began.");
+                explain(ui, around(&plan.church), "church", style_card, card);
+                label(&painter, style_card, plan.church.at + Vec2::new(0.0, 0.45 * bu), "church", (11.0 * unit).clamp(9.0, 12.0));
             }
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
@@ -18961,9 +19378,12 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                     art.draw(&painter, "hall", 0, plot.at, bu, 0.0, white);
                 }
                 if let Some(lord) = w.lords.iter().find(|l| l.seat == s) {
-                    explain(ui, around(plot), "hall", format!(
-                        "A lord's hall: {:.0} coin, keen on {}", lord.purse, w.config.goods[lord.favourite].name
-                    ));
+                    let card = Card::new("The Lord's Hall", format!("seated at {}", town.name))
+                        .row("Purse", format!("{:.0} coin", lord.purse))
+                        .row("Fond of", w.config.goods[lord.favourite].name.clone())
+                        .row("Paid by this town", format!("{:.0} coin", town.levies[1]));
+                    explain(ui, around(plot), "hall", style_card, card);
+                    label(&painter, style_card, plot.at + Vec2::new(0.0, 0.5 * bu), "lord's hall", (11.0 * unit).clamp(9.0, 12.0));
                 }
             }
             Thing::Fountain => {
@@ -18995,17 +19415,18 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         icons::draw(&painter, good.icon, base - Vec2::new(0.0, each * 0.75), each * 0.16, hex(&good.color));
         // Tags that would run into each other are left to the pointer.
         if each > 24.0 {
-            label(&painter, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
+            label(&painter, style_card, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
         }
-        explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), format!(
-            "{}: {:.0} in stock at {:.1} coin\nused here: {:.1} a day",
-            good.name, town.stock[g], w.price(s, g), town.daily[g]
-        ));
+        let card = Card::new(format!("A Stall of {}", title_case(&good.name)), format!("in the market of {}", town.name))
+            .row("In stock", format!("{:.0}", town.stock[g]))
+            .row("Price", format!("{:.1} coin", w.price(s, g)))
+            .row("Used here", format!("{:.1} a day", town.daily[g]));
+        explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), style_card, card);
     }
     for (at, name) in names {
-        label(&painter, at, &name, (12.0 * unit).clamp(9.0, 12.0));
+        label(&painter, style_card, at, &name, (12.0 * unit).clamp(9.0, 12.0));
     }
-    label(&painter, Pos2::new(square.center().x, square.top()), &format!("{} people", town.population), 13.0);
+    label(&painter, style_card, Pos2::new(square.center().x, square.top()), &format!("{} people", town.population), 13.0);
 
     // Traders in town: carts by the road, boats on the water.
     let here: Vec<usize> = w
@@ -19046,12 +19467,17 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         let r = long * 0.4;
         let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
         let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
-        if hit.on_hover_text(format!("{} from {}, {cargo}, {:.0} coin\nClick to follow", transport.name, w.settlements[t.home].name, t.cash)).clicked() {
+        Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
+            .row("Carrying", cargo)
+            .row("Purse", format!("{:.0} coin", t.cash))
+            .note("Click to follow.")
+            .hover(&hit, style_card);
+        if hit.clicked() {
             *trader = Some(i);
         }
     }
     if !fast {
-        label(&painter, Pos2::new(view.center().x, view.bottom() - 10.0), &format!(
+        label(&painter, style_card, Pos2::new(view.center().x, view.bottom() - 10.0), &format!(
             "{} waiting; yesterday {} came in and {} set out loaded",
             here.len(), dock.arrived, dock.left
         ), 12.0);
@@ -19085,10 +19511,12 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
             painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
         }
         let body = Rect::from_center_size(feet - Vec2::new(0.0, height * 0.5), Vec2::new(height * 0.6, height));
-        explain(ui, body, ("walker", i), format!(
-            "one of the {called}: {:.0} of them here\nearning {:.1} a day, holding {:.0} coin each\n{:.0}% of their meals eaten",
-            group.people, group.earns, group.purse / group.people.max(1.0), group.fed * 100.0
-        ));
+        let card = Card::new(format!("One of the {called}"), format!("of {}", town.name))
+            .row("Of this calling here", format!("{:.0}", group.people))
+            .row("Earnings", format!("{:.2} coin a head a day", group.earns))
+            .row("Coin held", format!("{:.0} a head", group.purse / group.people.max(1.0)))
+            .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
+        explain(ui, body, ("walker", i), style_card, card);
     }
 
     // Those coming and going, with their porters.
@@ -19118,17 +19546,17 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
             // Well inside the picture, just above the road where it comes in.
             let x = view.left() + 62.0;
             let y = if plan.road.len() > 1 { bend(Pos2::new(x, gate.y)).y } else { gate.y };
-            label(&painter, Pos2::new(x, y - 20.0), &many(land, "cart"), 13.0);
+            label(&painter, style_card, Pos2::new(x, y - 20.0), &many(land, "cart"), 13.0);
         }
         if let Some(&pier) = plan.piers.first().filter(|_| plan.harbour) {
-            label(&painter, pier + Vec2::new(1.4, -0.7) * bu, &many(water, "boat"), 13.0);
+            label(&painter, style_card, pier + Vec2::new(1.4, -0.7) * bu, &many(water, "boat"), 13.0);
         }
     }
 
     // Troubles show.
     for (k, name) in troubles.iter().enumerate() {
         let banner = Pos2::new(view.center().x, view.top() + view.height() * (0.09 + 0.035 * k as f32));
-        label(&painter, banner, &name.to_uppercase(), 16.0);
+        label(&painter, style_card, banner, &name.to_uppercase(), 16.0);
     }
     if winter > 0.7 {
         for i in 0..90 {
@@ -19146,7 +19574,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
             format!("{}: {:.0}% of food needs met, {}", town.name, town.fed * 100.0, year.name())
         }
     };
-    label(&painter, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
+    label(&painter, style_card, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
     dock.plan = Some((key, whole));
     // Buttons for those without a wheel.
     for (i, (name, step)) in [("+", 1.5), ("-", 1.0 / 1.5)].into_iter().enumerate() {

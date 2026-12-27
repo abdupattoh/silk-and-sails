@@ -23,6 +23,14 @@ width = 0.7
 bend = 0.55
 uneven = 0.45
 
+# Name tags and the cards shown on hover. lettering: "blackletter" (headings in
+# blackletter), "roman" or "plain".
+[period.card]
+lettering = "blackletter"
+paper = "#eee0bd"
+ink = "#34220f"
+edge = "#7a5526"
+
 [[period]]
 from = 1550
 [period.fields]
@@ -30,6 +38,11 @@ length = 3.4
 width = 0.95
 bend = 0.3
 uneven = 0.25
+[period.card]
+lettering = "roman"
+paper = "#f1e8d0"
+ink = "#2b2118"
+edge = "#6d5a40"
 
 # Enclosure, and brick.
 [[period]]
@@ -48,6 +61,11 @@ warehouse = "warehouse_brick"
 
 [[period]]
 from = 1900
+[period.card]
+lettering = "plain"
+paper = "#f7f5ef"
+ink = "#1f2328"
+edge = "#5a6370"
 [period.fields]
 length = 3.0
 width = 1.7

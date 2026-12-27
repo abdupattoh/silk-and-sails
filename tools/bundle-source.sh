@@ -18,7 +18,7 @@ version="v$base.$count"
 echo "$version" > llm/VERSION.txt
 # Only files git tracks, so that a stray local file is never published.
 files=$( (git ls-files) |
-  grep -v -e '^llm/' -e '^Cargo\.lock$' -e '\.png$' -e '^crates/app/src/sheets\.rs$' |
+  grep -v -e '^llm/' -e '^Cargo\.lock$' -e '\.png$' -e '\.ttf$' -e '^crates/app/src/sheets\.rs$' |
   LC_ALL=C sort -u |
   awk '/^README\.md$/ { print "0 " $0; next }
        /^docs\//      { print "1 " $0; next }

@@ -1,8 +1,9 @@
 //! Looking inside a town: its ways and square, houses, workshops and fields,
 //! warehouses, market, harbour and people, drawn from what is in the model now.
 
-use crate::art::{self, INK};
+use crate::art;
 use crate::assets;
+use crate::cards::{self, Card};
 use crate::sprites::{Ground, Sprites};
 use crate::buildings::{self, Light};
 use crate::dock::Dock;
@@ -14,21 +15,33 @@ use sim_core::{Place, World};
 
 const MOST_ZOOM: f32 = 6.0;
 
-/// Gives a part of the picture an account of itself on hover.
-fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, text: String) {
-    ui.interact(rect, ui.scope_id().with(key), Sense::hover()).on_hover_text(text);
+/// Gives a part of the picture a card to show on hover.
+fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, style: &assets::Style, card: Card) {
+    card.hover(&ui.interact(rect, ui.scope_id().with(key), Sense::hover()), style);
 }
 
-fn label(painter: &Painter, at: Pos2, text: &str, size: f32) {
-    let font = FontId::proportional(size);
-    let galley = painter.layout_no_wrap(text.to_string(), font.clone(), INK);
+/// A name tag, lettered as the period would.
+fn label(painter: &Painter, style: &assets::Style, at: Pos2, text: &str, size: f32) {
+    let font = cards::font(style.lettering, false, size);
+    let galley = painter.layout_no_wrap(text.to_string(), font.clone(), style.ink);
     // Kept inside the picture.
-    let half = galley.size().x / 2.0 + 4.0;
+    let half = galley.size().x / 2.0 + 5.0;
     let clip = painter.clip_rect();
     let at = Pos2::new(at.x.clamp(clip.left() + half, (clip.right() - half).max(clip.left() + half)), at.y);
-    let back = Rect::from_center_size(at, galley.size() + Vec2::new(8.0, 2.0));
-    painter.rect_filled(back, 3.0, Color32::from_white_alpha(200));
-    painter.text(at, Align2::CENTER_CENTER, text, font, INK);
+    let back = Rect::from_center_size(at, galley.size() + Vec2::new(9.0, 2.0));
+    painter.rect_filled(back, 2.0, style.paper.gamma_multiply(0.92));
+    painter.rect_stroke(back, 2.0, Stroke::new(1.0, style.edge), egui::StrokeKind::Outside);
+    painter.text(at, Align2::CENTER_CENTER, text, font, style.ink);
+}
+
+fn title_case(name: &str) -> String {
+    name.split(' ')
+        .map(|word| {
+            let mut letters = word.chars();
+            letters.next().map_or(String::new(), |first| first.to_uppercase().chain(letters).collect())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -259,6 +272,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     art.snow.set(deep);
     let scenery = assets::of(w).1;
     art.swap.set(&scenery.swap);
+    let style_card = &scenery.card;
     let light = Light { winter, time, open };
     let key = plan::key(w, s, view);
     // Laid out again only when the town or the window changes.
@@ -338,7 +352,12 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         }
         if let Some(q) = fields.first() {
             let r = Rect::from_points(&q.across(0.5)).expand(0.4 * bu);
-            explain(ui, r, ("field", k), format!("{}: {} fields drawn for the land it works, {sown} of them sown", w.shop_name(s, k), fields.len()));
+            let card = Card::new(format!("The Fields of {}", title_case(&w.shop_name(s, k))), "Strips held in the common field")
+                .row("Drawn", format!("{} strips", fields.len()))
+                .row("Sown", format!("{sown}"))
+                .row("Lying fallow", format!("{}", fields.len().saturating_sub(sown)))
+                .row("Season", year.name());
+            explain(ui, r, ("field", k), style_card, card);
         }
     }
 
@@ -408,11 +427,22 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                         art::smoke(&painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
                     }
                 }
-                let note = if per > 1 { format!(", one drawn for {per}") } else { String::new() };
-                explain(ui, around(plot), ("house", i), format!(
-                    "{}\n{} people in {lived} houses; {} standing empty{note}",
-                    if home { "a household's home" } else { "standing empty" }, town.population, standing - lived
-                ));
+                let mut card = Card::new(if home { "A Dwelling" } else { "An Empty House" }, format!("in {}", town.name))
+                    .row("Townsfolk", format!("{}", town.population))
+                    .row("Houses lived in", format!("{lived}"))
+                    .row("Standing empty", format!("{}", standing - lived))
+                    .row("Meals eaten", format!("{:.0}%", town.fed * 100.0))
+                    .row("Coin a head", format!("{:.0}", town.household_cash / f64::from(town.population.max(1))));
+                // What the townsfolk mostly do.
+                let mut trades: Vec<(f64, &str)> = town.groups.iter().enumerate().map(|(k, g)| (g.people, w.trade(s, k).0)).collect();
+                trades.sort_by(|a, b| b.0.total_cmp(&a.0));
+                for (i, (people, name)) in trades.iter().take(3).enumerate() {
+                    card = card.row(if i == 0 { "Mostly" } else { "" }, format!("{name}, {people:.0}"));
+                }
+                if per > 1 {
+                    card = card.note(format!("One house drawn for {per}."));
+                }
+                explain(ui, around(plot), ("house", i), style_card, card);
                 if troubles.iter().any(|n| n.contains("fire")) && i % 9 == 0 {
                     art::flames(&painter, plot.at - Vec2::new(0.0, plot.w * 0.4), plot.w * 0.7, time + i as f64);
                 }
@@ -444,11 +474,24 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                         icons::draw(&painter, good.icon, plot.at - Vec2::new(plot.w * 0.45, bu * 1.0), bu * 0.16, hex(&good.color));
                     }
                 }
-                let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
-                explain(ui, around(plot), ("site", k, i), format!(
-                    "{}{had}\n{hands:.0} {called} work here, {:.0}% equipped\nmakes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
-                    w.shop_name(s, k), w.equipped(s, k) * 100.0, site.made, site.capacity, r.output, busy * 100.0, site.cash
-                ));
+                let mut card = Card::new(format!("The {}", title_case(&w.shop_name(s, k))), format!("{hands:.0} {called} at work in {}", town.name))
+                    .row("Made today", format!("{:.0} {}", site.made, r.output))
+                    .row("Could make", format!("{:.0} a day", site.capacity))
+                    .row("Working at", format!("{:.0}%", busy * 100.0))
+                    .row("Tools", format!("{:.0}%", w.equipped(s, k) * 100.0))
+                    .row("Price at market", format!("{:.1} coin", w.price(s, output)))
+                    .row("Coin in the till", format!("{:.0}", site.cash));
+                if let Some(group) = town.groups.get(k) {
+                    card = card
+                        .row("Households", format!("{:.0}", group.people / size))
+                        .row("Earnings", format!("{:.2} coin a head a day", group.earns))
+                        .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
+                }
+                let had: Vec<&str> = r.upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
+                if !had.is_empty() {
+                    card = card.note(format!("Improved with {}.", had.join(", ")));
+                }
+                explain(ui, around(plot), ("site", k, i), style_card, card);
                 if i == 0 && town.sites[..k].iter().all(|x| x.recipe != site.recipe) {
                     names.push((plot.at + Vec2::new(0.0, 0.5 * bu), r.name.clone()));
                 }
@@ -478,12 +521,14 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                     icons::draw(&painter, w.config.goods[g].icon, pos, bu * 0.16, hex(&w.config.goods[g].color));
                 }
                 names.push((plot.at + Vec2::new(0.0, 0.55 * bu), format!("{} {:.0}%", store.name, full * 100.0)));
-                let list = inside
-                    .iter()
-                    .map(|&g| format!("{} {:.0}", w.config.goods[g].name, town.stock[g]))
-                    .collect::<Vec<_>>()
-                    .join("\n");
-                explain(ui, around(plot), ("store", kind), format!("{}: {held:.0} of {room:.0} room used\n{list}", store.name));
+                let mut card = Card::new(format!("The {}", title_case(&store.name)), format!("{held:.0} of {room:.0} room used"));
+                for &g in inside.iter().take(8) {
+                    card = card.row(title_case(&w.config.goods[g].name), format!("{:.0}", town.stock[g]));
+                }
+                if inside.is_empty() {
+                    card = card.note("The shelves are bare.");
+                }
+                explain(ui, around(plot), ("store", kind), style_card, card);
             }
             Thing::Church => {
                 if open {
@@ -491,6 +536,15 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 } else {
                     art.draw(&painter, "church", 0, plan.church.at, bu, 0.0, white);
                 }
+                let card = Card::new("The Parish Church", format!("of {}", town.name))
+                    .row("Souls", format!("{}", town.population))
+                    .row("Christened", format!("{}", town.born))
+                    .row("Buried", format!("{}", town.died))
+                    .row("Came to live here", format!("{}", town.moved_in))
+                    .row("Went away", format!("{}", town.moved_out))
+                    .note("Since the reckoning began.");
+                explain(ui, around(&plan.church), "church", style_card, card);
+                label(&painter, style_card, plan.church.at + Vec2::new(0.0, 0.45 * bu), "church", (11.0 * unit).clamp(9.0, 12.0));
             }
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
@@ -500,9 +554,12 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                     art.draw(&painter, "hall", 0, plot.at, bu, 0.0, white);
                 }
                 if let Some(lord) = w.lords.iter().find(|l| l.seat == s) {
-                    explain(ui, around(plot), "hall", format!(
-                        "A lord's hall: {:.0} coin, keen on {}", lord.purse, w.config.goods[lord.favourite].name
-                    ));
+                    let card = Card::new("The Lord's Hall", format!("seated at {}", town.name))
+                        .row("Purse", format!("{:.0} coin", lord.purse))
+                        .row("Fond of", w.config.goods[lord.favourite].name.clone())
+                        .row("Paid by this town", format!("{:.0} coin", town.levies[1]));
+                    explain(ui, around(plot), "hall", style_card, card);
+                    label(&painter, style_card, plot.at + Vec2::new(0.0, 0.5 * bu), "lord's hall", (11.0 * unit).clamp(9.0, 12.0));
                 }
             }
             Thing::Fountain => {
@@ -534,17 +591,18 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         icons::draw(&painter, good.icon, base - Vec2::new(0.0, each * 0.75), each * 0.16, hex(&good.color));
         // Tags that would run into each other are left to the pointer.
         if each > 24.0 {
-            label(&painter, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
+            label(&painter, style_card, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
         }
-        explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), format!(
-            "{}: {:.0} in stock at {:.1} coin\nused here: {:.1} a day",
-            good.name, town.stock[g], w.price(s, g), town.daily[g]
-        ));
+        let card = Card::new(format!("A Stall of {}", title_case(&good.name)), format!("in the market of {}", town.name))
+            .row("In stock", format!("{:.0}", town.stock[g]))
+            .row("Price", format!("{:.1} coin", w.price(s, g)))
+            .row("Used here", format!("{:.1} a day", town.daily[g]));
+        explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), style_card, card);
     }
     for (at, name) in names {
-        label(&painter, at, &name, (12.0 * unit).clamp(9.0, 12.0));
+        label(&painter, style_card, at, &name, (12.0 * unit).clamp(9.0, 12.0));
     }
-    label(&painter, Pos2::new(square.center().x, square.top()), &format!("{} people", town.population), 13.0);
+    label(&painter, style_card, Pos2::new(square.center().x, square.top()), &format!("{} people", town.population), 13.0);
 
     // Traders in town: carts by the road, boats on the water.
     let here: Vec<usize> = w
@@ -585,12 +643,17 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         let r = long * 0.4;
         let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
         let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
-        if hit.on_hover_text(format!("{} from {}, {cargo}, {:.0} coin\nClick to follow", transport.name, w.settlements[t.home].name, t.cash)).clicked() {
+        Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
+            .row("Carrying", cargo)
+            .row("Purse", format!("{:.0} coin", t.cash))
+            .note("Click to follow.")
+            .hover(&hit, style_card);
+        if hit.clicked() {
             *trader = Some(i);
         }
     }
     if !fast {
-        label(&painter, Pos2::new(view.center().x, view.bottom() - 10.0), &format!(
+        label(&painter, style_card, Pos2::new(view.center().x, view.bottom() - 10.0), &format!(
             "{} waiting; yesterday {} came in and {} set out loaded",
             here.len(), dock.arrived, dock.left
         ), 12.0);
@@ -624,10 +687,12 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
             painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
         }
         let body = Rect::from_center_size(feet - Vec2::new(0.0, height * 0.5), Vec2::new(height * 0.6, height));
-        explain(ui, body, ("walker", i), format!(
-            "one of the {called}: {:.0} of them here\nearning {:.1} a day, holding {:.0} coin each\n{:.0}% of their meals eaten",
-            group.people, group.earns, group.purse / group.people.max(1.0), group.fed * 100.0
-        ));
+        let card = Card::new(format!("One of the {called}"), format!("of {}", town.name))
+            .row("Of this calling here", format!("{:.0}", group.people))
+            .row("Earnings", format!("{:.2} coin a head a day", group.earns))
+            .row("Coin held", format!("{:.0} a head", group.purse / group.people.max(1.0)))
+            .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
+        explain(ui, body, ("walker", i), style_card, card);
     }
 
     // Those coming and going, with their porters.
@@ -657,17 +722,17 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
             // Well inside the picture, just above the road where it comes in.
             let x = view.left() + 62.0;
             let y = if plan.road.len() > 1 { bend(Pos2::new(x, gate.y)).y } else { gate.y };
-            label(&painter, Pos2::new(x, y - 20.0), &many(land, "cart"), 13.0);
+            label(&painter, style_card, Pos2::new(x, y - 20.0), &many(land, "cart"), 13.0);
         }
         if let Some(&pier) = plan.piers.first().filter(|_| plan.harbour) {
-            label(&painter, pier + Vec2::new(1.4, -0.7) * bu, &many(water, "boat"), 13.0);
+            label(&painter, style_card, pier + Vec2::new(1.4, -0.7) * bu, &many(water, "boat"), 13.0);
         }
     }
 
     // Troubles show.
     for (k, name) in troubles.iter().enumerate() {
         let banner = Pos2::new(view.center().x, view.top() + view.height() * (0.09 + 0.035 * k as f32));
-        label(&painter, banner, &name.to_uppercase(), 16.0);
+        label(&painter, style_card, banner, &name.to_uppercase(), 16.0);
     }
     if winter > 0.7 {
         for i in 0..90 {
@@ -685,7 +750,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
             format!("{}: {:.0}% of food needs met, {}", town.name, town.fed * 100.0, year.name())
         }
     };
-    label(&painter, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
+    label(&painter, style_card, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
     dock.plan = Some((key, whole));
     // Buttons for those without a wheel.
     for (i, (name, step)) in [("+", 1.5), ("-", 1.0 / 1.5)].into_iter().enumerate() {
