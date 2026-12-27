@@ -1,4 +1,4 @@
-Version: v0.30.67
+Version: v0.30.68
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -139,8 +139,8 @@ local services:
   in).
 - **Builders**, buying timber and paid out of spare household coin to keep houses sound and build
   new ones; neglected houses decay.
-- **Public posts** (watchmen, fire brigades, physicians, officials), paid from a share of taxes
-  (`posts_share`) to curb road robberies, fire losses, and epidemic deaths.
+- **Public posts** (watchmen, fire brigades, physicians, officials), paid by each town from
+  its own rate to curb road robberies, fire losses, and epidemic deaths.
 
 ### Owners, investment, lords, and taxes
 
@@ -155,10 +155,11 @@ permanent recipe upgrades (such as water mills, seed drills, pit pumps, and hot 
 builders and buying building materials.
 
 **Lords and taxes** (`[tax]`, `[elite]`): Lords collect `land_rent` from primary land industries
-on their lands. Spare household coin above `free_per_head` is taxed daily: `relief_share` goes to
-working households in hungry towns, `posts_share` funds public posts across all towns, and any
-remainder goes to the lords, who pay retainers across their lands and buy fashionable luxuries at
-their seats.
+on their lands. Spare household coin above `free_per_head` is taxed daily at three levels. A town
+takes only what its public posts cost, at most `town_rate`, into its own purse. Its lord takes
+`lord_rate`. The realm takes `realm_rate`: `relief_share` of it goes to working households in hungry
+towns, and what is left goes to the lords, who pay retainers across their lands and buy fashionable
+luxuries at their seats.
 
 ### People, seasons, and troubles
 
@@ -773,36 +774,32 @@ repay it in two years.
 
 # Public posts and taxes
 
-## Built (jobs stage D)
+## Public posts (jobs stage D)
 
-A post is a `[[service]]` with `post = { per_head, bandits, stores_lost, extra_deaths }`. A share
-of each day's tax (`[tax] posts_share`) pays them, the same share of a full establishment in every
-town. A full set takes the stated share off robberies on roads to and from the town, stores lost to
-fire, or deaths from disease; a part-filled one takes off in proportion.
+A post is a `[[service]]` with `post = { per_head, bandits, stores_lost, extra_deaths }`. Each town
+pays its own posts from its own purse. A full set takes the stated share off robberies on roads to
+and from the town, stores lost to fire, or deaths from disease; a part-filled one takes off in
+proportion.
 
-| | 1400 | 1850 |
-|---|---|---|
-| Posts | watch, physicians | constables and fire brigade, health and clerks |
-| Tax on coin above 60 a head | 2.4% a day | 1.2% a day |
-| Of which posts | 60% | 60% |
-| Establishment filled | about 36% | about 56% |
-| Share of the workforce | 1.9% | 4.5% |
-| Robberies, against no posts | about 23% fewer | about 37% fewer |
+## Taxes at three levels
 
-1850 gained fire and cholera so that its posts have something to guard against.
+All on coin households hold above `free_per_head`, a share each day (`[tax]`).
 
-## Not built: taxes at three levels
+| Level | Rate (1400, 1850) | Goes to | Pays for |
+|---|---|---|---|
+| Town | `town_rate`, at most 10%: only what the posts cost | the town's purse | watch, fire, health |
+| Lord | `lord_rate` 0.2%, 0.1% | the town's lord | their household and luxuries, besides land rent |
+| Realm | `realm_rate` 1%, 0.5% | the realm's treasury | relief to hungry towns (`relief_share`); the rest to the lords |
 
-Today there is one tax and one treasury for the whole map. Lords take land rent but set no taxes,
-and towns have no treasury. The proposal:
+Measured over 48 maps a pack (two seeds of 24), against the single tax before it:
 
-| Level | Raises | Pays for |
-|---|---|---|
-| Town | Market and gate dues, a household rate | Watch, fire, health; later walls, docks, bridges |
-| Lord | Land rent (built), a levy on their towns | Their household, roads and patrols on their lands |
-| Realm | Tax on idle coin | Famine relief; later war levies and soldiers |
+| | 1400 before | 1400 after | 1850 before | 1850 after |
+|---|---|---|---|---|
+| Posts filled | 37% | 61% | 61% | 49% |
+| Robberies a map | 821 | 764 | 51 | 51 |
+| Hungry towns | about 10% | about 10% | about 2% | about 1% |
 
-Each rate would be a pack setting.
+The "after" figures are one seed of 24. Not built: lords' patrols and roads, market fees, duties.
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -1398,7 +1395,7 @@ max_towns = 24
 [tax]
 realm_rate = 0.01
 lord_rate = 0.002
-town_rate = 0.03
+town_rate = 0.1
 free_per_head = 60.0
 relief_share = 1.0
 
@@ -1898,7 +1895,7 @@ max_towns = 24
 [tax]
 realm_rate = 0.005
 lord_rate = 0.001
-town_rate = 0.016
+town_rate = 0.1
 free_per_head = 60.0
 relief_share = 1.0
 
@@ -8140,13 +8137,15 @@ fn what_owners_add_wears_away() {
     w.settlements[0].sites[0].capacity += 10.0;
     w.settlements[0].added_space[0] = 100.0;
     w.settlements[0].space[0] += 100.0;
+    let people = f64::from(w.settlements[0].population);
     for _ in 0..1000 {
         w.step();
     }
     let t = &w.settlements[0];
     assert!(t.sites[0].added < 4.0 && t.added_space[0] < 40.0, "{} and {}", t.sites[0].added, t.added_space[0]);
     // The town's own size changes too, so allow for that.
-    assert!(t.sites[0].capacity < (size + 10.0) * 1.5 && t.space[0] < (room + 100.0) * 1.5);
+    let grew = f64::from(t.population) / people;
+    assert!(t.sites[0].capacity < (size + 10.0) * 1.5 * grew.max(1.0) && t.space[0] < (room + 100.0) * 1.1 * grew.max(1.0));
 }
 
 #[test]
@@ -8286,7 +8285,7 @@ fn public_posts_curb_fire_and_disease() {
 
 #[test]
 fn tax_rates_cannot_exceed_the_whole() {
-    let text = PACKS[0].replace("town_rate = 0.03", "town_rate = 0.999");
+    let text = PACKS[0].replace("town_rate = 0.1", "town_rate = 0.999");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("more than the whole")));
 }
 

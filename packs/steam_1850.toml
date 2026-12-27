@@ -307,7 +307,7 @@ max_towns = 24
 [tax]
 realm_rate = 0.005
 lord_rate = 0.001
-town_rate = 0.016
+town_rate = 0.1
 free_per_head = 60.0
 relief_share = 1.0
 

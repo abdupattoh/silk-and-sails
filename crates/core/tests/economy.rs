@@ -882,13 +882,15 @@ fn what_owners_add_wears_away() {
     w.settlements[0].sites[0].capacity += 10.0;
     w.settlements[0].added_space[0] = 100.0;
     w.settlements[0].space[0] += 100.0;
+    let people = f64::from(w.settlements[0].population);
     for _ in 0..1000 {
         w.step();
     }
     let t = &w.settlements[0];
     assert!(t.sites[0].added < 4.0 && t.added_space[0] < 40.0, "{} and {}", t.sites[0].added, t.added_space[0]);
     // The town's own size changes too, so allow for that.
-    assert!(t.sites[0].capacity < (size + 10.0) * 1.5 && t.space[0] < (room + 100.0) * 1.5);
+    let grew = f64::from(t.population) / people;
+    assert!(t.sites[0].capacity < (size + 10.0) * 1.5 * grew.max(1.0) && t.space[0] < (room + 100.0) * 1.1 * grew.max(1.0));
 }
 
 #[test]
@@ -1028,7 +1030,7 @@ fn public_posts_curb_fire_and_disease() {
 
 #[test]
 fn tax_rates_cannot_exceed_the_whole() {
-    let text = PACKS[0].replace("town_rate = 0.03", "town_rate = 0.999");
+    let text = PACKS[0].replace("town_rate = 0.1", "town_rate = 0.999");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("more than the whole")));
 }
 

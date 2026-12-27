@@ -80,8 +80,8 @@ local services:
   in).
 - **Builders**, buying timber and paid out of spare household coin to keep houses sound and build
   new ones; neglected houses decay.
-- **Public posts** (watchmen, fire brigades, physicians, officials), paid from a share of taxes
-  (`posts_share`) to curb road robberies, fire losses, and epidemic deaths.
+- **Public posts** (watchmen, fire brigades, physicians, officials), paid by each town from
+  its own rate to curb road robberies, fire losses, and epidemic deaths.
 
 ### Owners, investment, lords, and taxes
 
@@ -96,10 +96,11 @@ permanent recipe upgrades (such as water mills, seed drills, pit pumps, and hot 
 builders and buying building materials.
 
 **Lords and taxes** (`[tax]`, `[elite]`): Lords collect `land_rent` from primary land industries
-on their lands. Spare household coin above `free_per_head` is taxed daily: `relief_share` goes to
-working households in hungry towns, `posts_share` funds public posts across all towns, and any
-remainder goes to the lords, who pay retainers across their lands and buy fashionable luxuries at
-their seats.
+on their lands. Spare household coin above `free_per_head` is taxed daily at three levels. A town
+takes only what its public posts cost, at most `town_rate`, into its own purse. Its lord takes
+`lord_rate`. The realm takes `realm_rate`: `relief_share` of it goes to working households in hungry
+towns, and what is left goes to the lords, who pay retainers across their lands and buy fashionable
+luxuries at their seats.
 
 ### People, seasons, and troubles
 
