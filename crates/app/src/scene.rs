@@ -541,7 +541,10 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         art.draw(&painter, "stall", 0, base, scale, 0.0, white);
         art.draw(&painter, "awning", 0, base, scale, 0.0, hex(&good.color));
         icons::draw(&painter, good.icon, base - Vec2::new(0.0, each * 0.75), each * 0.16, hex(&good.color));
-        label(&painter, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
+        // Tags that would run into each other are left to the pointer.
+        if each > 24.0 {
+            label(&painter, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
+        }
         explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), format!(
             "{}: {:.0} in stock at {:.1} coin\nused here: {:.1} a day",
             good.name, town.stock[g], w.price(s, g), town.daily[g]
@@ -685,7 +688,11 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     let mood = if town.population == 0 {
         "Deserted".to_string()
     } else {
-        format!("{}: {:.0}% of food needs met, {}", town.name, town.fed * 100.0, year.name())
+        if view.width() < 520.0 {
+            format!("{}: {:.0}% fed, {}", town.name, town.fed * 100.0, year.name())
+        } else {
+            format!("{}: {:.0}% of food needs met, {}", town.name, town.fed * 100.0, year.name())
+        }
     };
     label(&painter, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
     dock.plan = Some((key, whole));
