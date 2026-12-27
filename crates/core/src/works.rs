@@ -12,6 +12,16 @@ impl World {
         (0..self.config.works.len()).find(|&w| town.works[w] < 1.0 && town.population >= self.config.works[w].min_people)
     }
 
+    /// Closes to each transport the towns that have not built what it needs.
+    pub(crate) fn open_stations(&mut self) {
+        for (m, transport) in self.config.transports.iter().enumerate() {
+            let Some(needs) = &transport.needs else { continue };
+            let Some(w) = self.config.works.iter().position(|x| &x.name == needs) else { continue };
+            let open: Vec<bool> = self.settlements.iter().map(|t| t.works[w] >= 1.0).collect();
+            self.routes[m].open = open;
+        }
+    }
+
     /// What a town sets aside for works today.
     pub(crate) fn works_bill(&self, s: usize) -> f64 {
         if self.next_work(s).is_none() {
@@ -58,6 +68,7 @@ impl World {
                 town.berths += work.berths;
                 let text = format!("{} finishes its {}", town.name, work.name);
                 self.tell(text);
+                self.open_stations();
             }
             self.settle(s);
         }

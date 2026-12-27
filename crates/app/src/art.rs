@@ -99,6 +99,7 @@ pub enum Craft {
     Mule,
     Cart,
     Boat,
+    Train,
 }
 
 /// A trader's vehicle, `r` being half its width. The load shows its colour.
@@ -128,6 +129,17 @@ pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<C
             for x in [-0.5, 0.3] {
                 painter.circle(p(x, 0.5), r * 0.3, wood, edge);
                 painter.circle_filled(p(x, 0.5), r * 0.07, INK);
+            }
+        }
+        Craft::Train => {
+            // A boiler, a cab, a chimney and wheels, with a wagon behind.
+            let iron = Color32::from_rgb(48, 52, 60);
+            painter.rect_filled(Rect::from_min_max(p(-0.1, -0.35), p(0.8, 0.2)), r * 0.2, iron);
+            painter.rect_filled(Rect::from_min_max(p(-0.45, -0.7), p(-0.1, 0.2)), 1.0, iron);
+            painter.rect_filled(Rect::from_min_max(p(0.45, -0.7), p(0.65, -0.35)), 0.0, iron);
+            painter.rect_filled(Rect::from_min_max(p(-1.3, -0.2), p(-0.55, 0.2)), 1.0, load.unwrap_or(Color32::from_rgb(120, 90, 60)));
+            for x in [-1.15, -0.75, -0.25, 0.25, 0.65] {
+                painter.circle(p(x, 0.3), r * 0.16, iron, Stroke::new(0.6, Color32::WHITE));
             }
         }
         Craft::Boat => {

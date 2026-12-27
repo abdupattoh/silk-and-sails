@@ -245,6 +245,10 @@ pub struct Transport {
     /// Loads at a harbour rather than at the market gate.
     #[serde(default)]
     pub quay: bool,
+    /// Runs only between towns that have both built this work, as a railway
+    /// does between stations.
+    #[serde(default)]
+    pub needs: Option<String>,
     /// Difficulty per terrain; terrain not listed cannot be crossed.
     pub cost: BTreeMap<Terrain, f64>,
 }
@@ -852,6 +856,9 @@ impl Config {
             if !t.instead.iter().all(|(a, b)| t.goods.contains_key(a) && known(b)) {
                 return Err(format!("tier {}: instead must name a wanted good and another good", t.name));
             }
+        }
+        if let Some(t) = self.transports.iter().find(|t| t.needs.as_ref().is_some_and(|n| !self.works.iter().any(|w| &w.name == n))) {
+            return Err(format!("transport {}: needs a work that is not in the pack", t.name));
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {

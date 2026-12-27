@@ -304,6 +304,8 @@ pub struct Route {
 pub struct Routes {
     towns: usize,
     routes: Vec<Option<Route>>,
+    /// Towns this transport can call at.
+    pub(crate) open: Vec<bool>,
 }
 
 impl Routes {
@@ -338,10 +340,10 @@ impl Routes {
                 routes.push(Some(Route { days, path, worn_share }));
             }
         }
-        Routes { towns, routes }
+        Routes { towns, routes, open: vec![true; towns] }
     }
 
     pub fn get(&self, from: usize, to: usize) -> Option<&Route> {
-        self.routes[from * self.towns + to].as_ref()
+        self.routes[from * self.towns + to].as_ref().filter(|_| self.open[from] && self.open[to])
     }
 }

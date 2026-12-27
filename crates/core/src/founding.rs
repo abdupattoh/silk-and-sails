@@ -199,6 +199,7 @@ impl World {
                 }
             }
         }
+        self.open_stations();
     }
 }
 

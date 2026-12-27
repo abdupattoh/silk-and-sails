@@ -714,6 +714,7 @@ impl World {
                 world.retarget(s);
             }
         }
+        world.open_stations();
         world
     }
 
@@ -888,6 +889,7 @@ impl World {
                 *table = Routes::new(&self.map, &sites, transport, roads, self.config.map.km_per_tile);
             }
         }
+        self.open_stations();
     }
 
     fn spoil_stockrooms(&mut self) {

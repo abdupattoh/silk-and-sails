@@ -129,6 +129,8 @@ impl Dock {
             let transport = &w.config.transports[c.mode];
             let craft = if transport.quay {
                 Craft::Boat
+            } else if transport.needs.is_some() {
+                Craft::Train
             } else if transport.capacity >= 8.0 {
                 Craft::Cart
             } else {

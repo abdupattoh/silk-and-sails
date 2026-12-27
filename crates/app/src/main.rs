@@ -757,6 +757,8 @@ impl App {
             if area.expand(20.0).contains(pos) {
                 let craft = if transport.quay {
                     art::Craft::Boat
+                } else if transport.needs.is_some() {
+                    art::Craft::Train
                 } else if transport.capacity >= 8.0 {
                     art::Craft::Cart
                 } else {

@@ -204,6 +204,17 @@ share = 0.08
 quay = true
 cost = { sea = 1.0, river = 2.5 }
 
+# The railway: fast and large, but only between towns that have built a station.
+[[transport]]
+name = "train"
+capacity = 80.0
+km_per_day = 250.0
+cost_per_day = 7.0
+price = 900.0
+share = 0.0
+needs = "station"
+cost = { plain = 1.0, fertile = 1.0, forest = 1.1, hills = 1.5, mountain = 3.0, river = 1.5 }
+
 [traders]
 count = 600
 starting_cash = 150.0
@@ -399,6 +410,13 @@ muster = 0.12
 levy = 0.003
 
 # Public works, built in turn from the town's purse.
+[[work]]
+name = "station"
+min_people = 90
+coin_per_head = 8.0
+materials = { iron = 0.05, timber = 0.1 }
+days = 150.0
+
 [[work]]
 name = "wells"
 min_people = 80

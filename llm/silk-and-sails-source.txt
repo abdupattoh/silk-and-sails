@@ -1,4 +1,4 @@
-Version: v0.30.79
+Version: v0.30.80
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1882,6 +1882,17 @@ share = 0.08
 quay = true
 cost = { sea = 1.0, river = 2.5 }
 
+# The railway: fast and large, but only between towns that have built a station.
+[[transport]]
+name = "train"
+capacity = 80.0
+km_per_day = 250.0
+cost_per_day = 7.0
+price = 900.0
+share = 0.0
+needs = "station"
+cost = { plain = 1.0, fertile = 1.0, forest = 1.1, hills = 1.5, mountain = 3.0, river = 1.5 }
+
 [traders]
 count = 600
 starting_cash = 150.0
@@ -2077,6 +2088,13 @@ muster = 0.12
 levy = 0.003
 
 # Public works, built in turn from the town's purse.
+[[work]]
+name = "station"
+min_people = 90
+coin_per_head = 8.0
+materials = { iron = 0.05, timber = 0.1 }
+days = 150.0
+
 [[work]]
 name = "wells"
 min_people = 80
@@ -2504,6 +2522,10 @@ pub struct Transport {
     /// Loads at a harbour rather than at the market gate.
     #[serde(default)]
     pub quay: bool,
+    /// Runs only between towns that have both built this work, as a railway
+    /// does between stations.
+    #[serde(default)]
+    pub needs: Option<String>,
     /// Difficulty per terrain; terrain not listed cannot be crossed.
     pub cost: BTreeMap<Terrain, f64>,
 }
@@ -3111,6 +3133,9 @@ impl Config {
             if !t.instead.iter().all(|(a, b)| t.goods.contains_key(a) && known(b)) {
                 return Err(format!("tier {}: instead must name a wanted good and another good", t.name));
             }
+        }
+        if let Some(t) = self.transports.iter().find(|t| t.needs.as_ref().is_some_and(|n| !self.works.iter().any(|w| &w.name == n))) {
+            return Err(format!("transport {}: needs a work that is not in the pack", t.name));
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
@@ -3777,6 +3802,7 @@ impl World {
                 }
             }
         }
+        self.open_stations();
     }
 }
 
@@ -5660,6 +5686,7 @@ impl World {
                 world.retarget(s);
             }
         }
+        world.open_stations();
         world
     }
 
@@ -5834,6 +5861,7 @@ impl World {
                 *table = Routes::new(&self.map, &sites, transport, roads, self.config.map.km_per_tile);
             }
         }
+        self.open_stations();
     }
 
     fn spoil_stockrooms(&mut self) {
@@ -7065,6 +7093,8 @@ pub struct Route {
 pub struct Routes {
     towns: usize,
     routes: Vec<Option<Route>>,
+    /// Towns this transport can call at.
+    pub(crate) open: Vec<bool>,
 }
 
 impl Routes {
@@ -7099,11 +7129,11 @@ impl Routes {
                 routes.push(Some(Route { days, path, worn_share }));
             }
         }
-        Routes { towns, routes }
+        Routes { towns, routes, open: vec![true; towns] }
     }
 
     pub fn get(&self, from: usize, to: usize) -> Option<&Route> {
-        self.routes[from * self.towns + to].as_ref()
+        self.routes[from * self.towns + to].as_ref().filter(|_| self.open[from] && self.open[to])
     }
 }
 
@@ -7930,6 +7960,16 @@ impl World {
         (0..self.config.works.len()).find(|&w| town.works[w] < 1.0 && town.population >= self.config.works[w].min_people)
     }
 
+    /// Closes to each transport the towns that have not built what it needs.
+    pub(crate) fn open_stations(&mut self) {
+        for (m, transport) in self.config.transports.iter().enumerate() {
+            let Some(needs) = &transport.needs else { continue };
+            let Some(w) = self.config.works.iter().position(|x| &x.name == needs) else { continue };
+            let open: Vec<bool> = self.settlements.iter().map(|t| t.works[w] >= 1.0).collect();
+            self.routes[m].open = open;
+        }
+    }
+
     /// What a town sets aside for works today.
     pub(crate) fn works_bill(&self, s: usize) -> f64 {
         if self.next_work(s).is_none() {
@@ -7976,6 +8016,7 @@ impl World {
                 town.berths += work.berths;
                 let text = format!("{} finishes its {}", town.name, work.name);
                 self.tell(text);
+                self.open_stations();
             }
             self.settle(s);
         }
@@ -9299,6 +9340,25 @@ fn recipes_can_yield_more_and_take_substitutes_and_crafts_take_learners_slowly()
     assert!(Config::parse(&bad).is_err());
 }
 
+#[test]
+fn trains_run_only_between_towns_with_stations() {
+    let c = pack(1);
+    let train = c.transports.iter().position(|t| t.name == "train").expect("a train");
+    let mut w = World::new(c);
+    let towns = w.settlements.len();
+    let routes = |w: &World| (0..towns).flat_map(|a| (0..towns).map(move |b| (a, b))).filter(|&(a, b)| w.routes[train].get(a, b).is_some()).count();
+    assert_eq!(routes(&w), 0, "no line before any station");
+    // Give two towns their stations at once.
+    let station = w.config.works.iter().position(|x| x.name == "station").unwrap();
+    for _ in 0..3600 {
+        w.step();
+    }
+    let stations = w.settlements.iter().filter(|t| t.works[station] >= 1.0).count();
+    let riding = w.traders.iter().filter(|t| t.mode == train).count();
+    assert!(stations >= 2 && routes(&w) > 0, "{stations} stations in ten years");
+    println!("{stations} stations, {riding} trains after ten years");
+}
+
 ===== FILE: crates/core/tests/hard.rs =====
 
 //! Failure cases and long runs: broken packs, extreme settings, settings
@@ -9587,6 +9647,7 @@ pub enum Craft {
     Mule,
     Cart,
     Boat,
+    Train,
 }
 
 /// A trader's vehicle, `r` being half its width. The load shows its colour.
@@ -9616,6 +9677,17 @@ pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<C
             for x in [-0.5, 0.3] {
                 painter.circle(p(x, 0.5), r * 0.3, wood, edge);
                 painter.circle_filled(p(x, 0.5), r * 0.07, INK);
+            }
+        }
+        Craft::Train => {
+            // A boiler, a cab, a chimney and wheels, with a wagon behind.
+            let iron = Color32::from_rgb(48, 52, 60);
+            painter.rect_filled(Rect::from_min_max(p(-0.1, -0.35), p(0.8, 0.2)), r * 0.2, iron);
+            painter.rect_filled(Rect::from_min_max(p(-0.45, -0.7), p(-0.1, 0.2)), 1.0, iron);
+            painter.rect_filled(Rect::from_min_max(p(0.45, -0.7), p(0.65, -0.35)), 0.0, iron);
+            painter.rect_filled(Rect::from_min_max(p(-1.3, -0.2), p(-0.55, 0.2)), 1.0, load.unwrap_or(Color32::from_rgb(120, 90, 60)));
+            for x in [-1.15, -0.75, -0.25, 0.25, 0.65] {
+                painter.circle(p(x, 0.3), r * 0.16, iron, Stroke::new(0.6, Color32::WHITE));
             }
         }
         Craft::Boat => {
@@ -10399,6 +10471,8 @@ impl Dock {
             let transport = &w.config.transports[c.mode];
             let craft = if transport.quay {
                 Craft::Boat
+            } else if transport.needs.is_some() {
+                Craft::Train
             } else if transport.capacity >= 8.0 {
                 Craft::Cart
             } else {
@@ -11998,6 +12072,8 @@ impl App {
             if area.expand(20.0).contains(pos) {
                 let craft = if transport.quay {
                     art::Craft::Boat
+                } else if transport.needs.is_some() {
+                    art::Craft::Train
                 } else if transport.capacity >= 8.0 {
                     art::Craft::Cart
                 } else {

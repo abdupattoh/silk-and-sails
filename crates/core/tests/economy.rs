@@ -1312,3 +1312,22 @@ fn recipes_can_yield_more_and_take_substitutes_and_crafts_take_learners_slowly()
     let bad = PACKS[0].replacen("inputs = { grain = 1.0 }", "inputs = { grain = 1.0 }\nbyproducts = { gold = 1.0 }", 1);
     assert!(Config::parse(&bad).is_err());
 }
+
+#[test]
+fn trains_run_only_between_towns_with_stations() {
+    let c = pack(1);
+    let train = c.transports.iter().position(|t| t.name == "train").expect("a train");
+    let mut w = World::new(c);
+    let towns = w.settlements.len();
+    let routes = |w: &World| (0..towns).flat_map(|a| (0..towns).map(move |b| (a, b))).filter(|&(a, b)| w.routes[train].get(a, b).is_some()).count();
+    assert_eq!(routes(&w), 0, "no line before any station");
+    // Give two towns their stations at once.
+    let station = w.config.works.iter().position(|x| x.name == "station").unwrap();
+    for _ in 0..3600 {
+        w.step();
+    }
+    let stations = w.settlements.iter().filter(|t| t.works[station] >= 1.0).count();
+    let riding = w.traders.iter().filter(|t| t.mode == train).count();
+    assert!(stations >= 2 && routes(&w) > 0, "{stations} stations in ten years");
+    println!("{stations} stations, {riding} trains after ten years");
+}
