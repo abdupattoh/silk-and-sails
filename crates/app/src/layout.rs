@@ -1,0 +1,300 @@
+//! How the pages are laid out: side panels on a wide screen, one page at a time
+//! with tabs under the thumb on a narrow one.
+
+use crate::{App, SCENE_SPEED, hex, rules};
+use eframe::egui::{self, Button, Slider, Vec2};
+use std::time::Duration;
+
+/// Below this many points across, the screen is treated as a phone's.
+const NARROW: f32 = 760.0;
+/// Below this, a wide screen starts with the town panel shut.
+const ROOMY: f32 = 1100.0;
+/// Time a frame gives to the simulation, on wide and narrow screens.
+const STEP_BUDGET: Duration = Duration::from_millis(30);
+const STEP_BUDGET_NARROW: Duration = Duration::from_millis(12);
+/// Running fast, the graphs are redrawn this seldom and the rest goes to the
+/// simulation.
+const GRAPH_FRAME: Duration = Duration::from_millis(66);
+const GRAPH_BUDGET: Duration = Duration::from_millis(45);
+const SPEEDS: [(f32, &str); 4] = [(1.0, "1"), (15.0, "15"), (120.0, "120"), (crate::MAX_SPEED, "max")];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    Map,
+    Graphs,
+    /// The list of towns, on a narrow screen.
+    Towns,
+    /// The sliders, on a narrow screen.
+    Knobs,
+}
+
+impl App {
+    /// Whether a town is being looked inside.
+    fn watching(&self) -> bool {
+        self.inside && self.view == View::Map
+    }
+
+    /// Works the days that have come due.
+    fn advance(&mut self, ui: &egui::Ui) {
+        let now = web_time::Instant::now();
+        // Cap the frame time so a background tab does not leap ahead.
+        let dt = self.last.map_or(0.0, |l| (now - l).as_secs_f32()).min(0.1);
+        self.last = Some(now);
+        if !self.running {
+            return;
+        }
+        let throttle = self.view == View::Graphs && self.days_per_second > 10.0;
+        let budget = if throttle {
+            GRAPH_BUDGET
+        } else if self.narrow {
+            STEP_BUDGET_NARROW
+        } else {
+            STEP_BUDGET
+        };
+        self.due += dt * self.days_per_second;
+        let clock = ui.input(|i| i.time);
+        // Days are worked for only part of each frame, so that the page stays
+        // quick to respond however fast it is asked to run.
+        let mut stepped = 0;
+        while self.due >= 1.0 {
+            if stepped > 0 && now.elapsed() > budget {
+                // What did not fit is let go rather than owed.
+                self.due = 0.0;
+                break;
+            }
+            stepped += 1;
+            self.world.step();
+            if self.watching() {
+                self.dock.watch(&self.world, self.town);
+                self.dock.observe(&self.world, clock);
+            }
+            self.due -= 1.0;
+        }
+        if dt > 0.0 {
+            self.pace += (stepped as f32 / dt - self.pace) * 0.05;
+        }
+        if throttle {
+            ui.ctx().request_repaint_after(GRAPH_FRAME);
+        } else {
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn speeds(&mut self, ui: &mut egui::Ui) {
+        if ui.selectable_label(!self.running, "Pause").clicked() {
+            self.running = !self.running;
+        }
+        for (speed, label) in SPEEDS {
+            if ui.selectable_label(self.running && self.days_per_second == speed, label).clicked() {
+                self.running = true;
+                self.days_per_second = speed;
+            }
+        }
+        ui.small("days/s");
+    }
+
+    fn when(&self) -> String {
+        let year = self.world.config.seasons.year_days;
+        match self.world.day.checked_div(year) {
+            Some(years) => format!("Year {}, day {}", years + 1, self.world.day % year),
+            None => format!("Day {}", self.world.day),
+        }
+    }
+
+    fn top_bar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::top("top").show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                if !self.narrow {
+                    if ui.selectable_label(self.view == View::Map && !self.inside, "Map").clicked() {
+                        (self.view, self.inside) = (View::Map, false);
+                    }
+                    if ui.selectable_label(self.watching(), "Inside town").clicked() {
+                        (self.view, self.inside) = (View::Map, true);
+                    }
+                    ui.selectable_value(&mut self.view, View::Graphs, "Graphs");
+                    ui.separator();
+                }
+                ui.label(self.when());
+                ui.separator();
+                self.speeds(ui);
+                if let Some(panels) = self.panels.as_mut().filter(|_| !self.narrow && self.view == View::Map) {
+                    ui.separator();
+                    ui.toggle_value(&mut panels[0], "Knobs");
+                    ui.toggle_value(&mut panels[1], "Town");
+                }
+            });
+        });
+    }
+
+    fn tabs(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::bottom("tabs").show(ui, |ui| {
+            ui.columns(4, |cols| {
+                let tabs = [(View::Graphs, "Graphs"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Knobs, "Knobs")];
+                for (col, (view, label)) in cols.iter_mut().zip(tabs) {
+                    let size = Vec2::new(col.available_width(), 44.0);
+                    if col.add_sized(size, Button::selectable(self.view == view, label)).clicked() {
+                        self.view = view;
+                        (self.inside, self.detail) = (false, false);
+                    }
+                }
+            });
+        });
+    }
+
+    /// The towns, largest first; tapping one opens its details.
+    fn towns(&mut self, ui: &mut egui::Ui) {
+        if self.detail {
+            ui.horizontal(|ui| {
+                if ui.button("All towns").clicked() {
+                    self.detail = false;
+                }
+                if ui.button("Its graphs").clicked() {
+                    self.graphs.town_only = true;
+                    self.view = View::Graphs;
+                }
+            });
+            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.inspector(ui));
+            // The inspector's own button asks to look inside.
+            if self.inside {
+                self.view = View::Map;
+            }
+            return;
+        }
+        let w = &self.world;
+        let mut order: Vec<usize> = (0..w.settlements.len()).collect();
+        order.sort_by_key(|&s| std::cmp::Reverse(w.settlements[s].population));
+        let mut picked = None;
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            for s in order {
+                let t = &w.settlements[s];
+                let text = if t.population == 0 {
+                    format!("{}\ndeserted", t.name)
+                } else {
+                    let coin = t.household_cash / f64::from(t.population);
+                    format!("{}\n{} people, food {:.0}%, {coin:.0} coin a head", t.name, t.population, t.fed * 100.0)
+                };
+                let fed = t.fed.clamp(0.0, 1.0) as f32;
+                let health = if fed > 0.95 { "#008a17" } else if fed > 0.75 { "#f2a600" } else { "#d03b3b" };
+                ui.horizontal(|ui| {
+                    let (dot, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
+                    ui.painter().circle_filled(dot.center(), 6.0, hex(health));
+                    let size = Vec2::new(ui.available_width(), 48.0);
+                    if ui.add_sized(size, Button::new(text)).clicked() {
+                        picked = Some(s);
+                    }
+                });
+            }
+        });
+        if let Some(s) = picked {
+            self.town = s;
+            self.detail = true;
+        }
+    }
+
+    /// The picked town in a line, under the map of a narrow screen.
+    fn town_card(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::bottom("town card").show(ui, |ui| {
+            let t = &self.world.settlements[self.town];
+            ui.label(format!("{}: {} people, food {:.0}%", t.name, t.population, t.fed * 100.0));
+            ui.horizontal(|ui| {
+                if ui.button("Details").clicked() {
+                    (self.view, self.detail) = (View::Towns, true);
+                }
+                if ui.button("Look inside").clicked() {
+                    self.inside = true;
+                }
+            });
+        });
+    }
+
+    fn knobs_page(&mut self, ui: &mut egui::Ui) {
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            ui.spacing_mut().slider_width = (ui.available_width() - 160.0).clamp(120.0, 320.0);
+            self.knobs(ui);
+            ui.add_space(8.0);
+            ui.add(Slider::new(&mut self.days_per_second, 0.2..=crate::MAX_SPEED).logarithmic(true).text("days/s"));
+        });
+    }
+
+    fn pages(&mut self, ui: &mut egui::Ui) {
+        if self.narrow {
+            self.tabs(ui);
+            if self.view == View::Map && !self.inside {
+                self.town_card(ui);
+            }
+        } else if self.view == View::Map {
+            let panels = self.panels.unwrap_or([true, true]);
+            if panels[0] {
+                egui::Panel::left("knobs").default_size(250.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.knobs(ui));
+                });
+            }
+            if panels[1] {
+                egui::Panel::right("town").default_size(230.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
+                });
+            }
+            egui::Panel::bottom("charts").default_size(210.0).show(ui, |ui| {
+                let mut open = self.rules;
+                self.charts(ui, &mut open);
+                self.rules = open;
+            });
+        }
+        egui::CentralPanel::default().show(ui, |ui| match self.view {
+            View::Graphs => {
+                let seed = self.world.config.seed ^ (self.pack as u64) << 24;
+                self.graphs.show(ui, &self.world, &mut self.town, seed);
+            }
+            View::Towns => self.towns(ui),
+            View::Knobs => self.knobs_page(ui),
+            View::Map if self.inside => self.town_scene(ui),
+            View::Map => self.map(ui),
+        });
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let width = ui.max_rect().width();
+        self.narrow = width < NARROW;
+        if self.panels.is_none() {
+            self.panels = Some([true, width >= ROOMY]);
+            // A phone opens on the graphs, which are light to draw.
+            if self.narrow {
+                self.view = View::Graphs;
+            }
+        }
+        // Pages of a narrow screen have no place on a wide one.
+        if !self.narrow && matches!(self.view, View::Towns | View::Knobs) {
+            self.view = View::Map;
+        }
+        if self.narrow {
+            // Room for a thumb.
+            let spacing = &mut ui.style_mut().spacing;
+            spacing.interact_size.y = 34.0;
+            spacing.button_padding = Vec2::new(10.0, 6.0);
+        }
+        self.advance(ui);
+        // Inside a town time runs slower, so that the calls can be seen.
+        match (self.watching(), self.map_speed) {
+            (true, None) => {
+                self.map_speed = Some(self.days_per_second);
+                self.days_per_second = self.days_per_second.min(SCENE_SPEED);
+            }
+            (false, Some(speed)) => {
+                if self.days_per_second == SCENE_SPEED {
+                    self.days_per_second = speed;
+                }
+                self.map_speed = None;
+            }
+            _ => {}
+        }
+        self.top_bar(ui);
+        self.pages(ui);
+        let ctx = ui.ctx().clone();
+        rules::show(&ctx, &mut self.rules, &mut self.world, self.town, self.good);
+        let mut report = std::mem::take(&mut self.report);
+        report.show(&ctx, || self.state());
+        self.report = report;
+    }
+}

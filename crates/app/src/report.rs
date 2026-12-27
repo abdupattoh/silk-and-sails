@@ -98,7 +98,7 @@ impl Report {
         egui::Window::new("Report a bug or idea")
             .open(&mut open)
             .collapsible(false)
-            .default_width(360.0)
+            .default_width(360.0_f32.min(ctx.content_rect().width() - 24.0))
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {

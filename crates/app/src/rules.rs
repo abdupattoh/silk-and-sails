@@ -114,26 +114,43 @@ fn fixed(ui: &mut Ui, text: String) {
 pub fn show(ctx: &egui::Context, open: &mut Option<Topic>, world: &mut World, town: usize, good: usize) {
     let Some(mut topic) = *open else { return };
     let mut stays = true;
+    let screen = ctx.content_rect().size();
+    // On a narrow screen the pages are picked from a list above the text.
+    let narrow = screen.x < 700.0;
+    let width = if narrow { screen.x - 40.0 } else { 410.0 };
+    let height = (screen.y - 160.0).clamp(200.0, 460.0);
     egui::Window::new("How it works")
         .open(&mut stays)
-        .default_size([640.0, 460.0])
+        .default_width(if narrow { width } else { 640.0 })
+        .max_width(screen.x - 16.0)
         .show(ctx, |ui| {
-            ui.horizontal_top(|ui| {
-                ui.vertical(|ui| {
-                    ui.set_width(190.0);
-                    for t in Topic::ALL {
-                        ui.selectable_value(&mut topic, t, t.title());
-                    }
-                });
-                ui.separator();
-                egui::ScrollArea::vertical().max_height(460.0).show(ui, |ui| {
+            let pages = |ui: &mut Ui, topic: &mut Topic| {
+                for t in Topic::ALL {
+                    ui.selectable_value(topic, t, t.title());
+                }
+            };
+            let text = |ui: &mut Ui, topic: Topic, world: &mut World| {
+                egui::ScrollArea::vertical().max_height(height).show(ui, |ui| {
                     ui.vertical(|ui| {
-                        ui.set_width(410.0);
+                        ui.set_width(width);
                         ui.heading(topic.title());
                         explain(ui, topic, world, town, good);
                     });
                 });
-            });
+            };
+            if narrow {
+                egui::ComboBox::from_id_salt("topic").selected_text(topic.title()).show_ui(ui, |ui| pages(ui, &mut topic));
+                text(ui, topic, world);
+            } else {
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(190.0);
+                        pages(ui, &mut topic);
+                    });
+                    ui.separator();
+                    text(ui, topic, world);
+                });
+            }
         });
     *open = stays.then_some(topic);
 }

@@ -1,4 +1,4 @@
-Version: v0.30.59
+Version: v0.30.60
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -44,7 +44,9 @@ Files:
   crates/app/build.rs
   crates/app/src/art.rs
   crates/app/src/dock.rs
+  crates/app/src/graphs.rs
   crates/app/src/icons.rs
+  crates/app/src/layout.rs
   crates/app/src/main.rs
   crates/app/src/report.rs
   crates/app/src/rules.rs
@@ -1040,11 +1042,12 @@ git add llm/silk-and-sails-source.txt llm/VERSION.txt
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Silk and Sails</title>
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1b1b; }
-    canvas { width: 100%; height: 100%; }
+    /* A finger on the page moves the simulation, not the page. */
+    canvas { width: 100%; height: 100%; touch-action: none; }
   </style>
 </head>
 <body>
@@ -8420,6 +8423,355 @@ impl Dock {
     }
 }
 
+===== FILE: crates/app/src/graphs.rs =====
+
+//! The graphs page: four headline figures, then charts that march left as the
+//! years pass.
+
+use crate::hex;
+use eframe::egui::{self, Color32, RichText};
+use egui_plot::{Bar, BarChart, Legend, Line, Plot, PlotPoints};
+use sim_core::World;
+use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, SNAP_DAYS, Snap, Tally};
+
+/// Most bars a chart holds; more time shares a bar.
+const BARS: u64 = 36;
+
+/// Categorical colours, in an order checked for colour-blind readers.
+const SERIES: [&str; 6] = ["#257de0", "#f47230", "#00b894", "#f2a600", "#6a4ce2", "#ec4647"];
+/// Good, warning and bad.
+const STATE: [&str; 3] = ["#008a17", "#f2a600", "#d03b3b"];
+
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub enum Window {
+    Year,
+    ThreeYears,
+    #[default]
+    All,
+}
+
+impl Window {
+    const ALL: [(Window, &str); 3] = [(Window::Year, "1 year"), (Window::ThreeYears, "3 years"), (Window::All, "all")];
+
+    fn days(self, year: u64) -> u64 {
+        match self {
+            Window::Year => year,
+            Window::ThreeYears => 3 * year,
+            Window::All => u64::MAX,
+        }
+    }
+}
+
+/// What the page is showing, and what it has worked out.
+#[derive(Default)]
+pub struct Graphs {
+    pub window: Window,
+    /// Only the picked town, not the whole world.
+    pub town_only: bool,
+    seen: Option<(Key, Seen)>,
+}
+
+type Key = (u64, u32, Window, Option<usize>);
+
+struct Seen {
+    now: Tally,
+    /// The figures a year ago, or the first there are.
+    then: Tally,
+    hungry_towns: u32,
+    living_towns: usize,
+    gini: f64,
+    stalls: u32,
+    berths: u32,
+    road_km: f64,
+    /// Days one bar stands for, and each bar: the middle day and its average.
+    wide: f64,
+    bars: Vec<(f64, Tally)>,
+}
+
+/// The average of several days' figures.
+fn average(tallies: &[&Tally]) -> Tally {
+    let mut out = tallies[tallies.len() - 1].clone();
+    let n = tallies.len() as f64;
+    let mean = |f: &dyn Fn(&Tally) -> f64| tallies.iter().map(|t| f(t)).sum::<f64>() / n;
+    for i in 0..out.sectors.len() {
+        out.sectors[i] = mean(&|t| t.sectors[i]);
+    }
+    for i in 0..out.meals.len() {
+        out.meals[i] = mean(&|t| t.meals[i]);
+    }
+    for i in 0..out.coin.len() {
+        out.coin[i] = mean(&|t| t.coin[i]);
+    }
+    for i in 0..out.capital.len() {
+        out.capital[i] = mean(&|t| t.capital[i]);
+    }
+    for i in 0..out.fleet.len() {
+        out.fleet[i] = mean(&|t| t.fleet.get(i).copied().unwrap_or(0.0));
+    }
+    out.people = mean(&|t| t.people);
+    out
+}
+
+fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
+    let pick = |s: &'_ Snap| -> Option<Tally> {
+        match town {
+            Some(t) => s.towns.get(t).cloned(),
+            None => Some(s.world.clone()),
+        }
+    };
+    let latest = w.snapshot();
+    let now = pick(&latest).unwrap_or_default();
+    let year = w.config.seasons.year_days.max(360);
+    let from = w.day.saturating_sub(window.days(year));
+    // A town founded later has nothing to show for earlier days.
+    let kept: Vec<(u64, Tally)> = w.snaps.iter().filter(|s| s.day >= from).filter_map(|s| Some((s.day, pick(s)?))).collect();
+    let then = w
+        .snaps
+        .iter()
+        .filter(|s| s.day + year >= w.day)
+        .find_map(&pick)
+        .unwrap_or_else(|| now.clone());
+    let span = kept.last().map_or(0, |l| l.0 - kept[0].0);
+    let wide = SNAP_DAYS * (span / SNAP_DAYS / BARS + 1);
+    let mut bars = Vec::new();
+    let mut i = 0;
+    while i < kept.len() {
+        // Bars are laid on fixed stretches of days, so they do not flicker.
+        let slot = kept[i].0 / wide;
+        let end = i + kept[i..].iter().take_while(|k| k.0 / wide == slot).count();
+        let group: Vec<&Tally> = kept[i..end].iter().map(|k| &k.1).collect();
+        bars.push(((slot as f64 + 0.5) * wide as f64, average(&group)));
+        i = end;
+    }
+    let inside = |s: usize| town.is_none_or(|t| t == s);
+    let tiles = (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) > 0).count();
+    Seen {
+        now,
+        then,
+        hungry_towns: latest.towns.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.hungry_towns).sum(),
+        living_towns: w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.population > 0).count(),
+        gini: w.coin_gini(),
+        stalls: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_stalls).sum(),
+        berths: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_berths).sum(),
+        road_km: tiles as f64 * w.config.map.km_per_tile,
+        wide: wide as f64,
+        bars,
+    }
+}
+
+/// 12345 as "12.3k".
+fn short(x: f64) -> String {
+    let size = x.abs();
+    if size >= 1e6 {
+        format!("{:.1}M", x / 1e6)
+    } else if size >= 1e4 {
+        format!("{:.1}k", x / 1e3)
+    } else {
+        format!("{x:.0}")
+    }
+}
+
+/// The change since `then`, as an arrow and a figure.
+fn since(now: f64, then: f64, unit: &str) -> String {
+    let change = now - then;
+    let arrow = if change.abs() < 0.5 {
+        "\u{2192}"
+    } else if change > 0.0 {
+        "\u{2191}"
+    } else {
+        "\u{2193}"
+    };
+    format!("{arrow} {}{unit} in a year", short(change.abs()))
+}
+
+impl Graphs {
+    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64) {
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut self.town_only, false, "All towns");
+            ui.selectable_value(&mut self.town_only, true, "One town");
+            if self.town_only {
+                egui::ComboBox::from_id_salt("graph town").selected_text(&w.settlements[*town].name).show_ui(ui, |ui| {
+                    for (s, t) in w.settlements.iter().enumerate() {
+                        ui.selectable_value(town, s, &t.name);
+                    }
+                });
+            }
+            ui.separator();
+            for (window, label) in Window::ALL {
+                ui.selectable_value(&mut self.window, window, label);
+            }
+        });
+        let town = self.town_only.then_some(*town);
+        // A new map is a different world on the same day.
+        let key = (w.day, seed as u32, self.window, town);
+        if self.seen.as_ref().is_none_or(|s| s.0 != key) {
+            self.seen = Some((key, gather(w, self.window, town)));
+        }
+        let Some((_, seen)) = &self.seen else { return };
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            cards(ui, seen, town.is_none());
+            charts(ui, w, seen);
+        });
+    }
+}
+
+fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
+    let (now, then) = (&seen.now, &seen.then);
+    let head = |t: &Tally, x: f64| x / t.people.max(1.0);
+    let other = head(now, now.capital[1] + now.capital[2] + now.capital[3]);
+    let coin: f64 = now.coin.iter().sum::<f64>().max(1.0);
+    let share = |k: usize| now.coin[k] / coin * 100.0;
+    let cards: [(&str, String, String, String); 4] = [
+        (
+            "Food needs met",
+            format!("{:.0}%", now.fed() * 100.0),
+            format!("{} of {} towns hungry", seen.hungry_towns, seen.living_towns),
+            format!("{} people, {}; other needs {:.0}%", short(now.people), since(now.people, then.people, ""), now.supplied() * 100.0),
+        ),
+        (
+            "Real capital a head",
+            short(head(now, now.real_capital())),
+            since(head(now, now.real_capital()), head(then, then.real_capital()), ""),
+            format!("goods and tools {}; houses, vehicles and works {} a head", short(head(now, now.capital[0])), short(other)),
+        ),
+        (
+            "Coin held",
+            format!("owners {:.0}%", share(1)),
+            if world { format!("unevenness (Gini) {:.2}", seen.gini) } else { format!("{} coin in all", short(coin)) },
+            format!("workers {:.0}%, lords {:.0}%, traders {:.0}%, markets {:.0}%", share(0), share(2), share(3), share(4)),
+        ),
+        (
+            "Upgrades made",
+            format!("{} of {}", now.upgrades, now.upgrades_possible),
+            since(f64::from(now.upgrades), f64::from(then.upgrades), ""),
+            format!("+{} stalls, +{} berths; {} km of road and track in all", seen.stalls, seen.berths, short(seen.road_km)),
+        ),
+    ];
+    let across = if ui.available_width() < 700.0 { 2 } else { 4 };
+    for row in cards.chunks(across) {
+        ui.columns(across, |cols| {
+            for (col, (title, headline, change, rest)) in cols.iter_mut().zip(row) {
+                egui::Frame::group(col.style()).show(col, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.set_min_height(92.0);
+                    ui.label(*title);
+                    ui.label(RichText::new(headline).size(24.0).strong());
+                    ui.small(change);
+                    ui.small(rest);
+                });
+            }
+        });
+    }
+}
+
+/// One stacked chart: the names and colours of its parts, and how to read them.
+struct Stack<'a> {
+    id: &'static str,
+    title: &'a str,
+    parts: Vec<(String, Color32)>,
+    value: &'a dyn Fn(&Tally, usize) -> f64,
+    line: Option<(&'a str, &'a dyn Fn(&Tally) -> f64)>,
+}
+
+fn plot(id: &'static str, height: f32) -> Plot<'static> {
+    // Charts do not scroll or drag, so that a thumb can scroll the page.
+    Plot::new(id)
+        .height(height)
+        .include_y(0.0)
+        .allow_scroll(false)
+        .allow_drag(false)
+        .allow_zoom(false)
+        .allow_boxed_zoom(false)
+        .x_axis_label("day")
+        .legend(Legend::default())
+}
+
+fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
+    ui.strong(chart.title);
+    let mut drawn: Vec<BarChart> = Vec::new();
+    for (k, (name, color)) in chart.parts.iter().enumerate() {
+        let bars = seen.bars.iter().map(|(day, t)| Bar::new(*day, (chart.value)(t, k)).width(seen.wide * 0.82)).collect();
+        let below: Vec<&BarChart> = drawn.iter().collect();
+        let next = BarChart::new(name.clone(), bars).color(*color).stack_on(&below);
+        drawn.push(next);
+    }
+    let ink = ui.visuals().strong_text_color();
+    plot(chart.id, 210.0).show(ui, |p| {
+        for bars in drawn {
+            p.bar_chart(bars);
+        }
+        if let Some((name, value)) = chart.line {
+            let points: Vec<[f64; 2]> = seen.bars.iter().map(|(day, t)| [*day, value(t)]).collect();
+            p.line(Line::new(name, PlotPoints::from(points)).color(ink).width(2.0));
+        }
+    });
+    // The latest figures in words, so that colour is never the only guide.
+    ui.horizontal_wrapped(|ui| {
+        for (k, (name, color)) in chart.parts.iter().enumerate() {
+            let (dot, _) = ui.allocate_exact_size(egui::Vec2::splat(8.0), egui::Sense::hover());
+            ui.painter().circle_filled(dot.center(), 4.0, *color);
+            ui.small(format!("{name} {}", short((chart.value)(&seen.now, k))));
+        }
+    });
+    ui.add_space(10.0);
+}
+
+fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
+    let named = |names: &[&str], colors: &[&str]| names.iter().zip(colors).map(|(n, c)| (n.to_string(), hex(c))).collect();
+    let workforce = |t: &Tally, k: usize| t.sectors[k] / t.sectors.iter().sum::<f64>().max(1.0) * 100.0;
+    let fed = |t: &Tally| t.fed() * 100.0;
+    let coin = |t: &Tally, k: usize| t.coin[k];
+    let capital = |t: &Tally| t.real_capital();
+    let meals = |t: &Tally, k: usize| t.meals[k];
+    let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0);
+    let built = |t: &Tally, k: usize| t.capital[k];
+    let stacks = [
+        Stack {
+            id: "work",
+            title: "Who works at what, % of workers",
+            parts: named(&SECTORS, &SERIES),
+            value: &workforce,
+            line: Some(("food needs met, %", &fed)),
+        },
+        Stack {
+            id: "meals",
+            title: "Who eats, people",
+            parts: named(&MEALS, &STATE),
+            value: &meals,
+            line: None,
+        },
+        Stack {
+            id: "coin",
+            title: "Who holds the coin, against what has been built",
+            parts: named(&HOLDERS, &SERIES),
+            value: &coin,
+            line: Some(("real capital", &capital)),
+        },
+        Stack {
+            id: "capital",
+            title: "What has been built, at base prices",
+            parts: named(&CAPITAL, &SERIES),
+            value: &built,
+            line: None,
+        },
+        Stack {
+            id: "fleet",
+            title: "What the vehicles can carry",
+            parts: w.config.transports.iter().zip(SERIES).map(|(t, c)| (t.name.clone(), hex(c))).collect(),
+            value: &fleet,
+            line: None,
+        },
+    ];
+    let across = if ui.available_width() < 900.0 { 1 } else { 2 };
+    for row in stacks.chunks(across) {
+        ui.columns(across, |cols| {
+            for (col, chart) in cols.iter_mut().zip(row) {
+                stack(col, seen, chart);
+            }
+        });
+    }
+}
+
 ===== FILE: crates/app/src/icons.rs =====
 
 //! Small drawings of goods, chosen per good in the pack.
@@ -8497,12 +8849,317 @@ pub fn draw(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color3
     }
 }
 
+===== FILE: crates/app/src/layout.rs =====
+
+//! How the pages are laid out: side panels on a wide screen, one page at a time
+//! with tabs under the thumb on a narrow one.
+
+use crate::{App, SCENE_SPEED, hex, rules};
+use eframe::egui::{self, Button, Slider, Vec2};
+use std::time::Duration;
+
+/// Below this many points across, the screen is treated as a phone's.
+const NARROW: f32 = 760.0;
+/// Below this, a wide screen starts with the town panel shut.
+const ROOMY: f32 = 1100.0;
+/// Time a frame gives to the simulation, on wide and narrow screens.
+const STEP_BUDGET: Duration = Duration::from_millis(30);
+const STEP_BUDGET_NARROW: Duration = Duration::from_millis(12);
+/// Running fast, the graphs are redrawn this seldom and the rest goes to the
+/// simulation.
+const GRAPH_FRAME: Duration = Duration::from_millis(66);
+const GRAPH_BUDGET: Duration = Duration::from_millis(45);
+const SPEEDS: [(f32, &str); 4] = [(1.0, "1"), (15.0, "15"), (120.0, "120"), (crate::MAX_SPEED, "max")];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    Map,
+    Graphs,
+    /// The list of towns, on a narrow screen.
+    Towns,
+    /// The sliders, on a narrow screen.
+    Knobs,
+}
+
+impl App {
+    /// Whether a town is being looked inside.
+    fn watching(&self) -> bool {
+        self.inside && self.view == View::Map
+    }
+
+    /// Works the days that have come due.
+    fn advance(&mut self, ui: &egui::Ui) {
+        let now = web_time::Instant::now();
+        // Cap the frame time so a background tab does not leap ahead.
+        let dt = self.last.map_or(0.0, |l| (now - l).as_secs_f32()).min(0.1);
+        self.last = Some(now);
+        if !self.running {
+            return;
+        }
+        let throttle = self.view == View::Graphs && self.days_per_second > 10.0;
+        let budget = if throttle {
+            GRAPH_BUDGET
+        } else if self.narrow {
+            STEP_BUDGET_NARROW
+        } else {
+            STEP_BUDGET
+        };
+        self.due += dt * self.days_per_second;
+        let clock = ui.input(|i| i.time);
+        // Days are worked for only part of each frame, so that the page stays
+        // quick to respond however fast it is asked to run.
+        let mut stepped = 0;
+        while self.due >= 1.0 {
+            if stepped > 0 && now.elapsed() > budget {
+                // What did not fit is let go rather than owed.
+                self.due = 0.0;
+                break;
+            }
+            stepped += 1;
+            self.world.step();
+            if self.watching() {
+                self.dock.watch(&self.world, self.town);
+                self.dock.observe(&self.world, clock);
+            }
+            self.due -= 1.0;
+        }
+        if dt > 0.0 {
+            self.pace += (stepped as f32 / dt - self.pace) * 0.05;
+        }
+        if throttle {
+            ui.ctx().request_repaint_after(GRAPH_FRAME);
+        } else {
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn speeds(&mut self, ui: &mut egui::Ui) {
+        if ui.selectable_label(!self.running, "Pause").clicked() {
+            self.running = !self.running;
+        }
+        for (speed, label) in SPEEDS {
+            if ui.selectable_label(self.running && self.days_per_second == speed, label).clicked() {
+                self.running = true;
+                self.days_per_second = speed;
+            }
+        }
+        ui.small("days/s");
+    }
+
+    fn when(&self) -> String {
+        let year = self.world.config.seasons.year_days;
+        match self.world.day.checked_div(year) {
+            Some(years) => format!("Year {}, day {}", years + 1, self.world.day % year),
+            None => format!("Day {}", self.world.day),
+        }
+    }
+
+    fn top_bar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::top("top").show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                if !self.narrow {
+                    if ui.selectable_label(self.view == View::Map && !self.inside, "Map").clicked() {
+                        (self.view, self.inside) = (View::Map, false);
+                    }
+                    if ui.selectable_label(self.watching(), "Inside town").clicked() {
+                        (self.view, self.inside) = (View::Map, true);
+                    }
+                    ui.selectable_value(&mut self.view, View::Graphs, "Graphs");
+                    ui.separator();
+                }
+                ui.label(self.when());
+                ui.separator();
+                self.speeds(ui);
+                if let Some(panels) = self.panels.as_mut().filter(|_| !self.narrow && self.view == View::Map) {
+                    ui.separator();
+                    ui.toggle_value(&mut panels[0], "Knobs");
+                    ui.toggle_value(&mut panels[1], "Town");
+                }
+            });
+        });
+    }
+
+    fn tabs(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::bottom("tabs").show(ui, |ui| {
+            ui.columns(4, |cols| {
+                let tabs = [(View::Graphs, "Graphs"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Knobs, "Knobs")];
+                for (col, (view, label)) in cols.iter_mut().zip(tabs) {
+                    let size = Vec2::new(col.available_width(), 44.0);
+                    if col.add_sized(size, Button::selectable(self.view == view, label)).clicked() {
+                        self.view = view;
+                        (self.inside, self.detail) = (false, false);
+                    }
+                }
+            });
+        });
+    }
+
+    /// The towns, largest first; tapping one opens its details.
+    fn towns(&mut self, ui: &mut egui::Ui) {
+        if self.detail {
+            ui.horizontal(|ui| {
+                if ui.button("All towns").clicked() {
+                    self.detail = false;
+                }
+                if ui.button("Its graphs").clicked() {
+                    self.graphs.town_only = true;
+                    self.view = View::Graphs;
+                }
+            });
+            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.inspector(ui));
+            // The inspector's own button asks to look inside.
+            if self.inside {
+                self.view = View::Map;
+            }
+            return;
+        }
+        let w = &self.world;
+        let mut order: Vec<usize> = (0..w.settlements.len()).collect();
+        order.sort_by_key(|&s| std::cmp::Reverse(w.settlements[s].population));
+        let mut picked = None;
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            for s in order {
+                let t = &w.settlements[s];
+                let text = if t.population == 0 {
+                    format!("{}\ndeserted", t.name)
+                } else {
+                    let coin = t.household_cash / f64::from(t.population);
+                    format!("{}\n{} people, food {:.0}%, {coin:.0} coin a head", t.name, t.population, t.fed * 100.0)
+                };
+                let fed = t.fed.clamp(0.0, 1.0) as f32;
+                let health = if fed > 0.95 { "#008a17" } else if fed > 0.75 { "#f2a600" } else { "#d03b3b" };
+                ui.horizontal(|ui| {
+                    let (dot, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
+                    ui.painter().circle_filled(dot.center(), 6.0, hex(health));
+                    let size = Vec2::new(ui.available_width(), 48.0);
+                    if ui.add_sized(size, Button::new(text)).clicked() {
+                        picked = Some(s);
+                    }
+                });
+            }
+        });
+        if let Some(s) = picked {
+            self.town = s;
+            self.detail = true;
+        }
+    }
+
+    /// The picked town in a line, under the map of a narrow screen.
+    fn town_card(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::bottom("town card").show(ui, |ui| {
+            let t = &self.world.settlements[self.town];
+            ui.label(format!("{}: {} people, food {:.0}%", t.name, t.population, t.fed * 100.0));
+            ui.horizontal(|ui| {
+                if ui.button("Details").clicked() {
+                    (self.view, self.detail) = (View::Towns, true);
+                }
+                if ui.button("Look inside").clicked() {
+                    self.inside = true;
+                }
+            });
+        });
+    }
+
+    fn knobs_page(&mut self, ui: &mut egui::Ui) {
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            ui.spacing_mut().slider_width = (ui.available_width() - 160.0).clamp(120.0, 320.0);
+            self.knobs(ui);
+            ui.add_space(8.0);
+            ui.add(Slider::new(&mut self.days_per_second, 0.2..=crate::MAX_SPEED).logarithmic(true).text("days/s"));
+        });
+    }
+
+    fn pages(&mut self, ui: &mut egui::Ui) {
+        if self.narrow {
+            self.tabs(ui);
+            if self.view == View::Map && !self.inside {
+                self.town_card(ui);
+            }
+        } else if self.view == View::Map {
+            let panels = self.panels.unwrap_or([true, true]);
+            if panels[0] {
+                egui::Panel::left("knobs").default_size(250.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.knobs(ui));
+                });
+            }
+            if panels[1] {
+                egui::Panel::right("town").default_size(230.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
+                });
+            }
+            egui::Panel::bottom("charts").default_size(210.0).show(ui, |ui| {
+                let mut open = self.rules;
+                self.charts(ui, &mut open);
+                self.rules = open;
+            });
+        }
+        egui::CentralPanel::default().show(ui, |ui| match self.view {
+            View::Graphs => {
+                let seed = self.world.config.seed ^ (self.pack as u64) << 24;
+                self.graphs.show(ui, &self.world, &mut self.town, seed);
+            }
+            View::Towns => self.towns(ui),
+            View::Knobs => self.knobs_page(ui),
+            View::Map if self.inside => self.town_scene(ui),
+            View::Map => self.map(ui),
+        });
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let width = ui.max_rect().width();
+        self.narrow = width < NARROW;
+        if self.panels.is_none() {
+            self.panels = Some([true, width >= ROOMY]);
+            // A phone opens on the graphs, which are light to draw.
+            if self.narrow {
+                self.view = View::Graphs;
+            }
+        }
+        // Pages of a narrow screen have no place on a wide one.
+        if !self.narrow && matches!(self.view, View::Towns | View::Knobs) {
+            self.view = View::Map;
+        }
+        if self.narrow {
+            // Room for a thumb.
+            let spacing = &mut ui.style_mut().spacing;
+            spacing.interact_size.y = 34.0;
+            spacing.button_padding = Vec2::new(10.0, 6.0);
+        }
+        self.advance(ui);
+        // Inside a town time runs slower, so that the calls can be seen.
+        match (self.watching(), self.map_speed) {
+            (true, None) => {
+                self.map_speed = Some(self.days_per_second);
+                self.days_per_second = self.days_per_second.min(SCENE_SPEED);
+            }
+            (false, Some(speed)) => {
+                if self.days_per_second == SCENE_SPEED {
+                    self.days_per_second = speed;
+                }
+                self.map_speed = None;
+            }
+            _ => {}
+        }
+        self.top_bar(ui);
+        self.pages(ui);
+        let ctx = ui.ctx().clone();
+        rules::show(&ctx, &mut self.rules, &mut self.world, self.town, self.good);
+        let mut report = std::mem::take(&mut self.report);
+        report.show(&ctx, || self.state());
+        self.report = report;
+    }
+}
+
 ===== FILE: crates/app/src/main.rs =====
 
 //! Map, charts and knobs for the simulation.
 
 mod art;
 mod dock;
+mod graphs;
+mod layout;
 mod icons;
 mod report;
 mod rules;
@@ -8537,7 +9194,7 @@ const MAX_ZOOM: f32 = 10.0;
 const MAX_SPEED: f32 = 2000.0;
 /// Above this many days a second, traders would only be a blur.
 const FAST: f32 = 40.0;
-const STEP_BUDGET: std::time::Duration = std::time::Duration::from_millis(30);
+const FAST_NARROW: f32 = 5.0;
 /// Days a second on looking inside a town.
 const SCENE_SPEED: f32 = 1.0;
 /// Size of a tile from which land and towns are drawn in detail.
@@ -8575,6 +9232,16 @@ fn load(pack: usize, seed: Option<u64>) -> World {
 }
 
 struct App {
+    view: layout::View,
+    graphs: graphs::Graphs,
+    /// A screen too narrow for side panels, as on a phone.
+    narrow: bool,
+    /// The side panels of a wide screen; unset until the first frame.
+    panels: Option<[bool; 2]>,
+    /// On a phone, one town's details are open over the list of towns.
+    detail: bool,
+    /// When the last frame was drawn.
+    last: Option<web_time::Instant>,
     world: World,
     names: [String; PACKS.len()],
     pack: usize,
@@ -8624,6 +9291,12 @@ struct Seen {
 impl App {
     fn new() -> App {
         App {
+            view: layout::View::Map,
+            graphs: graphs::Graphs::default(),
+            narrow: false,
+            panels: None,
+            detail: false,
+            last: None,
             world: load(0, None),
             names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
             pack: 0,
@@ -8653,6 +9326,7 @@ impl App {
         self.follow = None;
                 self.world = load(pack, seed);
                 self.seen = Seen::default();
+        self.graphs = graphs::Graphs::default();
         self.pack = pack;
         self.good = 0;
         self.town = 0;
@@ -8694,6 +9368,7 @@ impl App {
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
                 self.seen = Seen::default();
+                self.graphs = graphs::Graphs::default();
                 // Towns founded since the start are gone again.
                 self.town = self.town.min(self.world.settlements.len() - 1);
                 self.follow = None;
@@ -9021,7 +9696,8 @@ impl App {
     }
 
     fn fast(&self) -> bool {
-        self.running && self.days_per_second > FAST
+        // A small screen shows little of each trader, and has less to spare.
+        self.running && self.days_per_second > if self.narrow { FAST_NARROW } else { FAST }
     }
 
     /// Where a trader is, in tiles. Between days they move on smoothly.
@@ -9084,8 +9760,9 @@ impl App {
     /// Buttons for those without a wheel.
     fn zoom_buttons(&mut self, ui: &mut egui::Ui, area: Rect) {
         let buttons = [(6.0, 26.0, "+", Some(1.5)), (36.0, 26.0, "-", Some(1.0 / 1.5)), (66.0, 34.0, "all", None)];
+        let grow = if self.narrow { 1.6 } else { 1.0 };
         for (x, width, label, step) in buttons {
-            let rect = Rect::from_min_size(area.left_top() + Vec2::new(x, 6.0), Vec2::new(width, 22.0));
+            let rect = Rect::from_min_size(area.left_top() + Vec2::new(x * grow, 6.0), Vec2::new(width, 22.0) * grow);
             let hint = "Zoom. The wheel or a pinch does too; drag to move.";
             if ui.put(rect, egui::Button::new(label)).on_hover_text(hint).clicked() {
                 self.zoom = step.map_or(1.0, |s| (self.zoom * s).clamp(1.0, MAX_ZOOM));
@@ -9405,76 +10082,6 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
     ]
 }
 
-impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        if self.running {
-            // Cap the frame time so a background tab does not leap ahead.
-            let dt = ui.input(|i| i.stable_dt).min(0.1);
-            self.due += dt * self.days_per_second;
-            let now = ui.input(|i| i.time);
-            // Days are worked for only part of each frame, so that the page
-            // stays quick to respond however fast it is asked to run.
-            let started = web_time::Instant::now();
-            let mut stepped = 0;
-            while self.due >= 1.0 {
-                if stepped > 0 && started.elapsed() > STEP_BUDGET {
-                    // What did not fit is let go rather than owed.
-                    self.due = 0.0;
-                    break;
-                }
-                stepped += 1;
-                self.world.step();
-                if self.inside {
-                    self.dock.watch(&self.world, self.town);
-                    self.dock.observe(&self.world, now);
-                }
-                self.due -= 1.0;
-            }
-            if dt > 0.0 {
-                self.pace += (stepped as f32 / ui.input(|i| i.stable_dt).max(dt) - self.pace) * 0.05;
-            }
-            ui.ctx().request_repaint();
-        }
-        // Inside a town time runs slower, so that the calls can be seen.
-        match (self.inside, self.map_speed) {
-            (true, None) => {
-                self.map_speed = Some(self.days_per_second);
-                self.days_per_second = self.days_per_second.min(SCENE_SPEED);
-            }
-            (false, Some(speed)) => {
-                if self.days_per_second == SCENE_SPEED {
-                    self.days_per_second = speed;
-                }
-                self.map_speed = None;
-            }
-            _ => {}
-        }
-        egui::Panel::left("knobs").default_size(250.0).show(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| self.knobs(ui));
-        });
-        egui::Panel::right("town").default_size(230.0).show(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
-        });
-        egui::Panel::bottom("charts").default_size(210.0).show(ui, |ui| {
-            let mut open = self.rules;
-            self.charts(ui, &mut open);
-            self.rules = open;
-        });
-        egui::CentralPanel::default().show(ui, |ui| {
-            if self.inside {
-                self.town_scene(ui);
-            } else {
-                self.map(ui);
-            }
-        });
-        let ctx = ui.ctx().clone();
-        rules::show(&ctx, &mut self.rules, &mut self.world, self.town, self.good);
-        let mut report = std::mem::take(&mut self.report);
-        report.show(&ctx, || self.state());
-        self.report = report;
-    }
-}
-
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     eframe::run_native(
@@ -9603,7 +10210,7 @@ impl Report {
         egui::Window::new("Report a bug or idea")
             .open(&mut open)
             .collapsible(false)
-            .default_width(360.0)
+            .default_width(360.0_f32.min(ctx.content_rect().width() - 24.0))
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
@@ -9867,26 +10474,43 @@ fn fixed(ui: &mut Ui, text: String) {
 pub fn show(ctx: &egui::Context, open: &mut Option<Topic>, world: &mut World, town: usize, good: usize) {
     let Some(mut topic) = *open else { return };
     let mut stays = true;
+    let screen = ctx.content_rect().size();
+    // On a narrow screen the pages are picked from a list above the text.
+    let narrow = screen.x < 700.0;
+    let width = if narrow { screen.x - 40.0 } else { 410.0 };
+    let height = (screen.y - 160.0).clamp(200.0, 460.0);
     egui::Window::new("How it works")
         .open(&mut stays)
-        .default_size([640.0, 460.0])
+        .default_width(if narrow { width } else { 640.0 })
+        .max_width(screen.x - 16.0)
         .show(ctx, |ui| {
-            ui.horizontal_top(|ui| {
-                ui.vertical(|ui| {
-                    ui.set_width(190.0);
-                    for t in Topic::ALL {
-                        ui.selectable_value(&mut topic, t, t.title());
-                    }
-                });
-                ui.separator();
-                egui::ScrollArea::vertical().max_height(460.0).show(ui, |ui| {
+            let pages = |ui: &mut Ui, topic: &mut Topic| {
+                for t in Topic::ALL {
+                    ui.selectable_value(topic, t, t.title());
+                }
+            };
+            let text = |ui: &mut Ui, topic: Topic, world: &mut World| {
+                egui::ScrollArea::vertical().max_height(height).show(ui, |ui| {
                     ui.vertical(|ui| {
-                        ui.set_width(410.0);
+                        ui.set_width(width);
                         ui.heading(topic.title());
                         explain(ui, topic, world, town, good);
                     });
                 });
-            });
+            };
+            if narrow {
+                egui::ComboBox::from_id_salt("topic").selected_text(topic.title()).show_ui(ui, |ui| pages(ui, &mut topic));
+                text(ui, topic, world);
+            } else {
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(190.0);
+                        pages(ui, &mut topic);
+                    });
+                    ui.separator();
+                    text(ui, topic, world);
+                });
+            }
         });
     *open = stays.then_some(topic);
 }

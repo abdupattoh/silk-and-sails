@@ -2,6 +2,8 @@
 
 mod art;
 mod dock;
+mod graphs;
+mod layout;
 mod icons;
 mod report;
 mod rules;
@@ -36,7 +38,7 @@ const MAX_ZOOM: f32 = 10.0;
 const MAX_SPEED: f32 = 2000.0;
 /// Above this many days a second, traders would only be a blur.
 const FAST: f32 = 40.0;
-const STEP_BUDGET: std::time::Duration = std::time::Duration::from_millis(30);
+const FAST_NARROW: f32 = 5.0;
 /// Days a second on looking inside a town.
 const SCENE_SPEED: f32 = 1.0;
 /// Size of a tile from which land and towns are drawn in detail.
@@ -74,6 +76,16 @@ fn load(pack: usize, seed: Option<u64>) -> World {
 }
 
 struct App {
+    view: layout::View,
+    graphs: graphs::Graphs,
+    /// A screen too narrow for side panels, as on a phone.
+    narrow: bool,
+    /// The side panels of a wide screen; unset until the first frame.
+    panels: Option<[bool; 2]>,
+    /// On a phone, one town's details are open over the list of towns.
+    detail: bool,
+    /// When the last frame was drawn.
+    last: Option<web_time::Instant>,
     world: World,
     names: [String; PACKS.len()],
     pack: usize,
@@ -123,6 +135,12 @@ struct Seen {
 impl App {
     fn new() -> App {
         App {
+            view: layout::View::Map,
+            graphs: graphs::Graphs::default(),
+            narrow: false,
+            panels: None,
+            detail: false,
+            last: None,
             world: load(0, None),
             names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
             pack: 0,
@@ -152,6 +170,7 @@ impl App {
         self.follow = None;
                 self.world = load(pack, seed);
                 self.seen = Seen::default();
+        self.graphs = graphs::Graphs::default();
         self.pack = pack;
         self.good = 0;
         self.town = 0;
@@ -193,6 +212,7 @@ impl App {
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
                 self.seen = Seen::default();
+                self.graphs = graphs::Graphs::default();
                 // Towns founded since the start are gone again.
                 self.town = self.town.min(self.world.settlements.len() - 1);
                 self.follow = None;
@@ -520,7 +540,8 @@ impl App {
     }
 
     fn fast(&self) -> bool {
-        self.running && self.days_per_second > FAST
+        // A small screen shows little of each trader, and has less to spare.
+        self.running && self.days_per_second > if self.narrow { FAST_NARROW } else { FAST }
     }
 
     /// Where a trader is, in tiles. Between days they move on smoothly.
@@ -583,8 +604,9 @@ impl App {
     /// Buttons for those without a wheel.
     fn zoom_buttons(&mut self, ui: &mut egui::Ui, area: Rect) {
         let buttons = [(6.0, 26.0, "+", Some(1.5)), (36.0, 26.0, "-", Some(1.0 / 1.5)), (66.0, 34.0, "all", None)];
+        let grow = if self.narrow { 1.6 } else { 1.0 };
         for (x, width, label, step) in buttons {
-            let rect = Rect::from_min_size(area.left_top() + Vec2::new(x, 6.0), Vec2::new(width, 22.0));
+            let rect = Rect::from_min_size(area.left_top() + Vec2::new(x * grow, 6.0), Vec2::new(width, 22.0) * grow);
             let hint = "Zoom. The wheel or a pinch does too; drag to move.";
             if ui.put(rect, egui::Button::new(label)).on_hover_text(hint).clicked() {
                 self.zoom = step.map_or(1.0, |s| (self.zoom * s).clamp(1.0, MAX_ZOOM));
@@ -902,76 +924,6 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
         series(&|d| Some(f64::from(d.population.iter().sum::<u32>()) / d.population.len() as f64)),
         series(&|d| d.population.get(t).map(|&n| f64::from(n))),
     ]
-}
-
-impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        if self.running {
-            // Cap the frame time so a background tab does not leap ahead.
-            let dt = ui.input(|i| i.stable_dt).min(0.1);
-            self.due += dt * self.days_per_second;
-            let now = ui.input(|i| i.time);
-            // Days are worked for only part of each frame, so that the page
-            // stays quick to respond however fast it is asked to run.
-            let started = web_time::Instant::now();
-            let mut stepped = 0;
-            while self.due >= 1.0 {
-                if stepped > 0 && started.elapsed() > STEP_BUDGET {
-                    // What did not fit is let go rather than owed.
-                    self.due = 0.0;
-                    break;
-                }
-                stepped += 1;
-                self.world.step();
-                if self.inside {
-                    self.dock.watch(&self.world, self.town);
-                    self.dock.observe(&self.world, now);
-                }
-                self.due -= 1.0;
-            }
-            if dt > 0.0 {
-                self.pace += (stepped as f32 / ui.input(|i| i.stable_dt).max(dt) - self.pace) * 0.05;
-            }
-            ui.ctx().request_repaint();
-        }
-        // Inside a town time runs slower, so that the calls can be seen.
-        match (self.inside, self.map_speed) {
-            (true, None) => {
-                self.map_speed = Some(self.days_per_second);
-                self.days_per_second = self.days_per_second.min(SCENE_SPEED);
-            }
-            (false, Some(speed)) => {
-                if self.days_per_second == SCENE_SPEED {
-                    self.days_per_second = speed;
-                }
-                self.map_speed = None;
-            }
-            _ => {}
-        }
-        egui::Panel::left("knobs").default_size(250.0).show(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| self.knobs(ui));
-        });
-        egui::Panel::right("town").default_size(230.0).show(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
-        });
-        egui::Panel::bottom("charts").default_size(210.0).show(ui, |ui| {
-            let mut open = self.rules;
-            self.charts(ui, &mut open);
-            self.rules = open;
-        });
-        egui::CentralPanel::default().show(ui, |ui| {
-            if self.inside {
-                self.town_scene(ui);
-            } else {
-                self.map(ui);
-            }
-        });
-        let ctx = ui.ctx().clone();
-        rules::show(&ctx, &mut self.rules, &mut self.world, self.town, self.good);
-        let mut report = std::mem::take(&mut self.report);
-        report.show(&ctx, || self.state());
-        self.report = report;
-    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
