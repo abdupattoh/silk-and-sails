@@ -30,6 +30,13 @@ impl World {
         recipe.kit.as_ref().map_or(1.0, |k| k.bare + (1.0 - k.bare) * self.equipped(s, w))
     }
 
+    /// How much more the workshop makes for the upgrades it has had.
+    pub(crate) fn tech_factor(&self, s: usize, w: usize) -> f64 {
+        let site = &self.settlements[s].sites[w];
+        let upgrades = &self.config.recipes[site.recipe].upgrades;
+        1.0 + upgrades.iter().take(site.tech).map(|u| u.gain).sum::<f64>()
+    }
+
     /// Tools in use wear out, and the workshop buys what it is short of.
     pub(crate) fn wear_and_replace(&mut self, s: usize, w: usize, level: f64) {
         let site = &self.settlements[s].sites[w];

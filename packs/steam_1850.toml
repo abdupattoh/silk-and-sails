@@ -75,6 +75,10 @@ output = "grain"
 land = { fertile = 60.0, plain = 27.0 }
 per_head = 5.0
 per_worker = 30.0
+upgrades = [
+  { name = "seed drills", gain = 0.2, cost_days = 15.0, materials = { timber = 0.02 } },
+  { name = "reapers", gain = 0.3, cost_days = 25.0, materials = { iron = 0.01, tools = 0.005 } },
+]
 
 [[recipe]]
 name = "steam bakery"
@@ -94,6 +98,10 @@ output = "coal"
 land = { hills = 16.0, forest = 2.0 }
 per_head = 1.6
 per_worker = 5.0
+upgrades = [
+  { name = "horse whim", gain = 0.25, cost_days = 15.0, materials = { timber = 0.05 } },
+  { name = "steam pit pump", gain = 0.4, cost_days = 30.0, materials = { iron = 0.04, tools = 0.01 } },
+]
 
 [[recipe]]
 name = "iron mine"
@@ -103,6 +111,9 @@ output = "iron ore"
 land = { mountain = 4.0, hills = 1.0 }
 per_head = 0.5
 per_worker = 3.0
+upgrades = [
+  { name = "steam pit pump", gain = 0.4, cost_days = 30.0, materials = { iron = 0.04, tools = 0.01 } },
+]
 
 [[recipe]]
 name = "furnace"
@@ -112,6 +123,9 @@ output = "iron"
 inputs = { "iron ore" = 2.0, coal = 1.0 }
 per_head = 0.2
 per_worker = 1.5
+upgrades = [
+  { name = "hot blast", gain = 0.35, cost_days = 20.0, materials = { iron = 0.04 } },
+]
 
 [[recipe]]
 name = "toolworks"
@@ -121,6 +135,9 @@ output = "tools"
 inputs = { iron = 1.0, coal = 0.5 }
 per_head = 0.1
 per_worker = 1.2
+upgrades = [
+  { name = "power lathes", gain = 0.4, cost_days = 20.0, materials = { iron = 0.1 } },
+]
 
 [[recipe]]
 name = "woodcutter"

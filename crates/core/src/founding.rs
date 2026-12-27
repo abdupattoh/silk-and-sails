@@ -124,6 +124,8 @@ impl World {
                     kit: 0.0,
                     natural: capacity,
                     added: 0.0,
+                    tech: 0,
+                    upgrading: 0.0,
                 })
                 .collect(),
             // Room for a market and quay that others can come to.

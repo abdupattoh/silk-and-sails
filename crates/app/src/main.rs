@@ -430,7 +430,9 @@ impl App {
         for site in &mut town.sites {
             let name = &w.config.recipes[site.recipe].name;
             ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
-            ui.small(format!("working at {:.0}%", site.level * 100.0));
+            let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
+            let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
+            ui.small(format!("working at {:.0}%{with}", site.level * 100.0));
         }
         ui.separator();
         heading(ui, &mut self.rules, "Households by trade", Topic::Households);

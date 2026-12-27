@@ -12,6 +12,8 @@ enum Want {
     Berth,
     Store(usize, f64),
     Workshop(usize, f64),
+    /// The share of the upgrade still to build.
+    Upgrade(usize, f64),
 }
 
 impl World {
@@ -34,6 +36,8 @@ impl World {
             // first, being cheap; then the workshop that pays back soonest.
             let town = &self.settlements[s];
             let days = plan.review_days as f64;
+            let larger = self.best_workshop(s);
+            let better = self.best_upgrade(s);
             let mut wants: Vec<(Want, f64, &[(usize, f64)])> = Vec::new();
             if f64::from(town.turned_from_stalls) / days >= plan.room.turned_a_day {
                 wants.push((Want::Stall, plan.room.stall_cost, &plan.room.material_ids));
@@ -47,13 +51,19 @@ impl World {
                     wants.push((Want::Store(i, more), plan.stores.cost, &plan.stores.material_ids));
                 }
             }
-            if let Some((w, more, cost)) = self.best_workshop(s) {
-                wants.push((Want::Workshop(w, more), cost, &plan.workshops.material_ids));
+            // A larger workshop or a better one, whichever repays sooner.
+            let improve = better.as_ref().is_some_and(|b| larger.is_none_or(|l| b.0 < l.0));
+            match (&better, larger) {
+                (Some((_, w, coin, materials)), _) if improve => {
+                    wants.push((Want::Upgrade(*w, 1.0 - town.sites[*w].upgrading), *coin, materials));
+                }
+                (_, Some((_, w, more, cost))) => wants.push((Want::Workshop(w, more), cost, &plan.workshops.material_ids)),
+                _ => {}
             }
             for (want, each, materials) in wants {
                 let size = match want {
                     Want::Stall | Want::Berth => 1.0,
-                    Want::Store(_, more) | Want::Workshop(_, more) => more,
+                    Want::Store(_, more) | Want::Workshop(_, more) | Want::Upgrade(_, more) => more,
                 };
                 // Stalls and berths come whole; the rest can be built in part.
                 let whole = matches!(want, Want::Stall | Want::Berth);
@@ -80,6 +90,18 @@ impl World {
                         town.sites[w].added += built;
                         self.retarget(s);
                     }
+                    Want::Upgrade(w, _) => {
+                        let site = &mut town.sites[w];
+                        site.upgrading += built;
+                        if site.upgrading >= 1.0 - 1e-6 {
+                            site.upgrading = 0.0;
+                            site.tech += 1;
+                            let done = &self.config.recipes[site.recipe].upgrades[site.tech - 1];
+                            let text = format!("{}: {} at the {}", town.name, done.name, self.config.recipes[site.recipe].name);
+                            self.tell(text);
+                            self.retarget(s);
+                        }
+                    }
                 }
             }
             let town = &mut self.settlements[s];
@@ -88,9 +110,42 @@ impl World {
         }
     }
 
-    /// The workshop whose enlargement would repay the owners soonest, with how
-    /// much to add and the coin each unit of daily output costs.
-    fn best_workshop(&self, s: usize) -> Option<(usize, f64, f64)> {
+    /// The upgrade that would repay the owners soonest: days to repay, the
+    /// workshop, and the coin and materials for the whole of it.
+    fn best_upgrade(&self, s: usize) -> Option<(f64, usize, f64, Vec<(usize, f64)>)> {
+        let payback_most = self.config.investment.as_ref()?.workshops.payback_days;
+        let town = &self.settlements[s];
+        let mut best: Option<(f64, usize, f64, Vec<(usize, f64)>)> = None;
+        for (w, site) in town.sites.iter().enumerate() {
+            let recipe = &self.config.recipes[site.recipe];
+            let Some(upgrade) = recipe.upgrades.get(site.tech) else { continue };
+            let g = recipe.output_id;
+            let price = self.price(s, g);
+            let cost: f64 = recipe.input_ids.iter().map(|&(i, n)| self.price(s, i) * n).sum();
+            // Only one that is working, and sells what it makes at a margin. It
+            // need not be full: better gear helps the hands it has.
+            if !(site.level > 0.7 && self.workers(s, w) >= 0.5 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.made) {
+                continue;
+            }
+            let output = (site.capacity * site.level).min(self.per_worker(site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
+            let gain = upgrade.gain * output * (price - cost) * self.owners_share_of(s, w);
+            let coin = upgrade.cost_days * self.config.goods[g].base_price * site.capacity;
+            let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * site.capacity)).collect();
+            let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
+            if gain <= 0.0 {
+                continue;
+            }
+            let payback = all * (1.0 - site.upgrading) / gain;
+            if payback <= payback_most && best.as_ref().is_none_or(|b| payback < b.0) {
+                best = Some((payback, w, coin, materials));
+            }
+        }
+        best
+    }
+
+    /// The workshop whose enlargement would repay the owners soonest: days to
+    /// repay, the workshop, how much to add and the coin each unit costs.
+    fn best_workshop(&self, s: usize) -> Option<(f64, usize, f64, f64)> {
         let plan = &self.config.investment.as_ref()?.workshops;
         let town = &self.settlements[s];
         let mut best: Option<(f64, usize, f64, f64)> = None;
@@ -121,7 +176,7 @@ impl World {
                 best = Some((payback, w, more, each));
             }
         }
-        best.map(|(_, w, more, each)| (w, more, each))
+        best
     }
 
     /// Buys the materials and pays for the building of up to `size` units,

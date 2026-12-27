@@ -1,4 +1,4 @@
-Version: v0.29.48
+Version: v0.29.49
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1100,6 +1100,9 @@ output = "bread"
 inputs = { grain = 1.0 }
 per_head = 1.2
 per_worker = 35.0
+upgrades = [
+  { name = "water mill", gain = 0.25, cost_days = 20.0 },
+]
 
 [[recipe]]
 name = "fishery"
@@ -1555,6 +1558,10 @@ output = "grain"
 land = { fertile = 60.0, plain = 27.0 }
 per_head = 5.0
 per_worker = 30.0
+upgrades = [
+  { name = "seed drills", gain = 0.2, cost_days = 15.0, materials = { timber = 0.02 } },
+  { name = "reapers", gain = 0.3, cost_days = 25.0, materials = { iron = 0.01, tools = 0.005 } },
+]
 
 [[recipe]]
 name = "steam bakery"
@@ -1574,6 +1581,10 @@ output = "coal"
 land = { hills = 16.0, forest = 2.0 }
 per_head = 1.6
 per_worker = 5.0
+upgrades = [
+  { name = "horse whim", gain = 0.25, cost_days = 15.0, materials = { timber = 0.05 } },
+  { name = "steam pit pump", gain = 0.4, cost_days = 30.0, materials = { iron = 0.04, tools = 0.01 } },
+]
 
 [[recipe]]
 name = "iron mine"
@@ -1583,6 +1594,9 @@ output = "iron ore"
 land = { mountain = 4.0, hills = 1.0 }
 per_head = 0.5
 per_worker = 3.0
+upgrades = [
+  { name = "steam pit pump", gain = 0.4, cost_days = 30.0, materials = { iron = 0.04, tools = 0.01 } },
+]
 
 [[recipe]]
 name = "furnace"
@@ -1592,6 +1606,9 @@ output = "iron"
 inputs = { "iron ore" = 2.0, coal = 1.0 }
 per_head = 0.2
 per_worker = 1.5
+upgrades = [
+  { name = "hot blast", gain = 0.35, cost_days = 20.0, materials = { iron = 0.04 } },
+]
 
 [[recipe]]
 name = "toolworks"
@@ -1601,6 +1618,9 @@ output = "tools"
 inputs = { iron = 1.0, coal = 0.5 }
 per_head = 0.1
 per_worker = 1.2
+upgrades = [
+  { name = "power lathes", gain = 0.4, cost_days = 20.0, materials = { iron = 0.1 } },
+]
 
 [[recipe]]
 name = "woodcutter"
@@ -2025,12 +2045,30 @@ pub struct Recipe {
     /// The tools its workers use, if any.
     #[serde(default)]
     pub kit: Option<Kit>,
+    /// Improvements owners can pay for, taken in turn.
+    #[serde(default)]
+    pub upgrades: Vec<Upgrade>,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) output_id: usize,
     /// Inputs by good, in the order of their names.
     #[serde(skip)]
     pub(crate) input_ids: Vec<(usize, f64)>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Upgrade {
+    pub name: String,
+    /// Added to output, as a share of the unimproved output.
+    pub gain: f64,
+    /// Coin for each unit of daily capacity, in days of the output's usual
+    /// price, and the materials for each such unit.
+    pub cost_days: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
+    #[serde(skip)]
+    pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -2439,6 +2477,9 @@ impl Config {
         for r in &mut self.recipes {
             r.output_id = index(&r.output);
             r.input_ids = by_good(&r.inputs);
+            for u in &mut r.upgrades {
+                u.material_ids = by_good(&u.materials);
+            }
             if let Some(kit) = &mut r.kit {
                 kit.good_id = index(&kit.good);
             }
@@ -2635,6 +2676,16 @@ impl Config {
                 }
             }
         }
+        for r in &self.recipes {
+            for u in &r.upgrades {
+                if !(u.gain > 0.0 && u.gain.is_finite() && u.cost_days > 0.0 && u.cost_days.is_finite()) {
+                    return Err(format!("{}: upgrade {} needs a gain and cost_days above 0", r.name, u.name));
+                }
+                if let Some((name, _)) = u.materials.iter().find(|(name, &n)| self.good_index(name).is_none() || !(n > 0.0)) {
+                    return Err(format!("{}: upgrade {} has an unknown or empty material {name}", r.name, u.name));
+                }
+            }
+        }
         let d = &self.market;
         if !(d.shelf_lives > 0.0 && d.shelf_lives.is_finite() && d.reserve_output >= 0.0 && d.reserve_output.is_finite()) {
             return Err("market: shelf_lives must be above 0 and reserve_output not negative".into());
@@ -2781,7 +2832,7 @@ impl World {
     /// goods it has any use for.
     pub(crate) fn retarget(&mut self, s: usize) {
         let town = &self.settlements[s];
-        let works: Vec<(usize, f64)> = town.sites.iter().map(|w| (w.recipe, w.capacity)).collect();
+        let works: Vec<(usize, f64)> = town.sites.iter().enumerate().map(|(w, site)| (site.recipe, site.capacity * self.tech_factor(s, w))).collect();
         let mut demand = daily_use(&self.config, town.population, &works, &town.taste);
         for lord in self.lords.iter().filter(|l| l.seat == s) {
             for (g, daily) in demand.iter_mut().enumerate() {
@@ -3021,6 +3072,8 @@ impl World {
                     kit: 0.0,
                     natural: capacity,
                     added: 0.0,
+                    tech: 0,
+                    upgrading: 0.0,
                 })
                 .collect(),
             // Room for a market and quay that others can come to.
@@ -3301,6 +3354,8 @@ enum Want {
     Berth,
     Store(usize, f64),
     Workshop(usize, f64),
+    /// The share of the upgrade still to build.
+    Upgrade(usize, f64),
 }
 
 impl World {
@@ -3323,6 +3378,8 @@ impl World {
             // first, being cheap; then the workshop that pays back soonest.
             let town = &self.settlements[s];
             let days = plan.review_days as f64;
+            let larger = self.best_workshop(s);
+            let better = self.best_upgrade(s);
             let mut wants: Vec<(Want, f64, &[(usize, f64)])> = Vec::new();
             if f64::from(town.turned_from_stalls) / days >= plan.room.turned_a_day {
                 wants.push((Want::Stall, plan.room.stall_cost, &plan.room.material_ids));
@@ -3336,13 +3393,19 @@ impl World {
                     wants.push((Want::Store(i, more), plan.stores.cost, &plan.stores.material_ids));
                 }
             }
-            if let Some((w, more, cost)) = self.best_workshop(s) {
-                wants.push((Want::Workshop(w, more), cost, &plan.workshops.material_ids));
+            // A larger workshop or a better one, whichever repays sooner.
+            let improve = better.as_ref().is_some_and(|b| larger.is_none_or(|l| b.0 < l.0));
+            match (&better, larger) {
+                (Some((_, w, coin, materials)), _) if improve => {
+                    wants.push((Want::Upgrade(*w, 1.0 - town.sites[*w].upgrading), *coin, materials));
+                }
+                (_, Some((_, w, more, cost))) => wants.push((Want::Workshop(w, more), cost, &plan.workshops.material_ids)),
+                _ => {}
             }
             for (want, each, materials) in wants {
                 let size = match want {
                     Want::Stall | Want::Berth => 1.0,
-                    Want::Store(_, more) | Want::Workshop(_, more) => more,
+                    Want::Store(_, more) | Want::Workshop(_, more) | Want::Upgrade(_, more) => more,
                 };
                 // Stalls and berths come whole; the rest can be built in part.
                 let whole = matches!(want, Want::Stall | Want::Berth);
@@ -3369,6 +3432,18 @@ impl World {
                         town.sites[w].added += built;
                         self.retarget(s);
                     }
+                    Want::Upgrade(w, _) => {
+                        let site = &mut town.sites[w];
+                        site.upgrading += built;
+                        if site.upgrading >= 1.0 - 1e-6 {
+                            site.upgrading = 0.0;
+                            site.tech += 1;
+                            let done = &self.config.recipes[site.recipe].upgrades[site.tech - 1];
+                            let text = format!("{}: {} at the {}", town.name, done.name, self.config.recipes[site.recipe].name);
+                            self.tell(text);
+                            self.retarget(s);
+                        }
+                    }
                 }
             }
             let town = &mut self.settlements[s];
@@ -3377,9 +3452,42 @@ impl World {
         }
     }
 
-    /// The workshop whose enlargement would repay the owners soonest, with how
-    /// much to add and the coin each unit of daily output costs.
-    fn best_workshop(&self, s: usize) -> Option<(usize, f64, f64)> {
+    /// The upgrade that would repay the owners soonest: days to repay, the
+    /// workshop, and the coin and materials for the whole of it.
+    fn best_upgrade(&self, s: usize) -> Option<(f64, usize, f64, Vec<(usize, f64)>)> {
+        let payback_most = self.config.investment.as_ref()?.workshops.payback_days;
+        let town = &self.settlements[s];
+        let mut best: Option<(f64, usize, f64, Vec<(usize, f64)>)> = None;
+        for (w, site) in town.sites.iter().enumerate() {
+            let recipe = &self.config.recipes[site.recipe];
+            let Some(upgrade) = recipe.upgrades.get(site.tech) else { continue };
+            let g = recipe.output_id;
+            let price = self.price(s, g);
+            let cost: f64 = recipe.input_ids.iter().map(|&(i, n)| self.price(s, i) * n).sum();
+            // Only one that is working, and sells what it makes at a margin. It
+            // need not be full: better gear helps the hands it has.
+            if !(site.level > 0.7 && self.workers(s, w) >= 0.5 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.made) {
+                continue;
+            }
+            let output = (site.capacity * site.level).min(self.per_worker(site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
+            let gain = upgrade.gain * output * (price - cost) * self.owners_share_of(s, w);
+            let coin = upgrade.cost_days * self.config.goods[g].base_price * site.capacity;
+            let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * site.capacity)).collect();
+            let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
+            if gain <= 0.0 {
+                continue;
+            }
+            let payback = all * (1.0 - site.upgrading) / gain;
+            if payback <= payback_most && best.as_ref().is_none_or(|b| payback < b.0) {
+                best = Some((payback, w, coin, materials));
+            }
+        }
+        best
+    }
+
+    /// The workshop whose enlargement would repay the owners soonest: days to
+    /// repay, the workshop, how much to add and the coin each unit costs.
+    fn best_workshop(&self, s: usize) -> Option<(f64, usize, f64, f64)> {
         let plan = &self.config.investment.as_ref()?.workshops;
         let town = &self.settlements[s];
         let mut best: Option<(f64, usize, f64, f64)> = None;
@@ -3410,7 +3518,7 @@ impl World {
                 best = Some((payback, w, more, each));
             }
         }
-        best.map(|(_, w, more, each)| (w, more, each))
+        best
     }
 
     /// Buys the materials and pays for the building of up to `size` units,
@@ -3509,6 +3617,13 @@ impl World {
     pub(crate) fn kit_factor(&self, s: usize, w: usize) -> f64 {
         let recipe = &self.config.recipes[self.settlements[s].sites[w].recipe];
         recipe.kit.as_ref().map_or(1.0, |k| k.bare + (1.0 - k.bare) * self.equipped(s, w))
+    }
+
+    /// How much more the workshop makes for the upgrades it has had.
+    pub(crate) fn tech_factor(&self, s: usize, w: usize) -> f64 {
+        let site = &self.settlements[s].sites[w];
+        let upgrades = &self.config.recipes[site.recipe].upgrades;
+        1.0 + upgrades.iter().take(site.tech).map(|u| u.gain).sum::<f64>()
     }
 
     /// Tools in use wear out, and the workshop buys what it is short of.
@@ -3966,7 +4081,7 @@ impl World {
         if !self.worth_making(s, output, price, cost) {
             return 0.0;
         }
-        let made = self.per_worker(site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
+        let made = self.per_worker(site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
         let (rent, capital) = self.dues(s, w);
         let own = (1.0 - rent - capital) * (1.0 - self.config.labour.shared_income);
         (price - cost).max(0.0) * made * own * self.at_work_share()
@@ -4171,6 +4286,9 @@ pub struct Site {
     natural: f64,
     /// Part of the capacity that owners have paid to add.
     pub added: f64,
+    /// Upgrades completed, and how far along the next one is, from 0 to 1.
+    pub tech: usize,
+    pub upgrading: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -4529,6 +4647,8 @@ impl World {
                             kit: 0.0,
                             natural: capacity,
                             added: 0.0,
+                            tech: 0,
+                            upgrading: 0.0,
                         })
                         .collect(),
                     stalls: room_for_people(&config, population).0,
@@ -4844,7 +4964,7 @@ impl World {
 
             // Limited by the inputs on the shelf and the cash to buy them.
             let hands = self.per_worker(kind) * self.workers(s, w);
-            let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w);
+            let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w) * self.tech_factor(s, w);
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.
             if worth_it && cost > 0.0 {
@@ -8220,7 +8340,9 @@ impl App {
         for site in &mut town.sites {
             let name = &w.config.recipes[site.recipe].name;
             ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
-            ui.small(format!("working at {:.0}%", site.level * 100.0));
+            let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
+            let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
+            ui.small(format!("working at {:.0}%{with}", site.level * 100.0));
         }
         ui.separator();
         heading(ui, &mut self.rules, "Households by trade", Topic::Households);
@@ -9267,7 +9389,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more.");
             ui.label("Services, such as servants and inns, are bought with coin left after goods, and cannot be stored or carried. A serving costs so many meals. People take up the work as it is wanted, first those with no room to work in their own trade.");
             ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
-            ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away.");
+            ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away. They also pay for better gear, one upgrade at a time, where it would repay them; that lasts.");
             ui.label("Porters are called for by the loads taken in and out of a town, and are paid the toll. Where an era has builders, households with coin beyond what is never taxed pay them, and buy their materials, to keep houses sound and put up more. Houses that go without slowly decay.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;

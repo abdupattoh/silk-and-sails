@@ -118,12 +118,30 @@ pub struct Recipe {
     /// The tools its workers use, if any.
     #[serde(default)]
     pub kit: Option<Kit>,
+    /// Improvements owners can pay for, taken in turn.
+    #[serde(default)]
+    pub upgrades: Vec<Upgrade>,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) output_id: usize,
     /// Inputs by good, in the order of their names.
     #[serde(skip)]
     pub(crate) input_ids: Vec<(usize, f64)>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Upgrade {
+    pub name: String,
+    /// Added to output, as a share of the unimproved output.
+    pub gain: f64,
+    /// Coin for each unit of daily capacity, in days of the output's usual
+    /// price, and the materials for each such unit.
+    pub cost_days: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
+    #[serde(skip)]
+    pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -532,6 +550,9 @@ impl Config {
         for r in &mut self.recipes {
             r.output_id = index(&r.output);
             r.input_ids = by_good(&r.inputs);
+            for u in &mut r.upgrades {
+                u.material_ids = by_good(&u.materials);
+            }
             if let Some(kit) = &mut r.kit {
                 kit.good_id = index(&kit.good);
             }
@@ -725,6 +746,16 @@ impl Config {
             for (name, &n) in w.materials.iter().chain(&k.materials).chain(&r.materials) {
                 if self.good_index(name).is_none() || n <= 0.0 {
                     return Err(format!("investment: unknown or empty material {name}"));
+                }
+            }
+        }
+        for r in &self.recipes {
+            for u in &r.upgrades {
+                if !(u.gain > 0.0 && u.gain.is_finite() && u.cost_days > 0.0 && u.cost_days.is_finite()) {
+                    return Err(format!("{}: upgrade {} needs a gain and cost_days above 0", r.name, u.name));
+                }
+                if let Some((name, _)) = u.materials.iter().find(|(name, &n)| self.good_index(name).is_none() || !(n > 0.0)) {
+                    return Err(format!("{}: upgrade {} has an unknown or empty material {name}", r.name, u.name));
                 }
             }
         }

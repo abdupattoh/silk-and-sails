@@ -94,6 +94,9 @@ output = "bread"
 inputs = { grain = 1.0 }
 per_head = 1.2
 per_worker = 35.0
+upgrades = [
+  { name = "water mill", gain = 0.25, cost_days = 20.0 },
+]
 
 [[recipe]]
 name = "fishery"

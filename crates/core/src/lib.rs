@@ -93,6 +93,9 @@ pub struct Site {
     natural: f64,
     /// Part of the capacity that owners have paid to add.
     pub added: f64,
+    /// Upgrades completed, and how far along the next one is, from 0 to 1.
+    pub tech: usize,
+    pub upgrading: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -451,6 +454,8 @@ impl World {
                             kit: 0.0,
                             natural: capacity,
                             added: 0.0,
+                            tech: 0,
+                            upgrading: 0.0,
                         })
                         .collect(),
                     stalls: room_for_people(&config, population).0,
@@ -766,7 +771,7 @@ impl World {
 
             // Limited by the inputs on the shelf and the cash to buy them.
             let hands = self.per_worker(kind) * self.workers(s, w);
-            let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w);
+            let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w) * self.tech_factor(s, w);
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.
             if worth_it && cost > 0.0 {
