@@ -204,7 +204,7 @@ cost = { plain = 1.0, fertile = 1.0, forest = 2.0, hills = 2.2, mountain = 5.0, 
 
 [[transport]]
 name = "steam barge"
-look = "steam"
+look = "steambarge"
 capacity = 40.0
 km_per_day = 70.0
 cost_per_day = 3.0

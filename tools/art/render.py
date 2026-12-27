@@ -1,0 +1,231 @@
+"""Renders the models in models.py into picture sheets the app draws from.
+
+    python render.py            every sprite (some minutes)
+    python render.py cog house  only those whose names start so, for a look
+
+Needs Blender as a Python module: pip install bpy pillow numpy.
+Writes crates/app/art/sheet*.png and crates/app/src/sheets.rs.
+"""
+import math
+import os
+import sys
+import tempfile
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from PIL import Image
+
+import models as m
+import textures
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..")
+ELEVATION = math.radians(40)
+SUN = Vector((-0.45, -0.38, 0.86)).normalized()
+SAMPLES = 24
+
+
+def jobs():
+    """Every sprite as (name, pixels per unit, footprint width, build, turns)."""
+    out = []
+    # Tilted either way, to follow a street: heading k is (k - 3) * 22.5 degrees.
+    house_turns = [(i - 3) * 22.5 for i in range(8)]
+    for name, kw in m.HOUSES.items():
+        out.append((name, 120, kw.get("w", 1.0), lambda kw=kw: m.house(**kw), house_turns))
+    # Seen a little from one side, so that they stand in the round.
+    one = [18.0]
+    out += [
+        ("church", 120, 2.0, m.church, one), ("church_brick", 120, 2.0, lambda: m.church(True), one),
+        ("hall", 120, 2.0, m.hall, [10.0]),
+        ("warehouse", 120, 1.35, m.warehouse, one), ("warehouse_brick", 120, 1.35, lambda: m.warehouse(True), one),
+        ("bakery", 120, 1.3, m.bakery, one), ("weaver", 120, 1.4, m.weaver, one), ("salter", 120, 1.3, m.salter, one),
+        ("furnace", 120, 1.35, m.furnace, one), ("smithy", 120, 1.3, m.smithy, one), ("workshop", 120, 1.4, m.workshop, one),
+        ("barn", 120, 1.1, m.barn, [25.0]), ("mine", 120, 1.7, m.mine, [0.0]),
+        ("woodcutter", 120, 1.5, m.woodcutter, [12.0]), ("trapper", 120, 1.4, m.trapper, [12.0]),
+        ("fisher", 120, 1.4, m.fisher, [12.0]), ("pens", 90, 1.6, m.pens, [0.0]), ("sheep", 120, 0.3, m.sheep, [0.0, 180.0]),
+        ("stall", 120, 0.85, m.stall, [0.0]), ("awning", 120, 0.85, lambda: m.stall(True), [0.0]),
+        ("tower", 100, 0.7, m.tower, [0.0]), ("fountain", 100, 0.75, m.fountain, [0.0]),
+        ("pier", 100, 2.0, m.pier, [0.0]), ("crane", 100, 0.6, m.crane, [0.0]),
+        ("cargo", 100, 0.5, m.cargo_pile, [20.0]),
+        ("wall", 100, 1.0, m.wall, [i * 22.5 for i in range(8)]),
+    ]
+    for k in range(3):
+        out.append((f"oak{k}", 90, 0.7, lambda k=k: m.oak(k + 1), [0.0]))
+    for k in range(2):
+        out.append((f"pine{k}", 90, 0.65, lambda k=k: m.pine(k + 1), [0.0]))
+    out.append(("wheat", 90, 0.9, lambda: m.crops(4, "d8b044", 0.17), [0.0]))
+    out.append(("greens", 90, 0.9, lambda: m.crops(9, "5c8c34", 0.11), [0.0]))
+    for k in range(4):
+        out.append((f"windmill{k}", 110, 0.9, lambda k=k: m.windmill(k * math.pi / 8), [0.0]))
+    around = [i * 22.5 for i in range(16)]
+    for loaded, tag in ((False, ""), (True, "_full")):
+        out += [
+            ("cart" + tag, 110, 1.4, lambda l=loaded: m.cart(l), around),
+            ("mule" + tag, 110, 0.7, lambda l=loaded: m.mule(l), around),
+            ("barge" + tag, 100, 1.8, lambda l=loaded: m.barge(l), around),
+            ("steambarge" + tag, 100, 1.85, lambda l=loaded: m.steambarge(l), around),
+            ("train" + tag, 100, 1.6, lambda l=loaded: m.train(l), around),
+        ]
+    out += [("cog", 110, 2.0, m.cog, around), ("fullrig", 110, 2.9, m.fullrig, around), ("steamer", 110, 3.0, m.steamer, around)]
+    return out
+
+
+AFLOAT = ("cog", "fullrig", "steamer", "barge", "steambarge", "pier")
+
+
+def stage():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    m.reset_materials()
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = SAMPLES
+    scene.cycles.use_denoising = True
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.view_settings.view_transform = "Standard"
+    world = bpy.data.worlds.new("sky")
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.55, 0.68, 0.9, 1)
+    bg.inputs["Strength"].default_value = 0.75
+    sun = bpy.data.lights.new("sun", "SUN")
+    sun.energy = 3.6
+    sun.color = (1.0, 0.92, 0.78)
+    sun.angle = math.radians(4)
+    ob = bpy.data.objects.new("sun", sun)
+    ob.rotation_euler = SUN.to_track_quat("Z", "Y").to_euler()
+    scene.collection.objects.link(ob)
+
+
+def render(name, ppu, build, turn, path):
+    """Returns the picture and where the model's origin on the ground falls in it."""
+    stage()
+    build()
+    scene = bpy.context.scene
+    spin = bpy.data.objects.new("spin", None)
+    scene.collection.objects.link(spin)
+    for ob in list(scene.collection.objects):
+        if ob.type == "MESH":
+            ob.parent = spin
+    spin.rotation_euler = (0, 0, math.radians(turn))
+    bpy.context.view_layer.update()
+    sin, cos = math.sin(ELEVATION), math.cos(ELEVATION)
+    us, vs = [0.0], [0.0]
+    for ob in scene.collection.objects:
+        if ob.type != "MESH":
+            continue
+        for v in ob.data.vertices:
+            p = ob.matrix_world @ v.co
+            # The point, and where its shadow falls.
+            drop = p - SUN * (max(p.z, 0) / SUN.z) * 0.85
+            for q in (p, drop):
+                us.append(q.x)
+                vs.append(q.y * sin + q.z * cos)
+    pad = 3 / ppu
+    u0, u1, v0, v1 = min(us) - pad, max(us) + pad, min(vs) - pad, max(vs) + pad
+    w, h = int((u1 - u0) * ppu) + 1, int((v1 - v0) * ppu) + 1
+    uc, vc = (u0 + u1) / 2, (v0 + v1) / 2
+    afloat = name.split("_")[0] in AFLOAT
+    if not afloat:
+        ground = m.mesh([(-6, -6, -0.001), (6, -6, -0.001), (6, 6, -0.001), (-6, 6, -0.001)], [(0, 1, 2, 3)], m.mat("808080"))
+        ground.is_shadow_catcher = True
+    cam = bpy.data.cameras.new("cam")
+    cam.type = "ORTHO"
+    cam.ortho_scale = max(w, h) / ppu
+    eye = bpy.data.objects.new("cam", cam)
+    scene.collection.objects.link(eye)
+    target = Vector((uc, vc * sin, vc * cos))
+    eye.location = target - Vector((0, cos, -sin)) * 30
+    eye.rotation_euler = (math.radians(90) - ELEVATION, 0, 0)
+    scene.camera = eye
+    scene.render.resolution_x, scene.render.resolution_y = w, h
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    # The shadow catcher leaves a faint veil over the whole picture; lift it off.
+    pixels = np.array(Image.open(path).convert("RGBA"))
+    alpha = pixels[:, :, 3].astype(float)
+    pixels[:, :, 3] = np.clip((alpha - 22) * 255 / (255 - 22), 0, 255).astype(np.uint8)
+    pixels[pixels[:, :, 3] == 0] = 0
+    picture = Image.fromarray(pixels)
+    anchor = ((0 - (uc - w / ppu / 2)) * ppu, ((vc + h / ppu / 2) - 0) * ppu)
+    return picture, anchor
+
+
+def trim(picture, anchor):
+    alpha = np.array(picture)[:, :, 3]
+    ys, xs = np.nonzero(alpha > 6)
+    box = (max(int(xs.min()) - 1, 0), max(int(ys.min()) - 1, 0), min(int(xs.max()) + 2, picture.width), min(int(ys.max()) + 2, picture.height))
+    return picture.crop(box), (anchor[0] - box[0], anchor[1] - box[1])
+
+
+def pack(sprites, width=2048):
+    """Shelves, tallest first. Returns the sheets and where each sprite went."""
+    sheets, places = [], {}
+    x = y = shelf = 0
+    sheet = Image.new("RGBA", (width, width))
+    for key, pic in sorted(sprites.items(), key=lambda kv: -kv[1][0].height):
+        im = pic[0]
+        if x + im.width > width:
+            x, y, shelf = 0, y + shelf + 2, 0
+        if y + im.height > width:
+            sheets.append(sheet.crop((0, 0, width, y)))
+            sheet = Image.new("RGBA", (width, width))
+            x = y = shelf = 0
+        sheet.paste(im, (x, y))
+        places[key] = (len(sheets), x, y, im.width, im.height)
+        x += im.width + 2
+        shelf = max(shelf, im.height)
+    sheets.append(sheet.crop((0, 0, width, y + shelf)))
+    return sheets, places
+
+
+def main():
+    only = sys.argv[1:]
+    scratch = os.environ.get("ART_OUT") or tempfile.mkdtemp()
+    os.makedirs(scratch, exist_ok=True)
+    sprites, meta = {}, {}
+    for name, ppu, span, build, turns in jobs():
+        if only and not any(name.startswith(o) for o in only):
+            continue
+        for k, turn in enumerate(turns):
+            key = (name, k)
+            path = os.path.join(scratch, f"{name}_{k}.png")
+            picture, anchor = render(name, ppu, build, turn, path)
+            sprites[key] = trim(picture, anchor)
+            meta[key] = ppu
+        print("rendered", name, len(turns), flush=True)
+    if only:
+        print("pictures in", scratch)
+        return
+    sheets, places = pack(sprites)
+    art = os.path.join(ROOT, "crates", "app", "art")
+    os.makedirs(art, exist_ok=True)
+    for old in os.listdir(art):
+        if old.startswith("sheet"):
+            os.remove(os.path.join(art, old))
+    for i, sheet in enumerate(sheets):
+        # A palette of 255 colours keeps the download small.
+        sheet.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG).save(
+            os.path.join(art, f"sheet{i}.png"), optimize=True)
+    textures.write(art)
+    lines = ["// Written by tools/art/render.py. Do not edit by hand.", "",
+             f"pub const SHEETS: [&[u8]; {len(sheets)}] = [" + ", ".join(f'include_bytes!("../art/sheet{i}.png")' for i in range(len(sheets))) + "];", "",
+             "/// Name, heading, sheet, x, y, width, height, the ground point within it, and",
+             "/// its pixels to one unit of the models.",
+             "#[rustfmt::skip]",
+             "pub const SPRITES: &[(&str, u8, u8, u16, u16, u16, u16, f32, f32, f32)] = &["]
+    for key in sorted(places):
+        sheet, x, y, w, h = places[key]
+        ax, ay = sprites[key][1]
+        lines.append(f'    ("{key[0]}", {key[1]}, {sheet}, {x}, {y}, {w}, {h}, {ax:.1f}, {ay:.1f}, {meta[key]}.0),')
+    lines.append("];")
+    with open(os.path.join(ROOT, "crates", "app", "src", "sheets.rs"), "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print("sheets", [s.size for s in sheets])
+
+
+if __name__ == "__main__":
+    main()

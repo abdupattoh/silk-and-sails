@@ -1,0 +1,922 @@
+"""Our own low-poly models, built in code. One Blender unit is about a house's width.
+
+Houses face -y (towards the viewer). Ships and carts head along +x.
+Each function adds objects to the current scene.
+"""
+import math
+import random
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+_mats = {}
+
+
+def rgb(hexa):
+    def lin(c):
+        c = int(c, 16) / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return (lin(hexa[0:2]), lin(hexa[2:4]), lin(hexa[4:6]), 1.0)
+
+
+def mat(colour, kind="plain", rough=0.85):
+    """A material. `kind` picks the grain: plain, tiles, planks, stone, thatch, cloth."""
+    key = (colour, kind, rough)
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(f"{kind}-{colour}")
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = rough
+    base = rgb(colour)
+    dark = tuple(c * 0.55 for c in base[:3]) + (1.0,)
+    light = tuple(min(1, c * 1.35) for c in base[:3]) + (1.0,)
+    geo = nodes.new("ShaderNodeTexCoord")
+    mapping = nodes.new("ShaderNodeMapping")
+    links.new(geo.outputs["Object"], mapping.inputs["Vector"])
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = dark
+    ramp.color_ramp.elements[1].color = light
+    ramp.color_ramp.elements.new(0.5).color = base
+    if kind in ("tiles", "stone"):
+        # Courses of tiles or blocks, running across whichever face it is.
+        mix = nodes.new("ShaderNodeVectorMath")
+        mix.operation = "ADD"
+        sep = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(mapping.outputs["Vector"], sep.inputs[0])
+        comb = nodes.new("ShaderNodeCombineXYZ")
+        links.new(sep.outputs["X"], mix.inputs[0])
+        links.new(sep.outputs["Y"], mix.inputs[1])
+        links.new(mix.outputs[0], comb.inputs["X"])
+        links.new(sep.outputs["Z"], comb.inputs["Y"])
+        brick = nodes.new("ShaderNodeTexBrick")
+        links.new(comb.outputs[0], brick.inputs["Vector"])
+        brick.inputs["Color1"].default_value = base
+        brick.inputs["Color2"].default_value = tuple(c * 0.72 for c in base[:3]) + (1.0,)
+        brick.inputs["Mortar"].default_value = dark
+        brick.inputs["Scale"].default_value = 1.0
+        brick.inputs["Brick Width"].default_value = 0.11 if kind == "tiles" else 0.2
+        brick.inputs["Row Height"].default_value = 0.065 if kind == "tiles" else 0.095
+        brick.inputs["Mortar Size"].default_value = 0.008
+        links.new(brick.outputs["Color"], bsdf.inputs["Base Color"])
+    else:
+        noise = nodes.new("ShaderNodeTexNoise")
+        links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+        scale = {"plain": (6, 6, 6), "planks": (18, 18, 1.5), "thatch": (30, 30, 4), "cloth": (3, 3, 3)}[kind]
+        mapping.inputs["Scale"].default_value = scale
+        noise.inputs["Scale"].default_value = 1.0
+        noise.inputs["Detail"].default_value = 3.0
+        remap = nodes.new("ShaderNodeMapRange")
+        spread = {"plain": 0.22, "planks": 0.16, "thatch": 0.14, "cloth": 0.3}[kind]
+        remap.inputs["From Min"].default_value = 0.5 - spread
+        remap.inputs["From Max"].default_value = 0.5 + spread
+        links.new(noise.outputs["Fac"], remap.inputs["Value"])
+        links.new(remap.outputs[0], ramp.inputs["Fac"])
+        links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    _mats[key] = m
+    return m
+
+
+def reset_materials():
+    _mats.clear()
+
+
+def mesh(verts, faces, material, smooth=False):
+    me = bpy.data.meshes.new("m")
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.update()
+    ob = bpy.data.objects.new("o", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(material)
+    if smooth:
+        for p in me.polygons:
+            p.use_smooth = True
+    return ob
+
+
+def box(x, y, z, sx, sy, sz, material, turn=0.0, bevel=0.008):
+    """A box standing on z, centred on x and y."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
+    if bevel and min(sx, sy, sz) > bevel * 3:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=1, affect="EDGES")
+    me = bpy.data.meshes.new("b")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("b", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(material)
+    ob.location = (x, y, z + sz / 2)
+    ob.rotation_euler = (0, 0, turn)
+    return ob
+
+
+def rod(a, b, r, material, sides=8, r2=None):
+    """A round bar from a to b, tapering to r2."""
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    n = d.normalized()
+    side = n.orthogonal().normalized()
+    other = n.cross(side)
+    r2 = r if r2 is None else r2
+    verts = []
+    for end, radius in ((a, r), (b, r2)):
+        for k in range(sides):
+            t = k / sides * math.tau
+            verts.append(end + (side * math.cos(t) + other * math.sin(t)) * radius)
+    faces = [(k, (k + 1) % sides, (k + 1) % sides + sides, k + sides) for k in range(sides)]
+    faces.append(tuple(range(sides))[::-1])
+    faces.append(tuple(range(sides, 2 * sides)))
+    return mesh(verts, faces, material, smooth=False)
+
+
+def ball(x, y, z, r, material, squash=1.0, rough=0.0, seed=0, detail=2):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=r)
+    rnd = random.Random(seed)
+    for v in bm.verts:
+        v.co *= 1 + (rnd.random() - 0.5) * rough
+        v.co.z *= squash
+    me = bpy.data.meshes.new("s")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("s", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(material)
+    ob.location = (x, y, z)
+    return ob
+
+
+def gable(x, y, z, w, d, h, roof, wall, eave=0.07, along="x", thick=0.045):
+    """A pitched roof on walls of w by d whose tops are at z. The ridge runs along `along`."""
+    if along == "y":
+        span, length = w, d
+        put = lambda u, v, up: (x + u, y + v, z + up)
+    else:
+        span, length = d, w
+        put = lambda u, v, up: (x + v, y + u, z + up)
+    half, end = span / 2 + eave, length / 2 + eave * 0.6
+    drop = eave * h / (span / 2)
+    for side in (-1, 1):
+        a, b = put(side * half, -end, -drop), put(side * half, end, -drop)
+        c, e = put(0, end, h), put(0, -end, h)
+        up = Vector((0, 0, thick))
+        verts = [Vector(a), Vector(b), Vector(c), Vector(e)]
+        verts += [v + up for v in verts]
+        faces = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+        mesh(verts, faces, roof)
+    # The gable ends.
+    for v in (-length / 2, length / 2):
+        mesh([Vector(put(-span / 2, v, 0)), Vector(put(span / 2, v, 0)), Vector(put(0, v, h))], [(0, 1, 2)], wall)
+    rod(put(0, -end, h + thick), put(0, end, h + thick), 0.022, roof, 6)
+
+
+def window(x, y, z, w=0.11, h=0.14, face="y", out=-1, lit=False):
+    frame = mat("4a3524", "planks")
+    glass = mat("e8b45a" if lit else "34404e", "plain", 0.25)
+    if face == "y":
+        box(x, y + out * 0.008, z - 0.012, w + 0.035, 0.02, h + 0.024, frame)
+        box(x, y + out * 0.018, z, w, 0.012, h, glass, bevel=0)
+        box(x, y + out * 0.028, z, 0.012, 0.01, h, frame, bevel=0)
+        box(x, y + out * 0.028, z + h * 0.48, w, 0.01, 0.012, frame, bevel=0)
+    else:
+        box(x + out * 0.008, y, z - 0.012, 0.02, w + 0.035, h + 0.024, frame)
+        box(x + out * 0.018, y, z, 0.012, w, h, glass, bevel=0)
+        box(x + out * 0.028, y, z, 0.01, 0.012, h, frame, bevel=0)
+
+
+def door(x, y, z=0.0, w=0.15, h=0.27, out=-1):
+    box(x, y + out * 0.008, z, w + 0.05, 0.02, h + 0.035, mat("8c8478", "plain"))
+    box(x, y + out * 0.02, z, w, 0.016, h, mat("5a3a22", "planks"))
+
+
+def chimney(x, y, z, h=0.28):
+    box(x, y, z, 0.1, 0.1, h, mat("9a5038", "stone"))
+    box(x, y, z + h, 0.125, 0.125, 0.03, mat("6a6258", "plain"))
+
+
+def timbering(w, d, z0, z1, faces=(-1, 1), shift=0.0):
+    """Dark beams over plaster, front and back and on the ends."""
+    beam = mat("4a301c", "planks")
+    t = 0.028
+    for s in faces:
+        y = shift + s * (d / 2 + 0.008)
+        for z in (z0, z1 - t):
+            box(0, y, z, w + 0.02, 0.018, t, beam)
+        n = max(2, round(w / 0.24))
+        for i in range(n + 1):
+            x = -w / 2 + i * w / n
+            box(x, y, z0, t, 0.02, z1 - z0, beam)
+        for i in (0, n - 1):
+            x0 = -w / 2 + i * w / n
+            a, b = (x0, x0 + w / n) if i == 0 else (x0 + w / n, x0)
+            rod((a, y, z0 + 0.02), (b, y, z1 - 0.02), 0.012, beam, 4)
+    for s in (-1, 1):
+        x = s * (w / 2 + 0.008)
+        for z in (z0, z1 - t):
+            box(x, shift, z, 0.018, d + 0.02, t, beam)
+        for y in (-d / 2, 0, d / 2):
+            box(x, shift + y, z0, 0.02, t, z1 - z0, beam)
+
+
+def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_kind="tiles",
+          wall_kind="plain", ridge="x", stepped=False, chimneys=1, jetty=0.0, lit=0):
+    wm, rm = mat(wall, wall_kind), mat(roof, roof_kind)
+    box(0, 0, 0, w + 0.04, d + 0.04, 0.07, mat("8a8274", "stone"))
+    floor = 0.36
+    for s in range(storeys):
+        grow = jetty * s
+        box(0, -grow / 2, 0.07 + s * floor, w, d + grow, floor, wm)
+        if frame:
+            timbering(w, d + grow, 0.07 + s * floor, 0.07 + (s + 1) * floor, shift=-grow / 2)
+    top = 0.07 + storeys * floor
+    if frame and ridge == "y":
+        # Beams across the gable that faces the street.
+        front, rise_ = -d / 2 - jetty * (storeys - 1) - 0.008, pitch * w
+        beam = mat("4a301c", "planks")
+        for side in (-1, 1):
+            rod((side * w / 2, front, top), (0, front, top + rise_), 0.018, beam, 4)
+            rod((side * w / 4, front, top), (side * w / 4, front, top + rise_ / 2), 0.012, beam, 4)
+        rod((-w / 4, front, top + rise_ / 2), (w / 4, front, top + rise_ / 2), 0.012, beam, 4)
+    deep = d + jetty * (storeys - 1)
+    rise = pitch * (w if ridge == "y" else deep)
+    gable(0, -jetty * (storeys - 1) / 2, top, w, deep, rise, rm, wm, along=ridge)
+    rnd = random.Random(wall + roof)
+    for s in range(storeys):
+        z = 0.2 + s * floor
+        front = -d / 2 - jetty * s
+        n = max(2, int(w / 0.3))
+        for i in range(n):
+            x = -w / 2 + (i + 0.5) * w / n
+            if not (s == 0 and i == n // 2):
+                window(x, front, z, lit=rnd.random() < 0.15 + lit)
+            window(x, d / 2, z, out=1)
+        for side in (-1, 1):
+            window(side * w / 2, 0, z, face="x", out=side)
+    n = max(2, int(w / 0.3))
+    door(-w / 2 + (n // 2 + 0.5) * w / n, -d / 2)
+    if ridge == "y":
+        window(0, -d / 2 - jetty * (storeys - 1), top + rise * 0.28, 0.1, 0.11)
+    if stepped:
+        # The stepped gables of the merchant towns.
+        for v in (-1, 1):
+            y = v * (deep / 2 + 0.01) - jetty * (storeys - 1) / 2
+            steps = 4
+            for k in range(steps):
+                half = (w / 2) * (1 - k / steps)
+                box(0, y, top + k * rise / steps, half * 2 + 0.04, 0.05, rise / steps + 0.04, wm)
+                for side in (-1, 1):
+                    box(side * half, y, top + (k + 1) * rise / steps + 0.03, 0.09, 0.07, 0.03, mat("e8dcc0"))
+        window(0, -d / 2 - jetty * (storeys - 1) - 0.035, top + 0.03, 0.12, 0.13)
+    for c in range(chimneys):
+        cx = (-0.3 + 0.6 * c) * w
+        chimney(cx, 0.08, top + rise * 0.35, rise * 0.75 + 0.08)
+
+
+HOUSES = {
+    # Timber, plaster and thatch, for the older towns.
+    "cottage": dict(wall="e4d6b4", roof="b8944e", roof_kind="thatch", w=0.95, pitch=0.6, frame=True),
+    "halftimber": dict(wall="efe6d0", roof="a4492e", storeys=2, w=0.9, pitch=0.62, frame=True, ridge="y", jetty=0.05),
+    "townhouse": dict(wall="d9a66a", roof="8e3c2a", storeys=2, w=1.0, pitch=0.55, frame=True),
+    "stepgable": dict(wall="a8553c", wall_kind="stone", roof="4c5260", storeys=2, w=0.85, d=0.8, pitch=0.75, ridge="y", stepped=True),
+    "stonehouse": dict(wall="b9b0a0", wall_kind="stone", roof="5a606c", w=1.2, pitch=0.42, chimneys=2),
+    # Brick and slate, for the age of steam.
+    "terrace": dict(wall="9c4a36", wall_kind="stone", roof="49505e", storeys=2, w=1.2, pitch=0.32, chimneys=2),
+    "tenement": dict(wall="7e3c2e", wall_kind="stone", roof="3c424e", storeys=3, w=0.95, pitch=0.3, chimneys=2),
+    "villa": dict(wall="d8bc88", roof="50586a", storeys=2, w=1.1, d=0.85, pitch=0.36, chimneys=2),
+    "works_cottage": dict(wall="a86650", wall_kind="stone", roof="6a4438", w=0.95, pitch=0.45),
+}
+
+
+def church(brick=False):
+    wm = mat("a0533c" if brick else "c9c0ac", "stone")
+    rm = mat("3f4a5c" if brick else "57606e", "tiles")
+    box(0.18, 0, 0, 1.5, 0.82, 0.85, wm)
+    gable(0.18, 0, 0.85, 1.5, 0.82, 0.62, rm, wm)
+    for i in range(4):
+        x = -0.35 + i * 0.36
+        window(x, -0.41, 0.3, 0.1, 0.36)
+        box(x + 0.18, -0.44, 0, 0.07, 0.12, 0.66, wm)
+    box(-0.78, 0, 0, 0.52, 0.56, 1.75, wm)
+    for z in (0.95, 1.4):
+        window(-0.78, -0.28, z, 0.12, 0.2)
+    door(-0.78, -0.28, w=0.2, h=0.36)
+    ball(-0.78, -0.3, 1.2, 0.09, mat("f0e8d0"), squash=1.0)
+    base, tip = 1.75, 2.85
+    h = 0.3
+    mesh([(-0.78 - h, -h, base), (-0.78 + h, -h, base), (-0.78 + h, h, base), (-0.78 - h, h, base), (-0.78, 0, tip)],
+         [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], rm)
+    gold = mat("e8b830", "plain", 0.3)
+    rod((-0.78, 0, tip - 0.02), (-0.78, 0, tip + 0.22), 0.014, gold)
+    rod((-0.85, 0, tip + 0.14), (-0.71, 0, tip + 0.14), 0.012, gold)
+
+
+def hall():
+    wm, rm = mat("e6ddc4"), mat("5b4282", "tiles")
+    box(0, 0, 0, 1.55, 0.8, 0.82, wm)
+    gable(0, 0, 0.82, 1.55, 0.8, 0.45, rm, wm)
+    for s in (0.16, 0.52):
+        for i in range(5):
+            if not (s < 0.3 and i == 2):
+                window(-0.6 + i * 0.3, -0.4, s, 0.11, 0.18)
+    door(0, -0.4, w=0.22, h=0.34)
+    for side in (-1, 1):
+        x = side * 0.86
+        rod((x, -0.28, 0), (x, -0.28, 1.25), 0.2, mat("cfc6b0", "stone"), 10)
+        rod((x, -0.28, 1.25), (x, -0.28, 1.75), 0.26, rm, 10, 0.0)
+        window(x, -0.48, 0.75, 0.08, 0.16)
+    rod((0, 0, 1.2), (0, 0, 1.95), 0.014, mat("4a3524"))
+    mesh([(0, 0, 1.95), (0.34, 0, 1.87), (0, 0, 1.75)], [(0, 1, 2)], mat("e8b830", "cloth"))
+
+
+def barrel(x, y, z=0.0, s=1.0):
+    wood, iron = mat("8a5c32", "planks"), mat("3a3a3e", "plain", 0.5)
+    rod((x, y, z), (x, y, z + 0.075 * s), 0.055 * s, wood, 10, 0.066 * s)
+    rod((x, y, z + 0.075 * s), (x, y, z + 0.15 * s), 0.066 * s, wood, 10, 0.055 * s)
+    for h in (0.03, 0.115):
+        rod((x, y, z + h * s), (x, y, z + (h + 0.012) * s), 0.066 * s, iron, 10)
+
+
+def crate(x, y, z=0.0, s=0.12, turn=0.0):
+    box(x, y, z, s, s, s, mat("a87c48", "planks"), turn)
+
+
+def warehouse(brick=False):
+    wm = mat("8c4634", "stone") if brick else mat("c8a878", "planks")
+    rm = mat("4a5060" if brick else "7c4a34", "tiles")
+    box(0, 0, 0, 1.3, 0.85, 0.72, wm)
+    gable(0, 0, 0.72, 1.3, 0.85, 0.5, rm, wm, along="y")
+    box(0, -0.43, 0, 0.4, 0.03, 0.46, mat("4e3320", "planks"))
+    box(0, -0.45, 0.22, 0.42, 0.02, 0.03, mat("303034"))
+    door(0, -0.425, 0.74, 0.16, 0.18)
+    rod((0, -0.42, 1.08), (0, -0.66, 1.08), 0.022, mat("5a3a22", "planks"))
+    rod((0, -0.64, 1.08), (0, -0.64, 0.72), 0.006, mat("2c2c2c"))
+    crate(0, -0.64, 0.62, 0.11)
+    for x in (-0.44, 0.44):
+        window(x, -0.425, 0.4)
+    for i, (x, y) in enumerate([(-0.62, -0.55), (-0.48, -0.58), (-0.55, -0.55)]):
+        crate(x, y, 0.12 if i == 2 else 0, 0.12, i * 0.4)
+    barrel(0.5, -0.55)
+    barrel(0.64, -0.52)
+
+
+def shed(x, y, w, d, h, wall, roof, roof_kind="thatch", pitch=0.45):
+    wm, rm = mat(wall, "planks"), mat(roof, roof_kind)
+    box(x, y, 0, w, d, h, wm)
+    gable(x, y, h, w, d, pitch * d, rm, wm)
+    door(x - w * 0.2, y - d / 2, w=0.13, h=min(0.24, h * 0.75))
+    window(x + w * 0.22, y - d / 2, h * 0.4, 0.09, 0.1)
+
+
+def bakery():
+    house("efd4a4", "a4492e", w=0.95, d=0.7, pitch=0.55, frame=True, chimneys=0)
+    stone = mat("a86048", "stone")
+    ball(0.68, -0.08, 0.14, 0.26, stone, squash=0.85)
+    box(0.68, -0.08, 0, 0.5, 0.46, 0.14, mat("8a8274", "stone"))
+    chimney(0.7, 0.02, 0.3, 0.36)
+    box(0.68, -0.33, 0.1, 0.13, 0.03, 0.1, mat("f08020", "plain", 0.3))
+    for i in range(3):
+        ball(-0.62 + i * 0.09, -0.45, 0.19, 0.04, mat("c8883c"), squash=0.6)
+    box(-0.53, -0.45, 0, 0.34, 0.13, 0.16, mat("8a5c32", "planks"))
+
+
+def weaver():
+    house("cfc2d6", "6c5468", w=1.0, d=0.72, pitch=0.48, frame=True)
+    post = mat("5a3a22", "planks")
+    for x in (0.62, 1.05):
+        rod((x, -0.25, 0), (x, -0.25, 0.5), 0.022, post)
+    rod((0.62, -0.25, 0.48), (1.05, -0.25, 0.48), 0.012, post)
+    for i, c in enumerate(["b83848", "3870a8", "d8a830"]):
+        box(0.69 + i * 0.14, -0.25, 0.17, 0.11, 0.015, 0.31, mat(c, "cloth"))
+
+
+def salter():
+    house("b4c4bc", "b0904c", roof_kind="thatch", w=0.95, pitch=0.55)
+    for i, (x, y) in enumerate([(0.62, -0.3), (0.76, -0.3), (0.69, -0.16), (0.69, -0.23)]):
+        barrel(x, y, 0.15 if i == 3 else 0)
+
+
+def furnace():
+    wm = mat("6a3428", "stone")
+    box(0, 0, 0, 1.15, 0.8, 0.6, wm)
+    gable(0, 0, 0.6, 1.15, 0.8, 0.26, mat("34343c", "tiles"), wm)
+    box(-0.3, -0.41, 0, 0.3, 0.03, 0.3, mat("ff8a20", "plain", 0.3))
+    for x, h in ((0.34, 1.7), (0.66, 1.3)):
+        rod((x, 0.22, 0), (x, 0.22, h), 0.13, mat("8a4232", "stone"), 10, 0.09)
+        rod((x, 0.22, h), (x, 0.22, h + 0.06), 0.115, mat("3a3438"), 10)
+    window(0.2, -0.4, 0.22)
+    for i in range(7):
+        ball(-0.72 + (i % 3) * 0.08, -0.4 + (i // 3) * 0.07, 0.05, 0.07, mat("2a282c"), rough=0.5, seed=i, detail=1)
+
+
+def smithy():
+    house("b0a89a", "4c5260", w=0.95, d=0.7, pitch=0.3, wall_kind="stone", chimneys=1)
+    iron = mat("2e3036", "plain", 0.4)
+    box(0.68, -0.3, 0, 0.1, 0.1, 0.14, mat("5a3a22", "planks"))
+    box(0.68, -0.3, 0.14, 0.24, 0.09, 0.07, iron)
+    crate(0.66, 0.0, 0, 0.16)
+
+
+def workshop():
+    house("e8ddc4", "57606e", w=1.15, d=0.72, pitch=0.42, frame=True, chimneys=1)
+    crate(0.72, -0.3, 0, 0.14, 0.3)
+    crate(0.72, -0.3, 0.14, 0.1, 0.8)
+    barrel(-0.72, -0.3)
+
+
+def barn():
+    wm, rm = mat("9a4c34", "planks"), mat("b8944e", "thatch")
+    box(0, 0, 0, 1.0, 0.72, 0.5, wm)
+    gable(0, 0, 0.5, 1.0, 0.72, 0.5, rm, wm, eave=0.1)
+    box(0, -0.37, 0, 0.34, 0.02, 0.38, mat("4e3320", "planks"))
+    for s in (-1, 1):
+        rod((-0.16, -0.39, 0.03), (0.16, -0.39, 0.35) if s > 0 else (0.16, -0.39, 0.03), 0.014, mat("e8dcc0"), 4)
+    for i, (x, y) in enumerate([(0.66, -0.22), (0.68, 0.06)]):
+        ball(x, y, 0.1, 0.17, mat("d8b450", "thatch"), squash=0.8, rough=0.15, seed=i)
+
+
+def windmill(sails_at=0.0):
+    wm = mat("d8ccb0", "stone")
+    rod((0, 0, 0), (0, 0, 1.05), 0.42, wm, 10, 0.3)
+    rod((0, 0, 1.05), (0, 0, 1.45), 0.36, mat("6a4434", "tiles"), 10, 0.0)
+    door(0, -0.4, w=0.15)
+    window(0, -0.36, 0.55, 0.09, 0.11)
+    hub = Vector((0, -0.45, 1.08))
+    wood, cloth = mat("5a3a22", "planks"), mat("e8e0c8", "cloth")
+    rod((0, -0.28, 1.08), hub, 0.04, wood)
+    for k in range(4):
+        a = sails_at + k * math.pi / 2 + math.pi / 4
+        along = Vector((math.cos(a), 0, math.sin(a)))
+        across = Vector((-math.sin(a), 0, math.cos(a)))
+        rod(hub, hub + along * 0.92, 0.014, wood, 4)
+        q = [hub + along * 0.2, hub + along * 0.9, hub + along * 0.9 + across * 0.22, hub + along * 0.2 + across * 0.22]
+        mesh([p + Vector((0, -0.012, 0)) for p in q], [(0, 1, 2, 3)], cloth)
+
+
+def mine():
+    stone = mat("8a8076", "plain")
+    for i, (x, y, r) in enumerate([(-0.45, 0.1, 0.38), (-0.2, 0.28, 0.45), (-0.72, 0.0, 0.26)]):
+        ball(x, y, 0.0, r, stone, squash=0.85, rough=0.35, seed=i + 3, detail=2)
+    box(-0.42, -0.24, 0, 0.26, 0.1, 0.28, mat("0c0a0a"))
+    wood = mat("6a4a2c", "planks")
+    for x in (-0.58, -0.26):
+        box(x, -0.3, 0, 0.05, 0.06, 0.33, wood)
+    box(-0.42, -0.3, 0.31, 0.42, 0.07, 0.05, wood)
+    for x in (0.1, 0.5):
+        for y in (-0.14, 0.16):
+            rod((x, y, 0), (0.3, y * 0.3, 0.95), 0.022, wood, 6)
+    iron = mat("2e3036", "plain", 0.4)
+    c = Vector((0.3, 0, 0.98))
+    for k in range(12):
+        a, b = k / 12 * math.tau, (k + 1) / 12 * math.tau
+        rod(c + Vector((math.cos(a), 0, math.sin(a))) * 0.15, c + Vector((math.cos(b), 0, math.sin(b))) * 0.15, 0.014, iron, 4)
+        if k % 3 == 0:
+            rod(c, c + Vector((math.cos(a), 0, math.sin(a))) * 0.15, 0.008, iron, 4)
+    for i in range(10):
+        ball(0.62 + (i % 4) * 0.08, -0.3 + (i // 4) * 0.08, 0.04 + 0.03 * (i // 8), 0.06, mat("35302e"), rough=0.6, seed=i, detail=1)
+
+
+def woodcutter():
+    shed(-0.3, 0.1, 0.7, 0.55, 0.4, "8a6438", "8a7038")
+    bark, cut = mat("6a4626", "planks"), mat("d8ac6c", "plain")
+    for row, n in enumerate((4, 3, 2)):
+        for i in range(n):
+            y = -0.34 + row * 0.0
+            x = 0.3 + i * 0.11 + row * 0.055
+            z = 0.055 + row * 0.095
+            rod((x, y, z), (x, y + 0.42, z), 0.053, bark, 8)
+            rod((x, y - 0.004, z), (x, y, z), 0.043, cut, 8)
+    rod((-0.1, -0.42, 0), (-0.1, -0.42, 0.1), 0.08, bark, 10)
+
+
+def trapper():
+    shed(-0.25, 0.08, 0.66, 0.55, 0.38, "7a5c3c", "6a5430")
+    post = mat("5a3a22", "planks")
+    for x in (0.22, 0.72):
+        rod((x, -0.2, 0), (x, -0.2, 0.46), 0.022, post)
+    rod((0.22, -0.2, 0.45), (0.72, -0.2, 0.45), 0.014, post)
+    for i, c in enumerate(["7a5030", "4c3424", "9a7048"]):
+        box(0.31 + i * 0.15, -0.2, 0.2, 0.11, 0.025, 0.24, mat(c, "thatch"))
+
+
+def fisher():
+    shed(-0.3, 0.1, 0.68, 0.55, 0.4, "8c7862", "b0904c")
+    post, net = mat("5a3a22", "planks"), mat("4a4840")
+    for x in (0.2, 0.75):
+        rod((x, -0.1, 0), (x, -0.1, 0.45), 0.02, post)
+    rod((0.2, -0.1, 0.43), (0.75, -0.1, 0.43), 0.012, post)
+    for i in range(10):
+        x = 0.23 + i * 0.055
+        rod((x, -0.1, 0.43), (x + 0.03, -0.28, 0.03), 0.004, net, 4)
+    for k in range(4):
+        t = k / 4
+        rod((0.22, -0.1 - 0.18 * t, 0.43 - 0.4 * t), (0.78, -0.1 - 0.18 * t, 0.43 - 0.4 * t), 0.004, net, 4)
+    barrel(0.05, -0.34)
+
+
+def stall(awning_only=False):
+    wood = mat("9a7446", "planks")
+    if not awning_only:
+        box(0, -0.12, 0, 0.72, 0.28, 0.2, wood)
+        for x in (-0.36, 0.36):
+            for y in (-0.26, 0.2):
+                rod((x, y, 0), (x, y, 0.55 if y > 0 else 0.45), 0.02, wood)
+        for i in range(9):
+            ball(-0.28 + (i % 5) * 0.13, -0.17 + (i // 5) * 0.1, 0.23, 0.045, mat(["c89040", "a84830", "d8c060"][i % 3]), rough=0.2, seed=i, detail=1)
+        crate(0.5, -0.1, 0, 0.13, 0.4)
+        barrel(-0.5, -0.05)
+    # Striped, the white stripes apart from the coloured ones.
+    n = 6
+    for i in range(n):
+        if awning_only != (i % 2 == 0):
+            continue
+        x0, x1 = -0.42 + i * 0.84 / n, -0.42 + (i + 1) * 0.84 / n
+        m = mat("f4f0e6", "cloth")
+        mesh([(x0, -0.36, 0.45), (x1, -0.36, 0.45), (x1, 0.24, 0.62), (x0, 0.24, 0.62)], [(0, 1, 2, 3)], m)
+        mesh([(x0, -0.36, 0.45), (x1, -0.36, 0.45), (x1, -0.37, 0.37), (x0, -0.37, 0.37)], [(0, 1, 2, 3)], m)
+
+
+def oak(seed):
+    rnd = random.Random(seed)
+    rod((0, 0, 0), (0, 0, 0.4), 0.055, mat("5c442c", "planks"), 8, 0.035)
+    greens = ["4c7a2c", "5c8a34", "6a9440", "3f6a2a"]
+    for i in range(11):
+        a, r = rnd.random() * math.tau, rnd.random() * 0.26
+        ball(math.cos(a) * r, math.sin(a) * r, 0.5 + rnd.random() * 0.34 - r * 0.3, 0.17 + rnd.random() * 0.07,
+             mat(greens[(seed + i) % 4], "thatch"), rough=0.35, seed=seed * 31 + i)
+
+
+def pine(seed):
+    rnd = random.Random(seed)
+    rod((0, 0, 0), (0, 0, 0.3), 0.045, mat("4c3824", "planks"))
+    g = mat(["2f5a34", "39663a"][seed % 2], "thatch")
+    for k in range(4):
+        z, r = 0.2 + k * 0.22, 0.34 - k * 0.065
+        sides = 10
+        verts = [(math.cos(i / sides * math.tau) * r * (0.85 + 0.3 * rnd.random()),
+                  math.sin(i / sides * math.tau) * r * (0.85 + 0.3 * rnd.random()), z) for i in range(sides)]
+        verts.append((0, 0, z + 0.36))
+        mesh(verts, [(i, (i + 1) % sides, sides) for i in range(sides)], g)
+
+
+def crops(seed, colour, tall):
+    """A tuft of standing crop."""
+    rnd = random.Random(seed)
+    m = mat(colour, "thatch")
+    for i in range(46):
+        x, y = rnd.uniform(-0.45, 0.45), rnd.uniform(-0.28, 0.28)
+        lean = rnd.uniform(-0.04, 0.04)
+        rod((x, y, 0), (x + lean, y, tall * rnd.uniform(0.8, 1.15)), 0.006, m, 4, 0.02)
+
+
+def sheep():
+    wool, dark = mat("eee8da", "thatch"), mat("2c2622")
+    ball(0, 0, 0.15, 0.11, wool, squash=0.8, rough=0.2, seed=2)
+    ball(-0.08, 0, 0.15, 0.085, wool, rough=0.2, seed=3)
+    ball(0.13, -0.01, 0.19, 0.045, dark)
+    for x in (-0.09, 0.07):
+        for y in (-0.05, 0.05):
+            rod((x, y, 0), (x, y, 0.1), 0.012, dark, 5)
+
+
+def pens():
+    wood = mat("8a6438", "planks")
+    pts = [(-0.8, -0.45), (0.8, -0.45), (0.8, 0.45), (-0.8, 0.45)]
+    for k in range(4):
+        a, b = Vector((*pts[k], 0)), Vector((*pts[(k + 1) % 4], 0))
+        n = 5
+        for i in range(n):
+            p = a.lerp(b, i / n)
+            box(p.x, p.y, 0, 0.035, 0.035, 0.18, wood)
+        for z in (0.08, 0.15):
+            rod(a + Vector((0, 0, z)), b + Vector((0, 0, z)), 0.01, wood, 4)
+
+
+def wall():
+    """A length of town wall one unit long, running along x."""
+    stone = mat("aaa290", "stone")
+    box(0, 0, 0, 1.04, 0.2, 0.5, stone, bevel=0.004)
+    for x in (-0.36, -0.02, 0.32):
+        box(x, -0.07, 0.5, 0.17, 0.07, 0.11, stone)
+        box(x, 0.07, 0.5, 0.17, 0.07, 0.11, stone)
+
+
+def tower():
+    stone, roof = mat("b0a894", "stone"), mat("a4492e", "tiles")
+    rod((0, 0, 0), (0, 0, 0.95), 0.3, stone, 12, 0.27)
+    rod((0, 0, 0.95), (0, 0, 1.05), 0.34, stone, 12)
+    rod((0, 0, 1.05), (0, 0, 1.58), 0.36, roof, 12, 0.0)
+    for z in (0.35, 0.66):
+        window(0, -0.28, z, 0.06, 0.13)
+
+
+def fountain():
+    stone, water = mat("b0a894", "stone"), mat("4a8cb0", "plain", 0.12)
+    rod((0, 0, 0), (0, 0, 0.13), 0.36, stone, 16)
+    rod((0, 0, 0.13), (0, 0, 0.14), 0.3, water, 16)
+    rod((0, 0, 0.1), (0, 0, 0.45), 0.05, stone, 8)
+    rod((0, 0, 0.42), (0, 0, 0.47), 0.13, stone, 12)
+    ball(0, 0, 0.53, 0.06, mat("e8b830", "plain", 0.3))
+
+
+def pier():
+    wood = mat("8a6440", "planks")
+    for i in range(14):
+        box(-1.0 + i * 0.15, 0, 0.12, 0.135, 0.5, 0.04, wood)
+    for x in (-0.9, -0.3, 0.3, 0.95):
+        for y in (-0.22, 0.22):
+            rod((x, y, -0.05), (x, y, 0.24), 0.035, wood, 8)
+
+
+def crane():
+    wood = mat("7a5634", "planks")
+    box(0, 0, 0, 0.45, 0.4, 0.34, wood)
+    gable(0, 0, 0.34, 0.45, 0.4, 0.2, mat("6a4434", "tiles"), wood)
+    rod((0, 0, 0.4), (0, 0, 1.15), 0.045, wood)
+    rod((-0.25, 0, 0.95), (0.72, 0, 1.22), 0.03, wood)
+    rod((0.7, 0, 1.21), (0.7, 0, 0.62), 0.007, mat("2c2c2c"))
+    crate(0.7, 0, 0.48, 0.14, 0.3)
+
+
+def cargo_pile():
+    crate(0, 0, 0, 0.16, 0.2)
+    crate(0.18, 0.02, 0, 0.14, -0.3)
+    crate(0.07, 0.01, 0.15, 0.12, 0.5)
+    barrel(-0.17, -0.02)
+    barrel(-0.1, 0.13)
+
+
+# ---- Carts and beasts ----
+
+def beast(x, coat, scale=1.0, ears=False):
+    m, dark = mat(coat, "thatch"), mat("2c2019")
+    s = scale
+    ball(x, 0, 0.27 * s, 0.11 * s, m, squash=0.95)
+    rod((x - 0.14 * s, 0, 0.28 * s), (x + 0.1 * s, 0, 0.28 * s), 0.1 * s, m, 10)
+    ball(x - 0.14 * s, 0, 0.28 * s, 0.102 * s, m)
+    rod((x + 0.1 * s, 0, 0.3 * s), (x + 0.23 * s, 0, 0.45 * s), 0.065 * s, m, 8, 0.042 * s)
+    rod((x + 0.21 * s, 0, 0.46 * s), (x + 0.34 * s, 0, 0.39 * s), 0.052 * s, m, 8, 0.03 * s)
+    for y in (-0.025, 0.025):
+        rod((x + 0.22 * s, y * s, 0.49 * s), (x + 0.2 * s, y * 1.5 * s, (0.6 if ears else 0.55) * s), 0.016 * s, m, 5, 0.004)
+    rod((x + 0.12 * s, 0, 0.4 * s), (x + 0.2 * s, 0, 0.51 * s), 0.018 * s, dark, 5)
+    for dx in (-0.14, 0.09):
+        for y in (-0.06, 0.06):
+            rod((x + dx * s, y * s, 0), (x + dx * s, y * s, 0.25 * s), 0.024 * s, m, 6, 0.032 * s)
+    rod((x - 0.23 * s, 0, 0.32 * s), (x - 0.3 * s, 0, 0.14 * s), 0.025 * s, dark, 6, 0.008)
+
+
+def man(x, y, z, coat="3a5878"):
+    rod((x, y, z), (x, y, z + 0.18), 0.05, mat(coat, "cloth"), 8, 0.035)
+    ball(x, y, z + 0.23, 0.042, mat("e0b490"))
+    rod((x, y, z + 0.26), (x, y, z + 0.29), 0.065, mat("caa450", "thatch"), 10, 0.02)
+
+
+def wheel(x, y, z, r):
+    wood = mat("6a4a2c", "planks")
+    for k in range(14):
+        a, b = k / 14 * math.tau, (k + 1) / 14 * math.tau
+        rod((x + math.cos(a) * r, y, z + math.sin(a) * r), (x + math.cos(b) * r, y, z + math.sin(b) * r), 0.02, wood, 5)
+        if k % 2 == 0:
+            rod((x, y, z), (x + math.cos(a) * r, y, z + math.sin(a) * r), 0.011, wood, 4)
+    rod((x, y - 0.025, z), (x, y + 0.025, z), 0.032, mat("3a3a3e"), 8)
+
+
+def cart(loaded):
+    wood = mat("9a7044", "planks")
+    box(-0.34, 0, 0.19, 0.56, 0.34, 0.05, wood)
+    for y in (-0.16, 0.16):
+        box(-0.34, y, 0.23, 0.56, 0.028, 0.13, wood)
+    for x in (-0.61, -0.07):
+        box(x, 0, 0.23, 0.028, 0.34, 0.13, wood)
+    for y in (-0.21, 0.21):
+        wheel(-0.36, y, 0.15, 0.15)
+        rod((-0.1, y * 0.55, 0.24), (0.42, y * 0.55, 0.28), 0.014, wood, 5)
+    beast(0.34, "6e4a30")
+    man(-0.12, 0, 0.3)
+    if loaded:
+        for i, (x, y) in enumerate([(-0.5, -0.07), (-0.36, 0.06), (-0.3, -0.08)]):
+            ball(x, y, 0.32, 0.1, mat("c8b084", "cloth"), squash=0.8, rough=0.25, seed=i)
+        barrel(-0.52, 0.07, 0.24)
+
+
+def mule(loaded):
+    beast(0.06, "7c6050", 0.92, ears=True)
+    man(-0.14, -0.16, 0.0, "8a5030")
+    for y in (-0.03, 0.03):
+        rod((-0.14, -0.16 + y, 0.0), (-0.14, -0.16 + y, 0.1), 0.018, mat("3c2c20"), 6)
+    if loaded:
+        for i, y in enumerate((-0.11, 0.11)):
+            ball(0.0, y, 0.33, 0.095, mat("c8b084", "cloth"), squash=0.95, rough=0.2, seed=i + 7)
+        ball(0.02, 0, 0.42, 0.085, mat("a8503c", "cloth"), squash=0.7, rough=0.2, seed=5)
+
+
+# ---- Ships ----
+
+def hull(sections, material, deck, z=0.0, bulwark=0.0):
+    """A hull lofted through (x, half beam, keel depth, rail height) sections."""
+    verts, faces = [], []
+    ring = 9
+    for x, beam, keel, rail in sections:
+        for k in range(ring):
+            t = (k / (ring - 1)) * 2 - 1
+            a = abs(t)
+            y = math.copysign(beam * (a ** 0.55), t)
+            zz = keel + (rail - keel) * (a ** 2.4)
+            verts.append((x, y, z + zz))
+    for i in range(len(sections) - 1):
+        for k in range(ring - 1):
+            p = i * ring + k
+            faces.append((p, p + ring, p + ring + 1, p + 1))
+    faces.append(tuple(range(ring)))
+    faces.append(tuple(range((len(sections) - 1) * ring, len(sections) * ring))[::-1])
+    mesh(verts, faces, material)
+    # A deck just below the rail.
+    dv = []
+    for x, beam, keel, rail in sections:
+        dv += [(x, -beam * 0.93, z + rail - bulwark), (x, beam * 0.93, z + rail - bulwark)]
+    mesh(dv, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(len(sections) - 1)], deck)
+    rail_m = mat("d0a050", "planks")
+    for side in (-1, 1):
+        for (x0, b0, _, r0), (x1, b1, _, r1) in zip(sections, sections[1:]):
+            rod((x0, side * b0, z + r0), (x1, side * b1, z + r1), 0.014, rail_m, 5)
+
+
+def sail(x, z_top, z_low, half_top, half_low, belly, material, stripe=None, turn=0.0):
+    """A square sail bellying forwards from a yard at x."""
+    nx, nz = 10, 8
+    rot = Matrix.Rotation(turn, 3, "Z")
+    verts = []
+    for j in range(nz + 1):
+        v = j / nz
+        half = half_top + (half_low - half_top) * v
+        for i in range(nx + 1):
+            u = i / nx * 2 - 1
+            out = belly * (1 - u * u * 0.8) * math.sin(math.pi * (0.12 + 0.78 * v))
+            local = Vector((out + 0.04, u * half, 0))
+            p = rot @ local
+            verts.append((x + p.x, p.y, z_top + (z_low - z_top) * v))
+    ob = mesh(verts, [], material, smooth=True)
+    me = ob.data
+    faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i)
+             for j in range(nz) for i in range(nx)]
+    me.clear_geometry()
+    me.from_pydata(verts, [], faces)
+    for p in me.polygons:
+        p.use_smooth = True
+    if stripe:
+        me.materials.append(stripe)
+        for n, p in enumerate(me.polygons):
+            if (n % nx) in (2, 7):
+                p.material_index = 1
+    yard = mat("5a3a22", "planks")
+    for z, half in ((z_top, half_top), (z_low, half_low)):
+        a, b = rot @ Vector((0.04, -half - 0.05, 0)), rot @ Vector((0.04, half + 0.05, 0))
+        rod((x + a.x, a.y, z), (x + b.x, b.y, z), 0.016, yard, 6)
+
+
+def mast(x, h, z=0.1, r=0.028, flag=None):
+    wood = mat("6a4626", "planks")
+    rod((x, 0, z), (x, 0, h), r, wood, 8, r * 0.55)
+    if flag:
+        mesh([(x, 0, h + 0.14), (x - 0.3, 0.02, h + 0.1), (x, 0, h + 0.03)], [(0, 1, 2)], mat(flag, "cloth"))
+        rod((x, 0, h), (x, 0, h + 0.15), 0.006, wood, 4)
+
+
+def stays(a, b):
+    rod(a, b, 0.0045, mat("3a2c1c"), 4)
+
+
+def cog():
+    wood, deck = mat("7a4c2a", "planks"), mat("b88c58", "planks")
+    hull([(-0.82, 0.14, 0.12, 0.44), (-0.62, 0.27, 0.0, 0.34), (-0.2, 0.33, -0.08, 0.25),
+          (0.3, 0.32, -0.08, 0.25), (0.66, 0.22, -0.01, 0.33), (0.9, 0.02, 0.2, 0.46)], wood, deck, bulwark=0.07)
+    # Castles fore and aft.
+    for x0, x1, z in ((-0.82, -0.46, 0.38), (0.54, 0.76, 0.34)):
+        box((x0 + x1) / 2, 0, z, x1 - x0, 0.42, 0.04, deck)
+        for y in (-0.21, 0.21):
+            box((x0 + x1) / 2, y, z + 0.04, x1 - x0, 0.025, 0.1, wood)
+            for x in (x0, x1):
+                box(x, y, z - 0.1, 0.035, 0.035, 0.27, mat("d0a050", "planks"))
+    mast(0.0, 1.55, flag="b82820")
+    sail(0.0, 1.32, 0.52, 0.46, 0.52, 0.22, mat("ece2c8", "cloth"), mat("a83428", "cloth"), turn=0.3)
+    rod((0.84, 0, 0.42), (1.16, 0, 0.62), 0.02, wood, 6)
+    for end in ((1.14, 0, 0.6), (-0.8, 0, 0.5)):
+        stays((0, 0, 1.52), end)
+    for y in (-0.31, 0.31):
+        stays((0, 0, 1.45), (-0.16, y, 0.26))
+    for i, (x, y) in enumerate([(0.3, -0.12), (0.4, 0.1), (-0.3, 0.1)]):
+        crate(x, y, 0.18, 0.11, i * 0.5) if i else barrel(x, y, 0.18, 1.0)
+
+
+def fullrig():
+    """A three-masted sailing ship, for around 1800."""
+    black, deck, white = mat("2e2620", "planks"), mat("b89466", "planks"), mat("e8e0c8")
+    hull([(-1.2, 0.17, 0.08, 0.46), (-0.95, 0.27, -0.03, 0.34), (-0.4, 0.3, -0.09, 0.27),
+          (0.4, 0.3, -0.09, 0.27), (0.95, 0.21, -0.03, 0.31), (1.28, 0.02, 0.16, 0.4)], black, deck, bulwark=0.06)
+    for side in (-1, 1):
+        rod((-1.0, side * 0.29, 0.21), (0.95, side * 0.24, 0.19), 0.022, white, 6)
+        for i in range(8):
+            box(-0.75 + i * 0.22, side * 0.305, 0.17, 0.05, 0.02, 0.05, mat("181410"))
+    box(-0.98, 0, 0.3, 0.38, 0.46, 0.16, black)
+    for i, (x, h) in enumerate(((-0.62, 1.7), (0.05, 2.05), (0.7, 1.82))):
+        mast(x, h, 0.2, flag="b82820" if i == 1 else None)
+        levels = [(0.55, 0.95, 0.36), (1.0, 1.35, 0.3), (1.39, h - 0.08, 0.22)]
+        for low, high, half in levels:
+            sail(x, high, low, half * 0.86, half, 0.13, mat("e8dfc4", "cloth"), turn=0.34)
+        for y in (-0.29, 0.29):
+            stays((x, 0, h - 0.05), (x - 0.14, y, 0.28))
+    rod((1.18, 0, 0.38), (1.72, 0, 0.66), 0.024, mat("6a4626", "planks"), 6, 0.012)
+    for z, x in ((1.75, 1.66), (1.3, 1.45)):
+        mesh([(0.72, 0, z), (x, 0, 0.64), (0.82, 0.03, 0.5)], [(0, 1, 2)], mat("e8dfc4", "cloth"))
+
+
+def steamer():
+    iron, red, white, deck = mat("26282e", "plain", 0.45), mat("8c2c24", "plain", 0.5), mat("e4ded0"), mat("b08c60", "planks")
+    secs = [(-1.3, 0.17, 0.04, 0.34), (-0.95, 0.28, -0.04, 0.29), (-0.2, 0.31, -0.08, 0.28),
+            (0.6, 0.3, -0.08, 0.28), (1.08, 0.2, -0.02, 0.32), (1.42, 0.01, 0.14, 0.4)]
+    hull(secs, iron, deck, bulwark=0.05)
+    hull([(x, b * 1.01, k - 0.005, min(r, 0.075)) for x, b, k, r in secs], red, red)
+    box(-0.25, 0, 0.22, 0.82, 0.38, 0.17, white)
+    box(-0.25, 0, 0.39, 0.9, 0.44, 0.025, mat("8a6440", "planks"))
+    box(0.04, 0, 0.41, 0.26, 0.26, 0.14, white)
+    gable(0.04, 0, 0.55, 0.26, 0.26, 0.05, mat("50586a"), white, eave=0.02)
+    for i in range(6):
+        for side in (-1, 1):
+            box(-0.6 + i * 0.14, side * 0.191, 0.27, 0.055, 0.012, 0.06, mat("34404e", "plain", 0.3), bevel=0)
+    for x in (-0.38,):
+        rod((x, 0, 0.4), (x - 0.06, 0, 1.12), 0.105, mat("b0382c", "plain", 0.5), 12)
+        rod((x - 0.052, 0, 1.0), (x - 0.064, 0, 1.17), 0.11, iron, 12)
+    # Paddle boxes.
+    for side in (-1, 1):
+        y = side * 0.34
+        verts = [(0.02 + math.cos(a) * 0.3, yy, 0.12 + math.sin(a) * 0.3)
+                 for yy in (y - 0.06, y + 0.06) for a in [math.pi * k / 10 for k in range(11)]]
+        faces = [(k, k + 1, k + 12, k + 11) for k in range(10)]
+        faces += [tuple(range(11)), tuple(range(11, 22))[::-1]]
+        mesh(verts, faces, white)
+        for k in range(1, 10, 2):
+            a = math.pi * k / 10
+            rod((0.02, y + side * 0.07, 0.12), (0.02 + math.cos(a) * 0.26, y + side * 0.07, 0.12 + math.sin(a) * 0.26), 0.008, mat("b0382c"), 4)
+    for x, h in ((0.72, 1.35), (-0.95, 1.15)):
+        mast(x, h, 0.2, 0.02, flag="284878")
+        stays((x, 0, h - 0.03), (x + 0.45, 0, 0.3))
+        stays((x, 0, h - 0.03), (x - 0.35, 0, 0.32))
+    for i, x in enumerate((0.5, 0.66, 0.9)):
+        crate(x, (-0.1, 0.09, -0.02)[i], 0.23, 0.12, i * 0.4)
+    rod((1.36, 0, 0.38), (1.68, 0, 0.55), 0.016, mat("6a4626", "planks"), 6)
+
+
+def barge(loaded):
+    wood, deck = mat("6e4628", "planks"), mat("a87c4c", "planks")
+    hull([(-0.86, 0.15, 0.07, 0.2), (-0.64, 0.25, -0.03, 0.17), (0.5, 0.25, -0.03, 0.17), (0.92, 0.05, 0.08, 0.24)],
+         wood, deck, bulwark=0.04)
+    box(-0.62, 0, 0.12, 0.24, 0.32, 0.18, mat("c8b490", "planks"))
+    gable(-0.62, 0, 0.3, 0.24, 0.32, 0.09, mat("7c4a34", "tiles"), mat("c8b490", "planks"), eave=0.03)
+    man(-0.38, 0.14, 0.14)
+    rod((-0.42, 0.18, 0.55), (-0.7, 0.34, -0.05), 0.009, wood, 4)
+    if loaded:
+        for i in range(8):
+            x, y = -0.2 + (i % 4) * 0.22, -0.09 + (i // 4) * 0.18
+            if i % 3 == 0:
+                barrel(x, y, 0.12, 1.2)
+            else:
+                ball(x, y, 0.19, 0.11, mat("c8b084", "cloth"), squash=0.75, rough=0.2, seed=i)
+
+
+def steambarge(loaded):
+    iron, deck = mat("2e3036", "plain", 0.45), mat("a87c4c", "planks")
+    hull([(-0.9, 0.15, 0.05, 0.22), (-0.66, 0.25, -0.03, 0.19), (0.55, 0.25, -0.03, 0.19), (0.95, 0.04, 0.08, 0.26)],
+         iron, deck, bulwark=0.04)
+    box(-0.5, 0, 0.15, 0.3, 0.3, 0.17, mat("e4ded0"))
+    box(-0.5, 0, 0.32, 0.36, 0.36, 0.02, mat("50586a"))
+    rod((-0.7, 0, 0.2), (-0.73, 0, 0.82), 0.065, iron, 10)
+    rod((-0.722, 0, 0.66), (-0.726, 0, 0.73), 0.072, mat("b0382c"), 10)
+    if loaded:
+        for i in range(10):
+            x, y = -0.18 + (i % 5) * 0.18, -0.09 + (i // 5) * 0.18
+            ball(x, y, 0.19, 0.11, mat("34302e" if i % 2 else "8a6844"), squash=0.6, rough=0.45, seed=i, detail=1)
+
+
+def train(loaded):
+    iron, red = mat("2c2f36", "plain", 0.35), mat("9c3428", "plain", 0.5)
+    rod((0.0, 0, 0.26), (0.55, 0, 0.26), 0.13, iron, 12)
+    box(-0.14, 0, 0.14, 0.28, 0.3, 0.34, iron)
+    box(-0.14, 0, 0.48, 0.34, 0.34, 0.03, red)
+    rod((0.44, 0, 0.38), (0.44, 0, 0.62), 0.045, iron, 10, 0.07)
+    ball(0.2, 0, 0.39, 0.06, mat("d8a830", "plain", 0.25))
+    box(0.18, 0, 0.1, 0.9, 0.22, 0.05, red)
+    for x in (-0.18, 0.05, 0.28, 0.5):
+        for y in (-0.13, 0.13):
+            rod((x, y - 0.02, 0.085), (x, y + 0.02, 0.085), 0.085, iron, 12)
+    wood = mat("8a5c38", "planks")
+    box(-0.72, 0, 0.13, 0.6, 0.3, 0.17, wood)
+    for x in (-0.92, -0.52):
+        for y in (-0.14, 0.14):
+            rod((x, y - 0.02, 0.075), (x, y + 0.02, 0.075), 0.075, iron, 12)
+    rod((-0.44, 0, 0.16), (-0.28, 0, 0.16), 0.015, iron, 5)
+    if loaded:
+        for i in range(8):
+            ball(-0.93 + (i % 4) * 0.14, -0.06 + (i // 4) * 0.12, 0.31, 0.09, mat("2a282c"), squash=0.7, rough=0.4, seed=i, detail=1)

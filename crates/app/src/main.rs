@@ -12,6 +12,8 @@ mod key;
 mod report;
 mod rules;
 mod scene;
+mod sheets;
+mod sprites;
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
@@ -137,6 +139,7 @@ struct App {
     worn: ((usize, u64), Vec<f32>),
     /// The same for water and rail legs, by transport and the two towns.
     lanes: std::collections::BTreeMap<(usize, usize, usize), f32>,
+    pictures: Option<std::rc::Rc<sprites::Sprites>>,
     /// How far the map is zoomed in, and where the view sits, in tiles from
     /// the middle.
     zoom: f32,
@@ -197,6 +200,7 @@ impl App {
             dock: dock::Dock::default(),
             key_open: None,
             span: 0,
+            pictures: None,
             worn: ((usize::MAX, 0), Vec::new()),
             lanes: Default::default(),
             ground: None,
@@ -688,6 +692,20 @@ impl App {
         })
     }
 
+    /// The way a trader on the road is going, taken over a few tiles so that
+    /// each bend does not swing it about.
+    fn heading(&self, i: usize, from: usize, to: usize, left: u32) -> Vec2 {
+        let w = &self.world;
+        let t = &w.traders[i];
+        let cols = w.map.width;
+        let centre = |tile: usize| Vec2::new((tile % cols) as f32, (tile / cols) as f32);
+        let Some(route) = w.routes[t.mode].get(from, to) else { return Vec2::new(1.0, 0.0) };
+        let done = (1.0 - left as f32 / route.days as f32).clamp(0.0, 1.0);
+        let k = ((done * (route.path.len() - 1) as f32) as usize).min(route.path.len() - 1);
+        let way = centre(route.path[(k + 4).min(route.path.len() - 1)]) - centre(route.path[k.saturating_sub(3)]);
+        if way == Vec2::ZERO { Vec2::new(1.0, 0.0) } else { way }
+    }
+
     /// What a followed trader is about.
     fn trader_card(&mut self, ui: &mut egui::Ui, area: Rect) {
         let Some(i) = self.follow else { return };
@@ -742,6 +760,11 @@ impl App {
         }
     }
 
+    /// The pictures, read the first time they are wanted.
+    fn art(&mut self, ctx: &egui::Context) -> std::rc::Rc<sprites::Sprites> {
+        self.pictures.get_or_insert_with(|| std::rc::Rc::new(sprites::Sprites::load(ctx))).clone()
+    }
+
     /// The ground is painted once for each map and then only stretched.
     fn ground(&mut self, ctx: &egui::Context) -> egui::TextureId {
         let w = &self.world;
@@ -768,6 +791,7 @@ impl App {
             .collect();
         let zoom = self.zoom;
         let ground = self.ground(ui.ctx());
+        let pictures = self.art(ui.ctx());
         // Markers grow with the zoom, but more slowly than the ground.
         let grow = zoom.sqrt();
         let w = &self.world;
@@ -826,7 +850,7 @@ impl App {
         let mut legs = std::collections::BTreeMap::new();
         let mut waiting = vec![0u32; w.settlements.len()];
         for (i, t) in w.traders.iter().enumerate() {
-            let Place::Road { from, to, .. } = t.place else {
+            let Place::Road { from, to, left } = t.place else {
                 if let Place::At(s) = t.place {
                     waiting[s] += 1;
                 }
@@ -844,8 +868,8 @@ impl App {
             let Some(at) = positions[i] else { continue };
             let pos = origin + at * tile;
             if area.expand(20.0).contains(pos) {
-                let west = w.settlements[to].tile % cols < w.settlements[from].tile % cols;
-                dots.push((i, pos, color, size, transport.craft(), west, t.cargo.map(|c| c.0)));
+                let way = self.heading(i, from, to, left);
+                dots.push((i, pos, color, size, transport.craft(), way, t.cargo.map(|c| c.0)));
             }
         }
         // Water legs and railway lines in use, easing in and out likewise.
@@ -876,29 +900,32 @@ impl App {
                 }
             }
         }
-        for &(i, pos, color, size, craft, west, cargo) in &dots {
+        for &(i, pos, color, size, craft, way, cargo) in &dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
-            let ship = matches!(craft, art::Craft::Sail | art::Craft::Steam);
-            let load = cargo.map(|_| color);
+            let ship = matches!(craft, art::Craft::Sail | art::Craft::Ship | art::Craft::Steam);
+            let barge = matches!(craft, art::Craft::Barge | art::Craft::SteamBarge);
             if zoom >= ICON_ZOOM {
                 // Close in, the carts, mules and ships themselves.
-                let r = if ship {
-                    (tile * 0.42).clamp(7.0, 46.0)
+                let long = if ship {
+                    (tile * 1.3).clamp(20.0, 150.0)
+                } else if barge {
+                    (tile * 0.85).clamp(14.0, 100.0)
+                } else if matches!(craft, art::Craft::Mule) {
+                    (tile * 0.34).clamp(9.0, 40.0)
                 } else {
-                    (tile * 0.16).clamp(4.0, 15.0)
-                } * if cargo.is_some() { 1.0 } else { 0.8 };
-                art::vehicle(&painter, craft, pos, r, load, west);
+                    (tile * 0.55).clamp(13.0, 66.0)
+                };
+                pictures.vehicle(&painter, craft, cargo.is_some(), pos, long, way, time, i, true);
                 if let Some(g) = cargo.filter(|_| zoom >= ICON_ZOOM * 2.0) {
-                    let at = pos - Vec2::new(0.0, r * if ship { 2.0 } else { 1.5 });
-                    icons::draw(&painter, w.config.goods[g].icon, at, (r * 0.3).clamp(3.0, 9.0), hex(&w.config.goods[g].color));
+                    let at = pos - Vec2::new(0.0, long * if ship { 0.85 } else { 0.7 });
+                    icons::draw(&painter, w.config.goods[g].icon, at, (long * 0.1).clamp(3.0, 9.0), hex(&w.config.goods[g].color));
                 }
             } else if ship {
-                art::vehicle(&painter, craft, pos, 6.5 * grow, load, west);
-            } else if matches!(craft, art::Craft::Barge) {
-                art::vehicle(&painter, craft, pos, 5.0 * grow, load, west);
+                pictures.vehicle(&painter, craft, cargo.is_some(), pos, 19.0 * grow, way, time, i, true);
+            } else if barge {
+                pictures.vehicle(&painter, craft, cargo.is_some(), pos, 14.0 * grow, way, time, i, true);
             } else if matches!(craft, art::Craft::Train) {
-                let rect = Rect::from_center_size(pos, Vec2::new(size * 2.4, size * 1.2));
-                painter.rect(rect, 1.0, color, Stroke::new(1.0, Color32::BLACK), egui::StrokeKind::Outside);
+                pictures.vehicle(&painter, craft, cargo.is_some(), pos, 18.0 * grow, way, time, i, true);
             } else {
                 painter.circle(pos, size * 0.7, color, edge);
             }
@@ -941,7 +968,7 @@ impl App {
                 let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 16 } else { 48 });
                 let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
                 let picked = (s == self.town).then_some(PICKED);
-                art::town(&painter, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
+                art::town(&painter, &pictures, w.config.style == sim_core::config::Style::Brick, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
                 if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
                     art::flames(&painter, pos, radius * 0.5, time);
                 }
@@ -1028,7 +1055,8 @@ impl App {
         }
         let mut picked = None;
         let fast = self.fast();
-        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked, self.roofless, fast);
+        let art = self.art(ui.ctx());
+        scene::show(ui, &art, &self.world, self.town, &mut self.dock, &mut picked, self.roofless, fast);
         if !self.narrow {
             let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(360.0, 24.0));
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));

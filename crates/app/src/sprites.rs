@@ -1,0 +1,195 @@
+//! Pictures rendered from our own models by tools/art/render.py, and the
+//! ground textures laid under them.
+
+use crate::sheets::{SHEETS, SPRITES};
+use eframe::egui::{self, Color32, Mesh, Painter, Pos2, Rect, Shape, TextureHandle, TextureOptions, Vec2, epaint::Vertex};
+use sim_core::config::Craft;
+use std::collections::HashMap;
+
+/// How much the camera flattens the ground: the sine of its height.
+pub const SQUASH: f32 = 0.643;
+
+#[derive(Clone, Copy)]
+struct Sprite {
+    sheet: usize,
+    /// Place in the sheet, in points of the picture.
+    at: Rect,
+    /// Where the model's own origin on the ground falls, within `at`.
+    anchor: Vec2,
+    /// Points of the picture to one unit of the model.
+    fine: f32,
+}
+
+#[derive(Clone, Copy)]
+pub enum Ground {
+    Grass,
+    Cobble,
+    Earth,
+    Water,
+    Field,
+}
+
+pub struct Sprites {
+    sheets: Vec<TextureHandle>,
+    ground: Vec<TextureHandle>,
+    found: HashMap<(&'static str, u8), Sprite>,
+}
+
+/// Reads one of our own pictures, packed into the program.
+fn picture(bytes: &[u8]) -> egui::ColorImage {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().expect("bundled pictures are sound");
+    let mut data = vec![0; reader.output_buffer_size().expect("bundled pictures fit in memory")];
+    let frame = reader.next_frame(&mut data).expect("bundled pictures are sound");
+    let size = [frame.width as usize, frame.height as usize];
+    let data = &data[..frame.buffer_size()];
+    match frame.color_type {
+        png::ColorType::Rgba => egui::ColorImage::from_rgba_unmultiplied(size, data),
+        _ => egui::ColorImage::from_rgb(size, data),
+    }
+}
+
+impl Sprites {
+    pub fn load(ctx: &egui::Context) -> Sprites {
+        let smooth = TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..TextureOptions::LINEAR };
+        let sheets = SHEETS.iter().enumerate().map(|(i, b)| ctx.load_texture(format!("sheet{i}"), picture(b), smooth)).collect();
+        let repeat = TextureOptions { wrap_mode: egui::TextureWrapMode::Repeat, ..smooth };
+        let ground = [
+            include_bytes!("../art/ground_grass.png").as_slice(),
+            include_bytes!("../art/ground_cobble.png"),
+            include_bytes!("../art/ground_earth.png"),
+            include_bytes!("../art/ground_water.png"),
+            include_bytes!("../art/ground_field.png"),
+        ]
+        .iter()
+        .enumerate()
+        .map(|(i, b)| ctx.load_texture(format!("ground{i}"), picture(b), repeat))
+        .collect();
+        let found = SPRITES
+            .iter()
+            .map(|&(name, k, sheet, x, y, w, h, ax, ay, fine)| {
+                let at = Rect::from_min_size(Pos2::new(f32::from(x), f32::from(y)), Vec2::new(f32::from(w), f32::from(h)));
+                ((name, k), Sprite { sheet: usize::from(sheet), at, anchor: Vec2::new(ax, ay), fine })
+            })
+            .collect();
+        Sprites { sheets, ground, found }
+    }
+
+    /// Draws a thing standing at `at`, `unit` points to a unit of its model,
+    /// leaning by `roll` radians.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw(&self, painter: &Painter, name: &'static str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
+        let Some(s) = self.found.get(&(name, heading)).or_else(|| self.found.get(&(name, 0))) else { return };
+        let scale = unit / s.fine;
+        let texture = &self.sheets[s.sheet];
+        let whole = texture.resolution_vec2();
+        let turn = egui::emath::Rot2::from_angle(roll);
+        let mut mesh = Mesh::with_texture(texture.id());
+        for (cx, cy) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+            let within = Vec2::new(cx * s.at.width(), cy * s.at.height());
+            let pos = at + turn * ((within - s.anchor) * scale);
+            let uv = Pos2::new((s.at.min.x + within.x) / whole.x, (s.at.min.y + within.y) / whole.y);
+            mesh.vertices.push(Vertex { pos, uv, color: tint });
+        }
+        mesh.indices = vec![0, 1, 2, 0, 2, 3];
+        painter.add(Shape::mesh(mesh));
+    }
+
+    /// A convex shape covered in a ground texture that stays put under it:
+    /// `origin` is a fixed point of the ground and `size` the points one
+    /// repeat of the texture covers.
+    pub fn cover(&self, painter: &Painter, kind: Ground, points: &[Pos2], origin: Pos2, size: f32, tint: Color32) {
+        let mut mesh = Mesh::with_texture(self.ground[kind as usize].id());
+        for &pos in points {
+            let uv = ((pos - origin) / size).to_pos2();
+            mesh.vertices.push(Vertex { pos, uv, color: tint });
+        }
+        for i in 2..points.len() as u32 {
+            mesh.indices.extend([0, i - 1, i]);
+        }
+        painter.add(Shape::mesh(mesh));
+    }
+
+    /// A way along a line, `wide` points across, fading out over `soft` at
+    /// either side.
+    #[allow(clippy::too_many_arguments)]
+    pub fn way(&self, painter: &Painter, kind: Ground, line: &[Pos2], wide: f32, soft: f32, origin: Pos2, size: f32, tint: Color32) {
+        if line.len() < 2 {
+            return;
+        }
+        let mut mesh = Mesh::with_texture(self.ground[kind as usize].id());
+        let clear = Color32::TRANSPARENT;
+        for i in 0..line.len() {
+            let along = line[(i + 1).min(line.len() - 1)] - line[i.saturating_sub(1)];
+            let across = along.normalized().rot90();
+            for (off, color) in [(-wide / 2.0 - soft, clear), (-wide / 2.0, tint), (wide / 2.0, tint), (wide / 2.0 + soft, clear)] {
+                let pos = line[i] + across * off;
+                mesh.vertices.push(Vertex { pos, uv: ((pos - origin) / size).to_pos2(), color });
+            }
+        }
+        for i in 0..line.len() as u32 - 1 {
+            for k in 0..3 {
+                let a = i * 4 + k;
+                mesh.indices.extend([a, a + 1, a + 5, a, a + 5, a + 4]);
+            }
+        }
+        painter.add(Shape::mesh(mesh));
+    }
+
+    /// A trader's vehicle about `long` points long, going the way `way` points
+    /// on the screen. It rocks on water and jolts on land as it goes.
+    #[allow(clippy::too_many_arguments)]
+    pub fn vehicle(&self, painter: &Painter, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
+        let name = match (craft, loaded) {
+            (Craft::Mule, false) => "mule",
+            (Craft::Mule, true) => "mule_full",
+            (Craft::Cart, false) => "cart",
+            (Craft::Cart, true) => "cart_full",
+            (Craft::Barge, false) => "barge",
+            (Craft::Barge, true) => "barge_full",
+            (Craft::SteamBarge, false) => "steambarge",
+            (Craft::SteamBarge, true) => "steambarge_full",
+            (Craft::Train, false) => "train",
+            (Craft::Train, true) => "train_full",
+            (Craft::Sail, _) => "cog",
+            (Craft::Ship, _) => "fullrig",
+            (Craft::Steam, _) => "steamer",
+        };
+        // Its own length in units of the model.
+        let length = match craft {
+            Craft::Mule => 0.75,
+            Craft::Cart => 1.35,
+            Craft::Barge | Craft::SteamBarge => 1.85,
+            Craft::Train => 1.6,
+            Craft::Sail => 2.0,
+            Craft::Ship => 2.9,
+            Craft::Steam => 2.9,
+        };
+        let angle = (-way.y / SQUASH).atan2(way.x);
+        let heading = ((angle / std::f32::consts::TAU * 16.0).round() as i32).rem_euclid(16) as u8;
+        let phase = seed as f32 * 1.7;
+        let t = time as f32;
+        let afloat = matches!(craft, Craft::Barge | Craft::SteamBarge | Craft::Sail | Craft::Ship | Craft::Steam);
+        let (lift, roll) = if afloat {
+            ((t * 1.9 + phase).sin() * long * 0.018, (t * 1.3 + phase).sin() * 0.045)
+        } else if moving {
+            (-(t * 9.0 + phase).sin().abs() * long * 0.022, (t * 9.0 + phase).sin() * 0.012)
+        } else {
+            (0.0, 0.0)
+        };
+        if afloat && moving {
+            // Foam trailing astern.
+            let back = -way.normalized() * long;
+            for k in 1..6 {
+                let f = k as f32 / 6.0;
+                let spread = Vec2::new(-back.y, back.x) * f * 0.16;
+                let from = at + back * (0.3 + f * 0.6);
+                let fade = Color32::from_white_alpha((90.0 * (1.0 - f)) as u8);
+                painter.circle_filled(from + spread, long * 0.035, fade);
+                painter.circle_filled(from - spread, long * 0.035, fade);
+            }
+        }
+        self.draw(painter, name, heading, at + Vec2::new(0.0, lift), long / length, roll, Color32::WHITE);
+    }
+}

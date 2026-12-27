@@ -307,7 +307,10 @@ pub enum Craft {
     Mule,
     Cart,
     Barge,
+    SteamBarge,
     Sail,
+    /// A three-masted ship, for the age before steam.
+    Ship,
     Steam,
     Train,
 }

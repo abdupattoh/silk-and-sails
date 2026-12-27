@@ -2,14 +2,16 @@
 //! warehouses, market, harbour and people, drawn from what is in the model now.
 
 use crate::art::{self, INK};
-use crate::buildings::{self, Light, mix};
+use crate::sprites::{Ground, Sprites};
+use crate::buildings::{self, Light};
 use crate::dock::Dock;
 use crate::plan::{self, Plan, along, height_at};
 use crate::{hex, icons};
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use sim_core::config::{Look, Style};
 use sim_core::{Place, World};
 
-const MOST_ZOOM: f32 = 5.0;
+const MOST_ZOOM: f32 = 8.0;
 
 /// Gives a part of the picture an account of itself on hover.
 fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, text: String) {
@@ -29,114 +31,60 @@ fn label(painter: &Painter, at: Pos2, text: &str, size: f32) {
 }
 
 /// Ground, water, ways and the square.
-fn land(painter: &Painter, plan: &Plan, light: &Light) {
+fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, paved: bool, houses: &[Pos2]) {
     let (area, unit, winter) = (plan.area, plan.unit, light.winter);
-    let at = |x: f32, y: f32| area.min + Vec2::new(x * area.width(), y * area.height());
-    let sky = mix(Color32::from_rgb(160, 202, 236), Color32::from_rgb(198, 204, 214), winter);
-    let grass = mix(Color32::from_rgb(160, 188, 108), Color32::from_rgb(234, 238, 242), winter * 1.2 - 0.2);
-    painter.rect_filled(Rect::from_min_max(at(0.0, 0.0), at(1.0, 0.10)), 0.0, sky);
-    painter.rect_filled(Rect::from_min_max(at(0.0, 0.08), at(1.0, 1.0)), 0.0, grass);
-    // Patches, so the grass is not one flat colour.
-    for i in 0..70 {
-        let p = at(art::jitter(i, 71), 0.13 + 0.85 * art::jitter(i, 72));
-        let shade = if i % 2 == 0 { Color32::from_black_alpha(10) } else { Color32::from_white_alpha(14) };
-        painter.circle_filled(p, (12.0 + 26.0 * art::jitter(i, 73)) * unit, shade);
+    let white = Color32::WHITE;
+    let corners = |r: Rect| [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()];
+    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, white);
+    // Broad patches, so the grass is not one even green.
+    for i in 0..40 {
+        let p = area.min + Vec2::new(art::jitter(i, 71) * area.width(), art::jitter(i, 72) * area.height());
+        let shade = if i % 2 == 0 { Color32::from_black_alpha(9) } else { Color32::from_rgba_unmultiplied(230, 220, 140, 10) };
+        painter.circle_filled(p, (30.0 + 60.0 * art::jitter(i, 73)) * unit, shade);
     }
-    // Far hills along the sky.
-    for i in 0..9 {
-        let x = i as f32 / 8.0;
-        let c = at(x, 0.10);
-        painter.circle_filled(c + Vec2::new(0.0, 14.0 * unit), (30.0 + 22.0 * art::jitter(i, 74)) * unit, mix(grass, sky, 0.35));
+    // Trodden earth about each house.
+    for &at in houses {
+        let w = plan.bu;
+        art.way(painter, Ground::Earth, &[at - Vec2::new(w * 0.25, -w * 0.04), at + Vec2::new(w * 0.25, w * 0.04)], w * 0.25, w * 0.4, area.min, 130.0 * unit, Color32::from_white_alpha(150));
     }
-    painter.rect_filled(Rect::from_min_max(at(0.0, 0.11), at(1.0, 0.14)), 0.0, grass);
-
-    let dirt = mix(Color32::from_rgb(198, 172, 128), Color32::from_rgb(214, 210, 204), winter);
-    let cobble = mix(Color32::from_rgb(178, 166, 146), Color32::from_rgb(220, 220, 222), winter);
-    let way = |line: &[Pos2], wide: f32| {
-        painter.add(Shape::line(line.to_vec(), Stroke::new(wide * 1.35, mix(cobble, INK, 0.35))));
-        painter.add(Shape::line(line.to_vec(), Stroke::new(wide, cobble)));
-        // Setts, here and there.
-        for (k, pair) in line.windows(2).enumerate() {
-            let along = pair[1] - pair[0];
-            let n = (along.length() / (4.0 * unit)) as usize;
-            let across = along.normalized().rot90();
-            for i in 0..n {
-                let j = k * 97 + i;
-                let p = pair[0] + along * (i as f32 / n as f32) + across * (art::jitter(j, 75) - 0.5) * wide * 0.7;
-                let shade = if j % 2 == 0 { mix(cobble, INK, 0.16) } else { mix(cobble, Color32::WHITE, 0.25) };
-                painter.circle_filled(p, 1.3 * unit, shade);
-            }
-        }
-    };
+    let (kind, size) = if paved { (Ground::Cobble, 80.0 * unit) } else { (Ground::Earth, 110.0 * unit) };
     for lane in &plan.lanes {
-        way(lane, 11.0 * unit);
+        art.way(painter, kind, lane, 10.0 * unit, 4.0 * unit, area.min, size, white);
     }
-    way(&plan.road, 18.0 * unit);
-    let paved = Rect::from_points(&plan.square);
-    painter.rect(paved, 2.0, mix(cobble, dirt, 0.25), Stroke::new(2.0 * unit, mix(cobble, INK, 0.35)), egui::StrokeKind::Inside);
-    let step = 9.0 * unit;
-    for row in 0..(paved.height() / step) as usize {
-        for col in 0..(paved.width() / step) as usize {
-            let p = paved.min + Vec2::new(col as f32 + 0.5 + 0.5 * (row % 2) as f32, row as f32 + 0.5) * step;
-            painter.circle_filled(p, 1.6 * unit, mix(cobble, INK, 0.12));
-        }
+    art.way(painter, kind, &plan.road, 17.0 * unit, 6.0 * unit, area.min, size, white);
+    let middle = Rect::from_points(&plan.square).center();
+    let mut fan = plan.square.clone();
+    fan.push(plan.square[0]);
+    art.way(painter, Ground::Earth, &fan, 8.0 * unit, 8.0 * unit, area.min, 110.0 * unit, white);
+    for pair in fan.windows(2) {
+        art.cover(painter, Ground::Cobble, &[middle, pair[0], pair[1]], area.min, 80.0 * unit, white);
     }
-    // A fountain in the corner of it.
-    let well = paved.left_bottom() + Vec2::new(18.0, -12.0) * unit;
-    painter.circle(well, 9.0 * unit, Color32::from_rgb(120, 170, 206), Stroke::new(3.0 * unit, Color32::from_rgb(150, 142, 132)));
-    painter.circle_filled(well, 2.5 * unit, Color32::from_rgb(150, 142, 132));
+    if winter > 0.0 {
+        painter.rect_filled(area, 0.0, Color32::from_white_alpha((winter * 120.0) as u8));
+    }
 
     if !plan.harbour {
         return;
     }
-    let water = Color32::from_rgb(92, 148, 196);
+    // The water, drifting, with a beach and surf along it.
+    let drift = Vec2::new((light.time * 4.0) as f32, ((light.time * 0.4).sin() * 6.0) as f32) * unit;
     for pair in plan.shore.windows(2) {
         let (a, b) = (pair[0], pair[1]);
-        let far = area.right();
-        painter.add(Shape::convex_polygon(vec![a, Pos2::new(far, a.y), Pos2::new(far, b.y), b], water, Stroke::NONE));
+        let far = area.right().max(a.x);
+        art.cover(painter, Ground::Water, &[a, Pos2::new(far, a.y), Pos2::new(far, b.y), b], area.min + drift, 170.0 * unit, white);
     }
-    // Sand above the quay and stone along it.
-    let quay: Vec<Pos2> = plan.shore.clone();
-    painter.add(Shape::line(quay.clone(), Stroke::new(9.0 * unit, mix(Color32::from_rgb(214, 196, 150), Color32::WHITE, winter * 0.7))));
-    let stone: Vec<Pos2> = quay.iter().copied().filter(|p| p.y > at(0.0, 0.36).y && p.y < at(0.0, 0.84).y).collect();
-    painter.add(Shape::line(stone, Stroke::new(11.0 * unit, Color32::from_rgb(150, 142, 132))));
-    for k in 0..40 {
-        let y = 0.12 + 0.87 * art::jitter(k, 77);
-        let x = area.left() + (area.width() * (0.86 + 0.13 * art::jitter(k, 78)));
-        let slide = ((light.time + k as f64) as f32).sin() * 4.0;
-        let p = Pos2::new(x + slide, at(0.0, y).y);
-        painter.line_segment([p, p + Vec2::new(14.0 * unit, 0.0)], Stroke::new(1.3, Color32::from_white_alpha(130)));
-    }
-    // Piers on posts, and a crane on the quay.
-    let wood = Color32::from_rgb(138, 100, 66);
-    for &root in &plan.piers {
-        let long = 70.0 * unit;
-        for k in 0..4 {
-            let x = root.x + long * (k as f32 + 0.5) / 4.0;
-            painter.line_segment([Pos2::new(x, root.y), Pos2::new(x, root.y + 12.0 * unit)], Stroke::new(3.0 * unit, INK));
-        }
-        let deck = Rect::from_min_max(root - Vec2::new(6.0 * unit, 9.0 * unit), root + Vec2::new(long, 7.0 * unit));
-        painter.rect(deck, 1.0, wood, Stroke::new(1.0, INK), egui::StrokeKind::Inside);
-        for k in 1..9 {
-            let x = deck.left() + deck.width() * k as f32 / 9.0;
-            painter.line_segment([Pos2::new(x, deck.top()), Pos2::new(x, deck.bottom())], Stroke::new(0.7, INK));
-        }
-    }
-    if let Some(&pier) = plan.piers.get(1) {
-        let foot = pier + Vec2::new(-10.0 * unit, -30.0 * unit);
-        let head = foot - Vec2::new(0.0, 52.0 * unit);
-        let jib = head + Vec2::new(40.0 * unit, -8.0 * unit);
-        painter.line_segment([foot, head], Stroke::new(6.0 * unit, wood));
-        painter.line_segment([head - Vec2::new(14.0 * unit, -3.0 * unit), jib], Stroke::new(4.0 * unit, wood));
-        let hang = jib + Vec2::new(0.0, (24.0 + 6.0 * (light.time as f32).sin()) * unit);
-        painter.line_segment([jib, hang], Stroke::new(1.0, INK));
-        painter.rect_filled(Rect::from_center_size(hang, Vec2::splat(9.0 * unit)), 1.0, wood);
-    }
+    let sand = Color32::from_rgb(250, 232, 184);
+    art.way(painter, Ground::Earth, &plan.shore, 14.0 * unit, 10.0 * unit, area.min, 90.0 * unit, sand);
+    let surf: Vec<Pos2> = plan.shore.iter().map(|&p| p + Vec2::new((10.0 + 2.0 * (light.time as f32 * 1.4 + p.y * 0.05).sin()) * unit, 0.0)).collect();
+    painter.add(Shape::line(surf, Stroke::new(2.5 * unit, Color32::from_white_alpha(120))));
 }
 
 /// Something standing on the ground, drawn back to front.
 enum Thing {
     Tree(usize),
+    Fountain,
+    Pier(usize),
+    Crane,
     House(usize),
     Site(usize, usize),
     Store(usize),
@@ -146,7 +94,8 @@ enum Thing {
     Tower(usize),
 }
 
-pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
+#[allow(clippy::too_many_arguments)]
+pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
     if w.settlements[s].outside.is_some() {
         ui.vertical_centered(|ui| {
             ui.add_space(60.0);
@@ -199,7 +148,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         .filter(|t| t.town == s)
         .map(|t| w.config.events[t.kind].name.as_str())
         .collect();
-    land(&painter, &plan, &light);
+    let footings: Vec<Pos2> = plan.houses.iter().map(|h| h.at).collect();
+    land(&painter, art, &plan, &light, town.population >= 500 || w.config.style == Style::Brick, &footings);
+    let bu = plan.bu;
+    let white = Color32::WHITE;
 
     let size = w.config.people.house_size;
     let lived = (f64::from(town.population) / size).ceil() as usize;
@@ -210,6 +162,11 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
     let mut things: Vec<(f32, Thing)> = Vec::new();
     things.extend(plan.trees.iter().enumerate().map(|(i, t)| (t.0.y, Thing::Tree(i))));
     things.extend(plan.houses.iter().enumerate().map(|(i, h)| (h.at.y, Thing::House(i))));
+    things.push((Rect::from_points(&plan.square).max.y - 0.4 * bu, Thing::Fountain));
+    things.extend(plan.piers.iter().enumerate().map(|(i, p)| (p.y, Thing::Pier(i))));
+    if let Some(pier) = plan.piers.get(1) {
+        things.push((pier.y - 0.55 * bu, Thing::Crane));
+    }
     for (k, plots) in plan.sites.iter().enumerate() {
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
     }
@@ -218,23 +175,43 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
     if let Some(hall) = &plan.hall {
         things.push((hall.at.y, Thing::Hall));
     }
-    things.extend(plan.walls.iter().enumerate().map(|(i, p)| (p.0.y.max(p.1.y), Thing::Wall(i))));
-    things.extend(plan.towers.iter().enumerate().map(|(i, p)| (p.y + 1.0, Thing::Tower(i))));
+    things.extend(plan.walls.iter().enumerate().map(|(i, p)| (p.0.y, Thing::Wall(i))));
+    things.extend(plan.towers.iter().enumerate().map(|(i, p)| (p.y + 0.2 * bu, Thing::Tower(i))));
     things.sort_by(|a, b| a.0.total_cmp(&b.0));
 
     // Where each trade's name is written, once all is drawn.
     let mut names: Vec<(Pos2, String)> = Vec::new();
+    let brick = style == Style::Brick;
     for (_, thing) in things {
         match thing {
             Thing::Tree(i) => {
-                let (at, size) = plan.trees[i];
-                buildings::tree(&painter, at, size, (at.x as usize / 37 + i) % 3 != 0, &light);
+                let (at, size, kind) = plan.trees[i];
+                let name = ["oak0", "oak1", "oak2", "pine0", "pine1"][usize::from(kind) % 5];
+                let tint = Color32::from_rgb(255, 255 - (winter * 25.0) as u8, 255 - (winter * 10.0) as u8);
+                art.draw(&painter, name, 0, at, size, (light.time as f32 * 1.1 + i as f32).sin() * 0.012, tint);
             }
             Thing::House(i) => {
                 let plot = &plan.houses[i];
                 let home = i < lived.div_ceil(per);
                 let family = (size.round() as usize).clamp(1, 4);
-                buildings::house(&painter, plot, style, home, home && winter > 0.3 && i % 3 == 0, family, &light);
+                if open {
+                    buildings::house(&painter, plot, style, home, false, family, &light);
+                } else {
+                    // Richer fronts about the square, humbler at the edges.
+                    let inner = i < plan.houses.len() / 3;
+                    let kinds: &[&str] = match (brick, inner) {
+                        (false, true) => &["townhouse", "halftimber", "stepgable", "townhouse", "stonehouse"],
+                        (false, false) => &["cottage", "works_cottage", "halftimber", "cottage", "stonehouse"],
+                        (true, true) => &["terrace", "tenement", "villa", "terrace"],
+                        (true, false) => &["works_cottage", "terrace", "works_cottage", "villa"],
+                    };
+                    let kind = kinds[(art::jitter(plot.seed, 61) * kinds.len() as f32) as usize % kinds.len()];
+                    let tint = if home { white } else { Color32::from_gray(150) };
+                    art.draw(&painter, kind, plot.face, plot.at, bu, 0.0, tint);
+                    if home && i % 7 == 0 && winter > 0.2 {
+                        art::smoke(&painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
+                    }
+                }
                 let note = if per > 1 { format!(", one drawn for {per}") } else { String::new() };
                 explain(ui, around(plot), ("house", i), format!(
                     "{}\n{} people in {lived} houses; {} standing empty{note}",
@@ -256,14 +233,28 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                 let (called, coat) = w.trade(s, k);
                 // Some of the hands are drawn, split between the buildings.
                 let drawn = ((hands / of as f64 / 3.0).ceil() as usize).min(5);
-                buildings::works(&painter, plot, r.look, good.icon, &good.color, coat, busy, drawn, site.tech, &light);
+                if open || matches!(r.look, Look::Saltpan) {
+                    buildings::works(&painter, plot, r.look, good.icon, &good.color, coat, busy, drawn, site.tech, &light);
+                } else {
+                    works(&painter, art, plot, r.look, bu, busy, site.tech, &light);
+                    let coat = hex(coat);
+                    for h in 0..drawn {
+                        let step = ((light.time * 5.0) as f32 + h as f32).sin() * busy;
+                        let spread = (art::jitter(plot.seed + h, 62) - 0.5) * plot.w * 0.9;
+                        let feet = plot.at + Vec2::new(spread, bu * (0.15 + 0.2 * art::jitter(plot.seed + h, 63)));
+                        art::person(&painter, feet, bu * 0.5, coat, step, plot.seed + h);
+                    }
+                    if i == 0 {
+                        icons::draw(&painter, good.icon, plot.at - Vec2::new(plot.w * 0.45, bu * 1.0), bu * 0.16, hex(&good.color));
+                    }
+                }
                 let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
                 explain(ui, around(plot), ("site", k, i), format!(
                     "{}{had}\n{hands:.0} {called} work here, {:.0}% equipped\nmakes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
                     w.shop_name(s, k), w.equipped(s, k) * 100.0, site.made, site.capacity, r.output, busy * 100.0, site.cash
                 ));
                 if i == 0 && town.sites[..k].iter().all(|x| x.recipe != site.recipe) {
-                    names.push((plot.at + Vec2::new(0.0, 9.0 * unit), r.name.clone()));
+                    names.push((plot.at + Vec2::new(0.0, 0.5 * bu), r.name.clone()));
                 }
             }
             Thing::Store(kind) => {
@@ -271,7 +262,14 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                 let store = &w.config.stores[kind];
                 let (held, room) = (w.stored(s, kind), town.space[kind]);
                 let full = (held / room.max(1.0)).min(1.0) as f32;
-                buildings::store(&painter, plot, full, &light);
+                if open {
+                    buildings::store(&painter, plot, full, &light);
+                } else {
+                    art.draw(&painter, if brick { "warehouse_brick" } else { "warehouse" }, 0, plot.at, bu * 1.1, 0.0, white);
+                    for k in 0..(full * 4.0).round() as usize {
+                        art.draw(&painter, "cargo", 0, plot.at + Vec2::new((k as f32 - 1.5) * 0.4, 0.45) * bu, bu * 0.8, 0.0, white);
+                    }
+                }
                 let mut inside: Vec<usize> = (0..w.config.goods.len())
                     .filter(|&g| w.store_of(g) == kind && town.stock[g] >= 1.0)
                     .collect();
@@ -280,10 +278,10 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                     bulk(b).total_cmp(&bulk(a))
                 });
                 for (i, &g) in inside.iter().take(3).enumerate() {
-                    let pos = plot.at + Vec2::new((i as f32 - 1.0) * plot.w * 0.24, -plot.w * 0.46);
-                    icons::draw(&painter, w.config.goods[g].icon, pos, plot.w * 0.09, hex(&w.config.goods[g].color));
+                    let pos = plot.at + Vec2::new((i as f32 - 1.0) * bu * 0.45, -bu * 1.45);
+                    icons::draw(&painter, w.config.goods[g].icon, pos, bu * 0.16, hex(&w.config.goods[g].color));
                 }
-                names.push((plot.at + Vec2::new(0.0, 10.0 * unit), format!("{} {:.0}%", store.name, full * 100.0)));
+                names.push((plot.at + Vec2::new(0.0, 0.55 * bu), format!("{} {:.0}%", store.name, full * 100.0)));
                 let list = inside
                     .iter()
                     .map(|&g| format!("{} {:.0}", w.config.goods[g].name, town.stock[g]))
@@ -291,18 +289,34 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                     .join("\n");
                 explain(ui, around(plot), ("store", kind), format!("{}: {held:.0} of {room:.0} room used\n{list}", store.name));
             }
-            Thing::Wall(i) => buildings::wall(&painter, plan.walls[i].0, plan.walls[i].1, unit, &light),
-            Thing::Tower(i) => buildings::tower(&painter, plan.towers[i], unit, &light),
-            Thing::Church => buildings::church(&painter, &plan.church, style, &light),
+            Thing::Church => {
+                if open {
+                    buildings::church(&painter, &plan.church, style, &light);
+                } else {
+                    art.draw(&painter, if brick { "church_brick" } else { "church" }, 0, plan.church.at, bu, 0.0, white);
+                }
+            }
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
-                buildings::hall(&painter, plot, &light);
+                if open {
+                    buildings::hall(&painter, plot, &light);
+                } else {
+                    art.draw(&painter, "hall", 0, plot.at, bu, 0.0, white);
+                }
                 if let Some(lord) = w.lords.iter().find(|l| l.seat == s) {
                     explain(ui, around(plot), "hall", format!(
                         "A lord's hall: {:.0} coin, keen on {}", lord.purse, w.config.goods[lord.favourite].name
                     ));
                 }
             }
+            Thing::Fountain => {
+                let paved = Rect::from_points(&plan.square);
+                art.draw(&painter, "fountain", 0, Pos2::new(paved.left() + 0.7 * bu, paved.max.y - 0.4 * bu), bu * 0.8, 0.0, white);
+            }
+            Thing::Pier(i) => art.draw(&painter, "pier", 0, plan.piers[i] + Vec2::new(0.85 * bu, 0.0), bu, 0.0, white),
+            Thing::Crane => art.draw(&painter, "crane", 0, plan.piers[1] + Vec2::new(-0.5, -0.55) * bu, bu, 0.0, white),
+            Thing::Wall(i) => art.draw(&painter, "wall", plan.walls[i].1, plan.walls[i].0, bu, 0.0, white),
+            Thing::Tower(i) => art.draw(&painter, "tower", 0, plan.towers[i], bu, 0.0, white),
         }
     }
 
@@ -310,24 +324,20 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
     let on_sale: Vec<usize> = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0).collect();
     let square = Rect::from_points(&plan.square);
     let columns = on_sale.len().div_ceil(2).max(3);
-    let each = (square.width() * 0.9 / columns as f32).min(52.0 * unit);
+    let each = (square.width() * 0.84 / columns as f32).min(1.25 * bu);
     for (i, &g) in on_sale.iter().enumerate() {
         let good = &w.config.goods[g];
         let (col, row) = (i % columns, i / columns);
         let base = Pos2::new(
-            square.center().x + (col as f32 - (columns as f32 - 1.0) / 2.0) * each * 1.05,
-            square.center().y + if row == 0 { -0.04 } else { 0.38 } * square.height(),
+            square.center().x + (col as f32 - (columns as f32 - 1.0) / 2.0) * each,
+            square.center().y + if row == 0 { -0.08 } else { 0.24 } * square.height(),
         );
-        let stall = Rect::from_min_max(base - Vec2::new(each * 0.38, each * 0.38), base + Vec2::new(each * 0.38, 0.0));
-        painter.rect(stall, 1.0, Color32::from_rgb(170, 134, 84), Stroke::new(1.0, INK), egui::StrokeKind::Inside);
-        let awning = Rect::from_min_size(stall.min - Vec2::new(3.0, each * 0.26), Vec2::new(stall.width() + 6.0, each * 0.22));
-        for k in 0..6 {
-            let stripe = Rect::from_min_size(awning.min + Vec2::new(k as f32 * awning.width() / 6.0, 0.0), Vec2::new(awning.width() / 6.0, awning.height()));
-            painter.rect_filled(stripe, 0.0, if k % 2 == 0 { hex(&good.color) } else { Color32::from_gray(240) });
-        }
-        icons::draw(&painter, good.icon, stall.center(), each * 0.16, hex(&good.color));
-        label(&painter, Pos2::new(base.x, base.y + 7.0), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
-        explain(ui, stall.union(awning), ("stall", g), format!(
+        let scale = each / 1.05;
+        art.draw(&painter, "stall", 0, base, scale, 0.0, white);
+        art.draw(&painter, "awning", 0, base, scale, 0.0, hex(&good.color));
+        icons::draw(&painter, good.icon, base - Vec2::new(0.0, each * 0.75), each * 0.16, hex(&good.color));
+        label(&painter, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
+        explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), format!(
             "{}: {:.0} in stock at {:.1} coin\nused here: {:.1} a day",
             good.name, town.stock[g], w.price(s, g), town.daily[g]
         ));
@@ -349,8 +359,8 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
     for &i in &here {
         let t = &w.traders[i];
         let transport = &w.config.transports[t.mode];
-        let load = t.cargo.map(|(g, _)| hex(&w.config.goods[g].color));
-        let (craft, pos, r) = if transport.quay {
+        let craft = transport.craft();
+        let (pos, long, way) = if transport.quay {
             boats += 1;
             if boats > 6 || !plan.harbour {
                 continue;
@@ -358,9 +368,9 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             // Moored off the ends of the piers and out in the roads.
             let n = boats - 1;
             let pier = plan.piers[n % plan.piers.len()];
-            let out = Vec2::new(96.0 + 44.0 * (n / plan.piers.len()) as f32, -10.0 + 30.0 * art::jitter(i, 11)) * unit;
-            let bob = ((time * 1.7) as f32 + i as f32).sin() * 2.0;
-            (transport.craft(), pier + out + Vec2::new(0.0, bob), 16.0 * unit)
+            let out = Vec2::new(2.9 + 1.9 * (n / plan.piers.len()) as f32, -0.25 + 0.9 * art::jitter(i, 11)) * bu;
+            let way = Vec2::new(if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 }, 0.12);
+            (pier + out, bu * 2.2, way)
         } else {
             sleepers += 1;
             if sleepers > 18 {
@@ -369,9 +379,11 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             let (row, col) = ((sleepers - 1) / 6, (sleepers - 1) % 6);
             let spot = plan.yard.min
                 + Vec2::new((col as f32 + 0.5) / 6.0 * plan.yard.width(), (row as f32 + 0.5) / 3.0 * plan.yard.height());
-            (transport.craft(), spot, 9.0 * unit)
+            let way = Vec2::new(if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 }, 0.3 * (art::jitter(i, 15) - 0.5));
+            (spot, bu * if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.2 }, way)
         };
-        art::vehicle(&painter, craft, pos, r, load, art::jitter(i, 14) < 0.5);
+        art.vehicle(&painter, craft, t.cargo.is_some(), pos, long, way, time, i, false);
+        let r = long * 0.4;
         let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
         let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
         if hit.on_hover_text(format!("{} from {}, {cargo}, {:.0} coin\nClick to follow", transport.name, w.settlements[t.home].name, t.cash)).clicked() {
@@ -395,7 +407,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         // There and back again.
         let swing = (art::jitter(i, 17) * 2.0 + time as f32 * pace * 1.5) % 2.0;
         let (spot, way) = along(line, 1.0 - (swing - 1.0).abs());
-        let feet = spot + Vec2::new(-way.y, way.x) * (art::jitter(i, 23) - 0.5) * 8.0 * unit;
+        let feet = spot + Vec2::new(-way.y, way.x) * (art::jitter(i, 23) - 0.5) * 9.0 * unit;
         // Each walker stands for an equal share of the town.
         let mut mark = (i as f64 + 0.5) / walkers as f64 * people;
         let Some((k, group)) = town.groups.iter().enumerate().find(|(_, g)| {
@@ -406,7 +418,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         };
         let (called, color) = w.trade(s, k);
         let hungry = art::jitter(i, 29) > group.fed as f32;
-        let height = if hungry { 17.0 } else { 20.0 } * unit;
+        let height = if hungry { 0.46 } else { 0.55 } * bu;
         art::person(&painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin(), i);
         if hungry {
             painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
@@ -435,7 +447,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         }
     };
     let door = |g: usize| plan.stores[w.store_of(g)].at;
-    dock.draw(&painter, w, time, unit, &route, &bend, &door);
+    dock.draw(&painter, art, w, time, plan.bu, &route, &bend, &door);
 
     // A count at each way in, in place of the traders themselves.
     if fast {
@@ -448,7 +460,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             label(&painter, Pos2::new(x, y - 20.0), &many(land, "cart"), 13.0);
         }
         if let Some(&pier) = plan.piers.first().filter(|_| plan.harbour) {
-            label(&painter, pier + Vec2::new(40.0, -18.0) * unit, &many(water, "boat"), 13.0);
+            label(&painter, pier + Vec2::new(1.4, -0.7) * bu, &many(water, "boat"), 13.0);
         }
     }
 
@@ -481,6 +493,88 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         }
     }
     ui.ctx().request_repaint();
+}
+
+/// A trade's buildings and ground, from the pictures.
+#[allow(clippy::too_many_arguments)]
+fn works(painter: &Painter, art: &Sprites, plot: &plan::Plot, look: Look, bu: f32, busy: f32, upgrades: usize, light: &Light) {
+    let (at, w, d, white) = (plot.at, plot.w, plot.d, Color32::WHITE);
+    let patch = |kind: Ground, big: f32, tint: Color32| {
+        // An uneven piece of worked ground.
+        let pts: Vec<Pos2> = (0..9)
+            .map(|k| {
+                let a = k as f32 / 9.0 * std::f32::consts::TAU;
+                let r = (0.92 + 0.2 * art::jitter(plot.seed + k, 64)) * big;
+                at + Vec2::new(a.cos() * w * 0.55, a.sin() * d * 0.55 - d * 0.1) * r
+            })
+            .collect();
+        art.cover(painter, kind, &pts, at, 70.0 * bu / 27.0, tint);
+        painter.add(Shape::closed_line(pts, Stroke::new(1.5, Color32::from_black_alpha(45))));
+    };
+    let put = |name: &'static str, x: f32, y: f32, scale: f32| {
+        art.draw(painter, name, 0, at + Vec2::new(x * w, y * d), bu * scale, 0.0, white);
+    };
+    match look {
+        Look::Farm => {
+            patch(Ground::Field, 1.0, white);
+            let ripe = Color32::from_rgb(255, 255 - (light.winter * 40.0) as u8, 255 - (light.winter * 60.0) as u8);
+            for row in 0..4 {
+                for col in 0..3 {
+                    if row == 0 && col == 0 {
+                        continue;
+                    }
+                    let p = at + Vec2::new((col as f32 - 1.0) * w * 0.29, (row as f32 - 2.2) * d * 0.22);
+                    art.draw(painter, "wheat", 0, p, w * 0.31, (light.time as f32 * 1.7 + (row + col) as f32).sin() * 0.015, ripe);
+                }
+            }
+            put("barn", -0.33, -0.38, 1.0);
+        }
+        Look::Pasture => {
+            patch(Ground::Grass, 1.0, Color32::from_rgb(214, 236, 180));
+            art.draw(painter, "pens", 0, at - Vec2::new(0.0, d * 0.1), w * 0.55, 0.0, white);
+            for i in 0..3 + (busy * 6.0) as usize {
+                let amble = ((light.time * 0.4) as f32 + i as f32 * 1.7).sin() * w * 0.02;
+                let p = at + Vec2::new((art::jitter(plot.seed + i, 65) - 0.5) * w * 0.7 + amble, -art::jitter(plot.seed + i, 66) * d * 0.55 + d * 0.15);
+                art.draw(painter, "sheep", u8::from(i % 2 == 0), p, bu, 0.0, white);
+            }
+        }
+        Look::Woodcutter => {
+            patch(Ground::Earth, 0.95, white);
+            put("woodcutter", 0.0, 0.0, 1.0);
+        }
+        Look::Trapper => put("trapper", 0.0, 0.0, 1.0),
+        Look::Fishery => put("fisher", 0.0, 0.0, 1.0),
+        Look::Mine => {
+            patch(Ground::Earth, 1.1, Color32::from_gray(190));
+            put("mine", 0.0, 0.0, 1.0);
+            if busy > 0.1 && upgrades > 1 {
+                art::smoke(painter, at - Vec2::new(-0.3 * bu, 1.1 * bu), bu * 0.3, light.time, plot.seed);
+            }
+        }
+        Look::Bakery | Look::Weaver | Look::Salter | Look::Furnace | Look::Smithy | Look::Workshop => {
+            patch(Ground::Earth, 0.9, white);
+            // An improved bakery grinds with the wind.
+            if matches!(look, Look::Bakery) && upgrades > 0 {
+                const TURNS: [&str; 4] = ["windmill0", "windmill1", "windmill2", "windmill3"];
+                let turn = (light.time * f64::from(busy) * 6.0) as usize % 4;
+                art.draw(painter, TURNS[turn], 0, at + Vec2::new(w * 0.55, -d * 0.45), bu, 0.0, white);
+            }
+            let (name, chimney): (&'static str, Vec2) = match look {
+                Look::Bakery => ("bakery", Vec2::new(0.6, -0.85)),
+                Look::Weaver => ("weaver", Vec2::new(-0.3, -1.1)),
+                Look::Salter => ("salter", Vec2::new(-0.3, -1.1)),
+                Look::Furnace => ("furnace", Vec2::new(0.35, -1.75)),
+                Look::Smithy => ("smithy", Vec2::new(-0.3, -0.95)),
+                _ => ("workshop", Vec2::new(-0.35, -1.05)),
+            };
+            put(name, 0.0, 0.0, 1.0);
+            if busy > 0.1 {
+                let size = if matches!(look, Look::Furnace) { 0.4 } else { 0.24 };
+                art::smoke(painter, at + chimney * bu, bu * size * busy.max(0.4), light.time, plot.seed);
+            }
+        }
+        Look::Saltpan => {}
+    }
 }
 
 /// Where the pointer finds a building.

@@ -28,30 +28,6 @@ pub fn waves(painter: &Painter, rect: Rect, seed: usize, time: f64) {
     painter.add(Shape::line(wave.to_vec(), Stroke::new(s * 0.025, Color32::from_white_alpha(80))));
 }
 
-/// A house `w` wide standing on `base`. An empty one has a holed, grey roof.
-pub fn house(painter: &Painter, base: Pos2, w: f32, roof: Color32, lived: bool) {
-    let h = w * 0.55;
-    let edge = Stroke::new((w * 0.04).clamp(0.4, 1.5), INK);
-    let wall = if lived { Color32::from_rgb(238, 224, 196) } else { Color32::from_gray(170) };
-    let body = Rect::from_min_max(base - Vec2::new(w / 2.0, h), base + Vec2::new(w / 2.0, 0.0));
-    painter.rect(body, 0.0, wall, edge, egui::StrokeKind::Inside);
-    let roof = if lived { roof } else { Color32::from_gray(115) };
-    let (l, r) = (body.left_top() - Vec2::new(w * 0.08, 0.0), body.right_top() + Vec2::new(w * 0.08, 0.0));
-    let top = Pos2::new(base.x, body.top() - w * 0.4);
-    poly(painter, vec![top, r, l], roof, edge);
-    if w >= 9.0 {
-        let door = Rect::from_min_size(base - Vec2::new(w * 0.09, h * 0.65), Vec2::new(w * 0.18, h * 0.65));
-        painter.rect_filled(door, 0.0, INK);
-        if lived {
-            let window = Rect::from_min_size(body.left_top() + Vec2::new(w * 0.12, h * 0.25), Vec2::splat(w * 0.16));
-            painter.rect_filled(window, 0.0, Color32::from_rgb(235, 180, 60));
-        }
-    }
-    if !lived && w >= 9.0 {
-        painter.circle_filled(top.lerp(r, 0.5) + Vec2::new(0.0, 1.0), w * 0.09, INK);
-    }
-}
-
 pub use sim_core::config::Craft;
 
 /// A trader's vehicle, `r` being half its length, heading west or east. The
@@ -124,7 +100,7 @@ pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<C
                 painter.circle(p(x, 0.3), r * 0.16, iron, Stroke::new(0.6, Color32::WHITE));
             }
         }
-        Craft::Barge => {
+        Craft::Barge | Craft::SteamBarge => {
             water(-1.2, 1.1, 0.46);
             shape(&[(-1.2, 0.08), (1.25, 0.02), (0.95, 0.45), (-1.0, 0.45)], Color32::from_rgb(112, 78, 52));
             line((-1.14, 0.2), (1.12, 0.15), 0.05, Color32::from_rgb(160, 120, 80));
@@ -138,7 +114,7 @@ pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<C
             painter.circle_filled(p(-0.9, -0.5), r * 0.11, Color32::from_rgb(220, 180, 140));
             line((-0.75, -0.6), (-1.15, 0.6), 0.05, INK);
         }
-        Craft::Sail => {
+        Craft::Sail | Craft::Ship => {
             water(-1.15, 1.0, 0.64);
             // A round-bellied hull with a castle at each end.
             let hull = Color32::from_rgb(106, 70, 44);
@@ -289,7 +265,7 @@ pub fn flag(painter: &Painter, foot: Pos2, h: f32) {
 /// A town seen close on the map: streets, houses in rows about a church, and a
 /// wall when it is great. `ring` shows how it fares.
 #[allow(clippy::too_many_arguments)]
-pub fn town(painter: &Painter, at: Pos2, radius: f32, houses: usize, lived: usize, walled: bool, ring: Color32, picked: Option<Color32>, time: f64, seed: usize) {
+pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, brick: bool, at: Pos2, radius: f32, houses: usize, lived: usize, walled: bool, ring: Color32, picked: Option<Color32>, time: f64, seed: usize) {
     let squash = |x: f32, y: f32| at + Vec2::new(x, y * 0.82) * radius;
     let round: Vec<Pos2> = (0..28)
         .map(|k| {
@@ -322,13 +298,8 @@ pub fn town(painter: &Painter, at: Pos2, radius: f32, houses: usize, lived: usiz
     let mut homes: Vec<(usize, Vec2)> = spots.into_iter().enumerate().collect();
     homes.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
     let church = |painter: &Painter| {
-        let w = cell * 1.3;
-        let base = at + Vec2::new(0.0, w * 0.25);
-        house(painter, base, w, Color32::from_rgb(92, 98, 112), true);
-        let tower = Rect::from_min_max(base + Vec2::new(-w * 0.72, -w * 1.25), base + Vec2::new(-w * 0.4, 0.0));
-        painter.rect(tower, 0.0, Color32::from_rgb(214, 206, 190), Stroke::new(0.8, INK), egui::StrokeKind::Inside);
-        let tip = tower.center_top() - Vec2::new(0.0, w * 0.6);
-        poly(painter, vec![tip, tower.right_top(), tower.left_top()], Color32::from_rgb(92, 98, 112), Stroke::new(0.8, INK));
+        let name = if brick { "church_brick" } else { "church" };
+        pictures.draw(painter, name, 0, at + Vec2::new(0.0, cell * 0.4), cell * 0.95, 0.0, Color32::WHITE);
     };
     let mut drawn_church = false;
     for &(k, p) in &homes {
@@ -336,11 +307,13 @@ pub fn town(painter: &Painter, at: Pos2, radius: f32, houses: usize, lived: usiz
             church(painter);
             drawn_church = true;
         }
-        let base = at + Vec2::new(p.x, p.y * 0.86 + cell * 0.35);
-        let roof = [Color32::from_rgb(176, 82, 56), Color32::from_rgb(160, 70, 50), Color32::from_rgb(190, 152, 84)];
-        house(painter, base, cell * 0.82, roof[(jitter(seed + k, 95) * 3.0) as usize % 3], k < lived);
+        let base = at + Vec2::new(p.x, p.y * 0.86 + cell * 0.2);
+        let kinds: &[&str] = if brick { &["terrace", "tenement", "works_cottage", "villa"] } else { &["townhouse", "halftimber", "cottage", "stepgable"] };
+        let kind = kinds[(jitter(seed + k, 95) * 4.0) as usize % 4];
+        let tint = if k < lived { Color32::WHITE } else { Color32::from_gray(150) };
+        pictures.draw(painter, kind, 3 + (jitter(seed + k, 96) * 3.0) as u8 - 1, base, cell * 0.86, 0.0, tint);
         if k % 11 == 0 && k < lived {
-            smoke(painter, base - Vec2::new(0.0, cell * 0.7), cell * 0.25, time, k + seed);
+            smoke(painter, base - Vec2::new(0.0, cell * 0.9), cell * 0.22, time, k + seed);
         }
     }
     if !drawn_church {

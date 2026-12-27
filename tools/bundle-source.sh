@@ -18,7 +18,7 @@ version="v$base.$count"
 echo "$version" > llm/VERSION.txt
 # Only files git tracks, so that a stray local file is never published.
 files=$( (git ls-files) |
-  grep -v -e '^llm/' -e '^Cargo\.lock$' |
+  grep -v -e '^llm/' -e '^Cargo\.lock$' -e '\.png$' -e '^crates/app/src/sheets\.rs$' |
   LC_ALL=C sort -u |
   awk '/^README\.md$/ { print "0 " $0; next }
        /^docs\//      { print "1 " $0; next }
@@ -34,7 +34,7 @@ files=$( (git ls-files) |
   echo "A bottom-up trade and economy simulator in Rust, shown as a web page."
   echo "Each file starts with a line of the form ===== FILE: path ====="
   echo "Order: README, design notes, build files, settings packs, engine, tests, app."
-  echo "Left out: Cargo.lock, built output and third-party libraries."
+  echo "Left out: Cargo.lock, built output, pictures and their table, and third-party libraries."
   echo
   echo "Files:"
   for f in $files; do [ -f "$f" ] && echo "  $f"; done

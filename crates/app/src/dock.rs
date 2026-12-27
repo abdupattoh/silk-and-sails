@@ -3,6 +3,7 @@
 //! as many at once as there are bays and berths.
 
 use crate::art;
+use crate::sprites::Sprites;
 use crate::{hex, icons};
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Vec2};
 use sim_core::{Move, World};
@@ -122,14 +123,16 @@ impl Dock {
     pub fn draw(
         &mut self,
         painter: &Painter,
+        art: &Sprites,
         w: &World,
         now: f64,
-        unit: f32,
+        bu: f32,
         route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2),
         bend: &dyn Fn(Pos2) -> Pos2,
         store: &dyn Fn(usize) -> Pos2,
     ) {
         self.calls.retain(|c| now < c.leaves() + LEAVE);
+        let unit = bu / 27.0;
         for c in &self.calls {
             let transport = &w.config.transports[c.mode];
             let craft = transport.craft();
@@ -155,10 +158,14 @@ impl Dock {
             } else {
                 None
             };
-            let r = if transport.quay { 24.0 } else { 13.0 } * unit;
-            let west = if now < c.start + ARRIVE { stop.x < from.x } else { to.x < stop.x };
+            let long = bu * if transport.quay { 2.2 } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
+            let way = if now < c.start + ARRIVE { stop - from } else { to - stop };
+            let moving = now < c.start + ARRIVE || now >= c.leaves();
             let pos = if transport.quay { pos } else { bend(pos) };
-            art::vehicle(painter, craft, pos, r, aboard.map(|g| hex(&w.config.goods[g].color)), west);
+            // Moored, a ship lies along the pier and not as it came.
+            let way = if moving { way } else { Vec2::new(-1.0, 0.0) };
+            art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
+            let r = long * 0.5;
             for (lot, begin, off) in [(c.unload, unloading, true), (c.load, c.loading, false)] {
                 let Some((g, amount)) = lot else { continue };
                 if now < begin || now > begin + CARRY {
@@ -174,7 +181,7 @@ impl Dock {
                         continue;
                     }
                     let feet = a + (b - a) * t as f32;
-                    let h = 20.0 * unit;
+                    let h = 0.55 * bu;
                     let step = ((now * 9.0) as f32 + k as f32).sin();
                     art::person(painter, feet, h, Color32::from_rgb(150, 100, 50), step, c.trader * 4 + k as usize);
                     icons::draw(painter, good.icon, feet - Vec2::new(0.0, h * 1.25), 6.0 * unit, hex(&good.color));
