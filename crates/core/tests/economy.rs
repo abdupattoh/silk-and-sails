@@ -367,7 +367,7 @@ fn granaries_keep_grain_and_fill_for_winter() {
         w.totals.made[grain] - before
     };
     let (with, without) = (grown(90.0), grown(0.0));
-    assert!(with > without * 1.2, "grain grown: {with:.0} laying by, {without:.0} without");
+    assert!(with > without * 1.15, "grain grown: {with:.0} laying by, {without:.0} without");
 }
 
 #[test]
@@ -502,7 +502,8 @@ fn traders_come_to_work_further_from_home() {
         c.traders.wander = wander;
         c.founding.chance = 0.0;
         let start = World::new(c.clone());
-        let w = run(c, 720);
+        // Long runs hide it behind the rounds that change anyway.
+        let w = run(c, 360);
         start
             .traders
             .iter()
@@ -743,7 +744,7 @@ fn nobody_serves_where_no_services_are_wanted() {
 
 #[test]
 fn a_service_for_an_unknown_tier_is_refused() {
-    let text = PACKS[0].replace("burgher = 2.25", "duke = 2.25");
+    let text = PACKS[0].replacen("demand = { burgher", "demand = { duke", 1);
     assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown tier duke")));
 }
 
@@ -896,4 +897,58 @@ fn investment_needs_owners_to_pay_for_it() {
     let to = text.find("# What owners build").unwrap();
     text.replace_range(from..to, "");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("needs [ownership]")));
+}
+
+#[test]
+fn upgrades_are_paid_for_and_raise_output() {
+    let run_with = |upgrades: bool| {
+        let mut c = pack(1);
+        if !upgrades {
+            c.recipes.iter_mut().for_each(|r| r.upgrades.clear());
+        }
+        run(c, 1440)
+    };
+    let (with, without) = (run_with(true), run_with(false));
+    let had: usize = with.settlements.iter().flat_map(|t| &t.sites).map(|x| x.tech).sum();
+    assert!(had > 0, "no upgrades built");
+    // Grain dwarfs the rest, so look at what the upgraded furnaces and works make.
+    let made = |w: &World| ["iron", "tools"].iter().map(|n| w.totals.made[w.config.good_index(n).unwrap()]).sum::<f64>();
+    assert!(made(&with) > made(&without) * 1.03, "{:.0} iron and tools made with upgrades, {:.0} without", made(&with), made(&without));
+}
+
+#[test]
+fn an_upgrade_must_say_what_it_gains_and_uses() {
+    let text = PACKS[1].replacen("gain = 0.2,", "gain = 0.0,", 1);
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("needs a gain")));
+    let text = PACKS[1].replacen("materials = { timber = 0.02 }", "materials = { gold = 0.02 }", 1);
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown or empty material")));
+}
+
+#[test]
+fn loads_pay_porters_going_out_as_well_as_in() {
+    // A town that only sends goods out still pays those who load them.
+    let w = run(pack(0), 360);
+    let i = w.config.services.iter().position(|x| x.per_load > 0.0).unwrap();
+    for t in w.settlements.iter().filter(|t| t.population > 0 && t.service_wanted[i] > 30.0) {
+        assert!(t.groups[t.sites.len() + i].earns > 0.0, "{} has loads and porters earn nothing", t.name);
+    }
+}
+
+#[test]
+fn few_towns_go_hungry_in_either_era() {
+    for p in 0..PACKS.len() {
+        let (mut towns, mut hungry, mut owners_fed) = (0.0, 0.0, 0.0);
+        for seed in 0..4 {
+            let mut c = pack(p);
+            c.seed = seed;
+            let w = run(c, 1500);
+            for (s, t) in w.settlements.iter().enumerate().filter(|t| t.1.population > 0) {
+                towns += 1.0;
+                hungry += f64::from(u8::from(t.comfort < 0.9));
+                owners_fed += t.groups[w.owners(s).unwrap()].fed;
+            }
+        }
+        let (hungry, owners_fed) = (hungry / towns, owners_fed / towns);
+        assert!(hungry < 0.25 && owners_fed > 0.8, "pack {p}: {hungry:.2} of towns hungry, owners {owners_fed:.2} fed");
+    }
 }

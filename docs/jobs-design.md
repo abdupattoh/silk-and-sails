@@ -14,11 +14,10 @@ Food needs met are about 96% and 97%. Farm and workshop figures count workers wi
 busy or not; service, porter and builder figures count all in the trade.
 
 **Stage C as built.** Porters are called for by loads taken in and out of a town and are paid the
-toll. Builders (1850) need timber; households with coin beyond the untaxed amount pay for both.
-Houses without upkeep decay: 1850 keeps about 87% of upkeep done. In 1400 building is written in
-the pack but switched off: with it on, hungry towns went from 7% to 18%, and with the cheapest
-upkeep tried, to 12 to 14%. Relief from taxed spare coin fell by 13%, which explains only part.
-Timber is often glutted and cheap. Road building is still automatic. Stages D and E are a proposal.
+toll, half at each end. Builders need timber; households with coin beyond the untaxed amount pay
+for both, and houses without upkeep decay. 1400 building uses light medieval costs. The table
+above is from stage C; `docs/ownership.md` has the current figures. Road building is still
+automatic. Stages D and E are a proposal.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,
 then industry, then services and office work.

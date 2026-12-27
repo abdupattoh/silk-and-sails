@@ -35,13 +35,13 @@ a day (`per_worker`). Grain can be boiled as porridge, so a town with grain and 
 starve. Services (`[[service]]`) are bought with coin left after goods, priced in meals. A market
 holds no more of a good than it takes to spoil (`[market] shelf_lives`).
 
-Porters follow the loads handled in a town and are paid the toll. In 1850, builders buy timber
-and keep houses sound, paid by households with coin to spare; houses left alone decay. The 1400
-pack has builders written out but switched off.
+Porters follow the loads handled in a town and are paid the toll, half going out and half coming
+in. Builders buy timber and keep houses sound, paid by households with coin to spare; houses left
+alone decay.
 
 In each town the owners (burghers, the middle class) are a household group with their own purse:
 they take dealers' profits, traders' spending and a share of what workshops and land earn, and
-stake new traders. Owners also pay for more stalls, berths, store room and larger workshops. Lords
+stake new traders. Owners also pay for more stalls, berths, store room, larger workshops and upgrades. Lords
 take rent from the land. See `docs/ownership.md`.
 
 ## Dealer pricing
