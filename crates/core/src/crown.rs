@@ -83,6 +83,15 @@ impl World {
         for (g, daily) in demand.iter_mut().enumerate() {
             *daily += self.wear_a_day(s, g);
         }
+        // And what the work being built will take.
+        if let Some(work) = self.next_work(s).map(|w| &self.config.works[w]) {
+            let people = f64::from(self.settlements[s].population);
+            for (name, &n) in &work.materials {
+                if let Some(g) = self.config.good_index(name) {
+                    demand[g] += n * people / work.days;
+                }
+            }
+        }
         for (g, daily) in demand.into_iter().enumerate() {
             let made = works.iter().any(|&(r, capacity)| {
                 let r = &self.config.recipes[r];

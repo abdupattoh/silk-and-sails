@@ -1390,13 +1390,14 @@ impl World {
     /// Unloads and sells, if there is room. Returns false if the trader must
     /// wait.
     fn sell(&mut self, i: usize, here: usize) -> bool {
-        if !self.claim(i, here) {
-            return false;
-        }
         let Some((g, amount)) = self.traders[i].cargo else { return true };
         // The market takes what it has room for; the rest stays in the pack.
         let taken = amount.min(self.room_for(here, g));
         let taken = taken.min(self.worth_selling(i, here, g, taken));
+        // One with nothing to unload takes up no stall or berth.
+        if (taken <= 0.0 && amount > 1e-6) || !self.claim(i, here) {
+            return false;
+        }
         let left = amount - taken;
         self.traders[i].cargo = (left > 1e-6).then_some((g, left));
         // A crumb too small to carry on goes in too.

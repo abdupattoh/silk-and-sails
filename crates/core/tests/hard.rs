@@ -28,6 +28,7 @@ impl Books {
             let (now, expected) = (w.goods_in_world(g), start + net(w, g));
             assert!((now - expected).abs() < 1e-6 * expected.abs().max(1000.0), "{what}, day {}: good {g} {now} not {expected}", w.day);
         }
+        assert!(w.lords.iter().all(|l| l.purse > -1e-6), "{what} day {}: a lord owes money", w.day);
         for t in &w.settlements {
             assert!(t.household_cash > -1e-6 && t.treasury > -1e-6, "{what} day {}: {} owes money: households {} treasury {} groups {}", w.day, t.name, t.household_cash, t.treasury, t.groups.iter().map(|g| g.purse).sum::<f64>());
             assert!(t.stock.iter().all(|x| x.is_finite() && *x > -1e-6), "{what}: {} stock {:?}", t.name, t.stock);

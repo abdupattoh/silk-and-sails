@@ -1,4 +1,4 @@
-Version: v0.30.87
+Version: v0.30.88
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3497,6 +3497,15 @@ impl World {
         for (g, daily) in demand.iter_mut().enumerate() {
             *daily += self.wear_a_day(s, g);
         }
+        // And what the work being built will take.
+        if let Some(work) = self.next_work(s).map(|w| &self.config.works[w]) {
+            let people = f64::from(self.settlements[s].population);
+            for (name, &n) in &work.materials {
+                if let Some(g) = self.config.good_index(name) {
+                    demand[g] += n * people / work.days;
+                }
+            }
+        }
         for (g, daily) in demand.into_iter().enumerate() {
             let made = works.iter().any(|&(r, capacity)| {
                 let r = &self.config.recipes[r];
@@ -6463,13 +6472,14 @@ impl World {
     /// Unloads and sells, if there is room. Returns false if the trader must
     /// wait.
     fn sell(&mut self, i: usize, here: usize) -> bool {
-        if !self.claim(i, here) {
-            return false;
-        }
         let Some((g, amount)) = self.traders[i].cargo else { return true };
         // The market takes what it has room for; the rest stays in the pack.
         let taken = amount.min(self.room_for(here, g));
         let taken = taken.min(self.worth_selling(i, here, g, taken));
+        // One with nothing to unload takes up no stall or berth.
+        if (taken <= 0.0 && amount > 1e-6) || !self.claim(i, here) {
+            return false;
+        }
         let left = amount - taken;
         self.traders[i].cargo = (left > 1e-6).then_some((g, left));
         // A crumb too small to carry on goes in too.
@@ -7378,7 +7388,8 @@ impl World {
             let mut due = self.area(s, g, stock - lot, stock, least, FINE) * ask;
             if due > budget - cost {
                 lot *= (budget - cost).max(0.0) / due;
-                due = self.area(s, g, stock - lot, stock, least, FINE) * ask;
+                // The price curve is not straight, so never past the budget.
+                due = (self.area(s, g, stock - lot, stock, least, FINE) * ask).min((budget - cost).max(0.0));
             }
             self.settlements[s].stock[g] -= lot;
             self.settlements[s].market_cash += due;
@@ -9558,6 +9569,7 @@ impl Books {
             let (now, expected) = (w.goods_in_world(g), start + net(w, g));
             assert!((now - expected).abs() < 1e-6 * expected.abs().max(1000.0), "{what}, day {}: good {g} {now} not {expected}", w.day);
         }
+        assert!(w.lords.iter().all(|l| l.purse > -1e-6), "{what} day {}: a lord owes money", w.day);
         for t in &w.settlements {
             assert!(t.household_cash > -1e-6 && t.treasury > -1e-6, "{what} day {}: {} owes money: households {} treasury {} groups {}", w.day, t.name, t.household_cash, t.treasury, t.groups.iter().map(|g| g.purse).sum::<f64>());
             assert!(t.stock.iter().all(|x| x.is_finite() && *x > -1e-6), "{what}: {} stock {:?}", t.name, t.stock);

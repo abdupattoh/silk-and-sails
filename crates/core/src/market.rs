@@ -80,7 +80,8 @@ impl World {
             let mut due = self.area(s, g, stock - lot, stock, least, FINE) * ask;
             if due > budget - cost {
                 lot *= (budget - cost).max(0.0) / due;
-                due = self.area(s, g, stock - lot, stock, least, FINE) * ask;
+                // The price curve is not straight, so never past the budget.
+                due = (self.area(s, g, stock - lot, stock, least, FINE) * ask).min((budget - cost).max(0.0));
             }
             self.settlements[s].stock[g] -= lot;
             self.settlements[s].market_cash += due;
