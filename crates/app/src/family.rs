@@ -58,13 +58,18 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                     go = Some(Go::Town(town));
                 }
             }
-            for &p in &living {
-                if let Some(i) = folk.trader_of(p) {
-                    let transport = &w.config.transports[w.traders[i].mode].name;
-                    if ui.button(format!("Find {} and the {transport} on the map", folk.given(p))).clicked() {
-                        go = Some(Go::Trader(i));
-                    }
-                }
+            let abroad: Vec<(Id, usize)> = living.iter().filter_map(|&p| folk.trader_of(p).map(|i| (p, i))).collect();
+            if !abroad.is_empty() {
+                egui::CollapsingHeader::new(format!("{} on the road or at sea", abroad.len())).show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for (p, i) in abroad {
+                            let transport = &w.config.transports[w.traders[i].mode].name;
+                            if ui.button(format!("{} ({transport})", folk.given(p))).on_hover_text("Find them on the map").clicked() {
+                                go = Some(Go::Trader(i));
+                            }
+                        }
+                    });
+                });
             }
             ui.separator();
             ui.horizontal(|ui| {

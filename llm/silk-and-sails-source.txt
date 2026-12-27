@@ -1,4 +1,4 @@
-Version: v0.30.123
+Version: v0.30.124
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -16205,13 +16205,18 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                     go = Some(Go::Town(town));
                 }
             }
-            for &p in &living {
-                if let Some(i) = folk.trader_of(p) {
-                    let transport = &w.config.transports[w.traders[i].mode].name;
-                    if ui.button(format!("Find {} and the {transport} on the map", folk.given(p))).clicked() {
-                        go = Some(Go::Trader(i));
-                    }
-                }
+            let abroad: Vec<(Id, usize)> = living.iter().filter_map(|&p| folk.trader_of(p).map(|i| (p, i))).collect();
+            if !abroad.is_empty() {
+                egui::CollapsingHeader::new(format!("{} on the road or at sea", abroad.len())).show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for (p, i) in abroad {
+                            let transport = &w.config.transports[w.traders[i].mode].name;
+                            if ui.button(format!("{} ({transport})", folk.given(p))).on_hover_text("Find them on the map").clicked() {
+                                go = Some(Go::Trader(i));
+                            }
+                        }
+                    });
+                });
             }
             ui.separator();
             ui.horizontal(|ui| {
@@ -21855,6 +21860,11 @@ const PLAQUE: Vec2 = Vec2::new(132.0, 62.0);
 const APART: f32 = 14.0;
 const TIER: f32 = 132.0;
 const TRUNK: f32 = 80.0;
+/// Brothers and sisters without children of their own are piled, so many high.
+const PILE: usize = 3;
+const PILED: f32 = PLAQUE.y + 12.0;
+/// The smallest the tree is opened at.
+const READABLE: f32 = 0.7;
 
 const BARK: Color32 = Color32::from_rgb(105, 72, 44);
 const GOLD: Color32 = Color32::from_rgb(196, 150, 44);
@@ -21865,9 +21875,13 @@ const FALLEN: [Color32; 3] = [Color32::from_rgb(174, 128, 52), Color32::from_rgb
 struct Node {
     person: Id,
     partner: Option<Id>,
-    children: Vec<Node>,
+    /// What stands on the next tier: a child's own branch, or a pile of those
+    /// with none.
+    columns: Vec<Vec<Node>>,
     /// Room across that this and all above it take.
     width: f32,
+    /// How far above this node's middle the highest plaque's middle is.
+    rise: f32,
     /// Everyone in it and above.
     count: usize,
 }
@@ -21884,14 +21898,18 @@ fn grow(folk: &Register, id: Id, seen: &mut BTreeSet<Id>) -> Option<Node> {
     }
     offspring.sort_by_key(|&c| folk.people[c as usize].born);
     offspring.dedup();
-    let children: Vec<Node> = offspring.into_iter().filter(|&c| folk.follows(c)).filter_map(|c| grow(folk, c, seen)).collect();
-    let above: f32 = children.iter().map(|c| c.width).sum::<f32>() + APART * children.len().saturating_sub(1) as f32;
-    let count = 1 + usize::from(partner.is_some()) + children.iter().map(|c| c.count).sum::<usize>();
-    Some(Node { person: id, partner, width: above.max(PLAQUE.x), children, count })
-}
-
-fn depth(node: &Node) -> usize {
-    1 + node.children.iter().map(depth).max().unwrap_or(0)
+    let mut columns: Vec<Vec<Node>> = Vec::new();
+    for child in offspring.into_iter().filter(|&c| folk.follows(c)).filter_map(|c| grow(folk, c, seen)) {
+        let pile = columns.last_mut().filter(|p| child.columns.is_empty() && p.len() < PILE && p[0].columns.is_empty());
+        match pile {
+            Some(pile) => pile.push(child),
+            None => columns.push(vec![child]),
+        }
+    }
+    let above: f32 = columns.iter().map(|c| c[0].width).sum::<f32>() + APART * columns.len().saturating_sub(1) as f32;
+    let count = 1 + usize::from(partner.is_some()) + columns.iter().flatten().map(|c| c.count).sum::<usize>();
+    let rise = columns.iter().map(|c| TIER + c[0].rise + (c.len() - 1) as f32 * PILED).fold(0.0, f32::max);
+    Some(Node { person: id, partner, width: above.max(PLAQUE.x), columns, rise, count })
 }
 
 /// A settled pseudo-random share for a leaf.
@@ -22039,7 +22057,7 @@ impl Scribe<'_> {
             blossom(&self.painter, rect.center_top() + Vec2::new(0.0, -1.0), 7.0);
         }
         // A golden fruit for each child still in its first year.
-        for (k, _) in node.children.iter().filter(|c| self.folk.age(c.person) == 0 && self.folk.people[c.person as usize].died.is_none()).enumerate() {
+        for (k, _) in node.columns.iter().flatten().filter(|c| self.folk.age(c.person) == 0 && self.folk.people[c.person as usize].died.is_none()).enumerate() {
             self.painter.circle(rect.right_top() + Vec2::new(-10.0 - 11.0 * k as f32, -3.0), 5.0, Color32::from_rgb(236, 176, 40), Stroke::new(1.0, BARK));
         }
         self.plaques.push((rect, node.person, node.partner));
@@ -22051,13 +22069,21 @@ impl Scribe<'_> {
 
     /// Draws a node centred on `x` with its foot tier at `y`, and all above.
     fn draw(&mut self, node: &Node, x: f32, y: f32) {
-        let above: f32 = node.children.iter().map(|c| c.width).sum::<f32>() + APART * node.children.len().saturating_sub(1) as f32;
+        let above: f32 = node.columns.iter().map(|c| c[0].width).sum::<f32>() + APART * node.columns.len().saturating_sub(1) as f32;
         let mut left = x - above / 2.0;
-        for child in &node.children {
-            let cx = left + child.width / 2.0;
-            self.limb(Pos2::new(x, y - PLAQUE.y / 2.0), Pos2::new(cx, y - TIER + PLAQUE.y / 2.0), child.count);
-            self.draw(child, cx, y - TIER);
-            left += child.width + APART;
+        for column in &node.columns {
+            let cx = left + column[0].width / 2.0;
+            let bears = column.iter().map(|c| c.count).sum();
+            self.limb(Pos2::new(x, y - PLAQUE.y / 2.0), Pos2::new(cx, y - TIER + PLAQUE.y / 2.0), bears);
+            for (k, child) in column.iter().enumerate() {
+                let cy = y - TIER - k as f32 * PILED;
+                if k > 0 {
+                    // A twig up to the next of the pile.
+                    self.limb(Pos2::new(cx, cy + PILED - PLAQUE.y / 2.0), Pos2::new(cx, cy + PLAQUE.y / 2.0), 1);
+                }
+                self.draw(child, cx, cy);
+            }
+            left += column[0].width + APART;
         }
         self.plaque(Pos2::new(x, y), node);
     }
@@ -22093,11 +22119,31 @@ pub fn show(ui: &mut egui::Ui, w: &World, folk: &Register) {
         return;
     }
     let width = roots.iter().map(|r| r.width).sum::<f32>() + APART * 2.0 * roots.len() as f32;
-    let tiers = roots.iter().map(depth).max().unwrap_or(1);
-    let size = Vec2::new(width.max(ui.available_width()), tiers as f32 * TIER + TRUNK);
-    egui::ScrollArea::both().id_salt("tree").auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
+    let rise = roots.iter().map(|r| r.rise).fold(0.0, f32::max);
+    let tiers = (rise / TIER) as usize + 1;
+    let size = Vec2::new(width.max(360.0), rise + PLAQUE.y + TRUNK + 30.0);
+    // The view is kept between frames, and fitted to the whole tree afresh
+    // when the tree takes more room or it is asked for.
+    let id = ui.scope_id().with(("tree", folk.founders().first()));
+    let mut view: (Rect, Vec2) = ui.data(|d| d.get_temp(id)).unwrap_or((Rect::NOTHING, size));
+    let asked = ui
+        .horizontal(|ui| {
+            let asked = ui.button("Show all").clicked();
+            ui.small("drag to move; pinch, or wheel with Ctrl, to zoom");
+            asked
+        })
+        .inner;
+    let room = ui.available_size().max(Vec2::splat(100.0));
+    if asked {
+        view = (Rect::from_min_size(Pos2::ZERO, size), size);
+    } else if view.1 != size || !view.0.is_finite() || view.0.width() <= 0.0 {
+        // About the root, and no smaller than can be read.
+        let seen = size.min(room / READABLE).max(room / 1.2);
+        view = (Rect::from_min_size(Pos2::new((size.x - seen.x) / 2.0, size.y - seen.y), seen), size);
+    }
+    egui::containers::Scene::new().zoom_range(0.1..=2.0).show(ui, &mut view.0, |ui| {
         let (area, _) = ui.allocate_exact_size(size, Sense::hover());
-        let mut scribe = Scribe { w, folk, style, painter: ui.painter_at(ui.clip_rect()), plaques: Vec::new() };
+        let mut scribe = Scribe { w, folk, style, painter: ui.painter().clone(), plaques: Vec::new() };
         let ground = area.bottom() - 16.0;
         let mid = area.center().x;
         // The earth, with grass, and roots into it.
@@ -22137,4 +22183,5 @@ pub fn show(ui: &mut egui::Ui, w: &World, folk: &Register) {
             }
         }
     });
+    ui.data_mut(|d| d.insert_temp(id, view));
 }
