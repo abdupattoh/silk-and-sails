@@ -235,7 +235,7 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
                 egui::Frame::group(col.style()).show(col, |ui| {
                     ui.set_width(ui.available_width());
                     ui.set_min_height(92.0);
-                    ui.label(*title);
+                    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), title, 16.0));
                     ui.label(RichText::new(headline).size(24.0).strong());
                     ui.small(change);
                     ui.small(rest);
@@ -339,7 +339,7 @@ fn figure(ui: &mut egui::Ui, color: Color32, line: bool, name: &str, value: &str
 }
 
 fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
-    ui.strong(chart.title);
+    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), chart.title, 17.0));
     let mut drawn: Vec<BarChart> = Vec::new();
     for (k, (name, color)) in chart.parts.iter().enumerate() {
         // Solid, with a thin gap of page between neighbouring parts.

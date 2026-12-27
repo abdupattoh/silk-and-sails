@@ -15,13 +15,14 @@ mod icons;
 mod key;
 mod report;
 mod rules;
+mod theme;
 mod scene;
 mod sheets;
 mod sprites;
 mod tree;
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
-use egui_plot::{Legend, Line, Plot, PlotPoints};
+use egui_plot::{Line, Plot, PlotPoints};
 use rules::{Topic, heading};
 use sim_core::folk::Register;
 use sim_core::ledger::Ledger;
@@ -34,6 +35,10 @@ const PACKS: [&str; 2] = [
     include_str!("../../../packs/northern_1400.toml"),
     include_str!("../../../packs/steam_1850.toml"),
 ];
+/// The year each pack starts in, as the choice of era.
+const ERAS: [&str; PACKS.len()] = ["1400", "1850"];
+/// Where the towns are. Each region but the first is laid over the pack.
+const REGIONS: [(&str, Option<&str>); 2] = [("Northern Europe", None), ("Finland", Some(include_str!("../../../regions/finland.toml")))];
 const EMPTY: Color32 = Color32::from_gray(60);
 const PICKED: Color32 = Color32::from_rgb(214, 69, 65);
 const AVERAGE: Color32 = Color32::from_gray(130);
@@ -120,8 +125,13 @@ fn enroll(w: &World) -> Register {
     Register::new(w, assets::customs(w))
 }
 
-fn load(pack: usize, seed: Option<u64>) -> World {
-    let mut config = Config::parse(PACKS[pack]).expect("bundled packs are valid");
+fn load(region: usize, pack: usize, seed: Option<u64>) -> World {
+    let mut config = match REGIONS[region].1 {
+        Some(over) => Config::parse_region(PACKS[pack], over),
+        None => Config::parse(PACKS[pack]),
+    }
+    .expect("bundled packs are valid");
+    config.name = format!("{}, {}", REGIONS[region].0, ERAS[pack]);
     if let Some(seed) = seed {
         config.seed = seed;
     }
@@ -152,7 +162,7 @@ struct App {
     /// The window on the followed family is open.
     kin: bool,
     kin_tab: family::Tab,
-    names: [String; PACKS.len()],
+    region: usize,
     pack: usize,
     running: bool,
     days_per_second: f32,
@@ -212,7 +222,7 @@ struct Seen {
 
 impl App {
     fn new() -> App {
-        let world = load(0, None);
+        let world = load(0, 0, None);
         App {
             roofless: false,
             view: layout::View::Map,
@@ -228,7 +238,7 @@ impl App {
             kin: false,
             kin_tab: Default::default(),
             world,
-            names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
+            region: 0,
             pack: 0,
             running: true,
             days_per_second: 3.0,
@@ -267,7 +277,7 @@ impl App {
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
         self.follow = None;
-        self.world = load(pack, seed);
+        self.world = load(self.region, pack, seed);
         self.folk = enroll(&self.world);
                 self.ledger = Ledger::default();
         self.seen = Seen::default();
@@ -288,17 +298,26 @@ impl App {
         if ui.button("How it works").clicked() {
             self.rules = Some(Topic::Prices);
         }
-        let mut chosen = self.pack;
-        egui::ComboBox::from_id_salt("pack")
-            .selected_text(&self.names[self.pack])
-            .width(230.0)
-            .show_ui(ui, |ui| {
-                for (p, name) in self.names.iter().enumerate() {
-                    ui.selectable_value(&mut chosen, p, name);
+        let (mut region, mut era) = (self.region, self.pack);
+        egui::Grid::new("world").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
+            ui.label("Region");
+            ui.horizontal(|ui| {
+                for (r, (name, _)) in REGIONS.iter().enumerate() {
+                    ui.selectable_value(&mut region, r, *name);
                 }
             });
-        if chosen != self.pack {
-            self.switch(chosen, None);
+            ui.end_row();
+            ui.label("Era");
+            ui.horizontal(|ui| {
+                for (e, year) in ERAS.iter().enumerate() {
+                    ui.selectable_value(&mut era, e, *year);
+                }
+            });
+            ui.end_row();
+        });
+        if (region, era) != (self.region, self.pack) {
+            self.region = region;
+            self.switch(era, None);
         }
         ui.label(format!("Day {}", self.world.day));
         ui.horizontal(|ui| {
@@ -1164,7 +1183,7 @@ impl App {
         }
         let Some((_, lines)) = &self.seen.charts else { return };
         // As tall as the panel has been drawn out to, under the headings.
-        let tall = (ui.available_height() - 24.0).max(100.0);
+        let tall = (ui.available_height() - 44.0).max(90.0);
         let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
         let plot = |id: &'static str| {
             Plot::new(id).height(tall).include_y(0.0)
@@ -1175,12 +1194,19 @@ impl App {
                 .allow_boxed_zoom(false)
                 .allow_axis_zoom_drag(false)
                 .sense(Sense::drag())
-                .legend(Legend::default())
         };
         let top = |ui: &egui::Ui, id: &str, a: usize, b: usize| {
             graphs::steady_top(ui, id, lines[a].iter().chain(&lines[b]).map(|p| p[1]).fold(0.0, f64::max))
         };
         let name = w.settlements[t].name.clone();
+        ui.horizontal(|ui| {
+            for (colour, what) in [(PICKED, name.as_str()), (AVERAGE, "all towns (people: the average town)")] {
+                let (mark, _) = ui.allocate_exact_size(egui::Vec2::new(16.0, 10.0), Sense::hover());
+                ui.painter().hline(mark.x_range(), mark.center().y, egui::Stroke::new(2.5, colour));
+                ui.small(what);
+                ui.add_space(10.0);
+            }
+        });
         ui.columns(4, |cols| {
             heading(&mut cols[0], open, &format!("Price of {}", w.config.goods[g].name), Topic::Prices);
             let high = top(&cols[0], "price", 0, 1);

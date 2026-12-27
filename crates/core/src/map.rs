@@ -1,6 +1,6 @@
 //! Generated terrain, where towns arise on it, and routes between them.
 
-use crate::config::{Config, Roads, Transport};
+use crate::config::{Config, Land, Roads, Transport};
 use crate::rng::Rng;
 use serde::Deserialize;
 use std::cmp::Reverse;
@@ -53,11 +53,14 @@ fn noise(rng: &mut Rng, width: usize, height: usize, scale: usize) -> Vec<f64> {
 impl Map {
     /// A sea to the west, land rising eastward, and rivers running down to the
     /// coast.
-    pub fn generate(width: usize, height: usize, rng: &mut Rng) -> Map {
+    pub fn generate(width: usize, height: usize, land: &Land, rng: &mut Rng) -> Map {
         let broad = noise(rng, width, height, 12);
         let fine = noise(rng, width, height, 5);
         let woods = noise(rng, width, height, 7);
         let shore = noise(rng, width, height, 9);
+        // Only drawn where wanted, so that other maps stay as they were.
+        let pools = (land.lakes > 0.0).then(|| noise(rng, width, height, 4));
+        let south = (land.sea_south > 0.0).then(|| noise(rng, width, height, 9));
         let mut tiles = vec![Terrain::Plain; width * height];
         let elevation: Vec<f64> = (0..width * height)
             .map(|i| {
@@ -67,14 +70,18 @@ impl Map {
             .collect();
         for i in 0..width * height {
             let (x, y) = (i % width, i / width);
-            let coast = width as f64 * (0.08 + 0.2 * shore[y * width]);
-            tiles[i] = if (x as f64) < coast {
+            let coast = width as f64 * (land.sea_west - 0.1 + 0.2 * shore[y * width]).max(0.0);
+            let below = south.as_ref().map_or(0.0, |n| height as f64 * (land.sea_south * 2.0 * n[x]));
+            tiles[i] = if (x as f64) < coast || ((height - 1 - y) as f64) < below {
                 Terrain::Sea
-            } else if elevation[i] > 0.82 {
+            } else if pools.as_ref().is_some_and(|n| n[i] < land.lakes) {
+                // Lakes are fresh water, fished and sailed as rivers are.
+                Terrain::River
+            } else if elevation[i] > land.mountains {
                 Terrain::Mountain
-            } else if elevation[i] > 0.63 {
+            } else if elevation[i] > land.hills {
                 Terrain::Hills
-            } else if woods[i] > 0.62 {
+            } else if woods[i] > land.forest_from {
                 Terrain::Forest
             } else {
                 Terrain::Plain
@@ -87,8 +94,8 @@ impl Map {
             traffic: vec![0.0; width * height],
             road: vec![0; width * height],
         };
-        for river in 0..3 {
-            let band = height / 3;
+        for river in 0..land.rivers {
+            let band = height / land.rivers;
             let y = river * band + rng.below(band);
             map.carve_river(y, &elevation, rng);
         }

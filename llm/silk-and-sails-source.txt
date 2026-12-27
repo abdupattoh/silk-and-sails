@@ -1,4 +1,4 @@
-Version: v0.30.125
+Version: v0.30.126
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -21,9 +21,12 @@ Files:
   Cargo.toml
   assets/README.md
   assets/central_europe.toml
+  assets/finland.toml
   assets/people/central_europe.toml
+  assets/people/finland.toml
   build-web.sh
   crates/core/Cargo.toml
+  regions/finland.toml
   tools/art/__pycache__/models.cpython-313.pyc
   tools/art/__pycache__/render.cpython-313.pyc
   tools/art/__pycache__/textures.cpython-313.pyc
@@ -60,6 +63,7 @@ Files:
   crates/core/tests/hard.rs
   crates/core/tests/hazards.rs
   crates/core/tests/ledger.rs
+  crates/core/tests/region.rs
   crates/app/Cargo.toml
   crates/app/build.rs
   crates/app/fonts/OFL-imfellenglish.txt
@@ -82,6 +86,7 @@ Files:
   crates/app/src/rules.rs
   crates/app/src/scene.rs
   crates/app/src/sprites.rs
+  crates/app/src/theme.rs
   crates/app/src/tree.rs
 
 ===== FILE: README.md =====
@@ -1286,6 +1291,16 @@ pack names a set there is.
 "roman" or "plain") and the `paper`, `ink` and `edge` colours. The typefaces are
 in crates/app/fonts, both under the Open Font Licence.
 
+## Regions
+
+A region is a short file in `regions/` laid over an era pack, so the economy is
+written once. It says only what differs: the asset set in `[scenery]`, town
+names and the lie of the land in `[map]` and `[map.terrain]`. Anything else in a
+pack can be overridden too; lists of named things (goods, recipes) merge by
+name. List a new region in `REGIONS` in `crates/app/src/main.rs`, and its asset
+set and names in `crates/app/src/assets.rs`. `regions/finland.toml` is an
+example.
+
 ===== FILE: assets/central_europe.toml =====
 
 # The look of one culture's towns through the centuries. A pack names this file
@@ -1303,6 +1318,82 @@ edge = ["cottage", "works_cottage", "halftimber", "cottage", "stonehouse"]
 broadleaf = ["oak0", "oak1", "oak2"]
 flowering = ["oak2"]
 conifer = ["pine0", "pine1"]
+
+# Fields. length and width are in house widths. bend: how far a strip follows
+# the lie of the land, 0 being dead straight. uneven: how much strips differ in
+# width and length.
+[period.fields]
+length = 4.2
+width = 0.7
+bend = 0.55
+uneven = 0.45
+
+# Name tags and the cards shown on hover. lettering: "blackletter" (headings in
+# blackletter), "roman" or "plain".
+[period.card]
+lettering = "blackletter"
+paper = "#eee0bd"
+ink = "#34220f"
+edge = "#7a5526"
+
+[[period]]
+from = 1550
+[period.fields]
+length = 3.4
+width = 0.95
+bend = 0.3
+uneven = 0.25
+[period.card]
+lettering = "roman"
+paper = "#f1e8d0"
+ink = "#2b2118"
+edge = "#6d5a40"
+
+# Enclosure, and brick.
+[[period]]
+from = 1750
+inner = ["terrace", "tenement", "villa", "terrace"]
+edge = ["works_cottage", "terrace", "works_cottage", "villa"]
+[period.fields]
+length = 2.6
+width = 1.3
+bend = 0.07
+uneven = 0.1
+# Any other picture can be replaced by name.
+[period.swap]
+church = "church_brick"
+warehouse = "warehouse_brick"
+
+[[period]]
+from = 1900
+[period.card]
+lettering = "plain"
+paper = "#f7f5ef"
+ink = "#1f2328"
+edge = "#5a6370"
+[period.fields]
+length = 3.0
+width = 1.7
+bend = 0.0
+uneven = 0.0
+
+===== FILE: assets/finland.toml =====
+
+# Finland: log and timber houses, no half-timbering, and firs about the towns.
+# A region names this file in [scenery]; see assets/README.md.
+#
+# A period holds from the year `from` until the next one, and only needs to say
+# what changes. Names are pictures made by tools/art/render.py.
+
+[[period]]
+from = 0
+# Houses about the square, and out towards the edge of town.
+inner = ["townhouse", "cottage", "townhouse", "cottage", "stonehouse"]
+edge = ["cottage", "cottage", "works_cottage", "cottage", "townhouse"]
+# Trees that lose their leaves, which of them flower in spring, and firs.
+broadleaf = ["oak1"]
+flowering = []
+conifer = ["pine0", "pine1", "pine0"]
 
 # Fields. length and width are in house widths. bend: how far a strip follows
 # the lie of the land, 0 being dead straight. uneven: how much strips differ in
@@ -1418,6 +1509,60 @@ died = "{name} died in {town} {cause}."
 to_sea = "{name} went to sea out of {town}."
 to_road = "{name} took to the road out of {town}, carrying goods."
 
+===== FILE: assets/people/finland.toml =====
+
+# Who lives in Finland's towns, Swedes and Finns, and the odds of a life. The
+# asset set picks this file by name. Birth and death rates are in the pack, not here.
+
+female = [
+    "Anna", "Birgitta", "Brita", "Cecilia", "Elin", "Ingeborg", "Karin", "Kerstin",
+    "Margareta", "Ragnhild", "Sigrid", "Valborg", "Gunilla", "Ingrid",
+    "Aino", "Elina", "Kaarina", "Kirsti", "Liisa", "Malin", "Marketta", "Priitta",
+    "Riitta", "Valpuri", "Helka", "Lempi",
+]
+male = [
+    "Anders", "Bengt", "Erik", "Gustav", "Jöns", "Lars", "Magnus", "Nils",
+    "Olof", "Per", "Sven", "Arvid", "Knut", "Matts",
+    "Antti", "Heikki", "Juho", "Lauri", "Matti", "Niilo", "Olli", "Paavo",
+    "Pekka", "Tapani", "Yrjö", "Ilkka",
+]
+# Farm and family names, patronymics, and names from a trade or a place.
+byname = [
+    "Andersson", "Eriksson", "Larsson", "Nilsson", "Olofsson", "Persson",
+    "Bergström", "Lindqvist", "Sjöberg", "Holm", "Ström", "Nyman", "Björk", "Smed",
+    "Heikkinen", "Korhonen", "Laitinen", "Miettinen", "Nousiainen", "Pelkonen", "Räsänen", "Tiainen",
+    "Huttunen", "Kauppinen", "Kokkonen", "Kärkkäinen", "Leinonen", "Määttä", "Parviainen", "Rautiainen",
+    "Seppä", "Kurki", "Ilves", "Koivu", "Mäki", "Niemi",
+]
+
+[odds]
+# Of births, the share that are twins and the share to unmarried mothers.
+twins = 0.012
+outside_marriage = 0.03
+# Chance a month that a single person old enough marries, if a match is there.
+marries = 0.04
+# Share of weddings between two towns, and of children who leave the family's
+# trade for another.
+weds_away = 0.2
+leaves_the_trade = 0.2
+
+# What the chronicle says. {name} {other} {mother} {father} {town} {trade}
+# {cause}.
+[says]
+born = "{name} was born in {town} to {mother} and {father}."
+married = "{name} wed {other} in {town}."
+married_away = "{name} wed {other}, and they made their home in {town}."
+moved = "{name} left to live in {town}."
+took_up = "{name} took up the family's work among the {trade}."
+apprenticed = "{name} was bound apprentice among the {trade}."
+child_born = "{name} had a child, {other}."
+widowed = "{name} was widowed of {other}."
+inherited = "{name} now heads the house that was {other}'s."
+taken_in = "{name} was taken into the house of {other}."
+died = "{name} died in {town} {cause}."
+to_sea = "{name} went to sea out of {town}."
+to_road = "{name} took to the road out of {town}, carrying goods."
+
 ===== FILE: build-web.sh =====
 
 #!/bin/sh
@@ -1444,6 +1589,35 @@ toml = "1"
 [features]
 # Runs the long tests too: whole eras, many maps, settings pushed hard.
 slow-tests = []
+
+===== FILE: regions/finland.toml =====
+
+# Finland, laid over an era pack: only what differs is said here. The economy
+# is the pack's; the land, the names and the look are the region's.
+
+[scenery]
+assets = "finland"
+
+[map]
+# Swedish and Finnish names side by side, as on the coast.
+names = [
+    "Åbo", "Viborg", "Ulvsby", "Borgå", "Raumo", "Nådendal", "Hämeenlinna", "Korsholm",
+    "Kokkola", "Pohja", "Pernå", "Sastamala", "Hollola", "Vehmaa", "Kyrö", "Sääksmäki",
+    "Lohja", "Kimito", "Pargas", "Salo", "Janakkala", "Vanaja", "Mustasaari", "Pedersöre",
+    "Ekenäs", "Helsinge", "Sibbo", "Kyrkslätt", "Halikko", "Uskela", "Masku", "Nousiainen",
+    "Kokemäki", "Huittinen", "Kangasala", "Lempäälä", "Pirkkala", "Akaa", "Tammela", "Somero",
+    "Savilahti", "Säkylä", "Eura", "Laitila", "Taivassalo", "Sund", "Saltvik", "Jomala",
+]
+
+# Sea to the west and south, low country, deep woods and many lakes.
+[map.terrain]
+sea_west = 0.14
+sea_south = 0.1
+hills = 0.7
+mountains = 0.93
+forest_from = 0.5
+lakes = 0.2
+rivers = 3
 
 ===== FILE: tools/art/__pycache__/models.cpython-313.pyc =====
 
@@ -5486,6 +5660,37 @@ pub struct MapConfig {
     /// over `population`; with them, their counts add to `settlements`.
     #[serde(default, rename = "rank")]
     pub ranks: Vec<Rank>,
+    /// What the towns are called, in the order they are founded.
+    #[serde(default)]
+    pub names: Vec<String>,
+    /// The lie of the land.
+    #[serde(default)]
+    pub terrain: Land,
+}
+
+/// How a region's land is shaped. Left out, it is the low northern coast the
+/// first packs were made for.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Land {
+    /// Share of the width that is sea to the west, on average, and of the
+    /// height to the south.
+    pub sea_west: f64,
+    pub sea_south: f64,
+    /// Heights, from 0 to 1, above which land is hills and mountain.
+    pub hills: f64,
+    pub mountains: f64,
+    /// Forest grows where the wood noise is above this: lower is more wooded.
+    pub forest_from: f64,
+    /// Share of the inland given to lakes, roughly.
+    pub lakes: f64,
+    pub rivers: usize,
+}
+
+impl Default for Land {
+    fn default() -> Land {
+        Land { sea_west: 0.18, sea_south: 0.0, hills: 0.63, mountains: 0.82, forest_from: 0.62, lakes: 0.0, rivers: 3 }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -6235,7 +6440,17 @@ pub struct Market {
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, String> {
-        let mut c: Config = toml::from_str(text).map_err(|e| e.to_string())?;
+        Config::finish(toml::from_str(text).map_err(|e| e.to_string())?)
+    }
+
+    /// A pack with a region laid over it: the region says only what differs.
+    pub fn parse_region(text: &str, region: &str) -> Result<Config, String> {
+        let mut base: toml::Value = toml::from_str(text).map_err(|e| e.to_string())?;
+        overlay(&mut base, toml::from_str(region).map_err(|e| e.to_string())?);
+        Config::finish(base.try_into().map_err(|e: toml::de::Error| e.to_string())?)
+    }
+
+    fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
         c.resolve();
         Ok(c)
@@ -6615,6 +6830,34 @@ impl Config {
             return Err(format!("tier shares add to {shares}, not 1"));
         }
         Ok(())
+    }
+}
+
+/// Lays `over` on `base`. Tables merge key by key. Lists of named tables, such
+/// as goods and recipes, merge by name, new names being added. Anything else is
+/// replaced.
+fn overlay(base: &mut toml::Value, over: toml::Value) {
+    use toml::Value;
+    match (base, over) {
+        (Value::Table(base), Value::Table(over)) => {
+            for (key, value) in over {
+                match base.get_mut(&key) {
+                    Some(held) => overlay(held, value),
+                    None => {
+                        base.insert(key, value);
+                    }
+                }
+            }
+        }
+        (Value::Array(base), Value::Array(over)) if over.iter().all(|v| v.get("name").is_some()) => {
+            for value in over {
+                match base.iter_mut().find(|held| held.get("name") == value.get("name")) {
+                    Some(held) => overlay(held, value),
+                    None => base.push(value),
+                }
+            }
+        }
+        (base, over) => *base = over,
     }
 }
 
@@ -7878,7 +8121,7 @@ impl World {
         let comfort = self.settlements[from].comfort;
         self.settlements.push(Settlement {
             outside: None,
-            name: name(id),
+            name: name(&self.config.map.names, id),
             tile,
             population: party,
             founders: 0,
@@ -7953,7 +8196,7 @@ impl World {
             missed_no_food: 0.0,
             missed_no_money: 0.0,
         });
-        let text = format!("{} founded from {}", name(id), self.settlements[from].name);
+        let text = format!("{} founded from {}", name(&self.config.map.names, id), self.settlements[from].name);
         self.tell(text);
         self.retarget(id);
         self.staff(id);
@@ -9813,8 +10056,9 @@ const NAMES: [&str; 48] = [
     "Altmark", "Birkenau", "Dorfen", "Erlbach", "Fichtel", "Gruenau", "Haselund", "Ilsede", "Jarsund", "Kalkberg", "Lohfeld", "Marienau", "Nordwik", "Oster", "Pinneby", "Quellgrund", "Rothenkamp", "Sturmey", "Torvig", "Uhlenbrook", "Varelsand", "Windheim", "Zarrentin", "Ebbsand",
 ];
 
-fn name(s: usize) -> String {
-    NAMES.get(s).map_or_else(|| format!("Town {}", s + 1), |n| n.to_string())
+fn name(own: &[String], s: usize) -> String {
+    let own = own.get(s).map(String::as_str);
+    own.or_else(|| NAMES.get(s).copied()).map_or_else(|| format!("Town {}", s + 1), str::to_string)
 }
 
 /// For each transport, the nearest towns to each town, itself first: the round
@@ -9970,7 +10214,7 @@ impl World {
     /// The world as laid out on paper, before any rehearsal.
     fn opening(config: Config) -> World {
         let mut rng = Rng::new(config.seed);
-        let map = Map::generate(config.map.width, config.map.height, &mut rng);
+        let map = Map::generate(config.map.width, config.map.height, &config.map.terrain, &mut rng);
         let mut sites = map.sites(&config, &mut rng);
         let at_home = sites.len();
         // Ports go to the sites with most water, then the rest as they come.
@@ -10033,7 +10277,7 @@ impl World {
                 let float = config.market.market_coin_per_head * f64::from(population);
                 Settlement {
                     outside: None,
-                    name: name(s),
+                    name: name(&config.map.names, s),
                     tile,
                     population,
                     founders: population,
@@ -11396,7 +11640,7 @@ impl Log {
 
 //! Generated terrain, where towns arise on it, and routes between them.
 
-use crate::config::{Config, Roads, Transport};
+use crate::config::{Config, Land, Roads, Transport};
 use crate::rng::Rng;
 use serde::Deserialize;
 use std::cmp::Reverse;
@@ -11449,11 +11693,14 @@ fn noise(rng: &mut Rng, width: usize, height: usize, scale: usize) -> Vec<f64> {
 impl Map {
     /// A sea to the west, land rising eastward, and rivers running down to the
     /// coast.
-    pub fn generate(width: usize, height: usize, rng: &mut Rng) -> Map {
+    pub fn generate(width: usize, height: usize, land: &Land, rng: &mut Rng) -> Map {
         let broad = noise(rng, width, height, 12);
         let fine = noise(rng, width, height, 5);
         let woods = noise(rng, width, height, 7);
         let shore = noise(rng, width, height, 9);
+        // Only drawn where wanted, so that other maps stay as they were.
+        let pools = (land.lakes > 0.0).then(|| noise(rng, width, height, 4));
+        let south = (land.sea_south > 0.0).then(|| noise(rng, width, height, 9));
         let mut tiles = vec![Terrain::Plain; width * height];
         let elevation: Vec<f64> = (0..width * height)
             .map(|i| {
@@ -11463,14 +11710,18 @@ impl Map {
             .collect();
         for i in 0..width * height {
             let (x, y) = (i % width, i / width);
-            let coast = width as f64 * (0.08 + 0.2 * shore[y * width]);
-            tiles[i] = if (x as f64) < coast {
+            let coast = width as f64 * (land.sea_west - 0.1 + 0.2 * shore[y * width]).max(0.0);
+            let below = south.as_ref().map_or(0.0, |n| height as f64 * (land.sea_south * 2.0 * n[x]));
+            tiles[i] = if (x as f64) < coast || ((height - 1 - y) as f64) < below {
                 Terrain::Sea
-            } else if elevation[i] > 0.82 {
+            } else if pools.as_ref().is_some_and(|n| n[i] < land.lakes) {
+                // Lakes are fresh water, fished and sailed as rivers are.
+                Terrain::River
+            } else if elevation[i] > land.mountains {
                 Terrain::Mountain
-            } else if elevation[i] > 0.63 {
+            } else if elevation[i] > land.hills {
                 Terrain::Hills
-            } else if woods[i] > 0.62 {
+            } else if woods[i] > land.forest_from {
                 Terrain::Forest
             } else {
                 Terrain::Plain
@@ -11483,8 +11734,8 @@ impl Map {
             traffic: vec![0.0; width * height],
             road: vec![0; width * height],
         };
-        for river in 0..3 {
-            let band = height / 3;
+        for river in 0..land.rivers {
+            let band = height / land.rivers;
             let y = river * band + rng.below(band);
             map.carve_river(y, &elevation, rng);
         }
@@ -14629,6 +14880,41 @@ fn what_one_town_sends_another_receives() {
     assert!((sent - got).abs() < 1e-6 && (sent - year.value()).abs() < 1e-6 * year.value().max(1.0));
 }
 
+===== FILE: crates/core/tests/region.rs =====
+
+//! A region laid over an era pack changes the land and names, not the economy.
+
+use sim_core::config::Config;
+use sim_core::map::Terrain;
+use sim_core::World;
+
+const PACK: &str = include_str!("../../../packs/northern_1400.toml");
+const FINLAND: &str = include_str!("../../../regions/finland.toml");
+
+#[test]
+fn finland_is_the_same_economy_in_another_country() {
+    let mut base = Config::parse(PACK).unwrap();
+    let mut there = Config::parse_region(PACK, FINLAND).unwrap();
+    assert_eq!(there.scenery.assets, "finland");
+    assert_eq!(format!("{:?}{:?}", base.goods, base.recipes), format!("{:?}{:?}", there.goods, there.recipes));
+    base.labour.settle_days = 0;
+    there.labour.settle_days = 0;
+    let (home, away) = (World::new(base), World::new(there));
+    assert_eq!(away.settlements.iter().filter(|t| t.outside.is_none()).count(), 27);
+    assert_eq!(away.settlements[0].name, "Åbo");
+    let count = |w: &World, t| (0..w.map.width * w.map.height).filter(|&i| w.map.at(i) == t).count();
+    assert!(count(&away, Terrain::Forest) > count(&home, Terrain::Forest));
+    assert!(count(&away, Terrain::River) > 2 * count(&home, Terrain::River));
+    // Every land industry has a town somewhere that can work it.
+    for r in there_recipes(&away) {
+        assert!(away.settlements.iter().any(|t| away.map.around(t.tile).any(|g| away.config.recipes[r].land.contains_key(&g))), "{}", away.config.recipes[r].name);
+    }
+}
+
+fn there_recipes(w: &World) -> Vec<usize> {
+    (0..w.config.recipes.len()).filter(|&r| !w.config.recipes[r].land.is_empty()).collect()
+}
+
 ===== FILE: crates/app/Cargo.toml =====
 
 [package]
@@ -15224,10 +15510,16 @@ use std::sync::LazyLock;
 
 /// Every asset set, by the name packs use. The first stands in for any that is
 /// not known.
-const SETS: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/central_europe.toml"))];
+const SETS: &[(&str, &str)] = &[
+    ("central_europe", include_str!("../../../assets/central_europe.toml")),
+    ("finland", include_str!("../../../assets/finland.toml")),
+];
 
 /// Who lives in each set's towns, by the same names.
-const PEOPLE: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/people/central_europe.toml"))];
+const PEOPLE: &[(&str, &str)] = &[
+    ("central_europe", include_str!("../../../assets/people/central_europe.toml")),
+    ("finland", include_str!("../../../assets/people/finland.toml")),
+];
 
 /// The names and odds of a world's people.
 pub fn customs(w: &World) -> Customs {
@@ -15405,8 +15697,10 @@ mod tests {
     #[test]
     fn shipped_packs_name_a_set_there_is() {
         for text in crate::PACKS {
-            let config: Config = toml::from_str(text).unwrap();
-            assert!(SETS.iter().any(|s| s.0 == config.scenery.assets), "no asset set {}", config.scenery.assets);
+            for (_, region) in crate::REGIONS {
+                let config = region.map_or_else(|| Config::parse(text), |r| Config::parse_region(text, r)).unwrap();
+                assert!(SETS.iter().any(|s| s.0 == config.scenery.assets), "no asset set {}", config.scenery.assets);
+            }
         }
     }
 }
@@ -16810,7 +17104,7 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
                 egui::Frame::group(col.style()).show(col, |ui| {
                     ui.set_width(ui.available_width());
                     ui.set_min_height(92.0);
-                    ui.label(*title);
+                    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), title, 16.0));
                     ui.label(RichText::new(headline).size(24.0).strong());
                     ui.small(change);
                     ui.small(rest);
@@ -16914,7 +17208,7 @@ fn figure(ui: &mut egui::Ui, color: Color32, line: bool, name: &str, value: &str
 }
 
 fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
-    ui.strong(chart.title);
+    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), chart.title, 17.0));
     let mut drawn: Vec<BarChart> = Vec::new();
     for (k, (name, color)) in chart.parts.iter().enumerate() {
         // Solid, with a thin gap of page between neighbouring parts.
@@ -17520,6 +17814,7 @@ pub fn show(ui: &mut egui::Ui, area: Rect, lens: &mut Lens, open: &mut Option<bo
 //! How the pages are laid out: side panels on a wide screen, one page at a time
 //! with tabs under the thumb on a narrow one.
 
+use crate::{assets, theme};
 use crate::{App, SCENE_SPEED, family, figures, hex, rules};
 use eframe::egui::{self, Button, Vec2};
 use std::time::Duration;
@@ -17834,6 +18129,7 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        theme::apply(ui.ctx(), &assets::of(&self.world).1.card);
         let width = ui.max_rect().width();
         self.narrow = width < NARROW;
         if self.panels.is_none() {
@@ -17901,13 +18197,14 @@ mod icons;
 mod key;
 mod report;
 mod rules;
+mod theme;
 mod scene;
 mod sheets;
 mod sprites;
 mod tree;
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
-use egui_plot::{Legend, Line, Plot, PlotPoints};
+use egui_plot::{Line, Plot, PlotPoints};
 use rules::{Topic, heading};
 use sim_core::folk::Register;
 use sim_core::ledger::Ledger;
@@ -17920,6 +18217,10 @@ const PACKS: [&str; 2] = [
     include_str!("../../../packs/northern_1400.toml"),
     include_str!("../../../packs/steam_1850.toml"),
 ];
+/// The year each pack starts in, as the choice of era.
+const ERAS: [&str; PACKS.len()] = ["1400", "1850"];
+/// Where the towns are. Each region but the first is laid over the pack.
+const REGIONS: [(&str, Option<&str>); 2] = [("Northern Europe", None), ("Finland", Some(include_str!("../../../regions/finland.toml")))];
 const EMPTY: Color32 = Color32::from_gray(60);
 const PICKED: Color32 = Color32::from_rgb(214, 69, 65);
 const AVERAGE: Color32 = Color32::from_gray(130);
@@ -18006,8 +18307,13 @@ fn enroll(w: &World) -> Register {
     Register::new(w, assets::customs(w))
 }
 
-fn load(pack: usize, seed: Option<u64>) -> World {
-    let mut config = Config::parse(PACKS[pack]).expect("bundled packs are valid");
+fn load(region: usize, pack: usize, seed: Option<u64>) -> World {
+    let mut config = match REGIONS[region].1 {
+        Some(over) => Config::parse_region(PACKS[pack], over),
+        None => Config::parse(PACKS[pack]),
+    }
+    .expect("bundled packs are valid");
+    config.name = format!("{}, {}", REGIONS[region].0, ERAS[pack]);
     if let Some(seed) = seed {
         config.seed = seed;
     }
@@ -18038,7 +18344,7 @@ struct App {
     /// The window on the followed family is open.
     kin: bool,
     kin_tab: family::Tab,
-    names: [String; PACKS.len()],
+    region: usize,
     pack: usize,
     running: bool,
     days_per_second: f32,
@@ -18098,7 +18404,7 @@ struct Seen {
 
 impl App {
     fn new() -> App {
-        let world = load(0, None);
+        let world = load(0, 0, None);
         App {
             roofless: false,
             view: layout::View::Map,
@@ -18114,7 +18420,7 @@ impl App {
             kin: false,
             kin_tab: Default::default(),
             world,
-            names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
+            region: 0,
             pack: 0,
             running: true,
             days_per_second: 3.0,
@@ -18153,7 +18459,7 @@ impl App {
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
         self.follow = None;
-        self.world = load(pack, seed);
+        self.world = load(self.region, pack, seed);
         self.folk = enroll(&self.world);
                 self.ledger = Ledger::default();
         self.seen = Seen::default();
@@ -18174,17 +18480,26 @@ impl App {
         if ui.button("How it works").clicked() {
             self.rules = Some(Topic::Prices);
         }
-        let mut chosen = self.pack;
-        egui::ComboBox::from_id_salt("pack")
-            .selected_text(&self.names[self.pack])
-            .width(230.0)
-            .show_ui(ui, |ui| {
-                for (p, name) in self.names.iter().enumerate() {
-                    ui.selectable_value(&mut chosen, p, name);
+        let (mut region, mut era) = (self.region, self.pack);
+        egui::Grid::new("world").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
+            ui.label("Region");
+            ui.horizontal(|ui| {
+                for (r, (name, _)) in REGIONS.iter().enumerate() {
+                    ui.selectable_value(&mut region, r, *name);
                 }
             });
-        if chosen != self.pack {
-            self.switch(chosen, None);
+            ui.end_row();
+            ui.label("Era");
+            ui.horizontal(|ui| {
+                for (e, year) in ERAS.iter().enumerate() {
+                    ui.selectable_value(&mut era, e, *year);
+                }
+            });
+            ui.end_row();
+        });
+        if (region, era) != (self.region, self.pack) {
+            self.region = region;
+            self.switch(era, None);
         }
         ui.label(format!("Day {}", self.world.day));
         ui.horizontal(|ui| {
@@ -19050,7 +19365,7 @@ impl App {
         }
         let Some((_, lines)) = &self.seen.charts else { return };
         // As tall as the panel has been drawn out to, under the headings.
-        let tall = (ui.available_height() - 24.0).max(100.0);
+        let tall = (ui.available_height() - 44.0).max(90.0);
         let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
         let plot = |id: &'static str| {
             Plot::new(id).height(tall).include_y(0.0)
@@ -19061,12 +19376,19 @@ impl App {
                 .allow_boxed_zoom(false)
                 .allow_axis_zoom_drag(false)
                 .sense(Sense::drag())
-                .legend(Legend::default())
         };
         let top = |ui: &egui::Ui, id: &str, a: usize, b: usize| {
             graphs::steady_top(ui, id, lines[a].iter().chain(&lines[b]).map(|p| p[1]).fold(0.0, f64::max))
         };
         let name = w.settlements[t].name.clone();
+        ui.horizontal(|ui| {
+            for (colour, what) in [(PICKED, name.as_str()), (AVERAGE, "all towns (people: the average town)")] {
+                let (mark, _) = ui.allocate_exact_size(egui::Vec2::new(16.0, 10.0), Sense::hover());
+                ui.painter().hline(mark.x_range(), mark.center().y, egui::Stroke::new(2.5, colour));
+                ui.small(what);
+                ui.add_space(10.0);
+            }
+        });
         ui.columns(4, |cols| {
             heading(&mut cols[0], open, &format!("Price of {}", w.config.goods[g].name), Topic::Prices);
             let high = top(&cols[0], "price", 0, 1);
@@ -20236,6 +20558,7 @@ mod tests {
 //! the settings that drive it. Numbers fixed in the code are read from the code,
 //! so the text cannot drift from them, and are marked as fixed.
 
+use crate::theme;
 use eframe::egui::{self, DragValue, Ui};
 use sim_core::map::REACH;
 use sim_core::*;
@@ -20314,9 +20637,10 @@ impl Topic {
 /// A heading that opens its rules when clicked, with a short account on hover.
 pub fn heading(ui: &mut Ui, open: &mut Option<Topic>, text: &str, topic: Topic) {
     let hover = format!("{}\nClick for how it works.", topic.summary());
-    // Blue and marked, so that it reads as something to click.
-    let label = egui::RichText::new(format!("{text} (?)")).strong().color(egui::Color32::from_rgb(30, 100, 180));
-    if ui.link(label).on_hover_text(hover).clicked() {
+    // In the period's script, and underlined under the pointer.
+    let style = theme::style(ui.ctx());
+    let label = theme::title(&style, text, 16.0);
+    if ui.add(egui::Link::new(label)).on_hover_text(hover).clicked() {
         *open = Some(topic);
     }
 }
@@ -21980,6 +22304,80 @@ impl Sprites {
         }
         self.draw(painter, name, heading, at + Vec2::new(0.0, lift), long / length, roll + lean, Color32::WHITE);
     }
+}
+
+===== FILE: crates/app/src/theme.rs =====
+
+//! The whole window on the paper of its period: the same paper, ink and
+//! lettering as the name tags and cards. The system's dark mode is not
+//! followed, as a page is paper by night too.
+
+use crate::assets::{Lettering, Style};
+use crate::cards;
+use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, TextStyle};
+
+fn mix(a: Color32, b: Color32, share: f32) -> Color32 {
+    let of = |x: u8, y: u8| (f32::from(x) * (1.0 - share) + f32::from(y) * share) as u8;
+    Color32::from_rgb(of(a.r(), b.r()), of(a.g(), b.g()), of(a.b(), b.b()))
+}
+
+/// The style the window is dressed in.
+pub fn style(ctx: &egui::Context) -> Style {
+    ctx.data(|d| d.get_temp(egui::Id::unique("style"))).unwrap_or(Style {
+        lettering: Lettering::Plain,
+        paper: Color32::WHITE,
+        ink: Color32::BLACK,
+        edge: Color32::GRAY,
+    })
+}
+
+/// Dresses the window in `style`, if it is not already.
+pub fn apply(ctx: &egui::Context, style: &Style) {
+    let id = egui::Id::unique("theme");
+    let dressed = (style.paper, style.ink, style.edge, style.lettering as u8);
+    if ctx.data(|d| d.get_temp::<(Color32, Color32, Color32, u8)>(id)) == Some(dressed) {
+        return;
+    }
+    ctx.data_mut(|d| {
+        d.insert_temp(id, dressed);
+        d.insert_temp(egui::Id::unique("style"), *style);
+    });
+    let (paper, ink, edge) = (style.paper, style.ink, style.edge);
+    let mut v = egui::Visuals::light();
+    v.panel_fill = paper;
+    v.window_fill = paper;
+    v.extreme_bg_color = mix(paper, Color32::WHITE, 0.45);
+    v.faint_bg_color = mix(paper, edge, 0.08);
+    v.window_stroke = Stroke::new(2.0, edge);
+    v.hyperlink_color = mix(edge, ink, 0.25);
+    v.selection.bg_fill = mix(paper, edge, 0.38);
+    v.selection.stroke = Stroke::new(1.0, ink);
+    let rounded = CornerRadius::same(3);
+    let w = &mut v.widgets;
+    for (set, shade, line) in [
+        (&mut w.noninteractive, 0.0, 0.35),
+        (&mut w.inactive, 0.12, 0.3),
+        (&mut w.hovered, 0.22, 0.8),
+        (&mut w.active, 0.34, 1.0),
+        (&mut w.open, 0.18, 0.6),
+    ] {
+        set.bg_fill = mix(paper, edge, shade + 0.04);
+        set.weak_bg_fill = mix(paper, edge, shade);
+        set.bg_stroke = Stroke::new(1.0, mix(paper, edge, line));
+        set.fg_stroke = Stroke::new(1.0, ink);
+        set.corner_radius = rounded;
+    }
+    ctx.set_theme(egui::Theme::Light);
+    let heading = cards::font(style.lettering, true, 20.0);
+    ctx.style_mut_of(egui::Theme::Light, |s| {
+        s.visuals = v;
+        s.text_styles.insert(TextStyle::Heading, heading);
+    });
+}
+
+/// A title in the period's script.
+pub fn title(style: &Style, text: &str, size: f32) -> RichText {
+    RichText::new(text).font(cards::font(style.lettering, true, size)).color(style.ink)
 }
 
 ===== FILE: crates/app/src/tree.rs =====

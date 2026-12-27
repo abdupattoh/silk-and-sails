@@ -1,6 +1,7 @@
 //! How the pages are laid out: side panels on a wide screen, one page at a time
 //! with tabs under the thumb on a narrow one.
 
+use crate::{assets, theme};
 use crate::{App, SCENE_SPEED, family, figures, hex, rules};
 use eframe::egui::{self, Button, Vec2};
 use std::time::Duration;
@@ -315,6 +316,7 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        theme::apply(ui.ctx(), &assets::of(&self.world).1.card);
         let width = ui.max_rect().width();
         self.narrow = width < NARROW;
         if self.panels.is_none() {

@@ -80,7 +80,7 @@ impl World {
         let comfort = self.settlements[from].comfort;
         self.settlements.push(Settlement {
             outside: None,
-            name: name(id),
+            name: name(&self.config.map.names, id),
             tile,
             population: party,
             founders: 0,
@@ -155,7 +155,7 @@ impl World {
             missed_no_food: 0.0,
             missed_no_money: 0.0,
         });
-        let text = format!("{} founded from {}", name(id), self.settlements[from].name);
+        let text = format!("{} founded from {}", name(&self.config.map.names, id), self.settlements[from].name);
         self.tell(text);
         self.retarget(id);
         self.staff(id);

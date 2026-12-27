@@ -10,10 +10,16 @@ use std::sync::LazyLock;
 
 /// Every asset set, by the name packs use. The first stands in for any that is
 /// not known.
-const SETS: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/central_europe.toml"))];
+const SETS: &[(&str, &str)] = &[
+    ("central_europe", include_str!("../../../assets/central_europe.toml")),
+    ("finland", include_str!("../../../assets/finland.toml")),
+];
 
 /// Who lives in each set's towns, by the same names.
-const PEOPLE: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/people/central_europe.toml"))];
+const PEOPLE: &[(&str, &str)] = &[
+    ("central_europe", include_str!("../../../assets/people/central_europe.toml")),
+    ("finland", include_str!("../../../assets/people/finland.toml")),
+];
 
 /// The names and odds of a world's people.
 pub fn customs(w: &World) -> Customs {
@@ -191,8 +197,10 @@ mod tests {
     #[test]
     fn shipped_packs_name_a_set_there_is() {
         for text in crate::PACKS {
-            let config: Config = toml::from_str(text).unwrap();
-            assert!(SETS.iter().any(|s| s.0 == config.scenery.assets), "no asset set {}", config.scenery.assets);
+            for (_, region) in crate::REGIONS {
+                let config = region.map_or_else(|| Config::parse(text), |r| Config::parse_region(text, r)).unwrap();
+                assert!(SETS.iter().any(|s| s.0 == config.scenery.assets), "no asset set {}", config.scenery.assets);
+            }
         }
     }
 }

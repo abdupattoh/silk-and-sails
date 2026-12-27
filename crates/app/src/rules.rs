@@ -2,6 +2,7 @@
 //! the settings that drive it. Numbers fixed in the code are read from the code,
 //! so the text cannot drift from them, and are marked as fixed.
 
+use crate::theme;
 use eframe::egui::{self, DragValue, Ui};
 use sim_core::map::REACH;
 use sim_core::*;
@@ -80,9 +81,10 @@ impl Topic {
 /// A heading that opens its rules when clicked, with a short account on hover.
 pub fn heading(ui: &mut Ui, open: &mut Option<Topic>, text: &str, topic: Topic) {
     let hover = format!("{}\nClick for how it works.", topic.summary());
-    // Blue and marked, so that it reads as something to click.
-    let label = egui::RichText::new(format!("{text} (?)")).strong().color(egui::Color32::from_rgb(30, 100, 180));
-    if ui.link(label).on_hover_text(hover).clicked() {
+    // In the period's script, and underlined under the pointer.
+    let style = theme::style(ui.ctx());
+    let label = theme::title(&style, text, 16.0);
+    if ui.add(egui::Link::new(label)).on_hover_text(hover).clicked() {
         *open = Some(topic);
     }
 }

@@ -1,0 +1,73 @@
+# Finland: log and timber houses, no half-timbering, and firs about the towns.
+# A region names this file in [scenery]; see assets/README.md.
+#
+# A period holds from the year `from` until the next one, and only needs to say
+# what changes. Names are pictures made by tools/art/render.py.
+
+[[period]]
+from = 0
+# Houses about the square, and out towards the edge of town.
+inner = ["townhouse", "cottage", "townhouse", "cottage", "stonehouse"]
+edge = ["cottage", "cottage", "works_cottage", "cottage", "townhouse"]
+# Trees that lose their leaves, which of them flower in spring, and firs.
+broadleaf = ["oak1"]
+flowering = []
+conifer = ["pine0", "pine1", "pine0"]
+
+# Fields. length and width are in house widths. bend: how far a strip follows
+# the lie of the land, 0 being dead straight. uneven: how much strips differ in
+# width and length.
+[period.fields]
+length = 4.2
+width = 0.7
+bend = 0.55
+uneven = 0.45
+
+# Name tags and the cards shown on hover. lettering: "blackletter" (headings in
+# blackletter), "roman" or "plain".
+[period.card]
+lettering = "blackletter"
+paper = "#eee0bd"
+ink = "#34220f"
+edge = "#7a5526"
+
+[[period]]
+from = 1550
+[period.fields]
+length = 3.4
+width = 0.95
+bend = 0.3
+uneven = 0.25
+[period.card]
+lettering = "roman"
+paper = "#f1e8d0"
+ink = "#2b2118"
+edge = "#6d5a40"
+
+# Enclosure, and brick.
+[[period]]
+from = 1750
+inner = ["terrace", "tenement", "villa", "terrace"]
+edge = ["works_cottage", "terrace", "works_cottage", "villa"]
+[period.fields]
+length = 2.6
+width = 1.3
+bend = 0.07
+uneven = 0.1
+# Any other picture can be replaced by name.
+[period.swap]
+church = "church_brick"
+warehouse = "warehouse_brick"
+
+[[period]]
+from = 1900
+[period.card]
+lettering = "plain"
+paper = "#f7f5ef"
+ink = "#1f2328"
+edge = "#5a6370"
+[period.fields]
+length = 3.0
+width = 1.7
+bend = 0.0
+uneven = 0.0

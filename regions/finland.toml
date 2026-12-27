@@ -1,0 +1,26 @@
+# Finland, laid over an era pack: only what differs is said here. The economy
+# is the pack's; the land, the names and the look are the region's.
+
+[scenery]
+assets = "finland"
+
+[map]
+# Swedish and Finnish names side by side, as on the coast.
+names = [
+    "Åbo", "Viborg", "Ulvsby", "Borgå", "Raumo", "Nådendal", "Hämeenlinna", "Korsholm",
+    "Kokkola", "Pohja", "Pernå", "Sastamala", "Hollola", "Vehmaa", "Kyrö", "Sääksmäki",
+    "Lohja", "Kimito", "Pargas", "Salo", "Janakkala", "Vanaja", "Mustasaari", "Pedersöre",
+    "Ekenäs", "Helsinge", "Sibbo", "Kyrkslätt", "Halikko", "Uskela", "Masku", "Nousiainen",
+    "Kokemäki", "Huittinen", "Kangasala", "Lempäälä", "Pirkkala", "Akaa", "Tammela", "Somero",
+    "Savilahti", "Säkylä", "Eura", "Laitila", "Taivassalo", "Sund", "Saltvik", "Jomala",
+]
+
+# Sea to the west and south, low country, deep woods and many lakes.
+[map.terrain]
+sea_west = 0.14
+sea_south = 0.1
+hills = 0.7
+mountains = 0.93
+forest_from = 0.5
+lakes = 0.2
+rivers = 3

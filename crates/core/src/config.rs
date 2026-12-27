@@ -105,6 +105,37 @@ pub struct MapConfig {
     /// over `population`; with them, their counts add to `settlements`.
     #[serde(default, rename = "rank")]
     pub ranks: Vec<Rank>,
+    /// What the towns are called, in the order they are founded.
+    #[serde(default)]
+    pub names: Vec<String>,
+    /// The lie of the land.
+    #[serde(default)]
+    pub terrain: Land,
+}
+
+/// How a region's land is shaped. Left out, it is the low northern coast the
+/// first packs were made for.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Land {
+    /// Share of the width that is sea to the west, on average, and of the
+    /// height to the south.
+    pub sea_west: f64,
+    pub sea_south: f64,
+    /// Heights, from 0 to 1, above which land is hills and mountain.
+    pub hills: f64,
+    pub mountains: f64,
+    /// Forest grows where the wood noise is above this: lower is more wooded.
+    pub forest_from: f64,
+    /// Share of the inland given to lakes, roughly.
+    pub lakes: f64,
+    pub rivers: usize,
+}
+
+impl Default for Land {
+    fn default() -> Land {
+        Land { sea_west: 0.18, sea_south: 0.0, hills: 0.63, mountains: 0.82, forest_from: 0.62, lakes: 0.0, rivers: 3 }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -854,7 +885,17 @@ pub struct Market {
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, String> {
-        let mut c: Config = toml::from_str(text).map_err(|e| e.to_string())?;
+        Config::finish(toml::from_str(text).map_err(|e| e.to_string())?)
+    }
+
+    /// A pack with a region laid over it: the region says only what differs.
+    pub fn parse_region(text: &str, region: &str) -> Result<Config, String> {
+        let mut base: toml::Value = toml::from_str(text).map_err(|e| e.to_string())?;
+        overlay(&mut base, toml::from_str(region).map_err(|e| e.to_string())?);
+        Config::finish(base.try_into().map_err(|e: toml::de::Error| e.to_string())?)
+    }
+
+    fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
         c.resolve();
         Ok(c)
@@ -1234,5 +1275,33 @@ impl Config {
             return Err(format!("tier shares add to {shares}, not 1"));
         }
         Ok(())
+    }
+}
+
+/// Lays `over` on `base`. Tables merge key by key. Lists of named tables, such
+/// as goods and recipes, merge by name, new names being added. Anything else is
+/// replaced.
+fn overlay(base: &mut toml::Value, over: toml::Value) {
+    use toml::Value;
+    match (base, over) {
+        (Value::Table(base), Value::Table(over)) => {
+            for (key, value) in over {
+                match base.get_mut(&key) {
+                    Some(held) => overlay(held, value),
+                    None => {
+                        base.insert(key, value);
+                    }
+                }
+            }
+        }
+        (Value::Array(base), Value::Array(over)) if over.iter().all(|v| v.get("name").is_some()) => {
+            for value in over {
+                match base.iter_mut().find(|held| held.get("name") == value.get("name")) {
+                    Some(held) => overlay(held, value),
+                    None => base.push(value),
+                }
+            }
+        }
+        (base, over) => *base = over,
     }
 }

@@ -449,8 +449,9 @@ const NAMES: [&str; 48] = [
     "Altmark", "Birkenau", "Dorfen", "Erlbach", "Fichtel", "Gruenau", "Haselund", "Ilsede", "Jarsund", "Kalkberg", "Lohfeld", "Marienau", "Nordwik", "Oster", "Pinneby", "Quellgrund", "Rothenkamp", "Sturmey", "Torvig", "Uhlenbrook", "Varelsand", "Windheim", "Zarrentin", "Ebbsand",
 ];
 
-fn name(s: usize) -> String {
-    NAMES.get(s).map_or_else(|| format!("Town {}", s + 1), |n| n.to_string())
+fn name(own: &[String], s: usize) -> String {
+    let own = own.get(s).map(String::as_str);
+    own.or_else(|| NAMES.get(s).copied()).map_or_else(|| format!("Town {}", s + 1), str::to_string)
 }
 
 /// For each transport, the nearest towns to each town, itself first: the round
@@ -606,7 +607,7 @@ impl World {
     /// The world as laid out on paper, before any rehearsal.
     fn opening(config: Config) -> World {
         let mut rng = Rng::new(config.seed);
-        let map = Map::generate(config.map.width, config.map.height, &mut rng);
+        let map = Map::generate(config.map.width, config.map.height, &config.map.terrain, &mut rng);
         let mut sites = map.sites(&config, &mut rng);
         let at_home = sites.len();
         // Ports go to the sites with most water, then the rest as they come.
@@ -669,7 +670,7 @@ impl World {
                 let float = config.market.market_coin_per_head * f64::from(population);
                 Settlement {
                     outside: None,
-                    name: name(s),
+                    name: name(&config.map.names, s),
                     tile,
                     population,
                     founders: population,
