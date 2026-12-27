@@ -61,7 +61,8 @@ fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card 
             } else {
                 "of the household"
             };
-            c = c.row(folk.given(p).to_string(), format!("{age}, {place}"));
+            let years = if age == 0 { "an infant".to_string() } else { age.to_string() };
+            c = c.row(folk.given(p).to_string(), format!("{years}, {place}"));
         }
         card = Some(c);
     }
@@ -619,7 +620,10 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     .row("Buried since the reckoning began", format!("{}", town.died));
                 for id in folk.buried_in(s).take(8) {
                     let dead = &folk.people[id as usize];
-                    card = card.row(folk.name(id), format!("aged {}, {}", folk.age(id), dead.cause));
+                    let age = folk.age(id);
+                    // "In infancy" says the age by itself.
+                    let how = if age == 0 { dead.cause.to_string() } else { format!("aged {age}, {}", dead.cause) };
+                    card = card.row(folk.name(id), how);
                 }
                 if town.died == 0 {
                     card = card.note("No one has been laid here since.");
