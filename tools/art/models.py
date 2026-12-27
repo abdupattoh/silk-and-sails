@@ -40,27 +40,80 @@ def mat(colour, kind="plain", rough=0.85):
     ramp.color_ramp.elements[0].color = dark
     ramp.color_ramp.elements[1].color = light
     ramp.color_ramp.elements.new(0.5).color = base
-    if kind in ("tiles", "stone"):
-        # Courses of tiles or blocks, running across whichever face it is.
-        mix = nodes.new("ShaderNodeVectorMath")
-        mix.operation = "ADD"
+    def calc(op, a, b=None):
+        n = nodes.new("ShaderNodeMath")
+        n.operation = op
+        for k, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[k].default_value = v
+            elif v is not None:
+                links.new(v, n.inputs[k])
+        return n.outputs[0]
+
+    def blotches(scale, low, high):
+        n = nodes.new("ShaderNodeTexNoise")
+        links.new(mapping.outputs["Vector"], n.inputs["Vector"])
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = 4.0
+        r = nodes.new("ShaderNodeMapRange")
+        r.inputs["From Min"].default_value = 0.36
+        r.inputs["From Max"].default_value = 0.64
+        r.inputs["To Min"].default_value = low
+        r.inputs["To Max"].default_value = high
+        links.new(n.outputs["Fac"], r.inputs["Value"])
+        return r.outputs[0]
+
+    def finish(colour_out, shade):
+        times = nodes.new("ShaderNodeVectorMath")
+        times.operation = "SCALE"
+        links.new(colour_out, times.inputs[0])
+        links.new(shade, times.inputs["Scale"])
+        links.new(times.outputs[0], bsdf.inputs["Base Color"])
+
+    if kind in ("tiles", "brick"):
+        # Courses of tiles or bricks, running across whichever face it is.
+        add = nodes.new("ShaderNodeVectorMath")
+        add.operation = "ADD"
         sep = nodes.new("ShaderNodeSeparateXYZ")
         links.new(mapping.outputs["Vector"], sep.inputs[0])
         comb = nodes.new("ShaderNodeCombineXYZ")
-        links.new(sep.outputs["X"], mix.inputs[0])
-        links.new(sep.outputs["Y"], mix.inputs[1])
-        links.new(mix.outputs[0], comb.inputs["X"])
+        links.new(sep.outputs["X"], add.inputs[0])
+        links.new(sep.outputs["Y"], add.inputs[1])
+        links.new(add.outputs[0], comb.inputs["X"])
         links.new(sep.outputs["Z"], comb.inputs["Y"])
+        row = 0.075 if kind == "tiles" else 0.06
         brick = nodes.new("ShaderNodeTexBrick")
         links.new(comb.outputs[0], brick.inputs["Vector"])
-        brick.inputs["Color1"].default_value = base
-        brick.inputs["Color2"].default_value = tuple(c * 0.72 for c in base[:3]) + (1.0,)
+        brick.inputs["Color1"].default_value = tuple(min(1, c * 1.3) for c in base[:3]) + (1.0,)
+        brick.inputs["Color2"].default_value = tuple(c * 0.55 for c in base[:3]) + (1.0,)
         brick.inputs["Mortar"].default_value = dark
         brick.inputs["Scale"].default_value = 1.0
-        brick.inputs["Brick Width"].default_value = 0.11 if kind == "tiles" else 0.2
-        brick.inputs["Row Height"].default_value = 0.065 if kind == "tiles" else 0.095
-        brick.inputs["Mortar Size"].default_value = 0.008
-        links.new(brick.outputs["Color"], bsdf.inputs["Base Color"])
+        brick.inputs["Brick Width"].default_value = 0.085 if kind == "tiles" else 0.14
+        brick.inputs["Row Height"].default_value = row
+        brick.inputs["Mortar Size"].default_value = 0.007
+        shade = blotches(3.5, 0.7, 1.22)
+        if kind == "tiles":
+            # Each course shades the top of the one below it.
+            within = calc("FRACT", calc("DIVIDE", sep.outputs["Z"], row))
+            shade = calc("MULTIPLY", shade, calc("SUBTRACT", 1.25, calc("MULTIPLY", within, 0.55)))
+        finish(brick.outputs["Color"], shade)
+    elif kind == "stone":
+        # Rough blocks of every shape, set in mortar.
+        mapping.inputs["Scale"].default_value = (9.0, 9.0, 13.0)
+        cells = nodes.new("ShaderNodeTexVoronoi")
+        links.new(mapping.outputs["Vector"], cells.inputs["Vector"])
+        cells.inputs["Scale"].default_value = 1.0
+        edges = nodes.new("ShaderNodeTexVoronoi")
+        links.new(mapping.outputs["Vector"], edges.inputs["Vector"])
+        edges.inputs["Scale"].default_value = 1.0
+        edges.feature = "DISTANCE_TO_EDGE"
+        grey = nodes.new("ShaderNodeSeparateColor")
+        links.new(cells.outputs["Color"], grey.inputs[0])
+        tone = calc("ADD", 0.42, calc("MULTIPLY", grey.outputs[0], 0.75))
+        mortar = calc("ADD", 0.45, calc("MULTIPLY", calc("MINIMUM", calc("MULTIPLY", edges.outputs["Distance"], 9.0), 1.0), 0.55))
+        flat = nodes.new("ShaderNodeRGB")
+        flat.outputs[0].default_value = base
+        finish(flat.outputs[0], calc("MULTIPLY", calc("MULTIPLY", tone, mortar), 1.0))
     else:
         noise = nodes.new("ShaderNodeTexNoise")
         links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
@@ -219,7 +272,7 @@ def door(x, y, z=0.0, w=0.15, h=0.27, out=-1):
 
 
 def chimney(x, y, z, h=0.28):
-    box(x, y, z, 0.1, 0.1, h, mat("9a5038", "stone"))
+    box(x, y, z, 0.1, 0.1, h, mat("9a5038", "brick"))
     box(x, y, z + h, 0.125, 0.125, 0.03, mat("6a6258", "plain"))
 
 
@@ -245,6 +298,10 @@ def timbering(w, d, z0, z1, faces=(-1, 1), shift=0.0):
             box(x, shift, z, 0.018, d + 0.02, t, beam)
         for y in (-d / 2, 0, d / 2):
             box(x, shift + y, z0, 0.02, t, z1 - z0, beam)
+
+
+def kind_of_yard(wall, roof):
+    return sum(map(ord, wall + roof)) % 3
 
 
 def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_kind="tiles",
@@ -332,6 +389,15 @@ def house(wall, roof, w=1.0, d=0.72, storeys=1, pitch=0.45, frame=False, roof_ki
         rod((tx, ty, 0.2), (tx, ty, 0.34), 0.02, wm, 8, 0.12)
         rod((tx, ty, top + 0.18), (tx, ty, top + 0.56), 0.17, rm, 8, 0.0)
         window(tx, ty - 0.11, top - 0.14, 0.06, 0.12)
+    if kind_of_yard(wall, roof) == 0:
+        shrub(-w / 2 - 0.04, -d / 2 - 0.08, 0.07, 3)
+        barrel(w / 2 + 0.02, -d / 2 - 0.07, 0, 0.85)
+    elif kind_of_yard(wall, roof) == 1:
+        woodpile(-w / 2 + 0.02, -d / 2 - 0.22, 3)
+        tool(w / 2 - 0.08, -d / 2 - 0.09, kind=1)
+    else:
+        ivy(-w / 2 + 0.07, -d / 2 - 0.015, top, 5)
+        shrub(w / 2 - 0.02, -d / 2 - 0.09, 0.075, 9)
     for c in range(chimneys):
         cx = (-0.3 + 0.6 * c) * w
         chimney(cx, 0.08, top + rise * 0.35, rise * 0.75 + 0.08)
@@ -342,18 +408,18 @@ HOUSES = {
     "cottage": dict(wall="e4d6b4", roof="b8944e", roof_kind="thatch", w=0.95, pitch=0.62, frame=True, hip=0.5, leanto=1, flare=0.1),
     "halftimber": dict(wall="efe6d0", roof="a4492e", storeys=2, w=0.9, pitch=0.7, frame=True, ridge="y", jetty=0.06, leanto=-1),
     "townhouse": dict(wall="d9a66a", roof="8e3c2a", storeys=2, w=1.05, pitch=0.68, frame=True, wing=1, dormers=1),
-    "stepgable": dict(wall="a8553c", wall_kind="stone", roof="4c5260", storeys=2, w=0.85, d=0.8, pitch=0.8, ridge="y", stepped=True, turret=True),
+    "stepgable": dict(wall="a8553c", wall_kind="brick", roof="4c5260", storeys=2, w=0.85, d=0.8, pitch=0.8, ridge="y", stepped=True, turret=True),
     "stonehouse": dict(wall="b9b0a0", wall_kind="stone", roof="5a606c", w=1.15, pitch=0.6, chimneys=2, wing=-1, hip=0.35),
     # Brick and slate, for the age of steam.
-    "terrace": dict(wall="9c4a36", wall_kind="stone", roof="49505e", storeys=2, w=1.2, pitch=0.42, chimneys=2, dormers=2, flare=0.02),
-    "tenement": dict(wall="7e3c2e", wall_kind="stone", roof="3c424e", storeys=3, w=0.95, pitch=0.38, chimneys=2, hip=0.4, wing=1, flare=0.02),
+    "terrace": dict(wall="9c4a36", wall_kind="brick", roof="49505e", storeys=2, w=1.2, pitch=0.42, chimneys=2, dormers=2, flare=0.02),
+    "tenement": dict(wall="7e3c2e", wall_kind="brick", roof="3c424e", storeys=3, w=0.95, pitch=0.38, chimneys=2, hip=0.4, wing=1, flare=0.02),
     "villa": dict(wall="d8bc88", roof="50586a", storeys=2, w=1.1, d=0.85, pitch=0.46, chimneys=2, hip=0.9, dormers=1, leanto=1, flare=0.03),
-    "works_cottage": dict(wall="a86650", wall_kind="stone", roof="6a4438", w=0.95, pitch=0.55, leanto=-1, flare=0.04),
+    "works_cottage": dict(wall="a86650", wall_kind="brick", roof="6a4438", w=0.95, pitch=0.55, leanto=-1, flare=0.04),
 }
 
 
 def church(brick=False):
-    wm = mat("a0533c" if brick else "c9c0ac", "stone")
+    wm = mat("a0533c", "brick") if brick else mat("c9c0ac", "stone")
     rm = mat("3f4a5c" if brick else "57606e", "tiles")
     box(0.18, 0, 0, 1.5, 0.82, 0.85, wm)
     gable(0.18, 0, 0.85, 1.5, 0.82, 0.62, rm, wm)
@@ -365,7 +431,9 @@ def church(brick=False):
     for z in (0.95, 1.4):
         window(-0.78, -0.28, z, 0.12, 0.2)
     door(-0.78, -0.28, w=0.2, h=0.36)
-    ball(-0.78, -0.3, 1.2, 0.09, mat("f0e8d0"), squash=1.0)
+    rod((-0.78, -0.27, 1.2), (-0.78, -0.3, 1.2), 0.105, mat("4a3524"), 16)
+    rod((-0.78, -0.3, 1.2), (-0.78, -0.31, 1.2), 0.085, mat("f0e8d0"), 16)
+    rod((-0.78, -0.32, 1.2), (-0.74, -0.32, 1.24), 0.008, mat("2c2c2c"), 4)
     base, tip = 1.75, 2.85
     h = 0.3
     mesh([(-0.78 - h, -h, base), (-0.78 + h, -h, base), (-0.78 + h, h, base), (-0.78 - h, h, base), (-0.78, 0, tip)],
@@ -406,7 +474,7 @@ def crate(x, y, z=0.0, s=0.12, turn=0.0):
 
 
 def warehouse(brick=False):
-    wm = mat("8c4634", "stone") if brick else mat("c8a878", "planks")
+    wm = mat("8c4634", "brick") if brick else mat("c8a878", "planks")
     rm = mat("4a5060" if brick else "7c4a34", "tiles")
     box(0, 0, 0, 1.3, 0.85, 0.72, wm)
     gable(0, 0, 0.72, 1.3, 0.85, 0.5, rm, wm, along="y")
@@ -422,6 +490,9 @@ def warehouse(brick=False):
         crate(x, y, 0.12 if i == 2 else 0, 0.12, i * 0.4)
     barrel(0.5, -0.55)
     barrel(0.64, -0.52)
+    broken_wheel(0.3, -0.66)
+    sacks(-0.28, -0.58, 4, 31)
+    rubbish(0.78, -0.45, 23)
 
 
 def shed(x, y, w, d, h, wall, roof, roof_kind="thatch", pitch=0.45):
@@ -434,7 +505,7 @@ def shed(x, y, w, d, h, wall, roof, roof_kind="thatch", pitch=0.45):
 
 def bakery():
     house("efd4a4", "a4492e", w=0.95, d=0.7, pitch=0.55, frame=True, chimneys=0)
-    stone = mat("a86048", "stone")
+    stone = mat("a86048", "brick")
     ball(0.68, -0.08, 0.14, 0.26, stone, squash=0.85)
     box(0.68, -0.08, 0, 0.5, 0.46, 0.14, mat("8a8274", "stone"))
     chimney(0.7, 0.02, 0.3, 0.36)
@@ -442,6 +513,10 @@ def bakery():
     for i in range(3):
         ball(-0.62 + i * 0.09, -0.45, 0.19, 0.04, mat("c8883c"), squash=0.6)
     box(-0.53, -0.45, 0, 0.34, 0.13, 0.16, mat("8a5c32", "planks"))
+    woodpile(-0.95, 0.0, 4)
+    sacks(0.36, -0.5, 4, 11)
+    tool(0.93, -0.22, -0.1, 0)
+    rubbish(0.9, -0.45, 2)
 
 
 def weaver():
@@ -452,25 +527,40 @@ def weaver():
     rod((0.62, -0.25, 0.48), (1.05, -0.25, 0.48), 0.012, post)
     for i, c in enumerate(["b83848", "3870a8", "d8a830"]):
         box(0.69 + i * 0.14, -0.25, 0.17, 0.11, 0.015, 0.31, mat(c, "cloth"))
+    tub(-0.62, -0.42, "b83848")
+    tub(-0.4, -0.5, "3870a8")
+    basket(0.45, -0.5, "eee8da")
+    rubbish(0.95, -0.45, 4)
+    shrub(-0.66, -0.05, 0.08, 4)
 
 
 def salter():
     house("b4c4bc", "b0904c", roof_kind="thatch", w=0.95, pitch=0.55)
     for i, (x, y) in enumerate([(0.62, -0.3), (0.76, -0.3), (0.69, -0.16), (0.69, -0.23)]):
         barrel(x, y, 0.15 if i == 3 else 0)
+    sacks(-0.66, -0.42, 4, 3)
+    tub(-0.35, -0.5, "d8e4e8")
+    tool(-0.85, -0.18, kind=0)
+    rubbish(0.2, -0.55, 8)
 
 
 def furnace():
-    wm = mat("6a3428", "stone")
+    wm = mat("6a3428", "brick")
     box(0, 0, 0, 1.15, 0.8, 0.6, wm)
     gable(0, 0, 0.6, 1.15, 0.8, 0.26, mat("34343c", "tiles"), wm)
     box(-0.3, -0.41, 0, 0.3, 0.03, 0.3, mat("ff8a20", "plain", 0.3))
     for x, h in ((0.34, 1.7), (0.66, 1.3)):
-        rod((x, 0.22, 0), (x, 0.22, h), 0.13, mat("8a4232", "stone"), 10, 0.09)
+        rod((x, 0.22, 0), (x, 0.22, h), 0.13, mat("8a4232", "brick"), 10, 0.09)
         rod((x, 0.22, h), (x, 0.22, h + 0.06), 0.115, mat("3a3438"), 10)
     window(0.2, -0.4, 0.22)
     for i in range(7):
         ball(-0.72 + (i % 3) * 0.08, -0.4 + (i // 3) * 0.07, 0.05, 0.07, mat("2a282c"), rough=0.5, seed=i, detail=1)
+    rubbish(0.15, -0.6, 12, 0.3)
+    rubbish(0.85, -0.3, 13)
+    tool(-0.02, -0.48, kind=0)
+    tool(0.55, -0.5, -0.12, 2)
+    broken_wheel(0.82, -0.55)
+    tub(-0.6, -0.62)
 
 
 def smithy():
@@ -479,6 +569,13 @@ def smithy():
     box(0.68, -0.3, 0, 0.1, 0.1, 0.14, mat("5a3a22", "planks"))
     box(0.68, -0.3, 0.14, 0.24, 0.09, 0.07, iron)
     crate(0.66, 0.0, 0, 0.16)
+    broken_wheel(-0.6, -0.55)
+    broken_wheel(0.9, -0.05)
+    tub(0.4, -0.52)
+    rubbish(0.75, -0.52, 6)
+    woodpile(-0.95, -0.1, 3)
+    for i in range(5):
+        rod((-0.2 + i * 0.03, -0.42, 0.0), (-0.16 + i * 0.03, -0.39, 0.26), 0.007, mat("3a3c42", "plain", 0.4), 4)
 
 
 def workshop():
@@ -486,6 +583,10 @@ def workshop():
     crate(0.72, -0.3, 0, 0.14, 0.3)
     crate(0.72, -0.3, 0.14, 0.1, 0.8)
     barrel(-0.72, -0.3)
+    woodpile(0.55, -0.62, 4)
+    sacks(-0.6, -0.55, 3, 5)
+    tool(-0.45, -0.45, kind=2)
+    rubbish(-0.15, -0.6, 9, 0.25)
 
 
 def barn():
@@ -497,6 +598,12 @@ def barn():
         rod((-0.16, -0.39, 0.03), (0.16, -0.39, 0.35) if s > 0 else (0.16, -0.39, 0.03), 0.014, mat("e8dcc0"), 4)
     for i, (x, y) in enumerate([(0.66, -0.22), (0.68, 0.06)]):
         ball(x, y, 0.1, 0.17, mat("d8b450", "thatch"), squash=0.8, rough=0.15, seed=i)
+    woodpile(-0.82, -0.15, 3)
+    tool(-0.36, -0.44, kind=1)
+    tool(0.32, -0.44, -0.1, 2)
+    sacks(-0.58, -0.46, 3, 21)
+    broken_wheel(0.5, -0.5)
+    rubbish(0.2, -0.6, 3)
 
 
 def windmill(sails_at=0.0):
@@ -538,6 +645,10 @@ def mine():
             rod(c, c + Vector((math.cos(a), 0, math.sin(a))) * 0.15, 0.008, iron, 4)
     for i in range(10):
         ball(0.62 + (i % 4) * 0.08, -0.3 + (i // 4) * 0.08, 0.04 + 0.03 * (i // 8), 0.06, mat("35302e"), rough=0.6, seed=i, detail=1)
+    tool(-0.14, -0.34, kind=0)
+    tool(-0.72, -0.3, -0.1, 2)
+    rubbish(0.0, -0.45, 25, 0.3)
+    broken_wheel(-0.75, -0.48)
 
 
 def woodcutter():
@@ -551,6 +662,10 @@ def woodcutter():
             rod((x, y, z), (x, y + 0.42, z), 0.053, bark, 8)
             rod((x, y - 0.004, z), (x, y, z), 0.043, cut, 8)
     rod((-0.1, -0.42, 0), (-0.1, -0.42, 0.1), 0.08, bark, 10)
+    rubbish(-0.45, -0.38, 15, 0.25)
+    rubbish(0.1, -0.5, 16, 0.2)
+    tool(-0.62, -0.22, kind=0)
+    woodpile(-0.95, -0.05, 3)
 
 
 def trapper():
@@ -561,6 +676,9 @@ def trapper():
     rod((0.22, -0.2, 0.45), (0.72, -0.2, 0.45), 0.014, post)
     for i, c in enumerate(["7a5030", "4c3424", "9a7048"]):
         box(0.31 + i * 0.15, -0.2, 0.2, 0.11, 0.025, 0.24, mat(c, "thatch"))
+    basket(-0.62, -0.3, "8a6844")
+    woodpile(-0.55, -0.45, 3)
+    rubbish(0.45, -0.45, 17)
 
 
 def fisher():
@@ -576,6 +694,12 @@ def fisher():
         t = k / 4
         rod((0.22, -0.1 - 0.18 * t, 0.43 - 0.4 * t), (0.78, -0.1 - 0.18 * t, 0.43 - 0.4 * t), 0.004, net, 4)
     barrel(0.05, -0.34)
+    basket(-0.62, -0.32)
+    basket(-0.46, -0.45)
+    tub(0.35, -0.5)
+    rubbish(0.75, -0.45, 19)
+    for x in (-0.2, -0.12):
+        rod((x, -0.5, 0.01), (x + 0.5, -0.4, 0.03), 0.009, mat("8a6438", "planks"), 5)
 
 
 def stall(awning_only=False):
@@ -717,6 +841,87 @@ def cargo_pile():
     crate(0.07, 0.01, 0.15, 0.12, 0.5)
     barrel(-0.17, -0.02)
     barrel(-0.1, 0.13)
+
+
+# ---- What lies about a yard ----
+
+def woodpile(x, y, n=4):
+    bark, cut = mat("6a4626", "planks"), mat("d8ac6c")
+    for row in range(3):
+        for i in range(n - row):
+            px, z = x + i * 0.075 + row * 0.0375, 0.038 + row * 0.065
+            rod((px, y, z), (px, y + 0.2, z), 0.036, bark, 7)
+            rod((px, y - 0.004, z), (px, y, z), 0.029, cut, 7)
+
+
+def sacks(x, y, n=3, seed=0):
+    for i in range(n):
+        ball(x + (i % 2) * 0.09, y + (i // 2) * 0.07, 0.05, 0.065, mat(["c8b084", "b09468"][i % 2], "cloth"), squash=0.85, rough=0.25, seed=seed + i)
+
+
+def tool(x, y, lean=0.1, kind=0):
+    """A shovel, rake or fork leaning on a wall behind it."""
+    wood, iron = mat("8a6438", "planks"), mat("4a4c52", "plain", 0.4)
+    top = (x + lean, y + 0.07, 0.36)
+    rod((x, y, 0.01), top, 0.009, wood, 5)
+    if kind == 0:
+        box(x, y, 0, 0.07, 0.02, 0.08, iron)
+    elif kind == 1:
+        box(x, y, 0.01, 0.13, 0.02, 0.025, wood)
+        for k in range(5):
+            rod((x - 0.055 + k * 0.028, y, 0.01), (x - 0.055 + k * 0.028, y - 0.04, 0.0), 0.004, iron, 4)
+    else:
+        for k in (-1, 0, 1):
+            rod((x, y, 0.06), (x + k * 0.03, y - 0.02, -0.01), 0.005, iron, 4)
+
+
+def rubbish(x, y, seed=0, spread=0.16):
+    """Offcuts, stones and bits of broken pot."""
+    rnd = random.Random(seed)
+    for i in range(9):
+        px, py = x + rnd.uniform(-spread, spread), y + rnd.uniform(-spread, spread) * 0.6
+        which = i % 3
+        if which == 0:
+            box(px, py, 0, rnd.uniform(0.07, 0.15), 0.025, 0.014, mat("7a5a38", "planks"), rnd.uniform(0, 3.1), bevel=0)
+        elif which == 1:
+            ball(px, py, 0.015, rnd.uniform(0.018, 0.035), mat("8a8478"), squash=0.6, rough=0.4, seed=seed + i, detail=1)
+        else:
+            ball(px, py, 0.012, 0.022, mat("a85c3c"), squash=0.4, rough=0.6, seed=seed + i, detail=1)
+
+
+def broken_wheel(x, y):
+    wood = mat("5a3e26", "planks")
+    for k in range(11):
+        a, b = k / 14 * math.tau, (k + 1) / 14 * math.tau
+        rod((x + math.cos(a) * 0.11, y + math.sin(a) * 0.09, 0.02), (x + math.cos(b) * 0.11, y + math.sin(b) * 0.09, 0.02), 0.013, wood, 5)
+        if k % 3 == 0:
+            rod((x, y, 0.02), (x + math.cos(a) * 0.11, y + math.sin(a) * 0.09, 0.02), 0.007, wood, 4)
+
+
+def tub(x, y, water="3c6c84"):
+    rod((x, y, 0), (x, y, 0.09), 0.08, mat("7a5430", "planks"), 12, 0.095)
+    rod((x, y, 0.082), (x, y, 0.086), 0.08, mat(water, "plain", 0.15), 12)
+
+
+def basket(x, y, fill="8c9cb0"):
+    rod((x, y, 0), (x, y, 0.07), 0.05, mat("a88448", "thatch"), 10, 0.068)
+    for i in range(5):
+        ball(x + math.cos(i * 1.26) * 0.028, y + math.sin(i * 1.26) * 0.028, 0.075, 0.022, mat(fill), squash=0.6, seed=i, detail=1)
+
+
+def shrub(x, y, r=0.09, seed=0):
+    rnd = random.Random(seed)
+    for i in range(6):
+        ball(x + rnd.uniform(-r, r), y + rnd.uniform(-r, r) * 0.6, r * 0.6 + rnd.uniform(0, r * 0.4), r * 0.62,
+             mat(["4c7a2c", "5f8c36", "3f6a2a"][i % 3], "thatch"), rough=0.45, seed=seed * 7 + i, detail=2)
+
+
+def ivy(x, y, high, seed=0):
+    """Creeper up a wall that faces -y."""
+    rnd = random.Random(seed)
+    for i in range(38):
+        t = rnd.random()
+        ball(x + rnd.uniform(-0.09, 0.09) * (1 - t), y, t * high, 0.028, mat(["4c7a2c", "3a6028"][i % 2], "thatch"), squash=0.8, rough=0.5, seed=seed + i, detail=1)
 
 
 # ---- Carts and beasts ----
