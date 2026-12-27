@@ -18,12 +18,12 @@ struct Books {
 impl Books {
     fn open(w: &World) -> Books {
         let goods = (0..w.config.goods.len()).map(|g| w.goods_in_world(g) - net(w, g)).collect();
-        Books { money: w.total_money(), goods }
+        Books { money: w.total_money() - w.totals.minted, goods }
     }
 
     fn check(&self, w: &World, what: &str) {
         let slack = 1e-7 * self.money.abs().max(1000.0);
-        assert!((w.total_money() - self.money).abs() < slack, "{what}, day {}: money {} was {}", w.day, w.total_money(), self.money);
+        assert!((w.total_money() - w.totals.minted - self.money).abs() < slack, "{what}, day {}: money {} was {}", w.day, w.total_money(), self.money);
         for (g, start) in self.goods.iter().enumerate() {
             let (now, expected) = (w.goods_in_world(g), start + net(w, g));
             assert!((now - expected).abs() < 1e-6 * expected.abs().max(1000.0), "{what}, day {}: good {g} {now} not {expected}", w.day);

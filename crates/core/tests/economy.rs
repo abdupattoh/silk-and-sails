@@ -47,6 +47,7 @@ fn without_city_income(mut c: Config) -> Config {
         o.tithe = 0.0;
     }
     c.elite.at_seat = 0.0;
+    c.mint = None;
     c
 }
 
@@ -55,7 +56,7 @@ fn money_is_closed_and_goods_are_accounted_for() {
     for p in 0..PACKS.len() {
         let mut w = World::new(pack(p));
         let goods = w.config.goods.len();
-        let money = w.total_money();
+        let money = w.total_money() - w.totals.minted;
         let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
         for _ in 0..400 {
             w.step();
@@ -214,7 +215,7 @@ fn a_world_with_no_food_empties_without_breaking() {
     c.recipes.retain(|r| r.output != "grain" && r.output != "fresh fish");
     c.people.hunger_deaths_per_year = 2.0;
     let mut w = World::new(c);
-    let money = w.total_money();
+    let money = w.total_money() - w.totals.minted;
     for _ in 0..3000 {
         w.step();
     }
@@ -224,7 +225,7 @@ fn a_world_with_no_food_empties_without_breaking() {
     if w.settlements.iter().any(|s| s.population > 0) {
         assert!(w.settlements.iter().all(|s| s.population > 0 || s.household_cash == 0.0));
     }
-    assert!((w.total_money() - money).abs() < 1e-3);
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
     assert!(w.history.back().unwrap().price.iter().flatten().all(|p| p.is_finite() && *p >= 0.0));
 }
 
@@ -322,13 +323,13 @@ fn bandits_rob_land_traders_and_nothing_goes_missing() {
     let mut c = pack(0);
     c.bandits.chance_per_day = 0.1;
     let mut w = World::new(c);
-    let (money, goods) = (w.total_money(), w.config.goods.len());
+    let (money, goods) = (w.total_money() - w.totals.minted, w.config.goods.len());
     let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
     for _ in 0..300 {
         w.step();
     }
     assert!(w.robberies > 0 && w.totals.lost.iter().sum::<f64>() > 0.0);
-    assert!((w.total_money() - money).abs() < 1e-3);
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
     for (g, start) in start.into_iter().enumerate() {
         let t = &w.totals;
         let expected = start + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
@@ -436,7 +437,7 @@ fn prices_do_not_jump_about() {
 fn a_deserted_town_stops_working_and_loses_its_lord() {
     let mut w = run(pack(0), 50);
     let gone = w.lords[0].seat;
-    let money = w.total_money();
+    let money = w.total_money() - w.totals.minted;
     w.settlements[gone].population = 0;
     let made: f64 = w.settlements[gone].sites.iter().map(|s| s.made).sum();
     assert!(made > 0.0);
@@ -445,7 +446,7 @@ fn a_deserted_town_stops_working_and_loses_its_lord() {
     assert!(town.sites.iter().all(|s| s.made == 0.0 && s.cash == 0.0));
     assert!(town.household_cash == 0.0 && town.market_cash <= 0.0);
     assert!(w.lords.iter().all(|l| l.seat != gone));
-    assert!((w.total_money() - money).abs() < 1e-3);
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
 }
 
 #[test]
@@ -615,7 +616,7 @@ fn new_settlements_join_the_world() {
     c.founding.chance = 0.5;
     c.founding.coin_per_head = 0.0;
     let mut w = World::new(c);
-    let (money, first) = (w.total_money(), w.settlements.len());
+    let (money, first) = (w.total_money() - w.totals.minted, w.settlements.len());
     for _ in 0..600 {
         w.step();
     }
@@ -623,7 +624,7 @@ fn new_settlements_join_the_world() {
     assert!(towns > first, "none founded");
     assert!(w.settlements.iter().filter(|t| t.outside.is_none()).count() <= w.config.founding.max_towns);
     head_count(&w);
-    assert!((w.total_money() - money).abs() < 1e-3);
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
     for new in first..towns {
         assert!((0..towns).all(|j| j == new || w.settlements[j].outside.is_some() || w.routes[0].get(new, j).is_some()));
         assert!(w.traders.iter().any(|t| t.known.iter().any(|k| k.0 == new)), "no trader heard of town {new}");
@@ -1225,7 +1226,7 @@ fn a_town_opens_kinds_of_workshop_it_lacks_and_closes_dwindled_ones() {
     let mut c = pack(0);
     c.labour.settle_days = 0;
     let mut w = World::new(c);
-    let coin = w.total_money();
+    let coin = w.total_money() - w.totals.minted;
     // Take a town's first trade away; its land and people still call for it.
     let recipe = w.settlements[0].sites[0].recipe;
     while let Some(k) = w.settlements[0].sites.iter().position(|x| x.recipe == recipe) {
@@ -1242,7 +1243,7 @@ fn a_town_opens_kinds_of_workshop_it_lacks_and_closes_dwindled_ones() {
     let t = &w.settlements[0];
     assert!(t.sites.iter().any(|x| x.recipe == recipe), "the trade did not return");
     assert_eq!(t.groups.len(), t.sites.len() + w.config.services.len() + 1);
-    assert!((w.total_money() - coin).abs() < 1e-6 * coin);
+    assert!((w.total_money() - w.totals.minted - coin).abs() < 1e-6 * coin);
     // Shrink one of two workshops of a trade to nothing: it closes.
     let s = (0..w.settlements.len()).find(|&s| (0..w.settlements[s].sites.len()).any(|k| w.alike(s, k).count() > 1)).unwrap();
     let k = (0..w.settlements[s].sites.len()).find(|&k| w.alike(s, k).count() > 1).unwrap();
@@ -1260,11 +1261,11 @@ fn stockrooms_and_selling_in_lots_keep_money_and_goods() {
         c.traders.sell_floor = 1.2;
         c.traders.patience_days = 30;
         let mut w = World::new(c);
-        let (money, goods) = (w.total_money(), w.config.goods.len());
+        let (money, goods) = (w.total_money() - w.totals.minted, w.config.goods.len());
         let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
         for _ in 0..400 {
             w.step();
-            assert!((w.total_money() - money).abs() < 1e-3, "money drifted on day {}", w.day);
+            assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3, "money drifted on day {}", w.day);
             for (g, start) in start.iter().enumerate() {
                 let t = &w.totals;
                 let expected = start + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
@@ -1318,11 +1319,11 @@ fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
 fn towns_build_their_works_from_their_own_purse() {
     for p in 0..PACKS.len() {
         let mut w = World::new(pack(p));
-        let money = w.total_money();
+        let money = w.total_money() - w.totals.minted;
         for _ in 0..1800 {
             w.step();
         }
-        assert!((w.total_money() - money).abs() < 1e-3);
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
         let finished: usize = w.settlements.iter().map(|t| t.works.iter().filter(|x| **x >= 1.0).count()).sum();
         assert!(finished > 0, "pack {p}: nothing built in five years");
     }
@@ -1333,10 +1334,10 @@ fn duties_polls_and_alms_move_coin_and_lose_none() {
     let mut c = pack(0);
     (c.tax.duty, c.tax.poll, c.people.alms) = (0.05, 0.05, 0.05);
     let mut w = World::new(c);
-    let money = w.total_money();
+    let money = w.total_money() - w.totals.minted;
     for _ in 0..400 {
         w.step();
-        assert!((w.total_money() - money).abs() < 1e-3, "money drifted on day {}", w.day);
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3, "money drifted on day {}", w.day);
     }
     assert!(w.settlements.iter().all(|t| t.treasury >= -1e-9 && t.groups.iter().all(|g| g.purse >= -1e-6)));
     assert!(w.settlements.iter().map(|t| t.tax_paid).sum::<f64>() > 0.0);
@@ -1350,12 +1351,12 @@ fn recipes_can_yield_more_and_take_substitutes_and_crafts_take_learners_slowly()
     let mut c = Config::parse(&text).expect("a pack with by-products and substitutes");
     c.labour.craft_intake = 0.05;
     let mut w = World::new(c);
-    let money = w.total_money();
+    let money = w.total_money() - w.totals.minted;
     let goods = w.config.goods.len();
     let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
     for _ in 0..400 {
         w.step();
-        assert!((w.total_money() - money).abs() < 1e-3);
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
     }
     for (g, start) in start.into_iter().enumerate() {
         let t = &w.totals;
@@ -1416,7 +1417,7 @@ fn markets_abroad_are_reached_only_by_sea_and_trade() {
                 assert!(!reached || transport.quay, "{} goes abroad overland", transport.name);
             }
         }
-        let (money, mut bought, mut sold) = (w.total_money(), vec![false; 200], vec![false; 200]);
+        let (money, mut bought, mut sold) = (w.total_money() - w.totals.minted, vec![false; 200], vec![false; 200]);
         for _ in 0..1500 {
             w.step();
             for m in &w.moves {
@@ -1437,7 +1438,7 @@ fn markets_abroad_are_reached_only_by_sea_and_trade() {
         }
         assert!(abroad.iter().all(|&o| bought[o]), "pack {p}: nothing was bought at a market abroad");
         assert!(abroad.iter().any(|&o| sold[o]), "pack {p}: nothing was ever sold abroad");
-        assert!((w.total_money() - money).abs() < 1e-2);
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-2);
         assert!(abroad.iter().all(|&o| w.settlements[o].market_cash > -1e-6), "pack {p}: a market abroad overspent");
     }
 }
