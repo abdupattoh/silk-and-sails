@@ -231,11 +231,19 @@ impl Sprites {
             Craft::Ship => 2.9,
             Craft::Steam => 2.9,
         };
+        use std::f32::consts::{PI, TAU};
         let angle = (-way.y / SQUASH).atan2(way.x);
-        let heading = ((angle / std::f32::consts::TAU * 16.0).round() as i32).rem_euclid(16) as u8;
+        // Ships and barges have twice the pictures of carts.
+        let afloat = matches!(craft, Craft::Barge | Craft::SteamBarge | Craft::Sail | Craft::Ship | Craft::Steam);
+        let round = if afloat { 32 } else { 16 };
+        let heading = ((angle / TAU * round as f32).round() as i32).rem_euclid(round) as u8;
+        // The last few degrees are made up by tilting the picture, so that it
+        // lies exactly along the way it goes.
+        let seen = |a: f32| (a.sin() * SQUASH).atan2(a.cos());
+        let short = seen(angle) - seen(f32::from(heading) * TAU / round as f32);
+        let lean = -((short + PI).rem_euclid(TAU) - PI);
         let phase = seed as f32 * 1.7;
         let t = time as f32;
-        let afloat = matches!(craft, Craft::Barge | Craft::SteamBarge | Craft::Sail | Craft::Ship | Craft::Steam);
         let (lift, roll) = if afloat {
             ((t * 1.9 + phase).sin() * long * 0.018, (t * 1.3 + phase).sin() * 0.045)
         } else if moving {
@@ -255,6 +263,6 @@ impl Sprites {
                 painter.circle_filled(from - spread, long * 0.035, fade);
             }
         }
-        self.draw(painter, name, heading, at + Vec2::new(0.0, lift), long / length, roll, Color32::WHITE);
+        self.draw(painter, name, heading, at + Vec2::new(0.0, lift), long / length, roll + lean, Color32::WHITE);
     }
 }

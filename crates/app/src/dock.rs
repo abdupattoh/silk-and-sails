@@ -3,7 +3,7 @@
 //! as many at once as there are bays and berths.
 
 use crate::art;
-use crate::sprites::Sprites;
+use crate::sprites::{SQUASH, Sprites};
 use crate::{hex, icons};
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Vec2};
 use sim_core::{Move, World};
@@ -142,12 +142,34 @@ impl Dock {
                 let t = t.clamp(0.0, 1.0) as f32;
                 t * t * (3.0 - 2.0 * t)
             };
-            let pos = if now < c.start + ARRIVE {
-                from + (stop - from) * ease((now - c.start) / ARRIVE)
-            } else if now < c.leaves() {
-                stop
+            // Ships swing in from seaward to lie along the pier, and swing
+            // out again; carts go straight along, held to the road.
+            let bow = if transport.quay { Vec2::new(5.0 * bu, 0.0) } else { Vec2::ZERO };
+            let arc = |a: Pos2, m: Pos2, b: Pos2, t: f32| a.lerp(m, t).lerp(m.lerp(b, t), t);
+            let at = |time: f64| -> Pos2 {
+                if time < c.start + ARRIVE {
+                    let t = ease((time - c.start) / ARRIVE);
+                    if transport.quay { arc(from, stop + bow, stop, t) } else { bend(from.lerp(stop, t)) }
+                } else if time < c.leaves() {
+                    if transport.quay { stop } else { bend(stop) }
+                } else {
+                    let t = ease((time - c.leaves()) / LEAVE);
+                    if transport.quay { arc(stop, stop + bow, to, t) } else { bend(stop.lerp(to, t)) }
+                }
+            };
+            let pos = at(now);
+            let moving = now < c.start + ARRIVE || now >= c.leaves();
+            // The way it moves over the next instant; a road turns its carts.
+            let ahead = at(now + 0.06) - pos;
+            let ahead = if ahead.length() > 0.01 { ahead } else { pos - at(now - 0.06) };
+            let moored = Vec2::new(-1.0, 0.0);
+            let way = if !moving {
+                if transport.quay { moored } else { at(c.leaves() + 0.2) - pos }
+            } else if transport.quay && now >= c.leaves() {
+                // It comes round from how it lay, and does not flip.
+                turned(moored, ahead, ease((now - c.leaves()) / (LEAVE * 0.45)))
             } else {
-                stop + (to - stop) * ease((now - c.leaves()) / LEAVE)
+                ahead
             };
             // What is aboard changes as it is carried off and on.
             let unloading = c.start + ARRIVE;
@@ -159,11 +181,6 @@ impl Dock {
                 None
             };
             let long = bu * if transport.quay { 2.2 } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
-            let way = if now < c.start + ARRIVE { stop - from } else { to - stop };
-            let moving = now < c.start + ARRIVE || now >= c.leaves();
-            let pos = if transport.quay { pos } else { bend(pos) };
-            // Moored, a ship lies along the pier and not as it came.
-            let way = if moving { way } else { Vec2::new(-1.0, 0.0) };
             art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             let r = long * 0.5;
             for (lot, begin, off) in [(c.unload, unloading, true), (c.load, c.loading, false)] {
@@ -195,5 +212,28 @@ impl Dock {
                 painter.text(spot, Align2::CENTER_CENTER, text, font, art::INK);
             }
         }
+    }
+}
+
+/// A heading on the screen a share of the way round from one to another, the
+/// short way, measured over the ground.
+fn turned(from: Vec2, to: Vec2, share: f32) -> Vec2 {
+    use std::f32::consts::{PI, TAU};
+    let angle = |v: Vec2| (-v.y / SQUASH).atan2(v.x);
+    let (a, b) = (angle(from), angle(to));
+    let a = a + ((b - a + PI).rem_euclid(TAU) - PI) * share;
+    Vec2::new(a.cos(), -a.sin() * SQUASH)
+}
+
+#[cfg(test)]
+mod heading_tests {
+    use super::*;
+
+    #[test]
+    fn turns_go_the_short_way() {
+        let west = Vec2::new(-1.0, 0.0);
+        let north = Vec2::new(0.0, -1.0);
+        let half = turned(west, north, 0.5);
+        assert!(half.x < 0.0 && half.y < 0.0, "{half:?}");
     }
 }

@@ -78,6 +78,23 @@ fn rounded(mut points: Vec<Pos2>) -> Vec<Pos2> {
     points
 }
 
+/// A point some tiles along a path, in tiles.
+fn path_point(path: &[usize], cols: usize, at: f32) -> Vec2 {
+    let centre = |tile: usize| Vec2::new((tile % cols) as f32 + 0.5, (tile / cols) as f32 + 0.5);
+    let at = at.clamp(0.0, (path.len() - 1) as f32);
+    let k = (at as usize).min(path.len().saturating_sub(2));
+    let here = centre(path[k]);
+    here + (centre(path[(k + 1).min(path.len() - 1)]) - here) * (at - k as f32)
+}
+
+/// The same on water: with the corners taken off, and bent as the map bends
+/// its rivers.
+fn water_point(path: &[usize], cols: usize, at: f32) -> Vec2 {
+    let p = (path_point(path, cols, at - 0.5) + path_point(path, cols, at) * 2.0 + path_point(path, cols, at + 0.5)) / 4.0;
+    let (x, y) = ground::painted(p.x, p.y);
+    Vec2::new(x, y)
+}
+
 /// From red, badly off, to green, well off.
 fn health(share: f32) -> Color32 {
     Color32::from_rgb((200.0 - 150.0 * share) as u8, (60.0 + 100.0 * share) as u8, 60)
@@ -641,7 +658,7 @@ impl App {
             centre -= response.drag_delta() / (fit * self.zoom);
             self.follow = None;
         }
-        if let Some(at) = self.follow.and_then(|i| self.trader_at(i)) {
+        if let Some((at, _)) = self.follow.and_then(|i| self.trader_at(i)) {
             centre = at;
         }
         // The view does not leave the map.
@@ -664,14 +681,15 @@ impl App {
         self.running && self.days_per_second > if self.narrow { FAST_NARROW } else { FAST }
     }
 
-    /// Where a trader is, in tiles. Between days they move on smoothly.
-    fn trader_at(&self, i: usize) -> Option<Vec2> {
+    /// Where a trader is, in tiles, and the way they are going. Between days
+    /// they move on smoothly.
+    fn trader_at(&self, i: usize) -> Option<(Vec2, Vec2)> {
         let w = &self.world;
         let t = w.traders.get(i)?;
         let cols = w.map.width;
         let centre = |tile: usize| Vec2::new((tile % cols) as f32 + 0.5, (tile / cols) as f32 + 0.5);
         Some(match t.place {
-            Place::At(s) => centre(w.settlements[s].tile),
+            Place::At(s) => (centre(w.settlements[s].tile), Vec2::new(1.0, 0.0)),
             Place::Road { from, to, left } => {
                 let route = w.routes[t.mode].get(from, to)?;
                 let gone = if self.running { self.due } else { 0.0 };
@@ -681,30 +699,21 @@ impl App {
                 let b = (i as f32 * 0.414).fract();
                 let along = (done + (a - 0.5) / route.days as f32).clamp(0.0, 1.0);
                 let at = along * (route.path.len() - 1) as f32;
-                let k = (at as usize).min(route.path.len() - 2);
-                let here = centre(route.path[k]);
-                let on = here + (centre(route.path[k + 1]) - here) * (at - k as f32);
-                let aside = on + Vec2::new(a - 0.5, b - 0.5) * 0.7;
+                let afloat = w.config.transports[t.mode].quay;
+                let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { path_point(&route.path, cols, at) };
+                let on = point(at);
+                // Taken from where they are drawn. On land, over a few tiles so
+                // that a staircase of tiles does not swing them about.
+                let span = if afloat { 0.6 } else { 1.8 };
+                let way = point(at + span) - point(at - span);
+                // Ships keep to the middle of their water.
+                let aside = if afloat { on + way.normalized().rot90() * (b - 0.5) * 0.22 } else { on + Vec2::new(a - 0.5, b - 0.5) * 0.7 };
                 // Spread out so they can be told apart, but never off the land.
                 // Off the edge of the map counts as water.
                 let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
-                if !w.config.transports[t.mode].quay && wet(aside) { on } else { aside }
+                (if !afloat && wet(aside) { on } else { aside }, way)
             }
         })
-    }
-
-    /// The way a trader on the road is going, taken over a few tiles so that
-    /// each bend does not swing it about.
-    fn heading(&self, i: usize, from: usize, to: usize, left: u32) -> Vec2 {
-        let w = &self.world;
-        let t = &w.traders[i];
-        let cols = w.map.width;
-        let centre = |tile: usize| Vec2::new((tile % cols) as f32, (tile / cols) as f32);
-        let Some(route) = w.routes[t.mode].get(from, to) else { return Vec2::new(1.0, 0.0) };
-        let done = (1.0 - left as f32 / route.days as f32).clamp(0.0, 1.0);
-        let k = ((done * (route.path.len() - 1) as f32) as usize).min(route.path.len() - 1);
-        let way = centre(route.path[(k + 4).min(route.path.len() - 1)]) - centre(route.path[k.saturating_sub(3)]);
-        if way == Vec2::ZERO { Vec2::new(1.0, 0.0) } else { way }
     }
 
     /// What a followed trader is about.
@@ -787,7 +796,7 @@ impl App {
         let time = ui.input(|i| i.time);
         // Run fast, only a followed trader is drawn, so only they are placed.
         let fast = self.fast();
-        let positions: Vec<Option<Vec2>> = (0..self.world.traders.len())
+        let positions: Vec<Option<(Vec2, Vec2)>> = (0..self.world.traders.len())
             .map(|i| if fast && self.follow != Some(i) { None } else { self.trader_at(i) })
             .collect();
         let zoom = self.zoom;
@@ -855,7 +864,7 @@ impl App {
         let mut legs = std::collections::BTreeMap::new();
         let mut waiting = vec![0u32; w.settlements.len()];
         for (i, t) in w.traders.iter().enumerate() {
-            let Place::Road { from, to, left } = t.place else {
+            let Place::Road { from, to, .. } = t.place else {
                 if let Place::At(s) = t.place {
                     waiting[s] += 1;
                 }
@@ -870,10 +879,9 @@ impl App {
             let transport = &w.config.transports[t.mode];
             // Small, and smaller still when empty, so that towns can be seen.
             let size = (1.1 + (transport.capacity as f32).sqrt() * 0.25).min(4.5) * grow * if t.cargo.is_some() { 1.0 } else { 0.7 };
-            let Some(at) = positions[i] else { continue };
+            let Some((at, way)) = positions[i] else { continue };
             let pos = origin + at * tile;
             if area.expand(20.0).contains(pos) {
-                let way = self.heading(i, from, to, left);
                 dots.push((i, pos, color, size, transport.craft(), way, t.cargo.map(|c| c.0)));
             }
         }
@@ -888,7 +896,12 @@ impl App {
         });
         for (&(mode, a, b), &shown) in &self.lanes {
             let Some(route) = w.routes[mode].get(a, b) else { continue };
-            let points = rounded(route.path.iter().map(|&i| centre(i)).collect());
+            let points = if w.config.transports[mode].quay {
+                let n = (route.path.len() - 1) * 3;
+                (0..=n).map(|k| origin + water_point(&route.path, cols, k as f32 / 3.0) * tile).collect()
+            } else {
+                rounded(route.path.iter().map(|&i| centre(i)).collect())
+            };
             if w.config.transports[mode].quay {
                 let color = Color32::from_white_alpha((shown.min(1.0) * 38.0) as u8);
                 painter.line(points, Stroke::new((0.3 + shown * 0.15) * grow, color));

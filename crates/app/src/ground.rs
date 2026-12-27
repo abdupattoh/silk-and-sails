@@ -57,6 +57,24 @@ fn height(t: Terrain) -> f32 {
     }
 }
 
+/// How far the country at a spot is taken from, coarsely and finely bent so
+/// that the square tiles do not show.
+fn bend(u: f32, v: f32) -> (f32, f32) {
+    let one = |salt| (noise(u * 0.9, v * 0.9, salt) - 0.5) * 0.7 + (noise(u * 3.1, v * 3.1, salt + 1) - 0.5) * 0.25;
+    (one(11), one(13))
+}
+
+/// Where on the painted map a point given in tiles has ended up: what travels
+/// on a river must be drawn where the river was drawn.
+pub fn painted(x: f32, y: f32) -> (f32, f32) {
+    let (mut u, mut v) = (x, y);
+    for _ in 0..4 {
+        let (dx, dy) = bend(u, v);
+        (u, v) = ((u + x - dx) / 2.0, (v + y - dy) / 2.0);
+    }
+    (u, v)
+}
+
 struct Country<'a> {
     map: &'a Map,
     /// How far each tile of sea lies from land, in tiles.
@@ -105,9 +123,8 @@ impl Country<'_> {
     }
 
     fn colour(&self, u: f32, v: f32) -> Rgb {
-        // Bent, coarsely and finely.
-        let bend = |salt| (noise(u * 0.9, v * 0.9, salt) - 0.5) * 0.7 + (noise(u * 3.1, v * 3.1, salt + 1) - 0.5) * 0.25;
-        let (x, y) = (u + bend(11), v + bend(13));
+        let (dx, dy) = bend(u, v);
+        let (x, y) = (u + dx, v + dy);
         let corners = self.around(x, y);
         let (mut sea, mut dry, mut ground, mut fertile) = (0.0, 0.0, [0.0; 3], 0.0);
         for (i, j, share) in corners {
@@ -290,4 +307,21 @@ pub fn paint(map: &Map) -> ColorImage {
         }
     }
     ColorImage::new(picture.size, picture.pixels)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn painted_undoes_the_bending() {
+        let mut worst = 0.0_f32;
+        for i in 0..2000 {
+            let (x, y) = (i as f32 * 0.137 % 60.0, i as f32 * 0.071 % 40.0);
+            let (u, v) = painted(x, y);
+            let (dx, dy) = bend(u, v);
+            worst = worst.max((u + dx - x).hypot(v + dy - y));
+        }
+        assert!(worst < 0.2, "{worst}");
+    }
 }
