@@ -552,8 +552,8 @@ pub struct Work {
     /// Only a town on water takes it on.
     #[serde(default)]
     pub harbour: bool,
-    /// More days of use that its market holds, as a place where goods are
-    /// gathered and passed on.
+    /// More days of use that its market can sit on without the price falling,
+    /// as a place where goods are gathered and passed on.
     #[serde(default)]
     pub stock_days: f64,
     /// Share more room in every store.

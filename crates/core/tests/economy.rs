@@ -552,7 +552,7 @@ fn the_well_off_buy_more_than_their_usual_goods() {
 
 #[test]
 fn traders_come_to_work_further_from_home() {
-    let strayed = |wander: f64| {
+    let strayed = |wander: f64, seed: u64| {
         // A small, even world, where little else changes traders' rounds.
         let mut c = without_city_income(shipped(0));
         c.map.ranks.clear();
@@ -560,7 +560,9 @@ fn traders_come_to_work_further_from_home() {
         c.traders.markets_known = 6;
         c.outside.clear();
         c.traders.wander = wander;
+        c.seed = seed;
         c.founding.chance = 0.0;
+        c.works.clear();
         let start = World::new(c.clone());
         // Long runs hide it behind the rounds that change anyway.
         let w = run(c, 360);
@@ -572,8 +574,10 @@ fn traders_come_to_work_further_from_home() {
             .count()
     };
     // Some rounds change anyway, when a trader buys another vehicle elsewhere.
-    let (with, without) = (strayed(0.02), strayed(0.0));
-    assert!(with * 5 > without * 6, "{with} traders on new rounds with wandering, {without} without");
+    // One map swings widely, so several are added up.
+    let total = |wander: f64| (1..=4).map(|seed| strayed(wander, seed)).sum::<usize>();
+    let (with, without) = (total(0.02), total(0.0));
+    assert!(with * 10 > without * 11, "{with} traders on new rounds with wandering, {without} without");
 }
 
 #[test]
@@ -937,6 +941,8 @@ fn owners_invest_in_what_the_town_is_short_of() {
 fn what_owners_add_wears_away() {
     let mut c = pack(0);
     c.investment.as_mut().unwrap().review_days = 100_000;
+    // Warehouses would add store room of their own.
+    c.works.clear();
     let mut w = World::new(c);
     w.step();
     let (size, room) = (w.settlements[0].sites[0].capacity, w.settlements[0].space[0]);

@@ -20,8 +20,8 @@ impl World {
         self.config.works.iter().zip(&self.settlements[s].works).filter(|x| *x.1 >= 1.0).map(|x| gift(x.0)).sum()
     }
 
-    /// Days of use a town's market aims to hold of a good: longer where it has
-    /// warehouses, but no longer than the good keeps.
+    /// Days of use a town's market can sit on: more than usual where it has
+    /// warehouses, but no more than the good keeps.
     pub(crate) fn days_held(&self, s: usize, g: usize) -> f64 {
         let keeps = self.config.market.shelf_lives / self.config.goods[g].spoil.max(1e-9);
         (self.config.market.stock_days + self.built(s, |w| w.stock_days)).min(keeps)

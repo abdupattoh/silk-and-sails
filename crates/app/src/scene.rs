@@ -624,7 +624,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                 for (what, gift) in [
                     ("Market stalls", f64::from(work.stalls)),
                     ("Berths", f64::from(work.berths)),
-                    ("More days of stock", work.stock_days),
+                    ("Days of goods warehoused", work.stock_days),
                     ("More store room, %", work.room * 100.0),
                     ("Fewer die of sickness, %", work.extra_deaths * 100.0),
                     ("Draws settlers, % more", work.draw * 100.0),

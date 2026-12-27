@@ -176,6 +176,8 @@ pub struct Settlement {
     pub stock: Vec<f64>,
     /// Stock at which the price equals the base price.
     pub target: Vec<f64>,
+    /// What warehouses can hold beyond that without the price falling.
+    pub held: Vec<f64>,
     /// Room in each kind of store, in load units.
     pub space: Vec<f64>,
     /// What is used here in a day, per good.
@@ -258,6 +260,7 @@ impl Settlement {
             death_due: 0.0,
             stock: Vec::new(),
             target: Vec::new(),
+            held: Vec::new(),
             space: Vec::new(),
             daily: Vec::new(),
             used: Vec::new(),
@@ -722,6 +725,7 @@ impl World {
                     death_due: 0.0,
                     opening_money: float + households + reserves.iter().sum::<f64>(),
                     stock: target.clone(),
+                    held: vec![0.0; target.len()],
                     target,
                     space: config.stores.iter().map(|k| k.room(population)).collect(),
                     daily: vec![0.0; config.goods.len()],
@@ -906,7 +910,12 @@ impl World {
 
     fn scarcity_at(&self, s: usize, g: usize, stock: f64) -> f64 {
         let town = &self.settlements[s];
-        let stock = stock.max(1e-6);
+        let mut stock = stock.max(1e-6);
+        // What the warehouses have room to sit on changes hands at the usual
+        // price, so a great load can be gathered or landed without moving it.
+        if stock > town.target[g] {
+            stock = (stock - town.held[g]).max(town.target[g]);
+        }
         let ratio = town.target[g] / stock;
         let e = self.config.market.price_elasticity;
         // The usual sensitivity needs no power, which is slow in a browser.

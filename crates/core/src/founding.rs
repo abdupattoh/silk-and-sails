@@ -100,6 +100,7 @@ impl World {
             birth_due: 0.0,
             death_due: 0.0,
             stock: vec![0.0; goods],
+            held: vec![0.0; self.config.goods.len()],
             target: targets(&self.config, party, &works),
             space: self.config.stores.iter().map(|k| k.room(party)).collect(),
             daily: vec![0.0; goods],
