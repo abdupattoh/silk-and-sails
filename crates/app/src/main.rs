@@ -75,6 +75,13 @@ fn hex(color: &str) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
+fn town_map_caption(population: Option<u32>, traders: u32) -> String {
+    match population {
+        Some(people) => format!("{people} people, {traders} traders here"),
+        None => format!("{traders} traders here"),
+    }
+}
+
 fn load(pack: usize, seed: Option<u64>) -> World {
     let mut config = Config::parse(PACKS[pack]).expect("bundled packs are valid");
     if let Some(seed) = seed {
@@ -921,17 +928,24 @@ impl App {
             painter.text(
                 pos + Vec2::new(0.0, radius + 8.0),
                 Align2::CENTER_CENTER,
-                format!("{} ({})", town.name, waiting[s]),
+                &town.name,
                 FontId::proportional(12.0),
+                Color32::BLACK,
+            );
+            painter.text(
+                pos + Vec2::new(0.0, radius + 20.0),
+                Align2::CENTER_CENTER,
+                town_map_caption(town.outside.is_none().then_some(town.population), waiting[s]),
+                FontId::proportional(10.0),
                 Color32::BLACK,
             );
             // Too fast to draw them one by one: say how many come in.
             let came = town.arrivals[0] + town.arrivals[1];
             if fast && came >= 0.5 {
                 painter.text(
-                    pos + Vec2::new(0.0, radius + 20.0),
+                    pos + Vec2::new(0.0, radius + 32.0),
                     Align2::CENTER_CENTER,
-                    format!("{came:.0}/day"),
+                    format!("{came:.0} arrivals/day"),
                     FontId::proportional(10.0),
                     Color32::from_black_alpha(170),
                 );
@@ -1151,6 +1165,18 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
         series(&|d| Some(f64::from(d.population.iter().sum::<u32>()) / d.population.len() as f64)),
         series(&|d| d.population.get(t).map(|&n| f64::from(n))),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::town_map_caption;
+
+    #[test]
+    fn map_captions_identify_population_and_traders() {
+        assert_eq!(town_map_caption(Some(120), 3), "120 people, 3 traders here");
+        assert_eq!(town_map_caption(Some(0), 0), "0 people, 0 traders here");
+        assert_eq!(town_map_caption(None, 2), "2 traders here");
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]

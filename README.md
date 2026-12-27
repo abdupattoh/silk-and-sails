@@ -7,7 +7,8 @@ and goods that physically move. Everything specific to an era lives in a TOML pa
 
 - **Map:** Wheel, pinch, or + / - / all to zoom; drag to pan. Zoomed in, tiles show woods, hills,
   and fields, towns show standing and empty houses, and loaded traders show mules, carts, boats,
-  and an icon of their cargo. Click a trader to follow them.
+  and an icon of their cargo. Captions show town population and traders currently there; at high
+  speed they also show arrivals per day. Click a trader to follow them.
 - **Inside a town:** Double-click a town (or press Look inside) to watch its fields, smoking
   workshops, granaries, market stalls, harbour, and townsfolk, with carts and boats pulling in and
   porters carrying loads to the stores. Roofs stay on, or lift off (Look in) to show the work
