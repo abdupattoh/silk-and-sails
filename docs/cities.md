@@ -22,7 +22,8 @@ store, how fast news travels, more traders, traders acting at once.
 
 `[provision]` in a pack. A town of `from_people` or more orders food from
 places with some to spare, pays for it and its carriage, and receives it after
-the journey. No shipped town is that large, so the shipped worlds are unchanged.
+the journey. The size is 1,000 in the 1400 pack and 1,500 in the 1850 pack. Over ten years no
+shipped town passed about 570 and 1,060, so the shipped worlds are unchanged.
 
 | City of 3,000 after ten years | People left | Fed |
 |---|---|---|

@@ -1,4 +1,4 @@
-Version: v0.30.135
+Version: v0.30.136
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -441,7 +441,8 @@ store, how fast news travels, more traders, traders acting at once.
 
 `[provision]` in a pack. A town of `from_people` or more orders food from
 places with some to spare, pays for it and its carriage, and receives it after
-the journey. No shipped town is that large, so the shipped worlds are unchanged.
+the journey. The size is 1,000 in the 1400 pack and 1,500 in the 1850 pack. Over ten years no
+shipped town passed about 570 and 1,060, so the shipped worlds are unchanged.
 
 | City of 3,000 after ten years | People left | Fed |
 |---|---|---|
@@ -5239,7 +5240,7 @@ materials = { timber = 5.0 }
 # A town this large orders food ahead from places with some to spare, and pays
 # for it and its carriage.
 [provision]
-from_people = 1000
+from_people = 1500
 cover_days = 20.0
 order_days = 5.0
 keep_days = 10.0

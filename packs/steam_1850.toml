@@ -629,7 +629,7 @@ materials = { timber = 5.0 }
 # A town this large orders food ahead from places with some to spare, and pays
 # for it and its carriage.
 [provision]
-from_people = 1000
+from_people = 1500
 cover_days = 20.0
 order_days = 5.0
 keep_days = 10.0
