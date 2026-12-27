@@ -188,6 +188,7 @@ impl Graphs {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             cards(ui, seen, town.is_none());
             charts(ui, w, seen);
+            by_town(ui, w);
         });
     }
 }
@@ -239,6 +240,27 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
             }
         });
     }
+}
+
+/// The headline figures broken down town by town.
+fn by_town(ui: &mut egui::Ui, w: &World) {
+    ui.collapsing("Break down by town", |ui| {
+        egui::Grid::new("by town").striped(true).show(ui, |ui| {
+            for head in ["town", "people", "food met", "coin a head", "workshops", "upgrades"] {
+                ui.strong(head);
+            }
+            ui.end_row();
+            for t in w.settlements.iter().filter(|t| t.population > 0) {
+                ui.label(&t.name);
+                ui.label(format!("{}", t.population));
+                ui.label(format!("{:.0}%", t.fed * 100.0));
+                ui.label(format!("{:.0}", t.household_cash / f64::from(t.population)));
+                ui.label(format!("{}", t.sites.len()));
+                ui.label(format!("{}", t.sites.iter().map(|x| x.tech).sum::<usize>()));
+                ui.end_row();
+            }
+        });
+    });
 }
 
 /// One stacked chart: the names and colours of its parts, and how to read them.

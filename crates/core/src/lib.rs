@@ -251,6 +251,12 @@ pub struct Trader {
 }
 
 impl Trader {
+    /// What a unit of the load cost.
+    pub fn paid(&self) -> f64 {
+        self.paid
+    }
+
+
     fn recall(&self, town: usize) -> Option<&Report> {
         self.known.iter().find(|k| k.0 == town).map(|k| &k.1)
     }

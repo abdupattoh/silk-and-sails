@@ -108,6 +108,10 @@ struct App {
     log_every: u64,
     /// Shade the map by recent land traffic.
     show_traffic: bool,
+    /// What the colour of a town on the map shows.
+    lens: Lens,
+    /// Days the chart lines are averaged over; 0 shows each day.
+    smooth: usize,
     /// How far the map is zoomed in, and where the view sits, in tiles from
     /// the middle.
     zoom: f32,
@@ -133,7 +137,7 @@ struct Seen {
     ways: Option<(u64, usize, usize)>,
     /// The day, good and town, and the chart lines for them: all towns and
     /// the picked one, for each of the four charts.
-    charts: Option<((u64, usize, usize), [Vec<[f64; 2]>; 8])>,
+    charts: Option<((u64, usize, usize, usize), [Vec<[f64; 2]>; 8])>,
 }
 
 impl App {
@@ -159,6 +163,8 @@ impl App {
             report: report::Report::default(),
             log_every: 10,
             show_traffic: false,
+            lens: Lens::default(),
+            smooth: 0,
             zoom: 1.0,
             pan: Vec2::ZERO,
             inside: false,
@@ -280,6 +286,11 @@ impl App {
         ui.separator();
         heading(ui, &mut self.rules, "Tracks and roads", Topic::Roads);
         ui.checkbox(&mut self.show_traffic, "show land traffic");
+        egui::ComboBox::from_label("towns coloured by").selected_text(self.lens.name()).show_ui(ui, |ui| {
+            for lens in Lens::ALL {
+                ui.selectable_value(&mut self.lens, lens, lens.name());
+            }
+        });
         let w = &self.world;
         let count = |level| (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) == level).count();
         let (_, track, road) = match self.seen.ways {
@@ -630,6 +641,11 @@ impl App {
                 ui.strong(format!("A {} trader from {}", transport.name, name(t.home)));
                 ui.label(doing);
                 ui.label(format!("{cargo}; {:.0} coin", t.cash));
+                if t.cargo.is_some() {
+                    ui.label(format!("paid {:.1} a unit for the load", t.paid()));
+                }
+                let round: Vec<&str> = t.known.iter().map(|k| name(k.0)).collect();
+                ui.label(format!("works among {}", round.join(", ")));
                 stop = ui.button("Stop following").clicked();
             });
         if stop {
@@ -787,12 +803,13 @@ impl App {
             painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
         }
 
+        let shown = self.lens.values(w, self.good);
         for (s, town) in w.settlements.iter().enumerate() {
             let pos = centre(town.tile);
             // A deserted town still shows, small.
             let radius = ((town.population as f32).sqrt() * 0.55).max(3.0) * grow;
-            // Green when people eat, red when they go hungry.
-            let fed = town.fed.clamp(0.0, 1.0) as f32;
+            // Green where the thing shown is well off, red where it is not.
+            let fed = shown[s];
             let health = if town.population == 0 {
                 Color32::GRAY
             } else {
@@ -907,11 +924,18 @@ impl App {
     }
 
     fn charts(&mut self, ui: &mut egui::Ui, open: &mut Option<Topic>) {
+        ui.horizontal(|ui| {
+            ui.small("lines show");
+            for (days, label) in [(0, "each day"), (7, "7 days"), (30, "a month"), (360, "a year")] {
+                ui.selectable_value(&mut self.smooth, days, label);
+            }
+        });
         let w = &self.world;
         let (g, t) = (self.good, self.town);
-        let key = (w.day, g, t);
+        let key = (w.day, g, t, self.smooth);
         if self.seen.charts.as_ref().is_none_or(|c| c.0 != key) {
-            self.seen.charts = Some((key, chart_lines(w, g, t)));
+            let smooth = self.smooth;
+            self.seen.charts = Some((key, chart_lines(w, g, t).map(|line| running(line, smooth))));
         }
         let Some((_, lines)) = &self.seen.charts else { return };
         let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
@@ -941,6 +965,72 @@ impl App {
                 p.line(line(&name, 7).color(PICKED));
             });
         });
+    }
+}
+
+/// Each point as the average of it and the `days` before.
+fn running(line: Vec<[f64; 2]>, days: usize) -> Vec<[f64; 2]> {
+    if days < 2 {
+        return line;
+    }
+    let mut sum = 0.0;
+    (0..line.len())
+        .map(|i| {
+            sum += line[i][1];
+            if i >= days {
+                sum -= line[i - days][1];
+            }
+            [line[i][0], sum / (i + 1).min(days) as f64]
+        })
+        .collect()
+}
+
+/// What the map can colour towns by.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+enum Lens {
+    #[default]
+    Food,
+    Scarcity,
+    Wealth,
+    Traffic,
+    Deposit,
+}
+
+impl Lens {
+    const ALL: [Lens; 5] = [Lens::Food, Lens::Scarcity, Lens::Wealth, Lens::Traffic, Lens::Deposit];
+
+    fn name(self) -> &'static str {
+        match self {
+            Lens::Food => "food needs met",
+            Lens::Scarcity => "plenty of the picked good",
+            Lens::Wealth => "household coin a head",
+            Lens::Traffic => "goods handled",
+            Lens::Deposit => "deposits left",
+        }
+    }
+
+    /// From 0, worst, to 1, best, for each town.
+    fn values(self, w: &World, good: usize) -> Vec<f32> {
+        let towns = 0..w.settlements.len();
+        let raw: Vec<f64> = towns
+            .map(|s| {
+                let t = &w.settlements[s];
+                match self {
+                    Lens::Food => t.fed,
+                    // Twice the usual price or more is the worst, half or less the best.
+                    Lens::Scarcity => (2.0 - w.scarcity(s, good)) / 1.5,
+                    Lens::Wealth => t.household_cash / f64::from(t.population.max(1)),
+                    Lens::Traffic => t.loads,
+                    Lens::Deposit => (0..w.config.recipes.len()).filter(|&r| t.sites.iter().any(|x| x.recipe == r)).filter_map(|r| w.deposit_left(s, r)).fold(1.0, f64::min),
+                }
+            })
+            .collect();
+        // Coin and goods are measured against the town with most.
+        let top = match self {
+            Lens::Wealth | Lens::Traffic => raw.iter().copied().fold(0.0, f64::max).max(1e-9),
+            _ => 1.0,
+        };
+        raw.iter().map(|x| (x / top).clamp(0.0, 1.0) as f32).collect()
     }
 }
 
