@@ -1,4 +1,4 @@
-Version: v0.30.129
+Version: v0.30.130
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -16112,9 +16112,9 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
     }
     let style = assets::of(w).1.card;
     let mut go = None;
+    let mut closed = false;
     let frame = Frame::new().fill(style.paper).stroke(Stroke::new(2.0, style.edge)).inner_margin(Margin::same(10));
     egui::Window::new("The followed family")
-        .open(open)
         .frame(frame)
         .title_bar(false)
         .default_pos([270.0, 60.0])
@@ -16127,6 +16127,7 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                 RichText::new(t).font(cards::font(lettering, heading, size)).color(style.ink)
             };
             let Some(&first) = folk.founders().first() else {
+                closed |= close(ui);
                 ui.label(text("No family is followed yet.".into(), false, 14.0));
                 ui.label(text("Look inside a town and click a house.".into(), false, 14.0));
                 return;
@@ -16134,7 +16135,10 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
             let surname = folk.name(first);
             let surname = surname.split_once(' ').map_or(surname.as_str(), |n| n.1).to_string();
             let living: Vec<Id> = folk.family().filter(|&p| folk.people[p as usize].died.is_none()).collect();
-            ui.label(text(format!("The {surname} Family"), true, 22.0));
+            ui.horizontal(|ui| {
+                ui.label(text(format!("The {surname} Family"), true, 22.0));
+                closed |= close(ui);
+            });
             ui.label(text(format!("{} living, {} buried", living.len(), folk.family().count() - living.len()), false, 13.0));
             if let Some(&p) = living.first() {
                 let town = usize::from(folk.people[p as usize].town);
@@ -16176,7 +16180,15 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                 }
             }
         });
+    if closed {
+        *open = false;
+    }
     go
+}
+
+/// A cross at the right of the line.
+fn close(ui: &mut egui::Ui) -> bool {
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| ui.button("×").on_hover_text("Close (Esc)").clicked()).inner
 }
 
 ===== FILE: crates/app/src/figures.rs =====
@@ -17424,6 +17436,24 @@ impl App {
         }
     }
 
+    /// Esc closes a pop-up, one at a time. A field being typed in keeps it.
+    fn escape(&mut self, ctx: &egui::Context) {
+        if ctx.memory(|m| m.focused().is_some()) || !ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            return;
+        }
+        if self.report.open {
+            self.report.open = false;
+        } else if self.rules.is_some() {
+            self.rules = None;
+        } else if self.kin {
+            self.kin = false;
+        } else if self.trading {
+            self.trading = false;
+        } else {
+            self.follow = None;
+        }
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::top("top").show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
@@ -17637,6 +17667,7 @@ impl App {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         theme::apply(ui.ctx(), &assets::of(&self.world).1.card);
+        self.escape(ui.ctx());
         let width = ui.max_rect().width();
         self.narrow = width < NARROW;
         if self.panels.is_none() {
@@ -19049,7 +19080,12 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
 fn main() -> eframe::Result {
     eframe::run_native(
         "Silk and Sails",
-        eframe::NativeOptions::default(),
+        // Opened full size: some desktops leave the outline of a small window
+        // behind when it is enlarged.
+        eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default().with_inner_size([1400.0, 900.0]).with_maximized(true),
+            ..Default::default()
+        },
         Box::new(|cc| {
             cards::install(&cc.egui_ctx);
             Ok(Box::new(App::new()))

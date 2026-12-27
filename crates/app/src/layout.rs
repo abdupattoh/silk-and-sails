@@ -104,6 +104,24 @@ impl App {
         }
     }
 
+    /// Esc closes a pop-up, one at a time. A field being typed in keeps it.
+    fn escape(&mut self, ctx: &egui::Context) {
+        if ctx.memory(|m| m.focused().is_some()) || !ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            return;
+        }
+        if self.report.open {
+            self.report.open = false;
+        } else if self.rules.is_some() {
+            self.rules = None;
+        } else if self.kin {
+            self.kin = false;
+        } else if self.trading {
+            self.trading = false;
+        } else {
+            self.follow = None;
+        }
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::top("top").show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
@@ -317,6 +335,7 @@ impl App {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         theme::apply(ui.ctx(), &assets::of(&self.world).1.card);
+        self.escape(ui.ctx());
         let width = ui.max_rect().width();
         self.narrow = width < NARROW;
         if self.panels.is_none() {

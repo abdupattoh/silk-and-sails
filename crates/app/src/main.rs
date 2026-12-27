@@ -1360,7 +1360,12 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
 fn main() -> eframe::Result {
     eframe::run_native(
         "Silk and Sails",
-        eframe::NativeOptions::default(),
+        // Opened full size: some desktops leave the outline of a small window
+        // behind when it is enlarged.
+        eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default().with_inner_size([1400.0, 900.0]).with_maximized(true),
+            ..Default::default()
+        },
         Box::new(|cc| {
             cards::install(&cc.egui_ctx);
             Ok(Box::new(App::new()))

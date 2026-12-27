@@ -28,9 +28,9 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
     }
     let style = assets::of(w).1.card;
     let mut go = None;
+    let mut closed = false;
     let frame = Frame::new().fill(style.paper).stroke(Stroke::new(2.0, style.edge)).inner_margin(Margin::same(10));
     egui::Window::new("The followed family")
-        .open(open)
         .frame(frame)
         .title_bar(false)
         .default_pos([270.0, 60.0])
@@ -43,6 +43,7 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                 RichText::new(t).font(cards::font(lettering, heading, size)).color(style.ink)
             };
             let Some(&first) = folk.founders().first() else {
+                closed |= close(ui);
                 ui.label(text("No family is followed yet.".into(), false, 14.0));
                 ui.label(text("Look inside a town and click a house.".into(), false, 14.0));
                 return;
@@ -50,7 +51,10 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
             let surname = folk.name(first);
             let surname = surname.split_once(' ').map_or(surname.as_str(), |n| n.1).to_string();
             let living: Vec<Id> = folk.family().filter(|&p| folk.people[p as usize].died.is_none()).collect();
-            ui.label(text(format!("The {surname} Family"), true, 22.0));
+            ui.horizontal(|ui| {
+                ui.label(text(format!("The {surname} Family"), true, 22.0));
+                closed |= close(ui);
+            });
             ui.label(text(format!("{} living, {} buried", living.len(), folk.family().count() - living.len()), false, 13.0));
             if let Some(&p) = living.first() {
                 let town = usize::from(folk.people[p as usize].town);
@@ -92,5 +96,13 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                 }
             }
         });
+    if closed {
+        *open = false;
+    }
     go
+}
+
+/// A cross at the right of the line.
+fn close(ui: &mut egui::Ui) -> bool {
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| ui.button("×").on_hover_text("Close (Esc)").clicked()).inner
 }
