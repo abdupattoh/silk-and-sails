@@ -775,6 +775,11 @@ impl World {
                 let stake = short.min(town.household_cash * INVESTMENT).max(0.0);
                 town.household_cash -= stake;
                 town.sites[w].cash += stake;
+                // Capital comes from the owners' purse where there are owners.
+                if let Some(k) = self.owners(s) {
+                    let group = &mut self.settlements[s].groups[k];
+                    group.purse -= stake.min(group.purse.max(0.0));
+                }
             }
             for &(g, n) in &self.config.recipes[kind].input_ids {
                 units = units.min(self.settlements[s].stock[g] / n);
@@ -1119,7 +1124,7 @@ impl World {
         let taken = if left > 1e-6 { taken } else { amount };
         let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
-        let toll = self.pay(i, here, self.config.market.toll * taken);
+        let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
         self.pay_porters(here, toll);
         self.settlements[here].loads += taken * self.config.goods[g].bulk;
         self.totals.shipped[g] += taken;
@@ -1251,7 +1256,8 @@ impl World {
             let room = capacity / self.config.goods[g].bulk;
             let (mut bought, mut spent) = (0.0, 0.0);
             while room - bought > 1e-9 && self.asking(here, g) < worth {
-                let budget = self.traders[i].cash - trip_cost - spent;
+                // Keep back the toll for taking the load out.
+                let budget = self.traders[i].cash - trip_cost - spent - toll / 2.0 * (bought + 1.0);
                 let (got, cost) = self.draw(here, g, (room - bought).min(1.0), budget, true);
                 if got <= 1e-9 {
                     break;
@@ -1261,6 +1267,8 @@ impl World {
             }
             if bought > 0.0 && worth * bought - spent > trip_cost {
                 self.traders[i].cash -= spent;
+                let out = self.pay(i, here, toll / 2.0 * bought);
+                self.pay_porters(here, out);
                 self.traders[i].cargo = Some((g, bought));
                 self.traders[i].busy = self.day;
                 self.settlements[here].loads += bought * self.config.goods[g].bulk;

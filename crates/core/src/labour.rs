@@ -96,7 +96,8 @@ impl World {
     /// Coin one serving costs here: so many meals of the cheapest food on sale.
     fn service_fee(&self, s: usize, i: usize) -> f64 {
         if self.config.services[i].per_load > 0.0 {
-            return self.config.market.toll;
+            // Half the toll at each gate: in and out.
+            return self.config.market.toll / 2.0;
         }
         let meal = |on_sale: bool| {
             self.config
@@ -139,10 +140,8 @@ impl World {
             let paid = got * day.fee[i];
             day.left[i] -= got;
             day.served[i] += got;
-            let groups = &mut self.settlements[s].groups;
-            groups[w].purse -= paid;
-            groups[first + i].purse += paid;
-            groups[first + i].takings += paid;
+            self.settlements[s].groups[w].purse -= paid;
+            self.pay_group(s, first + i, paid);
         }
     }
 
@@ -180,12 +179,19 @@ impl World {
     pub(crate) fn pay_porters(&mut self, s: usize, toll: f64) {
         let Some(i) = self.config.services.iter().position(|x| x.per_load > 0.0) else { return };
         let first = self.settlements[s].sites.len();
-        let group = &mut self.settlements[s].groups[first + i];
         // With nobody to do the work, the toll is shared by head like other coin.
-        if group.people >= 1.0 {
-            group.purse += toll;
-            group.takings += toll;
+        if self.settlements[s].groups[first + i].people >= 1.0 {
+            self.pay_group(s, first + i, toll);
         }
+    }
+
+    /// Coin already in the town's household cash, earned by one group. As with
+    /// the industries, part goes round the town and is left to be shared out.
+    fn pay_group(&mut self, s: usize, k: usize, coin: f64) {
+        let own = coin * (1.0 - self.config.labour.shared_income);
+        let group = &mut self.settlements[s].groups[k];
+        group.purse += own;
+        group.takings += own;
     }
 
     /// Households keep their houses up and build more where people lack them.
@@ -226,9 +232,11 @@ impl World {
                     group.purse -= (bought + pay) * mine / total;
                 }
                 town.household_cash -= bought;
-                town.groups[first + i].purse += pay;
-                town.groups[first + i].takings += pay;
             }
+            if total > 0.0 {
+                self.pay_group(s, first + i, pay);
+            }
+            let town = &mut self.settlements[s];
             town.upkept = if upkeep > 0.0 { (done / upkeep).min(1.0) } else { 1.0 };
             town.houses -= town.houses * self.config.people.house_decay_per_day * (1.0 - town.upkept);
             town.houses += ((done - upkeep).max(0.0) / h.build).min(short);
@@ -252,16 +260,32 @@ impl World {
         for group in &mut town.groups {
             group.people = if held > 0.0 { group.people * population / held } else { population / count };
         }
-        let purses: f64 = town.groups.iter().map(|g| g.purse).sum();
-        let cash = town.household_cash;
-        let share = cash - purses;
-        for group in &mut town.groups {
-            if population <= 0.0 {
-                group.purse = 0.0;
-            } else if share >= 0.0 {
-                group.purse += share * group.people / population;
-            } else {
-                group.purse *= cash.max(0.0) / purses.max(1e-9);
+        let owners = self.owners(s);
+        let town = &mut self.settlements[s];
+        let cash = town.household_cash.max(0.0);
+        let mut share = town.household_cash - town.groups.iter().map(|g| g.purse).sum::<f64>();
+        if population <= 0.0 {
+            town.groups.iter_mut().for_each(|g| g.purse = 0.0);
+            return;
+        }
+        // Coin nobody is marked as earning, the shared part of pay and famine
+        // relief among it, goes by head to those who work. A shortfall comes
+        // out of their purses before the owners'.
+        let working = |k: usize| Some(k) != owners;
+        let hands: f64 = town.groups.iter().enumerate().filter(|g| working(g.0)).map(|g| g.1.people).sum();
+        if share >= 0.0 {
+            for (_, group) in town.groups.iter_mut().enumerate().filter(|g| working(g.0)) {
+                group.purse += share * group.people / hands.max(1e-9);
+            }
+        } else {
+            let theirs: f64 = town.groups.iter().enumerate().filter(|g| working(g.0)).map(|g| g.1.purse).sum();
+            let cut = (-share).min(theirs);
+            for (_, group) in town.groups.iter_mut().enumerate().filter(|g| working(g.0)) {
+                group.purse -= cut * group.purse / theirs.max(1e-9);
+            }
+            share += cut;
+            if let Some(k) = owners.filter(|_| share < 0.0) {
+                town.groups[k].purse = (town.groups[k].purse + share).min(cash).max(0.0);
             }
         }
     }
@@ -330,6 +354,9 @@ impl World {
         if owned {
             town.groups.push(Group { people: population * owners, fed: 1.0, ..Group::default() });
         }
+        // Everyone starts with the same coin, owners included.
+        let each = town.household_cash / population.max(1.0);
+        town.groups.iter_mut().for_each(|g| g.purse = each * g.people);
         self.settle(s);
     }
 
@@ -383,7 +410,11 @@ impl World {
                 }
                 continue;
             }
-            let pay = per_worker * self.service_fee(s, i) * workforce;
+            // Once the trade has people, what it has really paid them counts if
+            // that is less than what a busy day would pay.
+            let full = per_worker * self.service_fee(s, i) * (1.0 - self.config.labour.shared_income) * workforce;
+            let group = &self.settlements[s].groups[sites + i];
+            let pay = if group.people >= 1.0 { full.min(group.earns) } else { full };
             let idle: Vec<f64> = (0..sites)
                 .map(|w| (self.settlements[s].groups[w].people - self.places(s, w) / workforce).max(0.0))
                 .collect();
