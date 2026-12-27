@@ -1,4 +1,4 @@
-Version: v0.30.116
+Version: v0.30.117
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -20376,7 +20376,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     );
                     let new = dead.min(ROWS * COLS) - n <= fresh.min(town.died as usize);
                     let name = if new { "gravenew" } else if art::jitter(n, 72) < 0.45 { "headstone" } else { "gravecross" };
-                    art.draw(&painter, name, 0, at, bu, (art::jitter(n, 73) - 0.5) * 0.12, white);
+                    art.draw(&painter, name, 0, at, bu * 1.7, (art::jitter(n, 73) - 0.5) * 0.12, white);
                 }
                 let mut card = Card::new("The Churchyard", format!("of {}", town.name))
                     .row("Buried since the reckoning began", format!("{}", town.died));

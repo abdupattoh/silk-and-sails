@@ -613,7 +613,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     );
                     let new = dead.min(ROWS * COLS) - n <= fresh.min(town.died as usize);
                     let name = if new { "gravenew" } else if art::jitter(n, 72) < 0.45 { "headstone" } else { "gravecross" };
-                    art.draw(&painter, name, 0, at, bu, (art::jitter(n, 73) - 0.5) * 0.12, white);
+                    art.draw(&painter, name, 0, at, bu * 1.7, (art::jitter(n, 73) - 0.5) * 0.12, white);
                 }
                 let mut card = Card::new("The Churchyard", format!("of {}", town.name))
                     .row("Buried since the reckoning began", format!("{}", town.died));
