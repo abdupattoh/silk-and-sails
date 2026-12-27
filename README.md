@@ -176,6 +176,10 @@ Unknown keys or dangling good/tier names in a pack are refused at load with an e
     ./build-web.sh                      # web page (see the script for one-time setup)
     python3 -m http.server -d web       # then open http://localhost:8000
 
+On Windows with WSL, install a cursor theme for the desktop window:
+`sudo apt install dmz-cursor-theme`. The app then runs under X11, which avoids a
+see-through copy of the window that WSL leaves behind under Wayland.
+
 ### Logging
 
 Tick "Log samples for analysis" to record one row per town, and one for the world, every N days

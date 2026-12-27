@@ -1356,8 +1356,31 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
     ]
 }
 
+/// Under Wayland, Windows' Linux subsystem leaves a see-through copy of the
+/// window behind when its size changes, so X11 is used there. X11 shows no
+/// pointer without a cursor theme, so only when one is installed.
+#[cfg(target_os = "linux")]
+fn prefer_x11_on_wsl() {
+    let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+    if !set("WSL_DISTRO_NAME") || !set("DISPLAY") {
+        return;
+    }
+    if !set("XCURSOR_THEME") {
+        if !std::path::Path::new("/usr/share/icons/DMZ-White/cursors").is_dir() {
+            eprintln!("For a clean window on WSL: sudo apt install dmz-cursor-theme");
+            return;
+        }
+        std::env::set_var("XCURSOR_THEME", "DMZ-White");
+    }
+    // With no Wayland display to be seen, the window is opened under X11.
+    std::env::remove_var("WAYLAND_DISPLAY");
+    std::env::remove_var("WAYLAND_SOCKET");
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    #[cfg(target_os = "linux")]
+    prefer_x11_on_wsl();
     eframe::run_native(
         "Silk and Sails",
         // Opened full size: some desktops leave the outline of a small window
