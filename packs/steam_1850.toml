@@ -291,9 +291,11 @@ own_labour = 0.5
 # alms: share of owners' spare coin given a day to those under alms_below a head.
 alms = 0.002
 alms_below = 5.0
+# Around 1850 north-western Europe grew by one to one and a half percent a year:
+# births stayed high while ordinary deaths fell.
 births_per_year = 0.035
-deaths_per_year = 0.030
-hunger_deaths_per_year = 0.10
+deaths_per_year = 0.024
+hunger_deaths_per_year = 0.06
 memory_days = 60.0
 review_days = 30
 move_share = 0.05
@@ -423,6 +425,7 @@ min_people = 80
 coin_per_head = 3.0
 days = 60.0
 extra_deaths = 0.2
+base_deaths = 0.15
 
 [[work]]
 name = "quay"

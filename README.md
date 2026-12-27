@@ -125,6 +125,9 @@ above the tax allowance if that is not given. Markets stock materials for houses
 
 ### People, seasons, and troubles
 
+The two eras differ in how people live and die: the 1850 pack has lower ordinary and hunger death
+rates, and wells spare some ordinary deaths (`base_deaths`), so it grows about 1% a year.
+
 Food satisfaction over about two months forms a town's comfort, driving births and deaths. Hungry
 households weigh moving in groups to better-fed towns within walking reach, paying travel and
 house costs (a `destitute_share` walks with nothing). Now and then a prosperous or hungry town

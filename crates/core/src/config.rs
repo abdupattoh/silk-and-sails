@@ -402,6 +402,9 @@ pub struct Work {
     pub stores_lost: f64,
     #[serde(default)]
     pub extra_deaths: f64,
+    /// Share of ordinary deaths, not just a sickness's, spared once built.
+    #[serde(default)]
+    pub base_deaths: f64,
 }
 
 /// The lords and what they crave.
@@ -865,7 +868,7 @@ impl Config {
             return Err("tax: the three rates come to more than the whole".into());
         }
         for w in &self.works {
-            if !(w.coin_per_head > 0.0 && w.days >= 1.0 && share(w.stores_lost) && share(w.extra_deaths)) {
+            if !(w.coin_per_head > 0.0 && w.days >= 1.0 && share(w.stores_lost) && share(w.extra_deaths) && share(w.base_deaths)) {
                 return Err(format!("work {}: needs a cost, days, and cuts from 0 to 1", w.name));
             }
             if let Some(name) = w.materials.keys().find(|n| self.good_index(n).is_none()) {

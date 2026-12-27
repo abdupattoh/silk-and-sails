@@ -11,12 +11,15 @@ impl World {
         let p = self.config.people.clone();
         // A deserted town keeps the name it had; it is not a fed one.
         let sickness: Vec<f64> = (0..self.settlements.len()).map(|s| self.extra_deaths(s)).collect();
+        let works = &self.config.works;
         for (town, sick) in self.settlements.iter_mut().zip(sickness).filter(|(t, _)| t.population > 0) {
+            // What clean water and the like spare in ordinary years.
+            let spared: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.base_deaths).product();
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
             let born = people * p.births_per_year * town.comfort / 365.0;
             let died = people
-                * (p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - town.comfort) + sick)
+                * (p.deaths_per_year * spared + p.hunger_deaths_per_year * (1.0 - town.comfort) + sick)
                 / 365.0;
             town.birth_due += born;
             town.death_due += died;

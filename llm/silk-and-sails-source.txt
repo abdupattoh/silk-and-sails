@@ -1,4 +1,4 @@
-Version: v0.30.88
+Version: v0.30.89
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -185,6 +185,9 @@ learners; no shipped pack uses these yet. A town that grows opens kinds of works
 above the tax allowance if that is not given. Markets stock materials for houses still to be built.
 
 ### People, seasons, and troubles
+
+The two eras differ in how people live and die: the 1850 pack has lower ordinary and hunger death
+rates, and wells spare some ordinary deaths (`base_deaths`), so it grows about 1% a year.
 
 Food satisfaction over about two months forms a town's comfort, driving births and deaths. Hungry
 households weigh moving in groups to better-fed towns within walking reach, paying travel and
@@ -1993,9 +1996,11 @@ own_labour = 0.5
 # alms: share of owners' spare coin given a day to those under alms_below a head.
 alms = 0.002
 alms_below = 5.0
+# Around 1850 north-western Europe grew by one to one and a half percent a year:
+# births stayed high while ordinary deaths fell.
 births_per_year = 0.035
-deaths_per_year = 0.030
-hunger_deaths_per_year = 0.10
+deaths_per_year = 0.024
+hunger_deaths_per_year = 0.06
 memory_days = 60.0
 review_days = 30
 move_share = 0.05
@@ -2125,6 +2130,7 @@ min_people = 80
 coin_per_head = 3.0
 days = 60.0
 extra_deaths = 0.2
+base_deaths = 0.15
 
 [[work]]
 name = "quay"
@@ -2705,6 +2711,9 @@ pub struct Work {
     pub stores_lost: f64,
     #[serde(default)]
     pub extra_deaths: f64,
+    /// Share of ordinary deaths, not just a sickness's, spared once built.
+    #[serde(default)]
+    pub base_deaths: f64,
 }
 
 /// The lords and what they crave.
@@ -3168,7 +3177,7 @@ impl Config {
             return Err("tax: the three rates come to more than the whole".into());
         }
         for w in &self.works {
-            if !(w.coin_per_head > 0.0 && w.days >= 1.0 && share(w.stores_lost) && share(w.extra_deaths)) {
+            if !(w.coin_per_head > 0.0 && w.days >= 1.0 && share(w.stores_lost) && share(w.extra_deaths) && share(w.base_deaths)) {
                 return Err(format!("work {}: needs a cost, days, and cuts from 0 to 1", w.name));
             }
             if let Some(name) = w.materials.keys().find(|n| self.good_index(n).is_none()) {
@@ -7452,12 +7461,15 @@ impl World {
         let p = self.config.people.clone();
         // A deserted town keeps the name it had; it is not a fed one.
         let sickness: Vec<f64> = (0..self.settlements.len()).map(|s| self.extra_deaths(s)).collect();
+        let works = &self.config.works;
         for (town, sick) in self.settlements.iter_mut().zip(sickness).filter(|(t, _)| t.population > 0) {
+            // What clean water and the like spare in ordinary years.
+            let spared: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.base_deaths).product();
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
             let born = people * p.births_per_year * town.comfort / 365.0;
             let died = people
-                * (p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - town.comfort) + sick)
+                * (p.deaths_per_year * spared + p.hunger_deaths_per_year * (1.0 - town.comfort) + sick)
                 / 365.0;
             town.birth_due += born;
             town.death_due += died;
