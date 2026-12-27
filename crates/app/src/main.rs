@@ -431,6 +431,14 @@ impl App {
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));
+        let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
+        let building = (0..w.config.works.len()).find(|&k| town.works[k] < 1.0 && town.population >= w.config.works[k].min_people).map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
+        if !built.is_empty() {
+            ui.small(format!("built: {}", built.join(", ")));
+        }
+        if let Some(text) = building {
+            ui.small(text);
+        }
         let [to_town, to_lord, to_realm] = town.levies;
         ui.small(format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got));
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {

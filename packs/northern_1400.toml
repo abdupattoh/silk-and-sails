@@ -331,6 +331,8 @@ lord_rate = 0.002
 town_rate = 0.1
 free_per_head = 60.0
 relief_share = 1.0
+# Coin a head a day set aside while there are works to build.
+works_per_head = 0.04
 
 [seasons]
 year_days = 365
@@ -398,6 +400,45 @@ days = 240
 radius_tiles = 14.0
 muster = 0.12
 levy = 0.003
+
+# Public works, built in turn from the town's purse.
+[[work]]
+name = "wells"
+min_people = 80
+coin_per_head = 3.0
+days = 60.0
+extra_deaths = 0.2
+
+[[work]]
+name = "quay"
+min_people = 100
+coin_per_head = 4.0
+materials = { timber = 0.2 }
+days = 90.0
+berths = 4
+
+[[work]]
+name = "market hall"
+min_people = 130
+coin_per_head = 5.0
+materials = { timber = 0.2 }
+days = 120.0
+stalls = 20
+
+[[work]]
+name = "flood banks"
+min_people = 100
+coin_per_head = 6.0
+materials = { timber = 0.1 }
+days = 180.0
+stores_lost = 0.3
+
+[[work]]
+name = "cathedral"
+min_people = 170
+coin_per_head = 60.0
+materials = { timber = 1.5 }
+days = 1800.0
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.

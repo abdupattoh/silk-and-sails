@@ -23,6 +23,7 @@ pub mod map;
 mod people;
 mod store;
 mod shops;
+mod works;
 mod kit;
 pub mod snap;
 mod labour;
@@ -148,6 +149,8 @@ pub struct Settlement {
     pub levies: [f64; 3],
     /// Units taken from the ground so far, by recipe.
     pub dug: Vec<f64>,
+    /// How far each of the pack's works is built, from 0 to 1.
+    pub works: Vec<f64>,
     /// The town's own purse, from its rate, spent on its public posts.
     pub treasury: f64,
     /// People since the start.
@@ -592,6 +595,7 @@ impl World {
                     berths: room_for_people(&config, population).1,
                     laid_out: room_for_people(&config, population),
                     dug: vec![0.0; config.recipes.len()],
+                    works: vec![0.0; config.works.len()],
                     stalls_used: 0,
                     berths_used: 0,
                     turned_from_stalls: 0,

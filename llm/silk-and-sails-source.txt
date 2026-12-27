@@ -1,4 +1,4 @@
-Version: v0.30.73
+Version: v0.30.74
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -40,6 +40,7 @@ Files:
   crates/core/src/shops.rs
   crates/core/src/snap.rs
   crates/core/src/store.rs
+  crates/core/src/works.rs
   crates/core/tests/economy.rs
   crates/app/Cargo.toml
   crates/app/build.rs
@@ -1403,6 +1404,8 @@ lord_rate = 0.002
 town_rate = 0.1
 free_per_head = 60.0
 relief_share = 1.0
+# Coin a head a day set aside while there are works to build.
+works_per_head = 0.04
 
 [seasons]
 year_days = 365
@@ -1470,6 +1473,45 @@ days = 240
 radius_tiles = 14.0
 muster = 0.12
 levy = 0.003
+
+# Public works, built in turn from the town's purse.
+[[work]]
+name = "wells"
+min_people = 80
+coin_per_head = 3.0
+days = 60.0
+extra_deaths = 0.2
+
+[[work]]
+name = "quay"
+min_people = 100
+coin_per_head = 4.0
+materials = { timber = 0.2 }
+days = 90.0
+berths = 4
+
+[[work]]
+name = "market hall"
+min_people = 130
+coin_per_head = 5.0
+materials = { timber = 0.2 }
+days = 120.0
+stalls = 20
+
+[[work]]
+name = "flood banks"
+min_people = 100
+coin_per_head = 6.0
+materials = { timber = 0.1 }
+days = 180.0
+stores_lost = 0.3
+
+[[work]]
+name = "cathedral"
+min_people = 170
+coin_per_head = 60.0
+materials = { timber = 1.5 }
+days = 1800.0
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.
@@ -1945,6 +1987,8 @@ lord_rate = 0.001
 town_rate = 0.1
 free_per_head = 60.0
 relief_share = 1.0
+# Coin a head a day set aside while there are works to build.
+works_per_head = 0.04
 
 [seasons]
 year_days = 365
@@ -2012,6 +2056,38 @@ days = 240
 radius_tiles = 14.0
 muster = 0.12
 levy = 0.003
+
+# Public works, built in turn from the town's purse.
+[[work]]
+name = "wells"
+min_people = 80
+coin_per_head = 3.0
+days = 60.0
+extra_deaths = 0.2
+
+[[work]]
+name = "quay"
+min_people = 100
+coin_per_head = 4.0
+materials = { timber = 0.2 }
+days = 90.0
+berths = 4
+
+[[work]]
+name = "market hall"
+min_people = 130
+coin_per_head = 5.0
+materials = { timber = 0.2 }
+days = 120.0
+stalls = 20
+
+[[work]]
+name = "flood banks"
+min_people = 100
+coin_per_head = 6.0
+materials = { timber = 0.1 }
+days = 180.0
+stores_lost = 0.3
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.
@@ -2186,6 +2262,9 @@ pub struct Config {
     #[serde(rename = "transport")]
     pub transports: Vec<Transport>,
     pub traders: Traders,
+    /// Public works, taken on in turn.
+    #[serde(default, rename = "work")]
+    pub works: Vec<Work>,
     pub market: Market,
     pub roads: Roads,
     pub people: People,
@@ -2496,6 +2575,34 @@ pub struct Tax {
     /// Part of the realm's takings returned to hungry towns. The rest, and
     /// whatever no town needs, goes to the lords.
     pub relief_share: f64,
+    /// Coin a head a day a town sets aside while it has works still to build.
+    #[serde(default)]
+    pub works_per_head: f64,
+}
+
+/// Something a town builds once, out of its own purse.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Work {
+    pub name: String,
+    /// Only towns of this many people take it on.
+    pub min_people: u32,
+    /// Coin in builders' pay for each inhabitant, and materials for each.
+    pub coin_per_head: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
+    /// The fewest days it can be built in.
+    pub days: f64,
+    /// What it gives: market stalls, harbour berths, and the share it takes off
+    /// stores lost and off deaths from disease.
+    #[serde(default)]
+    pub stalls: u32,
+    #[serde(default)]
+    pub berths: u32,
+    #[serde(default)]
+    pub stores_lost: f64,
+    #[serde(default)]
+    pub extra_deaths: f64,
 }
 
 /// The lords and what they crave.
@@ -2922,6 +3029,14 @@ impl Config {
         if t.realm_rate + t.lord_rate + t.town_rate > 1.0 {
             return Err("tax: the three rates come to more than the whole".into());
         }
+        for w in &self.works {
+            if !(w.coin_per_head > 0.0 && w.days >= 1.0 && share(w.stores_lost) && share(w.extra_deaths)) {
+                return Err(format!("work {}: needs a cost, days, and cuts from 0 to 1", w.name));
+            }
+            if let Some(name) = w.materials.keys().find(|n| self.good_index(n).is_none()) {
+                return Err(format!("work {}: unknown good '{name}'", w.name));
+            }
+        }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
             return Err("elite: fashion_days must be positive and shares between 0 and 1".into());
@@ -3228,7 +3343,7 @@ impl World {
                 continue;
             }
             // A town asks only for what its posts still need.
-            let wanted = (self.posts_bill(s) - self.settlements[s].treasury).max(0.0);
+            let wanted = (self.posts_bill(s) + self.works_bill(s) - self.settlements[s].treasury).max(0.0);
             let lord = self.landlord(s);
             let levies = [
                 (all * tax.town_rate).min(wanted),
@@ -3252,6 +3367,7 @@ impl World {
         self.treasury += realm;
         self.relieve(realm * tax.relief_share);
         self.fund_posts();
+        self.build_works();
         // The rest of the day's takings, and anything left over, to the lords.
         if !self.lords.is_empty() {
             let each = self.treasury / self.lords.len() as f64;
@@ -3481,6 +3597,7 @@ impl World {
             berths: crate::room_for_people(&self.config, party).1,
             laid_out: crate::room_for_people(&self.config, party),
             dug: vec![0.0; self.config.recipes.len()],
+            works: vec![0.0; self.config.works.len()],
             stalls_used: 0,
             berths_used: 0,
             turned_from_stalls: 0,
@@ -3685,6 +3802,18 @@ impl World {
     /// their part. `cut` picks the misfortune.
     pub(crate) fn unguarded(&self, s: usize, cut: impl Fn(&Post) -> f64) -> f64 {
         let town = &self.settlements[s];
+        // What the town has built works whether anyone is on duty or not.
+        let built: f64 = self
+            .config
+            .works
+            .iter()
+            .zip(&town.works)
+            .filter(|(_, &done)| done >= 1.0)
+            .map(|(w, _)| {
+                let like = Post { per_head: 0.0, bandits: 0.0, stores_lost: w.stores_lost, extra_deaths: w.extra_deaths };
+                1.0 - cut(&like)
+            })
+            .product();
         let people = f64::from(town.population);
         self.config
             .services
@@ -3696,7 +3825,8 @@ impl World {
                 let cover = if full > 0.0 { (town.served.get(i).copied().unwrap_or(0.0) / full).min(1.0) } else { 0.0 };
                 1.0 - cover * cut(p)
             })
-            .product()
+            .product::<f64>()
+            * built
     }
 
     /// Deaths a year, as a share, added by troubles here.
@@ -4702,6 +4832,7 @@ pub mod map;
 mod people;
 mod store;
 mod shops;
+mod works;
 mod kit;
 pub mod snap;
 mod labour;
@@ -4827,6 +4958,8 @@ pub struct Settlement {
     pub levies: [f64; 3],
     /// Units taken from the ground so far, by recipe.
     pub dug: Vec<f64>,
+    /// How far each of the pack's works is built, from 0 to 1.
+    pub works: Vec<f64>,
     /// The town's own purse, from its rate, spent on its public posts.
     pub treasury: f64,
     /// People since the start.
@@ -5271,6 +5404,7 @@ impl World {
                     berths: room_for_people(&config, population).1,
                     laid_out: room_for_people(&config, population),
                     dug: vec![0.0; config.recipes.len()],
+                    works: vec![0.0; config.works.len()],
                     stalls_used: 0,
                     berths_used: 0,
                     turned_from_stalls: 0,
@@ -7608,6 +7742,74 @@ impl World {
     }
 }
 
+===== FILE: crates/core/src/works.rs =====
+
+//! Public works a town builds from its own purse, one after another: a quay, a
+//! market hall, banks against floods. Builders are paid and materials bought as
+//! the work goes on.
+
+use crate::World;
+
+impl World {
+    /// The work a town is on, if any: the first not yet finished that it is
+    /// large enough for.
+    pub fn next_work(&self, s: usize) -> Option<usize> {
+        let town = &self.settlements[s];
+        (0..self.config.works.len()).find(|&w| town.works[w] < 1.0 && town.population >= self.config.works[w].min_people)
+    }
+
+    /// What a town sets aside for works today.
+    pub(crate) fn works_bill(&self, s: usize) -> f64 {
+        if self.next_work(s).is_none() {
+            return 0.0;
+        }
+        self.config.tax.works_per_head * f64::from(self.settlements[s].population)
+    }
+
+    /// Builds as far as the town's purse and the market's materials allow.
+    pub(crate) fn build_works(&mut self) {
+        for s in 0..self.settlements.len() {
+            let Some(w) = self.next_work(s) else { continue };
+            let work = self.config.works[w].clone();
+            let people = f64::from(self.settlements[s].population);
+            let materials: Vec<(usize, f64)> =
+                work.materials.iter().filter_map(|(name, &n)| self.config.good_index(name).map(|g| (g, n * people))).collect();
+            let pay = work.coin_per_head * people;
+            let whole = pay + materials.iter().map(|&(g, n)| self.price(s, g) * n).sum::<f64>();
+            let done = self.settlements[s].works[w];
+            let mut step = (1.0 / work.days).min(1.0 - done).min(self.settlements[s].treasury / whole.max(1e-9));
+            for &(g, n) in &materials {
+                step = step.min(self.settlements[s].stock[g] / n.max(1e-9));
+            }
+            if step <= 1e-9 {
+                continue;
+            }
+            let mut share = step;
+            for &(g, n) in &materials {
+                let budget = self.settlements[s].treasury;
+                let (got, spent) = self.take(s, g, step * n, budget);
+                self.settlements[s].treasury -= spent;
+                self.totals.used[g] += got;
+                share = share.min(got / n.max(1e-9));
+            }
+            let wages = (share * pay).min(self.settlements[s].treasury).max(0.0);
+            let town = &mut self.settlements[s];
+            town.treasury -= wages;
+            town.household_cash += wages;
+            town.works[w] = (done + share).min(1.0);
+            let finished = town.works[w] >= 1.0 - 1e-9;
+            if finished {
+                town.works[w] = 1.0;
+                town.stalls += work.stalls;
+                town.berths += work.berths;
+                let text = format!("{} finishes its {}", town.name, work.name);
+                self.tell(text);
+            }
+            self.settle(s);
+        }
+    }
+}
+
 ===== FILE: crates/core/tests/economy.rs =====
 
 use sim_core::{Config, Day, Terrain, World};
@@ -7733,8 +7935,11 @@ fn boats_stay_on_water() {
 
 #[test]
 fn fewer_berths_and_stalls_mean_queues_and_less_trade() {
-    let mut open = World::new(pack(0));
-    let mut tight = World::new(pack(0));
+    // Without works, which would build the room back.
+    let mut c = pack(0);
+    c.works.clear();
+    let mut open = World::new(c.clone());
+    let mut tight = World::new(c);
     for town in &mut tight.settlements {
         (town.stalls, town.berths) = (1, 1);
     }
@@ -8868,6 +9073,20 @@ fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
     assert!(robberies(0.0, 0.05, 0.0) > 0, "no boat was taken");
     let (guarded, open) = (robberies(0.9, 0.0, 0.01), robberies(0.0, 0.0, 0.01));
     assert!(guarded * 10 < open * 8, "{guarded} with patrols, {open} without");
+}
+
+#[test]
+fn towns_build_their_works_from_their_own_purse() {
+    for p in 0..PACKS.len() {
+        let mut w = World::new(pack(p));
+        let money = w.total_money();
+        for _ in 0..1800 {
+            w.step();
+        }
+        assert!((w.total_money() - money).abs() < 1e-3);
+        let finished: usize = w.settlements.iter().map(|t| t.works.iter().filter(|x| **x >= 1.0).count()).sum();
+        assert!(finished > 0, "pack {p}: nothing built in five years");
+    }
 }
 
 ===== FILE: crates/app/Cargo.toml =====
@@ -11090,6 +11309,14 @@ impl App {
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));
+        let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
+        let building = (0..w.config.works.len()).find(|&k| town.works[k] < 1.0 && town.population >= w.config.works[k].min_people).map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
+        if !built.is_empty() {
+            ui.small(format!("built: {}", built.join(", ")));
+        }
+        if let Some(text) = building {
+            ui.small(text);
+        }
         let [to_town, to_lord, to_realm] = town.levies;
         ui.small(format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got));
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {

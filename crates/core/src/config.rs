@@ -22,6 +22,9 @@ pub struct Config {
     #[serde(rename = "transport")]
     pub transports: Vec<Transport>,
     pub traders: Traders,
+    /// Public works, taken on in turn.
+    #[serde(default, rename = "work")]
+    pub works: Vec<Work>,
     pub market: Market,
     pub roads: Roads,
     pub people: People,
@@ -332,6 +335,34 @@ pub struct Tax {
     /// Part of the realm's takings returned to hungry towns. The rest, and
     /// whatever no town needs, goes to the lords.
     pub relief_share: f64,
+    /// Coin a head a day a town sets aside while it has works still to build.
+    #[serde(default)]
+    pub works_per_head: f64,
+}
+
+/// Something a town builds once, out of its own purse.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Work {
+    pub name: String,
+    /// Only towns of this many people take it on.
+    pub min_people: u32,
+    /// Coin in builders' pay for each inhabitant, and materials for each.
+    pub coin_per_head: f64,
+    #[serde(default)]
+    pub materials: BTreeMap<String, f64>,
+    /// The fewest days it can be built in.
+    pub days: f64,
+    /// What it gives: market stalls, harbour berths, and the share it takes off
+    /// stores lost and off deaths from disease.
+    #[serde(default)]
+    pub stalls: u32,
+    #[serde(default)]
+    pub berths: u32,
+    #[serde(default)]
+    pub stores_lost: f64,
+    #[serde(default)]
+    pub extra_deaths: f64,
 }
 
 /// The lords and what they crave.
@@ -757,6 +788,14 @@ impl Config {
         }
         if t.realm_rate + t.lord_rate + t.town_rate > 1.0 {
             return Err("tax: the three rates come to more than the whole".into());
+        }
+        for w in &self.works {
+            if !(w.coin_per_head > 0.0 && w.days >= 1.0 && share(w.stores_lost) && share(w.extra_deaths)) {
+                return Err(format!("work {}: needs a cost, days, and cuts from 0 to 1", w.name));
+            }
+            if let Some(name) = w.materials.keys().find(|n| self.good_index(n).is_none()) {
+                return Err(format!("work {}: unknown good '{name}'", w.name));
+            }
         }
         let e = &self.elite;
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {

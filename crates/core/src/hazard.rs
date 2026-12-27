@@ -83,6 +83,18 @@ impl World {
     /// their part. `cut` picks the misfortune.
     pub(crate) fn unguarded(&self, s: usize, cut: impl Fn(&Post) -> f64) -> f64 {
         let town = &self.settlements[s];
+        // What the town has built works whether anyone is on duty or not.
+        let built: f64 = self
+            .config
+            .works
+            .iter()
+            .zip(&town.works)
+            .filter(|(_, &done)| done >= 1.0)
+            .map(|(w, _)| {
+                let like = Post { per_head: 0.0, bandits: 0.0, stores_lost: w.stores_lost, extra_deaths: w.extra_deaths };
+                1.0 - cut(&like)
+            })
+            .product();
         let people = f64::from(town.population);
         self.config
             .services
@@ -94,7 +106,8 @@ impl World {
                 let cover = if full > 0.0 { (town.served.get(i).copied().unwrap_or(0.0) / full).min(1.0) } else { 0.0 };
                 1.0 - cover * cut(p)
             })
-            .product()
+            .product::<f64>()
+            * built
     }
 
     /// Deaths a year, as a share, added by troubles here.

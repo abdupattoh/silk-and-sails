@@ -112,7 +112,7 @@ impl World {
                 continue;
             }
             // A town asks only for what its posts still need.
-            let wanted = (self.posts_bill(s) - self.settlements[s].treasury).max(0.0);
+            let wanted = (self.posts_bill(s) + self.works_bill(s) - self.settlements[s].treasury).max(0.0);
             let lord = self.landlord(s);
             let levies = [
                 (all * tax.town_rate).min(wanted),
@@ -136,6 +136,7 @@ impl World {
         self.treasury += realm;
         self.relieve(realm * tax.relief_share);
         self.fund_posts();
+        self.build_works();
         // The rest of the day's takings, and anything left over, to the lords.
         if !self.lords.is_empty() {
             let each = self.treasury / self.lords.len() as f64;

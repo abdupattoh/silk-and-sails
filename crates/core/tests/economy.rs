@@ -121,8 +121,11 @@ fn boats_stay_on_water() {
 
 #[test]
 fn fewer_berths_and_stalls_mean_queues_and_less_trade() {
-    let mut open = World::new(pack(0));
-    let mut tight = World::new(pack(0));
+    // Without works, which would build the room back.
+    let mut c = pack(0);
+    c.works.clear();
+    let mut open = World::new(c.clone());
+    let mut tight = World::new(c);
     for town in &mut tight.settlements {
         (town.stalls, town.berths) = (1, 1);
     }
@@ -1256,4 +1259,18 @@ fn war_takes_hands_and_coin_and_patrols_and_pirates_work() {
     assert!(robberies(0.0, 0.05, 0.0) > 0, "no boat was taken");
     let (guarded, open) = (robberies(0.9, 0.0, 0.01), robberies(0.0, 0.0, 0.01));
     assert!(guarded * 10 < open * 8, "{guarded} with patrols, {open} without");
+}
+
+#[test]
+fn towns_build_their_works_from_their_own_purse() {
+    for p in 0..PACKS.len() {
+        let mut w = World::new(pack(p));
+        let money = w.total_money();
+        for _ in 0..1800 {
+            w.step();
+        }
+        assert!((w.total_money() - money).abs() < 1e-3);
+        let finished: usize = w.settlements.iter().map(|t| t.works.iter().filter(|x| **x >= 1.0).count()).sum();
+        assert!(finished > 0, "pack {p}: nothing built in five years");
+    }
 }
