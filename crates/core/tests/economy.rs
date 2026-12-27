@@ -1031,3 +1031,32 @@ fn tax_shares_cannot_exceed_the_tax() {
     let text = PACKS[0].replace("posts_share = 0.6", "posts_share = 0.7");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("more than the whole")));
 }
+
+#[test]
+fn snapshots_account_for_all_coin_and_workers() {
+    for p in 0..PACKS.len() {
+        let w = run(pack(p), 400);
+        assert_eq!(w.snaps.len(), 41, "one at the start and one every ten days");
+        let now = w.snapshot();
+        let coin: f64 = now.world.coin.iter().sum();
+        assert!((coin - w.total_money()).abs() < 1e-6 * coin, "{coin} counted of {}", w.total_money());
+        let at_work: f64 = (0..w.settlements.len())
+            .flat_map(|s| (0..w.settlements[s].groups.len()).map(move |k| (s, k)))
+            .filter(|&(s, k)| w.owners(s) != Some(k))
+            .map(|(s, k)| w.workers(s, k))
+            .sum();
+        let counted: f64 = now.world.sectors.iter().sum();
+        assert!((counted - at_work).abs() < 1e-6 * at_work, "{counted} workers counted of {at_work}");
+        let people: f64 = now.world.meals.iter().sum();
+        assert!((people - now.world.people).abs() < 0.02 * people, "{people} in meal bands of {}", now.world.people);
+        assert!(now.world.capital.iter().all(|&x| x >= 0.0) && now.world.real_capital() > 0.0);
+        assert!((0.0..1.0).contains(&w.coin_gini()));
+    }
+}
+
+#[test]
+fn gini_runs_from_alike_to_one_holds_all() {
+    use sim_core::snap::gini;
+    assert!(gini(vec![(5.0, 10.0), (3.0, 10.0)]).abs() < 1e-12);
+    assert!((gini(vec![(99.0, 0.0), (1.0, 50.0)]) - 0.99).abs() < 1e-9);
+}

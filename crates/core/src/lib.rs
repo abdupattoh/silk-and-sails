@@ -23,6 +23,7 @@ pub mod map;
 mod people;
 mod store;
 mod kit;
+pub mod snap;
 mod labour;
 mod market;
 pub use labour::Group;
@@ -304,6 +305,8 @@ pub struct World {
     /// Who came, unloaded and loaded on the last day, for watching.
     pub moves: Vec<Move>,
     pub history: VecDeque<Day>,
+    /// Figures kept every `snap::SNAP_DAYS`, for the long view.
+    pub snaps: VecDeque<snap::Snap>,
     /// The order traders act in, kept to be filled again each day.
     order: Vec<usize>,
     /// Sampled tables for analysis, when switched on.
@@ -551,6 +554,7 @@ impl World {
                 lordly: zero,
             },
             history: VecDeque::new(),
+            snaps: VecDeque::new(),
             order: Vec::new(),
             log: None,
             rng,
@@ -571,6 +575,7 @@ impl World {
                 world.retarget(s);
             }
         }
+        world.keep_snap();
         world
     }
 
@@ -707,6 +712,9 @@ impl World {
             self.settle(s);
         }
         self.record();
+        if self.day.is_multiple_of(snap::SNAP_DAYS) {
+            self.keep_snap();
+        }
         if let Some(mut log) = self.log.take() {
             log.sample(self);
             self.log = Some(log);
