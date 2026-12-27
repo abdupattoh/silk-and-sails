@@ -730,8 +730,12 @@ fn nobody_serves_where_no_services_are_wanted() {
     let w = run(c, 400);
     let (mut served, mut servers, mut people) = (0.0, 0.0, 0.0);
     for town in &w.settlements {
-        served += town.served.iter().sum::<f64>();
-        servers += town.groups[town.sites.len()..].iter().map(|g| g.people).sum::<f64>();
+        // Porters and builders are not paid for by the household budget.
+        for (i, x) in w.config.services.iter().enumerate().filter(|x| !x.1.demand.is_empty()) {
+            let _ = x;
+            served += town.served[i];
+            servers += town.groups[town.sites.len() + i].people;
+        }
         people += f64::from(town.population);
     }
     assert!(served == 0.0 && servers < people * 0.01, "{served:.0} served, {servers:.0} of {people:.0} serving");
@@ -754,4 +758,48 @@ fn a_workshop_below_its_room_still_pays_its_people() {
     };
     let (by_output, by_room) = (held(1.25), held(1000.0));
     assert!(by_output < by_room * 0.8, "{by_output:.0} held by output, {by_room:.0} by room");
+}
+
+#[test]
+fn busy_towns_employ_more_porters() {
+    for p in 0..PACKS.len() {
+        let w = run(pack(p), 600);
+        let i = w.config.services.iter().position(|x| x.per_load > 0.0).unwrap();
+        // Loads and porters a head, from the quietest town to the busiest.
+        let mut towns: Vec<(f64, f64)> = w
+            .settlements
+            .iter()
+            .filter(|t| t.population > 0)
+            .map(|t| {
+                let n = f64::from(t.population);
+                (t.service_wanted[i] / n, t.groups[t.sites.len() + i].people / n)
+            })
+            .collect();
+        towns.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let third = towns.len() / 3;
+        let porters = |t: &[(f64, f64)]| t.iter().map(|x| x.1).sum::<f64>();
+        let (quiet, busy) = (porters(&towns[..third]), porters(&towns[towns.len() - third..]));
+        assert!(busy > quiet * 1.3, "pack {p}: porters a head {quiet:.3} in quiet towns, {busy:.3} in busy ones");
+    }
+}
+
+#[test]
+fn houses_without_upkeep_decay() {
+    let roofs = |budget: f64| {
+        let mut c = pack(1);
+        for h in c.services.iter_mut().filter_map(|x| x.houses.as_mut()) {
+            h.budget = budget;
+        }
+        let w = run(c, 720);
+        let houses: f64 = w.settlements.iter().map(|t| t.houses * w.config.people.house_size).sum();
+        houses / w.settlements.iter().map(|t| f64::from(t.population)).sum::<f64>()
+    };
+    let (kept, left) = (roofs(0.1), roofs(0.0));
+    assert!(kept > 0.75 && left < kept * 0.7, "roofs for {kept:.2} of people with upkeep, {left:.2} without");
+}
+
+#[test]
+fn a_service_must_say_what_calls_for_it() {
+    let text = PACKS[1].replace("per_load = 1.0", "");
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("one of demand, per_load or houses")));
 }

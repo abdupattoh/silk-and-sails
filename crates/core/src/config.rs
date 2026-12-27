@@ -82,6 +82,7 @@ pub enum Icon {
     Bolt,
     Pelt,
     Tool,
+    Log,
 }
 
 fn one() -> f64 {
@@ -303,16 +304,42 @@ pub struct Labour {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Houses {
+    /// Days' work a house needs each day to stay sound.
+    pub upkeep: f64,
+    /// Days' work to build a house.
+    pub build: f64,
+    /// Goods used in a day's work.
+    pub materials: BTreeMap<String, f64>,
+    /// The most of a town's household coin spent on its houses in a day.
+    pub budget: f64,
+    /// `materials` by good.
+    #[serde(skip)]
+    pub(crate) material_ids: Vec<(usize, f64)>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Service {
     pub name: String,
     /// What those who do this work are called.
     pub workers: String,
     /// Times one worker can serve in a day.
     pub per_worker: f64,
-    /// What one serving costs, in meals of the cheapest food on sale.
+    // What calls for the work is one of: `demand`, `per_load` or `houses`.
+    /// What one serving costs, in meals of the cheapest food on sale. Those who
+    /// handle loads are paid the toll in place of this.
+    #[serde(default)]
     pub fee_meals: f64,
     /// Servings a head wants in a day, by tier.
+    #[serde(default)]
     pub demand: BTreeMap<String, f64>,
+    /// Servings called for by each unit of load taken in or out of a town.
+    #[serde(default)]
+    pub per_load: f64,
+    /// Keeping houses up and building new ones. A serving is a day's work.
+    #[serde(default)]
+    pub houses: Option<Houses>,
     pub color: String,
     /// `demand` in the order of the tiers.
     #[serde(skip)]
@@ -429,6 +456,9 @@ impl Config {
         }
         for service in &mut self.services {
             service.by_tier = self.tiers.iter().map(|t| service.demand.get(&t.name).copied().unwrap_or(0.0)).collect();
+            if let Some(houses) = &mut service.houses {
+                houses.material_ids = by_good(&houses.materials);
+            }
         }
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
@@ -555,8 +585,22 @@ impl Config {
             return Err("labour: service_budget must be from 0 to 1".into());
         }
         for x in &self.services {
-            if x.per_worker <= 0.0 || x.fee_meals <= 0.0 || x.demand.values().any(|&n| n < 0.0) {
-                return Err(format!("service {}: per_worker and fee_meals must be positive, demand not negative", x.name));
+            if x.per_worker <= 0.0 || x.fee_meals < 0.0 || x.per_load < 0.0 || x.demand.values().any(|&n| n < 0.0) {
+                return Err(format!("service {}: per_worker must be positive, and nothing negative", x.name));
+            }
+            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) != 1 {
+                return Err(format!("service {}: give one of demand, per_load or houses", x.name));
+            }
+            if x.per_load <= 0.0 && x.fee_meals <= 0.0 {
+                return Err(format!("service {}: fee_meals must be positive", x.name));
+            }
+            if let Some(h) = &x.houses {
+                if !(h.upkeep > 0.0 && h.build > 0.0 && (0.0..=1.0).contains(&h.budget) && h.materials.values().all(|&n| n > 0.0)) {
+                    return Err(format!("service {}: upkeep, build and materials must be positive, budget from 0 to 1", x.name));
+                }
+                if let Some(name) = h.materials.keys().find(|n| !self.goods.iter().any(|g| &g.name == *n)) {
+                    return Err(format!("service {}: unknown good {name}", x.name));
+                }
             }
             if let Some(name) = x.demand.keys().find(|n| !self.tiers.iter().any(|t| &t.name == *n)) {
                 return Err(format!("service {}: unknown tier {name}", x.name));

@@ -137,6 +137,10 @@ pub struct Settlement {
     /// and those given on the last day.
     pub service_wanted: Vec<f64>,
     pub served: Vec<f64>,
+    /// Load units taken in or out since the day began.
+    pub loads: f64,
+    /// Share of the upkeep its houses needed that they got on the last day.
+    pub upkept: f64,
     /// Share of meals eaten from each good, smoothed over recent weeks.
     pub taste: Vec<f64>,
     pub sites: Vec<Site>,
@@ -418,6 +422,8 @@ impl World {
                     groups: Vec::new(),
                     service_wanted: Vec::new(),
                     served: Vec::new(),
+                    loads: 0.0,
+                    upkept: 1.0,
                     taste: Vec::new(),
                     sites: works
                         .iter()
@@ -649,6 +655,7 @@ impl World {
             if self.settlements[s].population > 0 {
                 self.work(s);
                 self.consume(s);
+                self.build(s);
             }
             self.pay_wages(s);
             self.reckon(s);
@@ -664,6 +671,9 @@ impl World {
             self.act(i);
         }
         self.order = order;
+        for s in 0..self.settlements.len() {
+            self.note_loads(s);
+        }
         self.rule();
         self.live();
         for s in 0..self.settlements.len() {
@@ -939,10 +949,11 @@ impl World {
     }
 
     /// Moves coins from a trader to a town's households, never below zero.
-    fn pay(&mut self, i: usize, town: usize, amount: f64) {
+    fn pay(&mut self, i: usize, town: usize, amount: f64) -> f64 {
         let paid = amount.min(self.traders[i].cash).max(0.0);
         self.traders[i].cash -= paid;
         self.settlements[town].household_cash += paid;
+        paid
     }
 
     /// A trader too poor to travel may be succeeded by a newcomer, staked by
@@ -1060,7 +1071,9 @@ impl World {
         let taken = if left > 1e-6 { taken } else { amount };
         let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
-        self.pay(i, here, self.config.market.toll * taken);
+        let toll = self.pay(i, here, self.config.market.toll * taken);
+        self.pay_porters(here, toll);
+        self.settlements[here].loads += taken * self.config.goods[g].bulk;
         self.totals.shipped[g] += taken;
         if taken > 0.0 {
             self.moves.push(Move::Unloaded { town: here, trader: i, good: g, amount: taken });
@@ -1202,6 +1215,7 @@ impl World {
                 self.traders[i].cash -= spent;
                 self.traders[i].cargo = Some((g, bought));
                 self.traders[i].busy = self.day;
+                self.settlements[here].loads += bought * self.config.goods[g].bulk;
                 self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });
                 self.depart(i, here, to);
                 return;
@@ -1356,6 +1370,11 @@ fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[
             for tier in &config.tiers {
                 let each = tier.goods.get(&good.name).copied().unwrap_or(0.0);
                 daily += f64::from(population) * tier.share * each;
+            }
+            // What keeping the houses up takes.
+            for h in config.services.iter().filter_map(|x| x.houses.as_ref()) {
+                let houses = f64::from(population) / config.people.house_size;
+                daily += h.materials.get(&good.name).copied().unwrap_or(0.0) * h.upkeep * houses;
             }
             for &(recipe, capacity) in works {
                 daily += config.recipes[recipe].inputs.get(&good.name).copied().unwrap_or(0.0) * capacity;

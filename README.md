@@ -34,6 +34,10 @@ a day (`per_worker`). Grain can be boiled as porridge, so a town with grain and 
 starve. Services (`[[service]]`) are bought with coin left after goods, priced in meals. A market
 holds no more of a good than it takes to spoil (`[market] shelf_lives`).
 
+Porters follow the loads handled in a town and are paid the toll. In 1850, builders buy timber
+and keep houses sound, paid by households with coin to spare; houses left alone decay. The 1400
+pack has builders written out but switched off.
+
 ## Dealer pricing
 
 Each market is a dealer. Its price falls as stock rises, a lot costs the area under that curve,

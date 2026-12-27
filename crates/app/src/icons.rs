@@ -17,6 +17,12 @@ pub fn draw(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color3
     // A pale disc keeps the drawing clear of the ground under it.
     painter.circle_filled(at, r * 1.25, Color32::from_white_alpha(225));
     match icon {
+        Icon::Log => {
+            for y in [-0.35, 0.35] {
+                shape(&[(-0.85, y - 0.28), (0.6, y - 0.28), (0.6, y + 0.28), (-0.85, y + 0.28)]);
+                painter.circle(p(0.6, y), r * 0.28, Color32::from_rgb(222, 196, 150), edge);
+            }
+        }
         Icon::Sheaf => {
             let stalk = Stroke::new((r * 0.16).max(1.0), Color32::from_rgb(130, 100, 20));
             for x in [-0.6, 0.0, 0.6] {

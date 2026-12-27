@@ -382,6 +382,9 @@ impl App {
         heading(ui, &mut self.rules, "People", Topic::Households);
         heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
+        if w.config.services.iter().any(|x| x.houses.is_some()) {
+            ui.small(format!("upkeep met {:.0}%", town.upkept * 100.0));
+        }
         if town.founded > 0 {
             ui.small(format!("founded on day {}", town.founded));
         } else {

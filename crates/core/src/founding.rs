@@ -109,6 +109,8 @@ impl World {
             groups: Vec::new(),
             service_wanted: Vec::new(),
             served: Vec::new(),
+            loads: 0.0,
+            upkept: 1.0,
             taste: self.even_taste(),
             sites: works
                 .iter()

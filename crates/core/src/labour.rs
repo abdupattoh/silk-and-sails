@@ -49,6 +49,9 @@ impl World {
 
     /// Coin one serving costs here: so many meals of the cheapest food on sale.
     fn service_fee(&self, s: usize, i: usize) -> f64 {
+        if self.config.services[i].per_load > 0.0 {
+            return self.config.market.toll;
+        }
         let meal = |on_sale: bool| {
             self.config
                 .goods
@@ -98,11 +101,93 @@ impl World {
     }
 
     pub(crate) fn note_services(&mut self, s: usize, day: ServiceDay) {
-        let town = &mut self.settlements[s];
-        for (held, today) in town.service_wanted.iter_mut().zip(&day.wanted) {
-            *held += (today - *held) / 30.0;
+        for i in 0..day.wanted.len() {
+            if !self.config.services[i].demand.is_empty() {
+                self.note_service(s, i, day.wanted[i], day.served[i]);
+            }
         }
-        town.served = day.served;
+    }
+
+    fn note_service(&mut self, s: usize, i: usize, wanted: f64, served: f64) {
+        let town = &mut self.settlements[s];
+        town.service_wanted[i] += (wanted - town.service_wanted[i]) / 30.0;
+        town.served[i] = served;
+    }
+
+    /// The most a town's people can give of a service in a day.
+    fn service_room(&self, s: usize, i: usize) -> f64 {
+        self.workers(s, self.settlements[s].sites.len() + i) * self.config.services[i].per_worker
+    }
+
+    /// The day's loading and unloading.
+    pub(crate) fn note_loads(&mut self, s: usize) {
+        let loads = std::mem::take(&mut self.settlements[s].loads);
+        for i in 0..self.config.services.len() {
+            let wanted = loads * self.config.services[i].per_load;
+            if self.config.services[i].per_load > 0.0 {
+                self.note_service(s, i, wanted, wanted.min(self.service_room(s, i)));
+            }
+        }
+    }
+
+    /// Those who handle loads get a toll just paid into the town.
+    pub(crate) fn pay_porters(&mut self, s: usize, toll: f64) {
+        let Some(i) = self.config.services.iter().position(|x| x.per_load > 0.0) else { return };
+        let first = self.settlements[s].sites.len();
+        let group = &mut self.settlements[s].groups[first + i];
+        // With nobody to do the work, the toll is shared by head like other coin.
+        if group.people >= 1.0 {
+            group.purse += toll;
+            group.takings += toll;
+        }
+    }
+
+    /// Households keep their houses up and build more where people lack them.
+    /// Builders need materials from the market; houses that go without decay.
+    pub(crate) fn build(&mut self, s: usize) {
+        for i in 0..self.config.services.len() {
+            let Some(h) = self.config.services[i].houses.clone() else { continue };
+            let town = &self.settlements[s];
+            let upkeep = town.houses * h.upkeep;
+            let short = (f64::from(town.population) / self.config.people.house_size - town.houses).max(0.0);
+            // New building is spread over about a month.
+            let called_for = upkeep + short * h.build / 30.0;
+            let fee = self.service_fee(s, i);
+            let materials: f64 = h.material_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
+            // Only coin a household can spare: what the tax leaves alone is
+            // left for food.
+            let free = self.config.tax.free_per_head;
+            let spare: Vec<f64> = town.groups.iter().map(|g| (g.purse - free * g.people).max(0.0)).collect();
+            let total: f64 = spare.iter().sum();
+            let budget = (total * h.budget).min(town.household_cash).max(0.0);
+            let mut wanted = called_for.min(budget / (fee + materials).max(1e-9));
+            for &(g, n) in &h.material_ids {
+                wanted = wanted.min(town.stock[g] / n);
+            }
+            let done = wanted.min(self.service_room(s, i));
+            let mut bought = 0.0;
+            for &(g, n) in &h.material_ids {
+                let (got, spent) = self.take(s, g, done * n, budget - bought);
+                bought += spent;
+                self.totals.used[g] += got;
+            }
+            let first = self.settlements[s].sites.len();
+            let town = &mut self.settlements[s];
+            // Those with coin to spare pay for materials and builders alike.
+            let pay = (done * fee).min(budget - bought).max(0.0);
+            if total > 0.0 {
+                for (group, mine) in town.groups.iter_mut().zip(&spare) {
+                    group.purse -= (bought + pay) * mine / total;
+                }
+                town.household_cash -= bought;
+                town.groups[first + i].purse += pay;
+                town.groups[first + i].takings += pay;
+            }
+            town.upkept = if upkeep > 0.0 { (done / upkeep).min(1.0) } else { 1.0 };
+            town.houses -= town.houses * self.config.people.house_decay_per_day * (1.0 - town.upkept);
+            town.houses += ((done - upkeep).max(0.0) / h.build).min(short);
+            self.note_service(s, i, wanted, done);
+        }
     }
 
     /// Workers that would use all a town's room for an industry.
@@ -161,7 +246,10 @@ impl World {
             .config
             .services
             .iter()
-            .map(|x| self.config.tiers.iter().zip(&x.by_tier).map(|(t, &n)| population * t.share * n).sum())
+            .map(|x| {
+                let households: f64 = self.config.tiers.iter().zip(&x.by_tier).map(|(t, &n)| population * t.share * n).sum();
+                households + x.houses.as_ref().map_or(0.0, |h| self.settlements[s].houses * h.upkeep)
+            })
             .collect();
         let mut need: Vec<f64> = self.settlements[s]
             .sites

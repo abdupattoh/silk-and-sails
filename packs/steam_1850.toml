@@ -57,6 +57,14 @@ spoil = 0.0
 bulk = 0.5
 color = "#e53e3e"
 
+[[good]]
+name = "timber"
+icon = "log"
+base_price = 5.0
+spoil = 0.001
+bulk = 1.5
+color = "#8b6f47"
+
 [[recipe]]
 name = "grain farm"
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
@@ -113,6 +121,15 @@ output = "tools"
 inputs = { iron = 1.0, coal = 0.5 }
 per_head = 0.1
 per_worker = 1.2
+
+[[recipe]]
+name = "woodcutter"
+workers = "woodcutters"
+output = "timber"
+land = { forest = 4.0, hills = 1.0 }
+per_head = 0.04
+per_worker = 5.0
+kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 
 [[tier]]
 name = "middle class"
@@ -319,7 +336,7 @@ name = "domestic service"
 workers = "servants"
 per_worker = 4.0
 fee_meals = 1.0
-demand = { "middle class" = 1.2, worker = 0.42 }
+demand = { "middle class" = 0.96, worker = 0.336 }
 color = "#718096"
 
 [[service]]
@@ -327,7 +344,7 @@ name = "inns"
 workers = "innkeepers"
 per_worker = 6.0
 fee_meals = 1.0
-demand = { "middle class" = 0.3, worker = 0.144 }
+demand = { "middle class" = 0.24, worker = 0.115 }
 color = "#2f855a"
 
 [[service]]
@@ -335,8 +352,26 @@ name = "schools and offices"
 workers = "clerks"
 per_worker = 4.0
 fee_meals = 1.0
-demand = { "middle class" = 0.36, worker = 0.072 }
+demand = { "middle class" = 0.288, worker = 0.058 }
 color = "#4c51bf"
+
+# Loading and unloading: per_load servings for each unit of load. Paid the toll.
+[[service]]
+name = "porterage"
+workers = "porters"
+per_worker = 30.0
+per_load = 1.0
+color = "#975a16"
+
+# upkeep and build: days' work a house takes each day, and to put up. materials:
+# goods used in a day's work. budget: the most of household coin spent a day.
+[[service]]
+name = "building"
+workers = "builders"
+per_worker = 1.0
+fee_meals = 6.0
+color = "#c05621"
+houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 0.1 }
 
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
