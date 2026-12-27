@@ -1,4 +1,4 @@
-Version: v0.30.70
+Version: v0.30.71
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1294,6 +1294,10 @@ markets_known = 6        # how many towns one trader works among
 # Chance a day that one with nothing to do takes up a town they have only heard
 # talk of, in place of one on their round.
 wander = 0.02
+# A trader sells a load only down to sell_floor times what it cost, then carries
+# the rest on or waits; after patience_days they sell at any price. 0 turns it off.
+sell_floor = 1.0
+patience_days = 20
 
 [market]
 price_elasticity = 1.0
@@ -1584,6 +1588,9 @@ settle_days = 720
 # most shop_most in a town. Each has its own people, coin, tools and upgrades.
 shop_hands = 20
 shop_most = 4
+# Days of inputs a workshop lays by, and of output it can hold back while the
+# price is poor. 0 keeps none, which has so far done as well.
+stockroom_days = 0.0
 
 ===== FILE: packs/steam_1850.toml =====
 
@@ -1800,6 +1807,10 @@ markets_known = 6
 # Chance a day that one with nothing to do takes up a town they have only heard
 # talk of, in place of one on their round.
 wander = 0.02
+# A trader sells a load only down to sell_floor times what it cost, then carries
+# the rest on or waits; after patience_days they sell at any price. 0 turns it off.
+sell_floor = 1.0
+patience_days = 20
 
 [market]
 price_elasticity = 1.0
@@ -2085,6 +2096,9 @@ settle_days = 720
 # most shop_most in a town. Each has its own people, coin, tools and upgrades.
 shop_hands = 20
 shop_most = 4
+# Days of inputs a workshop lays by, and of output it can hold back while the
+# price is poor. 0 keeps none, which has so far done as well.
+stockroom_days = 0.0
 
 ===== FILE: crates/core/src/config.rs =====
 
@@ -2326,6 +2340,13 @@ pub struct Traders {
     /// Chance a day that a trader with nothing to do swaps a town on their
     /// round for one they have heard talk of.
     pub wander: f64,
+    /// A trader will not sell below this share of what the load cost, but
+    /// carries it on or waits. 0 sells at any price.
+    #[serde(default)]
+    pub sell_floor: f64,
+    /// Days after which they sell at any price.
+    #[serde(default)]
+    pub patience_days: u64,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
@@ -2472,6 +2493,10 @@ pub struct Labour {
     /// Most workshops of one trade in a town.
     #[serde(default)]
     pub shop_most: usize,
+    /// Days of inputs a workshop lays by, and of output it can hold back
+    /// while the price is poor. 0 keeps no stockroom.
+    #[serde(default)]
+    pub stockroom_days: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -3354,6 +3379,8 @@ impl World {
                     added: 0.0,
                     tech: 0,
                     upgrading: 0.0,
+                    larder: Vec::new(),
+                    unsold: 0.0,
                 })
                 .collect(),
             // Room for a market and quay that others can come to.
@@ -4637,6 +4664,31 @@ pub struct Site {
     /// Upgrades completed, and how far along the next one is, from 0 to 1.
     pub tech: usize,
     pub upgrading: f64,
+    /// Inputs laid by, in the recipe's order, and output held back.
+    pub(crate) larder: Vec<f64>,
+    pub unsold: f64,
+}
+
+impl Site {
+    /// Moves a share of this workshop's money and goods to another.
+    pub(crate) fn halve(&mut self) {
+        for x in [&mut self.capacity, &mut self.natural, &mut self.added, &mut self.cash, &mut self.kit, &mut self.made, &mut self.unsold] {
+            *x /= 2.0;
+        }
+        self.larder.iter_mut().for_each(|x| *x /= 2.0);
+    }
+
+    pub(crate) fn absorb(&mut self, other: Site) {
+        self.capacity += other.capacity;
+        self.natural += other.natural;
+        self.added += other.added;
+        self.cash += other.cash;
+        self.kit += other.kit;
+        self.made += other.made;
+        self.unsold += other.unsold;
+        self.larder.resize(self.larder.len().max(other.larder.len()), 0.0);
+        self.larder.iter_mut().zip(other.larder).for_each(|(a, b)| *a += b);
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -4754,6 +4806,8 @@ pub struct Trader {
     pub busy: u64,
     /// Good carried and how much of it.
     pub cargo: Option<(usize, f64)>,
+    /// What a unit of the load cost.
+    pub(crate) paid: f64,
     /// The towns this trader works among, and what they last heard of each.
     /// A short list keeps the cost per trader flat as the world grows.
     pub known: Vec<(usize, Report)>,
@@ -5096,6 +5150,8 @@ impl World {
                             added: 0.0,
                             tech: 0,
                             upgrading: 0.0,
+                            larder: Vec::new(),
+                            unsold: 0.0,
                         })
                         .collect(),
                     stalls: room_for_people(&config, population).0,
@@ -5154,6 +5210,7 @@ impl World {
                     place: Place::At(home),
                     cash: config.traders.starting_cash.max(capital),
                     cargo: None,
+                    paid: 0.0,
                     busy: 0,
                     known: beats[mode][home].iter().map(|&t| (t, base.clone())).collect(),
                 }
@@ -5284,6 +5341,16 @@ impl World {
             .filter(|&(good, _)| good == g)
             .map(|(_, amount)| amount)
             .sum();
+        let held: f64 = self
+            .settlements
+            .iter()
+            .flat_map(|s| &s.sites)
+            .map(|site| {
+                let r = &self.config.recipes[site.recipe];
+                let inputs: f64 = r.input_ids.iter().zip(&site.larder).filter(|x| x.0 .0 == g).map(|x| *x.1).sum();
+                inputs + if r.output_id == g { site.unsold } else { 0.0 }
+            })
+            .sum();
         let kits: f64 = self
             .settlements
             .iter()
@@ -5291,7 +5358,7 @@ impl World {
             .filter(|site| self.config.recipes[site.recipe].kit.as_ref().is_some_and(|k| k.good_id == g))
             .map(|site| site.kit)
             .sum();
-        stored + carried + kits
+        stored + carried + held + kits
     }
 
     /// How much a price has moved from one day to the next, on average over
@@ -5312,6 +5379,7 @@ impl World {
         self.misfortunes();
         self.weather_roads();
         self.spoil();
+        self.spoil_stockrooms();
         for town in &mut self.settlements {
             town.stalls_used = 0;
             town.berths_used = 0;
@@ -5378,6 +5446,24 @@ impl World {
         }
     }
 
+    fn spoil_stockrooms(&mut self) {
+        for s in 0..self.settlements.len() {
+            for w in 0..self.settlements[s].sites.len() {
+                let kind = self.settlements[s].sites[w].recipe;
+                let output = self.config.recipes[kind].output_id;
+                let lost = self.settlements[s].sites[w].unsold * (self.config.goods[output].spoil * self.keeping(output)).min(1.0);
+                self.settlements[s].sites[w].unsold -= lost;
+                self.totals.spoiled[output] += lost;
+                for k in 0..self.settlements[s].sites[w].larder.len() {
+                    let g = self.config.recipes[kind].input_ids[k].0;
+                    let lost = self.settlements[s].sites[w].larder[k] * (self.config.goods[g].spoil * self.keeping(g)).min(1.0);
+                    self.settlements[s].sites[w].larder[k] -= lost;
+                    self.totals.spoiled[g] += lost;
+                }
+            }
+        }
+    }
+
     fn spoil(&mut self) {
         let keeping: Vec<f64> = (0..self.config.goods.len()).map(|g| self.keeping(g)).collect();
         for (g, good) in self.config.goods.iter().enumerate() {
@@ -5428,21 +5514,45 @@ impl World {
                 town.household_cash -= stake;
                 town.sites[w].cash += stake;
             }
-            for &(g, n) in &self.config.recipes[kind].input_ids {
-                units = units.min(self.settlements[s].stock[g] / n);
+            self.settlements[s].sites[w].larder.resize(inputs, 0.0);
+            let larder = self.settlements[s].sites[w].larder.clone();
+            for (&(g, n), laid) in self.config.recipes[kind].input_ids.iter().zip(&larder) {
+                units = units.min((self.settlements[s].stock[g] + laid) / n);
             }
             // No use making what there is nowhere to put.
-            units = units.min(self.room_for(s, output));
+            let days = self.config.labour.stockroom_days;
+            let unsold = self.settlements[s].sites[w].unsold;
+            units = units.min(self.room_for(s, output) + (days * capacity - unsold).max(0.0));
             if cost > 0.0 {
                 units = units.min(self.settlements[s].sites[w].cash.max(0.0) / (cost * 1.1));
             }
             for k in 0..inputs {
                 let (g, n) = self.config.recipes[kind].input_ids[k];
-                let (got, spent) = self.take(s, g, units * n, f64::MAX);
+                // The stockroom first, then the market.
+                let used = (units * n).min(larder[k]);
+                let (got, spent) = self.take(s, g, units * n - used, f64::MAX);
                 self.settlements[s].sites[w].cash -= spent;
-                self.totals.used[g] += got;
+                self.totals.used[g] += used + got;
+                self.settlements[s].sites[w].larder[k] -= used;
+                // Lay a little more by each day, from coin to spare.
+                let short = units * n * days - self.settlements[s].sites[w].larder[k];
+                if short > 0.0 {
+                    let cash = self.settlements[s].sites[w].cash.max(0.0) * 0.5;
+                    let (got, spent) = self.take(s, g, short.min(units * n * 0.25), cash);
+                    self.settlements[s].sites[w].cash -= spent;
+                    self.settlements[s].sites[w].larder[k] += got;
+                }
             }
-            let earned = self.give(s, output, units);
+            // A poor price is waited out, while there is room to hold the goods.
+            let poor = days > 0.0 && self.price(s, output) < self.config.goods[output].base_price * self.config.market.work_floor * 2.0;
+            let offered = if poor {
+                (units + unsold - days * capacity).max(0.0)
+            } else {
+                units + unsold.min(units.max(capacity * 0.25))
+            };
+            let offered = offered.min(self.room_for(s, output));
+            let earned = self.give(s, output, offered);
+            self.settlements[s].sites[w].unsold += units - offered;
             self.totals.made[output] += units;
             let site = &mut self.settlements[s].sites[w];
             site.cash += earned;
@@ -5766,10 +5876,14 @@ impl World {
         let Some((g, amount)) = self.traders[i].cargo else { return true };
         // The market takes what it has room for; the rest stays in the pack.
         let taken = amount.min(self.room_for(here, g));
+        let taken = taken.min(self.worth_selling(i, here, g, taken));
         let left = amount - taken;
         self.traders[i].cargo = (left > 1e-6).then_some((g, left));
         // A crumb too small to carry on goes in too.
         let taken = if left > 1e-6 { taken } else { amount };
+        if taken <= 0.0 {
+            return false;
+        }
         let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
         let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
@@ -5780,6 +5894,31 @@ impl World {
             self.moves.push(Move::Unloaded { town: here, trader: i, good: g, amount: taken });
         }
         self.traders[i].cargo.is_none()
+    }
+
+    /// How much of a load can be sold here before the price falls below the
+    /// least its trader will take.
+    fn worth_selling(&self, i: usize, here: usize, g: usize, load: f64) -> f64 {
+        let trader = &self.traders[i];
+        let floor = self.config.traders.sell_floor * trader.paid;
+        if floor <= 0.0 || self.day.saturating_sub(trader.busy) >= self.config.traders.patience_days {
+            return load;
+        }
+        let stock = self.settlements[here].stock[g];
+        let fetches = |more: f64| self.price_at(here, g, stock + more) * self.bid();
+        if fetches(load) >= floor {
+            return load;
+        }
+        let (mut low, mut high) = (0.0, load);
+        for _ in 0..12 {
+            let middle = (low + high) / 2.0;
+            if fetches(middle) >= floor {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        low
     }
 
     /// A trader who cannot unload takes the load on to the best other market
@@ -5918,6 +6057,7 @@ impl World {
                 let out = self.pay(i, here, toll / 2.0 * bought);
                 self.pay_porters(here, out);
                 self.traders[i].cargo = Some((g, bought));
+                self.traders[i].paid = spent / bought;
                 self.traders[i].busy = self.day;
                 self.settlements[here].loads += bought * self.config.goods[g].bulk;
                 self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });
@@ -6568,7 +6708,7 @@ impl World {
     }
 
     /// What a unit would be priced at if the market held `stock` of it.
-    fn price_at(&self, s: usize, g: usize, stock: f64) -> f64 {
+    pub(crate) fn price_at(&self, s: usize, g: usize, stock: f64) -> f64 {
         self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth(s, g)
     }
 
@@ -7000,6 +7140,8 @@ impl World {
                 added: 0.0,
                 tech: 0,
                 upgrading: 0.0,
+                larder: Vec::new(),
+                unsold: 0.0,
             });
             // Nobody works there yet; people drift in as it pays.
             town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0 });
@@ -7023,18 +7165,14 @@ impl World {
                 }
                 let town = &mut self.settlements[s];
                 let gone = town.sites.remove(w);
+                let recipe = gone.recipe;
                 let people = town.groups.remove(w);
                 let into = (0..town.sites.len())
-                    .filter(|&k| town.sites[k].recipe == gone.recipe)
+                    .filter(|&k| town.sites[k].recipe == recipe)
                     .max_by(|&a, &b| town.sites[a].capacity.total_cmp(&town.sites[b].capacity))
                     .expect("another of the trade");
                 let site = &mut town.sites[into];
-                site.capacity += gone.capacity;
-                site.natural += gone.natural;
-                site.added += gone.added;
-                site.cash += gone.cash;
-                site.kit += gone.kit;
-                site.made += gone.made;
+                site.absorb(gone);
                 let group = &mut town.groups[into];
                 let all = group.people + people.people;
                 if all > 0.0 {
@@ -7064,12 +7202,7 @@ impl World {
                 }
                 let town = &mut self.settlements[s];
                 let old = &mut town.sites[w];
-                old.capacity /= 2.0;
-                old.natural /= 2.0;
-                old.added /= 2.0;
-                old.cash /= 2.0;
-                old.kit /= 2.0;
-                old.made /= 2.0;
+                old.halve();
                 let new = old.clone();
                 town.sites.insert(w + 1, new);
                 let group = &mut town.groups[w];
@@ -8551,6 +8684,30 @@ fn a_town_opens_kinds_of_workshop_it_lacks_and_closes_dwindled_ones() {
     w.settlements[s].sites[k].capacity = 0.1;
     w.step();
     assert!(w.settlements[s].sites.len() < before);
+}
+
+#[test]
+fn stockrooms_and_selling_in_lots_keep_money_and_goods() {
+    for p in 0..PACKS.len() {
+        let mut c = pack(p);
+        c.labour.stockroom_days = 10.0;
+        c.traders.sell_floor = 1.2;
+        c.traders.patience_days = 30;
+        let mut w = World::new(c);
+        let (money, goods) = (w.total_money(), w.config.goods.len());
+        let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+        for _ in 0..400 {
+            w.step();
+            assert!((w.total_money() - money).abs() < 1e-3, "money drifted on day {}", w.day);
+            for (g, start) in start.iter().enumerate() {
+                let t = &w.totals;
+                let expected = start + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+                assert!((w.goods_in_world(g) - expected).abs() < 1e-3, "good {g} on day {}", w.day);
+            }
+        }
+        let held: f64 = w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.unsold).sum();
+        assert!(held >= 0.0);
+    }
 }
 
 ===== FILE: crates/app/Cargo.toml =====

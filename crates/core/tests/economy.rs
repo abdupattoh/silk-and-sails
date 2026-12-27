@@ -1186,3 +1186,27 @@ fn a_town_opens_kinds_of_workshop_it_lacks_and_closes_dwindled_ones() {
     w.step();
     assert!(w.settlements[s].sites.len() < before);
 }
+
+#[test]
+fn stockrooms_and_selling_in_lots_keep_money_and_goods() {
+    for p in 0..PACKS.len() {
+        let mut c = pack(p);
+        c.labour.stockroom_days = 10.0;
+        c.traders.sell_floor = 1.2;
+        c.traders.patience_days = 30;
+        let mut w = World::new(c);
+        let (money, goods) = (w.total_money(), w.config.goods.len());
+        let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+        for _ in 0..400 {
+            w.step();
+            assert!((w.total_money() - money).abs() < 1e-3, "money drifted on day {}", w.day);
+            for (g, start) in start.iter().enumerate() {
+                let t = &w.totals;
+                let expected = start + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+                assert!((w.goods_in_world(g) - expected).abs() < 1e-3, "good {g} on day {}", w.day);
+            }
+        }
+        let held: f64 = w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.unsold).sum();
+        assert!(held >= 0.0);
+    }
+}

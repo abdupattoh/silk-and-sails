@@ -98,6 +98,31 @@ pub struct Site {
     /// Upgrades completed, and how far along the next one is, from 0 to 1.
     pub tech: usize,
     pub upgrading: f64,
+    /// Inputs laid by, in the recipe's order, and output held back.
+    pub(crate) larder: Vec<f64>,
+    pub unsold: f64,
+}
+
+impl Site {
+    /// Moves a share of this workshop's money and goods to another.
+    pub(crate) fn halve(&mut self) {
+        for x in [&mut self.capacity, &mut self.natural, &mut self.added, &mut self.cash, &mut self.kit, &mut self.made, &mut self.unsold] {
+            *x /= 2.0;
+        }
+        self.larder.iter_mut().for_each(|x| *x /= 2.0);
+    }
+
+    pub(crate) fn absorb(&mut self, other: Site) {
+        self.capacity += other.capacity;
+        self.natural += other.natural;
+        self.added += other.added;
+        self.cash += other.cash;
+        self.kit += other.kit;
+        self.made += other.made;
+        self.unsold += other.unsold;
+        self.larder.resize(self.larder.len().max(other.larder.len()), 0.0);
+        self.larder.iter_mut().zip(other.larder).for_each(|(a, b)| *a += b);
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -215,6 +240,8 @@ pub struct Trader {
     pub busy: u64,
     /// Good carried and how much of it.
     pub cargo: Option<(usize, f64)>,
+    /// What a unit of the load cost.
+    pub(crate) paid: f64,
     /// The towns this trader works among, and what they last heard of each.
     /// A short list keeps the cost per trader flat as the world grows.
     pub known: Vec<(usize, Report)>,
@@ -557,6 +584,8 @@ impl World {
                             added: 0.0,
                             tech: 0,
                             upgrading: 0.0,
+                            larder: Vec::new(),
+                            unsold: 0.0,
                         })
                         .collect(),
                     stalls: room_for_people(&config, population).0,
@@ -615,6 +644,7 @@ impl World {
                     place: Place::At(home),
                     cash: config.traders.starting_cash.max(capital),
                     cargo: None,
+                    paid: 0.0,
                     busy: 0,
                     known: beats[mode][home].iter().map(|&t| (t, base.clone())).collect(),
                 }
@@ -745,6 +775,16 @@ impl World {
             .filter(|&(good, _)| good == g)
             .map(|(_, amount)| amount)
             .sum();
+        let held: f64 = self
+            .settlements
+            .iter()
+            .flat_map(|s| &s.sites)
+            .map(|site| {
+                let r = &self.config.recipes[site.recipe];
+                let inputs: f64 = r.input_ids.iter().zip(&site.larder).filter(|x| x.0 .0 == g).map(|x| *x.1).sum();
+                inputs + if r.output_id == g { site.unsold } else { 0.0 }
+            })
+            .sum();
         let kits: f64 = self
             .settlements
             .iter()
@@ -752,7 +792,7 @@ impl World {
             .filter(|site| self.config.recipes[site.recipe].kit.as_ref().is_some_and(|k| k.good_id == g))
             .map(|site| site.kit)
             .sum();
-        stored + carried + kits
+        stored + carried + held + kits
     }
 
     /// How much a price has moved from one day to the next, on average over
@@ -773,6 +813,7 @@ impl World {
         self.misfortunes();
         self.weather_roads();
         self.spoil();
+        self.spoil_stockrooms();
         for town in &mut self.settlements {
             town.stalls_used = 0;
             town.berths_used = 0;
@@ -839,6 +880,24 @@ impl World {
         }
     }
 
+    fn spoil_stockrooms(&mut self) {
+        for s in 0..self.settlements.len() {
+            for w in 0..self.settlements[s].sites.len() {
+                let kind = self.settlements[s].sites[w].recipe;
+                let output = self.config.recipes[kind].output_id;
+                let lost = self.settlements[s].sites[w].unsold * (self.config.goods[output].spoil * self.keeping(output)).min(1.0);
+                self.settlements[s].sites[w].unsold -= lost;
+                self.totals.spoiled[output] += lost;
+                for k in 0..self.settlements[s].sites[w].larder.len() {
+                    let g = self.config.recipes[kind].input_ids[k].0;
+                    let lost = self.settlements[s].sites[w].larder[k] * (self.config.goods[g].spoil * self.keeping(g)).min(1.0);
+                    self.settlements[s].sites[w].larder[k] -= lost;
+                    self.totals.spoiled[g] += lost;
+                }
+            }
+        }
+    }
+
     fn spoil(&mut self) {
         let keeping: Vec<f64> = (0..self.config.goods.len()).map(|g| self.keeping(g)).collect();
         for (g, good) in self.config.goods.iter().enumerate() {
@@ -889,21 +948,45 @@ impl World {
                 town.household_cash -= stake;
                 town.sites[w].cash += stake;
             }
-            for &(g, n) in &self.config.recipes[kind].input_ids {
-                units = units.min(self.settlements[s].stock[g] / n);
+            self.settlements[s].sites[w].larder.resize(inputs, 0.0);
+            let larder = self.settlements[s].sites[w].larder.clone();
+            for (&(g, n), laid) in self.config.recipes[kind].input_ids.iter().zip(&larder) {
+                units = units.min((self.settlements[s].stock[g] + laid) / n);
             }
             // No use making what there is nowhere to put.
-            units = units.min(self.room_for(s, output));
+            let days = self.config.labour.stockroom_days;
+            let unsold = self.settlements[s].sites[w].unsold;
+            units = units.min(self.room_for(s, output) + (days * capacity - unsold).max(0.0));
             if cost > 0.0 {
                 units = units.min(self.settlements[s].sites[w].cash.max(0.0) / (cost * 1.1));
             }
             for k in 0..inputs {
                 let (g, n) = self.config.recipes[kind].input_ids[k];
-                let (got, spent) = self.take(s, g, units * n, f64::MAX);
+                // The stockroom first, then the market.
+                let used = (units * n).min(larder[k]);
+                let (got, spent) = self.take(s, g, units * n - used, f64::MAX);
                 self.settlements[s].sites[w].cash -= spent;
-                self.totals.used[g] += got;
+                self.totals.used[g] += used + got;
+                self.settlements[s].sites[w].larder[k] -= used;
+                // Lay a little more by each day, from coin to spare.
+                let short = units * n * days - self.settlements[s].sites[w].larder[k];
+                if short > 0.0 {
+                    let cash = self.settlements[s].sites[w].cash.max(0.0) * 0.5;
+                    let (got, spent) = self.take(s, g, short.min(units * n * 0.25), cash);
+                    self.settlements[s].sites[w].cash -= spent;
+                    self.settlements[s].sites[w].larder[k] += got;
+                }
             }
-            let earned = self.give(s, output, units);
+            // A poor price is waited out, while there is room to hold the goods.
+            let poor = days > 0.0 && self.price(s, output) < self.config.goods[output].base_price * self.config.market.work_floor * 2.0;
+            let offered = if poor {
+                (units + unsold - days * capacity).max(0.0)
+            } else {
+                units + unsold.min(units.max(capacity * 0.25))
+            };
+            let offered = offered.min(self.room_for(s, output));
+            let earned = self.give(s, output, offered);
+            self.settlements[s].sites[w].unsold += units - offered;
             self.totals.made[output] += units;
             let site = &mut self.settlements[s].sites[w];
             site.cash += earned;
@@ -1227,10 +1310,14 @@ impl World {
         let Some((g, amount)) = self.traders[i].cargo else { return true };
         // The market takes what it has room for; the rest stays in the pack.
         let taken = amount.min(self.room_for(here, g));
+        let taken = taken.min(self.worth_selling(i, here, g, taken));
         let left = amount - taken;
         self.traders[i].cargo = (left > 1e-6).then_some((g, left));
         // A crumb too small to carry on goes in too.
         let taken = if left > 1e-6 { taken } else { amount };
+        if taken <= 0.0 {
+            return false;
+        }
         let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
         let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
@@ -1241,6 +1328,31 @@ impl World {
             self.moves.push(Move::Unloaded { town: here, trader: i, good: g, amount: taken });
         }
         self.traders[i].cargo.is_none()
+    }
+
+    /// How much of a load can be sold here before the price falls below the
+    /// least its trader will take.
+    fn worth_selling(&self, i: usize, here: usize, g: usize, load: f64) -> f64 {
+        let trader = &self.traders[i];
+        let floor = self.config.traders.sell_floor * trader.paid;
+        if floor <= 0.0 || self.day.saturating_sub(trader.busy) >= self.config.traders.patience_days {
+            return load;
+        }
+        let stock = self.settlements[here].stock[g];
+        let fetches = |more: f64| self.price_at(here, g, stock + more) * self.bid();
+        if fetches(load) >= floor {
+            return load;
+        }
+        let (mut low, mut high) = (0.0, load);
+        for _ in 0..12 {
+            let middle = (low + high) / 2.0;
+            if fetches(middle) >= floor {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        low
     }
 
     /// A trader who cannot unload takes the load on to the best other market
@@ -1379,6 +1491,7 @@ impl World {
                 let out = self.pay(i, here, toll / 2.0 * bought);
                 self.pay_porters(here, out);
                 self.traders[i].cargo = Some((g, bought));
+                self.traders[i].paid = spent / bought;
                 self.traders[i].busy = self.day;
                 self.settlements[here].loads += bought * self.config.goods[g].bulk;
                 self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });

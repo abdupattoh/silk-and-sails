@@ -236,6 +236,13 @@ pub struct Traders {
     /// Chance a day that a trader with nothing to do swaps a town on their
     /// round for one they have heard talk of.
     pub wander: f64,
+    /// A trader will not sell below this share of what the load cost, but
+    /// carries it on or waits. 0 sells at any price.
+    #[serde(default)]
+    pub sell_floor: f64,
+    /// Days after which they sell at any price.
+    #[serde(default)]
+    pub patience_days: u64,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
@@ -382,6 +389,10 @@ pub struct Labour {
     /// Most workshops of one trade in a town.
     #[serde(default)]
     pub shop_most: usize,
+    /// Days of inputs a workshop lays by, and of output it can hold back
+    /// while the price is poor. 0 keeps no stockroom.
+    #[serde(default)]
+    pub stockroom_days: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]

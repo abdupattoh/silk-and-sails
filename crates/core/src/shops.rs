@@ -79,6 +79,8 @@ impl World {
                 added: 0.0,
                 tech: 0,
                 upgrading: 0.0,
+                larder: Vec::new(),
+                unsold: 0.0,
             });
             // Nobody works there yet; people drift in as it pays.
             town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0 });
@@ -102,18 +104,14 @@ impl World {
                 }
                 let town = &mut self.settlements[s];
                 let gone = town.sites.remove(w);
+                let recipe = gone.recipe;
                 let people = town.groups.remove(w);
                 let into = (0..town.sites.len())
-                    .filter(|&k| town.sites[k].recipe == gone.recipe)
+                    .filter(|&k| town.sites[k].recipe == recipe)
                     .max_by(|&a, &b| town.sites[a].capacity.total_cmp(&town.sites[b].capacity))
                     .expect("another of the trade");
                 let site = &mut town.sites[into];
-                site.capacity += gone.capacity;
-                site.natural += gone.natural;
-                site.added += gone.added;
-                site.cash += gone.cash;
-                site.kit += gone.kit;
-                site.made += gone.made;
+                site.absorb(gone);
                 let group = &mut town.groups[into];
                 let all = group.people + people.people;
                 if all > 0.0 {
@@ -143,12 +141,7 @@ impl World {
                 }
                 let town = &mut self.settlements[s];
                 let old = &mut town.sites[w];
-                old.capacity /= 2.0;
-                old.natural /= 2.0;
-                old.added /= 2.0;
-                old.cash /= 2.0;
-                old.kit /= 2.0;
-                old.made /= 2.0;
+                old.halve();
                 let new = old.clone();
                 town.sites.insert(w + 1, new);
                 let group = &mut town.groups[w];

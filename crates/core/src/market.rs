@@ -16,7 +16,7 @@ impl World {
     }
 
     /// What a unit would be priced at if the market held `stock` of it.
-    fn price_at(&self, s: usize, g: usize, stock: f64) -> f64 {
+    pub(crate) fn price_at(&self, s: usize, g: usize, stock: f64) -> f64 {
         self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth(s, g)
     }
 

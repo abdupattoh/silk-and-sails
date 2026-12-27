@@ -222,6 +222,10 @@ markets_known = 6        # how many towns one trader works among
 # Chance a day that one with nothing to do takes up a town they have only heard
 # talk of, in place of one on their round.
 wander = 0.02
+# A trader sells a load only down to sell_floor times what it cost, then carries
+# the rest on or waits; after patience_days they sell at any price. 0 turns it off.
+sell_floor = 1.0
+patience_days = 20
 
 [market]
 price_elasticity = 1.0
@@ -512,3 +516,6 @@ settle_days = 720
 # most shop_most in a town. Each has its own people, coin, tools and upgrades.
 shop_hands = 20
 shop_most = 4
+# Days of inputs a workshop lays by, and of output it can hold back while the
+# price is poor. 0 keeps none, which has so far done as well.
+stockroom_days = 0.0
