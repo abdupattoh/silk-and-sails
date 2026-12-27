@@ -273,7 +273,8 @@ impl Map {
                     None => continue,
                 };
                 let way = match self.road[j] {
-                    _ if transport.quay => 1.0,
+                    // Nor does a worn road help a boat or a train.
+                    _ if transport.quay || transport.needs.is_some() => 1.0,
                     0 => 1.0,
                     1 => roads.track_cost,
                     _ => roads.road_cost,

@@ -615,7 +615,8 @@ impl App {
                 let on = here + (centre(route.path[k + 1]) - here) * (at - k as f32);
                 let aside = on + Vec2::new(a - 0.5, b - 0.5) * 0.7;
                 // Spread out so they can be told apart, but never off the land.
-                let wet = |p: Vec2| matches!(w.map.at(p.y as usize * cols + p.x as usize), Terrain::Sea);
+                // Off the edge of the map counts as water.
+                let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
                 if !w.config.transports[t.mode].quay && wet(aside) { on } else { aside }
             }
         })
@@ -642,8 +643,11 @@ impl App {
         egui::Window::new("following")
             .title_bar(false)
             .resizable(false)
-            .fixed_pos(area.left_bottom() + Vec2::new(8.0, -110.0))
+            // Grows upwards from the corner, however much it has to say.
+            .pivot(Align2::LEFT_BOTTOM)
+            .fixed_pos(area.left_bottom() + Vec2::new(8.0, -8.0))
             .show(ui.ctx(), |ui| {
+                ui.set_max_width((area.width() - 32.0).min(300.0));
                 ui.strong(format!("A {} trader from {}", transport.name, name(t.home)));
                 ui.label(doing);
                 ui.label(format!("{cargo}; {:.0} coin", t.cash));
@@ -782,6 +786,21 @@ impl App {
                 painter.line(points, Stroke::new(width, color));
             }
         }
+        // Railway lines in use: dark, with sleepers across.
+        for &(mode, a, b) in legs.keys().filter(|k| w.config.transports[k.0].needs.is_some()) {
+            if let Some(route) = w.routes[mode].get(a, b) {
+                let points: Vec<Pos2> = route.path.iter().map(|&i| centre(i)).collect();
+                let iron = Stroke::new(1.2 * grow, Color32::from_rgb(45, 45, 55));
+                for leg in points.windows(2) {
+                    painter.line_segment([leg[0], leg[1]], iron);
+                    let across = (leg[1] - leg[0]).normalized().rot90() * 2.5 * grow;
+                    for k in [0.25, 0.75] {
+                        let at = leg[0] + (leg[1] - leg[0]) * k;
+                        painter.line_segment([at - across, at + across], Stroke::new(1.0, iron.color));
+                    }
+                }
+            }
+        }
         for &(i, pos, color, size, craft, cargo) in &dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
             if zoom >= ICON_ZOOM {
@@ -796,6 +815,9 @@ impl App {
             } else if matches!(craft, art::Craft::Boat) {
                 let rect = Rect::from_center_size(pos, Vec2::splat(size * 1.7));
                 painter.rect(rect, 1.0, color, edge, egui::StrokeKind::Outside);
+            } else if matches!(craft, art::Craft::Train) {
+                let rect = Rect::from_center_size(pos, Vec2::new(size * 2.4, size * 1.2));
+                painter.rect(rect, 1.0, color, Stroke::new(1.0, Color32::BLACK), egui::StrokeKind::Outside);
             } else {
                 painter.circle(pos, size * 0.7, color, edge);
             }
@@ -1047,7 +1069,8 @@ impl Lens {
                 match self {
                     Lens::Food => t.fed,
                     // Twice the usual price or more is the worst, half or less the best.
-                    Lens::Scarcity => (2.0 - w.scarcity(s, good)) / 1.5,
+                    // What is there against what the market aims to hold.
+                    Lens::Scarcity => t.stock[good] / t.target[good].max(1.0) / 2.0,
                     Lens::Wealth => t.household_cash / f64::from(t.population.max(1)),
                     Lens::Traffic => f64::from(t.stalls_used),
                     Lens::Deposit => (0..w.config.recipes.len()).filter(|&r| t.sites.iter().any(|x| x.recipe == r)).filter_map(|r| w.deposit_left(s, r)).fold(1.0, f64::min),

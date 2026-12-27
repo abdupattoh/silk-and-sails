@@ -1,4 +1,4 @@
-Version: v0.30.85
+Version: v0.30.86
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -6558,7 +6558,9 @@ impl World {
     fn depart(&mut self, i: usize, from: usize, to: usize) {
         let mode = self.traders[i].mode;
         if let Some(route) = self.routes[mode].get(from, to) {
-            if !self.config.transports[mode].quay {
+            let transport = &self.config.transports[mode];
+            // Boats and trains wear no road.
+            if !transport.quay && transport.needs.is_none() {
                 for &tile in &route.path {
                     self.map.traffic[tile] += 1.0;
                 }
@@ -7213,7 +7215,8 @@ impl Map {
                     None => continue,
                 };
                 let way = match self.road[j] {
-                    _ if transport.quay => 1.0,
+                    // Nor does a worn road help a boat or a train.
+                    _ if transport.quay || transport.needs.is_some() => 1.0,
                     0 => 1.0,
                     1 => roads.track_cost,
                     _ => roads.road_cost,
@@ -9508,6 +9511,18 @@ fn trains_run_only_between_towns_with_stations() {
     println!("{stations} stations, {riding} trains after ten years");
 }
 
+#[test]
+fn a_worked_out_mine_gives_nothing() {
+    let mut c = pack(1);
+    let mine = c.recipes.iter().position(|r| r.name == "colliery").expect("a colliery");
+    c.recipes[mine].deposit = 1.0;
+    let mut w = World::new(c);
+    let s = (0..w.settlements.len()).find(|&s| w.settlements[s].sites.iter().any(|x| x.recipe == mine)).expect("a town with a mine");
+    w.settlements[s].dug[mine] = 1e12;
+    w.step();
+    assert!(w.settlements[s].sites.iter().filter(|x| x.recipe == mine).all(|x| x.made == 0.0));
+}
+
 ===== FILE: crates/core/tests/hard.rs =====
 
 //! Failure cases and long runs: broken packs, extreme settings, settings
@@ -9576,6 +9591,11 @@ fn broken_and_empty_packs_are_refused_without_a_crash() {
         text.replacen("toll = 0.5", "toll = \"dear\"", 1),
         text.replacen("output = \"grain\"", "output = \"gold\"", 1),
         text.replacen("town_rate = ", "town_rate = -", 1),
+        text.replacen("own_labour = ", "own_labour = 1", 1),
+        text.replacen("sea_chance = ", "sea_chance = -", 1),
+        text.replacen("patrol_share = ", "patrol_share = 2", 1),
+        text.replacen("sell_floor = ", "sell_floor = -", 1),
+        text.replacen("muster = ", "muster = 2", 1),
     ];
     for (k, bad) in cases.iter().enumerate() {
         assert!(Config::parse(bad).is_err(), "case {k} was accepted");
@@ -11477,14 +11497,16 @@ impl eframe::App for App {
         if !self.narrow && matches!(self.view, View::Towns | View::Knobs) {
             self.view = View::Map;
         }
-        if self.narrow {
-            // Room for a thumb.
-            let spacing = &mut ui.style_mut().spacing;
-            spacing.interact_size.y = 34.0;
-            spacing.button_padding = Vec2::new(10.0, 6.0);
-            // A finger drawn over words scrolls; it does not select them.
-            ui.style_mut().interaction.selectable_labels = false;
-        }
+        // Room for a thumb, in the floating windows as much as in the panels.
+        // A finger drawn over words scrolls; it does not select them.
+        let narrow = self.narrow;
+        let touch = move |style: &mut egui::Style| {
+            style.spacing.interact_size.y = if narrow { 34.0 } else { 18.0 };
+            style.spacing.button_padding = if narrow { Vec2::new(10.0, 6.0) } else { Vec2::new(4.0, 1.0) };
+            style.interaction.selectable_labels = !narrow;
+        };
+        ui.ctx().all_styles_mut(touch);
+        touch(ui.style_mut());
         self.advance(ui);
         // Inside a town time runs slower, so that the calls can be seen.
         match (self.watching(), self.map_speed) {
@@ -12129,7 +12151,8 @@ impl App {
                 let on = here + (centre(route.path[k + 1]) - here) * (at - k as f32);
                 let aside = on + Vec2::new(a - 0.5, b - 0.5) * 0.7;
                 // Spread out so they can be told apart, but never off the land.
-                let wet = |p: Vec2| matches!(w.map.at(p.y as usize * cols + p.x as usize), Terrain::Sea);
+                // Off the edge of the map counts as water.
+                let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
                 if !w.config.transports[t.mode].quay && wet(aside) { on } else { aside }
             }
         })
@@ -12156,8 +12179,11 @@ impl App {
         egui::Window::new("following")
             .title_bar(false)
             .resizable(false)
-            .fixed_pos(area.left_bottom() + Vec2::new(8.0, -110.0))
+            // Grows upwards from the corner, however much it has to say.
+            .pivot(Align2::LEFT_BOTTOM)
+            .fixed_pos(area.left_bottom() + Vec2::new(8.0, -8.0))
             .show(ui.ctx(), |ui| {
+                ui.set_max_width((area.width() - 32.0).min(300.0));
                 ui.strong(format!("A {} trader from {}", transport.name, name(t.home)));
                 ui.label(doing);
                 ui.label(format!("{cargo}; {:.0} coin", t.cash));
@@ -12296,6 +12322,21 @@ impl App {
                 painter.line(points, Stroke::new(width, color));
             }
         }
+        // Railway lines in use: dark, with sleepers across.
+        for &(mode, a, b) in legs.keys().filter(|k| w.config.transports[k.0].needs.is_some()) {
+            if let Some(route) = w.routes[mode].get(a, b) {
+                let points: Vec<Pos2> = route.path.iter().map(|&i| centre(i)).collect();
+                let iron = Stroke::new(1.2 * grow, Color32::from_rgb(45, 45, 55));
+                for leg in points.windows(2) {
+                    painter.line_segment([leg[0], leg[1]], iron);
+                    let across = (leg[1] - leg[0]).normalized().rot90() * 2.5 * grow;
+                    for k in [0.25, 0.75] {
+                        let at = leg[0] + (leg[1] - leg[0]) * k;
+                        painter.line_segment([at - across, at + across], Stroke::new(1.0, iron.color));
+                    }
+                }
+            }
+        }
         for &(i, pos, color, size, craft, cargo) in &dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
             if zoom >= ICON_ZOOM {
@@ -12310,6 +12351,9 @@ impl App {
             } else if matches!(craft, art::Craft::Boat) {
                 let rect = Rect::from_center_size(pos, Vec2::splat(size * 1.7));
                 painter.rect(rect, 1.0, color, edge, egui::StrokeKind::Outside);
+            } else if matches!(craft, art::Craft::Train) {
+                let rect = Rect::from_center_size(pos, Vec2::new(size * 2.4, size * 1.2));
+                painter.rect(rect, 1.0, color, Stroke::new(1.0, Color32::BLACK), egui::StrokeKind::Outside);
             } else {
                 painter.circle(pos, size * 0.7, color, edge);
             }
@@ -12561,7 +12605,8 @@ impl Lens {
                 match self {
                     Lens::Food => t.fed,
                     // Twice the usual price or more is the worst, half or less the best.
-                    Lens::Scarcity => (2.0 - w.scarcity(s, good)) / 1.5,
+                    // What is there against what the market aims to hold.
+                    Lens::Scarcity => t.stock[good] / t.target[good].max(1.0) / 2.0,
                     Lens::Wealth => t.household_cash / f64::from(t.population.max(1)),
                     Lens::Traffic => f64::from(t.stalls_used),
                     Lens::Deposit => (0..w.config.recipes.len()).filter(|&r| t.sites.iter().any(|x| x.recipe == r)).filter_map(|r| w.deposit_left(s, r)).fold(1.0, f64::min),
@@ -13501,7 +13546,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     ui.end_row();
                 }
             });
-            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. No town gains a new kind of workshop.", INVESTMENT * 100.0));
+            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. A town that grows takes up trades it lacked, and a busy trade splits into several workshops. A mine with a deposit slows as it is worked out.", INVESTMENT * 100.0));
         }
         Topic::Households => {
             ui.label("A town's people are divided by trade, one for each of its industries. A share of each trade's people work, and it makes only as much as they can. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
@@ -13633,7 +13678,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         Topic::Traders => {
             ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. Their number does not change.");
             ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. A market pays a little less than it asks, and a lot costs the area under its price curve, so the last units of a big load fetch far less than the first. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home. Now and then one with nothing to do takes up a town they have only heard talk of, in place of one on their round.");
-            ui.label("Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
+            ui.label("A load is not sold far below what it cost until patience runs out. Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
             let based = w.traders.iter().filter(|t| t.home == town).count();
             let here = w.traders.iter().filter(|t| matches!(t.place, Place::At(x) if x == town)).count();
             let broke = w.traders.iter().filter(|t| t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
@@ -13649,6 +13694,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "traders (on Restart)", &mut t.count, 0.0..=100000.0, 5.0);
                 setting(ui, "starting coin (on Restart)", &mut t.starting_cash, 1.0..=100000.0, 1.0);
                 setting(ui, "towns on a round", &mut t.markets_known, 1.0..=200.0, 0.2);
+                setting(ui, "sell at no less than this times cost", &mut t.sell_floor, 0.0..=3.0, 0.01);
+                setting(ui, "days before selling at any price", &mut t.patience_days, 0.0..=1000.0, 1.0);
                 ui.label("instant news of all markets");
                 ui.checkbox(news, "");
                 ui.end_row();
@@ -13732,7 +13779,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Hazards => {
-            ui.label("Output of some farms and fisheries falls towards midwinter. Troubles strike a random town and the country around it. Bandits rob land traders of their load and some coin, which they spend nearby; worn roads are safer, and boats are safe. Traders allow for the risk.");
+            ui.label("Output of some farms and fisheries falls towards midwinter. Troubles strike a random town and the country around it. Bandits rob land traders of their load and some coin, which they spend nearby; worn roads are safer, and pirates take boats, less often than bandits take carts. A lord may pay for patrols that make both rarer. Traders allow for the risk.");
             now(ui, "Now");
             ui.label(format!("Depth of winter: {:.0}%", w.winter() * 100.0));
             for r in w.config.recipes.iter().filter(|r| r.winter < 1.0) {
@@ -13751,6 +13798,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "chance of robbery a day", &mut b.chance_per_day, 0.0..=1.0, 0.0002);
                 setting(ui, "share of it a road removes", &mut b.road_safety, 0.0..=1.0, 0.01);
                 setting(ui, "share of coin taken", &mut b.coin_taken, 0.0..=1.0, 0.01);
+                setting(ui, "chance of piracy a day", &mut b.sea_chance, 0.0..=1.0, 0.0002);
                 for e in events.iter_mut() {
                     setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
                 }
@@ -14119,7 +14167,13 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                 continue;
             }
             let (row, col) = ((sleepers - 1) / 6, (sleepers - 1) % 6);
-            let craft = if transport.capacity >= 8.0 { Craft::Cart } else { Craft::Mule };
+            let craft = if transport.needs.is_some() {
+                Craft::Train
+            } else if transport.capacity >= 8.0 {
+                Craft::Cart
+            } else {
+                Craft::Mule
+            };
             let spot = plan.yard.min
                 + Vec2::new((col as f32 + 0.5) / 6.0 * plan.yard.width(), (row as f32 + 0.5) / 3.0 * plan.yard.height());
             (craft, spot, 8.0 * unit)

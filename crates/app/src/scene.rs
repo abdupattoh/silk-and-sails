@@ -338,7 +338,13 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
                 continue;
             }
             let (row, col) = ((sleepers - 1) / 6, (sleepers - 1) % 6);
-            let craft = if transport.capacity >= 8.0 { Craft::Cart } else { Craft::Mule };
+            let craft = if transport.needs.is_some() {
+                Craft::Train
+            } else if transport.capacity >= 8.0 {
+                Craft::Cart
+            } else {
+                Craft::Mule
+            };
             let spot = plan.yard.min
                 + Vec2::new((col as f32 + 0.5) / 6.0 * plan.yard.width(), (row as f32 + 0.5) / 3.0 * plan.yard.height());
             (craft, spot, 8.0 * unit)

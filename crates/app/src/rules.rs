@@ -238,7 +238,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     ui.end_row();
                 }
             });
-            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. No town gains a new kind of workshop.", INVESTMENT * 100.0));
+            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. A town that grows takes up trades it lacked, and a busy trade splits into several workshops. A mine with a deposit slows as it is worked out.", INVESTMENT * 100.0));
         }
         Topic::Households => {
             ui.label("A town's people are divided by trade, one for each of its industries. A share of each trade's people work, and it makes only as much as they can. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
@@ -370,7 +370,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         Topic::Traders => {
             ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. Their number does not change.");
             ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. A market pays a little less than it asks, and a lot costs the area under its price curve, so the last units of a big load fetch far less than the first. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home. Now and then one with nothing to do takes up a town they have only heard talk of, in place of one on their round.");
-            ui.label("Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
+            ui.label("A load is not sold far below what it cost until patience runs out. Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
             let based = w.traders.iter().filter(|t| t.home == town).count();
             let here = w.traders.iter().filter(|t| matches!(t.place, Place::At(x) if x == town)).count();
             let broke = w.traders.iter().filter(|t| t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
@@ -386,6 +386,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "traders (on Restart)", &mut t.count, 0.0..=100000.0, 5.0);
                 setting(ui, "starting coin (on Restart)", &mut t.starting_cash, 1.0..=100000.0, 1.0);
                 setting(ui, "towns on a round", &mut t.markets_known, 1.0..=200.0, 0.2);
+                setting(ui, "sell at no less than this times cost", &mut t.sell_floor, 0.0..=3.0, 0.01);
+                setting(ui, "days before selling at any price", &mut t.patience_days, 0.0..=1000.0, 1.0);
                 ui.label("instant news of all markets");
                 ui.checkbox(news, "");
                 ui.end_row();
@@ -469,7 +471,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Hazards => {
-            ui.label("Output of some farms and fisheries falls towards midwinter. Troubles strike a random town and the country around it. Bandits rob land traders of their load and some coin, which they spend nearby; worn roads are safer, and boats are safe. Traders allow for the risk.");
+            ui.label("Output of some farms and fisheries falls towards midwinter. Troubles strike a random town and the country around it. Bandits rob land traders of their load and some coin, which they spend nearby; worn roads are safer, and pirates take boats, less often than bandits take carts. A lord may pay for patrols that make both rarer. Traders allow for the risk.");
             now(ui, "Now");
             ui.label(format!("Depth of winter: {:.0}%", w.winter() * 100.0));
             for r in w.config.recipes.iter().filter(|r| r.winter < 1.0) {
@@ -488,6 +490,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "chance of robbery a day", &mut b.chance_per_day, 0.0..=1.0, 0.0002);
                 setting(ui, "share of it a road removes", &mut b.road_safety, 0.0..=1.0, 0.01);
                 setting(ui, "share of coin taken", &mut b.coin_taken, 0.0..=1.0, 0.01);
+                setting(ui, "chance of piracy a day", &mut b.sea_chance, 0.0..=1.0, 0.0002);
                 for e in events.iter_mut() {
                     setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
                 }

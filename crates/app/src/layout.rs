@@ -269,14 +269,16 @@ impl eframe::App for App {
         if !self.narrow && matches!(self.view, View::Towns | View::Knobs) {
             self.view = View::Map;
         }
-        if self.narrow {
-            // Room for a thumb.
-            let spacing = &mut ui.style_mut().spacing;
-            spacing.interact_size.y = 34.0;
-            spacing.button_padding = Vec2::new(10.0, 6.0);
-            // A finger drawn over words scrolls; it does not select them.
-            ui.style_mut().interaction.selectable_labels = false;
-        }
+        // Room for a thumb, in the floating windows as much as in the panels.
+        // A finger drawn over words scrolls; it does not select them.
+        let narrow = self.narrow;
+        let touch = move |style: &mut egui::Style| {
+            style.spacing.interact_size.y = if narrow { 34.0 } else { 18.0 };
+            style.spacing.button_padding = if narrow { Vec2::new(10.0, 6.0) } else { Vec2::new(4.0, 1.0) };
+            style.interaction.selectable_labels = !narrow;
+        };
+        ui.ctx().all_styles_mut(touch);
+        touch(ui.style_mut());
         self.advance(ui);
         // Inside a town time runs slower, so that the calls can be seen.
         match (self.watching(), self.map_speed) {

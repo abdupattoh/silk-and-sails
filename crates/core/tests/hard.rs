@@ -64,6 +64,11 @@ fn broken_and_empty_packs_are_refused_without_a_crash() {
         text.replacen("toll = 0.5", "toll = \"dear\"", 1),
         text.replacen("output = \"grain\"", "output = \"gold\"", 1),
         text.replacen("town_rate = ", "town_rate = -", 1),
+        text.replacen("own_labour = ", "own_labour = 1", 1),
+        text.replacen("sea_chance = ", "sea_chance = -", 1),
+        text.replacen("patrol_share = ", "patrol_share = 2", 1),
+        text.replacen("sell_floor = ", "sell_floor = -", 1),
+        text.replacen("muster = ", "muster = 2", 1),
     ];
     for (k, bad) in cases.iter().enumerate() {
         assert!(Config::parse(bad).is_err(), "case {k} was accepted");

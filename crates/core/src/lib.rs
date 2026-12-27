@@ -1488,7 +1488,9 @@ impl World {
     fn depart(&mut self, i: usize, from: usize, to: usize) {
         let mode = self.traders[i].mode;
         if let Some(route) = self.routes[mode].get(from, to) {
-            if !self.config.transports[mode].quay {
+            let transport = &self.config.transports[mode];
+            // Boats and trains wear no road.
+            if !transport.quay && transport.needs.is_none() {
                 for &tile in &route.path {
                     self.map.traffic[tile] += 1.0;
                 }

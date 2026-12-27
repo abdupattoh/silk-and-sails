@@ -1331,3 +1331,15 @@ fn trains_run_only_between_towns_with_stations() {
     assert!(stations >= 2 && routes(&w) > 0, "{stations} stations in ten years");
     println!("{stations} stations, {riding} trains after ten years");
 }
+
+#[test]
+fn a_worked_out_mine_gives_nothing() {
+    let mut c = pack(1);
+    let mine = c.recipes.iter().position(|r| r.name == "colliery").expect("a colliery");
+    c.recipes[mine].deposit = 1.0;
+    let mut w = World::new(c);
+    let s = (0..w.settlements.len()).find(|&s| w.settlements[s].sites.iter().any(|x| x.recipe == mine)).expect("a town with a mine");
+    w.settlements[s].dug[mine] = 1e12;
+    w.step();
+    assert!(w.settlements[s].sites.iter().filter(|x| x.recipe == mine).all(|x| x.made == 0.0));
+}
