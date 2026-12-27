@@ -121,7 +121,7 @@ impl World {
             let Some(upgrade) = recipe.upgrades.get(site.tech) else { continue };
             let g = recipe.output_id;
             let price = self.price(s, g);
-            let cost: f64 = recipe.input_ids.iter().map(|&(i, n)| self.price(s, i) * n).sum();
+            let cost = self.input_cost(s, site.recipe);
             // Only one that is working, and sells what it makes at a margin. It
             // need not be full: better gear helps the hands it has.
             if !(site.level > 0.7 && self.workers(s, w) >= 0.5 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.made) {
@@ -156,7 +156,7 @@ impl World {
             let recipe = &self.config.recipes[site.recipe];
             let g = recipe.output_id;
             let price = self.price(s, g);
-            let cost: f64 = recipe.input_ids.iter().map(|&(i, n)| self.price(s, i) * n).sum();
+            let cost = self.input_cost(s, site.recipe);
             // Only one that is busy, full of hands, sells and has a margin.
             let full = self.workers(s, w) >= self.places(s, w) * 0.95;
             if !(full && site.level > 0.9 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.capacity) {

@@ -236,17 +236,18 @@ impl World {
             let upkeep = town.houses * per_house;
             let short = (f64::from(town.population) / self.config.people.house_size - town.houses).max(0.0);
             // New building is spread over about a month.
-            let called_for = upkeep + short * to_build / 30.0;
+            let called_for = upkeep + short * to_build / (self.config.people.review_days as f64);
             let fee = self.service_fee(s, i);
             let material_ids = self.config.services[i].houses.as_ref().map_or_else(Vec::new, |h| h.material_ids.clone());
             let materials: f64 = material_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
-            // Only coin a household can spare: what the tax leaves alone is
-            // left for food.
-            let free = self.config.tax.free_per_head;
+            // Only coin a household can spare: some is left for food.
+            let free = h.keep_per_head.unwrap_or(self.config.tax.free_per_head);
             let spare: Vec<f64> = town.groups.iter().map(|g| (g.purse - free * g.people).max(0.0)).collect();
             let total: f64 = spare.iter().sum();
             let budget = (total * share).min(town.household_cash).max(0.0);
             let mut wanted = called_for.min(budget / (fee + materials).max(1e-9));
+            // What could be paid for: builders stay on while timber is late.
+            let afforded = wanted;
             for &(g, n) in &material_ids {
                 wanted = wanted.min(town.stock[g] / n);
             }
@@ -274,7 +275,7 @@ impl World {
             town.upkept = if upkeep > 0.0 { (done / upkeep).min(1.0) } else { 1.0 };
             town.houses -= town.houses * self.config.people.house_decay_per_day * (1.0 - town.upkept);
             town.houses += ((done - upkeep).max(0.0) / to_build).min(short);
-            self.note_service(s, i, wanted, done);
+            self.note_service(s, i, afforded, done);
         }
     }
 
@@ -426,12 +427,12 @@ impl World {
         let site = &self.settlements[s].sites[w];
         let recipe = &self.config.recipes[site.recipe];
         let output = recipe.output_id;
-        let price = self.price(s, output);
+        let price = self.price(s, output) + self.byproduct_worth(s, site.recipe);
         // Nothing for one more where there is no room, or nothing to work on.
-        if self.workers(s, w) >= self.places(s, w) || recipe.input_ids.iter().any(|&(g, n)| self.settlements[s].stock[g] < n) {
+        if self.workers(s, w) >= self.places(s, w) || !self.can_supply(s, site.recipe, 1.0) {
             return 0.0;
         }
-        let cost: f64 = recipe.input_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
+        let cost = self.input_cost(s, site.recipe);
         if !self.worth_making(s, output, price, cost) {
             return 0.0;
         }
@@ -509,17 +510,29 @@ impl World {
         let value: Vec<f64> = groups.iter().map(|g| g.earns).collect();
         let workers = self.owners(s).unwrap_or(groups.len());
         let mean: f64 = groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (population * (1.0 - self.owner_share()));
-        let draw: Vec<f64> = (0..trades)
-            .map(|w| (self.prospect(s, w) - mean).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))
-            .collect();
+        let drawn = |over: f64| -> Vec<f64> {
+            (0..trades)
+                .map(|w| (self.prospect(s, w) - over).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))
+                .collect()
+        };
+        if mean <= 0.0 {
+            return;
+        }
+        let (mut draw, mut floor) = (drawn(mean), mean);
+        if draw.iter().sum::<f64>() <= 0.0 {
+            // Nothing with room pays above the run of things. Those who earn
+            // next to nothing still take whatever pays better than that.
+            floor = mean * self.config.labour.starved_share;
+            draw = drawn(floor);
+        }
         let pull: f64 = draw.iter().sum();
-        if pull <= 0.0 || mean <= 0.0 {
+        if pull <= 0.0 {
             return;
         }
         let share = self.config.labour.change_share;
         let intake = self.config.labour.craft_intake;
         let town = &self.settlements[s];
-        let leaving: Vec<f64> = value.iter().take(workers).map(|&v| share * ((mean - v) / mean).clamp(0.0, 1.0)).collect();
+        let leaving: Vec<f64> = value.iter().take(workers).map(|&v| share * ((floor - v) / floor.max(1e-9)).clamp(0.0, 1.0)).collect();
         let people: f64 = town.groups.iter().zip(&leaving).map(|(g, l)| g.people * l).sum();
         if people <= 0.0 {
             return;

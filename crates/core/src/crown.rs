@@ -74,7 +74,7 @@ impl World {
     pub(crate) fn retarget(&mut self, s: usize) {
         let town = &self.settlements[s];
         let works: Vec<(usize, f64)> = town.sites.iter().enumerate().map(|(w, site)| (site.recipe, site.capacity * self.tech_factor(s, w))).collect();
-        let mut demand = daily_use(&self.config, town.population, &works, &town.taste);
+        let mut demand = daily_use(&self.config, town.population, town.houses, &works, &town.taste);
         for lord in self.lords.iter().filter(|l| l.seat == s) {
             for (g, daily) in demand.iter_mut().enumerate() {
                 *daily += self.craving(lord, g);
@@ -85,7 +85,8 @@ impl World {
         }
         for (g, daily) in demand.into_iter().enumerate() {
             let made = works.iter().any(|&(r, capacity)| {
-                capacity > 0.0 && self.config.recipes[r].output == self.config.goods[g].name
+                let r = &self.config.recipes[r];
+                capacity > 0.0 && (r.output == self.config.goods[g].name || r.byproducts.contains_key(&self.config.goods[g].name))
             });
             let town = &mut self.settlements[s];
             town.daily[g] = daily;

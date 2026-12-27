@@ -69,7 +69,7 @@ impl World {
         let r = &self.config.recipes[recipe];
         let mut factor = 1.0 - (1.0 - r.winter) * self.winter();
         // The last quarter of a deposit is slower and slower to win.
-        factor *= self.deposit_left(s, recipe).map_or(1.0, |left| (left / 0.25).clamp(0.1, 1.0));
+        factor *= self.deposit_left(s, recipe).map_or(1.0, |left| if left > 0.0 { (left / 0.25).clamp(0.05, 1.0) } else { 0.0 });
         for t in &self.troubles {
             if self.reaches(t, s) {
                 let event = &self.config.events[t.kind];

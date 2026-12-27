@@ -44,7 +44,10 @@ impl World {
         let Some(kit) = &self.config.recipes[recipe].kit else { return };
         let (g, life) = (kit.good_id, kit.life_days);
         let wanted = self.at_work(s, w) * kit.need;
-        let worn = site.kit.min(wanted) * level / life;
+        // Hands waiting for coal break no hammers.
+        let full = site.capacity * self.tech_factor(s, w);
+        let busy = if full > 0.0 { (site.made / full).clamp(0.0, 1.0) } else { 0.0 };
+        let worn = site.kit.min(wanted) * busy / life;
         // Cash put by for inputs is not spent on tools.
         let spare = (site.cash - self.kept_back(site)).max(0.0);
         self.settlements[s].sites[w].kit -= worn;

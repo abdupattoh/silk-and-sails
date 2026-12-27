@@ -7,12 +7,6 @@ use crate::{Config, Site, World};
 
 /// The sizes of a trade's workshops against each other, largest first.
 const SIZES: [f64; 6] = [1.0, 0.75, 0.6, 0.5, 0.45, 0.4];
-/// A workshop splits when it has room for this many times the usual hands.
-const OUTGROWN: f64 = 1.5;
-/// One with room for less than this share of the usual closes into another.
-const DWINDLED: f64 = 0.4;
-/// Hands there must be room for before a new kind of workshop opens.
-const WORTH_OPENING: f64 = 2.0;
 
 /// Divides each trade's capacity among as many workshops as its hands fill.
 pub(crate) fn divide(config: &Config, works: Vec<(usize, f64)>) -> Vec<(usize, f64)> {
@@ -63,7 +57,7 @@ impl World {
                 continue;
             }
             let capacity = crate::limit(&self.config, &self.map, self.settlements[s].tile, r, population);
-            if capacity < self.config.recipes[r].per_worker * WORTH_OPENING {
+            if capacity < self.config.recipes[r].per_worker * self.config.labour.shop_worth_opening {
                 continue;
             }
             let town = &mut self.settlements[s];
@@ -98,7 +92,7 @@ impl World {
         for s in 0..self.settlements.len() {
             let mut w = 0;
             while w < self.settlements[s].sites.len() {
-                if self.settlements[s].population == 0 || self.places(s, w) >= usual * DWINDLED || self.alike(s, w).count() < 2 {
+                if self.settlements[s].population == 0 || self.places(s, w) >= usual * self.config.labour.shop_dwindled || self.alike(s, w).count() < 2 {
                     w += 1;
                     continue;
                 }
@@ -135,7 +129,7 @@ impl World {
         for s in 0..self.settlements.len() {
             let mut w = 0;
             while w < self.settlements[s].sites.len() {
-                if self.settlements[s].population == 0 || self.places(s, w) <= usual * OUTGROWN || self.alike(s, w).count() >= most {
+                if self.settlements[s].population == 0 || self.places(s, w) <= usual * self.config.labour.shop_outgrown || self.alike(s, w).count() >= most {
                     w += 1;
                     continue;
                 }

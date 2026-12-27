@@ -158,6 +158,8 @@ impl World {
         there.moved_in += size;
         if can_pay {
             there.houses += (movers - free) / p.house_size;
+            let coin = (house * (1.0 - p.own_labour)).min(carried).max(0.0);
+            self.pay_builders(to, coin);
         }
     }
 

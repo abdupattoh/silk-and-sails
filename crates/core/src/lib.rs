@@ -121,6 +121,9 @@ impl Site {
         self.kit += other.kit;
         self.made += other.made;
         self.unsold += other.unsold;
+        if other.tech > self.tech {
+            (self.tech, self.upgrading) = (other.tech, other.upgrading);
+        }
         self.larder.resize(self.larder.len().max(other.larder.len()), 0.0);
         self.larder.iter_mut().zip(other.larder).for_each(|(a, b)| *a += b);
     }
@@ -959,9 +962,9 @@ impl World {
             let inputs = self.config.recipes[kind].input_ids.len();
             let capacity = self.settlements[s].sites[w].capacity;
 
-            let cost: f64 = self.config.recipes[kind].input_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
+            let cost = self.input_cost(s, kind);
             let price = self.price(s, output);
-            let worth_it = self.worth_making(s, output, price, cost);
+            let worth_it = self.worth_making(s, output, price + self.byproduct_worth(s, kind), cost);
             let goal = if worth_it { 1.0 } else { 0.05 };
             let level = self.settlements[s].sites[w].level;
             let level = level + (goal - level).clamp(-0.05, 0.05);
@@ -1074,6 +1077,33 @@ impl World {
     }
 
     /// Work needs a margin, and stops when the market is overstocked.
+    /// What a unit's inputs cost, taking whatever stands in where cheaper.
+    pub(crate) fn input_cost(&self, s: usize, recipe: usize) -> f64 {
+        let r = &self.config.recipes[recipe];
+        r.input_ids
+            .iter()
+            .enumerate()
+            .map(|(k, &(g, n))| {
+                let own = self.price(s, g);
+                n * r.substitute_ids.get(k).copied().flatten().map_or(own, |(other, rate)| own.min(self.price(s, other) * rate))
+            })
+            .sum()
+    }
+
+    /// Whether the market and what stands in hold the inputs of `units`.
+    pub(crate) fn can_supply(&self, s: usize, recipe: usize, units: f64) -> bool {
+        let r = &self.config.recipes[recipe];
+        let stock = &self.settlements[s].stock;
+        r.input_ids.iter().enumerate().all(|(k, &(g, n))| {
+            stock[g] + r.substitute_ids.get(k).copied().flatten().map_or(0.0, |(other, rate)| stock[other] / rate) >= n * units
+        })
+    }
+
+    /// What the by-products of a unit fetch.
+    pub(crate) fn byproduct_worth(&self, s: usize, recipe: usize) -> f64 {
+        self.config.recipes[recipe].byproduct_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum()
+    }
+
     fn worth_making(&self, s: usize, output: usize, price: f64, cost: f64) -> bool {
         let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
         price * self.config.market.work_margin > cost && (price > floor || self.laying_by(s, output))
@@ -1691,7 +1721,7 @@ fn reserve(config: &Config, recipe: usize, capacity: f64) -> f64 {
 }
 
 /// What households and workshops in a town use of each good in a day.
-fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[f64]) -> Vec<f64> {
+fn daily_use(config: &Config, population: u32, houses: f64, works: &[(usize, f64)], taste: &[f64]) -> Vec<f64> {
     let meals: f64 = config.tiers.iter().map(|t| t.share * t.meals).sum::<f64>() * f64::from(population);
     let foods = config.goods.iter().filter(|g| g.food > 0.0).count().max(1) as f64;
     // Each food gets a small share whether or not it is eaten, so that a town
@@ -1711,8 +1741,10 @@ fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[
             }
             // What keeping the houses up takes.
             for h in config.services.iter().filter_map(|x| x.houses.as_ref()) {
-                let houses = f64::from(population) / config.people.house_size;
-                daily += h.materials.get(&good.name).copied().unwrap_or(0.0) * h.upkeep * houses;
+                let needed = f64::from(population) / config.people.house_size;
+                // New building is spread over about a month.
+                let short = (needed - houses).max(0.0) / (config.people.review_days as f64);
+                daily += h.materials.get(&good.name).copied().unwrap_or(0.0) * (h.upkeep * houses.min(needed) + h.build * short);
             }
             for &(recipe, capacity) in works {
                 daily += config.recipes[recipe].inputs.get(&good.name).copied().unwrap_or(0.0) * capacity;
@@ -1724,7 +1756,9 @@ fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[
 
 /// The stock a market aims to hold at the start: some days of local demand.
 fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
-    let daily = daily_use(config, population, works, &[]);
+    // A town opens with the houses it needs.
+    let houses = f64::from(population) / config.people.house_size;
+    let daily = daily_use(config, population, houses, works, &[]);
     daily.into_iter().enumerate().map(|(g, d)| (d * stock_days(config, g)).max(config.market.min_stock)).collect()
 }
 

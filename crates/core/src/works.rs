@@ -60,6 +60,8 @@ impl World {
             let town = &mut self.settlements[s];
             town.treasury -= wages;
             town.household_cash += wages;
+            self.pay_builders(s, wages);
+            let town = &mut self.settlements[s];
             town.works[w] = (done + share).min(1.0);
             let finished = town.works[w] >= 1.0 - 1e-9;
             if finished {

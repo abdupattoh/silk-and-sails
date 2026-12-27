@@ -1,4 +1,4 @@
-Version: v0.30.84
+Version: v0.30.85
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1856,7 +1856,7 @@ look = "woodcutter"
 workers = "woodcutters"
 output = "timber"
 land = { forest = 4.0, hills = 1.0 }
-per_head = 0.04
+per_head = 0.15
 per_worker = 5.0
 kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
 
@@ -2233,7 +2233,9 @@ workers = "builders"
 per_worker = 1.0
 fee_meals = 6.0
 color = "#c05621"
-houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 0.1 }
+# keep_per_head is the coin a head left unspent on building. It is below the tax
+# allowance: without this, poor towns sit beside full timber yards and never build.
+houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 0.1, keep_per_head = 5.0 }
 
 # Who owns. owners: the tier that owns instead of working, one household group in
 # each town. capital_share: its share of what workshops and land earn, after rent.
@@ -2769,6 +2771,19 @@ pub struct Labour {
     /// Most workshops of one trade in a town.
     #[serde(default)]
     pub shop_most: usize,
+    /// A workshop splits past this many times a usual size, and is merged
+    /// below this share of one.
+    #[serde(default = "outgrown")]
+    pub shop_outgrown: f64,
+    #[serde(default = "dwindled")]
+    pub shop_dwindled: f64,
+    /// A new trade opens once there is work for this many.
+    #[serde(default = "worth_opening")]
+    pub shop_worth_opening: f64,
+    /// Where nothing pays above the run of things, those earning under this
+    /// share of it still look for better. 0 keeps them where they are.
+    #[serde(default = "starved")]
+    pub starved_share: f64,
     /// Days of inputs a workshop lays by, and of output it can hold back
     /// while the price is poor. 0 keeps no stockroom.
     #[serde(default)]
@@ -2777,6 +2792,19 @@ pub struct Labour {
     /// of trades, as a share of those already in it. 0 puts no limit.
     #[serde(default)]
     pub craft_intake: f64,
+}
+
+fn outgrown() -> f64 {
+    1.5
+}
+fn dwindled() -> f64 {
+    0.4
+}
+fn starved() -> f64 {
+    0.25
+}
+fn worth_opening() -> f64 {
+    2.0
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -2866,6 +2894,9 @@ pub struct Houses {
     pub materials: BTreeMap<String, f64>,
     /// The most of a town's household coin spent on its houses in a day.
     pub budget: f64,
+    /// Coin a head left unspent on houses; the tax allowance if not given.
+    #[serde(default)]
+    pub keep_per_head: Option<f64>,
     /// `materials` by good.
     #[serde(skip)]
     pub(crate) material_ids: Vec<(usize, f64)>,
@@ -3158,7 +3189,35 @@ impl Config {
         if let Some(t) = self.transports.iter().find(|t| t.needs.as_ref().is_some_and(|n| !self.works.iter().any(|w| &w.name == n))) {
             return Err(format!("transport {}: needs a work that is not in the pack", t.name));
         }
+        let share = |x: f64| (0.0..=1.0).contains(&x);
+        let amount = |x: f64| x >= 0.0 && x.is_finite();
+        let p = &self.people;
+        if !(share(p.own_labour) && share(p.alms) && amount(p.alms_below)) {
+            return Err("people: own_labour and alms must lie between 0 and 1, alms_below be no less than 0".into());
+        }
         let e = &self.elite;
+        if !(share(e.patrol_share) && share(e.patrol_cut) && amount(e.patrol_cost)) {
+            return Err("elite: patrol_share and patrol_cut must lie between 0 and 1, patrol_cost be no less than 0".into());
+        }
+        if !share(self.bandits.sea_chance) {
+            return Err("bandits: sea_chance must lie between 0 and 1".into());
+        }
+        if let Some(v) = self.events.iter().find(|v| !(share(v.muster) && share(v.levy))) {
+            return Err(format!("event '{}': muster and levy must lie between 0 and 1", v.name));
+        }
+        if !amount(self.traders.sell_floor) {
+            return Err("traders: sell_floor cannot be negative".into());
+        }
+        if let Some(r) = self.recipes.iter().find(|r| !(amount(r.deposit) && r.byproducts.values().all(|&n| n > 0.0 && n.is_finite()))) {
+            return Err(format!("recipe {}: deposit cannot be negative, and by-products must be positive", r.name));
+        }
+        if let Some(w) = self.works.iter().find(|w| !w.materials.values().all(|&n| n > 0.0 && n.is_finite())) {
+            return Err(format!("work {}: materials must be positive", w.name));
+        }
+        let l = &self.labour;
+        if ![l.shop_hands, l.stockroom_days, l.craft_intake, l.shop_outgrown, l.shop_dwindled, l.shop_worth_opening, l.starved_share].into_iter().all(amount) {
+            return Err("labour: workshop and stockroom numbers cannot be negative".into());
+        }
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
             return Err("elite: fashion_days must be positive and shares between 0 and 1".into());
         }
@@ -3223,7 +3282,7 @@ impl Config {
                 return Err(format!("service {}: fee_meals must be positive", x.name));
             }
             if let Some(h) = &x.houses {
-                if !(h.upkeep > 0.0 && h.build > 0.0 && (0.0..=1.0).contains(&h.budget) && h.materials.values().all(|&n| n > 0.0)) {
+                if !(h.upkeep > 0.0 && h.build > 0.0 && (0.0..=1.0).contains(&h.budget) && h.keep_per_head.is_none_or(|x| x >= 0.0) && h.materials.values().all(|&n| n > 0.0)) {
                     return Err(format!("service {}: upkeep, build and materials must be positive, budget from 0 to 1", x.name));
                 }
                 if let Some(name) = h.materials.keys().find(|n| !self.goods.iter().any(|g| &g.name == *n)) {
@@ -3426,7 +3485,7 @@ impl World {
     pub(crate) fn retarget(&mut self, s: usize) {
         let town = &self.settlements[s];
         let works: Vec<(usize, f64)> = town.sites.iter().enumerate().map(|(w, site)| (site.recipe, site.capacity * self.tech_factor(s, w))).collect();
-        let mut demand = daily_use(&self.config, town.population, &works, &town.taste);
+        let mut demand = daily_use(&self.config, town.population, town.houses, &works, &town.taste);
         for lord in self.lords.iter().filter(|l| l.seat == s) {
             for (g, daily) in demand.iter_mut().enumerate() {
                 *daily += self.craving(lord, g);
@@ -3437,7 +3496,8 @@ impl World {
         }
         for (g, daily) in demand.into_iter().enumerate() {
             let made = works.iter().any(|&(r, capacity)| {
-                capacity > 0.0 && self.config.recipes[r].output == self.config.goods[g].name
+                let r = &self.config.recipes[r];
+                capacity > 0.0 && (r.output == self.config.goods[g].name || r.byproducts.contains_key(&self.config.goods[g].name))
             });
             let town = &mut self.settlements[s];
             town.daily[g] = daily;
@@ -3954,7 +4014,7 @@ impl World {
         let r = &self.config.recipes[recipe];
         let mut factor = 1.0 - (1.0 - r.winter) * self.winter();
         // The last quarter of a deposit is slower and slower to win.
-        factor *= self.deposit_left(s, recipe).map_or(1.0, |left| (left / 0.25).clamp(0.1, 1.0));
+        factor *= self.deposit_left(s, recipe).map_or(1.0, |left| if left > 0.0 { (left / 0.25).clamp(0.05, 1.0) } else { 0.0 });
         for t in &self.troubles {
             if self.reaches(t, s) {
                 let event = &self.config.events[t.kind];
@@ -4214,7 +4274,7 @@ impl World {
             let Some(upgrade) = recipe.upgrades.get(site.tech) else { continue };
             let g = recipe.output_id;
             let price = self.price(s, g);
-            let cost: f64 = recipe.input_ids.iter().map(|&(i, n)| self.price(s, i) * n).sum();
+            let cost = self.input_cost(s, site.recipe);
             // Only one that is working, and sells what it makes at a margin. It
             // need not be full: better gear helps the hands it has.
             if !(site.level > 0.7 && self.workers(s, w) >= 0.5 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.made) {
@@ -4249,7 +4309,7 @@ impl World {
             let recipe = &self.config.recipes[site.recipe];
             let g = recipe.output_id;
             let price = self.price(s, g);
-            let cost: f64 = recipe.input_ids.iter().map(|&(i, n)| self.price(s, i) * n).sum();
+            let cost = self.input_cost(s, site.recipe);
             // Only one that is busy, full of hands, sells and has a margin.
             let full = self.workers(s, w) >= self.places(s, w) * 0.95;
             if !(full && site.level > 0.9 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.capacity) {
@@ -4389,7 +4449,10 @@ impl World {
         let Some(kit) = &self.config.recipes[recipe].kit else { return };
         let (g, life) = (kit.good_id, kit.life_days);
         let wanted = self.at_work(s, w) * kit.need;
-        let worn = site.kit.min(wanted) * level / life;
+        // Hands waiting for coal break no hammers.
+        let full = site.capacity * self.tech_factor(s, w);
+        let busy = if full > 0.0 { (site.made / full).clamp(0.0, 1.0) } else { 0.0 };
+        let worn = site.kit.min(wanted) * busy / life;
         // Cash put by for inputs is not spent on tools.
         let spare = (site.cash - self.kept_back(site)).max(0.0);
         self.settlements[s].sites[w].kit -= worn;
@@ -4667,17 +4730,18 @@ impl World {
             let upkeep = town.houses * per_house;
             let short = (f64::from(town.population) / self.config.people.house_size - town.houses).max(0.0);
             // New building is spread over about a month.
-            let called_for = upkeep + short * to_build / 30.0;
+            let called_for = upkeep + short * to_build / (self.config.people.review_days as f64);
             let fee = self.service_fee(s, i);
             let material_ids = self.config.services[i].houses.as_ref().map_or_else(Vec::new, |h| h.material_ids.clone());
             let materials: f64 = material_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
-            // Only coin a household can spare: what the tax leaves alone is
-            // left for food.
-            let free = self.config.tax.free_per_head;
+            // Only coin a household can spare: some is left for food.
+            let free = h.keep_per_head.unwrap_or(self.config.tax.free_per_head);
             let spare: Vec<f64> = town.groups.iter().map(|g| (g.purse - free * g.people).max(0.0)).collect();
             let total: f64 = spare.iter().sum();
             let budget = (total * share).min(town.household_cash).max(0.0);
             let mut wanted = called_for.min(budget / (fee + materials).max(1e-9));
+            // What could be paid for: builders stay on while timber is late.
+            let afforded = wanted;
             for &(g, n) in &material_ids {
                 wanted = wanted.min(town.stock[g] / n);
             }
@@ -4705,7 +4769,7 @@ impl World {
             town.upkept = if upkeep > 0.0 { (done / upkeep).min(1.0) } else { 1.0 };
             town.houses -= town.houses * self.config.people.house_decay_per_day * (1.0 - town.upkept);
             town.houses += ((done - upkeep).max(0.0) / to_build).min(short);
-            self.note_service(s, i, wanted, done);
+            self.note_service(s, i, afforded, done);
         }
     }
 
@@ -4857,12 +4921,12 @@ impl World {
         let site = &self.settlements[s].sites[w];
         let recipe = &self.config.recipes[site.recipe];
         let output = recipe.output_id;
-        let price = self.price(s, output);
+        let price = self.price(s, output) + self.byproduct_worth(s, site.recipe);
         // Nothing for one more where there is no room, or nothing to work on.
-        if self.workers(s, w) >= self.places(s, w) || recipe.input_ids.iter().any(|&(g, n)| self.settlements[s].stock[g] < n) {
+        if self.workers(s, w) >= self.places(s, w) || !self.can_supply(s, site.recipe, 1.0) {
             return 0.0;
         }
-        let cost: f64 = recipe.input_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
+        let cost = self.input_cost(s, site.recipe);
         if !self.worth_making(s, output, price, cost) {
             return 0.0;
         }
@@ -4940,17 +5004,29 @@ impl World {
         let value: Vec<f64> = groups.iter().map(|g| g.earns).collect();
         let workers = self.owners(s).unwrap_or(groups.len());
         let mean: f64 = groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (population * (1.0 - self.owner_share()));
-        let draw: Vec<f64> = (0..trades)
-            .map(|w| (self.prospect(s, w) - mean).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))
-            .collect();
+        let drawn = |over: f64| -> Vec<f64> {
+            (0..trades)
+                .map(|w| (self.prospect(s, w) - over).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))
+                .collect()
+        };
+        if mean <= 0.0 {
+            return;
+        }
+        let (mut draw, mut floor) = (drawn(mean), mean);
+        if draw.iter().sum::<f64>() <= 0.0 {
+            // Nothing with room pays above the run of things. Those who earn
+            // next to nothing still take whatever pays better than that.
+            floor = mean * self.config.labour.starved_share;
+            draw = drawn(floor);
+        }
         let pull: f64 = draw.iter().sum();
-        if pull <= 0.0 || mean <= 0.0 {
+        if pull <= 0.0 {
             return;
         }
         let share = self.config.labour.change_share;
         let intake = self.config.labour.craft_intake;
         let town = &self.settlements[s];
-        let leaving: Vec<f64> = value.iter().take(workers).map(|&v| share * ((mean - v) / mean).clamp(0.0, 1.0)).collect();
+        let leaving: Vec<f64> = value.iter().take(workers).map(|&v| share * ((floor - v) / floor.max(1e-9)).clamp(0.0, 1.0)).collect();
         let people: f64 = town.groups.iter().zip(&leaving).map(|(g, l)| g.people * l).sum();
         if people <= 0.0 {
             return;
@@ -5115,6 +5191,9 @@ impl Site {
         self.kit += other.kit;
         self.made += other.made;
         self.unsold += other.unsold;
+        if other.tech > self.tech {
+            (self.tech, self.upgrading) = (other.tech, other.upgrading);
+        }
         self.larder.resize(self.larder.len().max(other.larder.len()), 0.0);
         self.larder.iter_mut().zip(other.larder).for_each(|(a, b)| *a += b);
     }
@@ -5953,9 +6032,9 @@ impl World {
             let inputs = self.config.recipes[kind].input_ids.len();
             let capacity = self.settlements[s].sites[w].capacity;
 
-            let cost: f64 = self.config.recipes[kind].input_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum();
+            let cost = self.input_cost(s, kind);
             let price = self.price(s, output);
-            let worth_it = self.worth_making(s, output, price, cost);
+            let worth_it = self.worth_making(s, output, price + self.byproduct_worth(s, kind), cost);
             let goal = if worth_it { 1.0 } else { 0.05 };
             let level = self.settlements[s].sites[w].level;
             let level = level + (goal - level).clamp(-0.05, 0.05);
@@ -6068,6 +6147,33 @@ impl World {
     }
 
     /// Work needs a margin, and stops when the market is overstocked.
+    /// What a unit's inputs cost, taking whatever stands in where cheaper.
+    pub(crate) fn input_cost(&self, s: usize, recipe: usize) -> f64 {
+        let r = &self.config.recipes[recipe];
+        r.input_ids
+            .iter()
+            .enumerate()
+            .map(|(k, &(g, n))| {
+                let own = self.price(s, g);
+                n * r.substitute_ids.get(k).copied().flatten().map_or(own, |(other, rate)| own.min(self.price(s, other) * rate))
+            })
+            .sum()
+    }
+
+    /// Whether the market and what stands in hold the inputs of `units`.
+    pub(crate) fn can_supply(&self, s: usize, recipe: usize, units: f64) -> bool {
+        let r = &self.config.recipes[recipe];
+        let stock = &self.settlements[s].stock;
+        r.input_ids.iter().enumerate().all(|(k, &(g, n))| {
+            stock[g] + r.substitute_ids.get(k).copied().flatten().map_or(0.0, |(other, rate)| stock[other] / rate) >= n * units
+        })
+    }
+
+    /// What the by-products of a unit fetch.
+    pub(crate) fn byproduct_worth(&self, s: usize, recipe: usize) -> f64 {
+        self.config.recipes[recipe].byproduct_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum()
+    }
+
     fn worth_making(&self, s: usize, output: usize, price: f64, cost: f64) -> bool {
         let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
         price * self.config.market.work_margin > cost && (price > floor || self.laying_by(s, output))
@@ -6685,7 +6791,7 @@ fn reserve(config: &Config, recipe: usize, capacity: f64) -> f64 {
 }
 
 /// What households and workshops in a town use of each good in a day.
-fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[f64]) -> Vec<f64> {
+fn daily_use(config: &Config, population: u32, houses: f64, works: &[(usize, f64)], taste: &[f64]) -> Vec<f64> {
     let meals: f64 = config.tiers.iter().map(|t| t.share * t.meals).sum::<f64>() * f64::from(population);
     let foods = config.goods.iter().filter(|g| g.food > 0.0).count().max(1) as f64;
     // Each food gets a small share whether or not it is eaten, so that a town
@@ -6705,8 +6811,10 @@ fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[
             }
             // What keeping the houses up takes.
             for h in config.services.iter().filter_map(|x| x.houses.as_ref()) {
-                let houses = f64::from(population) / config.people.house_size;
-                daily += h.materials.get(&good.name).copied().unwrap_or(0.0) * h.upkeep * houses;
+                let needed = f64::from(population) / config.people.house_size;
+                // New building is spread over about a month.
+                let short = (needed - houses).max(0.0) / (config.people.review_days as f64);
+                daily += h.materials.get(&good.name).copied().unwrap_or(0.0) * (h.upkeep * houses.min(needed) + h.build * short);
             }
             for &(recipe, capacity) in works {
                 daily += config.recipes[recipe].inputs.get(&good.name).copied().unwrap_or(0.0) * capacity;
@@ -6718,7 +6826,9 @@ fn daily_use(config: &Config, population: u32, works: &[(usize, f64)], taste: &[
 
 /// The stock a market aims to hold at the start: some days of local demand.
 fn targets(config: &Config, population: u32, works: &[(usize, f64)]) -> Vec<f64> {
-    let daily = daily_use(config, population, works, &[]);
+    // A town opens with the houses it needs.
+    let houses = f64::from(population) / config.people.house_size;
+    let daily = daily_use(config, population, houses, works, &[]);
     daily.into_iter().enumerate().map(|(g, d)| (d * stock_days(config, g)).max(config.market.min_stock)).collect()
 }
 
@@ -7472,6 +7582,8 @@ impl World {
         there.moved_in += size;
         if can_pay {
             there.houses += (movers - free) / p.house_size;
+            let coin = (house * (1.0 - p.own_labour)).min(carried).max(0.0);
+            self.pay_builders(to, coin);
         }
     }
 
@@ -7558,12 +7670,6 @@ use crate::{Config, Site, World};
 
 /// The sizes of a trade's workshops against each other, largest first.
 const SIZES: [f64; 6] = [1.0, 0.75, 0.6, 0.5, 0.45, 0.4];
-/// A workshop splits when it has room for this many times the usual hands.
-const OUTGROWN: f64 = 1.5;
-/// One with room for less than this share of the usual closes into another.
-const DWINDLED: f64 = 0.4;
-/// Hands there must be room for before a new kind of workshop opens.
-const WORTH_OPENING: f64 = 2.0;
 
 /// Divides each trade's capacity among as many workshops as its hands fill.
 pub(crate) fn divide(config: &Config, works: Vec<(usize, f64)>) -> Vec<(usize, f64)> {
@@ -7614,7 +7720,7 @@ impl World {
                 continue;
             }
             let capacity = crate::limit(&self.config, &self.map, self.settlements[s].tile, r, population);
-            if capacity < self.config.recipes[r].per_worker * WORTH_OPENING {
+            if capacity < self.config.recipes[r].per_worker * self.config.labour.shop_worth_opening {
                 continue;
             }
             let town = &mut self.settlements[s];
@@ -7649,7 +7755,7 @@ impl World {
         for s in 0..self.settlements.len() {
             let mut w = 0;
             while w < self.settlements[s].sites.len() {
-                if self.settlements[s].population == 0 || self.places(s, w) >= usual * DWINDLED || self.alike(s, w).count() < 2 {
+                if self.settlements[s].population == 0 || self.places(s, w) >= usual * self.config.labour.shop_dwindled || self.alike(s, w).count() < 2 {
                     w += 1;
                     continue;
                 }
@@ -7686,7 +7792,7 @@ impl World {
         for s in 0..self.settlements.len() {
             let mut w = 0;
             while w < self.settlements[s].sites.len() {
-                if self.settlements[s].population == 0 || self.places(s, w) <= usual * OUTGROWN || self.alike(s, w).count() >= most {
+                if self.settlements[s].population == 0 || self.places(s, w) <= usual * self.config.labour.shop_outgrown || self.alike(s, w).count() >= most {
                     w += 1;
                     continue;
                 }
@@ -8049,6 +8155,8 @@ impl World {
             let town = &mut self.settlements[s];
             town.treasury -= wages;
             town.household_cash += wages;
+            self.pay_builders(s, wages);
+            let town = &mut self.settlements[s];
             town.works[w] = (done + share).min(1.0);
             let finished = town.works[w] >= 1.0 - 1e-9;
             if finished {

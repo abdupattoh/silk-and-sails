@@ -471,6 +471,19 @@ pub struct Labour {
     /// Most workshops of one trade in a town.
     #[serde(default)]
     pub shop_most: usize,
+    /// A workshop splits past this many times a usual size, and is merged
+    /// below this share of one.
+    #[serde(default = "outgrown")]
+    pub shop_outgrown: f64,
+    #[serde(default = "dwindled")]
+    pub shop_dwindled: f64,
+    /// A new trade opens once there is work for this many.
+    #[serde(default = "worth_opening")]
+    pub shop_worth_opening: f64,
+    /// Where nothing pays above the run of things, those earning under this
+    /// share of it still look for better. 0 keeps them where they are.
+    #[serde(default = "starved")]
+    pub starved_share: f64,
     /// Days of inputs a workshop lays by, and of output it can hold back
     /// while the price is poor. 0 keeps no stockroom.
     #[serde(default)]
@@ -479,6 +492,19 @@ pub struct Labour {
     /// of trades, as a share of those already in it. 0 puts no limit.
     #[serde(default)]
     pub craft_intake: f64,
+}
+
+fn outgrown() -> f64 {
+    1.5
+}
+fn dwindled() -> f64 {
+    0.4
+}
+fn starved() -> f64 {
+    0.25
+}
+fn worth_opening() -> f64 {
+    2.0
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -568,6 +594,9 @@ pub struct Houses {
     pub materials: BTreeMap<String, f64>,
     /// The most of a town's household coin spent on its houses in a day.
     pub budget: f64,
+    /// Coin a head left unspent on houses; the tax allowance if not given.
+    #[serde(default)]
+    pub keep_per_head: Option<f64>,
     /// `materials` by good.
     #[serde(skip)]
     pub(crate) material_ids: Vec<(usize, f64)>,
@@ -860,7 +889,35 @@ impl Config {
         if let Some(t) = self.transports.iter().find(|t| t.needs.as_ref().is_some_and(|n| !self.works.iter().any(|w| &w.name == n))) {
             return Err(format!("transport {}: needs a work that is not in the pack", t.name));
         }
+        let share = |x: f64| (0.0..=1.0).contains(&x);
+        let amount = |x: f64| x >= 0.0 && x.is_finite();
+        let p = &self.people;
+        if !(share(p.own_labour) && share(p.alms) && amount(p.alms_below)) {
+            return Err("people: own_labour and alms must lie between 0 and 1, alms_below be no less than 0".into());
+        }
         let e = &self.elite;
+        if !(share(e.patrol_share) && share(e.patrol_cut) && amount(e.patrol_cost)) {
+            return Err("elite: patrol_share and patrol_cut must lie between 0 and 1, patrol_cost be no less than 0".into());
+        }
+        if !share(self.bandits.sea_chance) {
+            return Err("bandits: sea_chance must lie between 0 and 1".into());
+        }
+        if let Some(v) = self.events.iter().find(|v| !(share(v.muster) && share(v.levy))) {
+            return Err(format!("event '{}': muster and levy must lie between 0 and 1", v.name));
+        }
+        if !amount(self.traders.sell_floor) {
+            return Err("traders: sell_floor cannot be negative".into());
+        }
+        if let Some(r) = self.recipes.iter().find(|r| !(amount(r.deposit) && r.byproducts.values().all(|&n| n > 0.0 && n.is_finite()))) {
+            return Err(format!("recipe {}: deposit cannot be negative, and by-products must be positive", r.name));
+        }
+        if let Some(w) = self.works.iter().find(|w| !w.materials.values().all(|&n| n > 0.0 && n.is_finite())) {
+            return Err(format!("work {}: materials must be positive", w.name));
+        }
+        let l = &self.labour;
+        if ![l.shop_hands, l.stockroom_days, l.craft_intake, l.shop_outgrown, l.shop_dwindled, l.shop_worth_opening, l.starved_share].into_iter().all(amount) {
+            return Err("labour: workshop and stockroom numbers cannot be negative".into());
+        }
         if e.fashion_days == 0 || !share(e.household_share) || e.favourite_times < 0.0 {
             return Err("elite: fashion_days must be positive and shares between 0 and 1".into());
         }
@@ -925,7 +982,7 @@ impl Config {
                 return Err(format!("service {}: fee_meals must be positive", x.name));
             }
             if let Some(h) = &x.houses {
-                if !(h.upkeep > 0.0 && h.build > 0.0 && (0.0..=1.0).contains(&h.budget) && h.materials.values().all(|&n| n > 0.0)) {
+                if !(h.upkeep > 0.0 && h.build > 0.0 && (0.0..=1.0).contains(&h.budget) && h.keep_per_head.is_none_or(|x| x >= 0.0) && h.materials.values().all(|&n| n > 0.0)) {
                     return Err(format!("service {}: upkeep, build and materials must be positive, budget from 0 to 1", x.name));
                 }
                 if let Some(name) = h.materials.keys().find(|n| !self.goods.iter().any(|g| &g.name == *n)) {
