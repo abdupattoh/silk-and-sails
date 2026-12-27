@@ -1,4 +1,4 @@
-Version: v0.30.68
+Version: v0.30.69
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1307,7 +1307,8 @@ demand_days = 30.0
 novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
-stock_days = 12.0
+# Deeper stock steadies prices, though more of it spoils.
+stock_days = 20.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
 # A workshop keeps cash for the inputs of reserve_output times what it last made,
@@ -1441,7 +1442,7 @@ stores_lost = 0.5
 [[store]]
 name = "granary"
 goods = ["grain"]
-space_per_head = 40.0
+space_per_head = 60.0
 least = 2000.0
 spoil_factor = 0.3
 keep_days = 90.0
@@ -1808,7 +1809,8 @@ demand_days = 30.0
 novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
-stock_days = 12.0
+# Deeper stock steadies prices, though more of it spoils.
+stock_days = 20.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
 # A workshop keeps cash for the inputs of reserve_output times what it last made,
@@ -1941,7 +1943,7 @@ stores_lost = 0.5
 [[store]]
 name = "granary"
 goods = ["grain"]
-space_per_head = 40.0
+space_per_head = 60.0
 least = 2000.0
 spoil_factor = 0.3
 keep_days = 90.0
@@ -7600,7 +7602,8 @@ fn a_market_holds_no_more_than_its_stores() {
 
 #[test]
 fn granaries_keep_grain_and_fill_for_winter() {
-    // One day's grain, with every town holding so much that grain is cheap.
+    // Ten days of grain, with every town holding enough that grain is cheap
+    // and its granary still has room.
     let grown = |keep: f64| {
         let mut c = pack(0);
         c.stores[0].keep_days = keep;
@@ -7612,11 +7615,11 @@ fn granaries_keep_grain_and_fill_for_winter() {
             w.step();
         }
         let grain = w.config.good_index("grain").unwrap();
-        for town in &mut w.settlements {
-            town.stock[grain] = town.target[grain] * 3.0;
-        }
         let before = w.totals.made[grain];
         for _ in 0..10 {
+            for town in &mut w.settlements {
+                town.stock[grain] = town.target[grain] * 1.6;
+            }
             w.step();
         }
         w.totals.made[grain] - before

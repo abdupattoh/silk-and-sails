@@ -345,7 +345,8 @@ fn a_market_holds_no_more_than_its_stores() {
 
 #[test]
 fn granaries_keep_grain_and_fill_for_winter() {
-    // One day's grain, with every town holding so much that grain is cheap.
+    // Ten days of grain, with every town holding enough that grain is cheap
+    // and its granary still has room.
     let grown = |keep: f64| {
         let mut c = pack(0);
         c.stores[0].keep_days = keep;
@@ -357,11 +358,11 @@ fn granaries_keep_grain_and_fill_for_winter() {
             w.step();
         }
         let grain = w.config.good_index("grain").unwrap();
-        for town in &mut w.settlements {
-            town.stock[grain] = town.target[grain] * 3.0;
-        }
         let before = w.totals.made[grain];
         for _ in 0..10 {
+            for town in &mut w.settlements {
+                town.stock[grain] = town.target[grain] * 1.6;
+            }
             w.step();
         }
         w.totals.made[grain] - before

@@ -235,7 +235,8 @@ demand_days = 30.0
 novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
-stock_days = 12.0
+# Deeper stock steadies prices, though more of it spoils.
+stock_days = 20.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
 # A workshop keeps cash for the inputs of reserve_output times what it last made,
@@ -369,7 +370,7 @@ stores_lost = 0.5
 [[store]]
 name = "granary"
 goods = ["grain"]
-space_per_head = 40.0
+space_per_head = 60.0
 least = 2000.0
 spoil_factor = 0.3
 keep_days = 90.0
