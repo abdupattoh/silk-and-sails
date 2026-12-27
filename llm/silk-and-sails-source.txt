@@ -1,4 +1,4 @@
-Version: v0.30.77
+Version: v0.30.78
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -12110,7 +12110,7 @@ impl Lens {
             Lens::Food => "food needs met",
             Lens::Scarcity => "plenty of the picked good",
             Lens::Wealth => "household coin a head",
-            Lens::Traffic => "goods handled",
+            Lens::Traffic => "market stalls in use",
             Lens::Deposit => "deposits left",
         }
     }
@@ -12126,7 +12126,7 @@ impl Lens {
                     // Twice the usual price or more is the worst, half or less the best.
                     Lens::Scarcity => (2.0 - w.scarcity(s, good)) / 1.5,
                     Lens::Wealth => t.household_cash / f64::from(t.population.max(1)),
-                    Lens::Traffic => t.loads,
+                    Lens::Traffic => f64::from(t.stalls_used),
                     Lens::Deposit => (0..w.config.recipes.len()).filter(|&r| t.sites.iter().any(|x| x.recipe == r)).filter_map(|r| w.deposit_left(s, r)).fold(1.0, f64::min),
                 }
             })
