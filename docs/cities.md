@@ -45,6 +45,20 @@ there.
 In the shipped 1400 world it makes no steady difference, and a city there on
 today's farms still empties for want of food.
 
+## Dated techniques
+
+An upgrade may say `from_year`. After that year owners adopt it where it repays
+them. 1400 has beans in the fallow (1420) and convertible husbandry (1500); 1850
+has reapers from 1855. Most farms take them up within thirty years. Over sixty
+years the largest 1850 town came out bigger on three maps; 1400 showed no steady
+change.
+
+## Coin
+
+`[mint]`: coin is struck as the population passes where it began, into the lords'
+purses. At the growth seen so far (under twice over forty years) no steady gain
+in town size or food has shown. It is there for the tenfold growth to come.
+
 ## Ideas tried and set aside
 
 From an outside analysis, each tried alone and together: a toll as a share of
@@ -54,8 +68,10 @@ between one run and another.
 
 ## Still to do
 
-- **A farm surplus** earned by better technique. This is the first dated
-  technique.
+- **What holds 1400 towns back.** Food is not short at today's sizes, and the
+  world's population is flat there.
 - **Crafts the villages want to buy**, so that a city earns as well as collects.
-- **More coin** as people multiply (stage 2).
-- Show ordered food arriving on the map and in the trade figures.
+- **More dated techniques**, for other trades and for vehicles.
+- Ordered food on the map (it is in the trade figures and on the town panel).
+
+See also [real-scale.md](real-scale.md).
