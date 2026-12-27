@@ -18,6 +18,7 @@ mod rules;
 mod scene;
 mod sheets;
 mod sprites;
+mod tree;
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
@@ -150,6 +151,7 @@ struct App {
     trading: bool,
     /// The window on the followed family is open.
     kin: bool,
+    kin_tab: family::Tab,
     names: [String; PACKS.len()],
     pack: usize,
     running: bool,
@@ -224,6 +226,7 @@ impl App {
             folded: false,
             trading: false,
             kin: false,
+            kin_tab: Default::default(),
             world,
             names: std::array::from_fn(|p| Config::parse(PACKS[p]).map_or_else(|e| e, |c| c.name)),
             pack: 0,

@@ -298,7 +298,7 @@ impl App {
             View::Map => self.map(ui),
         });
         figures::trade_window(ui.ctx(), &mut self.trading, &self.world, &self.ledger, &mut self.town, &mut self.good);
-        match family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk) {
+        match family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk, &mut self.kin_tab) {
             Some(family::Go::Town(town)) => {
                 self.town = town;
                 (self.view, self.inside, self.kin) = (View::Map, true, false);
