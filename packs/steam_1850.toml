@@ -297,7 +297,7 @@ max_towns = 24
 rate_per_day = 0.012
 free_per_head = 60.0
 relief_share = 0.4
-posts_share = 0.3
+posts_share = 0.6
 
 [seasons]
 year_days = 365
@@ -368,7 +368,7 @@ name = "domestic service"
 workers = "servants"
 per_worker = 4.0
 fee_meals = 1.0
-demand = { "middle class" = 0.96, worker = 0.336 }
+demand = { "middle class" = 0.816, worker = 0.286 }
 color = "#718096"
 
 [[service]]
@@ -376,7 +376,7 @@ name = "inns"
 workers = "innkeepers"
 per_worker = 6.0
 fee_meals = 1.0
-demand = { "middle class" = 0.24, worker = 0.115 }
+demand = { "middle class" = 0.204, worker = 0.098 }
 color = "#2f855a"
 
 [[service]]
@@ -384,7 +384,7 @@ name = "schools and offices"
 workers = "clerks"
 per_worker = 4.0
 fee_meals = 1.0
-demand = { "middle class" = 0.288, worker = 0.058 }
+demand = { "middle class" = 0.245, worker = 0.049 }
 color = "#4c51bf"
 
 # Public posts, paid from tax (posts_share). per_head: how many a town keeps.

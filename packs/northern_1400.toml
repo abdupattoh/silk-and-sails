@@ -309,10 +309,10 @@ max_towns = 24
 # Taxes on coin households do not need. relief_share goes back to hungry towns,
 # the rest to the lords.
 [tax]
-rate_per_day = 0.004
+rate_per_day = 0.024
 free_per_head = 60.0
 relief_share = 0.4
-posts_share = 0.25
+posts_share = 0.6
 
 [seasons]
 year_days = 365

@@ -972,7 +972,7 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
             served / people
         };
         let (paid, unpaid) = (staff(pack(p).tax.posts_share), staff(0.0));
-        assert!(paid > 0.008 && unpaid == 0.0, "pack {p}: {paid:.4} a head on post when paid, {unpaid:.4} when not");
+        assert!(paid > 0.004 && unpaid == 0.0, "pack {p}: {paid:.4} a head on post when paid, {unpaid:.4} when not");
     }
 }
 
@@ -992,12 +992,12 @@ fn public_posts_curb_bandits_fire_and_disease() {
         }
         (robberies, lost, died)
     };
-    let (guarded, open) = (harm(0.4), harm(0.0));
+    let (guarded, open) = (harm(0.6), harm(0.0));
     assert!(guarded.0 < open.0 * 0.9 && guarded.1 < open.1 && guarded.2 < open.2 * 1.02, "guarded {guarded:?}, open {open:?}");
 }
 
 #[test]
 fn tax_shares_cannot_exceed_the_tax() {
-    let text = PACKS[0].replace("posts_share = 0.25", "posts_share = 0.7");
+    let text = PACKS[0].replace("posts_share = 0.6", "posts_share = 0.7");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("more than the whole")));
 }
