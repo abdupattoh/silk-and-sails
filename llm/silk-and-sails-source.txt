@@ -1,4 +1,4 @@
-Version: v0.30.151
+Version: v0.30.152
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -4043,7 +4043,7 @@ import tomllib
 
 U = 100.0  # meals in a barrel
 P = 13.0   # people for each one in the pack
-VILLAGES = 40
+VILLAGES = 80
 
 with open("packs/northern_1400.toml", "rb") as f:
     pack = tomllib.load(f)
@@ -4064,10 +4064,10 @@ def scaled(d, keys, by):
 
 over = {"name": pack["name"] + ", real scale"}
 over["map"] = {"rank": [
-    {"name": "great port", "count": 1, "population": [10000, 14000]},
-    {"name": "market town", "count": 3, "population": [2500, 3500]},
+    {"name": "great port", "count": 3, "population": [8000, 12000]},
+    {"name": "market town", "count": 5, "population": [2500, 3500], "port": True},
     {"name": "village", "count": VILLAGES, "population": [600, 1000]},
-], "settlements": 4 + VILLAGES}
+], "settlements": 8 + VILLAGES}
 over["good"] = [{"name": g["name"], "food": g["food"] * U} for g in pack["good"] if "food" in g]
 
 
@@ -4134,10 +4134,9 @@ over["investment"] = {"reserve_per_head": head(i["reserve_per_head"]),
                       "room": {k: town(i["room"][k]) for k in ("stall_cost", "berth_cost")}}
 over["provision"] = {"from_people": people(pack["provision"]["from_people"])}
 over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
-over["outside"] = named("outside", lambda o: {
-    "credit": town(o["credit"]),
-    "goods": {k: {"daily": town(v["daily"])} for k, v in o["goods"].items()},
-})
+# The markets over the sea take and send whole shiploads: as many barrels a day
+# as the pack has units, which in meals is many times more.
+over["outside"] = named("outside", lambda o: {"credit": o["credit"] * 5.0})
 
 
 def value(v):
@@ -4167,8 +4166,8 @@ with open("trials/real_1400.toml", "w") as f:
 name = "Northern towns, 1400, real scale"
 
 [map]
-"rank" = [{ "name" = "great port", "count" = 1, "population" = [10000, 14000] }, { "name" = "market town", "count" = 3, "population" = [2500, 3500] }, { "name" = "village", "count" = 40, "population" = [600, 1000] }]
-"settlements" = 44
+"rank" = [{ "name" = "great port", "count" = 3, "population" = [8000, 12000] }, { "name" = "market town", "count" = 5, "population" = [2500, 3500], "port" = true }, { "name" = "village", "count" = 80, "population" = [600, 1000] }]
+"settlements" = 88
 
 [traders]
 "count" = 500
@@ -4197,7 +4196,7 @@ name = "Northern towns, 1400, real scale"
 "min_town" = 1300
 "party" = 325
 "coin_per_head" = 0.2
-"max_towns" = 60
+"max_towns" = 100
 
 [tax]
 "free_per_head" = 0.6
@@ -4316,6 +4315,11 @@ name = "Northern towns, 1400, real scale"
 "min_people" = 1040
 
 [[work]]
+"name" = "chapel"
+"coin_per_head" = 0.02
+"min_people" = 1040
+
+[[work]]
 "name" = "quay"
 "coin_per_head" = 0.04
 "min_people" = 1300
@@ -4328,15 +4332,39 @@ name = "Northern towns, 1400, real scale"
 "materials" = { "timber" = 0.002 }
 
 [[work]]
+"name" = "inn"
+"coin_per_head" = 0.02
+"min_people" = 1560
+"materials" = { "timber" = 0.001 }
+
+[[work]]
+"name" = "warehouses"
+"coin_per_head" = 0.04
+"min_people" = 1950
+"materials" = { "timber" = 0.003 }
+
+[[work]]
 "name" = "flood banks"
 "coin_per_head" = 0.06
 "min_people" = 1300
 "materials" = { "timber" = 0.001 }
 
 [[work]]
+"name" = "harbour works"
+"coin_per_head" = 0.08
+"min_people" = 3250
+"materials" = { "timber" = 0.004 }
+
+[[work]]
 "name" = "paving"
 "coin_per_head" = 0.12
 "min_people" = 3900
+
+[[work]]
+"name" = "monastery"
+"coin_per_head" = 0.2
+"min_people" = 4550
+"materials" = { "timber" = 0.005 }
 
 [[work]]
 "name" = "cathedral"
@@ -4369,13 +4397,11 @@ name = "Northern towns, 1400, real scale"
 
 [[outside]]
 "name" = "Bruges"
-"credit" = 2600.0
-"goods" = { "cloth" = { "daily" = 3.9 }, "salt" = { "daily" = 7.8 }, "furs" = { "daily" = 0.78 }, "timber" = { "daily" = 7.8 }, "grain" = { "daily" = 10.4 } }
+"credit" = 100000.0
 
 [[outside]]
 "name" = "London"
-"credit" = 2600.0
-"goods" = { "wool" = { "daily" = 3.9 }, "salted fish" = { "daily" = 5.2 }, "furs" = { "daily" = 0.52 }, "cloth" = { "daily" = 1.95 } }
+"credit" = 100000.0
 
 ===== FILE: web/index.html =====
 
@@ -4864,12 +4890,22 @@ days = 60.0
 extra_deaths = 0.2
 
 [[work]]
+name = "chapel"
+min_people = 80
+coin_per_head = 2.0
+days = 90.0
+draw = 0.1
+drawn = "church"
+drawn_size = 0.6
+
+[[work]]
 name = "quay"
 min_people = 100
 coin_per_head = 4.0
 materials = { timber = 0.2 }
 days = 90.0
 berths = 4
+stock_days = 10.0
 
 [[work]]
 name = "market hall"
@@ -4878,6 +4914,30 @@ coin_per_head = 5.0
 materials = { timber = 0.2 }
 days = 120.0
 stalls = 20
+stock_days = 10.0
+
+# Inns and taverns: travellers stop, and some stay.
+[[work]]
+name = "inn"
+min_people = 120
+coin_per_head = 2.0
+materials = { timber = 0.1 }
+days = 60.0
+stalls = 5
+draw = 0.15
+drawn = "townhouse"
+drawn_size = 1.25
+
+# Where goods are gathered and passed on.
+[[work]]
+name = "warehouses"
+min_people = 150
+coin_per_head = 4.0
+materials = { timber = 0.3 }
+days = 150.0
+stock_days = 30.0
+room = 0.5
+drawn = "warehouse"
 
 [[work]]
 name = "flood banks"
@@ -4887,7 +4947,18 @@ materials = { timber = 0.1 }
 days = 180.0
 stores_lost = 0.3
 
-# Cobbles are dear: most streets stay earth until a town can pay for them.
+[[work]]
+name = "harbour works"
+min_people = 250
+coin_per_head = 8.0
+materials = { timber = 0.4 }
+days = 360.0
+harbour = true
+berths = 8
+stock_days = 60.0
+room = 0.5
+drawn = "warehouse"
+
 [[work]]
 name = "paving"
 min_people = 300
@@ -4895,12 +4966,28 @@ coin_per_head = 12.0
 days = 720.0
 paves = true
 
+# A religious house: an infirmary, barns, and alms that draw the poor.
+[[work]]
+name = "monastery"
+min_people = 350
+coin_per_head = 20.0
+materials = { timber = 0.5 }
+days = 720.0
+extra_deaths = 0.15
+stock_days = 10.0
+draw = 0.2
+drawn = "hall"
+drawn_size = 1.1
+
 [[work]]
 name = "cathedral"
 min_people = 170
 coin_per_head = 60.0
 materials = { timber = 1.5 }
 days = 1800.0
+draw = 0.1
+drawn = "church"
+drawn_size = 1.5
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.
@@ -5546,7 +5633,6 @@ radius_tiles = 14.0
 muster = 0.12
 levy = 0.003
 
-# Public works, built in turn from the town's purse.
 [[work]]
 name = "station"
 min_people = 90
@@ -5554,6 +5640,7 @@ coin_per_head = 8.0
 materials = { iron = 0.05, timber = 0.1 }
 days = 150.0
 
+# Public works, built in turn from the town's purse.
 [[work]]
 name = "wells"
 min_people = 80
@@ -5563,12 +5650,22 @@ extra_deaths = 0.2
 base_deaths = 0.15
 
 [[work]]
+name = "chapel"
+min_people = 80
+coin_per_head = 2.0
+days = 90.0
+draw = 0.1
+drawn = "church"
+drawn_size = 0.6
+
+[[work]]
 name = "quay"
 min_people = 100
 coin_per_head = 4.0
 materials = { timber = 0.2 }
 days = 90.0
 berths = 4
+stock_days = 10.0
 
 [[work]]
 name = "market hall"
@@ -5577,6 +5674,30 @@ coin_per_head = 5.0
 materials = { timber = 0.2 }
 days = 120.0
 stalls = 20
+stock_days = 10.0
+
+# Inns and taverns: travellers stop, and some stay.
+[[work]]
+name = "inn"
+min_people = 120
+coin_per_head = 2.0
+materials = { timber = 0.1 }
+days = 60.0
+stalls = 5
+draw = 0.15
+drawn = "townhouse"
+drawn_size = 1.25
+
+# Where goods are gathered and passed on.
+[[work]]
+name = "warehouses"
+min_people = 150
+coin_per_head = 4.0
+materials = { timber = 0.3 }
+days = 150.0
+stock_days = 30.0
+room = 0.5
+drawn = "warehouse"
 
 [[work]]
 name = "flood banks"
@@ -5586,7 +5707,18 @@ materials = { timber = 0.1 }
 days = 180.0
 stores_lost = 0.3
 
-# Cobbles are dear: most streets stay earth until a town can pay for them.
+[[work]]
+name = "harbour works"
+min_people = 250
+coin_per_head = 8.0
+materials = { timber = 0.4 }
+days = 360.0
+harbour = true
+berths = 8
+stock_days = 60.0
+room = 0.5
+drawn = "warehouse"
+
 [[work]]
 name = "paving"
 min_people = 300
@@ -6346,6 +6478,25 @@ pub struct Work {
     /// Share of ordinary deaths, not just a sickness's, spared once built.
     #[serde(default)]
     pub base_deaths: f64,
+    /// Only a town on water takes it on.
+    #[serde(default)]
+    pub harbour: bool,
+    /// More days of use that its market holds, as a place where goods are
+    /// gathered and passed on.
+    #[serde(default)]
+    pub stock_days: f64,
+    /// Share more room in every store.
+    #[serde(default)]
+    pub room: f64,
+    /// Share more strongly that it draws people looking for a place to live.
+    #[serde(default)]
+    pub draw: f64,
+    /// The picture it is shown with inside the town.
+    #[serde(default)]
+    pub drawn: Option<String>,
+    /// How large that picture is drawn, against the usual.
+    #[serde(default)]
+    pub drawn_size: Option<f32>,
 }
 
 /// The lords and what they crave.
@@ -7234,7 +7385,6 @@ fn workshop_cash() -> f64 {
 //! luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
-use crate::stock_days;
 use crate::{daily_use, World};
 
 /// A lord with a purse, seated in one town.
@@ -7329,6 +7479,7 @@ impl World {
             }
         }
         for (g, daily) in demand.into_iter().enumerate() {
+            let days = self.days_held(s, g);
             let made = works.iter().any(|&(r, capacity)| {
                 let r = &self.config.recipes[r];
                 capacity > 0.0 && (r.output == self.config.goods[g].name || r.byproducts.contains_key(&self.config.goods[g].name))
@@ -7337,7 +7488,7 @@ impl World {
             town.daily[g] = daily;
             town.used[g] = daily > 0.0;
             town.made_here[g] = made;
-            town.target[g] = (daily * stock_days(&self.config, g)).max(self.config.market.min_stock);
+            town.target[g] = (daily * days).max(self.config.market.min_stock);
         }
     }
 
@@ -12986,7 +13137,7 @@ impl World {
                 let gain = there.comfort - town.comfort;
                 let days = self.routes[0].get(from, to)?.days;
                 (to != from && there.population > 0 && gain >= p.better_by && days <= p.hear_days)
-                    .then(|| (gain * gain / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
+                    .then(|| (gain * gain * (1.0 + self.built(to, |w| w.draw)) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
             })
             .collect();
         let total: f64 = choices.iter().map(|c| c.0).sum();
@@ -13020,7 +13171,7 @@ impl World {
                 let there = &self.settlements[to];
                 let days = self.routes[0].get(from, to)?.days;
                 (there.population >= 2 * town.population && there.comfort >= p.content - p.better_by && days <= p.hear_days)
-                    .then(|| (f64::from(there.population) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
+                    .then(|| (f64::from(there.population) * (1.0 + self.built(to, |w| w.draw)) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
             })
             .collect();
         let total: f64 = choices.iter().map(|c| c.0).sum();
@@ -13109,9 +13260,10 @@ impl World {
             town.berths += berths.saturating_sub(town.laid_out.1);
             town.laid_out = (town.laid_out.0.max(stalls), town.laid_out.1.max(berths));
             // Stores are built or let fall as the town grows or shrinks.
+            let room = 1.0 + self.built(s, |w| w.room);
             let town = &mut self.settlements[s];
             for ((space, &added), kind) in town.space.iter_mut().zip(&town.added_space).zip(&self.config.stores) {
-                let fitted = kind.room(population);
+                let fitted = kind.room(population) * room;
                 *space = added + (*space - added).max(fitted) * 0.9 + fitted * 0.1;
             }
             self.open_trades(s);
@@ -13724,7 +13876,22 @@ impl World {
     /// large enough for.
     pub fn next_work(&self, s: usize) -> Option<usize> {
         let town = &self.settlements[s];
-        (0..self.config.works.len()).find(|&w| town.works[w] < 1.0 && town.population >= self.config.works[w].min_people)
+        (0..self.config.works.len()).find(|&w| {
+            let work = &self.config.works[w];
+            town.works[w] < 1.0 && town.population >= work.min_people && (!work.harbour || town.harbour)
+        })
+    }
+
+    /// What a town's finished works add up to, of one kind of gift.
+    pub(crate) fn built(&self, s: usize, gift: impl Fn(&crate::config::Work) -> f64) -> f64 {
+        self.config.works.iter().zip(&self.settlements[s].works).filter(|x| *x.1 >= 1.0).map(|x| gift(x.0)).sum()
+    }
+
+    /// Days of use a town's market aims to hold of a good: longer where it has
+    /// warehouses, but no longer than the good keeps.
+    pub(crate) fn days_held(&self, s: usize, g: usize) -> f64 {
+        let keeps = self.config.market.shelf_lives / self.config.goods[g].spoil.max(1e-9);
+        (self.config.market.stock_days + self.built(s, |w| w.stock_days)).min(keeps)
     }
 
     /// Closes to each transport the towns that have not built what it needs.
@@ -13785,6 +13952,7 @@ impl World {
                 town.berths += work.berths;
                 let text = format!("{} finishes its {}", town.name, work.name);
                 self.tell(text);
+                self.retarget(s);
                 self.open_stations();
             }
             self.settle(s);
@@ -20627,6 +20795,7 @@ pub struct Key {
     houses: usize,
     buildings: Vec<usize>,
     hall: bool,
+    civic: Vec<usize>,
     walled: bool,
     fields: Vec<usize>,
     woods: (i32, i32),
@@ -20679,6 +20848,8 @@ pub struct Plan {
     pub yard_of_graves: Plot,
     pub hall: Option<Plot>,
     pub stores: Vec<Plot>,
+    /// The finished works that are buildings, by their place among the works.
+    pub civic: Vec<(usize, Plot)>,
     /// The buildings of each of the town's trades.
     pub sites: Vec<Vec<Plot>>,
     /// The fields of each trade that farms.
@@ -20780,6 +20951,12 @@ fn roofs(standing: usize) -> usize {
     (((n / step).floor() * step) as usize).min(MOST_HOUSES)
 }
 
+/// The town's finished works that are buildings to be seen.
+fn civic(w: &World, s: usize) -> Vec<usize> {
+    let town = &w.settlements[s];
+    (0..w.config.works.len()).filter(|&k| w.config.works[k].drawn.is_some() && town.works[k] >= 1.0).collect()
+}
+
 pub fn key(w: &World, s: usize, area: Rect) -> Key {
     Key {
         town: s,
@@ -20788,6 +20965,7 @@ pub fn key(w: &World, s: usize, area: Rect) -> Key {
         houses: houses(w, s).0,
         buildings: buildings(w, s),
         hall: w.lords.iter().any(|l| l.seat == s),
+        civic: civic(w, s),
         walled: walled(w, s),
         fields: fields(w, s),
         period: assets::of(w).0,
@@ -20952,6 +21130,7 @@ impl Plan {
             yard_of_graves: plot(&self.yard_of_graves),
             hall: self.hall.as_ref().map(plot),
             stores: self.stores.iter().map(plot).collect(),
+            civic: self.civic.iter().map(|(k, p)| (*k, plot(p))).collect(),
             sites: self.sites.iter().map(|s| s.iter().map(plot).collect()).collect(),
             houses: self.houses.iter().map(plot).collect(),
             fields: self.fields.iter().map(|f| f.iter().map(|q| Field { left: line(&q.left), right: line(&q.right) }).collect()).collect(),
@@ -21161,6 +21340,25 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
                 at(0.62 + 0.11 * k as f32, road_y(0.66) - 0.08)
             };
             ground.place(near, 1.6 * bu, 0.95 * bu, base + 10 + k)
+        })
+        .collect();
+
+    // What the town has built for itself: holy houses by the square and beyond,
+    // inns on the road, warehouses by the water.
+    let civic: Vec<(usize, Plot)> = civic(w, s)
+        .into_iter()
+        .enumerate()
+        .map(|(n, k)| {
+            let work = &w.config.works[k];
+            let big = work.drawn_size.unwrap_or(1.0);
+            let step = n as f32;
+            let near = match work.drawn.as_deref() {
+                Some("warehouse") if harbour => at(right - 0.07, 0.3 + 0.12 * step % 0.6),
+                Some("warehouse") => at(0.55 + 0.05 * step, road_y(0.55) + 0.1),
+                Some("townhouse") => Pos2::new(heart.x + rx + bu, heart.y - 0.5 * bu),
+                _ => heart + Vec2::new(-rx - (1.0 + step * 0.7) * bu, ry + step * 0.4 * bu),
+            };
+            (k, ground.place(near, 1.6 * big * bu, 0.95 * big * bu, base + 40 + k))
         })
         .collect();
 
@@ -21444,7 +21642,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         }
     }
 
-    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, yard_of_graves: graves, hall, stores, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
@@ -22552,6 +22750,7 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, year: Year
 
 /// Something standing on the ground, drawn back to front.
 enum Thing {
+    Civic(usize),
     Tree(usize),
     Fountain,
     Pier(usize),
@@ -22715,6 +22914,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
     }
     things.extend(plan.stores.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Store(i))));
+    things.extend(plan.civic.iter().enumerate().map(|(i, c)| (c.1.at.y, Thing::Civic(i))));
     things.push((plan.church.at.y, Thing::Church));
     things.push((plan.yard_of_graves.at.y, Thing::Graves));
     if let Some(hall) = &plan.hall {
@@ -22872,6 +23072,27 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     card = card.note("The shelves are bare.");
                 }
                 explain(ui, around(plot), ("store", kind), style_card, card);
+            }
+            Thing::Civic(i) => {
+                let (k, plot) = &plan.civic[i];
+                let work = &w.config.works[*k];
+                let Some(picture) = &work.drawn else { continue };
+                art.draw(&painter, picture, 0, plot.at, bu * work.drawn_size.unwrap_or(1.0), 0.0, white);
+                let mut card = Card::new(format!("The {}", title_case(&work.name)), format!("of {}", town.name));
+                for (what, gift) in [
+                    ("Market stalls", f64::from(work.stalls)),
+                    ("Berths", f64::from(work.berths)),
+                    ("More days of stock", work.stock_days),
+                    ("More store room, %", work.room * 100.0),
+                    ("Fewer die of sickness, %", work.extra_deaths * 100.0),
+                    ("Draws settlers, % more", work.draw * 100.0),
+                ] {
+                    if gift > 0.0 {
+                        card = card.row(what, format!("{gift:.0}"));
+                    }
+                }
+                explain(ui, around(plot), ("work", *k), style_card, card);
+                names.push((plot.at + Vec2::new(0.0, 0.45 * bu), work.name.clone()));
             }
             Thing::Church => {
                 if open {

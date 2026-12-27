@@ -2,8 +2,8 @@
 name = "Northern towns, 1400, real scale"
 
 [map]
-"rank" = [{ "name" = "great port", "count" = 1, "population" = [10000, 14000] }, { "name" = "market town", "count" = 3, "population" = [2500, 3500] }, { "name" = "village", "count" = 40, "population" = [600, 1000] }]
-"settlements" = 44
+"rank" = [{ "name" = "great port", "count" = 3, "population" = [8000, 12000] }, { "name" = "market town", "count" = 5, "population" = [2500, 3500], "port" = true }, { "name" = "village", "count" = 80, "population" = [600, 1000] }]
+"settlements" = 88
 
 [traders]
 "count" = 500
@@ -32,7 +32,7 @@ name = "Northern towns, 1400, real scale"
 "min_town" = 1300
 "party" = 325
 "coin_per_head" = 0.2
-"max_towns" = 60
+"max_towns" = 100
 
 [tax]
 "free_per_head" = 0.6
@@ -151,6 +151,11 @@ name = "Northern towns, 1400, real scale"
 "min_people" = 1040
 
 [[work]]
+"name" = "chapel"
+"coin_per_head" = 0.02
+"min_people" = 1040
+
+[[work]]
 "name" = "quay"
 "coin_per_head" = 0.04
 "min_people" = 1300
@@ -163,15 +168,39 @@ name = "Northern towns, 1400, real scale"
 "materials" = { "timber" = 0.002 }
 
 [[work]]
+"name" = "inn"
+"coin_per_head" = 0.02
+"min_people" = 1560
+"materials" = { "timber" = 0.001 }
+
+[[work]]
+"name" = "warehouses"
+"coin_per_head" = 0.04
+"min_people" = 1950
+"materials" = { "timber" = 0.003 }
+
+[[work]]
 "name" = "flood banks"
 "coin_per_head" = 0.06
 "min_people" = 1300
 "materials" = { "timber" = 0.001 }
 
 [[work]]
+"name" = "harbour works"
+"coin_per_head" = 0.08
+"min_people" = 3250
+"materials" = { "timber" = 0.004 }
+
+[[work]]
 "name" = "paving"
 "coin_per_head" = 0.12
 "min_people" = 3900
+
+[[work]]
+"name" = "monastery"
+"coin_per_head" = 0.2
+"min_people" = 4550
+"materials" = { "timber" = 0.005 }
 
 [[work]]
 "name" = "cathedral"
@@ -204,10 +233,8 @@ name = "Northern towns, 1400, real scale"
 
 [[outside]]
 "name" = "Bruges"
-"credit" = 2600.0
-"goods" = { "cloth" = { "daily" = 3.9 }, "salt" = { "daily" = 7.8 }, "furs" = { "daily" = 0.78 }, "timber" = { "daily" = 7.8 }, "grain" = { "daily" = 10.4 } }
+"credit" = 100000.0
 
 [[outside]]
 "name" = "London"
-"credit" = 2600.0
-"goods" = { "wool" = { "daily" = 3.9 }, "salted fish" = { "daily" = 5.2 }, "furs" = { "daily" = 0.52 }, "cloth" = { "daily" = 1.95 } }
+"credit" = 100000.0

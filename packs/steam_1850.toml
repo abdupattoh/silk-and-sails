@@ -448,7 +448,6 @@ radius_tiles = 14.0
 muster = 0.12
 levy = 0.003
 
-# Public works, built in turn from the town's purse.
 [[work]]
 name = "station"
 min_people = 90
@@ -456,6 +455,7 @@ coin_per_head = 8.0
 materials = { iron = 0.05, timber = 0.1 }
 days = 150.0
 
+# Public works, built in turn from the town's purse.
 [[work]]
 name = "wells"
 min_people = 80
@@ -465,12 +465,22 @@ extra_deaths = 0.2
 base_deaths = 0.15
 
 [[work]]
+name = "chapel"
+min_people = 80
+coin_per_head = 2.0
+days = 90.0
+draw = 0.1
+drawn = "church"
+drawn_size = 0.6
+
+[[work]]
 name = "quay"
 min_people = 100
 coin_per_head = 4.0
 materials = { timber = 0.2 }
 days = 90.0
 berths = 4
+stock_days = 10.0
 
 [[work]]
 name = "market hall"
@@ -479,6 +489,30 @@ coin_per_head = 5.0
 materials = { timber = 0.2 }
 days = 120.0
 stalls = 20
+stock_days = 10.0
+
+# Inns and taverns: travellers stop, and some stay.
+[[work]]
+name = "inn"
+min_people = 120
+coin_per_head = 2.0
+materials = { timber = 0.1 }
+days = 60.0
+stalls = 5
+draw = 0.15
+drawn = "townhouse"
+drawn_size = 1.25
+
+# Where goods are gathered and passed on.
+[[work]]
+name = "warehouses"
+min_people = 150
+coin_per_head = 4.0
+materials = { timber = 0.3 }
+days = 150.0
+stock_days = 30.0
+room = 0.5
+drawn = "warehouse"
 
 [[work]]
 name = "flood banks"
@@ -488,7 +522,18 @@ materials = { timber = 0.1 }
 days = 180.0
 stores_lost = 0.3
 
-# Cobbles are dear: most streets stay earth until a town can pay for them.
+[[work]]
+name = "harbour works"
+min_people = 250
+coin_per_head = 8.0
+materials = { timber = 0.4 }
+days = 360.0
+harbour = true
+berths = 8
+stock_days = 60.0
+room = 0.5
+drawn = "warehouse"
+
 [[work]]
 name = "paving"
 min_people = 300

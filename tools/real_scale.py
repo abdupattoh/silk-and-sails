@@ -12,7 +12,7 @@ import tomllib
 
 U = 100.0  # meals in a barrel
 P = 13.0   # people for each one in the pack
-VILLAGES = 40
+VILLAGES = 80
 
 with open("packs/northern_1400.toml", "rb") as f:
     pack = tomllib.load(f)
@@ -33,10 +33,10 @@ def scaled(d, keys, by):
 
 over = {"name": pack["name"] + ", real scale"}
 over["map"] = {"rank": [
-    {"name": "great port", "count": 1, "population": [10000, 14000]},
-    {"name": "market town", "count": 3, "population": [2500, 3500]},
+    {"name": "great port", "count": 3, "population": [8000, 12000]},
+    {"name": "market town", "count": 5, "population": [2500, 3500], "port": True},
     {"name": "village", "count": VILLAGES, "population": [600, 1000]},
-], "settlements": 4 + VILLAGES}
+], "settlements": 8 + VILLAGES}
 over["good"] = [{"name": g["name"], "food": g["food"] * U} for g in pack["good"] if "food" in g]
 
 
@@ -103,10 +103,9 @@ over["investment"] = {"reserve_per_head": head(i["reserve_per_head"]),
                       "room": {k: town(i["room"][k]) for k in ("stall_cost", "berth_cost")}}
 over["provision"] = {"from_people": people(pack["provision"]["from_people"])}
 over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
-over["outside"] = named("outside", lambda o: {
-    "credit": town(o["credit"]),
-    "goods": {k: {"daily": town(v["daily"])} for k, v in o["goods"].items()},
-})
+# The markets over the sea take and send whole shiploads: as many barrels a day
+# as the pack has units, which in meals is many times more.
+over["outside"] = named("outside", lambda o: {"credit": o["credit"] * 5.0})
 
 
 def value(v):

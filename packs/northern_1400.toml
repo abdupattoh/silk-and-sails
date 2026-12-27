@@ -460,12 +460,22 @@ days = 60.0
 extra_deaths = 0.2
 
 [[work]]
+name = "chapel"
+min_people = 80
+coin_per_head = 2.0
+days = 90.0
+draw = 0.1
+drawn = "church"
+drawn_size = 0.6
+
+[[work]]
 name = "quay"
 min_people = 100
 coin_per_head = 4.0
 materials = { timber = 0.2 }
 days = 90.0
 berths = 4
+stock_days = 10.0
 
 [[work]]
 name = "market hall"
@@ -474,6 +484,30 @@ coin_per_head = 5.0
 materials = { timber = 0.2 }
 days = 120.0
 stalls = 20
+stock_days = 10.0
+
+# Inns and taverns: travellers stop, and some stay.
+[[work]]
+name = "inn"
+min_people = 120
+coin_per_head = 2.0
+materials = { timber = 0.1 }
+days = 60.0
+stalls = 5
+draw = 0.15
+drawn = "townhouse"
+drawn_size = 1.25
+
+# Where goods are gathered and passed on.
+[[work]]
+name = "warehouses"
+min_people = 150
+coin_per_head = 4.0
+materials = { timber = 0.3 }
+days = 150.0
+stock_days = 30.0
+room = 0.5
+drawn = "warehouse"
 
 [[work]]
 name = "flood banks"
@@ -483,7 +517,18 @@ materials = { timber = 0.1 }
 days = 180.0
 stores_lost = 0.3
 
-# Cobbles are dear: most streets stay earth until a town can pay for them.
+[[work]]
+name = "harbour works"
+min_people = 250
+coin_per_head = 8.0
+materials = { timber = 0.4 }
+days = 360.0
+harbour = true
+berths = 8
+stock_days = 60.0
+room = 0.5
+drawn = "warehouse"
+
 [[work]]
 name = "paving"
 min_people = 300
@@ -491,12 +536,28 @@ coin_per_head = 12.0
 days = 720.0
 paves = true
 
+# A religious house: an infirmary, barns, and alms that draw the poor.
+[[work]]
+name = "monastery"
+min_people = 350
+coin_per_head = 20.0
+materials = { timber = 0.5 }
+days = 720.0
+extra_deaths = 0.15
+stock_days = 10.0
+draw = 0.2
+drawn = "hall"
+drawn_size = 1.1
+
 [[work]]
 name = "cathedral"
 min_people = 170
 coin_per_head = 60.0
 materials = { timber = 1.5 }
 days = 1800.0
+draw = 0.1
+drawn = "church"
+drawn_size = 1.5
 
 # Storage. A market buys only what there is room for. keep_days: makers go on
 # filling the store up to that many days of use, as for winter.

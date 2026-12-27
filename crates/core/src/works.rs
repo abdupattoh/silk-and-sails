@@ -9,7 +9,22 @@ impl World {
     /// large enough for.
     pub fn next_work(&self, s: usize) -> Option<usize> {
         let town = &self.settlements[s];
-        (0..self.config.works.len()).find(|&w| town.works[w] < 1.0 && town.population >= self.config.works[w].min_people)
+        (0..self.config.works.len()).find(|&w| {
+            let work = &self.config.works[w];
+            town.works[w] < 1.0 && town.population >= work.min_people && (!work.harbour || town.harbour)
+        })
+    }
+
+    /// What a town's finished works add up to, of one kind of gift.
+    pub(crate) fn built(&self, s: usize, gift: impl Fn(&crate::config::Work) -> f64) -> f64 {
+        self.config.works.iter().zip(&self.settlements[s].works).filter(|x| *x.1 >= 1.0).map(|x| gift(x.0)).sum()
+    }
+
+    /// Days of use a town's market aims to hold of a good: longer where it has
+    /// warehouses, but no longer than the good keeps.
+    pub(crate) fn days_held(&self, s: usize, g: usize) -> f64 {
+        let keeps = self.config.market.shelf_lives / self.config.goods[g].spoil.max(1e-9);
+        (self.config.market.stock_days + self.built(s, |w| w.stock_days)).min(keeps)
     }
 
     /// Closes to each transport the towns that have not built what it needs.
@@ -70,6 +85,7 @@ impl World {
                 town.berths += work.berths;
                 let text = format!("{} finishes its {}", town.name, work.name);
                 self.tell(text);
+                self.retarget(s);
                 self.open_stations();
             }
             self.settle(s);

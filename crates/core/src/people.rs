@@ -117,7 +117,7 @@ impl World {
                 let gain = there.comfort - town.comfort;
                 let days = self.routes[0].get(from, to)?.days;
                 (to != from && there.population > 0 && gain >= p.better_by && days <= p.hear_days)
-                    .then(|| (gain * gain / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
+                    .then(|| (gain * gain * (1.0 + self.built(to, |w| w.draw)) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
             })
             .collect();
         let total: f64 = choices.iter().map(|c| c.0).sum();
@@ -151,7 +151,7 @@ impl World {
                 let there = &self.settlements[to];
                 let days = self.routes[0].get(from, to)?.days;
                 (there.population >= 2 * town.population && there.comfort >= p.content - p.better_by && days <= p.hear_days)
-                    .then(|| (f64::from(there.population) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
+                    .then(|| (f64::from(there.population) * (1.0 + self.built(to, |w| w.draw)) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
             })
             .collect();
         let total: f64 = choices.iter().map(|c| c.0).sum();
@@ -240,9 +240,10 @@ impl World {
             town.berths += berths.saturating_sub(town.laid_out.1);
             town.laid_out = (town.laid_out.0.max(stalls), town.laid_out.1.max(berths));
             // Stores are built or let fall as the town grows or shrinks.
+            let room = 1.0 + self.built(s, |w| w.room);
             let town = &mut self.settlements[s];
             for ((space, &added), kind) in town.space.iter_mut().zip(&town.added_space).zip(&self.config.stores) {
-                let fitted = kind.room(population);
+                let fitted = kind.room(population) * room;
                 *space = added + (*space - added).max(fitted) * 0.9 + fitted * 0.1;
             }
             self.open_trades(s);

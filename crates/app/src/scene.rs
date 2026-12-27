@@ -292,6 +292,7 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, year: Year
 
 /// Something standing on the ground, drawn back to front.
 enum Thing {
+    Civic(usize),
     Tree(usize),
     Fountain,
     Pier(usize),
@@ -455,6 +456,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
     }
     things.extend(plan.stores.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Store(i))));
+    things.extend(plan.civic.iter().enumerate().map(|(i, c)| (c.1.at.y, Thing::Civic(i))));
     things.push((plan.church.at.y, Thing::Church));
     things.push((plan.yard_of_graves.at.y, Thing::Graves));
     if let Some(hall) = &plan.hall {
@@ -612,6 +614,27 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     card = card.note("The shelves are bare.");
                 }
                 explain(ui, around(plot), ("store", kind), style_card, card);
+            }
+            Thing::Civic(i) => {
+                let (k, plot) = &plan.civic[i];
+                let work = &w.config.works[*k];
+                let Some(picture) = &work.drawn else { continue };
+                art.draw(&painter, picture, 0, plot.at, bu * work.drawn_size.unwrap_or(1.0), 0.0, white);
+                let mut card = Card::new(format!("The {}", title_case(&work.name)), format!("of {}", town.name));
+                for (what, gift) in [
+                    ("Market stalls", f64::from(work.stalls)),
+                    ("Berths", f64::from(work.berths)),
+                    ("More days of stock", work.stock_days),
+                    ("More store room, %", work.room * 100.0),
+                    ("Fewer die of sickness, %", work.extra_deaths * 100.0),
+                    ("Draws settlers, % more", work.draw * 100.0),
+                ] {
+                    if gift > 0.0 {
+                        card = card.row(what, format!("{gift:.0}"));
+                    }
+                }
+                explain(ui, around(plot), ("work", *k), style_card, card);
+                names.push((plot.at + Vec2::new(0.0, 0.45 * bu), work.name.clone()));
             }
             Thing::Church => {
                 if open {

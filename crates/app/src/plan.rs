@@ -45,6 +45,7 @@ pub struct Key {
     houses: usize,
     buildings: Vec<usize>,
     hall: bool,
+    civic: Vec<usize>,
     walled: bool,
     fields: Vec<usize>,
     woods: (i32, i32),
@@ -97,6 +98,8 @@ pub struct Plan {
     pub yard_of_graves: Plot,
     pub hall: Option<Plot>,
     pub stores: Vec<Plot>,
+    /// The finished works that are buildings, by their place among the works.
+    pub civic: Vec<(usize, Plot)>,
     /// The buildings of each of the town's trades.
     pub sites: Vec<Vec<Plot>>,
     /// The fields of each trade that farms.
@@ -198,6 +201,12 @@ fn roofs(standing: usize) -> usize {
     (((n / step).floor() * step) as usize).min(MOST_HOUSES)
 }
 
+/// The town's finished works that are buildings to be seen.
+fn civic(w: &World, s: usize) -> Vec<usize> {
+    let town = &w.settlements[s];
+    (0..w.config.works.len()).filter(|&k| w.config.works[k].drawn.is_some() && town.works[k] >= 1.0).collect()
+}
+
 pub fn key(w: &World, s: usize, area: Rect) -> Key {
     Key {
         town: s,
@@ -206,6 +215,7 @@ pub fn key(w: &World, s: usize, area: Rect) -> Key {
         houses: houses(w, s).0,
         buildings: buildings(w, s),
         hall: w.lords.iter().any(|l| l.seat == s),
+        civic: civic(w, s),
         walled: walled(w, s),
         fields: fields(w, s),
         period: assets::of(w).0,
@@ -370,6 +380,7 @@ impl Plan {
             yard_of_graves: plot(&self.yard_of_graves),
             hall: self.hall.as_ref().map(plot),
             stores: self.stores.iter().map(plot).collect(),
+            civic: self.civic.iter().map(|(k, p)| (*k, plot(p))).collect(),
             sites: self.sites.iter().map(|s| s.iter().map(plot).collect()).collect(),
             houses: self.houses.iter().map(plot).collect(),
             fields: self.fields.iter().map(|f| f.iter().map(|q| Field { left: line(&q.left), right: line(&q.right) }).collect()).collect(),
@@ -579,6 +590,25 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
                 at(0.62 + 0.11 * k as f32, road_y(0.66) - 0.08)
             };
             ground.place(near, 1.6 * bu, 0.95 * bu, base + 10 + k)
+        })
+        .collect();
+
+    // What the town has built for itself: holy houses by the square and beyond,
+    // inns on the road, warehouses by the water.
+    let civic: Vec<(usize, Plot)> = civic(w, s)
+        .into_iter()
+        .enumerate()
+        .map(|(n, k)| {
+            let work = &w.config.works[k];
+            let big = work.drawn_size.unwrap_or(1.0);
+            let step = n as f32;
+            let near = match work.drawn.as_deref() {
+                Some("warehouse") if harbour => at(right - 0.07, 0.3 + 0.12 * step % 0.6),
+                Some("warehouse") => at(0.55 + 0.05 * step, road_y(0.55) + 0.1),
+                Some("townhouse") => Pos2::new(heart.x + rx + bu, heart.y - 0.5 * bu),
+                _ => heart + Vec2::new(-rx - (1.0 + step * 0.7) * bu, ry + step * 0.4 * bu),
+            };
+            (k, ground.place(near, 1.6 * big * bu, 0.95 * big * bu, base + 40 + k))
         })
         .collect();
 
@@ -862,7 +892,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         }
     }
 
-    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, yard_of_graves: graves, hall, stores, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]

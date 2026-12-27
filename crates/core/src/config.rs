@@ -549,6 +549,25 @@ pub struct Work {
     /// Share of ordinary deaths, not just a sickness's, spared once built.
     #[serde(default)]
     pub base_deaths: f64,
+    /// Only a town on water takes it on.
+    #[serde(default)]
+    pub harbour: bool,
+    /// More days of use that its market holds, as a place where goods are
+    /// gathered and passed on.
+    #[serde(default)]
+    pub stock_days: f64,
+    /// Share more room in every store.
+    #[serde(default)]
+    pub room: f64,
+    /// Share more strongly that it draws people looking for a place to live.
+    #[serde(default)]
+    pub draw: f64,
+    /// The picture it is shown with inside the town.
+    #[serde(default)]
+    pub drawn: Option<String>,
+    /// How large that picture is drawn, against the usual.
+    #[serde(default)]
+    pub drawn_size: Option<f32>,
 }
 
 /// The lords and what they crave.
