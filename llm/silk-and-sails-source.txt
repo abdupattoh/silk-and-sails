@@ -1,4 +1,4 @@
-Version: v0.29.50
+Version: v0.29.51
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1118,7 +1118,7 @@ name = "salt pan"
 workers = "salt boilers"
 winter = 0.5
 output = "salt"
-land = { sea = 3.0 }
+land = { sea = 6.0 }
 per_head = 0.4
 per_worker = 17.0
 
@@ -1385,7 +1385,7 @@ name = "domestic service"
 workers = "servants"
 per_worker = 4.0
 fee_meals = 1.0
-demand = { burgher = 2.25, commoner = 0.7 }
+demand = { burgher = 2.925, commoner = 0.91 }
 color = "#718096"
 
 [[service]]
@@ -1393,7 +1393,7 @@ name = "inns"
 workers = "innkeepers"
 per_worker = 6.0
 fee_meals = 1.0
-demand = { burgher = 0.63, commoner = 0.25 }
+demand = { burgher = 0.819, commoner = 0.325 }
 color = "#2f855a"
 
 # Loading and unloading: per_load servings for each unit of load. Paid the toll.
@@ -1404,33 +1404,32 @@ per_worker = 30.0
 per_load = 1.0
 color = "#975a16"
 
-# House building is off for this era: paying builders out of spare coin left twice
-# as many towns hungry. To turn it on, remove the leading "#~ " from these lines.
-#~ [[good]]
-#~ name = "timber"
-#~ icon = "log"
-#~ base_price = 5.0
-#~ spoil = 0.001
-#~ bulk = 1.5
-#~ color = "#8b6f47"
-#~ 
-#~ [[recipe]]
-#~ name = "woodcutter"
-#~ workers = "woodcutters"
-#~ output = "timber"
-#~ land = { forest = 4.0, hills = 1.0 }
-#~ per_head = 0.04
-#~ per_worker = 5.0
-#~ 
-#~ # upkeep and build: days' work a house takes each day, and to put up. materials:
-#~ # goods used in a day's work. budget: the most of household coin spent a day.
-#~ [[service]]
-#~ name = "building"
-#~ workers = "builders"
-#~ per_worker = 1.0
-#~ fee_meals = 6.0
-#~ color = "#c05621"
-#~ houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 0.1 }
+# Timber, and those who keep houses up. Cottages are cheap to keep.
+[[good]]
+name = "timber"
+icon = "log"
+base_price = 5.0
+spoil = 0.001
+bulk = 1.5
+color = "#8b6f47"
+
+[[recipe]]
+name = "woodcutter"
+workers = "woodcutters"
+output = "timber"
+land = { forest = 4.0, hills = 1.0 }
+per_head = 0.15
+per_worker = 5.0
+
+# upkeep and build: days' work a house takes each day, and to put up. materials:
+# goods used in a day's work. budget: the most of household coin spent a day.
+[[service]]
+name = "building"
+workers = "builders"
+per_worker = 1.0
+fee_meals = 1.2
+color = "#c05621"
+houses = { upkeep = 0.025, build = 25.0, materials = { timber = 0.1 }, budget = 0.1 }
 
 # Who owns. owners: the tier that owns instead of working, one household group in
 # each town. capital_share: its share of what workshops and land earn, after rent.
