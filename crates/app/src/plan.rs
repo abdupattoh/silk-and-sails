@@ -13,7 +13,12 @@ use sim_core::config::{Look, Style};
 /// Workers one drawn building stands for.
 const HANDS_A_BUILDING: f64 = 14.0;
 const MOST_BUILDINGS: usize = 5;
-const MOST_HOUSES: usize = 220;
+const MOST_HOUSES: usize = 3000;
+/// Up to this many, every household has a house of its own to be seen. Past it
+/// they crowd together, more to each roof.
+const OWN_HOUSES: usize = 700;
+/// The houses a wall goes round: the old town. The rest are suburbs outside it.
+const WITHIN_WALLS: usize = 450;
 /// Fields drawn for each tile a farm works, and the most for one town.
 const FIELDS_A_TILE: f64 = 2.4;
 const MOST_FIELDS: usize = 60;
@@ -174,13 +179,23 @@ pub fn woods(w: &World, s: usize) -> (f32, f32) {
     ((forest as f32 / around as f32).clamp(0.05, 0.85), (felled as f32).min(0.9))
 }
 
-/// Houses drawn, and how many real ones each stands for.
+/// Houses drawn, and how many real ones they stand for.
 pub fn houses(w: &World, s: usize) -> (usize, usize) {
     let town = &w.settlements[s];
     let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
     let standing = (town.houses.ceil() as usize).max(lived);
-    let per = standing.div_ceil(MOST_HOUSES).max(1);
-    (standing.div_ceil(per), per)
+    (roofs(standing), standing)
+}
+
+/// How many roofs stand for this many households. A large town is drawn in
+/// steps of a fiftieth, so that it is not laid out afresh for every new house.
+fn roofs(standing: usize) -> usize {
+    if standing <= 100 {
+        return standing;
+    }
+    let n = if standing <= OWN_HOUSES { standing as f64 } else { OWN_HOUSES as f64 * (standing as f64 / OWN_HOUSES as f64).powf(0.45) };
+    let step = (n / 50.0).floor().max(1.0);
+    (((n / step).floor() * step) as usize).min(MOST_HOUSES)
 }
 
 pub fn key(w: &World, s: usize, area: Rect) -> Key {
@@ -215,6 +230,19 @@ pub fn along(line: &[Pos2], t: f32) -> (Pos2, Vec2) {
     (line[k].lerp(line[k + 1], f - k as f32), (line[k + 1] - line[k]).normalized())
 }
 
+/// Builds houses on the frontages, nearest first, until there are `most`,
+/// passing over any that lie inside `round`.
+fn build<'a>(ground: &mut Ground, homes: &mut Vec<Plot>, fronts: &mut impl Iterator<Item = &'a (f32, Pos2, u8, Vec2)>, most: usize, round: &[Pos2], bu: f32, base: usize) {
+    while homes.len() < most {
+        let Some(&(_, spot, face, size)) = fronts.next() else { return };
+        let r = Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.94);
+        if !inside_hull(round, spot) && ground.free(r) {
+            ground.take(r);
+            homes.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + homes.len(), face });
+        }
+    }
+}
+
 fn curve(a: Pos2, bend: Pos2, b: Pos2) -> Vec<Pos2> {
     (0..=16).map(|i| {
         let t = i as f32 / 16.0;
@@ -223,15 +251,35 @@ fn curve(a: Pos2, bend: Pos2, b: Pos2) -> Vec<Pos2> {
     .collect()
 }
 
-/// Ground taken, so that nothing is built on top of anything.
+/// Ground taken, so that nothing is built on top of anything. What is taken is
+/// kept by the square of ground it lies on, to be found quickly.
 struct Ground {
-    taken: Vec<Rect>,
-    lines: Vec<(Pos2, f32)>,
+    cell: f32,
+    cols: usize,
+    rows: usize,
+    taken: Vec<Vec<Rect>>,
+    /// Points along the ways, each with the room it needs.
+    lines: Vec<Vec<(Pos2, f32)>>,
     bounds: Rect,
     shore: Vec<Pos2>,
 }
 
 impl Ground {
+    fn new(bounds: Rect, shore: Vec<Pos2>, cell: f32) -> Ground {
+        let cols = (bounds.width() / cell).ceil().max(1.0) as usize;
+        let rows = (bounds.height() / cell).ceil().max(1.0) as usize;
+        Ground { cell, cols, rows, taken: vec![Vec::new(); cols * rows], lines: vec![Vec::new(); cols * rows], bounds, shore }
+    }
+
+    /// The squares a rectangle lies on, those off the edge counted as the edge.
+    fn squares(&self, r: Rect) -> impl Iterator<Item = usize> + use<> {
+        let at = |v: f32, from: f32, n: usize| (((v - from) / self.cell).max(0.0) as usize).min(n - 1);
+        let (x0, x1) = (at(r.left(), self.bounds.left(), self.cols), at(r.right(), self.bounds.left(), self.cols));
+        let (y0, y1) = (at(r.top(), self.bounds.top(), self.rows), at(r.bottom(), self.bounds.top(), self.rows));
+        let cols = self.cols;
+        (y0..=y1).flat_map(move |y| (x0..=x1).map(move |x| y * cols + x))
+    }
+
     fn shore_x(&self, y: f32) -> f32 {
         let k = self.shore.iter().position(|p| p.y >= y).unwrap_or(self.shore.len() - 1).max(1);
         let (a, b) = (self.shore[k - 1], self.shore[k]);
@@ -243,11 +291,27 @@ impl Ground {
         Rect::from_min_max(at - Vec2::new(w * 0.5, d * 0.6), at + Vec2::new(w * 0.5, d * 0.4))
     }
 
+    fn take(&mut self, r: Rect) {
+        for k in self.squares(r) {
+            self.taken[k].push(r);
+        }
+    }
+
+    fn built_on(&self, p: Pos2) -> bool {
+        self.squares(Rect::from_min_max(p, p)).any(|k| self.taken[k].iter().any(|t| t.contains(p)))
+    }
+
+    /// Whether a way passes within `room` of a point, beyond its own width.
+    fn way_near(&self, p: Pos2, room: f32) -> bool {
+        self.squares(Rect::from_center_size(p, Vec2::splat(room * 2.0))).any(|k| self.lines[k].iter().any(|&(q, half)| q.distance(p) < half + room))
+    }
+
     fn free(&self, r: Rect) -> bool {
         self.bounds.contains_rect(r)
             && r.right() < self.shore_x(r.top()).min(self.shore_x(r.bottom())) - 2.0
-            && !self.taken.iter().any(|t| t.intersects(r))
-            && !self.lines.iter().any(|&(p, half)| r.expand(half).contains(p))
+            && self.squares(r).all(|k| {
+                !self.taken[k].iter().any(|t| t.intersects(r)) && !self.lines[k].iter().any(|&(p, half)| r.expand(half).contains(p))
+            })
     }
 
     /// The free spot nearest to `near`, searching outward. Where the town is
@@ -261,7 +325,7 @@ impl Ground {
                 let at = near + Vec2::new(turn.cos() * out, turn.sin() * out * 0.75);
                 let r = Ground::footprint(at, w, d);
                 if self.free(r) {
-                    self.taken.push(r);
+                    self.take(r);
                     return Plot { at, w, d, seed, face: 3 };
                 }
             }
@@ -273,7 +337,13 @@ impl Ground {
     fn keep_clear(&mut self, line: &[Pos2], half: f32) {
         for pair in line.windows(2) {
             let n = (pair[0].distance(pair[1]) / 5.0).ceil().max(1.0) as usize;
-            self.lines.extend((0..=n).map(|i| (pair[0].lerp(pair[1], i as f32 / n as f32), half)));
+            for i in 0..=n {
+                let p = pair[0].lerp(pair[1], i as f32 / n as f32);
+                // Wide enough to be found by a wall looking for a gate.
+                for k in self.squares(Rect::from_center_size(p, Vec2::splat((half + self.cell * 0.5) * 2.0))) {
+                    self.lines[k].push((p, half));
+                }
+            }
         }
     }
 }
@@ -329,8 +399,17 @@ fn facing(to: Vec2) -> (u8, Vec2) {
     (k as u8, size)
 }
 
+/// Whether a point lies inside a shape made by `hull`.
+fn inside_hull(round: &[Pos2], p: Pos2) -> bool {
+    round.len() > 2
+        && (0..round.len()).all(|k| {
+            let (a, b) = (round[k], round[(k + 1) % round.len()]);
+            (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= 0.0
+        })
+}
+
 /// The corners of the smallest shape without dents that holds every point.
-fn hull(mut points: Vec<Pos2>) -> Vec<Pos2> {
+pub fn hull(mut points: Vec<Pos2>) -> Vec<Pos2> {
     points.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
     let turns = |o: Pos2, a: Pos2, b: Pos2| (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
     let mut out: Vec<Pos2> = Vec::new();
@@ -351,7 +430,9 @@ fn hull(mut points: Vec<Pos2>) -> Vec<Pos2> {
 /// Lays a town out. One with many houses takes more ground and is drawn
 /// smaller to fit, to be looked at closer.
 pub fn lay_out(w: &World, s: usize, view: Rect) -> Plan {
-    let grown = (houses(w, s).0 as f32 / 70.0).sqrt().clamp(1.0, 1.7);
+    let n = houses(w, s).0 as f32;
+    // As before up to a couple of hundred houses, then wider for the suburbs.
+    let grown = (n / 70.0).sqrt().min(1.7).max((n / 190.0).sqrt()).clamp(1.0, 4.0);
     let large = Rect::from_min_size(view.min, view.size() * grown);
     let unit = (view.width() / 900.0)
         .min(view.height() / 620.0)
@@ -378,12 +459,10 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
             at(edge + sway, y)
         })
         .collect();
-    let mut ground = Ground {
-        taken: Vec::new(),
-        lines: Vec::new(),
-        bounds: Rect::from_min_max(at(0.005, 0.09), at(0.995, 0.975)),
-        shore: shore.clone(),
-    };
+    let wanted = houses(w, s).0;
+    let mut ground = Ground::new(Rect::from_min_max(at(0.005, 0.09), at(0.995, 0.975)), shore.clone(), 1.5 * bu);
+    // The middle of a great town is no larger than that of a lesser one.
+    let core = (1.7 * (900.0 * unit) / area.width()).min(1.0);
     let right = if harbour { edge - 0.03 } else { 1.0 };
 
     // The main road winds across.
@@ -400,7 +479,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     // An irregular square below the road, a ring street about the middle and
     // lanes running out from the square.
     let heart = at(0.42 * right, road_y(0.42 * right) + 0.115);
-    let (rx, ry) = (0.095 * right * area.width(), 0.07 * area.height());
+    let (rx, ry) = (0.095 * right * area.width() * core, 0.07 * area.height() * core);
     let square: Vec<Pos2> = (0..11)
         .map(|i| {
             let turn = i as f32 / 11.0 * std::f32::consts::TAU;
@@ -413,12 +492,12 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
             .map(|i| {
                 let a = from + (to - from) * i as f32 / 56.0;
                 let rough = 1.0 + 0.1 * (a * 3.0 + phase).sin() + 0.07 * (a * 5.0 + other).sin();
-                middle + Vec2::new(a.cos() * 0.24 * right * area.width(), a.sin() * 0.26 * area.height()) * rough * big
+                middle + Vec2::new(a.cos() * 0.24 * right * area.width(), a.sin() * 0.26 * area.height()) * rough * big * core
             })
             .collect()
     };
     let mut lanes = vec![ring(1.0, 0.0, std::f32::consts::TAU)];
-    if houses(w, s).0 > 110 {
+    if wanted > 110 {
         lanes.push(ring(1.45, 0.6, 2.6));
         lanes.push(ring(1.45, 3.4, 5.9));
     }
@@ -430,13 +509,53 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 6) - 0.5) * 0.45;
         lanes.push(curve(from, bend, Pos2::new(to.x.min(at(right - 0.02, 0.0).x), to.y)));
     }
+    // Suburbs: rings further and further out, as many as the houses need, cut
+    // off where they meet the water or the edge of the ground.
+    let suburbs = lanes.len();
+    if wanted > 250 {
+        let inside = Rect::from_min_max(at(0.02, 0.12), at(0.98, 0.95));
+        let mut room = 0.0;
+        for k in 0..40 {
+            // Each ring stands a few houses' depth outside the last.
+            let big = 1.45 + (k as f32 + 1.0) * 3.4 * bu / (0.25 * area.height() * core);
+            let line = ring(big, 0.0, std::f32::consts::TAU * 1.0);
+            let mut run: Vec<Pos2> = Vec::new();
+            for (i, &p) in line.iter().enumerate() {
+                let dry = inside.contains(p) && p.x < ground.shore_x(p.y) - 14.0 * unit;
+                if dry {
+                    run.push(p);
+                }
+                if (!dry || i + 1 == line.len()) && !run.is_empty() {
+                    if run.len() > 2 {
+                        room += run.windows(2).map(|q| q[0].distance(q[1])).sum::<f32>();
+                        lanes.push(std::mem::take(&mut run));
+                    }
+                    run.clear();
+                }
+            }
+            // Four houses abreast to each length, and some to spare.
+            if room * 4.0 / (1.1 * bu) > wanted as f32 * 1.6 {
+                break;
+            }
+        }
+        // Ways out to them.
+        for k in 0..10 {
+            let a = k as f32 / 10.0 * std::f32::consts::TAU + luck(k, 41) * 0.3;
+            let dir = Vec2::new(a.cos() * right * area.width(), a.sin() * area.height());
+            let from = heart + Vec2::new(a.cos() * rx, a.sin() * ry) * 2.5;
+            let mut to = from + dir * 0.5;
+            to = inside.clamp(to);
+            to.x = to.x.min(ground.shore_x(to.y) - 14.0 * unit);
+            lanes.push(curve(from, from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 42) - 0.5) * 0.2, to));
+        }
+    }
     ground.keep_clear(&road, 9.0 * unit);
     for lane in &lanes {
         ground.keep_clear(lane, 5.5 * unit);
     }
-    ground.taken.push(Rect::from_points(&square).shrink(6.0 * unit));
+    ground.take(Rect::from_points(&square).shrink(6.0 * unit));
     let yard = Rect::from_min_max(at(0.73 * right, road_y(0.8 * right) + 0.035), at(0.94 * right, road_y(0.8 * right) + 0.13));
-    ground.taken.push(yard);
+    ground.take(yard);
 
     let piers: Vec<Pos2> = if harbour {
         [0.34, 0.6, 0.8].iter().map(|&y| {
@@ -507,7 +626,6 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         .collect();
 
     // Houses line the ways, turned to face them, filling out from the square.
-    let wanted = houses(w, s).0;
     let mut fronts: Vec<(f32, Pos2, u8, Vec2)> = Vec::new();
     for (l, line) in std::iter::once(&road).chain(&lanes).enumerate() {
         let half = if l == 0 { 9.0 } else { 5.5 } * unit;
@@ -531,17 +649,11 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     }
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut homes: Vec<Plot> = Vec::new();
-    for &(_, spot, face, size) in &fronts {
-        if homes.len() == wanted {
-            break;
-        }
-        let r = Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.94);
-        if ground.free(r) {
-            ground.taken.push(r);
-            homes.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + homes.len(), face });
-        }
-    }
-    while homes.len() < wanted {
+    let mut next = fronts.iter();
+    // The old town first, the wall round it, and the rest outside.
+    let old = if walled(w, s) { wanted.min(WITHIN_WALLS) } else { wanted };
+    build(&mut ground, &mut homes, &mut next, old, &[], bu, base);
+    while homes.len() < old {
         let n = homes.len();
         let near = at(0.1 + 0.65 * luck(n, 13) * right, 0.2 + 0.7 * luck(n, 14));
         homes.push(ground.place(near, bu, 0.6 * bu, base + 3000 + n));
@@ -550,6 +662,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     // A wall about a seat or a great town, open wherever a way runs through it.
     let mut walls = Vec::new();
     let mut towers: Vec<Pos2> = Vec::new();
+    let mut round = Vec::new();
     if walled(w, s) {
         let mut corners = Vec::new();
         for plot in homes.iter().chain([&church, &graves]) {
@@ -559,8 +672,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
             }
         }
         let inside = Rect::from_min_max(at(0.02, 0.14), at(right - 0.01, 0.955));
-        let round = hull(corners.into_iter().map(|p| inside.clamp(p)).collect());
-        let gate = |p: Pos2, ground: &Ground| ground.lines.iter().any(|&(q, half)| q.distance(p) < half + 0.45 * bu);
+        round = hull(corners.into_iter().map(|p| inside.clamp(p)).collect());
+        let gate = |p: Pos2, ground: &Ground| ground.way_near(p, 0.45 * bu);
         for k in 0..round.len() {
             let (a, b) = (round[k], round[(k + 1) % round.len()]);
             if a.distance(b) < 1.0 {
@@ -574,7 +687,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
             let mut was_open = false;
             for i in 0..n {
                 let mid = a.lerp(b, (i as f32 + 0.5) / n as f32);
-                let open = gate(mid, &ground) || ground.taken.iter().any(|t| t.contains(mid));
+                let open = gate(mid, &ground) || ground.built_on(mid);
                 if !open {
                     walls.push((mid, heading));
                 }
@@ -588,7 +701,39 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
             }
         }
         for &(mid, _) in &walls {
-            ground.taken.push(Rect::from_center_size(mid, Vec2::splat(0.5 * bu)));
+            ground.take(Rect::from_center_size(mid, Vec2::splat(0.5 * bu)));
+        }
+    }
+
+    build(&mut ground, &mut homes, &mut next, wanted, &round, bu, base);
+    while homes.len() < wanted {
+        let n = homes.len();
+        let near = at(0.05 + 0.85 * luck(n, 13) * right, 0.15 + 0.78 * luck(n, 14));
+        homes.push(ground.place(near, bu, 0.6 * bu, base + 3000 + n));
+    }
+
+    // Suburban ways go only as far as there are houses along them.
+    if lanes.len() > suburbs {
+        let square_of = |p: Pos2| ((p.x / (2.0 * bu)).floor() as i32, (p.y / (2.0 * bu)).floor() as i32);
+        let lived: std::collections::HashSet<(i32, i32)> = homes.iter().map(|h| square_of(h.at)).collect();
+        let near = |p: Pos2| {
+            let (x, y) = square_of(p);
+            (-1..=1).any(|i| (-1..=1).any(|j| lived.contains(&(x + i, y + j))))
+        };
+        for lane in lanes.split_off(suburbs) {
+            let mut run = Vec::new();
+            for (i, &p) in lane.iter().enumerate() {
+                let kept = near(p);
+                if kept {
+                    run.push(p);
+                }
+                if !kept || i + 1 == lane.len() {
+                    if run.len() > 2 {
+                        lanes.push(std::mem::take(&mut run));
+                    }
+                    run.clear();
+                }
+            }
         }
     }
 
@@ -653,7 +798,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
                 let half = width * 0.46 * swell;
                 left.push(p - normal * half);
                 right.push(p + normal * half);
-                ground.taken.push(Rect::from_center_size(p, Vec2::splat(width * 0.75)));
+                ground.take(Rect::from_center_size(p, Vec2::splat(width * 0.75)));
             }
             fields[k].push(Field { left, right });
         }
@@ -662,7 +807,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     // Woods as thick as the forest land about the town, with stumps where its
     // woodcutters have been.
     let (share, cleared) = woods(w, s);
-    let step = 0.62 * bu;
+    let step = 0.62 * bu * (area.width() / (900.0 * unit) / 1.7).max(1.0).powf(0.7);
     let (cols, rows) = ((area.width() / step) as usize, (area.height() / step) as usize);
     let patch = |x: f32, y: f32| {
         // Smooth patches a few trees across.
@@ -718,4 +863,34 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
     }
 
     Plan { area, unit, bu, harbour, shore, road, lanes, square, piers, church, yard_of_graves: graves, hall, stores, sites, fields, houses: homes, trees, yard, walls, towers }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim_core::config::Config;
+
+    #[test]
+    fn a_great_town_has_room_for_its_houses_and_its_old_wall() {
+        let mut w = World::new(Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap());
+        let view = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 720.0));
+        for people in [600, 3_500, 20_000, 200_000] {
+            for t in 0..w.settlements.len() {
+                w.settlements[t].population = people;
+                w.settlements[t].houses = f64::from(people) / w.config.people.house_size;
+                let t0 = std::time::Instant::now();
+                let plan = lay_out(&w, t, view);
+                let took = t0.elapsed();
+                assert_eq!(plan.houses.len(), houses(&w, t).0);
+                // Few are crowded on top of one another for want of room.
+                let mut spots: Vec<(i32, i32)> = plan.houses.iter().map(|h| ((h.at.x * 4.0) as i32, (h.at.y * 4.0) as i32)).collect();
+                spots.sort_unstable();
+                spots.dedup();
+                assert!(spots.len() * 100 >= plan.houses.len() * 98, "{people} in town {t}: {} spots for {}", spots.len(), plan.houses.len());
+                if t < 3 {
+                    println!("{people} people, town {t}: {} houses, {} trees, {} lanes, {took:?}", plan.houses.len(), plan.trees.len(), plan.lanes.len());
+                }
+            }
+        }
+    }
 }

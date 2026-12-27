@@ -14,7 +14,7 @@ use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Sh
 use sim_core::config::Look;
 use sim_core::{Place, World};
 
-const MOST_ZOOM: f32 = 6.0;
+const MOST_ZOOM: f32 = 12.0;
 
 /// Gives a part of the picture a card to show on hover.
 fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, style: &assets::Style, card: Card) {
@@ -196,8 +196,15 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, year: Year
         art.cover(painter, Ground::Snow, &corners(area), area.min, 190.0 * unit, lying(228.0));
     }
     // Trodden earth about each house.
-    for &at in houses {
-        let w = plan.bu;
+    let w = plan.bu;
+    if w < 14.0 && houses.len() > 300 {
+        let round = plan::hull(houses.to_vec());
+        for k in 1..round.len().saturating_sub(1) {
+            art.cover(painter, Ground::Earth, &[round[0], round[k], round[k + 1]], area.min, 130.0 * unit, Color32::from_white_alpha(90));
+        }
+    }
+    let seen = painter.clip_rect().expand(w);
+    for &at in houses.iter().filter(|&&at| (w >= 14.0 || houses.len() <= 300) && seen.contains(at)) {
         art.way(painter, Ground::Earth, &[at - Vec2::new(w * 0.25, -w * 0.04), at + Vec2::new(w * 0.25, w * 0.04)], w * 0.25, w * 0.4, area.min, 130.0 * unit, Color32::from_white_alpha(150));
     }
     // Earth streets, cobbled from the middle outwards as far as the town has
@@ -419,12 +426,25 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
     let households = folk.households_of(s);
     let lived = households.len();
     let standing = (town.houses.ceil() as usize).max(lived);
-    let (_, per) = plan::houses(w, s);
+    // The households under each roof drawn.
+    let under = |i: usize| {
+        let n = plan.houses.len().max(1);
+        (i * standing / n).min(lived)..((i + 1) * standing / n).min(lived)
+    };
+    // Only what can be seen is drawn, and only the house pointed at is asked
+    // about: a great town has thousands.
+    let seen = view.expand(2.5 * bu);
+    let pointed = ui
+        .input(|i| i.pointer.latest_pos())
+        .filter(|p| view.contains(*p))
+        .and_then(|p| (0..plan.houses.len()).filter(|&i| around(&plan.houses[i]).contains(p)).max_by(|&a, &b| plan.houses[a].at.y.total_cmp(&plan.houses[b].at.y)));
+    // Seen from far off, small things are left out.
+    let far = bu < 14.0;
     let style = w.config.style;
 
     let mut things: Vec<(f32, Thing)> = Vec::new();
-    things.extend(plan.trees.iter().enumerate().map(|(i, t)| (t.0.y, Thing::Tree(i))));
-    things.extend(plan.houses.iter().enumerate().map(|(i, h)| (h.at.y, Thing::House(i))));
+    things.extend(plan.trees.iter().enumerate().filter(|(_, t)| seen.contains(t.0)).map(|(i, t)| (t.0.y, Thing::Tree(i))));
+    things.extend(plan.houses.iter().enumerate().filter(|(_, h)| seen.contains(h.at)).map(|(i, h)| (h.at.y, Thing::House(i))));
     things.push((Rect::from_points(&plan.square).max.y - 0.4 * bu, Thing::Fountain));
     things.extend(plan.piers.iter().enumerate().map(|(i, p)| (p.y, Thing::Pier(i))));
     if let Some(pier) = plan.piers.get(1) {
@@ -450,9 +470,6 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
         match thing {
             Thing::Tree(i) => {
                 let (at, size, kind) = plan.trees[i];
-                if !area.expand(2.0 * bu).contains(at) {
-                    continue;
-                }
                 if kind == plan::STUMP {
                     art.draw(&painter, "stump", 0, at, size, 0.0, white);
                     continue;
@@ -469,7 +486,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
             }
             Thing::House(i) => {
                 let plot = &plan.houses[i];
-                let home = i * per < households.len();
+                let kin = &households[under(i)];
+                let home = !kin.is_empty();
                 let family = (size.round() as usize).clamp(1, 4);
                 if open {
                     buildings::house(&painter, plot, style, home, false, family, &light);
@@ -484,27 +502,24 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     let charred = f64::from(art::jitter(plot.seed, 64)) < lost;
                     let tint = if charred { Color32::from_rgb(96, 82, 74) } else if home { white } else { Color32::from_gray(150) };
                     art.draw(&painter, kind, plot.face, plot.at, bu, 0.0, tint);
-                    if home && i % 7 == 0 && winter > 0.2 {
+                    if home && i % if far { 25 } else { 7 } == 0 && winter > 0.2 {
                         art::smoke(&painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
                     }
                 }
-                let card = if home {
-                    // The last house drawn takes any families left over.
-                    let first = i * per;
-                    let last = if i + 1 == plan.houses.len() { households.len() } else { (first + per).min(households.len()) };
-                    house_card(w, folk, s, &households[first..last])
-                } else {
-                    Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", standing - lived))
-                };
-                let response = ui.interact(around(plot), ui.scope_id().with(("house", i)), Sense::click());
-                let card = if home { card.note("Click to follow this family.") } else { card };
-                card.hover(&response, style_card);
-                let under = if home { &households[i * per..((i + 1) * per).min(households.len())] } else { &[] };
-                if response.clicked() {
-                    *hearth = under.first().copied();
+                if pointed == Some(i) {
+                    let card = if home {
+                        house_card(w, folk, s, kin).note("Click to follow this family.")
+                    } else {
+                        Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", standing - lived))
+                    };
+                    let response = ui.interact(around(plot), ui.scope_id().with(("house", i)), Sense::click());
+                    card.hover(&response, style_card);
+                    if response.clicked() {
+                        *hearth = kin.first().copied();
+                    }
                 }
                 // A mark over the houses of the followed family.
-                if under.iter().any(|&h| folk.households[h as usize].members.iter().any(|&p| folk.follows(p))) {
+                if kin.iter().any(|&h| folk.households[h as usize].members.iter().any(|&p| folk.follows(p))) {
                     marks.push(plot.at - Vec2::new(0.0, 1.35 * bu));
                 }
                 if troubles.iter().any(|n| n.contains("fire")) && i % 9 == 0 {
