@@ -5,6 +5,22 @@ use crate::map::Terrain;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+/// Which pictures a world is drawn with. It changes nothing in the simulation.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Scenery {
+    /// The culture's asset set, a file in assets/.
+    pub assets: String,
+    /// The year the world starts in.
+    pub year: i64,
+}
+
+impl Default for Scenery {
+    fn default() -> Self {
+        Scenery { assets: "central_europe".into(), year: 1400 }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -12,6 +28,8 @@ pub struct Config {
     pub seed: u64,
     #[serde(default)]
     pub style: Style,
+    #[serde(default)]
+    pub scenery: Scenery,
     pub map: MapConfig,
     #[serde(rename = "good")]
     pub goods: Vec<Good>,

@@ -1,5 +1,5 @@
 """Seamless ground textures: grass, meadow, cobbles, earth, sand, water and
-ploughed field."""
+snow."""
 import os
 
 import numpy as np
@@ -158,16 +158,6 @@ def water():
     return picture(img * (1 + (noise(4) - 0.5) * 0.2)[..., None])
 
 
-def field():
-    yy, xx = np.mgrid[0:N, 0:N] / N
-    img = paint((128, 92, 58), [(8, 0.2), (64, 0.24), (256, 0.2)])
-    ridge = np.sin((yy * 24 + (noise(6) - 0.5) * 0.5) * 2 * np.pi)
-    img *= (1 + 0.28 * ridge)[..., None]
-    img = picture(img)
-    strokes(img, 900, pebble([(150, 116, 78), (100, 72, 46), (166, 136, 96)], 3))
-    return img
-
-
 def snow():
     img = picture(paint((226, 232, 240), [(5, 0.08), (20, 0.07), (96, 0.06), (256, 0.05)]))
     strokes(img, 1400, dot([(246, 250, 255), (206, 216, 232)], 2))
@@ -177,6 +167,6 @@ def snow():
 
 def write(art):
     pictures = (("grass", grass((108, 136, 58), 260, 130)), ("meadow", grass((134, 142, 64), 520, 520)),
-                ("cobble", cobbles()), ("earth", earth()), ("sand", sand()), ("water", water()), ("field", field()), ("snow", snow()))
+                ("cobble", cobbles()), ("earth", earth()), ("sand", sand()), ("water", water()), ("snow", snow()))
     for name, img in pictures:
         img.quantize(192, method=Image.Quantize.MEDIANCUT).save(os.path.join(art, f"ground_{name}.png"), optimize=True)

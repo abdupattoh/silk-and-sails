@@ -30,7 +30,6 @@ pub enum Ground {
     Earth,
     Sand,
     Water,
-    Field,
     Snow,
 }
 
@@ -40,6 +39,8 @@ pub struct Sprites {
     found: HashMap<(&'static str, u8), Sprite>,
     /// How deep the snow lies where things are now being drawn, from 0 to 1.
     pub snow: std::cell::Cell<f32>,
+    /// Pictures the current asset set draws in place of others.
+    pub swap: std::cell::Cell<&'static [(String, String)]>,
 }
 
 /// Reads one of our own pictures, packed into the program.
@@ -69,7 +70,6 @@ impl Sprites {
             include_bytes!("../art/ground_earth.png"),
             include_bytes!("../art/ground_sand.png"),
             include_bytes!("../art/ground_water.png"),
-            include_bytes!("../art/ground_field.png"),
             include_bytes!("../art/ground_snow.png"),
         ]
         .iter()
@@ -90,13 +90,14 @@ impl Sprites {
                 thing.snow = Some((lies.sheet, lies.at, lies.anchor));
             }
         }
-        Sprites { sheets, ground, found, snow: Default::default() }
+        Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default() }
     }
 
     /// Draws a thing standing at `at`, `unit` points to a unit of its model,
     /// leaning by `roll` radians.
     #[allow(clippy::too_many_arguments)]
-    pub fn draw(&self, painter: &Painter, name: &'static str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
+    pub fn draw(&self, painter: &Painter, name: &str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
+        let name = self.swap.get().iter().find(|s| s.0 == name).map_or(name, |s| s.1.as_str());
         let Some(s) = self.found.get(&(name, heading)).or_else(|| self.found.get(&(name, 0))) else { return };
         let scale = unit / s.fine;
         let turn = egui::emath::Rot2::from_angle(roll);
@@ -133,6 +134,22 @@ impl Sprites {
         }
         for i in 2..points.len() as u32 {
             mesh.indices.extend([0, i - 1, i]);
+        }
+        painter.add(Shape::mesh(mesh));
+    }
+
+    /// A strip of ground between two edges of as many points each.
+    #[allow(clippy::too_many_arguments)]
+    pub fn ribbon(&self, painter: &Painter, kind: Ground, left: &[Pos2], right: &[Pos2], origin: Pos2, size: f32, tint: Color32) {
+        let mut mesh = Mesh::with_texture(self.ground[kind as usize].id());
+        for (&a, &b) in left.iter().zip(right) {
+            for pos in [a, b] {
+                mesh.vertices.push(Vertex { pos, uv: ((pos - origin) / size).to_pos2(), color: tint });
+            }
+        }
+        for i in 1..left.len().min(right.len()) as u32 {
+            let a = 2 * i - 2;
+            mesh.indices.extend([a, a + 1, a + 3, a, a + 3, a + 2]);
         }
         painter.add(Shape::mesh(mesh));
     }

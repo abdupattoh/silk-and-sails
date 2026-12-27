@@ -1,6 +1,7 @@
 //! Map, charts and knobs for the simulation.
 
 mod art;
+mod assets;
 mod buildings;
 mod dock;
 mod ground;
@@ -794,6 +795,7 @@ impl App {
         let pictures = self.art(ui.ctx());
         let year = scene::Year::of(&self.world);
         pictures.snow.set(year.deep);
+        pictures.swap.set(&assets::of(&self.world).1.swap);
         // Markers grow with the zoom, but more slowly than the ground.
         let grow = zoom.sqrt();
         let w = &self.world;
@@ -971,7 +973,7 @@ impl App {
                 let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 16 } else { 48 });
                 let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
                 let picked = (s == self.town).then_some(PICKED);
-                art::town(&painter, &pictures, w.config.style == sim_core::config::Style::Brick, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
+                art::town(&painter, &pictures, assets::of(w).1, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
                 if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
                     art::flames(&painter, pos, radius * 0.5, time);
                 }

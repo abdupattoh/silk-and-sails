@@ -265,7 +265,7 @@ pub fn flag(painter: &Painter, foot: Pos2, h: f32) {
 /// A town seen close on the map: streets, houses in rows about a church, and a
 /// wall when it is great. `ring` shows how it fares.
 #[allow(clippy::too_many_arguments)]
-pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, brick: bool, at: Pos2, radius: f32, houses: usize, lived: usize, walled: bool, ring: Color32, picked: Option<Color32>, time: f64, seed: usize) {
+pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, scenery: &crate::assets::Scenery, at: Pos2, radius: f32, houses: usize, lived: usize, walled: bool, ring: Color32, picked: Option<Color32>, time: f64, seed: usize) {
     let squash = |x: f32, y: f32| at + Vec2::new(x, y * 0.82) * radius;
     let round: Vec<Pos2> = (0..28)
         .map(|k| {
@@ -298,8 +298,7 @@ pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, brick: bool, 
     let mut homes: Vec<(usize, Vec2)> = spots.into_iter().enumerate().collect();
     homes.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
     let church = |painter: &Painter| {
-        let name = if brick { "church_brick" } else { "church" };
-        pictures.draw(painter, name, 0, at + Vec2::new(0.0, cell * 0.4), cell * 0.95, 0.0, Color32::WHITE);
+        pictures.draw(painter, "church", 0, at + Vec2::new(0.0, cell * 0.4), cell * 0.95, 0.0, Color32::WHITE);
     };
     let mut drawn_church = false;
     for &(k, p) in &homes {
@@ -308,8 +307,8 @@ pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, brick: bool, 
             drawn_church = true;
         }
         let base = at + Vec2::new(p.x, p.y * 0.86 + cell * 0.2);
-        let kinds: &[&str] = if brick { &["terrace", "tenement", "works_cottage", "villa"] } else { &["townhouse", "halftimber", "cottage", "stepgable"] };
-        let kind = kinds[(jitter(seed + k, 95) * 4.0) as usize % 4];
+        let kinds = if jitter(seed + k, 97) < 0.5 { &scenery.inner } else { &scenery.edge };
+        let kind = &kinds[(jitter(seed + k, 95) * kinds.len() as f32) as usize % kinds.len()];
         let tint = if k < lived { Color32::WHITE } else { Color32::from_gray(150) };
         pictures.draw(painter, kind, 3 + (jitter(seed + k, 96) * 3.0) as u8 - 1, base, cell * 0.86, 0.0, tint);
         if k % 11 == 0 && k < lived {

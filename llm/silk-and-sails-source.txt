@@ -1,4 +1,4 @@
-Version: v0.30.108
+Version: v0.30.109
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -17,6 +17,8 @@ Files:
   .gitignore
   CLAUDE.md
   Cargo.toml
+  assets/README.md
+  assets/central_europe.toml
   build-web.sh
   crates/core/Cargo.toml
   tools/art/__pycache__/models.cpython-313.pyc
@@ -53,6 +55,7 @@ Files:
   crates/app/Cargo.toml
   crates/app/build.rs
   crates/app/src/art.rs
+  crates/app/src/assets.rs
   crates/app/src/buildings.rs
   crates/app/src/dock.rs
   crates/app/src/graphs.rs
@@ -1042,6 +1045,91 @@ resolver = "2"
 
 [profile.release]
 opt-level = 2
+
+===== FILE: assets/README.md =====
+
+# Asset sets
+
+One TOML file for each culture (Central Europe now; Scandinavian, Slavic,
+Turkic, Arabian, Persian, Chinese, North American and others later).
+
+A pack chooses one, and the year it starts in:
+
+    [scenery]
+    assets = "central_europe"
+    year = 1400
+
+The year moves on as the world runs, so a town passes into later periods.
+
+To add a set:
+
+1. Add its models to `tools/art/models.py`, list them in `jobs()` in
+   `tools/art/render.py`, and run `render.py`.
+2. Copy `central_europe.toml`, and put the new picture names in it. Anything
+   not listed by name (church, hall, bakery, carts, ships, people) can be
+   replaced under `[period.swap]`.
+3. Add the file to `SETS` in `crates/app/src/assets.rs`.
+
+`cargo test` checks that every picture named exists and that every shipped
+pack names a set there is.
+
+===== FILE: assets/central_europe.toml =====
+
+# The look of one culture's towns through the centuries. A pack names this file
+# in [scenery]; see assets/README.md.
+#
+# A period holds from the year `from` until the next one, and only needs to say
+# what changes. Names are pictures made by tools/art/render.py.
+
+[[period]]
+from = 0
+# Houses about the square, and out towards the edge of town.
+inner = ["townhouse", "halftimber", "stepgable", "townhouse", "stonehouse"]
+edge = ["cottage", "works_cottage", "halftimber", "cottage", "stonehouse"]
+# Trees that lose their leaves, which of them flower in spring, and firs.
+broadleaf = ["oak0", "oak1", "oak2"]
+flowering = ["oak2"]
+conifer = ["pine0", "pine1"]
+
+# Fields. length and width are in house widths. bend: how far a strip follows
+# the lie of the land, 0 being dead straight. uneven: how much strips differ in
+# width and length.
+[period.fields]
+length = 4.2
+width = 0.7
+bend = 0.55
+uneven = 0.45
+
+[[period]]
+from = 1550
+[period.fields]
+length = 3.4
+width = 0.95
+bend = 0.3
+uneven = 0.25
+
+# Enclosure, and brick.
+[[period]]
+from = 1750
+inner = ["terrace", "tenement", "villa", "terrace"]
+edge = ["works_cottage", "terrace", "works_cottage", "villa"]
+[period.fields]
+length = 2.6
+width = 1.3
+bend = 0.07
+uneven = 0.1
+# Any other picture can be replaced by name.
+[period.swap]
+church = "church_brick"
+warehouse = "warehouse_brick"
+
+[[period]]
+from = 1900
+[period.fields]
+length = 3.0
+width = 1.7
+bend = 0.0
+uneven = 0.0
 
 ===== FILE: build-web.sh =====
 
@@ -3381,7 +3469,7 @@ if __name__ == "__main__":
 ===== FILE: tools/art/textures.py =====
 
 """Seamless ground textures: grass, meadow, cobbles, earth, sand, water and
-ploughed field."""
+snow."""
 import os
 
 import numpy as np
@@ -3540,16 +3628,6 @@ def water():
     return picture(img * (1 + (noise(4) - 0.5) * 0.2)[..., None])
 
 
-def field():
-    yy, xx = np.mgrid[0:N, 0:N] / N
-    img = paint((128, 92, 58), [(8, 0.2), (64, 0.24), (256, 0.2)])
-    ridge = np.sin((yy * 24 + (noise(6) - 0.5) * 0.5) * 2 * np.pi)
-    img *= (1 + 0.28 * ridge)[..., None]
-    img = picture(img)
-    strokes(img, 900, pebble([(150, 116, 78), (100, 72, 46), (166, 136, 96)], 3))
-    return img
-
-
 def snow():
     img = picture(paint((226, 232, 240), [(5, 0.08), (20, 0.07), (96, 0.06), (256, 0.05)]))
     strokes(img, 1400, dot([(246, 250, 255), (206, 216, 232)], 2))
@@ -3559,7 +3637,7 @@ def snow():
 
 def write(art):
     pictures = (("grass", grass((108, 136, 58), 260, 130)), ("meadow", grass((134, 142, 64), 520, 520)),
-                ("cobble", cobbles()), ("earth", earth()), ("sand", sand()), ("water", water()), ("field", field()), ("snow", snow()))
+                ("cobble", cobbles()), ("earth", earth()), ("sand", sand()), ("water", water()), ("snow", snow()))
     for name, img in pictures:
         img.quantize(192, method=Image.Quantize.MEDIANCUT).save(os.path.join(art, f"ground_{name}.png"), optimize=True)
 
@@ -3652,6 +3730,12 @@ name = "Northern towns, 1400"
 seed = 1400
 # What houses are built of, for drawing: "timber" or "brick".
 style = "timber"
+
+# Which pictures towns are drawn with (a file in assets/) and the year the world
+# starts in. Drawing only.
+[scenery]
+assets = "central_europe"
+year = 1400
 
 [map]
 width = 120
@@ -4312,6 +4396,12 @@ name = "Coal and iron, 1850 (sketch)"
 seed = 1850
 # What houses are built of, for drawing: "timber" or "brick".
 style = "brick"
+
+# Which pictures towns are drawn with (a file in assets/) and the year the world
+# starts in. Drawing only.
+[scenery]
+assets = "central_europe"
+year = 1850
 
 [map]
 width = 120
@@ -4982,6 +5072,22 @@ use crate::map::Terrain;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+/// Which pictures a world is drawn with. It changes nothing in the simulation.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Scenery {
+    /// The culture's asset set, a file in assets/.
+    pub assets: String,
+    /// The year the world starts in.
+    pub year: i64,
+}
+
+impl Default for Scenery {
+    fn default() -> Self {
+        Scenery { assets: "central_europe".into(), year: 1400 }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -4989,6 +5095,8 @@ pub struct Config {
     pub seed: u64,
     #[serde(default)]
     pub style: Style,
+    #[serde(default)]
+    pub scenery: Scenery,
     pub map: MapConfig,
     #[serde(rename = "good")]
     pub goods: Vec<Good>,
@@ -12981,6 +13089,8 @@ eframe = "0.38"
 egui_plot = "0.39"
 web-time = "1.1"
 png = "0.18"
+serde = { version = "1", features = ["derive"] }
+toml = "1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "=0.2.131"
@@ -13291,7 +13401,7 @@ pub fn flag(painter: &Painter, foot: Pos2, h: f32) {
 /// A town seen close on the map: streets, houses in rows about a church, and a
 /// wall when it is great. `ring` shows how it fares.
 #[allow(clippy::too_many_arguments)]
-pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, brick: bool, at: Pos2, radius: f32, houses: usize, lived: usize, walled: bool, ring: Color32, picked: Option<Color32>, time: f64, seed: usize) {
+pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, scenery: &crate::assets::Scenery, at: Pos2, radius: f32, houses: usize, lived: usize, walled: bool, ring: Color32, picked: Option<Color32>, time: f64, seed: usize) {
     let squash = |x: f32, y: f32| at + Vec2::new(x, y * 0.82) * radius;
     let round: Vec<Pos2> = (0..28)
         .map(|k| {
@@ -13324,8 +13434,7 @@ pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, brick: bool, 
     let mut homes: Vec<(usize, Vec2)> = spots.into_iter().enumerate().collect();
     homes.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
     let church = |painter: &Painter| {
-        let name = if brick { "church_brick" } else { "church" };
-        pictures.draw(painter, name, 0, at + Vec2::new(0.0, cell * 0.4), cell * 0.95, 0.0, Color32::WHITE);
+        pictures.draw(painter, "church", 0, at + Vec2::new(0.0, cell * 0.4), cell * 0.95, 0.0, Color32::WHITE);
     };
     let mut drawn_church = false;
     for &(k, p) in &homes {
@@ -13334,8 +13443,8 @@ pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, brick: bool, 
             drawn_church = true;
         }
         let base = at + Vec2::new(p.x, p.y * 0.86 + cell * 0.2);
-        let kinds: &[&str] = if brick { &["terrace", "tenement", "works_cottage", "villa"] } else { &["townhouse", "halftimber", "cottage", "stepgable"] };
-        let kind = kinds[(jitter(seed + k, 95) * 4.0) as usize % 4];
+        let kinds = if jitter(seed + k, 97) < 0.5 { &scenery.inner } else { &scenery.edge };
+        let kind = &kinds[(jitter(seed + k, 95) * kinds.len() as f32) as usize % kinds.len()];
         let tint = if k < lived { Color32::WHITE } else { Color32::from_gray(150) };
         pictures.draw(painter, kind, 3 + (jitter(seed + k, 96) * 3.0) as u8 - 1, base, cell * 0.86, 0.0, tint);
         if k % 11 == 0 && k < lived {
@@ -13351,6 +13460,153 @@ pub fn town(painter: &Painter, pictures: &crate::sprites::Sprites, brick: bool, 
         for p in round.iter().step_by(4) {
             painter.circle(*p, radius * 0.075, stone, Stroke::new(0.8, INK));
             painter.circle_filled(*p, radius * 0.045, Color32::from_rgb(160, 70, 50));
+        }
+    }
+}
+
+===== FILE: crates/app/src/assets.rs =====
+
+//! What a culture's towns look like through the centuries, read from the TOML
+//! files in assets/.
+
+use serde::Deserialize;
+use sim_core::World;
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+/// Every asset set, by the name packs use. The first stands in for any that is
+/// not known.
+const SETS: &[(&str, &str)] = &[("central_europe", include_str!("../../../assets/central_europe.toml"))];
+
+#[derive(Clone, Copy, Deserialize, PartialEq, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Fields {
+    pub length: f32,
+    pub width: f32,
+    pub bend: f32,
+    pub uneven: f32,
+}
+
+/// A period as written: only what changes need be said.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Written {
+    from: i64,
+    inner: Option<Vec<String>>,
+    edge: Option<Vec<String>>,
+    broadleaf: Option<Vec<String>>,
+    flowering: Option<Vec<String>>,
+    conifer: Option<Vec<String>>,
+    fields: Option<Fields>,
+    #[serde(default)]
+    swap: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    #[serde(rename = "period")]
+    periods: Vec<Written>,
+}
+
+/// One period with everything filled in.
+#[derive(Clone)]
+pub struct Scenery {
+    pub from: i64,
+    pub inner: Vec<String>,
+    pub edge: Vec<String>,
+    /// Each broadleaf tree in spring, summer, autumn and winter.
+    pub broadleaf: Vec<[String; 4]>,
+    pub conifer: Vec<String>,
+    pub fields: Fields,
+    /// Pictures drawn in place of others.
+    pub swap: Vec<(String, String)>,
+}
+
+fn read(text: &str) -> Result<Vec<Scenery>, String> {
+    let file: File = toml::from_str(text).map_err(|e| e.to_string())?;
+    let (mut inner, mut edge, mut broadleaf, mut flowering, mut conifer) = (vec![], vec![], vec![], vec![], vec![]);
+    let (mut fields, mut swap) = (None, BTreeMap::new());
+    let mut out: Vec<Scenery> = Vec::new();
+    for p in file.periods {
+        if out.last().is_some_and(|last| p.from <= last.from) {
+            return Err("periods must be in order of their years".into());
+        }
+        for (held, new) in [(&mut inner, p.inner), (&mut edge, p.edge), (&mut broadleaf, p.broadleaf), (&mut flowering, p.flowering), (&mut conifer, p.conifer)] {
+            if let Some(new) = new {
+                *held = new;
+            }
+        }
+        fields = p.fields.or(fields);
+        swap.extend(p.swap);
+        let Some(fields) = fields else { return Err("the first period must give fields".into()) };
+        if [&inner, &edge, &broadleaf, &conifer].iter().any(|l| l.is_empty()) {
+            return Err("the first period must give houses and trees".into());
+        }
+        if !(fields.length > 0.0 && fields.width > 0.0 && fields.bend >= 0.0 && (0.0..1.0).contains(&fields.uneven)) {
+            return Err("fields: length and width above 0, bend from 0, uneven from 0 to under 1".into());
+        }
+        let year = |tree: &String| {
+            let spring = if flowering.contains(tree) { format!("{tree}_blossom") } else { tree.clone() };
+            [spring, tree.clone(), format!("{tree}_fall"), format!("{tree}_bare")]
+        };
+        out.push(Scenery {
+            from: p.from,
+            inner: inner.clone(),
+            edge: edge.clone(),
+            broadleaf: broadleaf.iter().map(year).collect(),
+            conifer: conifer.clone(),
+            fields,
+            swap: swap.clone().into_iter().collect(),
+        });
+    }
+    if out.is_empty() {
+        return Err("no periods".into());
+    }
+    Ok(out)
+}
+
+static READ: LazyLock<Vec<(&str, Vec<Scenery>)>> = LazyLock::new(|| {
+    SETS.iter().map(|&(name, text)| (name, read(text).expect("bundled asset sets are sound"))).collect()
+});
+
+/// The look of a world's towns in the year it has reached, and which of its
+/// set's periods that is.
+pub fn of(w: &World) -> (usize, &'static Scenery) {
+    let wanted = &w.config.scenery;
+    let (_, periods) = READ.iter().find(|(name, _)| *name == wanted.assets).unwrap_or(&READ[0]);
+    let days = w.config.seasons.year_days;
+    let year = wanted.year + if days == 0 { 0 } else { (w.day / days) as i64 };
+    let k = periods.iter().rposition(|p| p.from <= year).unwrap_or(0);
+    (k, &periods[k])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sheets::SPRITES;
+    use sim_core::config::Config;
+
+    #[test]
+    fn every_picture_named_exists() {
+        let there = |name: &str| SPRITES.iter().any(|s| s.0 == name);
+        for (set, periods) in READ.iter() {
+            for p in periods {
+                let houses = p.inner.iter().chain(&p.edge).chain(&p.conifer);
+                let trees = p.broadleaf.iter().flatten();
+                let swaps = p.swap.iter().flat_map(|(a, b)| [a, b]);
+                for name in houses.chain(trees).chain(swaps) {
+                    assert!(there(name), "{set}: there is no picture called {name}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn shipped_packs_name_a_set_there_is() {
+        for text in crate::PACKS {
+            let config: Config = toml::from_str(text).unwrap();
+            assert!(SETS.iter().any(|s| s.0 == config.scenery.assets), "no asset set {}", config.scenery.assets);
         }
     }
 }
@@ -15331,6 +15587,7 @@ impl eframe::App for App {
 //! Map, charts and knobs for the simulation.
 
 mod art;
+mod assets;
 mod buildings;
 mod dock;
 mod ground;
@@ -16124,6 +16381,7 @@ impl App {
         let pictures = self.art(ui.ctx());
         let year = scene::Year::of(&self.world);
         pictures.snow.set(year.deep);
+        pictures.swap.set(&assets::of(&self.world).1.swap);
         // Markers grow with the zoom, but more slowly than the ground.
         let grow = zoom.sqrt();
         let w = &self.world;
@@ -16301,7 +16559,7 @@ impl App {
                 let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 16 } else { 48 });
                 let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
                 let picked = (s == self.town).then_some(PICKED);
-                art::town(&painter, &pictures, w.config.style == sim_core::config::Style::Brick, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
+                art::town(&painter, &pictures, assets::of(w).1, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
                 if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
                     art::flames(&painter, pos, radius * 0.5, time);
                 }
@@ -16630,6 +16888,7 @@ fn main() {
 //! town is always laid out the same.
 
 use crate::art::jitter;
+use crate::assets;
 use crate::sprites::SQUASH;
 use eframe::egui::{Pos2, Rect, Vec2};
 use sim_core::World;
@@ -16669,6 +16928,21 @@ pub struct Key {
     walled: bool,
     fields: Vec<usize>,
     woods: (i32, i32),
+    period: usize,
+}
+
+/// A strip of farmland: its two long edges, point for point.
+#[derive(Clone)]
+pub struct Field {
+    pub left: Vec<Pos2>,
+    pub right: Vec<Pos2>,
+}
+
+impl Field {
+    /// The line a share of the way across.
+    pub fn across(&self, share: f32) -> Vec<Pos2> {
+        self.left.iter().zip(&self.right).map(|(&a, &b)| a.lerp(b, share)).collect()
+    }
 }
 
 /// One building or field. `at` is the middle of its footing.
@@ -16704,7 +16978,7 @@ pub struct Plan {
     /// The buildings of each of the town's trades.
     pub sites: Vec<Vec<Plot>>,
     /// The fields of each trade that farms.
-    pub fields: Vec<Vec<[Pos2; 4]>>,
+    pub fields: Vec<Vec<Field>>,
     /// The houses, the innermost first.
     pub houses: Vec<Plot>,
     /// Where each tree stands, its size and its kind.
@@ -16802,6 +17076,7 @@ pub fn key(w: &World, s: usize, area: Rect) -> Key {
         hall: w.lords.iter().any(|l| l.seat == s),
         walled: walled(w, s),
         fields: fields(w, s),
+        period: assets::of(w).0,
         woods: {
             let (share, cleared) = woods(w, s);
             ((share * 20.0) as i32, (cleared * 20.0) as i32)
@@ -16909,7 +17184,7 @@ impl Plan {
             stores: self.stores.iter().map(plot).collect(),
             sites: self.sites.iter().map(|s| s.iter().map(plot).collect()).collect(),
             houses: self.houses.iter().map(plot).collect(),
-            fields: self.fields.iter().map(|f| f.iter().map(|q| q.map(move_to)).collect()).collect(),
+            fields: self.fields.iter().map(|f| f.iter().map(|q| Field { left: line(&q.left), right: line(&q.right) }).collect()).collect(),
             trees: self.trees.iter().map(|&(p, s, k)| (move_to(p), s * zoom, k)).collect(),
             yard: rect(self.yard),
             walls: self.walls.iter().map(|&(p, k)| (move_to(p), k)).collect(),
@@ -17198,31 +17473,70 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         }
     }
 
-    // Fields spread outwards from each farm, as far as the land allows.
+    // Fields spread outwards from each farm, as far as the land allows: strips
+    // that follow the lie of the land, straighter as the centuries pass.
+    let shape = assets::of(w).1.fields;
     let want = fields_of;
-    let mut fields: Vec<Vec<[Pos2; 4]>> = vec![Vec::new(); want.len()];
+    let mut fields: Vec<Vec<Field>> = vec![Vec::new(); want.len()];
+    let mut full = vec![false; want.len()];
+    // Strips lie alike across a town, and bend together like contours.
+    let lie = (luck(0, 35) - 0.5) * 1.8 * (shape.bend * 3.0).min(1.0);
+    let (turn_x, turn_y) = (luck(0, 36) * 6.3, luck(0, 37) * 6.3);
+    let slope = |p: Pos2| {
+        let q = (p - area.min) / bu;
+        lie + shape.bend * ((q.x / 3.4 + turn_x).sin() * 0.7 + (q.y / 2.6 + turn_y).sin() * 0.6)
+    };
+    const HALF: usize = 6;
     let most = want.iter().copied().max().unwrap_or(0);
     // Turn and turn about, so that no farm takes all the near ground.
     for n in 0..most {
         for k in 0..want.len() {
-            let Some(yard_of) = sites[k].first().filter(|_| n < want[k]) else { continue };
+            let Some(yard_of) = sites[k].first().filter(|_| n < want[k] && !full[k]) else { continue };
             let seed = base + 5000 + k * 97 + n;
-            let size = Vec2::new(2.1, 1.25) * bu * (0.85 + 0.3 * luck(seed, 31));
-            for i in 0..400 {
+            let vary = |salt: u32| 1.0 + shape.uneven * (luck(seed, salt) - 0.5) * 1.4;
+            let (length, width) = (shape.length * vary(31) * bu, shape.width * vary(30) * bu);
+            let step = length / (2 * HALF) as f32;
+            let room = |p: Pos2, ground: &Ground| ground.free(Rect::from_center_size(p, Vec2::splat(width * 0.8)));
+            let found = (0..360).find_map(|i| {
                 let turn = i as f32 * 2.399 + luck(seed, 32) * 6.3;
                 let out = (i as f32).sqrt() * 0.5 * bu;
                 let mid = yard_of.at + Vec2::new(turn.cos() * out, turn.sin() * out * 0.72);
-                let r = Rect::from_center_size(mid, size);
-                if ground.free(r) {
-                    ground.taken.push(r);
-                    // No two sides quite alike.
-                    let corner = |j: usize, x: f32, y: f32| {
-                        mid + Vec2::new(x * size.x, y * size.y) * 0.5 + Vec2::new(luck(seed + j, 33) - 0.5, luck(seed + j, 34) - 0.5) * 0.18 * bu
-                    };
-                    fields[k].push([corner(0, -1.0, -1.0), corner(1, 1.0, -1.0), corner(2, 1.0, 1.0), corner(3, -1.0, 1.0)]);
-                    break;
+                if !room(mid, &ground) {
+                    return None;
                 }
+                // Out from the middle each way, until something is in the road.
+                let reach = |sign: f32| {
+                    let mut p = mid;
+                    let mut line = Vec::new();
+                    for _ in 0..HALF {
+                        let a = slope(p);
+                        p += Vec2::new(a.cos(), a.sin() * 0.8) * step * sign;
+                        if !room(p, &ground) {
+                            break;
+                        }
+                        line.push(p);
+                    }
+                    line
+                };
+                let (back, on) = (reach(-1.0), reach(1.0));
+                (back.len() + on.len() >= HALF + 2).then(|| back.into_iter().rev().chain([mid]).chain(on).collect::<Vec<_>>())
+            });
+            let Some(spine) = found else {
+                full[k] = true;
+                continue;
+            };
+            let (mut left, mut right) = (Vec::new(), Vec::new());
+            for (i, &p) in spine.iter().enumerate() {
+                let along = spine[(i + 1).min(spine.len() - 1)] - spine[i.saturating_sub(1)];
+                let normal = along.normalized().rot90();
+                // Wider here, narrower there, and never ending square.
+                let swell = 1.0 + shape.uneven * ((i as f32 * 0.7 + luck(seed, 33) * 6.3).sin() * 0.3 + (luck(seed + i, 34) - 0.5) * 0.3);
+                let half = width * 0.46 * swell;
+                left.push(p - normal * half);
+                right.push(p + normal * half);
+                ground.taken.push(Rect::from_center_size(p, Vec2::splat(width * 0.75)));
             }
+            fields[k].push(Field { left, right });
         }
     }
 
@@ -18068,13 +18382,14 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
 //! warehouses, market, harbour and people, drawn from what is in the model now.
 
 use crate::art::{self, INK};
+use crate::assets;
 use crate::sprites::{Ground, Sprites};
 use crate::buildings::{self, Light};
 use crate::dock::Dock;
 use crate::plan::{self, Plan, along, height_at};
 use crate::{hex, icons};
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use sim_core::config::{Look, Style};
+use sim_core::config::Look;
 use sim_core::{Place, World};
 
 const MOST_ZOOM: f32 = 6.0;
@@ -18119,16 +18434,6 @@ impl Season {
         }
     }
 
-    /// The picture for one of the three kinds of oak at this time of year.
-    pub fn oak(self, kind: usize) -> &'static str {
-        match (self, kind) {
-            (Season::Winter, k) => ["oak0_bare", "oak1_bare", "oak2_bare"][k],
-            (Season::Autumn, k) => ["oak0_fall", "oak1_fall", "oak2_fall"][k],
-            // Some of the orchard sorts flower.
-            (Season::Spring, 2) => "oak2_blossom",
-            (_, k) => ["oak0", "oak1", "oak2"][k],
-        }
-    }
 }
 
 /// Where the year stands: one season giving way to the next.
@@ -18332,6 +18637,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     let year = Year::of(w);
     let deep = year.deep;
     art.snow.set(deep);
+    let scenery = assets::of(w).1;
+    art.swap.set(&scenery.swap);
     let light = Light { winter, time, open };
     let key = plan::key(w, s, view);
     // Laid out again only when the town or the window changes.
@@ -18377,37 +18684,40 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         for (n, q) in fields.iter().enumerate() {
             let season = year.at(k * 97 + n);
             let crop = n < sown && season != Season::Winter;
-            art.cover(&painter, Ground::Field, q, plan.area.min, 90.0 * unit, white);
+            let origin = plan.area.min;
+            let soil = Color32::from_rgb(214, 188, 164);
+            art.ribbon(&painter, Ground::Earth, &q.left, &q.right, origin, 90.0 * unit, soil);
             // Autumn fields are gold, some of them already cut.
             let cut = season == Season::Autumn && n % 3 == 1;
-            if crop {
-                let (wide, tint) = match season {
-                    Season::Spring => (1.8, Color32::from_rgb(190, 235, 140)),
-                    Season::Summer if n % 2 == 0 => (5.0, Color32::from_rgb(180, 225, 130)),
-                    Season::Summer => (5.0, Color32::from_rgb(250, 235, 150)),
-                    _ if cut => (1.5, Color32::from_rgb(255, 225, 140)),
-                    _ => (6.0, Color32::from_rgb(255, 205, 100)),
-                };
-                for row in 0..5 {
-                    let v = (row as f32 + 0.5) / 5.0;
-                    let (a, b) = (q[0].lerp(q[3], v), q[1].lerp(q[2], v));
-                    art.way(&painter, Ground::Meadow, &[a.lerp(b, 0.04), a.lerp(b, 0.96)], wide * unit, 2.0 * unit, plan.area.min, 90.0 * unit, tint);
-                }
-                if season == Season::Autumn && !cut {
-                    for i in 0..6 {
-                        let (u, v) = ((i % 3) as f32 * 0.31 + 0.19, (i / 3) as f32 * 0.42 + 0.34);
-                        let at = q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v);
-                        art.draw(&painter, "wheat", 0, at, bu * 0.62, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
+            let (wide, tint) = match season {
+                _ if !crop => (1.4, Color32::from_rgb(120, 96, 76)),
+                Season::Spring => (1.8, Color32::from_rgb(190, 235, 140)),
+                Season::Summer if n % 2 == 0 => (4.5, Color32::from_rgb(180, 225, 130)),
+                Season::Summer => (4.5, Color32::from_rgb(250, 235, 150)),
+                _ if cut => (1.5, Color32::from_rgb(255, 225, 140)),
+                _ => (5.5, Color32::from_rgb(255, 205, 100)),
+            };
+            // Furrows that follow the strip.
+            let kind = if crop { Ground::Meadow } else { Ground::Earth };
+            for share in [0.18, 0.39, 0.61, 0.82] {
+                art.way(&painter, kind, &q.across(share), wide * unit, 2.0 * unit, origin, 90.0 * unit, tint);
+            }
+            if crop && season == Season::Autumn && !cut {
+                for share in [0.3, 0.7] {
+                    for (i, &at) in q.across(share).iter().enumerate().step_by(2) {
+                        art.draw(&painter, "wheat", 0, at, bu * 0.5, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
                     }
                 }
             }
             if deep > 0.0 {
-                art.cover(&painter, Ground::Snow, q, plan.area.min, 90.0 * unit, Color32::from_white_alpha((deep * 205.0) as u8));
+                art.ribbon(&painter, Ground::Snow, &q.left, &q.right, origin, 90.0 * unit, Color32::from_white_alpha((deep * 190.0) as u8));
             }
-            painter.add(Shape::closed_line(q.to_vec(), Stroke::new(1.5 * unit, Color32::from_rgba_unmultiplied(62, 84, 34, 170))));
+            let mut edge = q.left.clone();
+            edge.extend(q.right.iter().rev());
+            painter.add(Shape::closed_line(edge, Stroke::new(1.3 * unit, Color32::from_rgba_unmultiplied(62, 84, 34, 150))));
         }
-        if let Some(&q) = fields.first() {
-            let r = Rect::from_points(&q);
+        if let Some(q) = fields.first() {
+            let r = Rect::from_points(&q.across(0.5)).expand(0.4 * bu);
             explain(ui, r, ("field", k), format!("{}: {} fields drawn for the land it works, {sown} of them sown", w.shop_name(s, k), fields.len()));
         }
     }
@@ -18440,7 +18750,6 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
 
     // Where each trade's name is written, once all is drawn.
     let mut names: Vec<(Pos2, String)> = Vec::new();
-    let brick = style == Style::Brick;
     for (_, thing) in things {
         match thing {
             Thing::Tree(i) => {
@@ -18454,10 +18763,11 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 }
                 // The woods of a northern country; other climates will want
                 // their own.
-                let name = match usize::from(kind) % 5 {
-                    k @ 0..3 => year.at(i).oak(k),
-                    3 => "pine0",
-                    _ => "pine1",
+                let kind = usize::from(kind);
+                let name = if kind < 3 {
+                    &scenery.broadleaf[kind % scenery.broadleaf.len()][year.at(i) as usize]
+                } else {
+                    &scenery.conifer[(kind - 3) % scenery.conifer.len()]
                 };
                 art.draw(&painter, name, 0, at, size, (light.time as f32 * 1.1 + i as f32).sin() * 0.012, white);
             }
@@ -18470,13 +18780,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 } else {
                     // Richer fronts about the square, humbler at the edges.
                     let inner = i < plan.houses.len() / 3;
-                    let kinds: &[&str] = match (brick, inner) {
-                        (false, true) => &["townhouse", "halftimber", "stepgable", "townhouse", "stonehouse"],
-                        (false, false) => &["cottage", "works_cottage", "halftimber", "cottage", "stonehouse"],
-                        (true, true) => &["terrace", "tenement", "villa", "terrace"],
-                        (true, false) => &["works_cottage", "terrace", "works_cottage", "villa"],
-                    };
-                    let kind = kinds[(art::jitter(plot.seed, 61) * kinds.len() as f32) as usize % kinds.len()];
+                    let kinds = if inner { &scenery.inner } else { &scenery.edge };
+                    let kind = &kinds[(art::jitter(plot.seed, 61) * kinds.len() as f32) as usize % kinds.len()];
                     let tint = if home { white } else { Color32::from_gray(150) };
                     art.draw(&painter, kind, plot.face, plot.at, bu, 0.0, tint);
                     if home && i % 7 == 0 && winter > 0.2 {
@@ -18536,7 +18841,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 if open {
                     buildings::store(&painter, plot, full, &light);
                 } else {
-                    art.draw(&painter, if brick { "warehouse_brick" } else { "warehouse" }, 0, plot.at, bu * 1.1, 0.0, white);
+                    art.draw(&painter, "warehouse", 0, plot.at, bu * 1.1, 0.0, white);
                     for k in 0..(full * 4.0).round() as usize {
                         art.draw(&painter, "cargo", 0, plot.at + Vec2::new((k as f32 - 1.5) * 0.4, 0.45) * bu, bu * 0.8, 0.0, white);
                     }
@@ -18564,7 +18869,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 if open {
                     buildings::church(&painter, &plan.church, style, &light);
                 } else {
-                    art.draw(&painter, if brick { "church_brick" } else { "church" }, 0, plan.church.at, bu, 0.0, white);
+                    art.draw(&painter, "church", 0, plan.church.at, bu, 0.0, white);
                 }
             }
             Thing::Hall => {
@@ -18890,7 +19195,6 @@ pub enum Ground {
     Earth,
     Sand,
     Water,
-    Field,
     Snow,
 }
 
@@ -18900,6 +19204,8 @@ pub struct Sprites {
     found: HashMap<(&'static str, u8), Sprite>,
     /// How deep the snow lies where things are now being drawn, from 0 to 1.
     pub snow: std::cell::Cell<f32>,
+    /// Pictures the current asset set draws in place of others.
+    pub swap: std::cell::Cell<&'static [(String, String)]>,
 }
 
 /// Reads one of our own pictures, packed into the program.
@@ -18929,7 +19235,6 @@ impl Sprites {
             include_bytes!("../art/ground_earth.png"),
             include_bytes!("../art/ground_sand.png"),
             include_bytes!("../art/ground_water.png"),
-            include_bytes!("../art/ground_field.png"),
             include_bytes!("../art/ground_snow.png"),
         ]
         .iter()
@@ -18950,13 +19255,14 @@ impl Sprites {
                 thing.snow = Some((lies.sheet, lies.at, lies.anchor));
             }
         }
-        Sprites { sheets, ground, found, snow: Default::default() }
+        Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default() }
     }
 
     /// Draws a thing standing at `at`, `unit` points to a unit of its model,
     /// leaning by `roll` radians.
     #[allow(clippy::too_many_arguments)]
-    pub fn draw(&self, painter: &Painter, name: &'static str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
+    pub fn draw(&self, painter: &Painter, name: &str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
+        let name = self.swap.get().iter().find(|s| s.0 == name).map_or(name, |s| s.1.as_str());
         let Some(s) = self.found.get(&(name, heading)).or_else(|| self.found.get(&(name, 0))) else { return };
         let scale = unit / s.fine;
         let turn = egui::emath::Rot2::from_angle(roll);
@@ -18993,6 +19299,22 @@ impl Sprites {
         }
         for i in 2..points.len() as u32 {
             mesh.indices.extend([0, i - 1, i]);
+        }
+        painter.add(Shape::mesh(mesh));
+    }
+
+    /// A strip of ground between two edges of as many points each.
+    #[allow(clippy::too_many_arguments)]
+    pub fn ribbon(&self, painter: &Painter, kind: Ground, left: &[Pos2], right: &[Pos2], origin: Pos2, size: f32, tint: Color32) {
+        let mut mesh = Mesh::with_texture(self.ground[kind as usize].id());
+        for (&a, &b) in left.iter().zip(right) {
+            for pos in [a, b] {
+                mesh.vertices.push(Vertex { pos, uv: ((pos - origin) / size).to_pos2(), color: tint });
+            }
+        }
+        for i in 1..left.len().min(right.len()) as u32 {
+            let a = 2 * i - 2;
+            mesh.indices.extend([a, a + 1, a + 3, a, a + 3, a + 2]);
         }
         painter.add(Shape::mesh(mesh));
     }

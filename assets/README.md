@@ -1,0 +1,24 @@
+# Asset sets
+
+One TOML file for each culture (Central Europe now; Scandinavian, Slavic,
+Turkic, Arabian, Persian, Chinese, North American and others later).
+
+A pack chooses one, and the year it starts in:
+
+    [scenery]
+    assets = "central_europe"
+    year = 1400
+
+The year moves on as the world runs, so a town passes into later periods.
+
+To add a set:
+
+1. Add its models to `tools/art/models.py`, list them in `jobs()` in
+   `tools/art/render.py`, and run `render.py`.
+2. Copy `central_europe.toml`, and put the new picture names in it. Anything
+   not listed by name (church, hall, bakery, carts, ships, people) can be
+   replaced under `[period.swap]`.
+3. Add the file to `SETS` in `crates/app/src/assets.rs`.
+
+`cargo test` checks that every picture named exists and that every shipped
+pack names a set there is.

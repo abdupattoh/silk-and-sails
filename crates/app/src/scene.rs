@@ -2,13 +2,14 @@
 //! warehouses, market, harbour and people, drawn from what is in the model now.
 
 use crate::art::{self, INK};
+use crate::assets;
 use crate::sprites::{Ground, Sprites};
 use crate::buildings::{self, Light};
 use crate::dock::Dock;
 use crate::plan::{self, Plan, along, height_at};
 use crate::{hex, icons};
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use sim_core::config::{Look, Style};
+use sim_core::config::Look;
 use sim_core::{Place, World};
 
 const MOST_ZOOM: f32 = 6.0;
@@ -53,16 +54,6 @@ impl Season {
         }
     }
 
-    /// The picture for one of the three kinds of oak at this time of year.
-    pub fn oak(self, kind: usize) -> &'static str {
-        match (self, kind) {
-            (Season::Winter, k) => ["oak0_bare", "oak1_bare", "oak2_bare"][k],
-            (Season::Autumn, k) => ["oak0_fall", "oak1_fall", "oak2_fall"][k],
-            // Some of the orchard sorts flower.
-            (Season::Spring, 2) => "oak2_blossom",
-            (_, k) => ["oak0", "oak1", "oak2"][k],
-        }
-    }
 }
 
 /// Where the year stands: one season giving way to the next.
@@ -266,6 +257,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     let year = Year::of(w);
     let deep = year.deep;
     art.snow.set(deep);
+    let scenery = assets::of(w).1;
+    art.swap.set(&scenery.swap);
     let light = Light { winter, time, open };
     let key = plan::key(w, s, view);
     // Laid out again only when the town or the window changes.
@@ -311,37 +304,40 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         for (n, q) in fields.iter().enumerate() {
             let season = year.at(k * 97 + n);
             let crop = n < sown && season != Season::Winter;
-            art.cover(&painter, Ground::Field, q, plan.area.min, 90.0 * unit, white);
+            let origin = plan.area.min;
+            let soil = Color32::from_rgb(214, 188, 164);
+            art.ribbon(&painter, Ground::Earth, &q.left, &q.right, origin, 90.0 * unit, soil);
             // Autumn fields are gold, some of them already cut.
             let cut = season == Season::Autumn && n % 3 == 1;
-            if crop {
-                let (wide, tint) = match season {
-                    Season::Spring => (1.8, Color32::from_rgb(190, 235, 140)),
-                    Season::Summer if n % 2 == 0 => (5.0, Color32::from_rgb(180, 225, 130)),
-                    Season::Summer => (5.0, Color32::from_rgb(250, 235, 150)),
-                    _ if cut => (1.5, Color32::from_rgb(255, 225, 140)),
-                    _ => (6.0, Color32::from_rgb(255, 205, 100)),
-                };
-                for row in 0..5 {
-                    let v = (row as f32 + 0.5) / 5.0;
-                    let (a, b) = (q[0].lerp(q[3], v), q[1].lerp(q[2], v));
-                    art.way(&painter, Ground::Meadow, &[a.lerp(b, 0.04), a.lerp(b, 0.96)], wide * unit, 2.0 * unit, plan.area.min, 90.0 * unit, tint);
-                }
-                if season == Season::Autumn && !cut {
-                    for i in 0..6 {
-                        let (u, v) = ((i % 3) as f32 * 0.31 + 0.19, (i / 3) as f32 * 0.42 + 0.34);
-                        let at = q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v);
-                        art.draw(&painter, "wheat", 0, at, bu * 0.62, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
+            let (wide, tint) = match season {
+                _ if !crop => (1.4, Color32::from_rgb(120, 96, 76)),
+                Season::Spring => (1.8, Color32::from_rgb(190, 235, 140)),
+                Season::Summer if n % 2 == 0 => (4.5, Color32::from_rgb(180, 225, 130)),
+                Season::Summer => (4.5, Color32::from_rgb(250, 235, 150)),
+                _ if cut => (1.5, Color32::from_rgb(255, 225, 140)),
+                _ => (5.5, Color32::from_rgb(255, 205, 100)),
+            };
+            // Furrows that follow the strip.
+            let kind = if crop { Ground::Meadow } else { Ground::Earth };
+            for share in [0.18, 0.39, 0.61, 0.82] {
+                art.way(&painter, kind, &q.across(share), wide * unit, 2.0 * unit, origin, 90.0 * unit, tint);
+            }
+            if crop && season == Season::Autumn && !cut {
+                for share in [0.3, 0.7] {
+                    for (i, &at) in q.across(share).iter().enumerate().step_by(2) {
+                        art.draw(&painter, "wheat", 0, at, bu * 0.5, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
                     }
                 }
             }
             if deep > 0.0 {
-                art.cover(&painter, Ground::Snow, q, plan.area.min, 90.0 * unit, Color32::from_white_alpha((deep * 205.0) as u8));
+                art.ribbon(&painter, Ground::Snow, &q.left, &q.right, origin, 90.0 * unit, Color32::from_white_alpha((deep * 190.0) as u8));
             }
-            painter.add(Shape::closed_line(q.to_vec(), Stroke::new(1.5 * unit, Color32::from_rgba_unmultiplied(62, 84, 34, 170))));
+            let mut edge = q.left.clone();
+            edge.extend(q.right.iter().rev());
+            painter.add(Shape::closed_line(edge, Stroke::new(1.3 * unit, Color32::from_rgba_unmultiplied(62, 84, 34, 150))));
         }
-        if let Some(&q) = fields.first() {
-            let r = Rect::from_points(&q);
+        if let Some(q) = fields.first() {
+            let r = Rect::from_points(&q.across(0.5)).expand(0.4 * bu);
             explain(ui, r, ("field", k), format!("{}: {} fields drawn for the land it works, {sown} of them sown", w.shop_name(s, k), fields.len()));
         }
     }
@@ -374,7 +370,6 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
 
     // Where each trade's name is written, once all is drawn.
     let mut names: Vec<(Pos2, String)> = Vec::new();
-    let brick = style == Style::Brick;
     for (_, thing) in things {
         match thing {
             Thing::Tree(i) => {
@@ -388,10 +383,11 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 }
                 // The woods of a northern country; other climates will want
                 // their own.
-                let name = match usize::from(kind) % 5 {
-                    k @ 0..3 => year.at(i).oak(k),
-                    3 => "pine0",
-                    _ => "pine1",
+                let kind = usize::from(kind);
+                let name = if kind < 3 {
+                    &scenery.broadleaf[kind % scenery.broadleaf.len()][year.at(i) as usize]
+                } else {
+                    &scenery.conifer[(kind - 3) % scenery.conifer.len()]
                 };
                 art.draw(&painter, name, 0, at, size, (light.time as f32 * 1.1 + i as f32).sin() * 0.012, white);
             }
@@ -404,13 +400,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 } else {
                     // Richer fronts about the square, humbler at the edges.
                     let inner = i < plan.houses.len() / 3;
-                    let kinds: &[&str] = match (brick, inner) {
-                        (false, true) => &["townhouse", "halftimber", "stepgable", "townhouse", "stonehouse"],
-                        (false, false) => &["cottage", "works_cottage", "halftimber", "cottage", "stonehouse"],
-                        (true, true) => &["terrace", "tenement", "villa", "terrace"],
-                        (true, false) => &["works_cottage", "terrace", "works_cottage", "villa"],
-                    };
-                    let kind = kinds[(art::jitter(plot.seed, 61) * kinds.len() as f32) as usize % kinds.len()];
+                    let kinds = if inner { &scenery.inner } else { &scenery.edge };
+                    let kind = &kinds[(art::jitter(plot.seed, 61) * kinds.len() as f32) as usize % kinds.len()];
                     let tint = if home { white } else { Color32::from_gray(150) };
                     art.draw(&painter, kind, plot.face, plot.at, bu, 0.0, tint);
                     if home && i % 7 == 0 && winter > 0.2 {
@@ -470,7 +461,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 if open {
                     buildings::store(&painter, plot, full, &light);
                 } else {
-                    art.draw(&painter, if brick { "warehouse_brick" } else { "warehouse" }, 0, plot.at, bu * 1.1, 0.0, white);
+                    art.draw(&painter, "warehouse", 0, plot.at, bu * 1.1, 0.0, white);
                     for k in 0..(full * 4.0).round() as usize {
                         art.draw(&painter, "cargo", 0, plot.at + Vec2::new((k as f32 - 1.5) * 0.4, 0.45) * bu, bu * 0.8, 0.0, white);
                     }
@@ -498,7 +489,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 if open {
                     buildings::church(&painter, &plan.church, style, &light);
                 } else {
-                    art.draw(&painter, if brick { "church_brick" } else { "church" }, 0, plan.church.at, bu, 0.0, white);
+                    art.draw(&painter, "church", 0, plan.church.at, bu, 0.0, white);
                 }
             }
             Thing::Hall => {

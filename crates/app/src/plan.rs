@@ -3,6 +3,7 @@
 //! town is always laid out the same.
 
 use crate::art::jitter;
+use crate::assets;
 use crate::sprites::SQUASH;
 use eframe::egui::{Pos2, Rect, Vec2};
 use sim_core::World;
@@ -42,6 +43,21 @@ pub struct Key {
     walled: bool,
     fields: Vec<usize>,
     woods: (i32, i32),
+    period: usize,
+}
+
+/// A strip of farmland: its two long edges, point for point.
+#[derive(Clone)]
+pub struct Field {
+    pub left: Vec<Pos2>,
+    pub right: Vec<Pos2>,
+}
+
+impl Field {
+    /// The line a share of the way across.
+    pub fn across(&self, share: f32) -> Vec<Pos2> {
+        self.left.iter().zip(&self.right).map(|(&a, &b)| a.lerp(b, share)).collect()
+    }
 }
 
 /// One building or field. `at` is the middle of its footing.
@@ -77,7 +93,7 @@ pub struct Plan {
     /// The buildings of each of the town's trades.
     pub sites: Vec<Vec<Plot>>,
     /// The fields of each trade that farms.
-    pub fields: Vec<Vec<[Pos2; 4]>>,
+    pub fields: Vec<Vec<Field>>,
     /// The houses, the innermost first.
     pub houses: Vec<Plot>,
     /// Where each tree stands, its size and its kind.
@@ -175,6 +191,7 @@ pub fn key(w: &World, s: usize, area: Rect) -> Key {
         hall: w.lords.iter().any(|l| l.seat == s),
         walled: walled(w, s),
         fields: fields(w, s),
+        period: assets::of(w).0,
         woods: {
             let (share, cleared) = woods(w, s);
             ((share * 20.0) as i32, (cleared * 20.0) as i32)
@@ -282,7 +299,7 @@ impl Plan {
             stores: self.stores.iter().map(plot).collect(),
             sites: self.sites.iter().map(|s| s.iter().map(plot).collect()).collect(),
             houses: self.houses.iter().map(plot).collect(),
-            fields: self.fields.iter().map(|f| f.iter().map(|q| q.map(move_to)).collect()).collect(),
+            fields: self.fields.iter().map(|f| f.iter().map(|q| Field { left: line(&q.left), right: line(&q.right) }).collect()).collect(),
             trees: self.trees.iter().map(|&(p, s, k)| (move_to(p), s * zoom, k)).collect(),
             yard: rect(self.yard),
             walls: self.walls.iter().map(|&(p, k)| (move_to(p), k)).collect(),
@@ -571,31 +588,70 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32) -> Plan {
         }
     }
 
-    // Fields spread outwards from each farm, as far as the land allows.
+    // Fields spread outwards from each farm, as far as the land allows: strips
+    // that follow the lie of the land, straighter as the centuries pass.
+    let shape = assets::of(w).1.fields;
     let want = fields_of;
-    let mut fields: Vec<Vec<[Pos2; 4]>> = vec![Vec::new(); want.len()];
+    let mut fields: Vec<Vec<Field>> = vec![Vec::new(); want.len()];
+    let mut full = vec![false; want.len()];
+    // Strips lie alike across a town, and bend together like contours.
+    let lie = (luck(0, 35) - 0.5) * 1.8 * (shape.bend * 3.0).min(1.0);
+    let (turn_x, turn_y) = (luck(0, 36) * 6.3, luck(0, 37) * 6.3);
+    let slope = |p: Pos2| {
+        let q = (p - area.min) / bu;
+        lie + shape.bend * ((q.x / 3.4 + turn_x).sin() * 0.7 + (q.y / 2.6 + turn_y).sin() * 0.6)
+    };
+    const HALF: usize = 6;
     let most = want.iter().copied().max().unwrap_or(0);
     // Turn and turn about, so that no farm takes all the near ground.
     for n in 0..most {
         for k in 0..want.len() {
-            let Some(yard_of) = sites[k].first().filter(|_| n < want[k]) else { continue };
+            let Some(yard_of) = sites[k].first().filter(|_| n < want[k] && !full[k]) else { continue };
             let seed = base + 5000 + k * 97 + n;
-            let size = Vec2::new(2.1, 1.25) * bu * (0.85 + 0.3 * luck(seed, 31));
-            for i in 0..400 {
+            let vary = |salt: u32| 1.0 + shape.uneven * (luck(seed, salt) - 0.5) * 1.4;
+            let (length, width) = (shape.length * vary(31) * bu, shape.width * vary(30) * bu);
+            let step = length / (2 * HALF) as f32;
+            let room = |p: Pos2, ground: &Ground| ground.free(Rect::from_center_size(p, Vec2::splat(width * 0.8)));
+            let found = (0..360).find_map(|i| {
                 let turn = i as f32 * 2.399 + luck(seed, 32) * 6.3;
                 let out = (i as f32).sqrt() * 0.5 * bu;
                 let mid = yard_of.at + Vec2::new(turn.cos() * out, turn.sin() * out * 0.72);
-                let r = Rect::from_center_size(mid, size);
-                if ground.free(r) {
-                    ground.taken.push(r);
-                    // No two sides quite alike.
-                    let corner = |j: usize, x: f32, y: f32| {
-                        mid + Vec2::new(x * size.x, y * size.y) * 0.5 + Vec2::new(luck(seed + j, 33) - 0.5, luck(seed + j, 34) - 0.5) * 0.18 * bu
-                    };
-                    fields[k].push([corner(0, -1.0, -1.0), corner(1, 1.0, -1.0), corner(2, 1.0, 1.0), corner(3, -1.0, 1.0)]);
-                    break;
+                if !room(mid, &ground) {
+                    return None;
                 }
+                // Out from the middle each way, until something is in the road.
+                let reach = |sign: f32| {
+                    let mut p = mid;
+                    let mut line = Vec::new();
+                    for _ in 0..HALF {
+                        let a = slope(p);
+                        p += Vec2::new(a.cos(), a.sin() * 0.8) * step * sign;
+                        if !room(p, &ground) {
+                            break;
+                        }
+                        line.push(p);
+                    }
+                    line
+                };
+                let (back, on) = (reach(-1.0), reach(1.0));
+                (back.len() + on.len() >= HALF + 2).then(|| back.into_iter().rev().chain([mid]).chain(on).collect::<Vec<_>>())
+            });
+            let Some(spine) = found else {
+                full[k] = true;
+                continue;
+            };
+            let (mut left, mut right) = (Vec::new(), Vec::new());
+            for (i, &p) in spine.iter().enumerate() {
+                let along = spine[(i + 1).min(spine.len() - 1)] - spine[i.saturating_sub(1)];
+                let normal = along.normalized().rot90();
+                // Wider here, narrower there, and never ending square.
+                let swell = 1.0 + shape.uneven * ((i as f32 * 0.7 + luck(seed, 33) * 6.3).sin() * 0.3 + (luck(seed + i, 34) - 0.5) * 0.3);
+                let half = width * 0.46 * swell;
+                left.push(p - normal * half);
+                right.push(p + normal * half);
+                ground.taken.push(Rect::from_center_size(p, Vec2::splat(width * 0.75)));
             }
+            fields[k].push(Field { left, right });
         }
     }
 

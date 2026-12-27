@@ -5,6 +5,12 @@ seed = 1850
 # What houses are built of, for drawing: "timber" or "brick".
 style = "brick"
 
+# Which pictures towns are drawn with (a file in assets/) and the year the world
+# starts in. Drawing only.
+[scenery]
+assets = "central_europe"
+year = 1850
+
 [map]
 width = 120
 height = 75
