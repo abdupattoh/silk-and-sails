@@ -233,9 +233,8 @@ impl Sprites {
         };
         use std::f32::consts::{PI, TAU};
         let angle = (-way.y / SQUASH).atan2(way.x);
-        // Ships and barges have twice the pictures of carts.
+        let round = 32;
         let afloat = matches!(craft, Craft::Barge | Craft::SteamBarge | Craft::Sail | Craft::Ship | Craft::Steam);
-        let round = if afloat { 32 } else { 16 };
         let heading = ((angle / TAU * round as f32).round() as i32).rem_euclid(round) as u8;
         // The last few degrees are made up by tilting the picture, so that it
         // lies exactly along the way it goes.

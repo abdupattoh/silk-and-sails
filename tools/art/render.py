@@ -70,17 +70,16 @@ def jobs():
     out.append(("greens", 90, 0.9, lambda: m.crops(9, "5c8c34", 0.11), [0.0]))
     for k in range(4):
         out.append((f"windmill{k}", 110, 0.9, lambda k=k: m.windmill(k * math.pi / 8), [0.0]))
-    around = [i * 22.5 for i in range(16)]
-    afloat = [i * 11.25 for i in range(32)]
+    around = [i * 11.25 for i in range(32)]
     for loaded, tag in ((False, ""), (True, "_full")):
         out += [
             ("cart" + tag, 110, 1.4, lambda l=loaded: m.cart(l), around),
             ("mule" + tag, 110, 0.7, lambda l=loaded: m.mule(l), around),
-            ("barge" + tag, 100, 1.8, lambda l=loaded: m.barge(l), afloat),
-            ("steambarge" + tag, 100, 1.85, lambda l=loaded: m.steambarge(l), afloat),
+            ("barge" + tag, 100, 1.8, lambda l=loaded: m.barge(l), around),
+            ("steambarge" + tag, 100, 1.85, lambda l=loaded: m.steambarge(l), around),
             ("train" + tag, 100, 1.6, lambda l=loaded: m.train(l), around),
         ]
-    out += [("cog", 110, 2.0, m.cog, afloat), ("fullrig", 110, 2.9, m.fullrig, afloat), ("steamer", 110, 3.0, m.steamer, afloat)]
+    out += [("cog", 110, 2.0, m.cog, around), ("fullrig", 110, 2.9, m.fullrig, around), ("steamer", 110, 3.0, m.steamer, around)]
     # What stands still gathers snow in winter.
     moving = ("cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
     out += [(f"{n}_snow", p, s, b, t) for n, p, s, b, t in out
@@ -173,11 +172,11 @@ def render(name, ppu, build, turn, path):
     u0, u1, v0, v1 = min(us) - pad, max(us) + pad, min(vs) - pad, max(vs) + pad
     w, h = int((u1 - u0) * ppu) + 1, int((v1 - v0) * ppu) + 1
     uc, vc = (u0 + u1) / 2, (v0 + v1) / 2
-    afloat = name.split("_")[0] in AFLOAT
+    around = name.split("_")[0] in AFLOAT
     snow = name.endswith("_snow")
     if snow:
         snow_only()
-    if not afloat and not coat and not snow:
+    if not around and not coat and not snow:
         ground = m.mesh([(-6, -6, -0.001), (6, -6, -0.001), (6, 6, -0.001), (-6, 6, -0.001)], [(0, 1, 2, 3)], m.mat("808080"))
         ground.is_shadow_catcher = True
     cam = bpy.data.cameras.new("cam")

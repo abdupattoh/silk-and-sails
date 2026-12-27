@@ -62,23 +62,6 @@ const ICON_ZOOM: f32 = 3.0;
 /// Zoom taken on picking a trader to follow.
 const FOLLOW_ZOOM: f32 = 5.0;
 
-/// A line with its corners rounded off.
-fn rounded(mut points: Vec<Pos2>) -> Vec<Pos2> {
-    for _ in 0..2 {
-        if points.len() < 3 {
-            break;
-        }
-        let mut next = vec![points[0]];
-        for pair in points.windows(2) {
-            next.push(pair[0].lerp(pair[1], 0.25));
-            next.push(pair[0].lerp(pair[1], 0.75));
-        }
-        next.extend(points.last());
-        points = next;
-    }
-    points
-}
-
 /// A point some tiles along a path, in tiles.
 fn path_point(path: &[usize], cols: usize, at: f32) -> Vec2 {
     let centre = |tile: usize| Vec2::new((tile % cols) as f32 + 0.5, (tile / cols) as f32 + 0.5);
@@ -94,6 +77,27 @@ fn water_point(path: &[usize], cols: usize, at: f32) -> Vec2 {
     let p = (path_point(path, cols, at - 0.5) + path_point(path, cols, at) * 2.0 + path_point(path, cols, at + 0.5)) / 4.0;
     let (x, y) = ground::painted(p.x, p.y);
     Vec2::new(x, y)
+}
+
+/// Where a worn way runs through a tile: a little off its middle, so that
+/// ways wander.
+fn way_tile(i: usize, cols: usize) -> Vec2 {
+    Vec2::new((i % cols) as f32 + 0.5, (i / cols) as f32 + 0.5) + Vec2::new(art::jitter(i, 91) - 0.5, art::jitter(i, 92) - 0.5) * 0.5
+}
+
+/// A point some tiles along a land route: along the track as it is drawn, or
+/// the railway, with the corners taken off.
+fn land_point(path: &[usize], cols: usize, rail: bool, at: f32) -> Vec2 {
+    let point = |at: f32| {
+        if rail {
+            return path_point(path, cols, at);
+        }
+        let at = at.clamp(0.0, (path.len() - 1) as f32);
+        let k = (at as usize).min(path.len().saturating_sub(2));
+        let here = way_tile(path[k], cols);
+        here + (way_tile(path[(k + 1).min(path.len() - 1)], cols) - here) * (at - k as f32)
+    };
+    (point(at - 0.6) + point(at - 0.2) + point(at + 0.2) + point(at + 0.6)) / 4.0
 }
 
 /// From red, badly off, to green, well off.
@@ -701,16 +705,15 @@ impl App {
                 let along = (done + (a - 0.5) / route.days as f32).clamp(0.0, 1.0);
                 let at = along * (route.path.len() - 1) as f32;
                 let afloat = w.config.transports[t.mode].quay;
-                let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { path_point(&route.path, cols, at) };
+                let rail = w.config.transports[t.mode].needs.is_some();
+                let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&route.path, cols, rail, at) };
                 let on = point(at);
-                // Taken from where they are drawn. On land, over a few tiles so
-                // that a staircase of tiles does not swing them about.
-                let span = if afloat { 0.6 } else { 1.8 };
-                let way = point(at + span) - point(at - span);
-                // Ships keep to the middle of their water.
-                let aside = if afloat { on + way.normalized().rot90() * (b - 0.5) * 0.22 } else { on + Vec2::new(a - 0.5, b - 0.5) * 0.7 };
-                // Spread out so they can be told apart, but never off the land.
-                // Off the edge of the map counts as water.
+                // The way they move, taken from where they are drawn.
+                let way = point(at + 0.25) - point(at - 0.25);
+                // Ships keep to the middle of their water, and carts to their
+                // track, a little to one side or the other.
+                let aside = on + way.normalized().rot90() * (b - 0.5) * if afloat { 0.22 } else { 0.18 };
+                // Never off the land; off the edge of the map counts as water.
                 let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
                 (if !afloat && wet(aside) { on } else { aside }, way)
             }
@@ -846,7 +849,7 @@ impl App {
             *shown += (f32::from(w.map.road(i)) - *shown) * ease;
         }
         let worn = &self.worn.1;
-        let bent = |i: usize| centre(i) + Vec2::new(art::jitter(i, 91) - 0.5, art::jitter(i, 92) - 0.5) * tile * 0.5;
+        let bent = |i: usize| origin + way_tile(i, cols) * tile;
         for i in (0..cols * rows).filter(|&i| worn[i] > 0.05) {
             for j in w.map.neighbours(i).filter(|&j| j > i && worn[j] > 0.05) {
                 let much = worn[i].min(worn[j]);
@@ -901,7 +904,8 @@ impl App {
                 let n = (route.path.len() - 1) * 3;
                 (0..=n).map(|k| origin + water_point(&route.path, cols, k as f32 / 3.0) * tile).collect()
             } else {
-                rounded(route.path.iter().map(|&i| centre(i)).collect())
+                let n = (route.path.len() - 1) * 3;
+                (0..=n).map(|k| origin + land_point(&route.path, cols, true, k as f32 / 3.0) * tile).collect()
             };
             if w.config.transports[mode].quay {
                 let color = Color32::from_white_alpha((shown.min(1.0) * 38.0) as u8);
