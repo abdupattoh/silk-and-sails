@@ -39,18 +39,6 @@ pub enum Season {
 }
 
 impl Season {
-    /// The season of a day, and how deep the snow lies. Day 0 is early spring
-    /// and midsummer comes a quarter of the year in.
-    pub fn of(w: &World) -> (Season, f32) {
-        let year = w.config.seasons.year_days;
-        if year == 0 {
-            return (Season::Summer, 0.0);
-        }
-        let eighth = (w.day % year) * 8 / year;
-        let season = [Season::Spring, Season::Summer, Season::Summer, Season::Autumn, Season::Autumn, Season::Winter, Season::Winter, Season::Spring][eighth as usize % 8];
-        (season, ((w.winter() as f32 - 0.78) / 0.17).clamp(0.0, 1.0))
-    }
-
     pub fn name(self) -> &'static str {
         ["spring", "summer", "autumn", "winter"][self as usize]
     }
@@ -77,21 +65,76 @@ impl Season {
     }
 }
 
+/// Where the year stands: one season giving way to the next.
+#[derive(Clone, Copy)]
+pub struct Year {
+    from: Season,
+    to: Season,
+    /// How far the change has gone, from 0 to 1.
+    share: f32,
+    /// How deep the snow lies, from 0 to 1.
+    pub deep: f32,
+}
+
+impl Year {
+    /// Day 0 is early spring and midsummer comes a quarter of the year in.
+    pub fn of(w: &World) -> Year {
+        let year = w.config.seasons.year_days;
+        if year == 0 {
+            return Year { from: Season::Summer, to: Season::Summer, share: 0.0, deep: 0.0 };
+        }
+        const ALL: [Season; 4] = [Season::Spring, Season::Summer, Season::Autumn, Season::Winter];
+        let gone = (w.day % year) as f32 / year as f32 * 4.0;
+        let i = gone as usize % 4;
+        // Each season holds a while, then changes over a good part of the way.
+        let t = ((gone.fract() - 0.2) / 0.6).clamp(0.0, 1.0);
+        Year {
+            from: ALL[i],
+            to: ALL[(i + 1) % 4],
+            share: t * t * (3.0 - 2.0 * t),
+            deep: ((w.winter() as f32 - 0.78) / 0.17).clamp(0.0, 1.0),
+        }
+    }
+
+    /// The season one thing has reached: each turns at its own moment.
+    pub fn at(&self, thing: usize) -> Season {
+        if art::jitter(thing, 88) < self.share { self.to } else { self.from }
+    }
+
+    pub fn name(&self) -> &'static str {
+        if self.share < 0.5 { self.from.name() } else { self.to.name() }
+    }
+
+    /// What the map is washed with, more gently than a town's grass.
+    pub fn wash(&self) -> Color32 {
+        mix(Color32::WHITE, mix(self.grass(), Color32::from_rgb(214, 226, 250), self.deep), 0.8)
+    }
+
+    fn grass(&self) -> Color32 {
+        mix(self.from.grass(), self.to.grass(), self.share)
+    }
+}
+
+fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    let one = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * t) as u8;
+    Color32::from_rgb(one(a.r(), b.r()), one(a.g(), b.g()), one(a.b(), b.b()))
+}
+
 /// Ground, water, ways and the square.
-fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, season: Season, paved: f32, houses: &[Pos2]) {
+fn land(painter: &Painter, art: &Sprites, plan: &Plan, light: &Light, year: Year, paved: f32, houses: &[Pos2]) {
     let (area, unit) = (plan.area, plan.unit);
     let white = Color32::WHITE;
     let corners = |r: Rect| [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()];
     let deep = art.snow.get();
     let lying = |much: f32| Color32::from_white_alpha((deep * much) as u8);
-    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, season.grass());
+    art.cover(painter, Ground::Grass, &corners(area), area.min, 190.0 * unit, year.grass());
     // Drifts of longer, drier grass, so the ground is not one even green.
     for i in 0..26 {
         let from = area.min + Vec2::new(art::jitter(i, 71) * area.width(), art::jitter(i, 72) * area.height());
         let bend = from + Vec2::new(art::jitter(i, 74) - 0.5, art::jitter(i, 75) - 0.5) * 110.0 * unit;
         let to = bend + Vec2::new(art::jitter(i, 76) - 0.5, art::jitter(i, 77) - 0.5) * 110.0 * unit;
         let wide = (14.0 + 30.0 * art::jitter(i, 73)) * unit;
-        art.way(painter, Ground::Meadow, &[from, bend, to], wide, wide * 1.1, area.min, 190.0 * unit, season.grass().gamma_multiply(0.85));
+        art.way(painter, Ground::Meadow, &[from, bend, to], wide, wide * 1.1, area.min, 190.0 * unit, year.grass().gamma_multiply(0.85));
     }
     if deep > 0.0 {
         art.cover(painter, Ground::Snow, &corners(area), area.min, 190.0 * unit, lying(228.0));
@@ -220,7 +263,8 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     let time = ui.input(|i| i.time);
     let town = &w.settlements[s];
     let winter = w.winter() as f32;
-    let (season, deep) = Season::of(w);
+    let year = Year::of(w);
+    let deep = year.deep;
     art.snow.set(deep);
     let light = Light { winter, time, open };
     let key = plan::key(w, s, view);
@@ -257,7 +301,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         .collect();
     let footings: Vec<Pos2> = plan.houses.iter().map(|h| h.at).collect();
     let paved = (0..w.config.works.len()).find(|&k| w.config.works[k].paves).map_or(0.0, |k| town.works[k] as f32);
-    land(&painter, art, &plan, &light, season, paved, &footings);
+    land(&painter, art, &plan, &light, year, paved, &footings);
     let bu = plan.bu;
     let white = Color32::WHITE;
     for (k, fields) in plan.fields.iter().enumerate() {
@@ -265,6 +309,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
         // Sown as far as the farm is worked; the rest lies fallow.
         let sown = (fields.len() as f64 * site.level).round() as usize;
         for (n, q) in fields.iter().enumerate() {
+            let season = year.at(k * 97 + n);
             let crop = n < sown && season != Season::Winter;
             art.cover(&painter, Ground::Field, q, plan.area.min, 90.0 * unit, white);
             // Autumn fields are gold, some of them already cut.
@@ -344,7 +389,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
                 // The woods of a northern country; other climates will want
                 // their own.
                 let name = match usize::from(kind) % 5 {
-                    k @ 0..3 => season.oak(k),
+                    k @ 0..3 => year.at(i).oak(k),
                     3 => "pine0",
                     _ => "pine1",
                 };
@@ -640,7 +685,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, s: usize, dock: &mut Do
     let mood = if town.population == 0 {
         "Deserted".to_string()
     } else {
-        format!("{}: {:.0}% of food needs met, {}", town.name, town.fed * 100.0, season.name())
+        format!("{}: {:.0}% of food needs met, {}", town.name, town.fed * 100.0, year.name())
     };
     label(&painter, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
     dock.plan = Some((key, whole));

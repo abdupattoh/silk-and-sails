@@ -792,7 +792,8 @@ impl App {
         let zoom = self.zoom;
         let ground = self.ground(ui.ctx());
         let pictures = self.art(ui.ctx());
-        pictures.snow.set(scene::Season::of(&self.world).1);
+        let year = scene::Year::of(&self.world);
+        pictures.snow.set(year.deep);
         // Markers grow with the zoom, but more slowly than the ground.
         let grow = zoom.sqrt();
         let w = &self.world;
@@ -801,7 +802,8 @@ impl App {
         let centre = |i: usize| corner(i) + Vec2::splat(tile / 2.0);
         let whole = Rect::from_min_size(origin, Vec2::new(cols as f32, rows as f32) * tile);
         let all = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-        painter.image(ground, whole, all, Color32::WHITE);
+        // The countryside takes on the colour of the season.
+        painter.image(ground, whole, all, year.wash());
         if tile >= DETAIL_TILE {
             for i in (0..cols * rows).filter(|&i| w.map.at(i) == Terrain::Sea) {
                 let rect = Rect::from_min_size(corner(i), Vec2::splat(tile));
