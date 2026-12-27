@@ -1076,3 +1076,51 @@ fn a_new_world_starts_near_its_settled_shape() {
         }
     }
 }
+
+#[test]
+fn a_busy_trade_is_several_workshops() {
+    for p in 0..PACKS.len() {
+        let c = pack(p);
+        let most = c.labour.shop_most;
+        let w = World::new(c);
+        let several = (0..w.settlements.len())
+            .flat_map(|s| (0..w.settlements[s].sites.len()).map(move |k| (s, k)))
+            .filter(|&(s, k)| w.alike(s, k).count() > 1)
+            .count();
+        assert!(several > 0, "pack {p}: no town has two workshops of a trade");
+        for s in 0..w.settlements.len() {
+            for k in 0..w.settlements[s].sites.len() {
+                assert!(w.alike(s, k).count() <= most);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_workshop_that_outgrows_its_size_splits_and_nothing_is_lost() {
+    let mut c = pack(0);
+    c.labour.settle_days = 0;
+    let mut w = World::new(c);
+    let sums = |w: &World| {
+        let t = &w.settlements[0];
+        (
+            t.sites.iter().map(|x| x.capacity).sum::<f64>(),
+            t.sites.iter().map(|x| x.kit).sum::<f64>(),
+            t.groups.iter().map(|g| g.people).sum::<f64>(),
+            w.total_money(),
+        )
+    };
+    let before = w.settlements[0].sites.len();
+    let k = (0..before).find(|&k| w.alike(0, k).count() < w.config.labour.shop_most).expect("a trade with room to divide");
+    let grown = w.config.labour.shop_hands * 4.0 * w.per_worker(w.settlements[0].sites[k].recipe);
+    w.settlements[0].sites[k].capacity = grown;
+    let had = sums(&w);
+    // Sizes are looked at after each day's work.
+    w.step();
+    let t = &w.settlements[0];
+    assert!(t.sites.len() > before, "{} workshops, {before} before", t.sites.len());
+    assert_eq!(t.groups.len(), t.sites.len() + w.config.services.len() + 1, "groups in step with workshops");
+    let now = sums(&w);
+    assert!((now.3 - had.3).abs() < 1e-6 * had.3, "coin {} became {}", had.3, now.3);
+    assert!((now.2 - f64::from(t.population)).abs() < 1e-6);
+}
