@@ -95,6 +95,7 @@ impl World {
             died: 0,
             moved_in: party,
             moved_out: 0,
+            arrivals: [0.0; 2],
             birth_due: 0.0,
             death_due: 0.0,
             stock: vec![0.0; goods],

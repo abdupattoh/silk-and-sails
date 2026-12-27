@@ -129,8 +129,13 @@ enum Thing {
     Hall,
 }
 
-pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool) {
-    dock.watch(w, s);
+pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mut Option<usize>, open: bool, fast: bool) {
+    // Days go by too fast to follow one caller in and out.
+    if fast {
+        *dock = Dock { zoom: dock.zoom, pan: dock.pan, plan: dock.plan.take(), ..Default::default() };
+    } else {
+        dock.watch(w, s);
+    }
     let (view, drag) = ui.allocate_exact_size(ui.available_size(), Sense::drag());
     let painter = ui.painter_at(view);
     let time = ui.input(|i| i.time);
@@ -308,7 +313,7 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         .traders
         .iter()
         .enumerate()
-        .filter(|(i, t)| matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
+        .filter(|(i, t)| !fast && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
         .map(|(i, _)| i)
         .collect();
     let (mut sleepers, mut boats) = (0, 0);
@@ -345,10 +350,21 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
             *trader = Some(i);
         }
     }
-    label(&painter, Pos2::new(view.center().x, view.bottom() - 10.0), &format!(
-        "{} waiting; yesterday {} came in and {} set out loaded",
-        here.len(), dock.arrived, dock.left
-    ), 12.0);
+    if fast {
+        // A count at each way in, in place of the traders themselves.
+        let [land, water] = town.arrivals;
+        if let Some(&gate) = plan.road.first() {
+            label(&painter, gate + Vec2::new(44.0, -16.0), &format!("{land:.0} carts/day"), 12.0);
+        }
+        if let Some(&pier) = plan.piers.first().filter(|_| plan.harbour) {
+            label(&painter, pier + Vec2::new(40.0, -16.0) * unit, &format!("{water:.0} boats/day"), 12.0);
+        }
+    } else {
+        label(&painter, Pos2::new(view.center().x, view.bottom() - 10.0), &format!(
+            "{} waiting; yesterday {} came in and {} set out loaded",
+            here.len(), dock.arrived, dock.left
+        ), 12.0);
+    }
 
     // People about on the road and lanes, in the colour of what their trade
     // makes. A red mark means that they went short of food.

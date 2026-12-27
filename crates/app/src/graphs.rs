@@ -274,11 +274,38 @@ struct Stack<'a> {
     line: Option<(&'a str, &'a dyn Fn(&Tally) -> f64)>,
 }
 
+/// Room kept for the figures up the side, so that a wider number does not
+/// shift the chart.
+const AXIS: f32 = 46.0;
+
+/// The height of a chart, which glides to fit its figures instead of jumping.
+/// It holds still until they outgrow it or fall well short of it.
+pub(crate) fn steady_top(ui: &egui::Ui, id: &str, max: f64) -> f64 {
+    let id = egui::Id::new(("chart top", id));
+    let max = max.max(1e-6);
+    let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
+    let (mut shown, mut aim) = ui.data(|d| d.get_temp::<(f64, f64)>(id)).unwrap_or((0.0, 0.0));
+    if max > aim * 0.98 || max < aim * 0.55 {
+        // A round figure with some headroom.
+        let step = 10f64.powf((max * 1.25).log10().floor()) / 4.0;
+        aim = (max * 1.25 / step).ceil() * step;
+    }
+    shown = if shown <= 0.0 { aim } else { shown + (aim - shown) * (1.0 - (-dt * 3.0).exp()) };
+    if (shown - aim).abs() > aim * 0.002 {
+        ui.ctx().request_repaint();
+    } else {
+        shown = aim;
+    }
+    ui.data_mut(|d| d.insert_temp(id, (shown, aim)));
+    shown
+}
+
 fn plot(id: &'static str, height: f32) -> Plot<'static> {
     // Charts stay put; a drag on one is passed on to scroll the page.
     Plot::new(id)
         .height(height)
         .include_y(0.0)
+        .y_axis_min_width(AXIS)
         .allow_scroll(false)
         .allow_drag(false)
         .allow_zoom(false)
@@ -286,6 +313,17 @@ fn plot(id: &'static str, height: f32) -> Plot<'static> {
         .allow_axis_zoom_drag(false)
         .sense(egui::Sense::drag())
         .x_axis_label("year")
+}
+
+/// A named figure in a space that does not change as the figure does, so the
+/// lines below stay where they are.
+fn figure(ui: &mut egui::Ui, name: &str, value: &str) {
+    let width = 6.0 * name.len() as f32 + 48.0;
+    let text = egui::RichText::new(format!("{name} {value}")).small();
+    ui.allocate_ui_with_layout(egui::Vec2::new(width, 14.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_min_width(width);
+        ui.add(egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend));
+    });
 }
 
 fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
@@ -300,7 +338,13 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
         drawn.push(next);
     }
     let ink = ui.visuals().strong_text_color();
+    let max = seen.bars.iter().map(|(_, t)| {
+        let stacked: f64 = (0..chart.parts.len()).map(|k| (chart.value)(t, k)).sum();
+        stacked.max(chart.line.map_or(0.0, |(_, value)| value(t)))
+    });
+    let top = steady_top(ui, chart.id, max.fold(0.0, f64::max));
     let drawn_on = plot(chart.id, 210.0).show(ui, |p| {
+        p.set_plot_bounds_y(0.0..=top);
         for bars in drawn {
             p.bar_chart(bars);
         }
@@ -317,12 +361,12 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
         for (k, (name, color)) in chart.parts.iter().enumerate() {
             let (dot, _) = ui.allocate_exact_size(egui::Vec2::splat(8.0), egui::Sense::hover());
             ui.painter().circle_filled(dot.center(), 4.0, *color);
-            ui.small(format!("{name} {}{}", short((chart.value)(&seen.now, k)), chart.unit));
+            figure(ui, name, &format!("{}{}", short((chart.value)(&seen.now, k)), chart.unit));
         }
         if let Some((name, value)) = chart.line {
             let (dash, _) = ui.allocate_exact_size(egui::Vec2::new(14.0, 8.0), egui::Sense::hover());
             ui.painter().hline(dash.x_range(), dash.center().y, egui::Stroke::new(2.0, ink));
-            ui.small(format!("{name} {}{}", short(value(&seen.now)), chart.unit));
+            figure(ui, name, &format!("{}{}", short(value(&seen.now)), chart.unit));
         }
     });
     ui.add_space(10.0);

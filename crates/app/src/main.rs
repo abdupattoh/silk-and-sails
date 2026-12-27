@@ -28,6 +28,12 @@ const PICKED: Color32 = Color32::from_rgb(214, 69, 65);
 const AVERAGE: Color32 = Color32::from_gray(130);
 
 /// A log that says which version wrote it.
+/// "silk and sails log <scenario> <days> days", and which table it is.
+fn log_name(scenario: &str, days: u64, table: &str) -> String {
+    let scenario: String = scenario.chars().map(|c| if "\\/:*?\"<>|".contains(c) { '-' } else { c }).collect();
+    format!("silk and sails log {scenario} {days} days {table}.csv")
+}
+
 fn new_log(world: &World, every: u64) -> Log {
     let mut log = Log::new(world, every);
     for table in [&mut log.towns, &mut log.world] {
@@ -237,12 +243,12 @@ impl App {
         });
         ui.label(format!("Seed {}", self.world.config.seed));
         ui.add(Slider::new(&mut self.days_per_second, 0.2..=MAX_SPEED).logarithmic(true).text("days/s"));
-        if self.running && self.pace < self.days_per_second * 0.8 {
-            ui.small(format!("This computer manages about {:.0} days/s", self.pace));
-        }
-        if self.fast() {
-            ui.small("Running fast: traders are not drawn one by one.");
-        }
+        ui.small(if self.running && self.pace < self.days_per_second * 0.8 {
+            format!("This computer manages about {:.0} days/s", self.pace)
+        } else {
+            " ".to_string()
+        });
+        ui.small(if self.fast() { "Running fast: traders are shown as counts." } else { " " });
 
         let c = &mut self.world.config;
         ui.separator();
@@ -370,12 +376,12 @@ impl App {
             let full = if log.full { " (full)" } else { "" };
             ui.small(format!("{} KB collected{full}", log.bytes() / 1024));
             ui.horizontal(|ui| {
-                for (label, file, text) in
-                    [("Save towns", "towns.csv", &log.towns), ("Save world", "world.csv", &log.world)]
+                for (label, table, text) in [("Save towns", "towns", &log.towns), ("Save world", "world", &log.world)]
                 {
                     if ui.button(label).clicked() {
                         // Nothing useful to do on failure; the button can be pressed again.
-                        let _ = report::download(file, text.as_bytes());
+                        let file = log_name(&self.world.config.name, self.world.day, table);
+                        let _ = report::download(&file, text.as_bytes());
                     }
                 }
             });
@@ -860,6 +866,17 @@ impl App {
                 FontId::proportional(12.0),
                 Color32::BLACK,
             );
+            // Too fast to draw them one by one: say how many come in.
+            let came = town.arrivals[0] + town.arrivals[1];
+            if fast && came >= 0.5 {
+                painter.text(
+                    pos + Vec2::new(0.0, radius + 20.0),
+                    Align2::CENTER_CENTER,
+                    format!("{came:.0}/day"),
+                    FontId::proportional(10.0),
+                    Color32::from_black_alpha(170),
+                );
+            }
         }
         if let Some(click) = response.interact_pointer_pos().filter(|_| response.clicked()) {
             let nearest = (0..w.settlements.len()).min_by(|&a, &b| {
@@ -913,7 +930,8 @@ impl App {
             ui.horizontal(|ui| self.scene_buttons(ui));
         }
         let mut picked = None;
-        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked, self.roofless);
+        let fast = self.fast();
+        scene::show(ui, &self.world, self.town, &mut self.dock, &mut picked, self.roofless, fast);
         if !self.narrow {
             let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(360.0, 24.0));
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));
@@ -942,27 +960,36 @@ impl App {
         let Some((_, lines)) = &self.seen.charts else { return };
         let line = |name: &str, k: usize| Line::new(name.to_string(), PlotPoints::from(lines[k].clone()));
         let plot = |id: &'static str| {
-            Plot::new(id).height(170.0).include_y(0.0).allow_scroll(false).legend(Legend::default())
+            Plot::new(id).height(170.0).include_y(0.0).y_axis_min_width(46.0).allow_scroll(false).legend(Legend::default())
+        };
+        let top = |ui: &egui::Ui, id: &str, a: usize, b: usize| {
+            graphs::steady_top(ui, id, lines[a].iter().chain(&lines[b]).map(|p| p[1]).fold(0.0, f64::max))
         };
         let name = w.settlements[t].name.clone();
         ui.columns(4, |cols| {
             heading(&mut cols[0], open, &format!("Price of {}", w.config.goods[g].name), Topic::Prices);
+            let high = top(&cols[0], "price", 0, 1);
             plot("price").show(&mut cols[0], |p| {
+                p.set_plot_bounds_y(0.0..=high);
                 p.line(line("all towns", 0).color(AVERAGE));
                 p.line(line(&name, 1).color(PICKED));
             });
             heading(&mut cols[1], open, "Food needs met, %", Topic::Households);
-            plot("meals").include_y(100.0).show(&mut cols[1], |p| {
+            plot("meals").show(&mut cols[1], |p| {
+                p.set_plot_bounds_y(0.0..=105.0);
                 p.line(line("all towns", 2).color(AVERAGE));
                 p.line(line(&name, 3).color(PICKED));
             });
             heading(&mut cols[2], open, "Other needs met, %", Topic::Households);
-            plot("needs").include_y(100.0).show(&mut cols[2], |p| {
+            plot("needs").show(&mut cols[2], |p| {
+                p.set_plot_bounds_y(0.0..=105.0);
                 p.line(line("all towns", 4).color(AVERAGE));
                 p.line(line(&name, 5).color(PICKED));
             });
             heading(&mut cols[3], open, "People", Topic::Moving);
+            let high = top(&cols[3], "people", 6, 7);
             plot("people").show(&mut cols[3], |p| {
+                p.set_plot_bounds_y(0.0..=high);
                 p.line(line("average town", 6).color(AVERAGE));
                 p.line(line(&name, 7).color(PICKED));
             });

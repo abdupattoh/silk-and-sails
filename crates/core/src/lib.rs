@@ -158,6 +158,8 @@ pub struct Settlement {
     pub died: u32,
     pub moved_in: u32,
     pub moved_out: u32,
+    /// Traders coming in a day, by land and by water, over about a month.
+    pub arrivals: [f64; 2],
     birth_due: f64,
     death_due: f64,
     pub stock: Vec<f64>,
@@ -561,6 +563,7 @@ impl World {
                     died: 0,
                     moved_in: 0,
                     moved_out: 0,
+                    arrivals: [0.0; 2],
                     birth_due: 0.0,
                     death_due: 0.0,
                     opening_money: float + households + reserves.iter().sum::<f64>(),
@@ -818,6 +821,21 @@ impl World {
         moved / prices.iter().sum::<f64>().max(1e-9) * prices.len() as f64 / (prices.len() - 1) as f64
     }
 
+    fn count_arrivals(&mut self) {
+        let mut today = vec![[0.0; 2]; self.settlements.len()];
+        for m in &self.moves {
+            if let Move::Arrived { town, trader } = *m {
+                let water = self.config.transports[self.traders[trader].mode].quay;
+                today[town][usize::from(water)] += 1.0;
+            }
+        }
+        for (town, today) in self.settlements.iter_mut().zip(today) {
+            for (usual, today) in town.arrivals.iter_mut().zip(today) {
+                *usual += (today - *usual) / 30.0;
+            }
+        }
+    }
+
     pub fn step(&mut self) {
         self.day += 1;
         self.moves.clear();
@@ -852,6 +870,7 @@ impl World {
             self.act(i);
         }
         self.order = order;
+        self.count_arrivals();
         for s in 0..self.settlements.len() {
             self.note_loads(s);
         }
