@@ -29,6 +29,9 @@ pub struct Config {
     pub seasons: Seasons,
     pub bandits: Bandits,
     pub labour: Labour,
+    /// Who owns land and capital. Without it, each trade keeps all it earns.
+    #[serde(default)]
+    pub ownership: Option<Ownership>,
     /// Work that is bought on the spot and cannot be stored or carried.
     #[serde(rename = "service", default)]
     pub services: Vec<Service>,
@@ -304,6 +307,21 @@ pub struct Labour {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Ownership {
+    /// The tier that owns instead of working a trade. Its households are one
+    /// group in each town, with their own purse.
+    pub owners: String,
+    /// The owners' share of what workshops and land earn, after rent.
+    pub capital_share: f64,
+    /// The lords' share of what is earned from the land.
+    pub land_rent: f64,
+    /// `owners` as a position among the tiers.
+    #[serde(skip)]
+    pub(crate) tier: usize,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Houses {
     /// Days' work a house needs each day to stay sound.
     pub upkeep: f64,
@@ -453,6 +471,9 @@ impl Config {
             if let Some(kit) = &mut r.kit {
                 kit.good_id = index(&kit.good);
             }
+        }
+        if let Some(o) = &mut self.ownership {
+            o.tier = self.tiers.iter().position(|t| t.name == o.owners).unwrap_or(0);
         }
         for service in &mut self.services {
             service.by_tier = self.tiers.iter().map(|t| service.demand.get(&t.name).copied().unwrap_or(0.0)).collect();
@@ -604,6 +625,17 @@ impl Config {
             }
             if let Some(name) = x.demand.keys().find(|n| !self.tiers.iter().any(|t| &t.name == *n)) {
                 return Err(format!("service {}: unknown tier {name}", x.name));
+            }
+        }
+        if let Some(o) = &self.ownership {
+            let Some(tier) = self.tiers.iter().find(|t| t.name == o.owners) else {
+                return Err(format!("ownership: unknown tier {}", o.owners));
+            };
+            if self.tiers.len() < 2 || !(tier.share > 0.0 && tier.share < 1.0) {
+                return Err("ownership: the owners need a share between 0 and 1, and others to work".into());
+            }
+            if !((0.0..=1.0).contains(&o.capital_share) && (0.0..=1.0).contains(&o.land_rent)) {
+                return Err("ownership: capital_share and land_rent must be from 0 to 1".into());
             }
         }
         let d = &self.market;

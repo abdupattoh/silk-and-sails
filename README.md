@@ -38,6 +38,10 @@ Porters follow the loads handled in a town and are paid the toll. In 1850, build
 and keep houses sound, paid by households with coin to spare; houses left alone decay. The 1400
 pack has builders written out but switched off.
 
+In each town the owners (burghers, the middle class) are a household group with their own purse:
+they take dealers' profits, traders' spending and a share of what workshops and land earn, and
+stake new traders. Lords take rent from the land. See `docs/ownership.md`.
+
 ## Dealer pricing
 
 Each market is a dealer. Its price falls as stock rises, a lot costs the area under that curve,

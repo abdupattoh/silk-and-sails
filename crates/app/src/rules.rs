@@ -226,6 +226,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("A town's people are divided by trade, one for each of its industries. A share of each trade's people work, and it makes only as much as they can. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
             ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more.");
             ui.label("Services, such as servants and inns, are bought with coin left after goods, and cannot be stored or carried. A serving costs so many meals. People take up the work as it is wanted, first those with no room to work in their own trade.");
+            ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
             ui.label("Porters are called for by the loads taken in and out of a town, and are paid the toll. Where an era has builders, households with coin beyond what is never taxed pay them, and buy their materials, to keep houses sound and put up more. Houses that go without slowly decay.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
@@ -240,7 +241,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             }
             for (k, group) in s.groups.iter().enumerate() {
                 let (called, _) = w.trade(town, k);
-                if k < s.sites.len() {
+                if w.owners(town) == Some(k) {
+                    ui.label(format!("{called}, who own: {:.0} people, {:.0} coin a head", group.people, group.purse / group.people.max(1.0)));
+                } else if k < s.sites.len() {
                     ui.label(format!("{called}: {:.0} people, room for {:.0}, earning {:.1} a day", group.people, w.places(town, k), group.earns));
                 } else {
                     let i = k - s.sites.len();
@@ -253,6 +256,10 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "most leaving a poor trade", &mut l.change_share, 0.0..=1.0, 0.01);
                 setting(ui, "share of earnings that goes round", &mut l.shared_income, 0.0..=1.0, 0.01);
                 setting(ui, "spare coin spent on services", &mut l.service_budget, 0.0..=1.0, 0.01);
+                if let Some(o) = &mut w.config.ownership {
+                    setting(ui, "owners' share of earnings", &mut o.capital_share, 0.0..=1.0, 0.01);
+                    setting(ui, "lords' rent from the land", &mut o.land_rent, 0.0..=1.0, 0.01);
+                }
             });
             let p = &mut w.config.people;
             settings(ui, |ui| {

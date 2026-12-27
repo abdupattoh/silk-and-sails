@@ -324,7 +324,7 @@ lords = 3
 goods = { "cloth" = 2.0, "furs" = 3.0, "salted fish" = 4.0, "bread" = 4.0 }
 fashion_days = 180
 favourite_times = 2.5
-household_share = 0.02
+household_share = 0.05
 
 [[event]]
 name = "harvest failure"
@@ -422,6 +422,15 @@ color = "#975a16"
 #~ fee_meals = 6.0
 #~ color = "#c05621"
 #~ houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 0.1 }
+
+# Who owns. owners: the tier that owns instead of working, one household group in
+# each town. capital_share: its share of what workshops and land earn, after rent.
+# land_rent: the lords' share of what the land earns.
+# Guild craftsmen and peasants keep most of what they make; lords take dues from land.
+[ownership]
+owners = "burgher"
+capital_share = 0.05
+land_rent = 0.05
 
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a

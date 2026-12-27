@@ -30,6 +30,9 @@ impl World {
     /// in. Trades that make goods come first, in step with `sites`; services
     /// follow.
     pub fn trade(&self, s: usize, w: usize) -> (&str, &str) {
+        if let Some(o) = self.config.ownership.as_ref().filter(|_| self.owners(s) == Some(w)) {
+            return (&o.owners, "#6b46c1");
+        }
         let Some(site) = self.settlements[s].sites.get(w) else {
             let x = &self.config.services[w - self.settlements[s].sites.len()];
             return (&x.workers, &x.color);
@@ -812,7 +815,6 @@ impl World {
     }
 
     fn consume(&mut self, s: usize) {
-        let total: f64 = self.config.tiers.iter().map(|t| t.share * t.means).sum();
         let (mut meals_wanted, mut meals_eaten) = (0.0, 0.0);
         let (mut no_food, mut no_money) = (0.0, 0.0);
         let (mut goods_wanted, mut goods_got) = (0.0, 0.0);
@@ -825,13 +827,19 @@ impl World {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
         let (mut own_wanted, mut own_eaten) = (0.0, 0.0);
-        for t in 0..self.config.tiers.len() {
+        // Owners live as their own tier; the trades' households as the others.
+        let owner_tier = self.config.ownership.as_ref().map(|o| o.tier);
+        let owning = self.owners(s) == Some(w);
+        let mine = |t: usize| owner_tier.is_none_or(|o| (t == o) == owning);
+        let shares: f64 = (0..self.config.tiers.len()).filter(|&t| mine(t)).map(|t| self.config.tiers[t].share).sum();
+        let means_in_all: f64 = (0..self.config.tiers.len()).filter(|&t| mine(t)).map(|t| self.config.tiers[t].share * self.config.tiers[t].means).sum();
+        for t in (0..self.config.tiers.len()).filter(|&t| mine(t)) {
             let tier = &self.config.tiers[t];
             let (share, means, meals) = (tier.share, tier.means, tier.meals);
-            let count = population * share;
-            // Each tier can spend its share of the town's coin.
+            let count = population * share / shares;
+            // Each tier can spend its share of the group's coin.
             let mut budget =
-                (cash * share * means / total).min(self.settlements[s].groups[w].purse).min(self.settlements[s].household_cash);
+                (cash * share * means / means_in_all).min(self.settlements[s].groups[w].purse).min(self.settlements[s].household_cash);
             let start = budget;
 
             // Meals first, always from whichever food is cheapest right now.
@@ -912,6 +920,12 @@ impl World {
         };
         town.market_cash -= moved;
         town.household_cash += moved;
+        if moved > 0.0 {
+            self.to_owners(s, moved);
+        } else if let Some(k) = self.owners(s) {
+            let group = &mut self.settlements[s].groups[k];
+            group.purse -= (-moved).min(group.purse.max(0.0));
+        }
     }
 
     fn act(&mut self, i: usize) {
@@ -930,7 +944,8 @@ impl World {
                 let own = &self.config.transports[self.traders[i].mode];
                 let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * 15.0);
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
-                self.pay(i, here, treat);
+                let spent = self.pay(i, here, treat);
+                self.to_owners(here, spent);
                 self.restake(i, here);
                 if self.traders[i].cargo.is_some() {
                     // Still waiting to unload.
@@ -965,7 +980,15 @@ impl World {
             return;
         }
         let stake = start - cash;
-        if self.settlements[here].household_cash > stake * 10.0 {
+        // Where there are owners, they stake the newcomer from their own purse.
+        let can = match self.owners(here) {
+            Some(k) => self.settlements[here].groups[k].purse >= stake * 2.0 && self.settlements[here].household_cash >= stake,
+            None => self.settlements[here].household_cash > stake * 10.0,
+        };
+        if can {
+            if let Some(k) = self.owners(here) {
+                self.settlements[here].groups[k].purse -= stake;
+            }
             self.settlements[here].household_cash -= stake;
             self.traders[i].cash = start;
             self.traders[i].home = here;
@@ -1039,6 +1062,7 @@ impl World {
                 .collect();
             self.learn(i, here);
             self.settlements[here].household_cash += price - resale;
+            self.to_owners(here, price - resale);
         }
     }
 

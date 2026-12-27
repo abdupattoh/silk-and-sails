@@ -277,7 +277,7 @@ max_towns = 24
 # Taxes on coin households do not need. relief_share goes back to hungry towns,
 # the rest to the lords.
 [tax]
-rate_per_day = 0.004
+rate_per_day = 0.012
 free_per_head = 60.0
 relief_share = 0.4
 
@@ -295,7 +295,7 @@ lords = 2
 goods = { "tools" = 1.0, "coal" = 3.0 }
 fashion_days = 180
 favourite_times = 2.0
-household_share = 0.02
+household_share = 0.05
 
 [[event]]
 name = "harvest failure"
@@ -372,6 +372,15 @@ per_worker = 1.0
 fee_meals = 6.0
 color = "#c05621"
 houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 0.1 }
+
+# Who owns. owners: the tier that owns instead of working, one household group in
+# each town. capital_share: its share of what workshops and land earn, after rent.
+# land_rent: the lords' share of what the land earns.
+# Works and mines pay their owners a large share; little is owed for land.
+[ownership]
+owners = "middle class"
+capital_share = 0.25
+land_rent = 0.05
 
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a

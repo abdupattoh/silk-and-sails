@@ -803,3 +803,47 @@ fn a_service_must_say_what_calls_for_it() {
     let text = PACKS[1].replace("per_load = 1.0", "");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("one of demand, per_load or houses")));
 }
+
+#[test]
+fn owners_are_their_own_households_with_their_own_coin() {
+    for p in 0..PACKS.len() {
+        let w = run(pack(p), 360);
+        let o = w.config.ownership.clone().expect("both eras have owners");
+        let share = w.config.tiers.iter().find(|t| t.name == o.owners).unwrap().share;
+        for (s, town) in w.settlements.iter().enumerate().filter(|t| t.1.population > 0) {
+            let owners = &town.groups[w.owners(s).unwrap()];
+            let people: f64 = town.groups.iter().map(|g| g.people).sum();
+            assert!((owners.people / people - share).abs() < 1e-6, "pack {p}: {} of {people} own", owners.people);
+            // Workers do the town's work between them.
+            let working: f64 = (0..town.groups.len() - 1).map(|g| w.workers(s, g)).sum();
+            assert!((working / people - w.config.labour.workforce).abs() < 1e-6, "pack {p}: {working} of {people} work");
+        }
+    }
+}
+
+#[test]
+fn a_larger_share_of_earnings_makes_owners_richer() {
+    let coin_a_head = |share: f64| {
+        let mut c = pack(1);
+        c.ownership.as_mut().unwrap().capital_share = share;
+        let w = run(c, 720);
+        let (coin, people) = w.settlements.iter().enumerate().filter_map(|(s, t)| w.owners(s).map(|k| &t.groups[k])).fold((0.0, 0.0), |a, g| (a.0 + g.purse, a.1 + g.people));
+        coin / people
+    };
+    let (little, much) = (coin_a_head(0.05), coin_a_head(0.5));
+    assert!(much > little * 2.0, "{much:.0} coin a head with half the earnings, {little:.0} with a twentieth");
+}
+
+#[test]
+fn rent_reaches_the_lords_and_an_unknown_owner_is_refused() {
+    let held = |rent: f64| {
+        let mut c = pack(0);
+        c.ownership.as_mut().unwrap().land_rent = rent;
+        let w = run(c, 360);
+        w.lords.iter().map(|l| l.purse).sum::<f64>()
+    };
+    let (rent, none) = (held(0.2), held(0.0));
+    assert!(rent > none * 2.0, "lords hold {rent:.0} with rent, {none:.0} without");
+    let text = PACKS[0].replace("owners = \"burgher\"", "owners = \"nobody\"");
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown tier")));
+}

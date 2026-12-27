@@ -9,6 +9,7 @@ Files:
   docs/engine-performance-design.md
   docs/engine-performance-review.md
   docs/jobs-design.md
+  docs/ownership.md
   docs/tools-and-technology.md
   .github/workflows/pages.yml
   .gitignore
@@ -85,6 +86,10 @@ holds no more of a good than it takes to spoil (`[market] shelf_lives`).
 Porters follow the loads handled in a town and are paid the toll. In 1850, builders buy timber
 and keep houses sound, paid by households with coin to spare; houses left alone decay. The 1400
 pack has builders written out but switched off.
+
+In each town the owners (burghers, the middle class) are a household group with their own purse:
+they take dealers' profits, traders' spending and a share of what workshops and land earn, and
+stake new traders. Lords take rent from the land. See `docs/ownership.md`.
 
 ## Dealer pricing
 
@@ -679,6 +684,47 @@ new food thins every market's stock of the others.
 Keep the rules free of any one era: farm output, inputs (later fertiliser, fuel, machines) and
 tools stay per-recipe settings, so that twentieth-century farming is only another pack.
 
+===== FILE: docs/ownership.md =====
+
+# Ownership and wealth
+
+Money here is working capital: the total is fixed. Wealth that can grow is what people own.
+The plan has three kinds of owner: lords own land and take rent, owners (burghers, the middle
+class) own capital and take profit, and working households own their skill and take wages.
+
+## Built
+
+- **Owners** are one group of households in each town with a purse that lasts. The tier named by
+  `[ownership] owners` lives as this group and does no trade's work; the other households do the
+  town's work and live as the other tiers.
+- **Their income:** dealers' profits at the market (they bear losses first), what traders spend
+  from savings and pay for vehicles, and `capital_share` of what workshops and land earn.
+- **Their outlay:** food and goods of their tier, services, house upkeep, tax, and stakes for new
+  traders.
+- **Rent:** `land_rent` of what the land earns goes to the nearest lord, who pays household wages
+  across the towns on their lands.
+- Both shares are pack settings and can be changed on the page.
+
+## Settings, and why
+
+| | 1400 | 1850 |
+|---|---|---|
+| Owners | burghers, 15% | middle class, 20% |
+| capital_share | 0.05 | 0.25 |
+| land_rent | 0.05 | 0.05 |
+
+Higher shares leave more coin idle and more towns hungry: 1400 with rent at 0.2 had 16 to 30% of
+towns hungry, and 1850 with a capital share of 0.6 had 43%. Owners and lords have too little to
+spend on. To make room, lords now pay out 5% of their purse a day (was 2%), and 1850 taxes idle
+coin at 1.2% a day (was 0.4%).
+
+## Not built
+
+- **Investment.** Owners do not yet pay for new workshops, upgrades, stores, berths or stalls.
+  This is what should let the shares rise.
+- Owners' share of a town does not change with its wealth.
+- No ownership of particular workshops, mines, houses or ships, and no rents on houses.
+
 ===== FILE: docs/tools-and-technology.md =====
 
 # Tools, technology and mines: design sketch
@@ -840,7 +886,7 @@ wasm-bindgen target/wasm32-unknown-unknown/release/sim-app.wasm --out-dir web/pk
 
 [package]
 name = "sim-core"
-version = "0.26.0"
+version = "0.27.0"
 edition = "2021"
 
 [dependencies]
@@ -1245,7 +1291,7 @@ lords = 3
 goods = { "cloth" = 2.0, "furs" = 3.0, "salted fish" = 4.0, "bread" = 4.0 }
 fashion_days = 180
 favourite_times = 2.5
-household_share = 0.02
+household_share = 0.05
 
 [[event]]
 name = "harvest failure"
@@ -1343,6 +1389,15 @@ color = "#975a16"
 #~ fee_meals = 6.0
 #~ color = "#c05621"
 #~ houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 0.1 }
+
+# Who owns. owners: the tier that owns instead of working, one household group in
+# each town. capital_share: its share of what workshops and land earn, after rent.
+# land_rent: the lords' share of what the land earns.
+# Guild craftsmen and peasants keep most of what they make; lords take dues from land.
+[ownership]
+owners = "burgher"
+capital_share = 0.05
+land_rent = 0.05
 
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
@@ -1636,7 +1691,7 @@ max_towns = 24
 # Taxes on coin households do not need. relief_share goes back to hungry towns,
 # the rest to the lords.
 [tax]
-rate_per_day = 0.004
+rate_per_day = 0.012
 free_per_head = 60.0
 relief_share = 0.4
 
@@ -1654,7 +1709,7 @@ lords = 2
 goods = { "tools" = 1.0, "coal" = 3.0 }
 fashion_days = 180
 favourite_times = 2.0
-household_share = 0.02
+household_share = 0.05
 
 [[event]]
 name = "harvest failure"
@@ -1732,6 +1787,15 @@ fee_meals = 6.0
 color = "#c05621"
 houses = { upkeep = 0.11, build = 150.0, materials = { timber = 0.3 }, budget = 0.1 }
 
+# Who owns. owners: the tier that owns instead of working, one household group in
+# each town. capital_share: its share of what workshops and land earn, after rent.
+# land_rent: the lords' share of what the land earns.
+# Works and mines pay their owners a large share; little is owed for land.
+[ownership]
+owners = "middle class"
+capital_share = 0.25
+land_rent = 0.05
+
 # Households by trade. workforce: the share of people who work; each recipe's
 # per_worker is what one of them makes in a day. change_share: the most of a
 # poorly paid trade that moves on at a review.
@@ -1776,6 +1840,9 @@ pub struct Config {
     pub seasons: Seasons,
     pub bandits: Bandits,
     pub labour: Labour,
+    /// Who owns land and capital. Without it, each trade keeps all it earns.
+    #[serde(default)]
+    pub ownership: Option<Ownership>,
     /// Work that is bought on the spot and cannot be stored or carried.
     #[serde(rename = "service", default)]
     pub services: Vec<Service>,
@@ -2051,6 +2118,21 @@ pub struct Labour {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Ownership {
+    /// The tier that owns instead of working a trade. Its households are one
+    /// group in each town, with their own purse.
+    pub owners: String,
+    /// The owners' share of what workshops and land earn, after rent.
+    pub capital_share: f64,
+    /// The lords' share of what is earned from the land.
+    pub land_rent: f64,
+    /// `owners` as a position among the tiers.
+    #[serde(skip)]
+    pub(crate) tier: usize,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Houses {
     /// Days' work a house needs each day to stay sound.
     pub upkeep: f64,
@@ -2200,6 +2282,9 @@ impl Config {
             if let Some(kit) = &mut r.kit {
                 kit.good_id = index(&kit.good);
             }
+        }
+        if let Some(o) = &mut self.ownership {
+            o.tier = self.tiers.iter().position(|t| t.name == o.owners).unwrap_or(0);
         }
         for service in &mut self.services {
             service.by_tier = self.tiers.iter().map(|t| service.demand.get(&t.name).copied().unwrap_or(0.0)).collect();
@@ -2351,6 +2436,17 @@ impl Config {
             }
             if let Some(name) = x.demand.keys().find(|n| !self.tiers.iter().any(|t| &t.name == *n)) {
                 return Err(format!("service {}: unknown tier {name}", x.name));
+            }
+        }
+        if let Some(o) = &self.ownership {
+            let Some(tier) = self.tiers.iter().find(|t| t.name == o.owners) else {
+                return Err(format!("ownership: unknown tier {}", o.owners));
+            };
+            if self.tiers.len() < 2 || !(tier.share > 0.0 && tier.share < 1.0) {
+                return Err("ownership: the owners need a share between 0 and 1, and others to work".into());
+            }
+            if !((0.0..=1.0).contains(&o.capital_share) && (0.0..=1.0).contains(&o.land_rent)) {
+                return Err("ownership: capital_share and land_rent must be from 0 to 1".into());
             }
         }
         let d = &self.market;
@@ -2556,10 +2652,19 @@ impl World {
         }
         for l in 0..self.lords.len() {
             let seat = self.lords[l].seat;
-            // Servants and retainers are paid where the lord sits.
+            // Servants, bailiffs and retainers are paid across the lord's
+            // lands, so that rent does not all gather at the seat.
             let wages = self.lords[l].purse * elite.household_share;
             self.lords[l].purse -= wages;
-            self.settlements[seat].household_cash += wages;
+            let held: Vec<usize> = (0..self.settlements.len()).filter(|&t| self.landlord(t) == Some(l)).collect();
+            let people: f64 = held.iter().map(|&t| f64::from(self.settlements[t].population)).sum();
+            if people > 0.0 {
+                for &t in &held {
+                    self.settlements[t].household_cash += wages * f64::from(self.settlements[t].population) / people;
+                }
+            } else {
+                self.settlements[seat].household_cash += wages;
+            }
             for g in 0..self.config.goods.len() {
                 let want = self.craving(&self.lords[l], g);
                 if want > 0.0 {
@@ -3106,7 +3211,49 @@ impl World {
 
     /// Those of a trade's households who work.
     pub fn workers(&self, s: usize, w: usize) -> f64 {
-        self.settlements[s].groups[w].people * self.config.labour.workforce
+        self.settlements[s].groups[w].people * self.at_work_share()
+    }
+
+    /// The share of a trade's people who work. Owners do no trade's work, so
+    /// the others do the town's `workforce` between them.
+    pub(crate) fn at_work_share(&self) -> f64 {
+        (self.config.labour.workforce / (1.0 - self.owner_share())).min(1.0)
+    }
+
+    fn owner_share(&self) -> f64 {
+        self.config.ownership.as_ref().map_or(0.0, |o| self.config.tiers[o.tier].share)
+    }
+
+    /// Where a town's owners stand among its groups: after trades and services.
+    pub fn owners(&self, s: usize) -> Option<usize> {
+        self.config.ownership.as_ref()?;
+        Some(self.settlements[s].sites.len() + self.config.services.len())
+    }
+
+    /// Marks coin already in the town as the owners'.
+    pub(crate) fn to_owners(&mut self, s: usize, coin: f64) {
+        if let Some(k) = self.owners(s) {
+            let group = &mut self.settlements[s].groups[k];
+            group.purse += coin;
+            group.takings += coin;
+        }
+    }
+
+    /// The lord whose land a town stands on: the one seated nearest.
+    pub(crate) fn landlord(&self, s: usize) -> Option<usize> {
+        let at = self.map.xy(self.settlements[s].tile);
+        (0..self.lords.len()).min_by_key(|&l| {
+            let seat = self.map.xy(self.settlements[self.lords[l].seat].tile);
+            (at.0 - seat.0).pow(2) + (at.1 - seat.1).pow(2)
+        })
+    }
+
+    /// Of what a trade's industry earns, the shares for the lord and the owners.
+    fn dues(&self, s: usize, w: usize) -> (f64, f64) {
+        let Some(o) = &self.config.ownership else { return (0.0, 0.0) };
+        let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
+        let rent = if land && !self.lords.is_empty() { o.land_rent } else { 0.0 };
+        (rent, (1.0 - rent) * o.capital_share)
     }
 
     /// Workers busy giving a service on the last day.
@@ -3290,12 +3437,22 @@ impl World {
     /// A trade's industry pays its people. Part of it goes round the town, as
     /// lodging, odd jobs and local services do, and is shared out by head.
     pub(crate) fn earn(&mut self, s: usize, w: usize, coin: f64) {
-        let own = coin * (1.0 - self.config.labour.shared_income);
+        // Rent leaves for the lord, the owners take their share, and the rest
+        // is the workers'.
+        let (rent, capital) = self.dues(s, w);
+        if let Some(l) = self.landlord(s).filter(|_| rent > 0.0) {
+            self.lords[l].purse += coin * rent;
+        }
+        let owned = coin * capital;
+        let worked = coin * (1.0 - rent - capital);
+        let own = worked * (1.0 - self.config.labour.shared_income);
+        let coin = owned + worked;
         let town = &mut self.settlements[s];
         town.household_cash += coin;
         let group = &mut town.groups[w];
         group.purse += own;
         group.takings += own;
+        self.to_owners(s, owned);
     }
 
     /// Notes what each trade took home today.
@@ -3329,13 +3486,18 @@ impl World {
             .collect();
         need.extend(wanted.iter().zip(&self.config.services).map(|(n, x)| n / x.per_worker));
         let total: f64 = need.iter().sum();
+        let owners = self.owner_share();
+        let owned = self.config.ownership.is_some();
         let town = &mut self.settlements[s];
         town.served = vec![0.0; wanted.len()];
         town.service_wanted = wanted;
         town.groups = need
             .into_iter()
-            .map(|n| Group { people: population * n / total, fed: 1.0, ..Group::default() })
+            .map(|n| Group { people: population * (1.0 - owners) * n / total, fed: 1.0, ..Group::default() })
             .collect();
+        if owned {
+            town.groups.push(Group { people: population * owners, fed: 1.0, ..Group::default() });
+        }
         self.settle(s);
     }
 
@@ -3355,8 +3517,9 @@ impl World {
             return 0.0;
         }
         let made = self.per_worker(site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
-        let labour = &self.config.labour;
-        (price - cost).max(0.0) * made * (1.0 - labour.shared_income) * labour.workforce
+        let (rent, capital) = self.dues(s, w);
+        let own = (1.0 - rent - capital) * (1.0 - self.config.labour.shared_income);
+        (price - cost).max(0.0) * made * own * self.at_work_share()
     }
 
     pub(crate) fn change_trades(&mut self, s: usize) {
@@ -3369,7 +3532,7 @@ impl World {
     /// those who earn less than service pays.
     fn fill_services(&mut self, s: usize) {
         let sites = self.settlements[s].sites.len();
-        let (share, workforce) = (self.config.labour.change_share, self.config.labour.workforce);
+        let (share, workforce) = (self.config.labour.change_share, self.at_work_share());
         for i in 0..self.config.services.len() {
             let per_worker = self.config.services[i].per_worker;
             let goal = self.settlements[s].service_wanted[i] / per_worker / workforce;
@@ -3421,7 +3584,8 @@ impl World {
         // pay one more.
         let groups = &self.settlements[s].groups;
         let value: Vec<f64> = groups.iter().map(|g| g.earns).collect();
-        let mean: f64 = groups.iter().map(|g| g.earns * g.people).sum::<f64>() / population;
+        let workers = self.owners(s).unwrap_or(groups.len());
+        let mean: f64 = groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (population * (1.0 - self.owner_share()));
         let draw: Vec<f64> = (0..trades)
             .map(|w| (self.prospect(s, w) - mean).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))
             .collect();
@@ -3432,7 +3596,7 @@ impl World {
         let share = self.config.labour.change_share;
         let town = &mut self.settlements[s];
         let (mut people, mut purse) = (0.0, 0.0);
-        for (group, &v) in town.groups.iter_mut().zip(&value) {
+        for (group, &v) in town.groups.iter_mut().zip(&value).take(workers) {
             let leaving = share * ((mean - v) / mean).clamp(0.0, 1.0);
             let (n, coin) = (group.people * leaving, group.purse * leaving);
             group.people -= n;
@@ -3490,6 +3654,9 @@ impl World {
     /// in. Trades that make goods come first, in step with `sites`; services
     /// follow.
     pub fn trade(&self, s: usize, w: usize) -> (&str, &str) {
+        if let Some(o) = self.config.ownership.as_ref().filter(|_| self.owners(s) == Some(w)) {
+            return (&o.owners, "#6b46c1");
+        }
         let Some(site) = self.settlements[s].sites.get(w) else {
             let x = &self.config.services[w - self.settlements[s].sites.len()];
             return (&x.workers, &x.color);
@@ -4272,7 +4439,6 @@ impl World {
     }
 
     fn consume(&mut self, s: usize) {
-        let total: f64 = self.config.tiers.iter().map(|t| t.share * t.means).sum();
         let (mut meals_wanted, mut meals_eaten) = (0.0, 0.0);
         let (mut no_food, mut no_money) = (0.0, 0.0);
         let (mut goods_wanted, mut goods_got) = (0.0, 0.0);
@@ -4285,13 +4451,19 @@ impl World {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
         let (mut own_wanted, mut own_eaten) = (0.0, 0.0);
-        for t in 0..self.config.tiers.len() {
+        // Owners live as their own tier; the trades' households as the others.
+        let owner_tier = self.config.ownership.as_ref().map(|o| o.tier);
+        let owning = self.owners(s) == Some(w);
+        let mine = |t: usize| owner_tier.is_none_or(|o| (t == o) == owning);
+        let shares: f64 = (0..self.config.tiers.len()).filter(|&t| mine(t)).map(|t| self.config.tiers[t].share).sum();
+        let means_in_all: f64 = (0..self.config.tiers.len()).filter(|&t| mine(t)).map(|t| self.config.tiers[t].share * self.config.tiers[t].means).sum();
+        for t in (0..self.config.tiers.len()).filter(|&t| mine(t)) {
             let tier = &self.config.tiers[t];
             let (share, means, meals) = (tier.share, tier.means, tier.meals);
-            let count = population * share;
-            // Each tier can spend its share of the town's coin.
+            let count = population * share / shares;
+            // Each tier can spend its share of the group's coin.
             let mut budget =
-                (cash * share * means / total).min(self.settlements[s].groups[w].purse).min(self.settlements[s].household_cash);
+                (cash * share * means / means_in_all).min(self.settlements[s].groups[w].purse).min(self.settlements[s].household_cash);
             let start = budget;
 
             // Meals first, always from whichever food is cheapest right now.
@@ -4372,6 +4544,12 @@ impl World {
         };
         town.market_cash -= moved;
         town.household_cash += moved;
+        if moved > 0.0 {
+            self.to_owners(s, moved);
+        } else if let Some(k) = self.owners(s) {
+            let group = &mut self.settlements[s].groups[k];
+            group.purse -= (-moved).min(group.purse.max(0.0));
+        }
     }
 
     fn act(&mut self, i: usize) {
@@ -4390,7 +4568,8 @@ impl World {
                 let own = &self.config.transports[self.traders[i].mode];
                 let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * 15.0);
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
-                self.pay(i, here, treat);
+                let spent = self.pay(i, here, treat);
+                self.to_owners(here, spent);
                 self.restake(i, here);
                 if self.traders[i].cargo.is_some() {
                     // Still waiting to unload.
@@ -4425,7 +4604,15 @@ impl World {
             return;
         }
         let stake = start - cash;
-        if self.settlements[here].household_cash > stake * 10.0 {
+        // Where there are owners, they stake the newcomer from their own purse.
+        let can = match self.owners(here) {
+            Some(k) => self.settlements[here].groups[k].purse >= stake * 2.0 && self.settlements[here].household_cash >= stake,
+            None => self.settlements[here].household_cash > stake * 10.0,
+        };
+        if can {
+            if let Some(k) = self.owners(here) {
+                self.settlements[here].groups[k].purse -= stake;
+            }
             self.settlements[here].household_cash -= stake;
             self.traders[i].cash = start;
             self.traders[i].home = here;
@@ -4499,6 +4686,7 @@ impl World {
                 .collect();
             self.learn(i, here);
             self.settlements[here].household_cash += price - resale;
+            self.to_owners(here, price - resale);
         }
     }
 
@@ -6510,11 +6698,55 @@ fn a_service_must_say_what_calls_for_it() {
     assert!(Config::parse(&text).is_err_and(|e| e.contains("one of demand, per_load or houses")));
 }
 
+#[test]
+fn owners_are_their_own_households_with_their_own_coin() {
+    for p in 0..PACKS.len() {
+        let w = run(pack(p), 360);
+        let o = w.config.ownership.clone().expect("both eras have owners");
+        let share = w.config.tiers.iter().find(|t| t.name == o.owners).unwrap().share;
+        for (s, town) in w.settlements.iter().enumerate().filter(|t| t.1.population > 0) {
+            let owners = &town.groups[w.owners(s).unwrap()];
+            let people: f64 = town.groups.iter().map(|g| g.people).sum();
+            assert!((owners.people / people - share).abs() < 1e-6, "pack {p}: {} of {people} own", owners.people);
+            // Workers do the town's work between them.
+            let working: f64 = (0..town.groups.len() - 1).map(|g| w.workers(s, g)).sum();
+            assert!((working / people - w.config.labour.workforce).abs() < 1e-6, "pack {p}: {working} of {people} work");
+        }
+    }
+}
+
+#[test]
+fn a_larger_share_of_earnings_makes_owners_richer() {
+    let coin_a_head = |share: f64| {
+        let mut c = pack(1);
+        c.ownership.as_mut().unwrap().capital_share = share;
+        let w = run(c, 720);
+        let (coin, people) = w.settlements.iter().enumerate().filter_map(|(s, t)| w.owners(s).map(|k| &t.groups[k])).fold((0.0, 0.0), |a, g| (a.0 + g.purse, a.1 + g.people));
+        coin / people
+    };
+    let (little, much) = (coin_a_head(0.05), coin_a_head(0.5));
+    assert!(much > little * 2.0, "{much:.0} coin a head with half the earnings, {little:.0} with a twentieth");
+}
+
+#[test]
+fn rent_reaches_the_lords_and_an_unknown_owner_is_refused() {
+    let held = |rent: f64| {
+        let mut c = pack(0);
+        c.ownership.as_mut().unwrap().land_rent = rent;
+        let w = run(c, 360);
+        w.lords.iter().map(|l| l.purse).sum::<f64>()
+    };
+    let (rent, none) = (held(0.2), held(0.0));
+    assert!(rent > none * 2.0, "lords hold {rent:.0} with rent, {none:.0} without");
+    let text = PACKS[0].replace("owners = \"burgher\"", "owners = \"nobody\"");
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("unknown tier")));
+}
+
 ===== FILE: crates/app/Cargo.toml =====
 
 [package]
 name = "sim-app"
-version = "0.26.0"
+version = "0.27.0"
 edition = "2021"
 
 [dependencies]
@@ -8492,6 +8724,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("A town's people are divided by trade, one for each of its industries. A share of each trade's people work, and it makes only as much as they can. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
             ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more.");
             ui.label("Services, such as servants and inns, are bought with coin left after goods, and cannot be stored or carried. A serving costs so many meals. People take up the work as it is wanted, first those with no room to work in their own trade.");
+            ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
             ui.label("Porters are called for by the loads taken in and out of a town, and are paid the toll. Where an era has builders, households with coin beyond what is never taxed pay them, and buy their materials, to keep houses sound and put up more. Houses that go without slowly decay.");
             ui.label("A town's comfort is how far its food needs were met over recent weeks. Births fall as comfort falls, and deaths rise. Nobody is born or dies singly here: rates add up until a whole person is due.");
             let p = &w.config.people;
@@ -8506,7 +8739,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             }
             for (k, group) in s.groups.iter().enumerate() {
                 let (called, _) = w.trade(town, k);
-                if k < s.sites.len() {
+                if w.owners(town) == Some(k) {
+                    ui.label(format!("{called}, who own: {:.0} people, {:.0} coin a head", group.people, group.purse / group.people.max(1.0)));
+                } else if k < s.sites.len() {
                     ui.label(format!("{called}: {:.0} people, room for {:.0}, earning {:.1} a day", group.people, w.places(town, k), group.earns));
                 } else {
                     let i = k - s.sites.len();
@@ -8519,6 +8754,10 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "most leaving a poor trade", &mut l.change_share, 0.0..=1.0, 0.01);
                 setting(ui, "share of earnings that goes round", &mut l.shared_income, 0.0..=1.0, 0.01);
                 setting(ui, "spare coin spent on services", &mut l.service_budget, 0.0..=1.0, 0.01);
+                if let Some(o) = &mut w.config.ownership {
+                    setting(ui, "owners' share of earnings", &mut o.capital_share, 0.0..=1.0, 0.01);
+                    setting(ui, "lords' rent from the land", &mut o.land_rent, 0.0..=1.0, 0.01);
+                }
             });
             let p = &mut w.config.people;
             settings(ui, |ui| {

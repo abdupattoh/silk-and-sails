@@ -130,10 +130,19 @@ impl World {
         }
         for l in 0..self.lords.len() {
             let seat = self.lords[l].seat;
-            // Servants and retainers are paid where the lord sits.
+            // Servants, bailiffs and retainers are paid across the lord's
+            // lands, so that rent does not all gather at the seat.
             let wages = self.lords[l].purse * elite.household_share;
             self.lords[l].purse -= wages;
-            self.settlements[seat].household_cash += wages;
+            let held: Vec<usize> = (0..self.settlements.len()).filter(|&t| self.landlord(t) == Some(l)).collect();
+            let people: f64 = held.iter().map(|&t| f64::from(self.settlements[t].population)).sum();
+            if people > 0.0 {
+                for &t in &held {
+                    self.settlements[t].household_cash += wages * f64::from(self.settlements[t].population) / people;
+                }
+            } else {
+                self.settlements[seat].household_cash += wages;
+            }
             for g in 0..self.config.goods.len() {
                 let want = self.craving(&self.lords[l], g);
                 if want > 0.0 {
