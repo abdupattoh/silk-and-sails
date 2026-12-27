@@ -433,7 +433,8 @@ fn a_trade_makes_no_more_than_its_people_can_work() {
         for (s, before) in before.iter().enumerate() {
             for (k, site) in w.settlements[s].sites.iter().enumerate() {
                 // People may have been born since the day's work.
-                assert!(site.made <= w.per_worker(site.recipe) * before[k] * 1.01 + 1e-9);
+                let better: f64 = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.gain).sum();
+                assert!(site.made <= w.per_worker(site.recipe) * before[k] * (1.0 + better) * 1.01 + 1e-9);
             }
         }
     }

@@ -143,8 +143,9 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         }
         label(&painter, Pos2::new(plot.center().x, plot.bottom() - 6.0 * unit), &r.name, 11.0);
         let hands = if k < town.groups.len() { w.workers(s, k).min(w.places(s, k)) } else { 0.0 };
+        let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
         explain(ui, plot, ("site", k), format!(
-            "{hands:.0} {} work here, {:.0}% equipped\n{}: makes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
+            "{hands:.0} {} work here, {:.0}% equipped\n{}{had}: makes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
             w.trade(s, k).0, w.equipped(s, k) * 100.0, r.name, site.made, site.capacity, r.output, busy * 100.0, site.cash
         ));
     }

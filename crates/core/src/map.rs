@@ -296,6 +296,8 @@ pub struct Route {
     pub days: u32,
     /// Tiles passed through, from start to end.
     pub path: Vec<usize>,
+    /// Share of those tiles with a track or road, when the route was found.
+    pub worn_share: f64,
 }
 
 /// Routes between every pair of towns, worked out once and looked up after.
@@ -331,7 +333,9 @@ impl Routes {
                 path.reverse();
                 let km = spread[to].0 as f64 / 1000.0;
                 let days = (km / transport.km_per_day).ceil().max(1.0) as u32;
-                routes.push(Some(Route { days, path }));
+                let worn = path.iter().filter(|&&t| map.road(t) > 0).count();
+                let worn_share = worn as f64 / path.len().max(1) as f64;
+                routes.push(Some(Route { days, path, worn_share }));
             }
         }
         Routes { towns, routes }

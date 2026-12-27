@@ -116,9 +116,7 @@ impl World {
             return 0.0;
         }
         let Some(route) = self.routes[mode].get(from, to) else { return 0.0 };
-        let worn = route.path.iter().filter(|&&t| self.map.road(t) > 0).count();
-        let share = worn as f64 / route.path.len().max(1) as f64;
-        b.chance_per_day * (1.0 - b.road_safety * share)
+        b.chance_per_day * (1.0 - b.road_safety * route.worn_share)
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.

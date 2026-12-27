@@ -129,8 +129,11 @@ impl World {
             }
             let output = (site.capacity * site.level).min(self.per_worker(site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
             let gain = upgrade.gain * output * (price - cost) * self.owners_share_of(s, w);
-            let coin = upgrade.cost_days * self.config.goods[g].base_price * site.capacity;
-            let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * site.capacity)).collect();
+            // Gear is bought for the hands there are, not for empty places,
+            // though never for less than a quarter of the works.
+            let size = site.capacity.min(self.per_worker(site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
+            let coin = upgrade.cost_days * self.config.goods[g].base_price * size;
+            let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * size)).collect();
             let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
             if gain <= 0.0 {
                 continue;

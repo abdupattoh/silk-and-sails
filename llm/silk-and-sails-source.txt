@@ -1,4 +1,4 @@
-Version: v0.29.52
+Version: v0.29.53
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1115,7 +1115,7 @@ inputs = { grain = 1.0 }
 per_head = 1.2
 per_worker = 35.0
 upgrades = [
-  { name = "water mill", gain = 0.25, cost_days = 20.0 },
+  { name = "water mill", gain = 0.25, cost_days = 3.0 },
 ]
 
 [[recipe]]
@@ -3338,9 +3338,7 @@ impl World {
             return 0.0;
         }
         let Some(route) = self.routes[mode].get(from, to) else { return 0.0 };
-        let worn = route.path.iter().filter(|&&t| self.map.road(t) > 0).count();
-        let share = worn as f64 / route.path.len().max(1) as f64;
-        b.chance_per_day * (1.0 - b.road_safety * share)
+        b.chance_per_day * (1.0 - b.road_safety * route.worn_share)
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.
@@ -3492,8 +3490,11 @@ impl World {
             }
             let output = (site.capacity * site.level).min(self.per_worker(site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
             let gain = upgrade.gain * output * (price - cost) * self.owners_share_of(s, w);
-            let coin = upgrade.cost_days * self.config.goods[g].base_price * site.capacity;
-            let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * site.capacity)).collect();
+            // Gear is bought for the hands there are, not for empty places,
+            // though never for less than a quarter of the works.
+            let size = site.capacity.min(self.per_worker(site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
+            let coin = upgrade.cost_days * self.config.goods[g].base_price * size;
+            let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * size)).collect();
             let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
             if gain <= 0.0 {
                 continue;
@@ -6049,6 +6050,8 @@ pub struct Route {
     pub days: u32,
     /// Tiles passed through, from start to end.
     pub path: Vec<usize>,
+    /// Share of those tiles with a track or road, when the route was found.
+    pub worn_share: f64,
 }
 
 /// Routes between every pair of towns, worked out once and looked up after.
@@ -6084,7 +6087,9 @@ impl Routes {
                 path.reverse();
                 let km = spread[to].0 as f64 / 1000.0;
                 let days = (km / transport.km_per_day).ceil().max(1.0) as u32;
-                routes.push(Some(Route { days, path }));
+                let worn = path.iter().filter(|&&t| map.road(t) > 0).count();
+                let worn_share = worn as f64 / path.len().max(1) as f64;
+                routes.push(Some(Route { days, path, worn_share }));
             }
         }
         Routes { towns, routes }
@@ -6935,7 +6940,8 @@ fn a_trade_makes_no_more_than_its_people_can_work() {
         for (s, before) in before.iter().enumerate() {
             for (k, site) in w.settlements[s].sites.iter().enumerate() {
                 // People may have been born since the day's work.
-                assert!(site.made <= w.per_worker(site.recipe) * before[k] * 1.01 + 1e-9);
+                let better: f64 = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.gain).sum();
+                assert!(site.made <= w.per_worker(site.recipe) * before[k] * (1.0 + better) * 1.01 + 1e-9);
             }
         }
     }
@@ -9430,7 +9436,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     let r = &w.config.recipes[site.recipe];
                     let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
                     let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
-                    ui.label(&r.name);
+                    let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
+                    ui.label(format!("{}{had}", r.name));
                     ui.label(format!("{:.0} / {:.0}", site.made, site.capacity));
                     ui.label(format!("{:.1}", price(&r.output)));
                     ui.label(format!("{cost:.1}"));
@@ -9854,8 +9861,9 @@ pub fn show(ui: &mut egui::Ui, w: &World, s: usize, dock: &mut Dock, trader: &mu
         }
         label(&painter, Pos2::new(plot.center().x, plot.bottom() - 6.0 * unit), &r.name, 11.0);
         let hands = if k < town.groups.len() { w.workers(s, k).min(w.places(s, k)) } else { 0.0 };
+        let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
         explain(ui, plot, ("site", k), format!(
-            "{hands:.0} {} work here, {:.0}% equipped\n{}: makes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
+            "{hands:.0} {} work here, {:.0}% equipped\n{}{had}: makes {:.0} of {:.0} {} a day, working at {:.0}%\nholds {:.0} coin",
             w.trade(s, k).0, w.equipped(s, k) * 100.0, r.name, site.made, site.capacity, r.output, busy * 100.0, site.cash
         ));
     }
