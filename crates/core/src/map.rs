@@ -292,16 +292,20 @@ impl Map {
         town: &[bool],
         // Kept between searches, so that each need not ask for its own.
         best: &mut Vec<(u64, usize)>,
-        queue: &mut BinaryHeap<Reverse<(u64, usize)>>,
+        queue: &mut BinaryHeap<Reverse<u64>>,
+        near: &[[u32; 4]],
     ) {
         best.clear();
         best.resize(self.tiles.len(), (u64::MAX, usize::MAX));
         best[from] = (0, from);
         queue.clear();
-        queue.push(Reverse((0, from)));
+        // Distance above, tile below: one number to compare, in the same order
+        // as the pair.
+        queue.push(Reverse(from as u64));
         // Once every town is reached there is nothing more to learn.
         let mut unreached = town.iter().filter(|&&t| t).count();
-        while let Some(Reverse((so_far, i))) = queue.pop() {
+        while let Some(Reverse(key)) = queue.pop() {
+            let (so_far, i) = (key >> TILE_BITS, (key & ((1 << TILE_BITS) - 1)) as usize);
             if so_far > best[i].0 {
                 continue;
             }
@@ -314,7 +318,11 @@ impl Map {
                     continue;
                 }
             }
-            for j in self.neighbours(i) {
+            for &j in &near[i] {
+                if j == u32::MAX {
+                    continue;
+                }
+                let j = j as usize;
                 let step = match steps[j] {
                     Some(step) => step,
                     // The last step, from water onto the quay.
@@ -324,7 +332,7 @@ impl Map {
                 let next = so_far + step;
                 if next < best[j].0 {
                     best[j] = (next, i);
-                    queue.push(Reverse((next, j)));
+                    queue.push(Reverse(next << TILE_BITS | j as u64));
                 }
             }
         }
@@ -340,6 +348,9 @@ pub struct Route {
     /// Share of those tiles with a track or road, when the route was found.
     pub worn_share: f64,
 }
+
+/// Bits of a queue entry that hold the tile: room for four million.
+const TILE_BITS: u32 = 22;
 
 /// Routes between every pair of towns, worked out once and looked up after.
 pub struct Routes {
@@ -361,10 +372,20 @@ impl Routes {
         let mut routes = Vec::with_capacity(towns * towns);
         let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
         let steps = map.steps(transport, roads, km_per_tile);
+        assert!(map.tiles.len() < 1 << TILE_BITS, "map too large for the route search");
+        let near: Vec<[u32; 4]> = (0..map.tiles.len())
+            .map(|i| {
+                let mut near = [u32::MAX; 4];
+                for (slot, j) in near.iter_mut().zip(map.neighbours(i)) {
+                    *slot = j as u32;
+                }
+                near
+            })
+            .collect();
         let mut town = vec![false; map.tiles.len()];
         sites.iter().for_each(|&s| town[s] = true);
         for &from in sites {
-            map.spread(from, transport.quay, km_per_tile, &steps, &town, &mut spread, &mut queue);
+            map.spread(from, transport.quay, km_per_tile, &steps, &town, &mut spread, &mut queue, &near);
             for &to in sites {
                 if from == to || spread[to].0 == u64::MAX {
                     routes.push(None);
