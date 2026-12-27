@@ -1,4 +1,4 @@
-Version: v0.30.54
+Version: v0.30.55
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -7455,7 +7455,7 @@ fn houses_without_upkeep_decay() {
 #[test]
 fn a_service_must_say_what_calls_for_it() {
     let text = PACKS[1].replace("per_load = 1.0", "");
-    assert!(Config::parse(&text).is_err_and(|e| e.contains("one of demand, per_load or houses")));
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("one of demand, per_load, houses or post")));
 }
 
 #[test]
@@ -7604,6 +7604,54 @@ fn few_towns_go_hungry_in_either_era() {
         let (hungry, owners_fed) = (hungry / towns, owners_fed / towns);
         assert!(hungry < 0.25 && owners_fed > 0.8, "pack {p}: {hungry:.2} of towns hungry, owners {owners_fed:.2} fed");
     }
+}
+
+#[test]
+fn public_posts_are_paid_from_taxes_and_employ_people() {
+    for p in 0..PACKS.len() {
+        let staff = |share: f64| {
+            let mut c = pack(p);
+            c.tax.posts_share = share;
+            let w = run(c, 720);
+            let (mut served, mut people) = (0.0, 0.0);
+            for t in &w.settlements {
+                for (i, x) in w.config.services.iter().enumerate().filter(|x| x.1.post.is_some()) {
+                    let _ = x;
+                    served += t.served[i];
+                }
+                people += f64::from(t.population);
+            }
+            served / people
+        };
+        let (paid, unpaid) = (staff(pack(p).tax.posts_share), staff(0.0));
+        assert!(paid > 0.008 && unpaid == 0.0, "pack {p}: {paid:.4} a head on post when paid, {unpaid:.4} when not");
+    }
+}
+
+#[test]
+fn public_posts_curb_bandits_fire_and_disease() {
+    // The same misfortunes befall, guarded or not.
+    let harm = |share: f64| {
+        let (mut robberies, mut lost, mut died) = (0.0, 0.0, 0.0);
+        for seed in 0..4 {
+            let mut c = pack(0);
+            c.seed = seed;
+            c.tax.posts_share = share;
+            let w = run(c, 1440);
+            robberies += w.robberies as f64;
+            lost += w.totals.lost.iter().sum::<f64>();
+            died += w.settlements.iter().map(|t| f64::from(t.died)).sum::<f64>();
+        }
+        (robberies, lost, died)
+    };
+    let (guarded, open) = (harm(0.4), harm(0.0));
+    assert!(guarded.0 < open.0 * 0.9 && guarded.1 < open.1 && guarded.2 < open.2 * 1.02, "guarded {guarded:?}, open {open:?}");
+}
+
+#[test]
+fn tax_shares_cannot_exceed_the_tax() {
+    let text = PACKS[0].replace("posts_share = 0.25", "posts_share = 0.7");
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("more than the whole")));
 }
 
 ===== FILE: crates/app/Cargo.toml =====
