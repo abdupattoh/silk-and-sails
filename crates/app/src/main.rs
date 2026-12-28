@@ -28,6 +28,14 @@ use sim_core::folk::Register;
 use sim_core::ledger::Ledger;
 use sim_core::{Config, Day, Log, Place, Terrain, World};
 
+/// A farmhouse seen from the road: walls and a thatched roof.
+fn farmhouse(painter: &egui::Painter, at: Pos2, size: f32) {
+    let walls = Rect::from_center_size(at, Vec2::new(size * 2.0, size * 1.2));
+    painter.rect_filled(walls, 0.0, Color32::from_rgb(206, 188, 152));
+    let roof = vec![walls.left_top() + Vec2::new(-size * 0.2, 0.0), at - Vec2::new(0.0, size * 1.7), walls.right_top() + Vec2::new(size * 0.2, 0.0)];
+    painter.add(egui::Shape::convex_polygon(roof, Color32::from_rgb(122, 92, 54), Stroke::new(0.6, Color32::from_black_alpha(150))));
+}
+
 /// Set by build.rs from the commit history.
 const VERSION: &str = env!("APP_VERSION");
 
@@ -193,6 +201,8 @@ struct App {
     span: usize,
     /// How strongly each tile's track is drawn, and which map that is of.
     worn: ((usize, u64), Vec<f32>),
+    /// Farmsteads as last worked out, and for which pack, world and month.
+    farms: ((usize, u64, u64), Vec<sim_core::Farmstead>),
     /// The same for water and rail legs, by transport and the two towns.
     lanes: std::collections::BTreeMap<(usize, usize, usize), f32>,
     pictures: Option<std::rc::Rc<sprites::Sprites>>,
@@ -266,6 +276,7 @@ impl App {
             span: 0,
             pictures: None,
             worn: ((usize::MAX, 0), Vec::new()),
+            farms: ((usize::MAX, 0, 0), Vec::new()),
             lanes: Default::default(),
             ground: None,
             map_speed: None,
@@ -572,6 +583,7 @@ impl App {
             return;
         }
         let w = &mut self.world;
+        let out: f64 = w.farmsteads().iter().filter(|f| f.town == self.town).map(|f| f.people).sum();
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
         if ui.button("Look inside").on_hover_text("Or double-click the town on the map.").clicked() {
@@ -595,6 +607,9 @@ impl App {
         }
         ui.small(format!("born {}, died {}", town.born, town.died));
         ui.small(format!("moved in {}, moved out {}", town.moved_in, town.moved_out));
+        if out >= 1.0 {
+            ui.small(format!("{out:.0} live on farmsteads, {:.0} in the town", f64::from(town.population) - out));
+        }
         if town.population == 0 {
             ui.label("Deserted");
         } else {
@@ -1031,6 +1046,33 @@ impl App {
             let reach = w.config.events[trouble.kind].radius_tiles.max(1.5) as f32 * tile;
             let color = Color32::from_rgba_unmultiplied(180, 30, 30, 140);
             painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
+        }
+
+        // Farmsteads out on the land, and on market day their carts.
+        if tile >= DETAIL_TILE {
+            let stamp = (self.pack, w.config.seed, w.day / 30);
+            if self.farms.0 != stamp {
+                self.farms = (stamp, w.farmsteads());
+            }
+            for home in self.farms.1.iter().filter(|f| f.people >= 1.0) {
+                let at = centre(home.tile);
+                if !area.expand(tile).contains(at) {
+                    continue;
+                }
+                // A roof for every few households, to four on a tile.
+                let roofs = (home.people / (w.config.people.house_size * 3.0)).ceil().clamp(1.0, 4.0) as usize;
+                for k in 0..roofs {
+                    let spot = |n: usize| ((home.tile * 31 + home.town * 17 + k * 57 + n) % 100) as f32 / 100.0 - 0.5;
+                    farmhouse(&painter, at + Vec2::new(spot(3), spot(41)) * tile * 0.7, (tile * 0.15).max(3.5));
+                }
+                // One day in seven, to market and back.
+                if zoom >= ICON_ZOOM && (w.day + home.tile as u64) % 7 == 0 {
+                    let there = centre(w.settlements[home.town].tile);
+                    let along = ((time * 0.25 + home.tile as f64 * 0.37) % 2.0) as f32;
+                    let cart = at.lerp(there, 1.0 - (1.0 - along).abs());
+                    painter.circle(cart, (tile * 0.04).max(1.5), Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
+                }
+            }
         }
 
         let shown = self.lens.values(w, self.good);

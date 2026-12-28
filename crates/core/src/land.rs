@@ -9,7 +9,7 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 use crate::config::Config;
-use crate::map::{Map, REACH};
+use crate::map::{Map, Terrain, REACH};
 use crate::World;
 
 /// What one town's land yields of each recipe.
@@ -21,6 +21,14 @@ pub struct Holding {
     pub near: Vec<f64>,
     /// Tiles held.
     pub tiles: Vec<usize>,
+}
+
+/// People of one town living out on a tile they work.
+#[derive(Clone, Copy, Debug)]
+pub struct Farmstead {
+    pub town: usize,
+    pub tile: usize,
+    pub people: f64,
 }
 
 /// Days of haulage from a town to each tile of its square.
@@ -133,6 +141,67 @@ fn square(map: &Map, tile: usize) -> impl Iterator<Item = usize> + '_ {
 }
 
 impl World {
+    /// Where those who work the land live: on the tiles their town holds,
+    /// nearest first, as many as its workshops there have room for. Fishing is
+    /// done from the town, so nobody lives on water. Without haulage the land
+    /// is not held in one pair of hands, and the nearest town is taken.
+    pub fn farmsteads(&self) -> Vec<Farmstead> {
+        // How far each tile is from the town it belongs with, and which.
+        let mut owner = vec![(f64::MAX, usize::MAX); self.map.width * self.map.height];
+        for (s, town) in self.settlements.iter().enumerate() {
+            if town.outside.is_some() || town.population == 0 {
+                continue;
+            }
+            if self.config.haulage.is_some() {
+                for &i in &self.holdings[s].tiles {
+                    owner[i] = (self.tile_days[i], s);
+                }
+                continue;
+            }
+            let (x0, y0) = self.map.xy(town.tile);
+            for i in square(&self.map, town.tile) {
+                let (x, y) = self.map.xy(i);
+                let far = ((x - x0).pow(2) + (y - y0).pow(2)) as f64;
+                if far < owner[i].0 {
+                    owner[i] = (far, s);
+                }
+            }
+        }
+        let mut held: Vec<Vec<usize>> = vec![Vec::new(); self.settlements.len()];
+        for (i, &(_, s)) in owner.iter().enumerate() {
+            if s != usize::MAX && !matches!(self.map.at(i), Terrain::Sea | Terrain::River) && i != self.settlements[s].tile {
+                held[s].push(i);
+            }
+        }
+        let mut homes = Vec::new();
+        for (s, tiles) in held.iter_mut().enumerate() {
+            if tiles.is_empty() {
+                continue;
+            }
+            tiles.sort_by(|&a, &b| owner[a].0.total_cmp(&owner[b].0).then(a.cmp(&b)));
+            let town = &self.settlements[s];
+            for (r, recipe) in self.config.recipes.iter().enumerate().filter(|x| !x.1.land.is_empty()) {
+                let (mut people, mut room) = (0.0, 0.0);
+                for (w, site) in town.sites.iter().enumerate().filter(|x| x.1.recipe == r) {
+                    people += town.groups[w].people;
+                    room += site.capacity;
+                }
+                let mut left = room;
+                let used: Vec<(usize, f64)> = tiles
+                    .iter()
+                    .filter_map(|&i| {
+                        let worth = recipe.land.get(&self.map.at(i)).copied()?.min(left);
+                        left -= worth;
+                        (worth > 0.0).then_some((i, worth))
+                    })
+                    .collect();
+                let all: f64 = used.iter().map(|x| x.1).sum();
+                homes.extend(used.iter().map(|&(tile, worth)| Farmstead { town: s, tile, people: people * worth / all }));
+            }
+        }
+        homes
+    }
+
     /// Shares the land out afresh: roads wear in, towns come and go.
     pub(crate) fn share_land(&mut self) {
         let towns: Vec<(usize, u32)> = self

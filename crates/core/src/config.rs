@@ -1004,6 +1004,10 @@ pub struct Market {
     pub people_per_berth: u32,
     pub min_stalls: u32,
     pub min_berths: u32,
+    /// Food orders and merchants pay freight by the vehicle that does the run,
+    /// not one rate by land and water alike.
+    #[serde(default)]
+    pub freight_by_vehicle: bool,
 }
 
 impl Config {

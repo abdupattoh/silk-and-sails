@@ -1523,3 +1523,19 @@ fn hauled_land_is_held_once_and_far_fields_yield_less() {
     assert!(nears.iter().all(|&n| n > 0.5 && n <= 1.0), "{nears:?}");
     assert!(nears.iter().any(|&n| n < 0.99), "no field is any distance off");
 }
+
+#[test]
+fn people_live_out_on_the_land_they_work() {
+    for p in 0..PACKS.len() {
+        let w = World::new(pack(p));
+        let homes = w.farmsteads();
+        assert!(homes.iter().all(|f| !matches!(w.map.at(f.tile), Terrain::Sea | Terrain::River) && f.tile != w.settlements[f.town].tile && f.people >= 0.0));
+        for (s, town) in w.settlements.iter().enumerate() {
+            let out: f64 = homes.iter().filter(|f| f.town == s).map(|f| f.people).sum();
+            assert!(out <= f64::from(town.population) + 1e-6, "{out} of {} out", town.population);
+        }
+        let out: f64 = homes.iter().map(|f| f.people).sum();
+        let all: u32 = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.population).sum();
+        assert!(out > f64::from(all) * 0.15, "pack {p}: {out:.0} of {all} live out");
+    }
+}

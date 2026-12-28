@@ -89,20 +89,21 @@ impl World {
         let bulk = self.config.goods[g].bulk;
         let price = self.price(to, g);
         wanted -= self.coming(to, g);
-        let mut offers: Vec<(f64, u32, usize)> = (0..self.settlements.len())
+        let mut offers: Vec<(f64, usize)> = (0..self.settlements.len())
             .filter(|&s| s != to && self.settlements[s].merchants.stock.get(g).is_some_and(|&x| x > 1e-6))
             .filter_map(|s| {
-                let days = self.routes.iter().filter_map(|r| r.get(to, s).map(|r| r.days)).min()?;
-                let delivered = self.price(s, g) + rules.freight * bulk * f64::from(days);
-                (delivered * rules.sell_above < price).then_some((delivered, days, s))
+                let (carry, _) = self.carriage(to, s, rules.freight)?;
+                let delivered = self.price(s, g) + carry * bulk;
+                (delivered * rules.sell_above < price).then_some((delivered, s))
             })
             .collect();
-        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
-        for (_, days, from) in offers {
+        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        for (_, from) in offers {
+            let Some((carry, days)) = self.carriage(to, from, rules.freight) else { continue };
             if wanted <= 1e-6 {
                 break;
             }
-            let (asked, freight) = (self.price(from, g), rules.freight * bulk * f64::from(days));
+            let (asked, freight) = (self.price(from, g), carry * bulk);
             let amount = wanted.min(self.settlements[from].merchants.stock[g]).min(self.settlements[to].merchants.cash / (asked + freight).max(1e-9));
             if amount <= 1e-6 {
                 continue;

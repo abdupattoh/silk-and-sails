@@ -17,6 +17,21 @@ pub struct Shipment {
 }
 
 impl World {
+    /// Coin to carry a unit of bulk between two towns, and the days it takes.
+    /// `rate` is the pack's price for a day by road. With `freight_by_vehicle`,
+    /// whichever vehicle does the run cheapest sets it, by what its day costs
+    /// for each unit it holds against a cart's: so water comes cheaper.
+    pub(crate) fn carriage(&self, a: usize, b: usize, rate: f64) -> Option<(f64, u32)> {
+        let ways = self.routes.iter().zip(&self.config.transports).filter_map(|(r, t)| r.get(a, b).map(|r| (t, r.days)));
+        if !self.config.market.freight_by_vehicle {
+            let days = ways.map(|w| w.1).min()?;
+            return Some((rate * f64::from(days), days));
+        }
+        let a_day = |t: &crate::config::Transport| t.cost_per_day / t.capacity;
+        let road = self.config.transports.iter().filter(|t| !t.quay && t.needs.is_none()).map(a_day).fold(f64::MAX, f64::min);
+        ways.map(|(t, days)| (rate * a_day(t) / road * f64::from(days), days)).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+    }
+
     /// Food of a good on its way to a town.
     pub fn coming(&self, s: usize, g: usize) -> f64 {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
@@ -54,26 +69,27 @@ impl World {
         let Some(rules) = self.config.provision.clone() else { return };
         let bulk = self.config.goods[g].bulk;
         let price = self.price(city, g);
-        // Delivered price, days on the way and where from.
-        let mut offers: Vec<(f64, u32, usize)> = (0..self.settlements.len())
+        // Delivered price and where from.
+        let mut offers: Vec<(f64, usize)> = (0..self.settlements.len())
             .filter(|&s| s != city)
             .filter(|&s| self.settlements[s].stock[g] > self.settlements[s].daily[g] * rules.keep_days)
             .filter_map(|s| {
-                let days = self.routes.iter().filter_map(|r| r.get(city, s).map(|r| r.days)).min()?;
-                let delivered = self.asking(s, g) + rules.freight * bulk * f64::from(days);
-                (delivered < price).then_some((delivered, days, s))
+                let (carry, _) = self.carriage(city, s, rules.freight)?;
+                let delivered = self.asking(s, g) + carry * bulk;
+                (delivered < price).then_some((delivered, s))
             })
             .collect();
-        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         // The town buys on credit, within reason.
         let credit = f64::from(self.settlements[city].population) * self.config.market.market_coin_per_head;
-        for (_, days, from) in offers {
+        for (_, from) in offers {
+            let Some((carry, days)) = self.carriage(city, from, rules.freight) else { continue };
             let funds = self.settlements[city].market_cash + credit;
             if wanted <= 1e-9 || funds <= 1.0 {
                 break;
             }
             let spare = self.settlements[from].stock[g] - self.settlements[from].daily[g] * rules.keep_days;
-            let freight = rules.freight * bulk * f64::from(days);
+            let freight = carry * bulk;
             // Room in the budget for the freight as well.
             let budget = funds * self.asking(from, g) / (self.asking(from, g) + freight);
             let (got, cost) = self.draw(from, g, wanted.min(spare), budget, true);

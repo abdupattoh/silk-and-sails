@@ -28,7 +28,35 @@ in the two normal packs.
 - Off in the packs because the 1400 world ends about 14% smaller, more villages
   empty, and six tests of other mechanisms miss their marks narrowly.
 
-## Still to do in stage 1
-- Water carriage cheaper than road for food orders and merchants.
-- Why villages squeezed between neighbours die out rather than move.
-- Turn it on in the normal packs.
+## Water freight (`market.freight_by_vehicle`, on in the trial)
+Food orders and merchants paid 0.05 a unit of bulk a day, by land or water. Now
+the vehicle that does the run cheapest sets it, by its day's cost per unit held
+against a cart's. Six maps of 1400, three of 1850 and the trial, 30 years:
+
+| Grain price | sea towns, off | sea towns, on | inland, off | inland, on |
+| --- | --- | --- | --- | --- |
+| Trial | 37.7 | 23.0 | 6.8 | 8.6 |
+| 1400 | 70.9 | 62.5 | 10.5 | 10.6 |
+| 1850 | 20.0 | 27.6 | 7.5 | 6.7 |
+
+Numbers of people change within the spread between maps.
+
+## Why villages die out
+Six maps of 1400, 30 years. 23 of 162 first villages empty with haulage off, 26
+with it on. Those that empty have 0.02 units of grain land a head against 4.7,
+are 41 to 47% fed in the first three years, and none is on the sea. Their people
+walk away. Haulage and crowding are not the cause: the map puts villages where
+there is no food land. Villages founded later almost never empty.
+
+## Stage 2: farmsteads (crates/core/src/land.rs, `farmsteads`)
+Households of the land trades live on the tiles their town holds, nearest first.
+Fishing is done from the town. They are drawn on the map with carts to market one
+day in seven, and counted in the town panel. Nothing in the sums changes.
+
+Share of people on farmsteads: 1400 about 39%, 1850 about 24%, trial about 43%.
+Small places hold 44 to 60% of people. History has 80 to 90% in the country.
+
+## Still to do
+- Turn haulage and water freight on in the normal packs.
+- Site villages only where they can eat.
+- The rural share: too few work the land.

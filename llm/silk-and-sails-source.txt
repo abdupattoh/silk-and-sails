@@ -1,4 +1,4 @@
-Version: v0.30.161
+Version: v0.30.162
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1145,10 +1145,38 @@ in the two normal packs.
 - Off in the packs because the 1400 world ends about 14% smaller, more villages
   empty, and six tests of other mechanisms miss their marks narrowly.
 
-## Still to do in stage 1
-- Water carriage cheaper than road for food orders and merchants.
-- Why villages squeezed between neighbours die out rather than move.
-- Turn it on in the normal packs.
+## Water freight (`market.freight_by_vehicle`, on in the trial)
+Food orders and merchants paid 0.05 a unit of bulk a day, by land or water. Now
+the vehicle that does the run cheapest sets it, by its day's cost per unit held
+against a cart's. Six maps of 1400, three of 1850 and the trial, 30 years:
+
+| Grain price | sea towns, off | sea towns, on | inland, off | inland, on |
+| --- | --- | --- | --- | --- |
+| Trial | 37.7 | 23.0 | 6.8 | 8.6 |
+| 1400 | 70.9 | 62.5 | 10.5 | 10.6 |
+| 1850 | 20.0 | 27.6 | 7.5 | 6.7 |
+
+Numbers of people change within the spread between maps.
+
+## Why villages die out
+Six maps of 1400, 30 years. 23 of 162 first villages empty with haulage off, 26
+with it on. Those that empty have 0.02 units of grain land a head against 4.7,
+are 41 to 47% fed in the first three years, and none is on the sea. Their people
+walk away. Haulage and crowding are not the cause: the map puts villages where
+there is no food land. Villages founded later almost never empty.
+
+## Stage 2: farmsteads (crates/core/src/land.rs, `farmsteads`)
+Households of the land trades live on the tiles their town holds, nearest first.
+Fishing is done from the town. They are drawn on the map with carts to market one
+day in seven, and counted in the town panel. Nothing in the sums changes.
+
+Share of people on farmsteads: 1400 about 39%, 1850 about 24%, trial about 43%.
+Small places hold 44 to 60% of people. History has 80 to 90% in the country.
+
+## Still to do
+- Turn haulage and water freight on in the normal packs.
+- Site villages only where they can eat.
+- The rural share: too few work the land.
 
 ===== FILE: docs/merchants.md =====
 
@@ -4256,6 +4284,7 @@ d = pack["merchants"]
 over["merchants"] = {"from_people": people(d["from_people"]), "stake_per_head": head(d["stake_per_head"])}
 # Haulage is tried here first. A unit of bulk is a barrel, as in the pack.
 over["haulage"] = {"haul": 0.1, "km_per_day": 24.0, "cost": {"plain": 1.0, "fertile": 1.0, "forest": 1.5, "hills": 2.0, "mountain": 3.0, "river": 0.25, "sea": 0.25}}
+over.setdefault("market", {})["freight_by_vehicle"] = True
 over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
 # The markets over the sea take and send whole shiploads: as many barrels a day
 # as the pack has units, which in meals is many times more.
@@ -4303,6 +4332,7 @@ name = "Northern towns, 1400, real scale"
 "min_stock" = 1.3
 "people_per_stall" = 26
 "people_per_berth" = 195
+"freight_by_vehicle" = true
 
 [roads]
 "track_traffic" = 53.571429
@@ -7111,6 +7141,10 @@ pub struct Market {
     pub people_per_berth: u32,
     pub min_stalls: u32,
     pub min_berths: u32,
+    /// Food orders and merchants pay freight by the vehicle that does the run,
+    /// not one rate by land and water alike.
+    #[serde(default)]
+    pub freight_by_vehicle: bool,
 }
 
 impl Config {
@@ -10359,7 +10393,7 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 use crate::config::Config;
-use crate::map::{Map, REACH};
+use crate::map::{Map, Terrain, REACH};
 use crate::World;
 
 /// What one town's land yields of each recipe.
@@ -10371,6 +10405,14 @@ pub struct Holding {
     pub near: Vec<f64>,
     /// Tiles held.
     pub tiles: Vec<usize>,
+}
+
+/// People of one town living out on a tile they work.
+#[derive(Clone, Copy, Debug)]
+pub struct Farmstead {
+    pub town: usize,
+    pub tile: usize,
+    pub people: f64,
 }
 
 /// Days of haulage from a town to each tile of its square.
@@ -10483,6 +10525,67 @@ fn square(map: &Map, tile: usize) -> impl Iterator<Item = usize> + '_ {
 }
 
 impl World {
+    /// Where those who work the land live: on the tiles their town holds,
+    /// nearest first, as many as its workshops there have room for. Fishing is
+    /// done from the town, so nobody lives on water. Without haulage the land
+    /// is not held in one pair of hands, and the nearest town is taken.
+    pub fn farmsteads(&self) -> Vec<Farmstead> {
+        // How far each tile is from the town it belongs with, and which.
+        let mut owner = vec![(f64::MAX, usize::MAX); self.map.width * self.map.height];
+        for (s, town) in self.settlements.iter().enumerate() {
+            if town.outside.is_some() || town.population == 0 {
+                continue;
+            }
+            if self.config.haulage.is_some() {
+                for &i in &self.holdings[s].tiles {
+                    owner[i] = (self.tile_days[i], s);
+                }
+                continue;
+            }
+            let (x0, y0) = self.map.xy(town.tile);
+            for i in square(&self.map, town.tile) {
+                let (x, y) = self.map.xy(i);
+                let far = ((x - x0).pow(2) + (y - y0).pow(2)) as f64;
+                if far < owner[i].0 {
+                    owner[i] = (far, s);
+                }
+            }
+        }
+        let mut held: Vec<Vec<usize>> = vec![Vec::new(); self.settlements.len()];
+        for (i, &(_, s)) in owner.iter().enumerate() {
+            if s != usize::MAX && !matches!(self.map.at(i), Terrain::Sea | Terrain::River) && i != self.settlements[s].tile {
+                held[s].push(i);
+            }
+        }
+        let mut homes = Vec::new();
+        for (s, tiles) in held.iter_mut().enumerate() {
+            if tiles.is_empty() {
+                continue;
+            }
+            tiles.sort_by(|&a, &b| owner[a].0.total_cmp(&owner[b].0).then(a.cmp(&b)));
+            let town = &self.settlements[s];
+            for (r, recipe) in self.config.recipes.iter().enumerate().filter(|x| !x.1.land.is_empty()) {
+                let (mut people, mut room) = (0.0, 0.0);
+                for (w, site) in town.sites.iter().enumerate().filter(|x| x.1.recipe == r) {
+                    people += town.groups[w].people;
+                    room += site.capacity;
+                }
+                let mut left = room;
+                let used: Vec<(usize, f64)> = tiles
+                    .iter()
+                    .filter_map(|&i| {
+                        let worth = recipe.land.get(&self.map.at(i)).copied()?.min(left);
+                        left -= worth;
+                        (worth > 0.0).then_some((i, worth))
+                    })
+                    .collect();
+                let all: f64 = used.iter().map(|x| x.1).sum();
+                homes.extend(used.iter().map(|&(tile, worth)| Farmstead { town: s, tile, people: people * worth / all }));
+            }
+        }
+        homes
+    }
+
     /// Shares the land out afresh: roads wear in, towns come and go.
     pub(crate) fn share_land(&mut self) {
         let towns: Vec<(usize, u32)> = self
@@ -10653,7 +10756,7 @@ mod shops;
 mod land;
 mod merchants;
 mod provision;
-pub use land::Holding;
+pub use land::{Farmstead, Holding};
 pub use merchants::Merchants;
 pub use provision::Shipment;
 mod works;
@@ -13403,20 +13506,21 @@ impl World {
         let bulk = self.config.goods[g].bulk;
         let price = self.price(to, g);
         wanted -= self.coming(to, g);
-        let mut offers: Vec<(f64, u32, usize)> = (0..self.settlements.len())
+        let mut offers: Vec<(f64, usize)> = (0..self.settlements.len())
             .filter(|&s| s != to && self.settlements[s].merchants.stock.get(g).is_some_and(|&x| x > 1e-6))
             .filter_map(|s| {
-                let days = self.routes.iter().filter_map(|r| r.get(to, s).map(|r| r.days)).min()?;
-                let delivered = self.price(s, g) + rules.freight * bulk * f64::from(days);
-                (delivered * rules.sell_above < price).then_some((delivered, days, s))
+                let (carry, _) = self.carriage(to, s, rules.freight)?;
+                let delivered = self.price(s, g) + carry * bulk;
+                (delivered * rules.sell_above < price).then_some((delivered, s))
             })
             .collect();
-        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
-        for (_, days, from) in offers {
+        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        for (_, from) in offers {
+            let Some((carry, days)) = self.carriage(to, from, rules.freight) else { continue };
             if wanted <= 1e-6 {
                 break;
             }
-            let (asked, freight) = (self.price(from, g), rules.freight * bulk * f64::from(days));
+            let (asked, freight) = (self.price(from, g), carry * bulk);
             let amount = wanted.min(self.settlements[from].merchants.stock[g]).min(self.settlements[to].merchants.cash / (asked + freight).max(1e-9));
             if amount <= 1e-6 {
                 continue;
@@ -13887,6 +13991,21 @@ pub struct Shipment {
 }
 
 impl World {
+    /// Coin to carry a unit of bulk between two towns, and the days it takes.
+    /// `rate` is the pack's price for a day by road. With `freight_by_vehicle`,
+    /// whichever vehicle does the run cheapest sets it, by what its day costs
+    /// for each unit it holds against a cart's: so water comes cheaper.
+    pub(crate) fn carriage(&self, a: usize, b: usize, rate: f64) -> Option<(f64, u32)> {
+        let ways = self.routes.iter().zip(&self.config.transports).filter_map(|(r, t)| r.get(a, b).map(|r| (t, r.days)));
+        if !self.config.market.freight_by_vehicle {
+            let days = ways.map(|w| w.1).min()?;
+            return Some((rate * f64::from(days), days));
+        }
+        let a_day = |t: &crate::config::Transport| t.cost_per_day / t.capacity;
+        let road = self.config.transports.iter().filter(|t| !t.quay && t.needs.is_none()).map(a_day).fold(f64::MAX, f64::min);
+        ways.map(|(t, days)| (rate * a_day(t) / road * f64::from(days), days)).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+    }
+
     /// Food of a good on its way to a town.
     pub fn coming(&self, s: usize, g: usize) -> f64 {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
@@ -13924,26 +14043,27 @@ impl World {
         let Some(rules) = self.config.provision.clone() else { return };
         let bulk = self.config.goods[g].bulk;
         let price = self.price(city, g);
-        // Delivered price, days on the way and where from.
-        let mut offers: Vec<(f64, u32, usize)> = (0..self.settlements.len())
+        // Delivered price and where from.
+        let mut offers: Vec<(f64, usize)> = (0..self.settlements.len())
             .filter(|&s| s != city)
             .filter(|&s| self.settlements[s].stock[g] > self.settlements[s].daily[g] * rules.keep_days)
             .filter_map(|s| {
-                let days = self.routes.iter().filter_map(|r| r.get(city, s).map(|r| r.days)).min()?;
-                let delivered = self.asking(s, g) + rules.freight * bulk * f64::from(days);
-                (delivered < price).then_some((delivered, days, s))
+                let (carry, _) = self.carriage(city, s, rules.freight)?;
+                let delivered = self.asking(s, g) + carry * bulk;
+                (delivered < price).then_some((delivered, s))
             })
             .collect();
-        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         // The town buys on credit, within reason.
         let credit = f64::from(self.settlements[city].population) * self.config.market.market_coin_per_head;
-        for (_, days, from) in offers {
+        for (_, from) in offers {
+            let Some((carry, days)) = self.carriage(city, from, rules.freight) else { continue };
             let funds = self.settlements[city].market_cash + credit;
             if wanted <= 1e-9 || funds <= 1.0 {
                 break;
             }
             let spare = self.settlements[from].stock[g] - self.settlements[from].daily[g] * rules.keep_days;
-            let freight = rules.freight * bulk * f64::from(days);
+            let freight = carry * bulk;
             // Room in the budget for the freight as well.
             let budget = funds * self.asking(from, g) / (self.asking(from, g) + freight);
             let (got, cost) = self.draw(from, g, wanted.min(spare), budget, true);
@@ -16200,6 +16320,22 @@ fn hauled_land_is_held_once_and_far_fields_yield_less() {
     let nears: Vec<f64> = w.holdings.iter().filter(|h| h.land[grain] > 0.0).map(|h| h.near[grain]).collect();
     assert!(nears.iter().all(|&n| n > 0.5 && n <= 1.0), "{nears:?}");
     assert!(nears.iter().any(|&n| n < 0.99), "no field is any distance off");
+}
+
+#[test]
+fn people_live_out_on_the_land_they_work() {
+    for p in 0..PACKS.len() {
+        let w = World::new(pack(p));
+        let homes = w.farmsteads();
+        assert!(homes.iter().all(|f| !matches!(w.map.at(f.tile), Terrain::Sea | Terrain::River) && f.tile != w.settlements[f.town].tile && f.people >= 0.0));
+        for (s, town) in w.settlements.iter().enumerate() {
+            let out: f64 = homes.iter().filter(|f| f.town == s).map(|f| f.people).sum();
+            assert!(out <= f64::from(town.population) + 1e-6, "{out} of {} out", town.population);
+        }
+        let out: f64 = homes.iter().map(|f| f.people).sum();
+        let all: u32 = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.population).sum();
+        assert!(out > f64::from(all) * 0.15, "pack {p}: {out:.0} of {all} live out");
+    }
 }
 
 ===== FILE: crates/core/tests/folk.rs =====
@@ -19969,6 +20105,14 @@ use sim_core::folk::Register;
 use sim_core::ledger::Ledger;
 use sim_core::{Config, Day, Log, Place, Terrain, World};
 
+/// A farmhouse seen from the road: walls and a thatched roof.
+fn farmhouse(painter: &egui::Painter, at: Pos2, size: f32) {
+    let walls = Rect::from_center_size(at, Vec2::new(size * 2.0, size * 1.2));
+    painter.rect_filled(walls, 0.0, Color32::from_rgb(206, 188, 152));
+    let roof = vec![walls.left_top() + Vec2::new(-size * 0.2, 0.0), at - Vec2::new(0.0, size * 1.7), walls.right_top() + Vec2::new(size * 0.2, 0.0)];
+    painter.add(egui::Shape::convex_polygon(roof, Color32::from_rgb(122, 92, 54), Stroke::new(0.6, Color32::from_black_alpha(150))));
+}
+
 /// Set by build.rs from the commit history.
 const VERSION: &str = env!("APP_VERSION");
 
@@ -20134,6 +20278,8 @@ struct App {
     span: usize,
     /// How strongly each tile's track is drawn, and which map that is of.
     worn: ((usize, u64), Vec<f32>),
+    /// Farmsteads as last worked out, and for which pack, world and month.
+    farms: ((usize, u64, u64), Vec<sim_core::Farmstead>),
     /// The same for water and rail legs, by transport and the two towns.
     lanes: std::collections::BTreeMap<(usize, usize, usize), f32>,
     pictures: Option<std::rc::Rc<sprites::Sprites>>,
@@ -20207,6 +20353,7 @@ impl App {
             span: 0,
             pictures: None,
             worn: ((usize::MAX, 0), Vec::new()),
+            farms: ((usize::MAX, 0, 0), Vec::new()),
             lanes: Default::default(),
             ground: None,
             map_speed: None,
@@ -20513,6 +20660,7 @@ impl App {
             return;
         }
         let w = &mut self.world;
+        let out: f64 = w.farmsteads().iter().filter(|f| f.town == self.town).map(|f| f.people).sum();
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
         if ui.button("Look inside").on_hover_text("Or double-click the town on the map.").clicked() {
@@ -20536,6 +20684,9 @@ impl App {
         }
         ui.small(format!("born {}, died {}", town.born, town.died));
         ui.small(format!("moved in {}, moved out {}", town.moved_in, town.moved_out));
+        if out >= 1.0 {
+            ui.small(format!("{out:.0} live on farmsteads, {:.0} in the town", f64::from(town.population) - out));
+        }
         if town.population == 0 {
             ui.label("Deserted");
         } else {
@@ -20972,6 +21123,33 @@ impl App {
             let reach = w.config.events[trouble.kind].radius_tiles.max(1.5) as f32 * tile;
             let color = Color32::from_rgba_unmultiplied(180, 30, 30, 140);
             painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
+        }
+
+        // Farmsteads out on the land, and on market day their carts.
+        if tile >= DETAIL_TILE {
+            let stamp = (self.pack, w.config.seed, w.day / 30);
+            if self.farms.0 != stamp {
+                self.farms = (stamp, w.farmsteads());
+            }
+            for home in self.farms.1.iter().filter(|f| f.people >= 1.0) {
+                let at = centre(home.tile);
+                if !area.expand(tile).contains(at) {
+                    continue;
+                }
+                // A roof for every few households, to four on a tile.
+                let roofs = (home.people / (w.config.people.house_size * 3.0)).ceil().clamp(1.0, 4.0) as usize;
+                for k in 0..roofs {
+                    let spot = |n: usize| ((home.tile * 31 + home.town * 17 + k * 57 + n) % 100) as f32 / 100.0 - 0.5;
+                    farmhouse(&painter, at + Vec2::new(spot(3), spot(41)) * tile * 0.7, (tile * 0.15).max(3.5));
+                }
+                // One day in seven, to market and back.
+                if zoom >= ICON_ZOOM && (w.day + home.tile as u64) % 7 == 0 {
+                    let there = centre(w.settlements[home.town].tile);
+                    let along = ((time * 0.25 + home.tile as f64 * 0.37) % 2.0) as f32;
+                    let cart = at.lerp(there, 1.0 - (1.0 - along).abs());
+                    painter.circle(cart, (tile * 0.04).max(1.5), Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
+                }
+            }
         }
 
         let shown = self.lens.values(w, self.good);

@@ -29,7 +29,7 @@ mod shops;
 mod land;
 mod merchants;
 mod provision;
-pub use land::Holding;
+pub use land::{Farmstead, Holding};
 pub use merchants::Merchants;
 pub use provision::Shipment;
 mod works;
