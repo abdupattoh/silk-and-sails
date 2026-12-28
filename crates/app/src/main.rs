@@ -605,6 +605,10 @@ impl App {
             }
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
+        let warehoused: Vec<String> = w.config.goods.iter().zip(&town.merchants.stock).filter(|x| *x.1 >= 1.0).map(|x| format!("{:.0} {}", x.1, x.0.name)).collect();
+        if !warehoused.is_empty() {
+            ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
+        }
         ui.label(format!("Household coin {:.0}", town.household_cash));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
         let building = (0..w.config.works.len()).find(|&k| town.works[k] < 1.0 && town.population >= w.config.works[k].min_people).map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));

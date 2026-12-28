@@ -1,4 +1,4 @@
-Version: v0.30.158
+Version: v0.30.159
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -20213,6 +20213,10 @@ impl App {
                 ui.label(format!("Food ordered and on its way: {meals:.0} meals"));
             }
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
+        }
+        let warehoused: Vec<String> = w.config.goods.iter().zip(&town.merchants.stock).filter(|x| *x.1 >= 1.0).map(|x| format!("{:.0} {}", x.1, x.0.name)).collect();
+        if !warehoused.is_empty() {
+            ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
         }
         ui.label(format!("Household coin {:.0}", town.household_cash));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
