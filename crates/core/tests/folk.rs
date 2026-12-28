@@ -22,7 +22,7 @@ fn check(w: &World, r: &Register) {
     }
     let manned = (0..w.traders.len()).filter(|&i| r.hand_of(i).is_some()).count();
     // A village may have more carts than grown hands; strangers drive the rest.
-    assert!(manned * 4 >= w.traders.len() * 3, "{manned} of {}", w.traders.len());
+    assert!(manned * 10 >= w.traders.len() * 8, "{manned} of {}", w.traders.len());
     for (s, town) in w.settlements.iter().enumerate() {
         assert_eq!(r.living_in(s), town.population as usize, "day {}, {}", w.day, town.name);
         for &h in r.households_of(s) {
