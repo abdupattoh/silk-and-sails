@@ -58,7 +58,7 @@ impl World {
                     m.stock[g] += got;
                 } else if price > usual * rules.sell_above {
                     if held > 1e-9 {
-                        let amount = lot.min(held).min(self.can_pay_for(s, g));
+                        let amount = lot.min(held).min(self.can_pay_for(s, g)).min(self.room_for(s, g));
                         let paid = self.give(s, g, amount);
                         let m = &mut self.settlements[s].merchants;
                         m.cash += paid;

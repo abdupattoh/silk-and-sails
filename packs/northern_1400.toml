@@ -264,6 +264,10 @@ patience_days = 20
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
 freight_by_vehicle = true
+# A market in debt pays less for what it is offered, down to nothing when it
+# owes this many times its float. Left out, it owes without end. Also to be had:
+# unpaid = "consign" or "wait", which create no coin at all.
+credit_floats = 64.0
 # Below 1, so that the harvest year does not swing grain prices fourfold.
 price_elasticity = 0.75
 toll = 0.5

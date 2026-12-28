@@ -37,6 +37,14 @@ impl World {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
     }
 
+    /// Room in a town's store that goods already on the way will not take.
+    /// Goods that share a store share its room.
+    fn room_unspoken_for(&self, s: usize, g: usize) -> f64 {
+        let kind = self.store_of(g);
+        let due: f64 = self.shipments.iter().filter(|x| x.to == s && !x.stored && self.store_of(x.good) == kind).map(|x| x.amount * self.config.goods[x.good].bulk).sum();
+        (self.room_for(s, g) - due / self.config.goods[g].bulk).max(0.0)
+    }
+
     /// Lets each large town order for the days ahead.
     pub(crate) fn provision(&mut self) {
         let Some(rules) = self.config.provision.clone() else { return };
@@ -53,7 +61,7 @@ impl World {
                 }
                 let aim = town.daily[g] * rules.cover_days;
                 let have = town.stock[g] + self.coming(city, g);
-                let mut wanted = (aim - have).min(self.room_for(city, g) - self.coming(city, g));
+                let mut wanted = (aim - have).min(self.room_unspoken_for(city, g));
                 // A share of the gap each day, so that orders are spread.
                 wanted /= rules.order_days;
                 if wanted > 0.0 {

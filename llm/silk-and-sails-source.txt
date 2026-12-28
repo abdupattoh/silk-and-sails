@@ -1,4 +1,4 @@
-Version: v0.30.169
+Version: v0.30.170
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -5186,6 +5186,10 @@ patience_days = 20
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
 freight_by_vehicle = true
+# A market in debt pays less for what it is offered, down to nothing when it
+# owes this many times its float. Left out, it owes without end. Also to be had:
+# unpaid = "consign" or "wait", which create no coin at all.
+credit_floats = 64.0
 # Below 1, so that the harvest year does not swing grain prices fourfold.
 price_elasticity = 0.75
 toll = 0.5
@@ -5968,6 +5972,10 @@ patience_days = 20
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
 freight_by_vehicle = true
+# A market in debt pays less for what it is offered, down to nothing when it
+# owes this many times its float. Left out, it owes without end. Also to be had:
+# unpaid = "consign" or "wait", which create no coin at all.
+credit_floats = 64.0
 price_elasticity = 1.0
 toll = 0.5
 # The dealer's margin between asking and paying, apart from the toll.
@@ -14037,7 +14045,7 @@ impl World {
                     m.stock[g] += got;
                 } else if price > usual * rules.sell_above {
                     if held > 1e-9 {
-                        let amount = lot.min(held).min(self.can_pay_for(s, g));
+                        let amount = lot.min(held).min(self.can_pay_for(s, g)).min(self.room_for(s, g));
                         let paid = self.give(s, g, amount);
                         let m = &mut self.settlements[s].merchants;
                         m.cash += paid;
@@ -14573,6 +14581,14 @@ impl World {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
     }
 
+    /// Room in a town's store that goods already on the way will not take.
+    /// Goods that share a store share its room.
+    fn room_unspoken_for(&self, s: usize, g: usize) -> f64 {
+        let kind = self.store_of(g);
+        let due: f64 = self.shipments.iter().filter(|x| x.to == s && !x.stored && self.store_of(x.good) == kind).map(|x| x.amount * self.config.goods[x.good].bulk).sum();
+        (self.room_for(s, g) - due / self.config.goods[g].bulk).max(0.0)
+    }
+
     /// Lets each large town order for the days ahead.
     pub(crate) fn provision(&mut self) {
         let Some(rules) = self.config.provision.clone() else { return };
@@ -14589,7 +14605,7 @@ impl World {
                 }
                 let aim = town.daily[g] * rules.cover_days;
                 let have = town.stock[g] + self.coming(city, g);
-                let mut wanted = (aim - have).min(self.room_for(city, g) - self.coming(city, g));
+                let mut wanted = (aim - have).min(self.room_unspoken_for(city, g));
                 // A share of the gap each day, so that orders are spread.
                 wanted /= rules.order_days;
                 if wanted > 0.0 {
@@ -16359,13 +16375,23 @@ fn owners_are_their_own_households_with_their_own_coin() {
 
 #[test]
 fn a_larger_share_of_earnings_makes_owners_richer() {
+    // Added up over four maps, as one map swings widely.
     let coin_a_head = |share: f64| {
-        let mut c = pack(1);
-        c.ownership.as_mut().unwrap().capital_share = share;
-        // Merchants' profits reach the owners too.
-        c.merchants = None;
-        let w = run(c, 720);
-        let (coin, people) = w.settlements.iter().enumerate().filter_map(|(s, t)| w.owners(s).map(|k| &t.groups[k])).fold((0.0, 0.0), |a, g| (a.0 + g.purse, a.1 + g.people));
+        let (mut coin, mut people) = (0.0, 0.0);
+        for seed in 1..=4 {
+            let mut c = pack(1);
+            c.seed = seed;
+            c.ownership.as_mut().unwrap().capital_share = share;
+            // Merchants' profits reach the owners too.
+            c.merchants = None;
+            let w = run(c, 720);
+            for (s, t) in w.settlements.iter().enumerate() {
+                if let Some(k) = w.owners(s) {
+                    coin += t.groups[k].purse;
+                    people += t.groups[k].people;
+                }
+            }
+        }
         coin / people
     };
     let (little, much) = (coin_a_head(0.05), coin_a_head(0.5));

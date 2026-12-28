@@ -987,13 +987,23 @@ fn owners_are_their_own_households_with_their_own_coin() {
 
 #[test]
 fn a_larger_share_of_earnings_makes_owners_richer() {
+    // Added up over four maps, as one map swings widely.
     let coin_a_head = |share: f64| {
-        let mut c = pack(1);
-        c.ownership.as_mut().unwrap().capital_share = share;
-        // Merchants' profits reach the owners too.
-        c.merchants = None;
-        let w = run(c, 720);
-        let (coin, people) = w.settlements.iter().enumerate().filter_map(|(s, t)| w.owners(s).map(|k| &t.groups[k])).fold((0.0, 0.0), |a, g| (a.0 + g.purse, a.1 + g.people));
+        let (mut coin, mut people) = (0.0, 0.0);
+        for seed in 1..=4 {
+            let mut c = pack(1);
+            c.seed = seed;
+            c.ownership.as_mut().unwrap().capital_share = share;
+            // Merchants' profits reach the owners too.
+            c.merchants = None;
+            let w = run(c, 720);
+            for (s, t) in w.settlements.iter().enumerate() {
+                if let Some(k) = w.owners(s) {
+                    coin += t.groups[k].purse;
+                    people += t.groups[k].people;
+                }
+            }
+        }
         coin / people
     };
     let (little, much) = (coin_a_head(0.05), coin_a_head(0.5));
