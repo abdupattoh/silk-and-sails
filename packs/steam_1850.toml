@@ -685,6 +685,14 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "bread"]
 
+# Haulage from the land: each tile worked by the town that reaches it soonest,
+# and its yield carried there. Off until farmsteads are in (see the roadmap);
+# the real-scale trial has it on.
+# [haulage]
+# haul = 0.1
+# km_per_day = 24.0
+# cost = { plain = 1.0, fertile = 1.0, forest = 1.5, hills = 2.0, mountain = 3.0, river = 0.25, sea = 0.25 }
+
 # Merchants of the larger towns buy what keeps when it is cheap for the place,
 # warehouse it and sell when it is dear.
 [merchants]

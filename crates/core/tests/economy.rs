@@ -489,7 +489,7 @@ fn a_trade_makes_no_more_than_its_people_can_work() {
             for (k, site) in w.settlements[s].sites.iter().enumerate() {
                 // People may have been born since the day's work.
                 let better: f64 = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.gain).sum();
-                assert!(site.made <= w.per_worker(site.recipe) * before[k] * (1.0 + better) * 1.01 + 1e-9);
+                assert!(site.made <= w.per_worker(s, site.recipe) * before[k] * (1.0 + better) * 1.01 + 1e-9);
             }
         }
     }
@@ -1196,7 +1196,7 @@ fn a_workshop_that_outgrows_its_size_splits_and_nothing_is_lost() {
     };
     let before = w.settlements[0].sites.len();
     let k = (0..before).find(|&k| w.alike(0, k).count() < w.config.labour.shop_most).expect("a trade with room to divide");
-    let grown = w.config.labour.shop_hands * 4.0 * w.per_worker(w.settlements[0].sites[k].recipe);
+    let grown = w.config.labour.shop_hands * 4.0 * w.per_worker(0, w.settlements[0].sites[k].recipe);
     w.settlements[0].sites[k].capacity = grown;
     let had = sums(&w);
     // Sizes are looked at after each day's work.
@@ -1497,4 +1497,29 @@ fn the_real_scale_trial_feeds_its_towns() {
     assert!(people(&w) * 10 > first * 9, "{} of {first} left", people(&w));
     let fed = w.settlements.iter().map(|s| s.fed * f64::from(s.population)).sum::<f64>() / f64::from(people(&w));
     assert!(fed > 0.8, "fed {fed:.2}");
+}
+
+#[test]
+fn hauled_land_is_held_once_and_far_fields_yield_less() {
+    let mut c = pack(0);
+    c.haulage = Some(sim_core::config::Haulage {
+        haul: 0.1,
+        km_per_day: 24.0,
+        cost: [Terrain::Plain, Terrain::Fertile, Terrain::Forest, Terrain::Hills, Terrain::Mountain, Terrain::River, Terrain::Sea].into_iter().map(|t| (t, 1.0)).collect(),
+    });
+    let mut w = World::new(c);
+    let money = w.total_money();
+    for _ in 0..400 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
+    let mut held: Vec<usize> = w.holdings.iter().flat_map(|h| h.tiles.clone()).collect();
+    let all = held.len();
+    held.sort_unstable();
+    held.dedup();
+    assert!(all > 0 && held.len() == all, "{all} tiles held, {} of them distinct", held.len());
+    let grain = w.config.recipes.iter().position(|r| r.name == "grain farm").unwrap();
+    let nears: Vec<f64> = w.holdings.iter().filter(|h| h.land[grain] > 0.0).map(|h| h.near[grain]).collect();
+    assert!(nears.iter().all(|&n| n > 0.5 && n <= 1.0), "{nears:?}");
+    assert!(nears.iter().any(|&n| n < 0.99), "no field is any distance off");
 }

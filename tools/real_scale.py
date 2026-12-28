@@ -104,6 +104,8 @@ over["investment"] = {"reserve_per_head": head(i["reserve_per_head"]),
 over["provision"] = {"from_people": people(pack["provision"]["from_people"])}
 d = pack["merchants"]
 over["merchants"] = {"from_people": people(d["from_people"]), "stake_per_head": head(d["stake_per_head"])}
+# Haulage is tried here first. A unit of bulk is a barrel, as in the pack.
+over["haulage"] = {"haul": 0.1, "km_per_day": 24.0, "cost": {"plain": 1.0, "fertile": 1.0, "forest": 1.5, "hills": 2.0, "mountain": 3.0, "river": 0.25, "sea": 0.25}}
 over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
 # The markets over the sea take and send whole shiploads: as many barrels a day
 # as the pack has units, which in meals is many times more.

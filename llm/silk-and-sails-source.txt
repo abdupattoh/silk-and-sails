@@ -1,4 +1,4 @@
-Version: v0.30.160
+Version: v0.30.161
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -13,6 +13,7 @@ Files:
   docs/engine-performance-review.md
   docs/families.md
   docs/jobs-design.md
+  docs/local-transport.md
   docs/merchants.md
   docs/ownership.md
   docs/public-posts-and-taxes.md
@@ -51,6 +52,7 @@ Files:
   crates/core/src/invest.rs
   crates/core/src/kit.rs
   crates/core/src/labour.rs
+  crates/core/src/land.rs
   crates/core/src/ledger.rs
   crates/core/src/lib.rs
   crates/core/src/log.rs
@@ -1110,6 +1112,43 @@ new food thins every market's stock of the others.
 
 Keep the rules free of any one era: farm output, inputs (later fertiliser, fuel, machines) and
 tools stay per-recipe settings, so that twentieth-century farming is only another pack.
+
+===== FILE: docs/local-transport.md =====
+
+# Local transport
+
+## Rules agreed
+- A farmstead belongs to the town whose land it works, and uses its market.
+- Living on it saves the daily walk, not the carrying: what a tile yields is cut
+  by `(1 - spoil)^t / (1 + haul * bulk * t)`, `t` in days from the market.
+- The 25 to 88 settlements stay. A great port's own land feeds only a modest
+  town; the rest comes from the rural districts by water, orders and merchants.
+
+## Stage 1, first part (crates/core/src/land.rs, `[haulage]` in a pack)
+Each tile is held by the town that reaches it soonest, over real terrain, roads,
+rivers and sea. Hands work the best tiles first. On in the real-scale trial, off
+in the two normal packs.
+
+## Measured (30 years)
+| | off | one holder a tile | haul 0.1 | haul 0.25 | haul 0.5 | haul 1.0 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1400, four maps: people | 3472 | 3534 | 2983 | 3158 | 2984 | 2387 |
+| largest town | 410 | 551 | 406 | 368 | 315 | 205 |
+| 1850, two maps: people | 6230 | 6151 | 6101 | 5980 | 6213 | 5908 |
+| largest town | 932 | 892 | 853 | 812 | 648 | 600 |
+| Trial, one map: people | 108,171 | 108,259 | 109,774 | 108,745 | 97,482 | 88,842 |
+| largest town | 12,233 | 10,222 | 12,331 | 7,826 | 6,407 | 4,892 |
+
+- Towns double-counted only about a tenth of their grain land.
+- The note's 0.5 loses a quarter of grain carried 16 km. 0.1 loses about 6%,
+  chosen as nearer to old cart costs; that rests on memory, not a checked source.
+- Off in the packs because the 1400 world ends about 14% smaller, more villages
+  empty, and six tests of other mechanisms miss their marks narrowly.
+
+## Still to do in stage 1
+- Water carriage cheaper than road for food orders and merchants.
+- Why villages squeezed between neighbours die out rather than move.
+- Turn it on in the normal packs.
 
 ===== FILE: docs/merchants.md =====
 
@@ -4215,6 +4254,8 @@ over["investment"] = {"reserve_per_head": head(i["reserve_per_head"]),
 over["provision"] = {"from_people": people(pack["provision"]["from_people"])}
 d = pack["merchants"]
 over["merchants"] = {"from_people": people(d["from_people"]), "stake_per_head": head(d["stake_per_head"])}
+# Haulage is tried here first. A unit of bulk is a barrel, as in the pack.
+over["haulage"] = {"haul": 0.1, "km_per_day": 24.0, "cost": {"plain": 1.0, "fertile": 1.0, "forest": 1.5, "hills": 2.0, "mountain": 3.0, "river": 0.25, "sea": 0.25}}
 over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
 # The markets over the sea take and send whole shiploads: as many barrels a day
 # as the pack has units, which in meals is many times more.
@@ -4299,6 +4340,11 @@ name = "Northern towns, 1400, real scale"
 [merchants]
 "from_people" = 2600
 "stake_per_head" = 0.15
+
+[haulage]
+"haul" = 0.1
+"km_per_day" = 24.0
+"cost" = { "plain" = 1.0, "fertile" = 1.0, "forest" = 1.5, "hills" = 2.0, "mountain" = 3.0, "river" = 0.25, "sea" = 0.25 }
 
 [labour]
 "shop_hands" = 260
@@ -5221,6 +5267,14 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "salted fish"]
 
+# Haulage from the land: each tile worked by the town that reaches it soonest,
+# and its yield carried there. Off until farmsteads are in (see the roadmap);
+# the real-scale trial has it on.
+# [haulage]
+# haul = 0.1
+# km_per_day = 24.0
+# cost = { plain = 1.0, fertile = 1.0, forest = 1.5, hills = 2.0, mountain = 3.0, river = 0.25, sea = 0.25 }
+
 # Merchants of the larger towns buy what keeps when it is cheap for the place,
 # warehouse it and sell when it is dear.
 [merchants]
@@ -5971,6 +6025,14 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "bread"]
 
+# Haulage from the land: each tile worked by the town that reaches it soonest,
+# and its yield carried there. Off until farmsteads are in (see the roadmap);
+# the real-scale trial has it on.
+# [haulage]
+# haul = 0.1
+# km_per_day = 24.0
+# cost = { plain = 1.0, fertile = 1.0, forest = 1.5, hills = 2.0, mountain = 3.0, river = 0.25, sea = 0.25 }
+
 # Merchants of the larger towns buy what keeps when it is cheap for the place,
 # warehouse it and sell when it is dear.
 [merchants]
@@ -6103,6 +6165,10 @@ pub struct Config {
     /// Coin grows with people. Without it, the same coin goes ever further.
     #[serde(default)]
     pub mint: Option<Mint>,
+    /// Haulage from the land, and each tile worked by one town. Without it every
+    /// town counts all the land in its square and carries nothing.
+    #[serde(default)]
+    pub haulage: Option<Haulage>,
     /// Merchants with warehouses. Without them nobody holds goods against a
     /// lean season.
     #[serde(default)]
@@ -6654,6 +6720,18 @@ pub struct Mint {
     pub pace: f64,
 }
 
+/// Carrying what the land yields to market.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Haulage {
+    /// Share of a hand's output spent carrying a unit of bulk for a day.
+    pub haul: f64,
+    /// A cart's going on open ground.
+    pub km_per_day: f64,
+    /// Difficulty per terrain; terrain not listed cannot be crossed.
+    pub cost: BTreeMap<Terrain, f64>,
+}
+
 /// How merchants deal from their warehouses.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -7057,6 +7135,11 @@ impl Config {
         c.check()?;
         if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace)) {
             return Err("mint: pace must be from 0 to 1".into());
+        }
+        if let Some(h) = &c.haulage {
+            if !(h.haul >= 0.0 && h.km_per_day > 0.0 && h.cost.values().all(|&x| x > 0.0)) {
+                return Err("haulage: haul must not be negative, km_per_day and costs above 0".into());
+            }
         }
         if let Some(m) = &c.merchants {
             if !(m.buy_below > 0.0 && m.sell_above >= m.buy_below && m.memory_days >= 1.0 && m.order_days >= 1 && m.stake_per_head >= 0.0) {
@@ -8820,7 +8903,7 @@ impl World {
             if self.settlements.iter().any(|s| apart(self.map.xy(s.tile), at) < f.spacing_tiles) {
                 continue;
             }
-            let works = industries(&self.config, &self.map, tile, f.party);
+            let works = industries(&self.config, &self.open_land(tile, f.party).land, f.party);
             let food = meals_from(&self.config, &works, f.party);
             let score = appeal / (1.0 + far / f.range_tiles);
             if food >= meals * f.food_margin && score > best.map_or(0.0, |b| b.0) {
@@ -8839,7 +8922,7 @@ impl World {
         let purse = town.household_cash / f64::from(town.population) * movers;
         let walk = far * self.config.map.km_per_tile / self.config.transports[0].km_per_day;
         let journey = walk.ceil() * p.travel_cost_per_day * movers;
-        let works = crate::shops::divide(&self.config, industries(&self.config, &self.map, tile, party));
+        let works = crate::shops::divide(&self.config, industries(&self.config, &self.open_land(tile, party).land, party));
         let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&self.config, r, c)).collect();
         let tools: f64 = reserves.iter().sum();
         // Houses cost their labour, not coin: the party builds its own.
@@ -9454,11 +9537,11 @@ impl World {
             if !(site.level > 0.7 && self.workers(s, w) >= 0.5 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.made) {
                 continue;
             }
-            let output = (site.capacity * site.level).min(self.per_worker(site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
+            let output = (site.capacity * site.level).min(self.per_worker(s, site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
             let gain = upgrade.gain * output * (price - cost) * self.owners_share_of(s, w);
             // Gear is bought for the hands there are, not for empty places,
             // though never for less than a quarter of the works.
-            let size = site.capacity.min(self.per_worker(site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
+            let size = site.capacity.min(self.per_worker(s, site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
             let coin = upgrade.cost_days * self.config.goods[g].base_price * size;
             let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * size)).collect();
             let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
@@ -9492,7 +9575,7 @@ impl World {
             // Land cannot be made: a farm can only fill what it has.
             let mut most = (site.capacity - site.added) * plan.most_times;
             if !recipe.land.is_empty() {
-                let land: f64 = self.map.around(town.tile).filter_map(|t| recipe.land.get(&t)).sum();
+                let land = self.holdings[s].land[site.recipe];
                 // The trade's other workshops have their part of it already.
                 let others = self.alike(s, w).map(|x| x.capacity).sum::<f64>() - site.capacity;
                 most = most.min(land - others);
@@ -9626,7 +9709,7 @@ impl World {
         // Hands waiting for coal break no hammers.
         // Against what the hands present could make: tools are already counted
         // by the hand.
-        let full = (self.at_work(s, w) * self.per_worker(recipe)).min(site.capacity) * self.tech_factor(s, w);
+        let full = (self.at_work(s, w) * self.per_worker(s, recipe)).min(site.capacity) * self.tech_factor(s, w);
         let busy = if full > 0.0 { (site.made / full).clamp(0.0, 1.0) } else { 0.0 };
         let worn = site.kit.min(wanted) * busy / life;
         // Cash put by for inputs is not spent on tools.
@@ -9703,8 +9786,9 @@ pub(crate) struct ServiceDay {
 
 impl World {
     /// Units a day one worker of a trade can make.
-    pub fn per_worker(&self, recipe: usize) -> f64 {
-        self.config.recipes[recipe].per_worker
+    pub fn per_worker(&self, s: usize, recipe: usize) -> f64 {
+        // What is lost carrying it in from the fields.
+        self.config.recipes[recipe].per_worker * self.holdings.get(s).map_or(1.0, |h| h.near[recipe])
     }
 
     /// Those of a trade's households who work.
@@ -10005,7 +10089,7 @@ impl World {
     /// Workers that would use all a town's room for an industry.
     pub fn places(&self, s: usize, w: usize) -> f64 {
         let site = &self.settlements[s].sites[w];
-        site.capacity / self.per_worker(site.recipe).max(1e-9)
+        site.capacity / self.per_worker(s, site.recipe).max(1e-9)
     }
 
     /// Brings the groups into line with the town's people and coin.
@@ -10088,7 +10172,7 @@ impl World {
             .map(|site| {
                 let output = self.config.recipes[site.recipe].output_id;
                 let wanted = site.capacity.min(self.settlements[s].daily[output]);
-                wanted / self.per_worker(site.recipe).max(1e-9) + 1.0
+                wanted / self.per_worker(s, site.recipe).max(1e-9) + 1.0
             })
             .collect();
         need.extend(wanted.iter().zip(&self.config.services).map(|(n, x)| n / x.per_worker));
@@ -10126,7 +10210,7 @@ impl World {
         if !self.worth_making(s, output, price, cost) {
             return 0.0;
         }
-        let made = self.per_worker(site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
+        let made = self.per_worker(s, site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
         let (rent, capital) = self.dues(s, w);
         let own = (1.0 - rent - capital) * (1.0 - self.config.labour.shared_income);
         (price - cost).max(0.0) * made * own * self.at_work_share()
@@ -10260,6 +10344,164 @@ fn take_from(group: &mut Group, n: f64) -> (f64, f64) {
     group.people -= n;
     group.purse -= coin;
     (n, coin)
+}
+
+===== FILE: crates/core/src/land.rs =====
+
+//! Whose land is whose, and what it is worth from where its owners' market is.
+//! With `[haulage]` set, each tile is worked by the town that can reach it
+//! soonest, and what it yields must be carried there: heavy or perishable goods
+//! lose most on the way. Farmsteads stand on the land, so no one is charged for
+//! walking out to it each day. Without the setting, every town counts all the
+//! land in its square.
+
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+use crate::config::Config;
+use crate::map::{Map, REACH};
+use crate::World;
+
+/// What one town's land yields of each recipe.
+#[derive(Clone, Debug, Default)]
+pub struct Holding {
+    /// Most its land can deliver to market in a day.
+    pub land: Vec<f64>,
+    /// Share of a hand's output that reaches market, on the tiles in use.
+    pub near: Vec<f64>,
+    /// Tiles held.
+    pub tiles: Vec<usize>,
+}
+
+/// Days of haulage from a town to each tile of its square.
+pub(crate) fn walk(config: &Config, map: &Map, from: usize) -> Vec<(usize, f64)> {
+    let Some(h) = &config.haulage else { return Vec::new() };
+    let (x0, y0) = map.xy(from);
+    let mut best = vec![(from, 0.0)];
+    let mut queue = BinaryHeap::from([Reverse((0u64, from))]);
+    while let Some(Reverse((so_far, i))) = queue.pop() {
+        if best.iter().any(|&(j, d)| j == i && so_far > micro(d)) {
+            continue;
+        }
+        let here = so_far as f64 / 1e6;
+        for j in map.neighbours(i) {
+            let (x, y) = map.xy(j);
+            if (x - x0).abs() > REACH || (y - y0).abs() > REACH {
+                continue;
+            }
+            let Some(&cost) = h.cost.get(&map.at(j)) else { continue };
+            let worn = match map.road(j) {
+                0 => 1.0,
+                1 => config.roads.track_cost,
+                _ => config.roads.road_cost,
+            };
+            let days = here + cost * worn * config.map.km_per_tile / h.km_per_day;
+            match best.iter_mut().find(|x| x.0 == j) {
+                Some(known) if known.1 <= days => continue,
+                Some(known) => known.1 = days,
+                None => best.push((j, days)),
+            }
+            queue.push(Reverse((micro(days), j)));
+        }
+    }
+    best
+}
+
+fn micro(days: f64) -> u64 {
+    (days * 1e6).round() as u64
+}
+
+/// What the tiles given, each so many days off, are worth to a town.
+pub(crate) fn holding(config: &Config, map: &Map, tiles: &[(usize, f64)], population: u32) -> Holding {
+    let haul = config.haulage.as_ref().map_or(0.0, |h| h.haul);
+    let mut land = Vec::with_capacity(config.recipes.len());
+    let mut near = Vec::with_capacity(config.recipes.len());
+    let mut plots: Vec<(f64, f64)> = Vec::new();
+    for recipe in &config.recipes {
+        let good = &config.goods[recipe.output_id];
+        plots.clear();
+        plots.extend(tiles.iter().filter_map(|&(i, days)| {
+            let worth = *recipe.land.get(&map.at(i))?;
+            let kept = (1.0 - good.spoil).powf(days) / (1.0 + haul * good.bulk * days);
+            Some((kept, worth))
+        }));
+        // The best first: hands take up no more than they need.
+        plots.sort_by(|a, b| b.0.total_cmp(&a.0));
+        land.push(plots.iter().map(|&(kept, worth)| kept * worth).sum());
+        let wanted = recipe.per_head * f64::from(population);
+        let (mut used, mut got) = (0.0, 0.0);
+        for &(kept, worth) in &plots {
+            let take = worth.min(wanted - used).max(0.0);
+            used += take;
+            got += take * kept;
+        }
+        near.push(if used > 0.0 { got / used } else { plots.first().map_or(1.0, |p| p.0) });
+    }
+    Holding { land, near, tiles: tiles.iter().map(|t| t.0).collect() }
+}
+
+/// Every town's holding, and how many days each tile lies from whoever holds
+/// it. `towns` gives each one's tile and people; a town with nobody holds
+/// nothing.
+pub(crate) fn share(config: &Config, map: &Map, towns: &[(usize, u32)]) -> (Vec<Holding>, Vec<f64>) {
+    if config.haulage.is_none() {
+        let all = towns
+            .iter()
+            .map(|&(tile, population)| {
+                let all: Vec<(usize, f64)> = square(map, tile).map(|i| (i, 0.0)).collect();
+                holding(config, map, &all, population)
+            })
+            .collect();
+        return (all, Vec::new());
+    }
+    let mut owner = vec![(f64::MAX, usize::MAX); map.width * map.height];
+    for (s, &(tile, population)) in towns.iter().enumerate() {
+        if population == 0 {
+            continue;
+        }
+        for (i, days) in walk(config, map, tile) {
+            if days < owner[i].0 {
+                owner[i] = (days, s);
+            }
+        }
+    }
+    let mut held = vec![Vec::new(); towns.len()];
+    for (i, &(days, s)) in owner.iter().enumerate() {
+        if s != usize::MAX {
+            held[s].push((i, days));
+        }
+    }
+    let held = held.iter().zip(towns).map(|(tiles, &(_, population))| holding(config, map, tiles, population)).collect();
+    (held, owner.into_iter().map(|x| x.0).collect())
+}
+
+fn square(map: &Map, tile: usize) -> impl Iterator<Item = usize> + '_ {
+    let (x, y) = map.xy(tile);
+    (-REACH..=REACH)
+        .flat_map(move |dy| (-REACH..=REACH).map(move |dx| (x + dx, y + dy)))
+        .filter_map(|(x, y)| map.index(x, y))
+}
+
+impl World {
+    /// Shares the land out afresh: roads wear in, towns come and go.
+    pub(crate) fn share_land(&mut self) {
+        let towns: Vec<(usize, u32)> = self
+            .settlements
+            .iter()
+            .map(|s| (s.tile, if s.outside.is_some() { 0 } else { s.population }))
+            .collect();
+        (self.holdings, self.tile_days) = share(&self.config, &self.map, &towns);
+    }
+
+    /// What a new town at this tile would win of the land about it.
+    pub(crate) fn open_land(&self, tile: usize, population: u32) -> Holding {
+        if self.config.haulage.is_none() {
+            let all: Vec<(usize, f64)> = square(&self.map, tile).map(|i| (i, 0.0)).collect();
+            return holding(&self.config, &self.map, &all, population);
+        }
+        let won: Vec<(usize, f64)> = walk(&self.config, &self.map, tile).into_iter().filter(|&(i, days)| days < self.tile_days[i]).collect();
+        holding(&self.config, &self.map, &won, population)
+    }
 }
 
 ===== FILE: crates/core/src/ledger.rs =====
@@ -10408,8 +10650,10 @@ mod outside;
 mod people;
 mod store;
 mod shops;
+mod land;
 mod merchants;
 mod provision;
+pub use land::Holding;
 pub use merchants::Merchants;
 pub use provision::Shipment;
 mod works;
@@ -10846,6 +11090,10 @@ pub struct World {
     quiet: Option<Quiet>,
     /// Food ordered by the large towns and not yet arrived.
     pub shipments: Vec<Shipment>,
+    /// What each town's land yields it.
+    pub holdings: Vec<Holding>,
+    /// Days from each tile to the town that holds it.
+    tile_days: Vec<f64>,
     pub news: Vec<News>,
     pub robberies: u32,
     rng: Rng,
@@ -10902,10 +11150,10 @@ fn room_for_people(config: &Config, population: u32) -> (u32, u32) {
     )
 }
 
-fn limit(config: &Config, map: &Map, tile: usize, recipe: usize, population: u32) -> f64 {
+fn limit(config: &Config, land: &[f64], recipe: usize, population: u32) -> f64 {
+    let land = land[recipe];
     let recipe = &config.recipes[recipe];
     let workers = recipe.per_head * f64::from(population);
-    let land: f64 = map.around(tile).filter_map(|t| recipe.land.get(&t)).sum();
     if recipe.land.is_empty() {
         workers
     } else {
@@ -10914,13 +11162,13 @@ fn limit(config: &Config, map: &Map, tile: usize, recipe: usize, population: u32
 }
 
 /// The industries a town starts with.
-fn industries(config: &Config, map: &Map, tile: usize, population: u32) -> Vec<(usize, f64)> {
+fn industries(config: &Config, land: &[f64], population: u32) -> Vec<(usize, f64)> {
     (0..config.recipes.len())
         .filter_map(|r| {
             if population < config.recipes[r].min_people {
                 return None;
             }
-            let capacity = limit(config, map, tile, r, population);
+            let capacity = limit(config, land, r, population);
             // Too small to be worth anyone's time.
             (capacity >= 1.0).then_some((r, capacity))
         })
@@ -11070,6 +11318,8 @@ impl World {
             .collect();
         let goods = config.goods.len();
         let towns = sites.len();
+        // Who holds which land does not wait on how many live there.
+        let (plots, _) = land::share(&config, &map, &sites[..at_home].iter().map(|&tile| (tile, 1)).collect::<Vec<_>>());
         let [smallest, largest] = config.map.population;
         let settlements: Vec<Settlement> = sites[..at_home]
             .iter()
@@ -11083,7 +11333,7 @@ impl World {
                     Some([low, high]) => low + (f64::from(high - low) * (jitter - 0.7) / 0.6).round() as u32,
                     None => (size * jitter).clamp(smallest.into(), largest.into()) as u32,
                 };
-                let works = shops::divide(&config, industries(&config, &map, tile, population));
+                let works = shops::divide(&config, industries(&config, &plots[s].land, population));
                 let target = targets(&config, population, &works);
                 let households = config.market.household_coin_per_head * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
@@ -11225,6 +11475,8 @@ impl World {
             quiet: None,
             first_people: 0,
             shipments: Vec::new(),
+            holdings: Vec::new(),
+            tile_days: Vec::new(),
             news: Vec::new(),
             robberies: 0,
             luck,
@@ -11262,6 +11514,7 @@ impl World {
             world.settlements.push(town);
         }
         world.hear_of_abroad();
+        world.share_land();
         world.seat_lords();
         for s in 0..world.settlements.len() {
             world.staff(s);
@@ -11566,7 +11819,7 @@ impl World {
             let in_season = self.yield_factor(s, self.settlements[s].sites[w].recipe);
 
             // Limited by the inputs on the shelf and the cash to buy them.
-            let hands = self.per_worker(kind) * self.workers(s, w);
+            let hands = self.per_worker(s, kind) * self.workers(s, w);
             let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w) * self.tech_factor(s, w);
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.
@@ -13563,17 +13816,17 @@ impl World {
 
     /// Fits workshops and markets to the number of people there now.
     fn resize(&mut self) {
+        self.share_land();
         for s in 0..self.settlements.len() {
             if self.settlements[s].outside.is_some() {
                 continue;
             }
             let population = self.settlements[s].population;
-            let tile = self.settlements[s].tile;
             // Shares are taken before any workshop is moved.
             let naturals: Vec<f64> = (0..self.settlements[s].sites.len())
                 .map(|w| {
                     let site = &self.settlements[s].sites[w];
-                    let trade = crate::limit(&self.config, &self.map, tile, site.recipe, population);
+                    let trade = crate::limit(&self.config, &self.holdings[s].land, site.recipe, population);
                     let all: f64 = self.alike(s, w).map(|x| x.natural).sum();
                     let share = if all > 0.0 { site.natural / all } else { 1.0 / self.alike(s, w).count() as f64 };
                     trade * share
@@ -13805,7 +14058,7 @@ impl World {
             if self.settlements[s].sites.iter().any(|x| x.recipe == r) || population < self.config.recipes[r].min_people {
                 continue;
             }
-            let capacity = crate::limit(&self.config, &self.map, self.settlements[s].tile, r, population);
+            let capacity = crate::limit(&self.config, &self.holdings[s].land, r, population);
             if capacity < self.config.recipes[r].per_worker * self.config.labour.shop_worth_opening {
                 continue;
             }
@@ -14093,7 +14346,7 @@ impl World {
             for (w, site) in town.sites.iter().enumerate() {
                 let recipe = &config.recipes[site.recipe];
                 // Gear is sized to the hands there are, as when it was bought.
-                let size = site.capacity.min(self.per_worker(site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
+                let size = site.capacity.min(self.per_worker(s, site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
                 let base = price(recipe.output_id);
                 built += site.added * base * plan.workshops.cost_days;
                 built += recipe.upgrades.iter().take(site.tech).map(|u| u.cost_days * base * size).sum::<f64>();
@@ -14914,7 +15167,7 @@ fn a_trade_makes_no_more_than_its_people_can_work() {
             for (k, site) in w.settlements[s].sites.iter().enumerate() {
                 // People may have been born since the day's work.
                 let better: f64 = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.gain).sum();
-                assert!(site.made <= w.per_worker(site.recipe) * before[k] * (1.0 + better) * 1.01 + 1e-9);
+                assert!(site.made <= w.per_worker(s, site.recipe) * before[k] * (1.0 + better) * 1.01 + 1e-9);
             }
         }
     }
@@ -15621,7 +15874,7 @@ fn a_workshop_that_outgrows_its_size_splits_and_nothing_is_lost() {
     };
     let before = w.settlements[0].sites.len();
     let k = (0..before).find(|&k| w.alike(0, k).count() < w.config.labour.shop_most).expect("a trade with room to divide");
-    let grown = w.config.labour.shop_hands * 4.0 * w.per_worker(w.settlements[0].sites[k].recipe);
+    let grown = w.config.labour.shop_hands * 4.0 * w.per_worker(0, w.settlements[0].sites[k].recipe);
     w.settlements[0].sites[k].capacity = grown;
     let had = sums(&w);
     // Sizes are looked at after each day's work.
@@ -15922,6 +16175,31 @@ fn the_real_scale_trial_feeds_its_towns() {
     assert!(people(&w) * 10 > first * 9, "{} of {first} left", people(&w));
     let fed = w.settlements.iter().map(|s| s.fed * f64::from(s.population)).sum::<f64>() / f64::from(people(&w));
     assert!(fed > 0.8, "fed {fed:.2}");
+}
+
+#[test]
+fn hauled_land_is_held_once_and_far_fields_yield_less() {
+    let mut c = pack(0);
+    c.haulage = Some(sim_core::config::Haulage {
+        haul: 0.1,
+        km_per_day: 24.0,
+        cost: [Terrain::Plain, Terrain::Fertile, Terrain::Forest, Terrain::Hills, Terrain::Mountain, Terrain::River, Terrain::Sea].into_iter().map(|t| (t, 1.0)).collect(),
+    });
+    let mut w = World::new(c);
+    let money = w.total_money();
+    for _ in 0..400 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
+    let mut held: Vec<usize> = w.holdings.iter().flat_map(|h| h.tiles.clone()).collect();
+    let all = held.len();
+    held.sort_unstable();
+    held.dedup();
+    assert!(all > 0 && held.len() == all, "{all} tiles held, {} of them distinct", held.len());
+    let grain = w.config.recipes.iter().position(|r| r.name == "grain farm").unwrap();
+    let nears: Vec<f64> = w.holdings.iter().filter(|h| h.land[grain] > 0.0).map(|h| h.near[grain]).collect();
+    assert!(nears.iter().all(|&n| n > 0.5 && n <= 1.0), "{nears:?}");
+    assert!(nears.iter().any(|&n| n < 0.99), "no field is any distance off");
 }
 
 ===== FILE: crates/core/tests/folk.rs =====

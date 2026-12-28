@@ -58,6 +58,10 @@ pub struct Config {
     /// Coin grows with people. Without it, the same coin goes ever further.
     #[serde(default)]
     pub mint: Option<Mint>,
+    /// Haulage from the land, and each tile worked by one town. Without it every
+    /// town counts all the land in its square and carries nothing.
+    #[serde(default)]
+    pub haulage: Option<Haulage>,
     /// Merchants with warehouses. Without them nobody holds goods against a
     /// lean season.
     #[serde(default)]
@@ -609,6 +613,18 @@ pub struct Mint {
     pub pace: f64,
 }
 
+/// Carrying what the land yields to market.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Haulage {
+    /// Share of a hand's output spent carrying a unit of bulk for a day.
+    pub haul: f64,
+    /// A cart's going on open ground.
+    pub km_per_day: f64,
+    /// Difficulty per terrain; terrain not listed cannot be crossed.
+    pub cost: BTreeMap<Terrain, f64>,
+}
+
 /// How merchants deal from their warehouses.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1012,6 +1028,11 @@ impl Config {
         c.check()?;
         if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace)) {
             return Err("mint: pace must be from 0 to 1".into());
+        }
+        if let Some(h) = &c.haulage {
+            if !(h.haul >= 0.0 && h.km_per_day > 0.0 && h.cost.values().all(|&x| x > 0.0)) {
+                return Err("haulage: haul must not be negative, km_per_day and costs above 0".into());
+            }
         }
         if let Some(m) = &c.merchants {
             if !(m.buy_below > 0.0 && m.sell_above >= m.buy_below && m.memory_days >= 1.0 && m.order_days >= 1 && m.stake_per_head >= 0.0) {

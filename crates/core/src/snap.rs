@@ -187,7 +187,7 @@ impl World {
             for (w, site) in town.sites.iter().enumerate() {
                 let recipe = &config.recipes[site.recipe];
                 // Gear is sized to the hands there are, as when it was bought.
-                let size = site.capacity.min(self.per_worker(site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
+                let size = site.capacity.min(self.per_worker(s, site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
                 let base = price(recipe.output_id);
                 built += site.added * base * plan.workshops.cost_days;
                 built += recipe.upgrades.iter().take(site.tech).map(|u| u.cost_days * base * size).sum::<f64>();

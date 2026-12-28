@@ -47,7 +47,7 @@ impl World {
         // Hands waiting for coal break no hammers.
         // Against what the hands present could make: tools are already counted
         // by the hand.
-        let full = (self.at_work(s, w) * self.per_worker(recipe)).min(site.capacity) * self.tech_factor(s, w);
+        let full = (self.at_work(s, w) * self.per_worker(s, recipe)).min(site.capacity) * self.tech_factor(s, w);
         let busy = if full > 0.0 { (site.made / full).clamp(0.0, 1.0) } else { 0.0 };
         let worn = site.kit.min(wanted) * busy / life;
         // Cash put by for inputs is not spent on tools.

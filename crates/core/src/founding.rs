@@ -43,7 +43,7 @@ impl World {
             if self.settlements.iter().any(|s| apart(self.map.xy(s.tile), at) < f.spacing_tiles) {
                 continue;
             }
-            let works = industries(&self.config, &self.map, tile, f.party);
+            let works = industries(&self.config, &self.open_land(tile, f.party).land, f.party);
             let food = meals_from(&self.config, &works, f.party);
             let score = appeal / (1.0 + far / f.range_tiles);
             if food >= meals * f.food_margin && score > best.map_or(0.0, |b| b.0) {
@@ -62,7 +62,7 @@ impl World {
         let purse = town.household_cash / f64::from(town.population) * movers;
         let walk = far * self.config.map.km_per_tile / self.config.transports[0].km_per_day;
         let journey = walk.ceil() * p.travel_cost_per_day * movers;
-        let works = crate::shops::divide(&self.config, industries(&self.config, &self.map, tile, party));
+        let works = crate::shops::divide(&self.config, industries(&self.config, &self.open_land(tile, party).land, party));
         let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&self.config, r, c)).collect();
         let tools: f64 = reserves.iter().sum();
         // Houses cost their labour, not coin: the party builds its own.

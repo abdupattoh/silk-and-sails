@@ -26,8 +26,10 @@ mod outside;
 mod people;
 mod store;
 mod shops;
+mod land;
 mod merchants;
 mod provision;
+pub use land::Holding;
 pub use merchants::Merchants;
 pub use provision::Shipment;
 mod works;
@@ -464,6 +466,10 @@ pub struct World {
     quiet: Option<Quiet>,
     /// Food ordered by the large towns and not yet arrived.
     pub shipments: Vec<Shipment>,
+    /// What each town's land yields it.
+    pub holdings: Vec<Holding>,
+    /// Days from each tile to the town that holds it.
+    tile_days: Vec<f64>,
     pub news: Vec<News>,
     pub robberies: u32,
     rng: Rng,
@@ -520,10 +526,10 @@ fn room_for_people(config: &Config, population: u32) -> (u32, u32) {
     )
 }
 
-fn limit(config: &Config, map: &Map, tile: usize, recipe: usize, population: u32) -> f64 {
+fn limit(config: &Config, land: &[f64], recipe: usize, population: u32) -> f64 {
+    let land = land[recipe];
     let recipe = &config.recipes[recipe];
     let workers = recipe.per_head * f64::from(population);
-    let land: f64 = map.around(tile).filter_map(|t| recipe.land.get(&t)).sum();
     if recipe.land.is_empty() {
         workers
     } else {
@@ -532,13 +538,13 @@ fn limit(config: &Config, map: &Map, tile: usize, recipe: usize, population: u32
 }
 
 /// The industries a town starts with.
-fn industries(config: &Config, map: &Map, tile: usize, population: u32) -> Vec<(usize, f64)> {
+fn industries(config: &Config, land: &[f64], population: u32) -> Vec<(usize, f64)> {
     (0..config.recipes.len())
         .filter_map(|r| {
             if population < config.recipes[r].min_people {
                 return None;
             }
-            let capacity = limit(config, map, tile, r, population);
+            let capacity = limit(config, land, r, population);
             // Too small to be worth anyone's time.
             (capacity >= 1.0).then_some((r, capacity))
         })
@@ -688,6 +694,8 @@ impl World {
             .collect();
         let goods = config.goods.len();
         let towns = sites.len();
+        // Who holds which land does not wait on how many live there.
+        let (plots, _) = land::share(&config, &map, &sites[..at_home].iter().map(|&tile| (tile, 1)).collect::<Vec<_>>());
         let [smallest, largest] = config.map.population;
         let settlements: Vec<Settlement> = sites[..at_home]
             .iter()
@@ -701,7 +709,7 @@ impl World {
                     Some([low, high]) => low + (f64::from(high - low) * (jitter - 0.7) / 0.6).round() as u32,
                     None => (size * jitter).clamp(smallest.into(), largest.into()) as u32,
                 };
-                let works = shops::divide(&config, industries(&config, &map, tile, population));
+                let works = shops::divide(&config, industries(&config, &plots[s].land, population));
                 let target = targets(&config, population, &works);
                 let households = config.market.household_coin_per_head * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
@@ -843,6 +851,8 @@ impl World {
             quiet: None,
             first_people: 0,
             shipments: Vec::new(),
+            holdings: Vec::new(),
+            tile_days: Vec::new(),
             news: Vec::new(),
             robberies: 0,
             luck,
@@ -880,6 +890,7 @@ impl World {
             world.settlements.push(town);
         }
         world.hear_of_abroad();
+        world.share_land();
         world.seat_lords();
         for s in 0..world.settlements.len() {
             world.staff(s);
@@ -1184,7 +1195,7 @@ impl World {
             let in_season = self.yield_factor(s, self.settlements[s].sites[w].recipe);
 
             // Limited by the inputs on the shelf and the cash to buy them.
-            let hands = self.per_worker(kind) * self.workers(s, w);
+            let hands = self.per_worker(s, kind) * self.workers(s, w);
             let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w) * self.tech_factor(s, w);
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.

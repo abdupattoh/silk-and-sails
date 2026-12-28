@@ -209,17 +209,17 @@ impl World {
 
     /// Fits workshops and markets to the number of people there now.
     fn resize(&mut self) {
+        self.share_land();
         for s in 0..self.settlements.len() {
             if self.settlements[s].outside.is_some() {
                 continue;
             }
             let population = self.settlements[s].population;
-            let tile = self.settlements[s].tile;
             // Shares are taken before any workshop is moved.
             let naturals: Vec<f64> = (0..self.settlements[s].sites.len())
                 .map(|w| {
                     let site = &self.settlements[s].sites[w];
-                    let trade = crate::limit(&self.config, &self.map, tile, site.recipe, population);
+                    let trade = crate::limit(&self.config, &self.holdings[s].land, site.recipe, population);
                     let all: f64 = self.alike(s, w).map(|x| x.natural).sum();
                     let share = if all > 0.0 { site.natural / all } else { 1.0 / self.alike(s, w).count() as f64 };
                     trade * share

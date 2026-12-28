@@ -1,0 +1,155 @@
+//! Whose land is whose, and what it is worth from where its owners' market is.
+//! With `[haulage]` set, each tile is worked by the town that can reach it
+//! soonest, and what it yields must be carried there: heavy or perishable goods
+//! lose most on the way. Farmsteads stand on the land, so no one is charged for
+//! walking out to it each day. Without the setting, every town counts all the
+//! land in its square.
+
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+use crate::config::Config;
+use crate::map::{Map, REACH};
+use crate::World;
+
+/// What one town's land yields of each recipe.
+#[derive(Clone, Debug, Default)]
+pub struct Holding {
+    /// Most its land can deliver to market in a day.
+    pub land: Vec<f64>,
+    /// Share of a hand's output that reaches market, on the tiles in use.
+    pub near: Vec<f64>,
+    /// Tiles held.
+    pub tiles: Vec<usize>,
+}
+
+/// Days of haulage from a town to each tile of its square.
+pub(crate) fn walk(config: &Config, map: &Map, from: usize) -> Vec<(usize, f64)> {
+    let Some(h) = &config.haulage else { return Vec::new() };
+    let (x0, y0) = map.xy(from);
+    let mut best = vec![(from, 0.0)];
+    let mut queue = BinaryHeap::from([Reverse((0u64, from))]);
+    while let Some(Reverse((so_far, i))) = queue.pop() {
+        if best.iter().any(|&(j, d)| j == i && so_far > micro(d)) {
+            continue;
+        }
+        let here = so_far as f64 / 1e6;
+        for j in map.neighbours(i) {
+            let (x, y) = map.xy(j);
+            if (x - x0).abs() > REACH || (y - y0).abs() > REACH {
+                continue;
+            }
+            let Some(&cost) = h.cost.get(&map.at(j)) else { continue };
+            let worn = match map.road(j) {
+                0 => 1.0,
+                1 => config.roads.track_cost,
+                _ => config.roads.road_cost,
+            };
+            let days = here + cost * worn * config.map.km_per_tile / h.km_per_day;
+            match best.iter_mut().find(|x| x.0 == j) {
+                Some(known) if known.1 <= days => continue,
+                Some(known) => known.1 = days,
+                None => best.push((j, days)),
+            }
+            queue.push(Reverse((micro(days), j)));
+        }
+    }
+    best
+}
+
+fn micro(days: f64) -> u64 {
+    (days * 1e6).round() as u64
+}
+
+/// What the tiles given, each so many days off, are worth to a town.
+pub(crate) fn holding(config: &Config, map: &Map, tiles: &[(usize, f64)], population: u32) -> Holding {
+    let haul = config.haulage.as_ref().map_or(0.0, |h| h.haul);
+    let mut land = Vec::with_capacity(config.recipes.len());
+    let mut near = Vec::with_capacity(config.recipes.len());
+    let mut plots: Vec<(f64, f64)> = Vec::new();
+    for recipe in &config.recipes {
+        let good = &config.goods[recipe.output_id];
+        plots.clear();
+        plots.extend(tiles.iter().filter_map(|&(i, days)| {
+            let worth = *recipe.land.get(&map.at(i))?;
+            let kept = (1.0 - good.spoil).powf(days) / (1.0 + haul * good.bulk * days);
+            Some((kept, worth))
+        }));
+        // The best first: hands take up no more than they need.
+        plots.sort_by(|a, b| b.0.total_cmp(&a.0));
+        land.push(plots.iter().map(|&(kept, worth)| kept * worth).sum());
+        let wanted = recipe.per_head * f64::from(population);
+        let (mut used, mut got) = (0.0, 0.0);
+        for &(kept, worth) in &plots {
+            let take = worth.min(wanted - used).max(0.0);
+            used += take;
+            got += take * kept;
+        }
+        near.push(if used > 0.0 { got / used } else { plots.first().map_or(1.0, |p| p.0) });
+    }
+    Holding { land, near, tiles: tiles.iter().map(|t| t.0).collect() }
+}
+
+/// Every town's holding, and how many days each tile lies from whoever holds
+/// it. `towns` gives each one's tile and people; a town with nobody holds
+/// nothing.
+pub(crate) fn share(config: &Config, map: &Map, towns: &[(usize, u32)]) -> (Vec<Holding>, Vec<f64>) {
+    if config.haulage.is_none() {
+        let all = towns
+            .iter()
+            .map(|&(tile, population)| {
+                let all: Vec<(usize, f64)> = square(map, tile).map(|i| (i, 0.0)).collect();
+                holding(config, map, &all, population)
+            })
+            .collect();
+        return (all, Vec::new());
+    }
+    let mut owner = vec![(f64::MAX, usize::MAX); map.width * map.height];
+    for (s, &(tile, population)) in towns.iter().enumerate() {
+        if population == 0 {
+            continue;
+        }
+        for (i, days) in walk(config, map, tile) {
+            if days < owner[i].0 {
+                owner[i] = (days, s);
+            }
+        }
+    }
+    let mut held = vec![Vec::new(); towns.len()];
+    for (i, &(days, s)) in owner.iter().enumerate() {
+        if s != usize::MAX {
+            held[s].push((i, days));
+        }
+    }
+    let held = held.iter().zip(towns).map(|(tiles, &(_, population))| holding(config, map, tiles, population)).collect();
+    (held, owner.into_iter().map(|x| x.0).collect())
+}
+
+fn square(map: &Map, tile: usize) -> impl Iterator<Item = usize> + '_ {
+    let (x, y) = map.xy(tile);
+    (-REACH..=REACH)
+        .flat_map(move |dy| (-REACH..=REACH).map(move |dx| (x + dx, y + dy)))
+        .filter_map(|(x, y)| map.index(x, y))
+}
+
+impl World {
+    /// Shares the land out afresh: roads wear in, towns come and go.
+    pub(crate) fn share_land(&mut self) {
+        let towns: Vec<(usize, u32)> = self
+            .settlements
+            .iter()
+            .map(|s| (s.tile, if s.outside.is_some() { 0 } else { s.population }))
+            .collect();
+        (self.holdings, self.tile_days) = share(&self.config, &self.map, &towns);
+    }
+
+    /// What a new town at this tile would win of the land about it.
+    pub(crate) fn open_land(&self, tile: usize, population: u32) -> Holding {
+        if self.config.haulage.is_none() {
+            let all: Vec<(usize, f64)> = square(&self.map, tile).map(|i| (i, 0.0)).collect();
+            return holding(&self.config, &self.map, &all, population);
+        }
+        let won: Vec<(usize, f64)> = walk(&self.config, &self.map, tile).into_iter().filter(|&(i, days)| days < self.tile_days[i]).collect();
+        holding(&self.config, &self.map, &won, population)
+    }
+}

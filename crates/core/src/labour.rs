@@ -33,8 +33,9 @@ pub(crate) struct ServiceDay {
 
 impl World {
     /// Units a day one worker of a trade can make.
-    pub fn per_worker(&self, recipe: usize) -> f64 {
-        self.config.recipes[recipe].per_worker
+    pub fn per_worker(&self, s: usize, recipe: usize) -> f64 {
+        // What is lost carrying it in from the fields.
+        self.config.recipes[recipe].per_worker * self.holdings.get(s).map_or(1.0, |h| h.near[recipe])
     }
 
     /// Those of a trade's households who work.
@@ -335,7 +336,7 @@ impl World {
     /// Workers that would use all a town's room for an industry.
     pub fn places(&self, s: usize, w: usize) -> f64 {
         let site = &self.settlements[s].sites[w];
-        site.capacity / self.per_worker(site.recipe).max(1e-9)
+        site.capacity / self.per_worker(s, site.recipe).max(1e-9)
     }
 
     /// Brings the groups into line with the town's people and coin.
@@ -418,7 +419,7 @@ impl World {
             .map(|site| {
                 let output = self.config.recipes[site.recipe].output_id;
                 let wanted = site.capacity.min(self.settlements[s].daily[output]);
-                wanted / self.per_worker(site.recipe).max(1e-9) + 1.0
+                wanted / self.per_worker(s, site.recipe).max(1e-9) + 1.0
             })
             .collect();
         need.extend(wanted.iter().zip(&self.config.services).map(|(n, x)| n / x.per_worker));
@@ -456,7 +457,7 @@ impl World {
         if !self.worth_making(s, output, price, cost) {
             return 0.0;
         }
-        let made = self.per_worker(site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
+        let made = self.per_worker(s, site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
         let (rent, capital) = self.dues(s, w);
         let own = (1.0 - rent - capital) * (1.0 - self.config.labour.shared_income);
         (price - cost).max(0.0) * made * own * self.at_work_share()

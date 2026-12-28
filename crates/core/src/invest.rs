@@ -135,11 +135,11 @@ impl World {
             if !(site.level > 0.7 && self.workers(s, w) >= 0.5 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.made) {
                 continue;
             }
-            let output = (site.capacity * site.level).min(self.per_worker(site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
+            let output = (site.capacity * site.level).min(self.per_worker(s, site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
             let gain = upgrade.gain * output * (price - cost) * self.owners_share_of(s, w);
             // Gear is bought for the hands there are, not for empty places,
             // though never for less than a quarter of the works.
-            let size = site.capacity.min(self.per_worker(site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
+            let size = site.capacity.min(self.per_worker(s, site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
             let coin = upgrade.cost_days * self.config.goods[g].base_price * size;
             let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * size)).collect();
             let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
@@ -173,7 +173,7 @@ impl World {
             // Land cannot be made: a farm can only fill what it has.
             let mut most = (site.capacity - site.added) * plan.most_times;
             if !recipe.land.is_empty() {
-                let land: f64 = self.map.around(town.tile).filter_map(|t| recipe.land.get(&t)).sum();
+                let land = self.holdings[s].land[site.recipe];
                 // The trade's other workshops have their part of it already.
                 let others = self.alike(s, w).map(|x| x.capacity).sum::<f64>() - site.capacity;
                 most = most.min(land - others);

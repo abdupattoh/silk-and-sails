@@ -54,6 +54,11 @@ name = "Northern towns, 1400, real scale"
 "from_people" = 2600
 "stake_per_head" = 0.15
 
+[haulage]
+"haul" = 0.1
+"km_per_day" = 24.0
+"cost" = { "plain" = 1.0, "fertile" = 1.0, "forest" = 1.5, "hills" = 2.0, "mountain" = 3.0, "river" = 0.25, "sea" = 0.25 }
+
 [labour]
 "shop_hands" = 260
 
