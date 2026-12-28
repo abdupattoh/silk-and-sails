@@ -75,6 +75,7 @@ impl World {
                 upgrading: 0.0,
                 larder: Vec::new(),
                 unsold: 0.0,
+                owed: 0.0,
             });
             // Nobody works there yet; people drift in as it pays.
             town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0 });

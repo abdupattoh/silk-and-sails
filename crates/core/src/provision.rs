@@ -81,7 +81,11 @@ impl World {
             .collect();
         offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         // The town buys on credit, within reason.
-        let credit = f64::from(self.settlements[city].population) * self.config.market.market_coin_per_head;
+        let credit = if self.config.market.unpaid == crate::config::Unpaid::Credit {
+            f64::from(self.settlements[city].population) * self.config.market.market_coin_per_head
+        } else {
+            0.0
+        };
         for (_, from) in offers {
             let Some((carry, days)) = self.carriage(city, from, rules.freight) else { continue };
             let funds = self.settlements[city].market_cash + credit;

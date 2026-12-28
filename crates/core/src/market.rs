@@ -92,6 +92,19 @@ impl World {
         (got, cost)
     }
 
+    /// The share of the going price a market can still pay: all of it while it
+    /// has coin, and less as its debt nears its limit.
+    pub(crate) fn solvency(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        match self.config.market.credit_floats {
+            Some(times) if town.outside.is_none() && town.market_cash < 0.0 => {
+                let limit = times * self.config.market.market_coin_per_head * f64::from(town.population.max(1));
+                (1.0 + town.market_cash / limit.max(1e-9)).clamp(0.0, 1.0)
+            }
+            _ => 1.0,
+        }
+    }
+
     /// The market buys everything offered, on credit if need be. Returns
     /// coins paid.
     pub(crate) fn give(&mut self, s: usize, g: usize, amount: f64) -> f64 {
@@ -99,7 +112,7 @@ impl World {
             return 0.0;
         }
         let stock = self.settlements[s].stock[g];
-        let paid = self.area(s, g, stock, stock + amount, 0.0, FINE) * self.bid();
+        let paid = self.area(s, g, stock, stock + amount, 0.0, FINE) * self.bid() * self.solvency(s);
         self.settlements[s].stock[g] += amount;
         self.settlements[s].market_cash -= paid;
         paid

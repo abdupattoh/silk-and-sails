@@ -435,6 +435,31 @@ fn granaries_keep_grain_and_fill_for_winter() {
 }
 
 #[test]
+fn a_market_short_of_coin_need_not_make_it_up() {
+    use sim_core::config::Unpaid;
+    let after = |unpaid: Unpaid, credit: Option<f64>| {
+        let mut c = pack(0);
+        c.events.clear();
+        c.market.unpaid = unpaid;
+        c.market.credit_floats = credit;
+        let start = World::new(c.clone());
+        let w = run(c, 720);
+        assert!((w.total_money() - w.totals.minted - start.total_money()).abs() < 1e-3);
+        let home = || w.settlements.iter().filter(|t| t.outside.is_none());
+        let debt: f64 = home().map(|t| (-t.market_cash).max(0.0)).sum();
+        let owed: f64 = home().flat_map(|t| &t.sites).map(|x| x.owed).sum();
+        (debt, owed)
+    };
+    let (today, _) = after(Unpaid::Credit, None);
+    let (tapered, _) = after(Unpaid::Credit, Some(16.0));
+    let (consigned, owed) = after(Unpaid::Consign, None);
+    let (waiting, _) = after(Unpaid::Wait, None);
+    assert!(tapered < today * 0.5, "{tapered:.0} of debt tapered, {today:.0} in full");
+    assert!(consigned < 1.0 && waiting < 1.0, "{consigned:.0} and {waiting:.0}");
+    assert!(owed > 0.0, "nothing taken on consignment");
+}
+
+#[test]
 fn prices_do_not_jump_about() {
     let w = run(pack(0), 800);
     let towns = w.settlements.len();

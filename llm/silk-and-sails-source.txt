@@ -1,4 +1,4 @@
-Version: v0.30.168
+Version: v0.30.169
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -33,6 +33,7 @@ Files:
   assets/spain.toml
   build-web.sh
   crates/core/Cargo.toml
+  crates/core/examples/money.rs
   crates/core/examples/scorecard.rs
   regions/finland.toml
   regions/spain.toml
@@ -1481,13 +1482,32 @@ markets. Longer granary reserves change nothing, as a full market's low price
 stops the farms. `stock_days` 40 and `price_elasticity` 0.75 bring it to 2.3 in
 1400 (eight maps, 30 years); 1850 keeps its own, where it is 1.85.
 
-## Open: markets spend coin they do not have
-After 20 years the 1400 markets owe 1.21 million coins, of 735,000 in the world,
-and 8 of 27 towns sit at the lowest price level (1850: 2.53 million of 1.19
-million). Workshops and traders sell to a market on unlimited credit. A credit
-limit on traders alone left debts of 0.67 to 1.02 million. In the trial, the
-great port that collapses has no grain farms and its market falls deep into
-debt; a trader limit did not save it (2,400 people, against 1,700).
+## Markets that spend coin they do not have
+After 20 years the 1400 markets owe 1.21 million coins, of 735,000 in the world.
+Traders take 8.6 million a year more from markets than they pay in, merchants
+4.6 million, and villages lose a quarter of their sales to the lord's seat as
+rent and tithe. Settings to try, all off by default:
+
+- `market.credit_floats`: a market in debt pays less, down to nothing at this
+  many times its float.
+- `market.unpaid = "consign"`: it takes goods on consignment and owes the maker.
+  No debt in coin is possible.
+- `market.unpaid = "wait"`: what it cannot pay for waits in the stockroom.
+- `merchants.payout_days`: how often merchants send profits home.
+
+Eight 1400 maps, 30 years, against today:
+
+| Setting | Market debt at year 20 | People | Other needs | Poorest tenth, food | Towns deserted |
+| --- | --- | --- | --- | --- | --- |
+| payout 3 days | 558,000 | same | same | same | same |
+| credit_floats 4 | 24,000 | -6% | +2 (noise) | -3.9 | -5.1 |
+| credit_floats 16 | 48,000 | -4% | +2 (noise) | -1.8 | -4.6 |
+| credit_floats 64 | 119,000 | -1% (noise) | +3 (noise) | -1.3 | -2.3 |
+| consign | 0 | -7% | -8 | -4.7 | -3.7 |
+| wait | 0 | -86% | -30 | -77 | +80 |
+
+Today 5% of first towns are deserted. See what each does to the coin with
+`cargo run --release -p sim-core --example money -- change.toml`.
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -2129,6 +2149,62 @@ toml = "1"
 [features]
 # Runs the long tests too: whole eras, many maps, settings pushed hard.
 slow-tests = []
+
+===== FILE: crates/core/examples/money.rs =====
+
+//! Where the coin is, year by year.
+//!
+//!     cargo run --release -p sim-core --example money
+//!     cargo run --release -p sim-core --example money -- change.toml
+
+use sim_core::{Config, World};
+
+fn show(w: &World, year: u64) {
+    let home = || w.settlements.iter().filter(|t| t.outside.is_none());
+    let households: f64 = home().map(|t| t.household_cash).sum();
+    let owners: f64 = home().flat_map(|t| &t.groups).map(|g| g.purse).sum();
+    let shops: f64 = home().flat_map(|t| &t.sites).map(|x| x.cash).sum();
+    let markets: f64 = home().map(|t| t.market_cash.max(0.0)).sum();
+    let debts: f64 = home().map(|t| t.market_cash.min(0.0)).sum();
+    let abroad: f64 = w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| t.market_cash).sum();
+    let treasuries: f64 = home().map(|t| t.treasury).sum::<f64>() + w.treasury;
+    let merchants: f64 = w.settlements.iter().map(|t| t.merchants.cash).sum();
+    let traders: f64 = w.traders.iter().map(|t| t.cash).sum();
+    let lords: f64 = w.lords.iter().map(|l| l.purse).sum();
+    let total = w.total_money();
+    let owed: f64 = home().flat_map(|t| &t.sites).map(|x| x.owed).sum();
+    let floor = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population > 0 && w.money_level(s) <= 0.26).count();
+    let k = |x: f64| x / 1000.0;
+    println!(
+        "{year:4} {:7.0} {:8.0} {:7.0} {:7.0} {:8.0} {:8.0} {:7.0} {:7.0} {:7.0} {:7.0} {:7.0} {floor:5} {:8.0}",
+        k(total), k(households), k(owners), k(shops), k(markets), k(debts), k(abroad), k(traders), k(lords), k(treasuries), k(merchants), k(owed)
+    );
+}
+
+fn main() {
+    let read = |p: &str| std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{p}: {e}"));
+    let north = read("packs/northern_1400.toml");
+    let change = std::env::args().nth(1).map(|p| read(&p));
+    let trial = read("trials/real_1400.toml");
+    let worlds = [("1400", north.clone()), ("1850", read("packs/steam_1850.toml")), ("real-scale trial", trial)];
+    for (name, text) in worlds {
+        // The trial is laid over the 1400 pack, and a change over that.
+        let base = if name == "real-scale trial" { &north } else { &text };
+        let layers: Vec<&str> = (name == "real-scale trial").then_some(text.as_str()).into_iter().chain(change.as_deref()).collect();
+        let config = Config::parse_layers(base, &layers).expect("the pack");
+        let mut w = World::new(config);
+        println!("{name}, thousands of coins");
+        println!("year   total  househ.  groups   shops  markets    debts  abroad traders   lords  treas. merchts floor     owed");
+        for year in 0..=30 {
+            if [0, 1, 5, 10, 20, 30].contains(&year) {
+                show(&w, year);
+            }
+            for _ in 0..365 {
+                w.step();
+            }
+        }
+    }
+}
 
 ===== FILE: crates/core/examples/scorecard.rs =====
 
@@ -6643,6 +6719,10 @@ pub enum Icon {
     Log,
 }
 
+fn a_month() -> u64 {
+    30
+}
+
 fn ten() -> f64 {
     10.0
 }
@@ -7069,6 +7149,10 @@ pub struct Dealing {
     pub order_days: u64,
     /// Coin to carry a unit of bulk for a day.
     pub freight: f64,
+    /// Days between merchants sending home half of what they hold beyond
+    /// need.
+    #[serde(default = "a_month")]
+    pub payout_days: u64,
 }
 
 /// How large towns are fed.
@@ -7381,6 +7465,19 @@ pub struct Event {
     pub spreads: f64,
 }
 
+/// How a market deals when it has not the coin to pay.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Unpaid {
+    /// It takes everything and runs into debt, which is coin made from nothing.
+    #[default]
+    Credit,
+    /// It takes what it can pay for. The rest waits in the maker's stockroom.
+    Wait,
+    /// It takes the goods on consignment and owes the maker until coin comes in.
+    Consign,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
@@ -7428,6 +7525,14 @@ pub struct Market {
     /// not one rate by land and water alike.
     #[serde(default)]
     pub freight_by_vehicle: bool,
+    /// How many times its float a market may owe. The deeper in debt it is,
+    /// the less it pays for what it is offered, down to nothing at this limit.
+    /// Left out, it pays in full however much it owes.
+    #[serde(default)]
+    pub credit_floats: Option<f64>,
+    /// What a market does with a workshop's goods when it lacks the coin.
+    #[serde(default)]
+    pub unpaid: Unpaid,
 }
 
 impl Config {
@@ -7437,14 +7542,22 @@ impl Config {
 
     /// A pack with a region laid over it: the region says only what differs.
     pub fn parse_region(text: &str, region: &str) -> Result<Config, String> {
+        Config::parse_layers(text, &[region])
+    }
+
+    /// A pack with several files laid over it in turn, each saying only what
+    /// differs, as a region and then a setting under test.
+    pub fn parse_layers(text: &str, layers: &[&str]) -> Result<Config, String> {
         let mut base: toml::Value = toml::from_str(text).map_err(|e| e.to_string())?;
-        let mut region: toml::Value = toml::from_str(region).map_err(|e| e.to_string())?;
-        // Things the region calls by another name are renamed first, so that
-        // it speaks of them by its own.
-        if let Some(toml::Value::Table(names)) = region.as_table_mut().and_then(|t| t.remove("rename")) {
-            rename(&mut base, &names);
+        for layer in layers {
+            let mut region: toml::Value = toml::from_str(layer).map_err(|e| e.to_string())?;
+            // Things the region calls by another name are renamed first, so that
+            // it speaks of them by its own.
+            if let Some(toml::Value::Table(names)) = region.as_table_mut().and_then(|t| t.remove("rename")) {
+                rename(&mut base, &names);
+            }
+            overlay(&mut base, region);
         }
-        overlay(&mut base, region);
         Config::finish(base.try_into().map_err(|e: toml::de::Error| e.to_string())?)
     }
 
@@ -9319,6 +9432,7 @@ impl World {
                     upgrading: 0.0,
                     larder: Vec::new(),
                     unsold: 0.0,
+                    owed: 0.0,
                 })
                 .collect(),
             // Room for a market and quay that others can come to.
@@ -11113,6 +11227,7 @@ impl World {
 pub mod rng;
 
 pub use config::Config;
+use config::Unpaid;
 pub use crown::Lord;
 pub use hazard::{News, Trouble};
 pub use log::Log;
@@ -11167,12 +11282,14 @@ pub struct Site {
     /// Inputs laid by, in the recipe's order, and output held back.
     pub(crate) larder: Vec<f64>,
     pub unsold: f64,
+    /// Coin the market still owes for goods taken on consignment.
+    pub owed: f64,
 }
 
 impl Site {
     /// Moves a share of this workshop's money and goods to another.
     pub(crate) fn halve(&mut self) {
-        for x in [&mut self.capacity, &mut self.natural, &mut self.added, &mut self.cash, &mut self.kit, &mut self.made, &mut self.unsold] {
+        for x in [&mut self.capacity, &mut self.natural, &mut self.added, &mut self.cash, &mut self.kit, &mut self.made, &mut self.unsold, &mut self.owed] {
             *x /= 2.0;
         }
         self.larder.iter_mut().for_each(|x| *x /= 2.0);
@@ -11186,6 +11303,7 @@ impl Site {
         self.kit += other.kit;
         self.made += other.made;
         self.unsold += other.unsold;
+        self.owed += other.owed;
         if other.tech > self.tech {
             (self.tech, self.upgrading) = (other.tech, other.upgrading);
         }
@@ -11828,6 +11946,7 @@ impl World {
                             upgrading: 0.0,
                             larder: Vec::new(),
                             unsold: 0.0,
+                            owed: 0.0,
                         })
                         .collect(),
                     stalls: room_for_people(&config, population).0,
@@ -12348,13 +12467,15 @@ impl World {
                 units + unsold.min(units.max(capacity * 0.25))
             };
             let offered = offered.min(self.room_for(s, output));
-            let earned = self.give(s, output, offered);
+            let offered = if self.config.market.unpaid == Unpaid::Wait { offered.min(self.can_pay_for(s, output)) } else { offered };
+            let earned = self.sell_for(s, w, output, offered);
             self.settlements[s].sites[w].unsold += units - offered;
             let mut earned = earned;
             for k in 0..self.config.recipes[kind].byproduct_ids.len() {
                 let (g, n) = self.config.recipes[kind].byproduct_ids[k];
                 let extra = (units * n).min(self.room_for(s, g));
-                earned += self.give(s, g, extra);
+                let extra = if self.config.market.unpaid == Unpaid::Wait { extra.min(self.can_pay_for(s, g)) } else { extra };
+                earned += self.sell_for(s, w, g, extra);
                 self.totals.made[g] += extra;
             }
             self.totals.made[output] += units;
@@ -12532,6 +12653,7 @@ impl World {
             self.settlements[s].sites[w].cash -= spare;
             self.earn(s, w, spare);
         }
+        self.settle_consignments(s);
         let town = &mut self.settlements[s];
         // The market belongs to the town: households share its gains, and help
         // to clear its debts.
@@ -12724,6 +12846,8 @@ impl World {
         // The market takes what it has room for; the rest stays in the pack.
         let taken = amount.min(self.room_for(here, g));
         let taken = taken.min(self.worth_selling(i, here, g, taken));
+        let pays_for = self.can_pay_for(here, g);
+        let taken = taken.min(pays_for);
         // One with nothing to unload takes up no stall or berth.
         if (taken <= 0.0 && amount > 1e-6) || !self.claim(i, here) {
             return false;
@@ -12731,7 +12855,7 @@ impl World {
         let left = amount - taken;
         self.traders[i].cargo = (left > 1e-6).then_some((g, left));
         // A crumb too small to carry on goes in too.
-        let taken = if left > 1e-6 { taken } else { amount };
+        let taken = if left > 1e-6 || pays_for < amount { taken } else { amount };
         if taken <= 0.0 {
             return false;
         }
@@ -12755,6 +12879,45 @@ impl World {
         self.traders[i].cargo.is_none()
     }
 
+    /// How many units a market has the coin to buy. Unlimited on credit.
+    pub(crate) fn can_pay_for(&self, s: usize, g: usize) -> f64 {
+        let town = &self.settlements[s];
+        if self.config.market.unpaid == Unpaid::Credit || town.outside.is_some() {
+            return f64::INFINITY;
+        }
+        town.market_cash.max(0.0) / (self.price(s, g) * self.bid()).max(1e-9)
+    }
+
+    /// A workshop's sale to its market. Returns the coin paid now.
+    fn sell_for(&mut self, s: usize, w: usize, g: usize, amount: f64) -> f64 {
+        let held = self.settlements[s].market_cash.max(0.0);
+        let due = self.give(s, g, amount);
+        if self.config.market.unpaid != Unpaid::Consign || due <= held {
+            return due;
+        }
+        // The rest is written down as owed.
+        self.settlements[s].market_cash += due - held;
+        self.settlements[s].sites[w].owed += due - held;
+        held
+    }
+
+    /// The market pays what it owes, each in proportion, as far as its coin
+    /// goes.
+    fn settle_consignments(&mut self, s: usize) {
+        let town = &mut self.settlements[s];
+        let owed: f64 = town.sites.iter().map(|w| w.owed).sum();
+        if owed <= 0.0 || town.market_cash <= 0.0 {
+            return;
+        }
+        let share = (town.market_cash / owed).min(1.0);
+        for site in &mut town.sites {
+            let paid = site.owed * share;
+            site.owed -= paid;
+            site.cash += paid;
+            town.market_cash -= paid;
+        }
+    }
+
     /// How much of a load can be sold here before the price falls below the
     /// least its trader will take.
     fn worth_selling(&self, i: usize, here: usize, g: usize, load: f64) -> f64 {
@@ -12764,7 +12927,7 @@ impl World {
             return load;
         }
         let stock = self.settlements[here].stock[g];
-        let fetches = |more: f64| self.price_at(here, g, stock + more) * self.bid();
+        let fetches = |more: f64| self.price_at(here, g, stock + more) * self.bid() * self.solvency(here);
         if fetches(load) >= floor {
             return load;
         }
@@ -13761,6 +13924,19 @@ impl World {
         (got, cost)
     }
 
+    /// The share of the going price a market can still pay: all of it while it
+    /// has coin, and less as its debt nears its limit.
+    pub(crate) fn solvency(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        match self.config.market.credit_floats {
+            Some(times) if town.outside.is_none() && town.market_cash < 0.0 => {
+                let limit = times * self.config.market.market_coin_per_head * f64::from(town.population.max(1));
+                (1.0 + town.market_cash / limit.max(1e-9)).clamp(0.0, 1.0)
+            }
+            _ => 1.0,
+        }
+    }
+
     /// The market buys everything offered, on credit if need be. Returns
     /// coins paid.
     pub(crate) fn give(&mut self, s: usize, g: usize, amount: f64) -> f64 {
@@ -13768,7 +13944,7 @@ impl World {
             return 0.0;
         }
         let stock = self.settlements[s].stock[g];
-        let paid = self.area(s, g, stock, stock + amount, 0.0, FINE) * self.bid();
+        let paid = self.area(s, g, stock, stock + amount, 0.0, FINE) * self.bid() * self.solvency(s);
         self.settlements[s].stock[g] += amount;
         self.settlements[s].market_cash -= paid;
         paid
@@ -13861,7 +14037,7 @@ impl World {
                     m.stock[g] += got;
                 } else if price > usual * rules.sell_above {
                     if held > 1e-9 {
-                        let amount = lot.min(held);
+                        let amount = lot.min(held).min(self.can_pay_for(s, g));
                         let paid = self.give(s, g, amount);
                         let m = &mut self.settlements[s].merchants;
                         m.cash += paid;
@@ -13872,7 +14048,7 @@ impl World {
                 }
             }
             // Profits beyond what trade needs go home.
-            if self.day.is_multiple_of(30) {
+            if self.day.is_multiple_of(rules.payout_days.max(1)) {
                 let m = &self.settlements[s].merchants;
                 let spare = (m.cash - 1.25 * m.stake).max(0.0) * 0.5;
                 if spare > 0.0 {
@@ -14441,7 +14617,11 @@ impl World {
             .collect();
         offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         // The town buys on credit, within reason.
-        let credit = f64::from(self.settlements[city].population) * self.config.market.market_coin_per_head;
+        let credit = if self.config.market.unpaid == crate::config::Unpaid::Credit {
+            f64::from(self.settlements[city].population) * self.config.market.market_coin_per_head
+        } else {
+            0.0
+        };
         for (_, from) in offers {
             let Some((carry, days)) = self.carriage(city, from, rules.freight) else { continue };
             let funds = self.settlements[city].market_cash + credit;
@@ -14590,6 +14770,7 @@ impl World {
                 upgrading: 0.0,
                 larder: Vec::new(),
                 unsold: 0.0,
+                owed: 0.0,
             });
             // Nobody works there yet; people drift in as it pays.
             town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0 });
@@ -15623,6 +15804,31 @@ fn granaries_keep_grain_and_fill_for_winter() {
     };
     let (with, without) = (grown(90.0), grown(0.0));
     assert!(with > without * 1.15, "grain grown: {with:.0} laying by, {without:.0} without");
+}
+
+#[test]
+fn a_market_short_of_coin_need_not_make_it_up() {
+    use sim_core::config::Unpaid;
+    let after = |unpaid: Unpaid, credit: Option<f64>| {
+        let mut c = pack(0);
+        c.events.clear();
+        c.market.unpaid = unpaid;
+        c.market.credit_floats = credit;
+        let start = World::new(c.clone());
+        let w = run(c, 720);
+        assert!((w.total_money() - w.totals.minted - start.total_money()).abs() < 1e-3);
+        let home = || w.settlements.iter().filter(|t| t.outside.is_none());
+        let debt: f64 = home().map(|t| (-t.market_cash).max(0.0)).sum();
+        let owed: f64 = home().flat_map(|t| &t.sites).map(|x| x.owed).sum();
+        (debt, owed)
+    };
+    let (today, _) = after(Unpaid::Credit, None);
+    let (tapered, _) = after(Unpaid::Credit, Some(16.0));
+    let (consigned, owed) = after(Unpaid::Consign, None);
+    let (waiting, _) = after(Unpaid::Wait, None);
+    assert!(tapered < today * 0.5, "{tapered:.0} of debt tapered, {today:.0} in full");
+    assert!(consigned < 1.0 && waiting < 1.0, "{consigned:.0} and {waiting:.0}");
+    assert!(owed > 0.0, "nothing taken on consignment");
 }
 
 #[test]

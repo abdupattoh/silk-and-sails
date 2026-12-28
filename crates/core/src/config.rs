@@ -239,6 +239,10 @@ pub enum Icon {
     Log,
 }
 
+fn a_month() -> u64 {
+    30
+}
+
 fn ten() -> f64 {
     10.0
 }
@@ -665,6 +669,10 @@ pub struct Dealing {
     pub order_days: u64,
     /// Coin to carry a unit of bulk for a day.
     pub freight: f64,
+    /// Days between merchants sending home half of what they hold beyond
+    /// need.
+    #[serde(default = "a_month")]
+    pub payout_days: u64,
 }
 
 /// How large towns are fed.
@@ -977,6 +985,19 @@ pub struct Event {
     pub spreads: f64,
 }
 
+/// How a market deals when it has not the coin to pay.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Unpaid {
+    /// It takes everything and runs into debt, which is coin made from nothing.
+    #[default]
+    Credit,
+    /// It takes what it can pay for. The rest waits in the maker's stockroom.
+    Wait,
+    /// It takes the goods on consignment and owes the maker until coin comes in.
+    Consign,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
@@ -1024,6 +1045,14 @@ pub struct Market {
     /// not one rate by land and water alike.
     #[serde(default)]
     pub freight_by_vehicle: bool,
+    /// How many times its float a market may owe. The deeper in debt it is,
+    /// the less it pays for what it is offered, down to nothing at this limit.
+    /// Left out, it pays in full however much it owes.
+    #[serde(default)]
+    pub credit_floats: Option<f64>,
+    /// What a market does with a workshop's goods when it lacks the coin.
+    #[serde(default)]
+    pub unpaid: Unpaid,
 }
 
 impl Config {
@@ -1033,14 +1062,22 @@ impl Config {
 
     /// A pack with a region laid over it: the region says only what differs.
     pub fn parse_region(text: &str, region: &str) -> Result<Config, String> {
+        Config::parse_layers(text, &[region])
+    }
+
+    /// A pack with several files laid over it in turn, each saying only what
+    /// differs, as a region and then a setting under test.
+    pub fn parse_layers(text: &str, layers: &[&str]) -> Result<Config, String> {
         let mut base: toml::Value = toml::from_str(text).map_err(|e| e.to_string())?;
-        let mut region: toml::Value = toml::from_str(region).map_err(|e| e.to_string())?;
-        // Things the region calls by another name are renamed first, so that
-        // it speaks of them by its own.
-        if let Some(toml::Value::Table(names)) = region.as_table_mut().and_then(|t| t.remove("rename")) {
-            rename(&mut base, &names);
+        for layer in layers {
+            let mut region: toml::Value = toml::from_str(layer).map_err(|e| e.to_string())?;
+            // Things the region calls by another name are renamed first, so that
+            // it speaks of them by its own.
+            if let Some(toml::Value::Table(names)) = region.as_table_mut().and_then(|t| t.remove("rename")) {
+                rename(&mut base, &names);
+            }
+            overlay(&mut base, region);
         }
-        overlay(&mut base, region);
         Config::finish(base.try_into().map_err(|e: toml::de::Error| e.to_string())?)
     }
 

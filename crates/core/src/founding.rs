@@ -142,6 +142,7 @@ impl World {
                     upgrading: 0.0,
                     larder: Vec::new(),
                     unsold: 0.0,
+                    owed: 0.0,
                 })
                 .collect(),
             // Room for a market and quay that others can come to.

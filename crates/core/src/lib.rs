@@ -58,6 +58,7 @@ impl World {
 pub mod rng;
 
 pub use config::Config;
+use config::Unpaid;
 pub use crown::Lord;
 pub use hazard::{News, Trouble};
 pub use log::Log;
@@ -112,12 +113,14 @@ pub struct Site {
     /// Inputs laid by, in the recipe's order, and output held back.
     pub(crate) larder: Vec<f64>,
     pub unsold: f64,
+    /// Coin the market still owes for goods taken on consignment.
+    pub owed: f64,
 }
 
 impl Site {
     /// Moves a share of this workshop's money and goods to another.
     pub(crate) fn halve(&mut self) {
-        for x in [&mut self.capacity, &mut self.natural, &mut self.added, &mut self.cash, &mut self.kit, &mut self.made, &mut self.unsold] {
+        for x in [&mut self.capacity, &mut self.natural, &mut self.added, &mut self.cash, &mut self.kit, &mut self.made, &mut self.unsold, &mut self.owed] {
             *x /= 2.0;
         }
         self.larder.iter_mut().for_each(|x| *x /= 2.0);
@@ -131,6 +134,7 @@ impl Site {
         self.kit += other.kit;
         self.made += other.made;
         self.unsold += other.unsold;
+        self.owed += other.owed;
         if other.tech > self.tech {
             (self.tech, self.upgrading) = (other.tech, other.upgrading);
         }
@@ -773,6 +777,7 @@ impl World {
                             upgrading: 0.0,
                             larder: Vec::new(),
                             unsold: 0.0,
+                            owed: 0.0,
                         })
                         .collect(),
                     stalls: room_for_people(&config, population).0,
@@ -1293,13 +1298,15 @@ impl World {
                 units + unsold.min(units.max(capacity * 0.25))
             };
             let offered = offered.min(self.room_for(s, output));
-            let earned = self.give(s, output, offered);
+            let offered = if self.config.market.unpaid == Unpaid::Wait { offered.min(self.can_pay_for(s, output)) } else { offered };
+            let earned = self.sell_for(s, w, output, offered);
             self.settlements[s].sites[w].unsold += units - offered;
             let mut earned = earned;
             for k in 0..self.config.recipes[kind].byproduct_ids.len() {
                 let (g, n) = self.config.recipes[kind].byproduct_ids[k];
                 let extra = (units * n).min(self.room_for(s, g));
-                earned += self.give(s, g, extra);
+                let extra = if self.config.market.unpaid == Unpaid::Wait { extra.min(self.can_pay_for(s, g)) } else { extra };
+                earned += self.sell_for(s, w, g, extra);
                 self.totals.made[g] += extra;
             }
             self.totals.made[output] += units;
@@ -1477,6 +1484,7 @@ impl World {
             self.settlements[s].sites[w].cash -= spare;
             self.earn(s, w, spare);
         }
+        self.settle_consignments(s);
         let town = &mut self.settlements[s];
         // The market belongs to the town: households share its gains, and help
         // to clear its debts.
@@ -1669,6 +1677,8 @@ impl World {
         // The market takes what it has room for; the rest stays in the pack.
         let taken = amount.min(self.room_for(here, g));
         let taken = taken.min(self.worth_selling(i, here, g, taken));
+        let pays_for = self.can_pay_for(here, g);
+        let taken = taken.min(pays_for);
         // One with nothing to unload takes up no stall or berth.
         if (taken <= 0.0 && amount > 1e-6) || !self.claim(i, here) {
             return false;
@@ -1676,7 +1686,7 @@ impl World {
         let left = amount - taken;
         self.traders[i].cargo = (left > 1e-6).then_some((g, left));
         // A crumb too small to carry on goes in too.
-        let taken = if left > 1e-6 { taken } else { amount };
+        let taken = if left > 1e-6 || pays_for < amount { taken } else { amount };
         if taken <= 0.0 {
             return false;
         }
@@ -1700,6 +1710,45 @@ impl World {
         self.traders[i].cargo.is_none()
     }
 
+    /// How many units a market has the coin to buy. Unlimited on credit.
+    pub(crate) fn can_pay_for(&self, s: usize, g: usize) -> f64 {
+        let town = &self.settlements[s];
+        if self.config.market.unpaid == Unpaid::Credit || town.outside.is_some() {
+            return f64::INFINITY;
+        }
+        town.market_cash.max(0.0) / (self.price(s, g) * self.bid()).max(1e-9)
+    }
+
+    /// A workshop's sale to its market. Returns the coin paid now.
+    fn sell_for(&mut self, s: usize, w: usize, g: usize, amount: f64) -> f64 {
+        let held = self.settlements[s].market_cash.max(0.0);
+        let due = self.give(s, g, amount);
+        if self.config.market.unpaid != Unpaid::Consign || due <= held {
+            return due;
+        }
+        // The rest is written down as owed.
+        self.settlements[s].market_cash += due - held;
+        self.settlements[s].sites[w].owed += due - held;
+        held
+    }
+
+    /// The market pays what it owes, each in proportion, as far as its coin
+    /// goes.
+    fn settle_consignments(&mut self, s: usize) {
+        let town = &mut self.settlements[s];
+        let owed: f64 = town.sites.iter().map(|w| w.owed).sum();
+        if owed <= 0.0 || town.market_cash <= 0.0 {
+            return;
+        }
+        let share = (town.market_cash / owed).min(1.0);
+        for site in &mut town.sites {
+            let paid = site.owed * share;
+            site.owed -= paid;
+            site.cash += paid;
+            town.market_cash -= paid;
+        }
+    }
+
     /// How much of a load can be sold here before the price falls below the
     /// least its trader will take.
     fn worth_selling(&self, i: usize, here: usize, g: usize, load: f64) -> f64 {
@@ -1709,7 +1758,7 @@ impl World {
             return load;
         }
         let stock = self.settlements[here].stock[g];
-        let fetches = |more: f64| self.price_at(here, g, stock + more) * self.bid();
+        let fetches = |more: f64| self.price_at(here, g, stock + more) * self.bid() * self.solvency(here);
         if fetches(load) >= floor {
             return load;
         }

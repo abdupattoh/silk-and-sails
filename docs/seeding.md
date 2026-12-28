@@ -60,10 +60,29 @@ markets. Longer granary reserves change nothing, as a full market's low price
 stops the farms. `stock_days` 40 and `price_elasticity` 0.75 bring it to 2.3 in
 1400 (eight maps, 30 years); 1850 keeps its own, where it is 1.85.
 
-## Open: markets spend coin they do not have
-After 20 years the 1400 markets owe 1.21 million coins, of 735,000 in the world,
-and 8 of 27 towns sit at the lowest price level (1850: 2.53 million of 1.19
-million). Workshops and traders sell to a market on unlimited credit. A credit
-limit on traders alone left debts of 0.67 to 1.02 million. In the trial, the
-great port that collapses has no grain farms and its market falls deep into
-debt; a trader limit did not save it (2,400 people, against 1,700).
+## Markets that spend coin they do not have
+After 20 years the 1400 markets owe 1.21 million coins, of 735,000 in the world.
+Traders take 8.6 million a year more from markets than they pay in, merchants
+4.6 million, and villages lose a quarter of their sales to the lord's seat as
+rent and tithe. Settings to try, all off by default:
+
+- `market.credit_floats`: a market in debt pays less, down to nothing at this
+  many times its float.
+- `market.unpaid = "consign"`: it takes goods on consignment and owes the maker.
+  No debt in coin is possible.
+- `market.unpaid = "wait"`: what it cannot pay for waits in the stockroom.
+- `merchants.payout_days`: how often merchants send profits home.
+
+Eight 1400 maps, 30 years, against today:
+
+| Setting | Market debt at year 20 | People | Other needs | Poorest tenth, food | Towns deserted |
+| --- | --- | --- | --- | --- | --- |
+| payout 3 days | 558,000 | same | same | same | same |
+| credit_floats 4 | 24,000 | -6% | +2 (noise) | -3.9 | -5.1 |
+| credit_floats 16 | 48,000 | -4% | +2 (noise) | -1.8 | -4.6 |
+| credit_floats 64 | 119,000 | -1% (noise) | +3 (noise) | -1.3 | -2.3 |
+| consign | 0 | -7% | -8 | -4.7 | -3.7 |
+| wait | 0 | -86% | -30 | -77 | +80 |
+
+Today 5% of first towns are deserted. See what each does to the coin with
+`cargo run --release -p sim-core --example money -- change.toml`.
