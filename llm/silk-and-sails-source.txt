@@ -1,4 +1,4 @@
-Version: v0.30.166
+Version: v0.30.167
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -5095,7 +5095,8 @@ patience_days = 20
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
 freight_by_vehicle = true
-price_elasticity = 1.0
+# Below 1, so that the harvest year does not swing grain prices fourfold.
+price_elasticity = 0.75
 toll = 0.5
 # The dealer's margin between asking and paying, apart from the toll.
 margin = 0.04
@@ -5107,7 +5108,7 @@ novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
 # Deeper stock steadies prices, though more of it spoils.
-stock_days = 20.0
+stock_days = 40.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
 # A workshop keeps cash for the inputs of reserve_output times what it last made,
@@ -15482,6 +15483,10 @@ fn winter_and_harvest_failure_cut_the_crop() {
 
     let mut blight = c;
     blight.seasons.year_days = 0;
+    // Markets that aim at little, so that full ones do not idle the farms of
+    // the healthy world and hide what the blight takes.
+    blight.market.stock_days = 20.0;
+    blight.market.price_elasticity = 1.0;
     let mut healthy = World::new(blight.clone());
     blight.events = vec![sim_core::config::Event {
         name: "blight".into(),
@@ -15583,6 +15588,8 @@ fn granaries_keep_grain_and_fill_for_winter() {
         let mut c = shipped(0);
         c.stores[0].keep_days = keep;
         c.events.clear();
+        // A short aim, so that the stock forced in below fits the granary.
+        c.market.stock_days = 20.0;
         // Prices that fall steeply, so that farms would otherwise stop early.
         c.market.price_elasticity = 3.0;
         let mut w = World::new(c);

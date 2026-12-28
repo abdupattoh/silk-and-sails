@@ -307,6 +307,10 @@ fn winter_and_harvest_failure_cut_the_crop() {
 
     let mut blight = c;
     blight.seasons.year_days = 0;
+    // Markets that aim at little, so that full ones do not idle the farms of
+    // the healthy world and hide what the blight takes.
+    blight.market.stock_days = 20.0;
+    blight.market.price_elasticity = 1.0;
     let mut healthy = World::new(blight.clone());
     blight.events = vec![sim_core::config::Event {
         name: "blight".into(),
@@ -408,6 +412,8 @@ fn granaries_keep_grain_and_fill_for_winter() {
         let mut c = shipped(0);
         c.stores[0].keep_days = keep;
         c.events.clear();
+        // A short aim, so that the stock forced in below fits the granary.
+        c.market.stock_days = 20.0;
         // Prices that fall steeply, so that farms would otherwise stop early.
         c.market.price_elasticity = 3.0;
         let mut w = World::new(c);
