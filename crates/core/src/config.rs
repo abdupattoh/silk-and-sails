@@ -901,6 +901,11 @@ pub struct Service {
     /// Servings called for by each unit of load taken in or out of a town.
     #[serde(default)]
     pub per_load: f64,
+    /// Coin a workshop pays for each load carried a kilometre through its town
+    /// to market. Above 0, porters' work also grows with the distance across
+    /// the town. 0, or left out, counts loads alone and charges nothing.
+    #[serde(default)]
+    pub street_fee: f64,
     /// Keeping houses up and building new ones. A serving is a day's work.
     #[serde(default)]
     pub houses: Option<Houses>,

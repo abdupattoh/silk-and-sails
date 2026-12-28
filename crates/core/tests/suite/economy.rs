@@ -460,6 +460,27 @@ fn a_market_short_of_coin_need_not_make_it_up() {
 }
 
 #[test]
+fn a_bigger_town_is_further_to_carry_across_and_paving_shortens_it() {
+    let mut c = pack(0);
+    c.services.iter_mut().find(|x| x.per_load > 0.0).unwrap().street_fee = 0.05;
+    let paving = c.works.iter().position(|w| w.paves).unwrap();
+    let mut w = World::new(c);
+    w.settlements[0].houses = 10.0;
+    w.settlements[1].houses = 200.0;
+    w.settlements[0].works[paving] = 0.0;
+    w.settlements[1].works[paving] = 0.0;
+    let (village, city) = (w.street_km(0), w.street_km(1));
+    assert!(city > village * 2.0, "{city:.2} km in the city, {village:.2} in the village");
+    w.settlements[1].works[paving] = 1.0;
+    assert!((w.street_km(1) - city * 0.55).abs() < 1e-9);
+    let start = w.total_money();
+    for _ in 0..90 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - start).abs() < 1e-3);
+}
+
+#[test]
 fn prices_do_not_jump_about() {
     let w = run(pack(0), 800);
     let towns = w.settlements.len();

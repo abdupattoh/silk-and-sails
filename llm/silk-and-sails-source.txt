@@ -1,4 +1,4 @@
-Version: v0.30.172
+Version: v0.30.173
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -543,6 +543,14 @@ largest town over the median from 6 to 9. Over four trial maps the great ports
 ended 20 years at about 7,100 people instead of 4,700 (orders from 3,000).
 The same threshold in 1850 lowered food and left the country emptier, so 1850
 keeps 1,000. Having city households pay the carriage did only harm.
+
+## Street porterage (v0.30.173, off by default)
+
+With `street_fee` on the porterage service, a load crosses
+(0.3 + 0.12 sqrt(houses)) km, up to 45% less once paved; porters' work grows
+with it and workshops pay them out of what they sell. Over eight 1400 maps at
+0.05 and 0.2 coin a load-km, the poorest tenth's food fell 1.1 to 1.4 points
+and the country lost 2% of the people to the towns. No pack sets it.
 
 ===== FILE: docs/engine-performance-design.md =====
 
@@ -7574,6 +7582,11 @@ pub struct Service {
     /// Servings called for by each unit of load taken in or out of a town.
     #[serde(default)]
     pub per_load: f64,
+    /// Coin a workshop pays for each load carried a kilometre through its town
+    /// to market. Above 0, porters' work also grows with the distance across
+    /// the town. 0, or left out, counts loads alone and charges nothing.
+    #[serde(default)]
+    pub street_fee: f64,
     /// Keeping houses up and building new ones. A serving is a day's work.
     #[serde(default)]
     pub houses: Option<Houses>,
@@ -10615,11 +10628,38 @@ impl World {
         self.workers(s, self.settlements[s].sites.len() + i) * self.config.services[i].per_worker
     }
 
+    /// Kilometres a load goes through a town's streets: further in a bigger
+    /// town, and up to 45% less once they are paved.
+    pub fn street_km(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let paved = self.config.works.iter().zip(&town.works).filter(|(w, _)| w.paves).map(|(_, &built)| built).fold(0.0, f64::max);
+        (0.3 + 0.12 * town.houses.max(0.0).sqrt()) * (1.0 - 0.45 * paved.min(1.0))
+    }
+
+    /// A workshop has `loads` carried to market and pays for it out of what
+    /// they sold for. Returns the coin paid.
+    pub(crate) fn carry_to_market(&mut self, s: usize, loads: f64, earned: f64) -> f64 {
+        let Some(i) = self.config.services.iter().position(|x| x.street_fee > 0.0) else { return 0.0 };
+        let first = self.settlements[s].sites.len();
+        if self.settlements[s].groups[first + i].people < 1.0 {
+            // Nobody to hire: they carry it themselves.
+            self.settlements[s].loads += loads;
+            return 0.0;
+        }
+        self.settlements[s].loads += loads;
+        // Never more than a tenth of the sale.
+        let fee = (loads * self.street_km(s) * self.config.services[i].street_fee).min(earned * 0.1);
+        self.settlements[s].household_cash += fee;
+        self.pay_group(s, first + i, fee);
+        fee
+    }
+
     /// The day's loading and unloading.
     pub(crate) fn note_loads(&mut self, s: usize) {
         let loads = std::mem::take(&mut self.settlements[s].loads);
         for i in 0..self.config.services.len() {
-            let wanted = loads * self.config.services[i].per_load;
+            let far = if self.config.services[i].street_fee > 0.0 { self.street_km(s) } else { 1.0 };
+            let wanted = loads * far * self.config.services[i].per_load;
             if self.config.services[i].per_load > 0.0 {
                 self.note_service(s, i, wanted, wanted.min(self.service_room(s, i)));
             }
@@ -12700,8 +12740,9 @@ impl World {
                 self.totals.made[g] += extra;
             }
             self.totals.made[output] += units;
+            let carried = (earned > 0.0).then(|| self.carry_to_market(s, offered * self.config.goods[output].bulk, earned)).unwrap_or(0.0);
             let site = &mut self.settlements[s].sites[w];
-            site.cash += earned;
+            site.cash += earned - carried;
             site.level = level;
             site.made = units;
             self.settlements[s].dug[kind] += units;
@@ -16056,6 +16097,27 @@ fn a_market_short_of_coin_need_not_make_it_up() {
     assert!(tapered < today * 0.5, "{tapered:.0} of debt tapered, {today:.0} in full");
     assert!(consigned < 1.0 && waiting < 1.0, "{consigned:.0} and {waiting:.0}");
     assert!(owed > 0.0, "nothing taken on consignment");
+}
+
+#[test]
+fn a_bigger_town_is_further_to_carry_across_and_paving_shortens_it() {
+    let mut c = pack(0);
+    c.services.iter_mut().find(|x| x.per_load > 0.0).unwrap().street_fee = 0.05;
+    let paving = c.works.iter().position(|w| w.paves).unwrap();
+    let mut w = World::new(c);
+    w.settlements[0].houses = 10.0;
+    w.settlements[1].houses = 200.0;
+    w.settlements[0].works[paving] = 0.0;
+    w.settlements[1].works[paving] = 0.0;
+    let (village, city) = (w.street_km(0), w.street_km(1));
+    assert!(city > village * 2.0, "{city:.2} km in the city, {village:.2} in the village");
+    w.settlements[1].works[paving] = 1.0;
+    assert!((w.street_km(1) - city * 0.55).abs() < 1e-9);
+    let start = w.total_money();
+    for _ in 0..90 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - start).abs() < 1e-3);
 }
 
 #[test]

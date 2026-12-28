@@ -1327,8 +1327,9 @@ impl World {
                 self.totals.made[g] += extra;
             }
             self.totals.made[output] += units;
+            let carried = (earned > 0.0).then(|| self.carry_to_market(s, offered * self.config.goods[output].bulk, earned)).unwrap_or(0.0);
             let site = &mut self.settlements[s].sites[w];
-            site.cash += earned;
+            site.cash += earned - carried;
             site.level = level;
             site.made = units;
             self.settlements[s].dug[kind] += units;

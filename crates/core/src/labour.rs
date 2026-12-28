@@ -182,11 +182,38 @@ impl World {
         self.workers(s, self.settlements[s].sites.len() + i) * self.config.services[i].per_worker
     }
 
+    /// Kilometres a load goes through a town's streets: further in a bigger
+    /// town, and up to 45% less once they are paved.
+    pub fn street_km(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let paved = self.config.works.iter().zip(&town.works).filter(|(w, _)| w.paves).map(|(_, &built)| built).fold(0.0, f64::max);
+        (0.3 + 0.12 * town.houses.max(0.0).sqrt()) * (1.0 - 0.45 * paved.min(1.0))
+    }
+
+    /// A workshop has `loads` carried to market and pays for it out of what
+    /// they sold for. Returns the coin paid.
+    pub(crate) fn carry_to_market(&mut self, s: usize, loads: f64, earned: f64) -> f64 {
+        let Some(i) = self.config.services.iter().position(|x| x.street_fee > 0.0) else { return 0.0 };
+        let first = self.settlements[s].sites.len();
+        if self.settlements[s].groups[first + i].people < 1.0 {
+            // Nobody to hire: they carry it themselves.
+            self.settlements[s].loads += loads;
+            return 0.0;
+        }
+        self.settlements[s].loads += loads;
+        // Never more than a tenth of the sale.
+        let fee = (loads * self.street_km(s) * self.config.services[i].street_fee).min(earned * 0.1);
+        self.settlements[s].household_cash += fee;
+        self.pay_group(s, first + i, fee);
+        fee
+    }
+
     /// The day's loading and unloading.
     pub(crate) fn note_loads(&mut self, s: usize) {
         let loads = std::mem::take(&mut self.settlements[s].loads);
         for i in 0..self.config.services.len() {
-            let wanted = loads * self.config.services[i].per_load;
+            let far = if self.config.services[i].street_fee > 0.0 { self.street_km(s) } else { 1.0 };
+            let wanted = loads * far * self.config.services[i].per_load;
             if self.config.services[i].per_load > 0.0 {
                 self.note_service(s, i, wanted, wanted.min(self.service_room(s, i)));
             }

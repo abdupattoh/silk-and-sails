@@ -111,3 +111,11 @@ largest town over the median from 6 to 9. Over four trial maps the great ports
 ended 20 years at about 7,100 people instead of 4,700 (orders from 3,000).
 The same threshold in 1850 lowered food and left the country emptier, so 1850
 keeps 1,000. Having city households pay the carriage did only harm.
+
+## Street porterage (v0.30.173, off by default)
+
+With `street_fee` on the porterage service, a load crosses
+(0.3 + 0.12 sqrt(houses)) km, up to 45% less once paved; porters' work grows
+with it and workshops pay them out of what they sell. Over eight 1400 maps at
+0.05 and 0.2 coin a load-km, the poorest tenth's food fell 1.1 to 1.4 points
+and the country lost 2% of the people to the towns. No pack sets it.
