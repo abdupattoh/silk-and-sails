@@ -32,3 +32,11 @@ The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY
 
 The publish workflow runs the tests first, so a push that fails them does not reach the web page.
 Say which tests and measurements are still pending when handing over the file.
+
+## Research record
+
+Results and decisions are kept in the Claude Doc at
+https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ.
+
+- After work that measures something, add its result by version.
+- Record each decision of the owner's, and what became of each design argument.
