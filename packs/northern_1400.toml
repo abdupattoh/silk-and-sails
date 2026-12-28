@@ -715,6 +715,10 @@ berth_cost = 400.0
 # for it and its carriage.
 [provision]
 from_people = 300
+# Merchants of the sea ports buy inland for the ships: up to cargo_days of what
+# the markets over the sea take, and only what a supplier holds beyond
+# reserve_days of its own use, so that export does not starve the country.
+export = { reserve_days = 60.0, cargo_days = 40.0 }
 cover_days = 20.0
 order_days = 5.0
 keep_days = 10.0

@@ -112,6 +112,8 @@ impl World {
         }
         for (g, daily) in demand.into_iter().enumerate() {
             let days = self.days_held(s, g);
+            // Room on the quay for the cargo gathering there.
+            let cargo = if self.exports(s) { self.export_cargo(g) } else { 0.0 };
             let made = works.iter().any(|&(r, capacity)| {
                 let r = &self.config.recipes[r];
                 capacity > 0.0 && (r.output == self.config.goods[g].name || r.byproducts.contains_key(&self.config.goods[g].name))
@@ -121,7 +123,7 @@ impl World {
             town.used[g] = daily > 0.0;
             town.made_here[g] = made;
             town.target[g] = (daily * stock_days(&self.config, g)).max(self.config.market.min_stock);
-            town.held[g] = daily * (days - stock_days(&self.config, g)).max(0.0);
+            town.held[g] = daily * (days - stock_days(&self.config, g)).max(0.0) + cargo;
         }
     }
 

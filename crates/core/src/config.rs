@@ -680,6 +680,17 @@ pub struct Dealing {
 }
 
 /// How large towns are fed.
+/// Port merchants who gather cargoes inland for the ships.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Export {
+    /// Days of its own use a supplier keeps back: only what is above this goes.
+    pub reserve_days: f64,
+    /// Days of what the markets over the sea buy that the quays gather, between
+    /// them.
+    pub cargo_days: f64,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Provision {
@@ -693,6 +704,9 @@ pub struct Provision {
     pub keep_days: f64,
     /// Coin to carry one unit of bulk for one day.
     pub freight: f64,
+    /// Goods bought inland for export. Left out, none are.
+    #[serde(default)]
+    pub export: Option<Export>,
     /// The foods ordered.
     pub goods: Vec<String>,
 }

@@ -1872,7 +1872,8 @@ impl World {
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
-                    .min(self.for_sale(here, g));
+                    .min(self.for_sale(here, g))
+                    .min(self.to_spare(here, to, g));
                 let survive = (1.0 - good.spoil).powi(days as i32);
                 let fetched = there.prices[g] * self.bid() * CAUTION;
                 // Not worth working out if even the price as heard is too low.
@@ -1918,7 +1919,7 @@ impl World {
             }
             let trip_cost = f64::from(self.routes[mode].get(here, to).map_or(0, |r| r.days)) * daily;
             // Fill the hold while each extra lot still looks profitable.
-            let room = capacity / self.config.goods[g].bulk;
+            let room = (capacity / self.config.goods[g].bulk).min(self.to_spare(here, to, g));
             let (mut bought, mut spent) = (0.0, 0.0);
             while room - bought > 1e-9 && self.asking(here, g) < worth {
                 // Keep back the toll for taking the load out.

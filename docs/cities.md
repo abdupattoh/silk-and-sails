@@ -141,3 +141,20 @@ or 1.0, grain sold abroad nearly doubled and ships called 5 to 7 times as
 often, but hungry towns a year went from 1.3 to 5 and the poorest tenth's food
 fell 5 to 6 points. In 1400 trade and results hardly moved. With the cotton
 overlay on top, other needs still fell 9 points.
+
+## Port merchants buy for export (v0.30.175)
+
+`[provision] export` in both packs: merchants of ports with a sea route abroad
+buy inland up to `cargo_days` of what overseas markets take, only from a town's
+stock beyond `reserve_days` of its own use, and ships bound abroad take only
+what their own port holds beyond the same reserve. Without a reserve (the
+demand setting above) grain sailed while towns starved.
+
+Against v0.30.174, eight maps, 30 years, 60-day reserve and 40-day cargo:
+1400 food needs +0.3, grain's yearly swing -0.26, other needs -1.4, the rest
+noise; 1850 all noise. River harbours must not gather: no sea ship reaches
+them. The smithy overlay still hurts on top (poorest tenth's food -2.8).
+
+Rules that protect a town should be the same in every era, or passing from one
+era to the next switches them on or off. Still differing: food orders begin at
+300 people in 1400 and 1,000 in 1850, and only 1400 markets keep two floats.

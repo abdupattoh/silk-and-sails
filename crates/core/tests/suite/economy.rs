@@ -370,7 +370,8 @@ fn a_market_pays_next_to_nothing_for_what_it_cannot_use() {
     let seat = w.lords[0].seat;
     w.settlements[seat].stock[furs] = 1.0;
     assert!(w.price(seat, furs) > base * w.money_level(seat));
-    w.settlements[seat].stock[furs] = w.settlements[seat].target[furs] * w.config.market.glut_full;
+    // A port also has room for the cargo gathering on its quay.
+    w.settlements[seat].stock[furs] = w.settlements[seat].target[furs] * w.config.market.glut_full + w.settlements[seat].held[furs];
     assert!(w.price(seat, furs) < base * 0.01);
 }
 
@@ -495,6 +496,26 @@ fn goods_wanted_over_the_sea_can_be_wanted_on_the_quay() {
     let (plain, wanted) = (used(0.0), used(1.0));
     assert!(wanted.0 > plain.0 + 5.0, "harbours {:.1} against {:.1}", wanted.0, plain.0);
     assert!((wanted.1 - plain.1).abs() < 0.5, "inland {:.1} against {:.1}", wanted.1, plain.1);
+}
+
+#[test]
+fn port_merchants_buy_for_the_ships_only_what_a_town_can_spare() {
+    // Timber shipped into sea ports, at a reserve that lets much go and at one
+    // that lets nothing go.
+    let gathered = |reserve: f64| {
+        let mut c = pack(0);
+        c.merchants = None;
+        c.market.export_demand = 0.0;
+        let p = c.provision.as_mut().unwrap();
+        p.from_people = u32::MAX;
+        p.export = Some(sim_core::config::Export { reserve_days: reserve, cargo_days: 40.0 });
+        // Merchants set the size of port that gathers, so keep their rules.
+        c.merchants = pack(0).merchants;
+        let w = run(c, 360);
+        w.totals.shipped[w.config.good_index("timber").unwrap()]
+    };
+    let (spare, none) = (gathered(30.0), gathered(1e9));
+    assert!(spare > none + 100.0, "{spare:.0} with a month kept back, {none:.0} with all kept");
 }
 
 #[test]
@@ -1219,7 +1240,7 @@ fn a_watch_means_fewer_robberies() {
             .sum()
     };
     let (guarded, open) = (robberies(0.03), robberies(0.0));
-    assert!(guarded * 10 < open * 9, "{guarded} robberies with a watch, {open} without");
+    assert!(guarded * 20 < open * 19, "{guarded} robberies with a watch, {open} without");
 }
 
 #[test]

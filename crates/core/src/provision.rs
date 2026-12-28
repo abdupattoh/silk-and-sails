@@ -45,9 +45,72 @@ impl World {
         (self.room_for(s, g) - due / self.config.goods[g].bulk).max(0.0)
     }
 
+    /// Units of a good each harbour gathers for the ships.
+    pub(crate) fn export_cargo(&self, g: usize) -> f64 {
+        let Some(rules) = self.config.provision.as_ref().and_then(|p| p.export.as_ref()) else { return 0.0 };
+        let name = &self.config.goods[g].name;
+        let daily: f64 = self.config.outside.iter().filter_map(|m| m.goods.get(name)).filter(|o| o.price >= 1.0).map(|o| o.daily).sum();
+        daily * rules.cargo_days / self.harbours().max(1) as f64
+    }
+
+    /// Whether a town's merchants gather cargoes: a port of some size.
+    pub(crate) fn exports(&self, s: usize) -> bool {
+        let town = &self.settlements[s];
+        let least = self.config.merchants.as_ref().map_or(0, |m| m.from_people);
+        town.outside.is_none() && town.harbour && town.population >= least.max(1) && self.sails_abroad(s)
+    }
+
+    /// How much of a good may be taken from `from` to sell at `to`. Over the
+    /// sea only goes what a town holds beyond its reserve.
+    pub(crate) fn to_spare(&self, from: usize, to: usize, g: usize) -> f64 {
+        let town = &self.settlements[from];
+        let reserve = self.config.provision.as_ref().and_then(|p| p.export.as_ref());
+        match reserve {
+            Some(rules) if town.outside.is_none() && self.settlements[to].outside.is_some() => (town.stock[g] - town.daily[g] * rules.reserve_days).max(0.0),
+            _ => f64::INFINITY,
+        }
+    }
+
+    /// Whether some ship can sail from here to a market over the sea.
+    fn sails_abroad(&self, s: usize) -> bool {
+        let abroad = |o: usize| self.config.transports.iter().enumerate().any(|(m, t)| t.quay && self.routes[m].get(s, o).is_some());
+        (0..self.settlements.len()).any(|o| self.settlements[o].outside.is_some() && abroad(o))
+    }
+
+    fn harbours(&self) -> usize {
+        (0..self.settlements.len()).filter(|&s| self.exports(s)).count()
+    }
+
+    /// Port merchants buy inland what will fetch more over the sea, from towns
+    /// with more than their reserve.
+    fn gather_cargoes(&mut self) {
+        let Some(rules) = self.config.provision.clone() else { return };
+        let Some(export) = rules.export else { return };
+        let margin = self.config.merchants.as_ref().map_or(1.15, |m| m.sell_above);
+        for g in 0..self.config.goods.len() {
+            let cargo = self.export_cargo(g);
+            if cargo <= 0.0 {
+                continue;
+            }
+            // The best that is paid for it over the sea.
+            let fetches = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_some() && self.abroad_room(s, g) > 0.0).map(|s| self.price(s, g) * self.bid()).fold(0.0, f64::max);
+            for port in 0..self.settlements.len() {
+                if !self.exports(port) {
+                    continue;
+                }
+                let have = self.settlements[port].stock[g] + self.coming(port, g);
+                let wanted = (cargo - have).min(self.room_unspoken_for(port, g)) / rules.order_days;
+                if wanted > 0.0 {
+                    self.order(port, g, wanted, fetches / margin, export.reserve_days, true);
+                }
+            }
+        }
+    }
+
     /// Lets each large town order for the days ahead.
     pub(crate) fn provision(&mut self) {
         let Some(rules) = self.config.provision.clone() else { return };
+        self.gather_cargoes();
         for city in 0..self.settlements.len() {
             let town = &self.settlements[city];
             if town.outside.is_some() || town.population < rules.from_people {
@@ -65,26 +128,28 @@ impl World {
                 // A share of the gap each day, so that orders are spread.
                 wanted /= rules.order_days;
                 if wanted > 0.0 {
-                    self.order(city, g, wanted);
+                    self.order(city, g, wanted, self.price(city, g), rules.keep_days, false);
                 }
             }
         }
     }
 
     /// Buys up to `wanted` units for a town, where they come cheapest
-    /// delivered.
-    fn order(&mut self, city: usize, g: usize, mut wanted: f64) {
+    /// delivered and under `limit` a unit, from towns holding more than
+    /// `keep_days` of their own use.
+    fn order(&mut self, city: usize, g: usize, mut wanted: f64, limit: f64, keep_days: f64, for_export: bool) {
         let Some(rules) = self.config.provision.clone() else { return };
         let bulk = self.config.goods[g].bulk;
-        let price = self.price(city, g);
         // Delivered price and where from.
         let mut offers: Vec<(f64, usize)> = (0..self.settlements.len())
             .filter(|&s| s != city)
-            .filter(|&s| self.settlements[s].stock[g] > self.settlements[s].daily[g] * rules.keep_days)
+            // Nothing is brought from over the sea to be sent back.
+            .filter(|&s| !(for_export && self.settlements[s].outside.is_some()))
+            .filter(|&s| self.settlements[s].stock[g] > self.settlements[s].daily[g] * keep_days)
             .filter_map(|s| {
                 let (carry, _) = self.carriage(city, s, rules.freight)?;
                 let delivered = self.asking(s, g) + carry * bulk;
-                (delivered < price).then_some((delivered, s))
+                (delivered < limit).then_some((delivered, s))
             })
             .collect();
         offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
@@ -100,7 +165,7 @@ impl World {
             if wanted <= 1e-9 || funds <= 1.0 {
                 break;
             }
-            let spare = self.for_sale(from, g) - self.settlements[from].daily[g] * rules.keep_days;
+            let spare = self.for_sale(from, g) - self.settlements[from].daily[g] * keep_days;
             let freight = carry * bulk;
             // Room in the budget for the freight as well.
             let budget = funds * self.asking(from, g) / (self.asking(from, g) + freight);
