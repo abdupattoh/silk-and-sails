@@ -1,4 +1,4 @@
-Version: v0.30.173
+Version: v0.30.174
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -551,6 +551,28 @@ With `street_fee` on the porterage service, a load crosses
 with it and workshops pay them out of what they sell. Over eight 1400 maps at
 0.05 and 0.2 coin a load-km, the poorest tenth's food fell 1.1 to 1.4 points
 and the country lost 2% of the people to the towns. No pack sets it.
+
+## Why overseas trade is small (v0.30.174)
+
+Counted on one map of each era over 20 years.
+
+- Overseas markets stay well stocked with what they buy. In 1400, 120 ships and
+  barges call abroad 0.6 times a day by year 20 and sell 3 of the 60 timber a
+  day London's neighbours will take, at five times its home price.
+- Cogs are 18 to 36 of 700 traders, carry 60 units, and fall in number. Making
+  them four times larger triples exports in year 2, not in year 20.
+- Cog owners kept from changing vehicle stay, but lie idle. So changing vehicle
+  is not the cause.
+- Harbours hold little of what is wanted abroad: timber sits inland in
+  thousands of units, and 5 to 40 at a port, where it is dear.
+- Many cogs know no overseas market from where they are.
+
+`market.export_demand` lets harbours count overseas demand as their own, so
+that the quay price draws goods there. It is off in both packs. In 1850 at 0.3
+or 1.0, grain sold abroad nearly doubled and ships called 5 to 7 times as
+often, but hungry towns a year went from 1.3 to 5 and the poorest tenth's food
+fell 5 to 6 points. In 1400 trade and results hardly moved. With the cotton
+overlay on top, other needs still fell 9 points.
 
 ===== FILE: docs/engine-performance-design.md =====
 
@@ -7750,6 +7772,11 @@ pub struct Market {
     /// Share of the gains above that paid out each day.
     #[serde(default = "a_fifth")]
     pub sweep: f64,
+    /// Share of what the markets over the sea want each day that harbour towns
+    /// count as their own use, between them. The price on the quay then draws
+    /// goods there for the ships. 0, or left out, counts local use alone.
+    #[serde(default)]
+    pub export_demand: f64,
 }
 
 impl Config {
@@ -8353,6 +8380,18 @@ impl World {
         }
         for (g, daily) in demand.iter_mut().enumerate() {
             *daily += self.wear_a_day(s, g);
+        }
+        // Goods wanted over the sea are wanted on the quay.
+        let share = self.config.market.export_demand;
+        if share > 0.0 && town.harbour {
+            let harbours = self.settlements.iter().filter(|t| t.outside.is_none() && t.harbour && t.population > 0).count().max(1) as f64;
+            for market in &self.config.outside {
+                for (name, offer) in market.goods.iter().filter(|(_, o)| o.price >= 1.0) {
+                    if let Some(g) = self.config.good_index(name) {
+                        demand[g] += share * offer.daily / harbours;
+                    }
+                }
+            }
         }
         // And what the work being built will take.
         if let Some(work) = self.next_work(s).map(|w| &self.config.works[w]) {
@@ -16118,6 +16157,23 @@ fn a_bigger_town_is_further_to_carry_across_and_paving_shortens_it() {
         w.step();
     }
     assert!((w.total_money() - w.totals.minted - start).abs() < 1e-3);
+}
+
+#[test]
+fn goods_wanted_over_the_sea_can_be_wanted_on_the_quay() {
+    // What each town counts as used in a day, at the harbours and inland.
+    let used = |share: f64| {
+        let mut c = pack(0);
+        c.market.export_demand = share;
+        let mut w = World::new(c);
+        w.step();
+        let g = w.config.good_index("furs").unwrap();
+        let sum = |harbour: bool| w.settlements.iter().filter(|t| t.outside.is_none() && t.harbour == harbour).map(|t| t.daily[g]).sum::<f64>();
+        (sum(true), sum(false))
+    };
+    let (plain, wanted) = (used(0.0), used(1.0));
+    assert!(wanted.0 > plain.0 + 5.0, "harbours {:.1} against {:.1}", wanted.0, plain.0);
+    assert!((wanted.1 - plain.1).abs() < 0.5, "inland {:.1} against {:.1}", wanted.1, plain.1);
 }
 
 #[test]

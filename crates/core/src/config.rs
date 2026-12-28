@@ -1069,6 +1069,11 @@ pub struct Market {
     /// Share of the gains above that paid out each day.
     #[serde(default = "a_fifth")]
     pub sweep: f64,
+    /// Share of what the markets over the sea want each day that harbour towns
+    /// count as their own use, between them. The price on the quay then draws
+    /// goods there for the ships. 0, or left out, counts local use alone.
+    #[serde(default)]
+    pub export_demand: f64,
 }
 
 impl Config {

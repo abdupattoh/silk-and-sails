@@ -119,3 +119,25 @@ With `street_fee` on the porterage service, a load crosses
 with it and workshops pay them out of what they sell. Over eight 1400 maps at
 0.05 and 0.2 coin a load-km, the poorest tenth's food fell 1.1 to 1.4 points
 and the country lost 2% of the people to the towns. No pack sets it.
+
+## Why overseas trade is small (v0.30.174)
+
+Counted on one map of each era over 20 years.
+
+- Overseas markets stay well stocked with what they buy. In 1400, 120 ships and
+  barges call abroad 0.6 times a day by year 20 and sell 3 of the 60 timber a
+  day London's neighbours will take, at five times its home price.
+- Cogs are 18 to 36 of 700 traders, carry 60 units, and fall in number. Making
+  them four times larger triples exports in year 2, not in year 20.
+- Cog owners kept from changing vehicle stay, but lie idle. So changing vehicle
+  is not the cause.
+- Harbours hold little of what is wanted abroad: timber sits inland in
+  thousands of units, and 5 to 40 at a port, where it is dear.
+- Many cogs know no overseas market from where they are.
+
+`market.export_demand` lets harbours count overseas demand as their own, so
+that the quay price draws goods there. It is off in both packs. In 1850 at 0.3
+or 1.0, grain sold abroad nearly doubled and ships called 5 to 7 times as
+often, but hungry towns a year went from 1.3 to 5 and the poorest tenth's food
+fell 5 to 6 points. In 1400 trade and results hardly moved. With the cotton
+overlay on top, other needs still fell 9 points.

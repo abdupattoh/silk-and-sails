@@ -89,6 +89,18 @@ impl World {
         for (g, daily) in demand.iter_mut().enumerate() {
             *daily += self.wear_a_day(s, g);
         }
+        // Goods wanted over the sea are wanted on the quay.
+        let share = self.config.market.export_demand;
+        if share > 0.0 && town.harbour {
+            let harbours = self.settlements.iter().filter(|t| t.outside.is_none() && t.harbour && t.population > 0).count().max(1) as f64;
+            for market in &self.config.outside {
+                for (name, offer) in market.goods.iter().filter(|(_, o)| o.price >= 1.0) {
+                    if let Some(g) = self.config.good_index(name) {
+                        demand[g] += share * offer.daily / harbours;
+                    }
+                }
+            }
+        }
         // And what the work being built will take.
         if let Some(work) = self.next_work(s).map(|w| &self.config.works[w]) {
             let people = f64::from(self.settlements[s].population);

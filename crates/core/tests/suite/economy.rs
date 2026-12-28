@@ -481,6 +481,23 @@ fn a_bigger_town_is_further_to_carry_across_and_paving_shortens_it() {
 }
 
 #[test]
+fn goods_wanted_over_the_sea_can_be_wanted_on_the_quay() {
+    // What each town counts as used in a day, at the harbours and inland.
+    let used = |share: f64| {
+        let mut c = pack(0);
+        c.market.export_demand = share;
+        let mut w = World::new(c);
+        w.step();
+        let g = w.config.good_index("furs").unwrap();
+        let sum = |harbour: bool| w.settlements.iter().filter(|t| t.outside.is_none() && t.harbour == harbour).map(|t| t.daily[g]).sum::<f64>();
+        (sum(true), sum(false))
+    };
+    let (plain, wanted) = (used(0.0), used(1.0));
+    assert!(wanted.0 > plain.0 + 5.0, "harbours {:.1} against {:.1}", wanted.0, plain.0);
+    assert!((wanted.1 - plain.1).abs() < 0.5, "inland {:.1} against {:.1}", wanted.1, plain.1);
+}
+
+#[test]
 fn prices_do_not_jump_about() {
     let w = run(pack(0), 800);
     let towns = w.settlements.len();
