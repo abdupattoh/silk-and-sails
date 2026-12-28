@@ -542,10 +542,10 @@ fn limit(config: &Config, land: &[f64], recipe: usize, population: u32) -> f64 {
 }
 
 /// The industries a town starts with.
-fn industries(config: &Config, land: &[f64], population: u32) -> Vec<(usize, f64)> {
+fn industries(config: &Config, land: &[f64], population: u32, year: i64) -> Vec<(usize, f64)> {
     (0..config.recipes.len())
         .filter_map(|r| {
-            if population < config.recipes[r].min_people {
+            if population < config.recipes[r].min_people || year < config.recipes[r].from_year {
                 return None;
             }
             let capacity = limit(config, land, r, population);
@@ -717,7 +717,7 @@ impl World {
                     Some([low, high]) => low + (f64::from(high - low) * (jitter - 0.7) / 0.6).round() as u32,
                     None => (size * jitter).clamp(smallest.into(), largest.into()) as u32,
                 };
-                let works = shops::divide(&config, industries(&config, &plots[s].land, population));
+                let works = shops::divide(&config, industries(&config, &plots[s].land, population, config.scenery.year));
                 let target = targets(&config, population, &works);
                 let households = config.market.household_coin_per_head * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();

@@ -105,11 +105,14 @@ fn mean(values: &[f64]) -> (f64, f64) {
 
 fn main() {
     let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30);
+    // A whole pack to set against the first, in place of a change laid over it.
+    let mut other = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().expect("this option needs a value");
         match arg.as_str() {
             "--pack" => pack = value(),
+            "--to" => other = Some(value()),
             "--maps" => maps = value().parse().expect("a number"),
             "--lucks" => lucks = value().parse().expect("a number"),
             "--years" => years = value().parse().expect("a number"),
@@ -121,6 +124,9 @@ fn main() {
     let mut arms = vec![Config::parse(&base).expect("the pack")];
     if let Some(path) = &change {
         arms.push(Config::parse_region(&base, &read(path)).expect("the change"));
+    }
+    if let Some(path) = &other {
+        arms.push(Config::parse(&read(path)).expect("the other pack"));
     }
     let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (1..=maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
     let next = AtomicUsize::new(0);

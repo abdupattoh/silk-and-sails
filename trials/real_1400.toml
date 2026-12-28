@@ -115,6 +115,41 @@ name = "Northern towns, 1400, real scale"
 "min_people" = 1950
 
 [[recipe]]
+"name" = "spinner"
+"per_worker" = 0.05
+"per_head" = 0.0015
+
+[[recipe]]
+"name" = "iron mine"
+"per_worker" = 0.08
+"per_head" = 0.002
+"land" = { "mountain" = 1.56, "hills" = 0.39 }
+
+[[recipe]]
+"name" = "bloomery"
+"per_worker" = 0.015
+"per_head" = 0.0008
+"min_people" = 780
+
+[[recipe]]
+"name" = "smithy"
+"per_worker" = 0.02
+"per_head" = 0.001
+"min_people" = 1560
+
+[[recipe]]
+"name" = "coal pit"
+"per_worker" = 0.12
+"per_head" = 0.003
+"land" = { "mountain" = 2.08, "hills" = 1.56 }
+
+[[recipe]]
+"name" = "coke furnace"
+"per_worker" = 0.05
+"per_head" = 0.0008
+"min_people" = 1560
+
+[[recipe]]
 "name" = "trapper"
 "per_worker" = 0.01
 "per_head" = 0.0024
@@ -128,11 +163,11 @@ name = "Northern towns, 1400, real scale"
 
 [[tier]]
 "name" = "burgher"
-"goods" = { "salt" = 0.0015, "salted fish" = 0.004, "cloth" = 0.0015 }
+"goods" = { "salt" = 0.0015, "salted fish" = 0.004, "cloth" = 0.0015, "tools" = 0.0002 }
 
 [[tier]]
 "name" = "commoner"
-"goods" = { "salt" = 0.001, "salted fish" = 0.0025, "cloth" = 0.0003 }
+"goods" = { "salt" = 0.001, "salted fish" = 0.0025, "cloth" = 0.0003, "tools" = 4e-05 }
 
 [[transport]]
 "name" = "mule"

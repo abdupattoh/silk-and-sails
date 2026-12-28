@@ -43,8 +43,14 @@ const PACKS: [&str; 2] = [
     include_str!("../../../packs/northern_1400.toml"),
     include_str!("../../../packs/steam_1850.toml"),
 ];
-/// The year each pack starts in, as the choice of era.
-const ERAS: [&str; PACKS.len()] = ["1400", "1850"];
+/// The choice of era: its name, the pack, and the year to start in where that
+/// is not the pack's own.
+const ERAS: [(&str, usize, Option<i64>); 3] = [
+    ("1400", 0, None),
+    // The northern towns a few years before coke smelting reaches them.
+    ("1690", 0, Some(1690)),
+    ("1850", 1, None),
+];
 /// Where the towns are. Each region but the first is laid over the pack.
 const REGIONS: [(&str, Option<&str>); 3] = [
     ("Northern Europe", None),
@@ -137,13 +143,17 @@ fn enroll(w: &World) -> Register {
     Register::new(w, assets::customs(w))
 }
 
-fn load(region: usize, pack: usize, seed: Option<u64>) -> World {
+fn load(region: usize, era: usize, seed: Option<u64>) -> World {
+    let (name, pack, year) = ERAS[era];
     let mut config = match REGIONS[region].1 {
         Some(over) => Config::parse_region(PACKS[pack], over),
         None => Config::parse(PACKS[pack]),
     }
     .expect("bundled packs are valid");
-    config.name = format!("{}, {}", REGIONS[region].0, ERAS[pack]);
+    config.name = format!("{}, {name}", REGIONS[region].0);
+    if let Some(year) = year {
+        config.scenery.year = year;
+    }
     if let Some(seed) = seed {
         config.seed = seed;
     }
@@ -326,8 +336,8 @@ impl App {
             ui.end_row();
             ui.label("Era");
             ui.horizontal(|ui| {
-                for (e, year) in ERAS.iter().enumerate() {
-                    ui.selectable_value(&mut era, e, *year);
+                for (e, &(year, ..)) in ERAS.iter().enumerate() {
+                    ui.selectable_value(&mut era, e, year);
                 }
             });
             ui.end_row();

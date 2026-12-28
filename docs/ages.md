@@ -77,3 +77,21 @@ Still open: how much the economy may be disturbed (assumed: it may, for cities),
 and whether quiet centuries need a faster clock.
 
 Stage 1 has its own notes: [cities.md](cities.md).
+
+## Built: dated workshops, crafts and coke (v0.30.176)
+
+A recipe with `from_year` opens nowhere before that year: not when a world
+starts, a town grows or a party founds one. The same world goes on, so its
+safeguards (credit taper, food orders, export reserve) do not change.
+
+The 1400 pack now has spinners (village homespun for town looms, which still
+work raw wool where no one spins), iron mines, charcoal bloomeries, smithies
+making tools, and from 1710 coal pits and coke furnaces. Start in 1690 to watch
+coke arrive: by about 1725 coke furnaces are at work and, on some maps,
+charcoal bloomeries are much reduced.
+
+Against the pack without crafts (eight maps, 30 years): other needs about the
+same, food needs -0.5, hungry towns +0.3 a year, about 2% of first villages
+deserted (none before), 5% of people moved from country to town. Farms do not
+yet wear out tools. Spinning alone adds 3.6 points of other needs; iron costs
+2.8, mostly as tools are a new want not yet met.

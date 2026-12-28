@@ -1706,3 +1706,35 @@ fn people_live_out_on_the_land_they_work() {
         assert!(out > f64::from(all) * 0.15, "pack {p}: {out:.0} of {all} live out");
     }
 }
+
+#[test]
+fn a_way_of_working_waits_for_its_year() {
+    let mut c = pack(0);
+    c.scenery.year = 1700;
+    let year_days = c.seasons.year_days;
+    let mut w = World::new(c);
+    let recipe = |w: &World, name: &str| w.config.recipes.iter().position(|r| r.name == name).unwrap();
+    let (pit, furnace) = (recipe(&w, "coal pit"), recipe(&w, "coke furnace"));
+    let open = |w: &World, r: usize| w.settlements.iter().flat_map(|t| &t.sites).filter(|x| x.recipe == r).count();
+    while w.year() < 1710 {
+        assert_eq!(open(&w, pit) + open(&w, furnace), 0, "in {}", w.year());
+        w.step();
+    }
+    for _ in 0..year_days * 20 {
+        w.step();
+    }
+    assert!(open(&w, pit) > 0 && open(&w, furnace) > 0, "{} pits and {} furnaces", open(&w, pit), open(&w, furnace));
+    let coal = w.config.good_index("coal").unwrap();
+    assert!(w.totals.made[coal] > 0.0, "no coal dug");
+}
+
+#[test]
+fn weavers_work_raw_wool_where_no_one_spins() {
+    let mut c = pack(0);
+    c.recipes.retain(|r| r.name != "spinner");
+    let mut w = World::new(c);
+    for _ in 0..360 {
+        w.step();
+    }
+    assert!(w.totals.made[w.config.good_index("cloth").unwrap()] > 100.0);
+}

@@ -300,6 +300,9 @@ pub struct Recipe {
     /// Improvements owners can pay for, taken in turn.
     #[serde(default)]
     pub upgrades: Vec<Upgrade>,
+    /// The first calendar year anyone knows how to do it.
+    #[serde(default)]
+    pub from_year: i64,
     /// How its buildings are drawn.
     #[serde(default)]
     pub look: Look,

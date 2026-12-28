@@ -96,6 +96,48 @@ color = "#9f5abe"
 
 # land: daily output each nearby tile of that terrain can give.
 # per_head: daily output the townspeople can work, per head.
+# Spun wool, worked in cottages for the town looms.
+[[good]]
+name = "yarn"
+icon = "bolt"
+base_price = 12.0
+spoil = 0.0
+bulk = 0.6
+color = "#b7a57a"
+
+[[good]]
+name = "iron ore"
+icon = "lump"
+base_price = 8.0
+spoil = 0.0
+bulk = 2.0
+color = "#8b5a3c"
+
+[[good]]
+name = "iron"
+icon = "lump"
+base_price = 32.0
+spoil = 0.0
+bulk = 1.0
+color = "#718096"
+
+[[good]]
+name = "tools"
+icon = "tool"
+base_price = 52.0
+spoil = 0.0
+bulk = 0.5
+color = "#c53030"
+
+# Dug for smelting once it is known how to use it.
+[[good]]
+name = "coal"
+icon = "lump"
+base_price = 6.0
+spoil = 0.0
+bulk = 1.5
+color = "#2d3748"
+
 [[good]]
 name = "furs"
 icon = "pelt"
@@ -175,9 +217,74 @@ min_people = 150
 look = "weaver"
 workers = "weavers"
 output = "cloth"
-inputs = { wool = 2.0 }
+inputs = { yarn = 1.6 }
+# Where no one spins, the weavers' own households do.
+substitutes = { yarn = ["wool", 1.25] }
 per_head = 0.1
 per_worker = 3.5
+
+# Homespun: winter and evening work in any village that can get wool.
+[[recipe]]
+name = "spinner"
+look = "workshop"
+workers = "spinners"
+output = "yarn"
+inputs = { wool = 0.8 }
+per_head = 0.15
+per_worker = 5.0
+
+[[recipe]]
+name = "iron mine"
+look = "mine"
+workers = "miners"
+output = "iron ore"
+land = { mountain = 12.0, hills = 3.0 }
+per_head = 0.2
+per_worker = 8.0
+
+# Iron smelted with charcoal, so it lives near woods.
+[[recipe]]
+name = "bloomery"
+look = "furnace"
+workers = "ironmasters"
+output = "iron"
+inputs = { "iron ore" = 2.0, timber = 2.0 }
+min_people = 60
+per_head = 0.08
+per_worker = 1.5
+
+[[recipe]]
+name = "smithy"
+min_people = 120
+look = "smithy"
+workers = "strikers"
+output = "tools"
+inputs = { iron = 1.0, timber = 0.5 }
+per_head = 0.1
+per_worker = 2.0
+
+# Coke smelting: the first of the new ways. Coal for charcoal, and several times
+# the iron for each worker.
+[[recipe]]
+name = "coal pit"
+from_year = 1710
+look = "mine"
+workers = "colliers"
+output = "coal"
+land = { mountain = 16.0, hills = 12.0 }
+per_head = 0.3
+per_worker = 12.0
+
+[[recipe]]
+name = "coke furnace"
+from_year = 1710
+min_people = 120
+look = "furnace"
+workers = "founders"
+output = "iron"
+inputs = { "iron ore" = 2.0, coal = 1.0 }
+per_head = 0.08
+per_worker = 5.0
 
 # share of the population; means: spending power per head.
 # Poor forest and hill land has something lords will pay for.
@@ -195,14 +302,14 @@ name = "burgher"
 share = 0.15
 means = 2.0
 meals = 1.0
-goods = { salt = 0.15, "salted fish" = 0.4, cloth = 0.15 }
+goods = { salt = 0.15, "salted fish" = 0.4, cloth = 0.15, tools = 0.02 }
 
 [[tier]]
 name = "commoner"
 share = 0.85
 means = 1.0
 meals = 1.0
-goods = { salt = 0.1, "salted fish" = 0.25, cloth = 0.03 }
+goods = { salt = 0.1, "salted fish" = 0.25, cloth = 0.03, tools = 0.004 }
 
 # A trader owns one vehicle. cost: how hard each terrain is to cross; terrain not
 # listed is impassable. Boats (quay = true) sail only between towns on water.
@@ -737,7 +844,7 @@ cost = { plain = 1.0, fertile = 1.0, forest = 1.5, hills = 2.0, mountain = 3.0, 
 # warehouse it and sell when it is dear.
 [merchants]
 from_people = 200
-goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber"]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal"]
 stake_per_head = 15.0
 buy_below = 0.9
 sell_above = 1.15

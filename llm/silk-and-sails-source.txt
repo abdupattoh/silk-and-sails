@@ -1,4 +1,4 @@
-Version: v0.30.175
+Version: v0.30.176
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -427,6 +427,24 @@ Still open: how much the economy may be disturbed (assumed: it may, for cities),
 and whether quiet centuries need a faster clock.
 
 Stage 1 has its own notes: [cities.md](cities.md).
+
+## Built: dated workshops, crafts and coke (v0.30.176)
+
+A recipe with `from_year` opens nowhere before that year: not when a world
+starts, a town grows or a party founds one. The same world goes on, so its
+safeguards (credit taper, food orders, export reserve) do not change.
+
+The 1400 pack now has spinners (village homespun for town looms, which still
+work raw wool where no one spins), iron mines, charcoal bloomeries, smithies
+making tools, and from 1710 coal pits and coke furnaces. Start in 1690 to watch
+coke arrive: by about 1725 coke furnaces are at work and, on some maps,
+charcoal bloomeries are much reduced.
+
+Against the pack without crafts (eight maps, 30 years): other needs about the
+same, food needs -0.5, hungry towns +0.3 a year, about 2% of first villages
+deserted (none before), 5% of people moved from country to town. Farms do not
+yet wear out tools. Spinning alone adds 3.6 points of other needs; iron costs
+2.8, mostly as tools are a new want not yet met.
 
 ===== FILE: docs/cities.md =====
 
@@ -2400,11 +2418,14 @@ fn mean(values: &[f64]) -> (f64, f64) {
 
 fn main() {
     let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30);
+    // A whole pack to set against the first, in place of a change laid over it.
+    let mut other = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().expect("this option needs a value");
         match arg.as_str() {
             "--pack" => pack = value(),
+            "--to" => other = Some(value()),
             "--maps" => maps = value().parse().expect("a number"),
             "--lucks" => lucks = value().parse().expect("a number"),
             "--years" => years = value().parse().expect("a number"),
@@ -2416,6 +2437,9 @@ fn main() {
     let mut arms = vec![Config::parse(&base).expect("the pack")];
     if let Some(path) = &change {
         arms.push(Config::parse_region(&base, &read(path)).expect("the change"));
+    }
+    if let Some(path) = &other {
+        arms.push(Config::parse(&read(path)).expect("the other pack"));
     }
     let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (1..=maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
     let next = AtomicUsize::new(0);
@@ -4915,6 +4939,41 @@ name = "Northern towns, 1400, real scale"
 "min_people" = 1950
 
 [[recipe]]
+"name" = "spinner"
+"per_worker" = 0.05
+"per_head" = 0.0015
+
+[[recipe]]
+"name" = "iron mine"
+"per_worker" = 0.08
+"per_head" = 0.002
+"land" = { "mountain" = 1.56, "hills" = 0.39 }
+
+[[recipe]]
+"name" = "bloomery"
+"per_worker" = 0.015
+"per_head" = 0.0008
+"min_people" = 780
+
+[[recipe]]
+"name" = "smithy"
+"per_worker" = 0.02
+"per_head" = 0.001
+"min_people" = 1560
+
+[[recipe]]
+"name" = "coal pit"
+"per_worker" = 0.12
+"per_head" = 0.003
+"land" = { "mountain" = 2.08, "hills" = 1.56 }
+
+[[recipe]]
+"name" = "coke furnace"
+"per_worker" = 0.05
+"per_head" = 0.0008
+"min_people" = 1560
+
+[[recipe]]
 "name" = "trapper"
 "per_worker" = 0.01
 "per_head" = 0.0024
@@ -4928,11 +4987,11 @@ name = "Northern towns, 1400, real scale"
 
 [[tier]]
 "name" = "burgher"
-"goods" = { "salt" = 0.0015, "salted fish" = 0.004, "cloth" = 0.0015 }
+"goods" = { "salt" = 0.0015, "salted fish" = 0.004, "cloth" = 0.0015, "tools" = 0.0002 }
 
 [[tier]]
 "name" = "commoner"
-"goods" = { "salt" = 0.001, "salted fish" = 0.0025, "cloth" = 0.0003 }
+"goods" = { "salt" = 0.001, "salted fish" = 0.0025, "cloth" = 0.0003, "tools" = 4e-05 }
 
 [[transport]]
 "name" = "mule"
@@ -5246,6 +5305,48 @@ color = "#9f5abe"
 
 # land: daily output each nearby tile of that terrain can give.
 # per_head: daily output the townspeople can work, per head.
+# Spun wool, worked in cottages for the town looms.
+[[good]]
+name = "yarn"
+icon = "bolt"
+base_price = 12.0
+spoil = 0.0
+bulk = 0.6
+color = "#b7a57a"
+
+[[good]]
+name = "iron ore"
+icon = "lump"
+base_price = 8.0
+spoil = 0.0
+bulk = 2.0
+color = "#8b5a3c"
+
+[[good]]
+name = "iron"
+icon = "lump"
+base_price = 32.0
+spoil = 0.0
+bulk = 1.0
+color = "#718096"
+
+[[good]]
+name = "tools"
+icon = "tool"
+base_price = 52.0
+spoil = 0.0
+bulk = 0.5
+color = "#c53030"
+
+# Dug for smelting once it is known how to use it.
+[[good]]
+name = "coal"
+icon = "lump"
+base_price = 6.0
+spoil = 0.0
+bulk = 1.5
+color = "#2d3748"
+
 [[good]]
 name = "furs"
 icon = "pelt"
@@ -5325,9 +5426,74 @@ min_people = 150
 look = "weaver"
 workers = "weavers"
 output = "cloth"
-inputs = { wool = 2.0 }
+inputs = { yarn = 1.6 }
+# Where no one spins, the weavers' own households do.
+substitutes = { yarn = ["wool", 1.25] }
 per_head = 0.1
 per_worker = 3.5
+
+# Homespun: winter and evening work in any village that can get wool.
+[[recipe]]
+name = "spinner"
+look = "workshop"
+workers = "spinners"
+output = "yarn"
+inputs = { wool = 0.8 }
+per_head = 0.15
+per_worker = 5.0
+
+[[recipe]]
+name = "iron mine"
+look = "mine"
+workers = "miners"
+output = "iron ore"
+land = { mountain = 12.0, hills = 3.0 }
+per_head = 0.2
+per_worker = 8.0
+
+# Iron smelted with charcoal, so it lives near woods.
+[[recipe]]
+name = "bloomery"
+look = "furnace"
+workers = "ironmasters"
+output = "iron"
+inputs = { "iron ore" = 2.0, timber = 2.0 }
+min_people = 60
+per_head = 0.08
+per_worker = 1.5
+
+[[recipe]]
+name = "smithy"
+min_people = 120
+look = "smithy"
+workers = "strikers"
+output = "tools"
+inputs = { iron = 1.0, timber = 0.5 }
+per_head = 0.1
+per_worker = 2.0
+
+# Coke smelting: the first of the new ways. Coal for charcoal, and several times
+# the iron for each worker.
+[[recipe]]
+name = "coal pit"
+from_year = 1710
+look = "mine"
+workers = "colliers"
+output = "coal"
+land = { mountain = 16.0, hills = 12.0 }
+per_head = 0.3
+per_worker = 12.0
+
+[[recipe]]
+name = "coke furnace"
+from_year = 1710
+min_people = 120
+look = "furnace"
+workers = "founders"
+output = "iron"
+inputs = { "iron ore" = 2.0, coal = 1.0 }
+per_head = 0.08
+per_worker = 5.0
 
 # share of the population; means: spending power per head.
 # Poor forest and hill land has something lords will pay for.
@@ -5345,14 +5511,14 @@ name = "burgher"
 share = 0.15
 means = 2.0
 meals = 1.0
-goods = { salt = 0.15, "salted fish" = 0.4, cloth = 0.15 }
+goods = { salt = 0.15, "salted fish" = 0.4, cloth = 0.15, tools = 0.02 }
 
 [[tier]]
 name = "commoner"
 share = 0.85
 means = 1.0
 meals = 1.0
-goods = { salt = 0.1, "salted fish" = 0.25, cloth = 0.03 }
+goods = { salt = 0.1, "salted fish" = 0.25, cloth = 0.03, tools = 0.004 }
 
 # A trader owns one vehicle. cost: how hard each terrain is to cross; terrain not
 # listed is impassable. Boats (quay = true) sail only between towns on water.
@@ -5887,7 +6053,7 @@ cost = { plain = 1.0, fertile = 1.0, forest = 1.5, hills = 2.0, mountain = 3.0, 
 # warehouse it and sell when it is dear.
 [merchants]
 from_people = 200
-goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber"]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal"]
 stake_per_head = 15.0
 buy_below = 0.9
 sell_above = 1.15
@@ -7028,6 +7194,9 @@ pub struct Recipe {
     /// Improvements owners can pay for, taken in turn.
     #[serde(default)]
     pub upgrades: Vec<Upgrade>,
+    /// The first calendar year anyone knows how to do it.
+    #[serde(default)]
+    pub from_year: i64,
     /// How its buildings are drawn.
     #[serde(default)]
     pub look: Look,
@@ -9635,7 +9804,7 @@ impl World {
             if !ruin && self.settlements.iter().any(|s| apart(self.map.xy(s.tile), at) < f.spacing_tiles) {
                 continue;
             }
-            let works = industries(&self.config, &self.open_land(tile, f.party).land, f.party);
+            let works = industries(&self.config, &self.open_land(tile, f.party).land, f.party, self.year());
             let food = meals_from(&self.config, &works, f.party);
             let score = appeal / (1.0 + far / f.range_tiles);
             // Cleared fields need no margin for a poor first harvest.
@@ -9656,7 +9825,7 @@ impl World {
         let purse = town.household_cash / f64::from(town.population) * movers;
         let walk = far * self.config.map.km_per_tile / self.config.transports[0].km_per_day;
         let journey = walk.ceil() * p.travel_cost_per_day * movers;
-        let works = crate::shops::divide(&self.config, industries(&self.config, &self.open_land(tile, party).land, party));
+        let works = crate::shops::divide(&self.config, industries(&self.config, &self.open_land(tile, party).land, party, self.year()));
         let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&self.config, r, c)).collect();
         let tools: f64 = reserves.iter().sum();
         // Houses cost their labour, not coin: the party builds its own.
@@ -12035,10 +12204,10 @@ fn limit(config: &Config, land: &[f64], recipe: usize, population: u32) -> f64 {
 }
 
 /// The industries a town starts with.
-fn industries(config: &Config, land: &[f64], population: u32) -> Vec<(usize, f64)> {
+fn industries(config: &Config, land: &[f64], population: u32, year: i64) -> Vec<(usize, f64)> {
     (0..config.recipes.len())
         .filter_map(|r| {
-            if population < config.recipes[r].min_people {
+            if population < config.recipes[r].min_people || year < config.recipes[r].from_year {
                 return None;
             }
             let capacity = limit(config, land, r, population);
@@ -12210,7 +12379,7 @@ impl World {
                     Some([low, high]) => low + (f64::from(high - low) * (jitter - 0.7) / 0.6).round() as u32,
                     None => (size * jitter).clamp(smallest.into(), largest.into()) as u32,
                 };
-                let works = shops::divide(&config, industries(&config, &plots[s].land, population));
+                let works = shops::divide(&config, industries(&config, &plots[s].land, population, config.scenery.year));
                 let target = targets(&config, population, &works);
                 let households = config.market.household_coin_per_head * f64::from(population);
                 let reserves: Vec<f64> = works.iter().map(|&(r, c)| reserve(&config, r, c)).collect();
@@ -15162,7 +15331,8 @@ impl World {
             return;
         }
         for r in 0..self.config.recipes.len() {
-            if self.settlements[s].sites.iter().any(|x| x.recipe == r) || population < self.config.recipes[r].min_people {
+            let recipe = &self.config.recipes[r];
+            if self.settlements[s].sites.iter().any(|x| x.recipe == r) || population < recipe.min_people || self.year() < recipe.from_year {
                 continue;
             }
             let capacity = crate::limit(&self.config, &self.holdings[s].land, r, population);
@@ -17491,6 +17661,38 @@ fn people_live_out_on_the_land_they_work() {
         let all: u32 = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.population).sum();
         assert!(out > f64::from(all) * 0.15, "pack {p}: {out:.0} of {all} live out");
     }
+}
+
+#[test]
+fn a_way_of_working_waits_for_its_year() {
+    let mut c = pack(0);
+    c.scenery.year = 1700;
+    let year_days = c.seasons.year_days;
+    let mut w = World::new(c);
+    let recipe = |w: &World, name: &str| w.config.recipes.iter().position(|r| r.name == name).unwrap();
+    let (pit, furnace) = (recipe(&w, "coal pit"), recipe(&w, "coke furnace"));
+    let open = |w: &World, r: usize| w.settlements.iter().flat_map(|t| &t.sites).filter(|x| x.recipe == r).count();
+    while w.year() < 1710 {
+        assert_eq!(open(&w, pit) + open(&w, furnace), 0, "in {}", w.year());
+        w.step();
+    }
+    for _ in 0..year_days * 20 {
+        w.step();
+    }
+    assert!(open(&w, pit) > 0 && open(&w, furnace) > 0, "{} pits and {} furnaces", open(&w, pit), open(&w, furnace));
+    let coal = w.config.good_index("coal").unwrap();
+    assert!(w.totals.made[coal] > 0.0, "no coal dug");
+}
+
+#[test]
+fn weavers_work_raw_wool_where_no_one_spins() {
+    let mut c = pack(0);
+    c.recipes.retain(|r| r.name != "spinner");
+    let mut w = World::new(c);
+    for _ in 0..360 {
+        w.step();
+    }
+    assert!(w.totals.made[w.config.good_index("cloth").unwrap()] > 100.0);
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====
@@ -21296,8 +21498,14 @@ const PACKS: [&str; 2] = [
     include_str!("../../../packs/northern_1400.toml"),
     include_str!("../../../packs/steam_1850.toml"),
 ];
-/// The year each pack starts in, as the choice of era.
-const ERAS: [&str; PACKS.len()] = ["1400", "1850"];
+/// The choice of era: its name, the pack, and the year to start in where that
+/// is not the pack's own.
+const ERAS: [(&str, usize, Option<i64>); 3] = [
+    ("1400", 0, None),
+    // The northern towns a few years before coke smelting reaches them.
+    ("1690", 0, Some(1690)),
+    ("1850", 1, None),
+];
 /// Where the towns are. Each region but the first is laid over the pack.
 const REGIONS: [(&str, Option<&str>); 3] = [
     ("Northern Europe", None),
@@ -21390,13 +21598,17 @@ fn enroll(w: &World) -> Register {
     Register::new(w, assets::customs(w))
 }
 
-fn load(region: usize, pack: usize, seed: Option<u64>) -> World {
+fn load(region: usize, era: usize, seed: Option<u64>) -> World {
+    let (name, pack, year) = ERAS[era];
     let mut config = match REGIONS[region].1 {
         Some(over) => Config::parse_region(PACKS[pack], over),
         None => Config::parse(PACKS[pack]),
     }
     .expect("bundled packs are valid");
-    config.name = format!("{}, {}", REGIONS[region].0, ERAS[pack]);
+    config.name = format!("{}, {name}", REGIONS[region].0);
+    if let Some(year) = year {
+        config.scenery.year = year;
+    }
     if let Some(seed) = seed {
         config.seed = seed;
     }
@@ -21579,8 +21791,8 @@ impl App {
             ui.end_row();
             ui.label("Era");
             ui.horizontal(|ui| {
-                for (e, year) in ERAS.iter().enumerate() {
-                    ui.selectable_value(&mut era, e, *year);
+                for (e, &(year, ..)) in ERAS.iter().enumerate() {
+                    ui.selectable_value(&mut era, e, year);
                 }
             });
             ui.end_row();
