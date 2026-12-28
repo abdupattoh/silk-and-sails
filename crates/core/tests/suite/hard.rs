@@ -3,7 +3,7 @@
 
 use sim_core::{Config, World};
 
-const PACKS: [&str; 2] = [include_str!("../../../packs/northern_1400.toml"), include_str!("../../../packs/steam_1850.toml")];
+const PACKS: [&str; 2] = [include_str!("../../../../packs/northern_1400.toml"), include_str!("../../../../packs/steam_1850.toml")];
 
 fn pack(p: usize) -> Config {
     Config::parse(PACKS[p]).unwrap()

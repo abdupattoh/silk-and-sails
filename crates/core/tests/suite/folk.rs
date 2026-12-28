@@ -5,13 +5,13 @@ use sim_core::folk::{most_named, Customs, Register};
 use sim_core::World;
 
 fn world() -> World {
-    let mut config = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut config = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     config.labour.settle_days = 0;
     World::new(config)
 }
 
 fn register(w: &World) -> Register {
-    Register::new(w, Customs::read(include_str!("../../../assets/people/central_europe.toml")).unwrap())
+    Register::new(w, Customs::read(include_str!("../../../../assets/people/central_europe.toml")).unwrap())
 }
 
 fn check(w: &World, r: &Register) {

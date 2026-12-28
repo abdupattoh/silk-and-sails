@@ -1,5 +1,6 @@
 //! Seasons, sudden misfortunes and bandits.
 
+use crate::rng::Rng;
 use crate::config::Post;
 use crate::{Place, World};
 
@@ -21,6 +22,12 @@ pub struct News {
 }
 
 const NEWS_KEPT: usize = 100;
+
+/// What a keyed draw is for.
+const STRIKES: u64 = 1 << 60;
+const WHERE: u64 = 2 << 60;
+const CARRIED: u64 = 3 << 60;
+const WAYLAID: u64 = 4 << 60;
 
 impl World {
     pub fn tell(&mut self, text: String) {
@@ -140,7 +147,7 @@ impl World {
         }
         for kind in 0..self.config.events.len() {
             let chance = self.config.events[kind].per_year / 365.0;
-            if self.luck.unit() >= chance {
+            if Rng::keyed(self.luck, &[day, kind as u64, STRIKES]).unit() >= chance {
                 continue;
             }
             let event = self.config.events[kind].clone();
@@ -148,10 +155,10 @@ impl World {
                 .filter(|&s| self.settlements[s].outside.is_none())
                 .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
                 .collect();
-            if open.is_empty() {
-                continue;
-            }
-            let town = open[self.luck.below(open.len())];
+            // Each place draws its own lot, so that a town founded elsewhere
+            // does not move the blow.
+            let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
+            let Some(town) = open.iter().copied().min_by_key(lot) else { continue };
             self.tell(format!("{} at {}", event.name, self.settlements[town].name));
             let trouble = Trouble { kind, town, until: day + event.days };
             if event.spreads > 0.0 {
@@ -201,6 +208,7 @@ impl World {
     fn contagion(&mut self) {
         let day = self.day;
         let mut caught: Vec<Trouble> = Vec::new();
+        let mut arrivals: std::collections::BTreeMap<(usize, usize), u64> = Default::default();
         for t in &self.troubles {
             let event = &self.config.events[t.kind];
             if event.spreads <= 0.0 {
@@ -216,7 +224,9 @@ impl World {
                     continue;
                 }
                 // Physicians and clean water keep some of it out.
-                if self.luck.unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
+                let nth = arrivals.entry((t.kind, to)).or_default();
+                *nth += 1;
+                if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
                     caught.push(Trouble { kind: t.kind, town: to, until: day + event.days });
                 }
             }
@@ -260,7 +270,7 @@ impl World {
     pub(crate) fn waylay(&mut self, i: usize) {
         let Place::Road { from, to, .. } = self.traders[i].place else { return };
         let peril = self.peril(self.traders[i].mode, from, to);
-        if peril <= 0.0 || self.luck.unit() >= peril {
+        if peril <= 0.0 || Rng::keyed(self.luck, &[self.day, i as u64, WAYLAID]).unit() >= peril {
             return;
         }
         let loot = self.traders[i].cash * self.config.bandits.coin_taken;

@@ -4,7 +4,7 @@ use sim_core::config::Config;
 use sim_core::World;
 
 fn pack() -> Config {
-    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     c.labour.settle_days = 0;
     c
 }

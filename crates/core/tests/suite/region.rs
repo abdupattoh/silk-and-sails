@@ -4,8 +4,8 @@ use sim_core::config::Config;
 use sim_core::map::Terrain;
 use sim_core::World;
 
-const PACK: &str = include_str!("../../../packs/northern_1400.toml");
-const FINLAND: &str = include_str!("../../../regions/finland.toml");
+const PACK: &str = include_str!("../../../../packs/northern_1400.toml");
+const FINLAND: &str = include_str!("../../../../regions/finland.toml");
 
 #[test]
 fn finland_is_the_same_economy_in_another_country() {
@@ -38,7 +38,7 @@ fn there_recipes(w: &World) -> Vec<usize> {
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn finland_feeds_itself() {
-    let steam: &str = include_str!("../../../packs/steam_1850.toml");
+    let steam: &str = include_str!("../../../../packs/steam_1850.toml");
     for pack in [PACK, steam] {
         // Its land is thin, so one map can go hungry: several are taken.
         let (mut fed, mut brewed) = (0.0, true);
@@ -68,9 +68,9 @@ fn finland_feeds_itself() {
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn spain_feeds_itself() {
-    let steam: &str = include_str!("../../../packs/steam_1850.toml");
+    let steam: &str = include_str!("../../../../packs/steam_1850.toml");
     for pack in [PACK, steam] {
-        let mut w = World::new(Config::parse_region(pack, include_str!("../../../regions/spain.toml")).unwrap());
+        let mut w = World::new(Config::parse_region(pack, include_str!("../../../../regions/spain.toml")).unwrap());
         assert!(w.config.seasons.depth < 0.5);
         for _ in 0..365 * 3 {
             w.step();

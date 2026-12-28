@@ -6,7 +6,7 @@ use sim_core::World;
 
 #[test]
 fn what_one_town_sends_another_receives() {
-    let mut config = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut config = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     config.labour.settle_days = 0;
     let mut w = World::new(config);
     let mut ledger = Ledger::default();

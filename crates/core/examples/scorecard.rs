@@ -1,0 +1,170 @@
+//! How worlds turn out over many maps, and what a change does to them.
+//!
+//!     cargo run --release -p sim-core --example scorecard
+//!     cargo run --release -p sim-core --example scorecard -- change.toml
+//!
+//! A change is a TOML file that says only what differs, as a region does. Each
+//! map is then run with and without it, and the two are compared map by map,
+//! as that cancels most of the difference between one map and another.
+//!
+//! Options: `--pack FILE` (default packs/northern_1400.toml), `--maps N`
+//! (default 8), `--lucks K` (histories of misfortune on each map, default 1),
+//! `--years N` (default 30).
+
+use sim_core::{Config, World};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+
+/// The figures are averaged over this many last years, so that no single day,
+/// season or plague decides them.
+const WINDOW: u64 = 5;
+
+const FIGURES: [(&str, &str); 10] = [
+    ("people, times day 0", ""),
+    ("food needs met", "%"),
+    ("other needs met", "%"),
+    ("hungry towns a year", ""),
+    ("first towns deserted", "%"),
+    ("people in the country", "%"),
+    ("largest town over the median", "x"),
+    ("grain price, dearest over cheapest month", "x"),
+    ("coin inequality (Gini)", ""),
+    ("poorest tenth of towns, food", "%"),
+];
+
+type Figures = [f64; FIGURES.len()];
+
+fn run(config: Config, years: u64) -> Figures {
+    // A town no larger than the pack's smallest rank counts as country.
+    let village = config.map.ranks.iter().map(|r| r.population[1]).min().unwrap_or(2000);
+    let mut w = World::new(config);
+    let here: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).collect();
+    let start: f64 = here.iter().map(|&s| f64::from(w.settlements[s].population)).sum();
+    let grain = w.config.good_index("grain");
+    let from = 365 * years.saturating_sub(WINDOW);
+    let (mut people, mut fed, mut other, mut hungry, mut gini, mut tail, mut samples) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    let mut prices = vec![Vec::new(); WINDOW as usize];
+    for day in 1..=365 * years {
+        w.step();
+        if day <= from || day % 30 != 0 {
+            continue;
+        }
+        let snap = w.snapshot();
+        people += snap.world.people;
+        fed += snap.world.fed();
+        other += snap.world.supplied();
+        hungry += f64::from(snap.world.hungry_towns);
+        gini += w.coin_gini();
+        let mut towns: Vec<f64> = here.iter().filter(|&&s| w.settlements[s].population > 0).map(|&s| w.settlements[s].fed).collect();
+        towns.sort_by(f64::total_cmp);
+        let worst = towns.len().div_ceil(10);
+        tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
+        samples += 1.0;
+        if let Some(g) = grain {
+            let (value, mouths) = w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).fold((0.0, 0.0), |(v, n), (s, t)| {
+                let heads = f64::from(t.population);
+                (v + heads * w.price(s, g), n + heads)
+            });
+            let year = ((day - from - 1) / 365) as usize;
+            prices[year.min(WINDOW as usize - 1)].push(value / mouths.max(1.0));
+        }
+    }
+    let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
+    let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
+    sizes.sort_by(f64::total_cmp);
+    let now: f64 = sizes.iter().sum();
+    let deserted = here.iter().filter(|&&s| w.settlements[s].population == 0).count() as f64;
+    let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
+    let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
+    let swings: Vec<f64> = prices
+        .iter()
+        .filter(|y| !y.is_empty())
+        .map(|y| y.iter().copied().fold(0.0, f64::max) / y.iter().copied().fold(f64::MAX, f64::min))
+        .collect();
+    [
+        people / samples / start,
+        100.0 * fed / samples,
+        100.0 * other / samples,
+        hungry / samples,
+        100.0 * deserted / here.len() as f64,
+        100.0 * (villagers + farmsteads) / now.max(1.0),
+        sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
+        swings.iter().sum::<f64>() / swings.len().max(1) as f64,
+        gini / samples,
+        100.0 * tail / samples,
+    ]
+}
+
+/// The mean and its standard error.
+fn mean(values: &[f64]) -> (f64, f64) {
+    let n = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / n;
+    let spread = values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0);
+    (mean, (spread / n).sqrt())
+}
+
+fn main() {
+    let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30);
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        let mut value = || args.next().expect("this option needs a value");
+        match arg.as_str() {
+            "--pack" => pack = value(),
+            "--maps" => maps = value().parse().expect("a number"),
+            "--lucks" => lucks = value().parse().expect("a number"),
+            "--years" => years = value().parse().expect("a number"),
+            _ => change = Some(arg),
+        }
+    }
+    let read = |path: &str| std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let base = read(&pack);
+    let mut arms = vec![Config::parse(&base).expect("the pack")];
+    if let Some(path) = &change {
+        arms.push(Config::parse_region(&base, &read(path)).expect("the change"));
+    }
+    let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (1..=maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
+    let next = AtomicUsize::new(0);
+    let done = Mutex::new(vec![[0.0; FIGURES.len()]; jobs.len()]);
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            scope.spawn(|| loop {
+                let k = next.fetch_add(1, Ordering::SeqCst);
+                let Some(&(arm, map, luck)) = jobs.get(k) else { break };
+                let mut config = arms[arm].clone();
+                config.seed = map;
+                config.luck_seed = (luck > 0).then_some(1000 * map + luck);
+                let figures = run(config, years);
+                done.lock().unwrap()[k] = figures;
+            });
+        }
+    });
+    let done = done.into_inner().unwrap();
+    let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
+    println!("{pack}: {maps} maps, {lucks} histories each, {years} years, last {WINDOW} averaged");
+    for (f, (name, unit)) in FIGURES.iter().enumerate() {
+        // A map's histories are averaged, as they are not maps of their own.
+        let by_map = |arm: usize| -> Vec<f64> {
+            done[arm * runs..(arm + 1) * runs].chunks(per_map).map(|c| c.iter().map(|r| r[f]).sum::<f64>() / per_map as f64).collect()
+        };
+        let first = by_map(0);
+        let (m, se) = mean(&first);
+        print!("{name:42} {m:8.2}{unit:1} ± {se:5.2}");
+        if arms.len() > 1 {
+            let second = by_map(1);
+            let differences: Vec<f64> = second.iter().zip(&first).map(|(b, a)| b - a).collect();
+            let (d, se) = mean(&differences);
+            let up = differences.iter().filter(|&&x| x > 0.0).count();
+            let down = differences.iter().filter(|&&x| x < 0.0).count();
+            let verdict = if d.abs() > 2.0 * se { "" } else { "  (noise)" };
+            print!("   with change {:+7.2} ± {se:5.2}, up on {up}, down on {down}{verdict}", d);
+        }
+        println!();
+    }
+    if lucks > 1 {
+        // Which moves people more: the land, or what befalls it.
+        let people: Vec<Vec<f64>> = done[..runs].chunks(per_map).map(|c| c.iter().map(|r| r[0]).collect()).collect();
+        let between = mean(&people.iter().map(|m| mean(m).0).collect::<Vec<_>>());
+        let within = people.iter().map(|m| mean(m).1 * (per_map as f64).sqrt()).sum::<f64>() / people.len() as f64;
+        println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
+    }
+}

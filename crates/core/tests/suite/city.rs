@@ -4,7 +4,7 @@ use sim_core::{Move, World};
 /// One town of 3,000 among villages, on land good enough to leave them a
 /// surplus.
 fn city(orders: bool) -> World {
-    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     c.map.ranks[0].count = 1;
     c.map.ranks[0].population = [3000, 3000];
     c.map.ranks[2].count = 20;
@@ -105,7 +105,7 @@ fn an_income_holds_more_people_in_a_city() {
 
 #[test]
 fn a_technique_waits_for_its_year() {
-    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     let farm = c.recipes.iter().position(|r| r.name == "grain farm").unwrap();
     let first = c.recipes[farm].upgrades[0].from_year;
     assert!(first > c.scenery.year);

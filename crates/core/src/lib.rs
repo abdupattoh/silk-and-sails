@@ -474,7 +474,7 @@ pub struct World {
     pub robberies: u32,
     rng: Rng,
     /// A separate stream, so that switching troubles off changes nothing else.
-    luck: Rng,
+    luck: u64,
 }
 
 const NAMES: [&str; 48] = [
@@ -850,7 +850,7 @@ impl World {
             });
         }
         let zero = vec![0.0; goods];
-        let luck = Rng::new(config.luck_seed.unwrap_or(config.seed) ^ 0x0051_1c0f_ba7d);
+        let luck = config.luck_seed.unwrap_or(config.seed) ^ 0x0051_1c0f_ba7d;
         let mut world = World {
             treasury: 0.0,
             lords: Vec::new(),

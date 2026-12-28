@@ -27,7 +27,15 @@ The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY
   over a change to the engine or to a pack. The publish workflow runs it too.
 - A test that takes more than a few seconds is marked
   `#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]`.
-- In `tests/economy.rs`, `pack()` opens a world without rehearsal, which is most of the cost of a
+- The tests are one program, `crates/core/tests/suite`, so that they share the cores. Name a file
+  to run only its tests: `cargo test --release region::`.
+- A check of how worlds turn out takes several maps, never one.
+- To measure a change, write what differs as a TOML file and run
+  `cargo run --release -p sim-core --example scorecard -- change.toml`. It compares map by map
+  and marks as noise any difference under twice its standard error. With ten figures, one may
+  pass that by chance, so look for the effect you expected. `--lucks 3` tells the land apart from
+  its misfortunes. Record a change as helping only if it clears the noise.
+- In `suite/economy.rs`, `pack()` opens a world without rehearsal, which is most of the cost of a
   new world. Use `shipped()` only to judge how a shipped world turns out.
 
 The publish workflow runs the tests first, so a push that fails them does not reach the web page.

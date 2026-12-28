@@ -1,8 +1,8 @@
 use sim_core::{Move, Config, Day, Terrain, World};
 
 const PACKS: [&str; 2] = [
-    include_str!("../../../packs/northern_1400.toml"),
-    include_str!("../../../packs/steam_1850.toml"),
+    include_str!("../../../../packs/northern_1400.toml"),
+    include_str!("../../../../packs/steam_1850.toml"),
 ];
 
 /// A pack as shipped, rehearsal and all, for tests of how its world turns out.
@@ -1551,8 +1551,8 @@ fn towns_come_in_ranks_with_the_ports_on_the_water() {
 /// The trial pack in real headcounts and barrels (tools/real_scale.py).
 #[test]
 fn the_real_scale_trial_feeds_its_towns() {
-    let region = include_str!("../../../trials/real_1400.toml");
-    let mut w = World::new(Config::parse_region(include_str!("../../../packs/northern_1400.toml"), region).unwrap());
+    let region = include_str!("../../../../trials/real_1400.toml");
+    let mut w = World::new(Config::parse_region(include_str!("../../../../packs/northern_1400.toml"), region).unwrap());
     let money = w.total_money();
     let people = |w: &World| w.settlements.iter().map(|s| s.population).sum::<u32>();
     let first = people(&w);

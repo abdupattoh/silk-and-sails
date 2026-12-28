@@ -8,6 +8,13 @@ impl Rng {
         Rng(seed)
     }
 
+    /// A generator of its own for one thing that may happen, so that its draw
+    /// is the same however many other draws a run has made. Two runs of a map
+    /// that differ in some setting then meet the same fortunes.
+    pub fn keyed(seed: u64, parts: &[u64]) -> Self {
+        Rng(parts.iter().fold(seed, |s, &part| Rng(s ^ part).next_u64()))
+    }
+
     pub fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;

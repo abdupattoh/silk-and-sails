@@ -1,4 +1,4 @@
-Version: v0.30.165
+Version: v0.30.166
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -33,6 +33,7 @@ Files:
   assets/spain.toml
   build-web.sh
   crates/core/Cargo.toml
+  crates/core/examples/scorecard.rs
   regions/finland.toml
   regions/spain.toml
   tools/art/models.py
@@ -68,14 +69,14 @@ Files:
   crates/core/src/snap.rs
   crates/core/src/store.rs
   crates/core/src/works.rs
-  crates/core/tests/city.rs
-  crates/core/tests/economy.rs
-  crates/core/tests/folk.rs
-  crates/core/tests/hard.rs
-  crates/core/tests/hazards.rs
-  crates/core/tests/ledger.rs
-  crates/core/tests/region.rs
-  crates/core/tests/zz_t.rs
+  crates/core/tests/suite/city.rs
+  crates/core/tests/suite/economy.rs
+  crates/core/tests/suite/folk.rs
+  crates/core/tests/suite/hard.rs
+  crates/core/tests/suite/hazards.rs
+  crates/core/tests/suite/ledger.rs
+  crates/core/tests/suite/main.rs
+  crates/core/tests/suite/region.rs
   crates/app/Cargo.toml
   crates/app/build.rs
   crates/app/fonts/OFL-imfellenglish.txt
@@ -1655,7 +1656,15 @@ The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY
   over a change to the engine or to a pack. The publish workflow runs it too.
 - A test that takes more than a few seconds is marked
   `#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]`.
-- In `tests/economy.rs`, `pack()` opens a world without rehearsal, which is most of the cost of a
+- The tests are one program, `crates/core/tests/suite`, so that they share the cores. Name a file
+  to run only its tests: `cargo test --release region::`.
+- A check of how worlds turn out takes several maps, never one.
+- To measure a change, write what differs as a TOML file and run
+  `cargo run --release -p sim-core --example scorecard -- change.toml`. It compares map by map
+  and marks as noise any difference under twice its standard error. With ten figures, one may
+  pass that by chance, so look for the effect you expected. `--lucks 3` tells the land apart from
+  its misfortunes. Record a change as helping only if it clears the noise.
+- In `suite/economy.rs`, `pack()` opens a world without rehearsal, which is most of the cost of a
   new world. Use `shipped()` only to judge how a shipped world turns out.
 
 The publish workflow runs the tests first, so a push that fails them does not reach the web page.
@@ -2105,6 +2114,179 @@ toml = "1"
 [features]
 # Runs the long tests too: whole eras, many maps, settings pushed hard.
 slow-tests = []
+
+===== FILE: crates/core/examples/scorecard.rs =====
+
+//! How worlds turn out over many maps, and what a change does to them.
+//!
+//!     cargo run --release -p sim-core --example scorecard
+//!     cargo run --release -p sim-core --example scorecard -- change.toml
+//!
+//! A change is a TOML file that says only what differs, as a region does. Each
+//! map is then run with and without it, and the two are compared map by map,
+//! as that cancels most of the difference between one map and another.
+//!
+//! Options: `--pack FILE` (default packs/northern_1400.toml), `--maps N`
+//! (default 8), `--lucks K` (histories of misfortune on each map, default 1),
+//! `--years N` (default 30).
+
+use sim_core::{Config, World};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+
+/// The figures are averaged over this many last years, so that no single day,
+/// season or plague decides them.
+const WINDOW: u64 = 5;
+
+const FIGURES: [(&str, &str); 10] = [
+    ("people, times day 0", ""),
+    ("food needs met", "%"),
+    ("other needs met", "%"),
+    ("hungry towns a year", ""),
+    ("first towns deserted", "%"),
+    ("people in the country", "%"),
+    ("largest town over the median", "x"),
+    ("grain price, dearest over cheapest month", "x"),
+    ("coin inequality (Gini)", ""),
+    ("poorest tenth of towns, food", "%"),
+];
+
+type Figures = [f64; FIGURES.len()];
+
+fn run(config: Config, years: u64) -> Figures {
+    // A town no larger than the pack's smallest rank counts as country.
+    let village = config.map.ranks.iter().map(|r| r.population[1]).min().unwrap_or(2000);
+    let mut w = World::new(config);
+    let here: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).collect();
+    let start: f64 = here.iter().map(|&s| f64::from(w.settlements[s].population)).sum();
+    let grain = w.config.good_index("grain");
+    let from = 365 * years.saturating_sub(WINDOW);
+    let (mut people, mut fed, mut other, mut hungry, mut gini, mut tail, mut samples) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    let mut prices = vec![Vec::new(); WINDOW as usize];
+    for day in 1..=365 * years {
+        w.step();
+        if day <= from || day % 30 != 0 {
+            continue;
+        }
+        let snap = w.snapshot();
+        people += snap.world.people;
+        fed += snap.world.fed();
+        other += snap.world.supplied();
+        hungry += f64::from(snap.world.hungry_towns);
+        gini += w.coin_gini();
+        let mut towns: Vec<f64> = here.iter().filter(|&&s| w.settlements[s].population > 0).map(|&s| w.settlements[s].fed).collect();
+        towns.sort_by(f64::total_cmp);
+        let worst = towns.len().div_ceil(10);
+        tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
+        samples += 1.0;
+        if let Some(g) = grain {
+            let (value, mouths) = w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).fold((0.0, 0.0), |(v, n), (s, t)| {
+                let heads = f64::from(t.population);
+                (v + heads * w.price(s, g), n + heads)
+            });
+            let year = ((day - from - 1) / 365) as usize;
+            prices[year.min(WINDOW as usize - 1)].push(value / mouths.max(1.0));
+        }
+    }
+    let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
+    let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
+    sizes.sort_by(f64::total_cmp);
+    let now: f64 = sizes.iter().sum();
+    let deserted = here.iter().filter(|&&s| w.settlements[s].population == 0).count() as f64;
+    let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
+    let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
+    let swings: Vec<f64> = prices
+        .iter()
+        .filter(|y| !y.is_empty())
+        .map(|y| y.iter().copied().fold(0.0, f64::max) / y.iter().copied().fold(f64::MAX, f64::min))
+        .collect();
+    [
+        people / samples / start,
+        100.0 * fed / samples,
+        100.0 * other / samples,
+        hungry / samples,
+        100.0 * deserted / here.len() as f64,
+        100.0 * (villagers + farmsteads) / now.max(1.0),
+        sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
+        swings.iter().sum::<f64>() / swings.len().max(1) as f64,
+        gini / samples,
+        100.0 * tail / samples,
+    ]
+}
+
+/// The mean and its standard error.
+fn mean(values: &[f64]) -> (f64, f64) {
+    let n = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / n;
+    let spread = values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0);
+    (mean, (spread / n).sqrt())
+}
+
+fn main() {
+    let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30);
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        let mut value = || args.next().expect("this option needs a value");
+        match arg.as_str() {
+            "--pack" => pack = value(),
+            "--maps" => maps = value().parse().expect("a number"),
+            "--lucks" => lucks = value().parse().expect("a number"),
+            "--years" => years = value().parse().expect("a number"),
+            _ => change = Some(arg),
+        }
+    }
+    let read = |path: &str| std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let base = read(&pack);
+    let mut arms = vec![Config::parse(&base).expect("the pack")];
+    if let Some(path) = &change {
+        arms.push(Config::parse_region(&base, &read(path)).expect("the change"));
+    }
+    let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (1..=maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
+    let next = AtomicUsize::new(0);
+    let done = Mutex::new(vec![[0.0; FIGURES.len()]; jobs.len()]);
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            scope.spawn(|| loop {
+                let k = next.fetch_add(1, Ordering::SeqCst);
+                let Some(&(arm, map, luck)) = jobs.get(k) else { break };
+                let mut config = arms[arm].clone();
+                config.seed = map;
+                config.luck_seed = (luck > 0).then_some(1000 * map + luck);
+                let figures = run(config, years);
+                done.lock().unwrap()[k] = figures;
+            });
+        }
+    });
+    let done = done.into_inner().unwrap();
+    let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
+    println!("{pack}: {maps} maps, {lucks} histories each, {years} years, last {WINDOW} averaged");
+    for (f, (name, unit)) in FIGURES.iter().enumerate() {
+        // A map's histories are averaged, as they are not maps of their own.
+        let by_map = |arm: usize| -> Vec<f64> {
+            done[arm * runs..(arm + 1) * runs].chunks(per_map).map(|c| c.iter().map(|r| r[f]).sum::<f64>() / per_map as f64).collect()
+        };
+        let first = by_map(0);
+        let (m, se) = mean(&first);
+        print!("{name:42} {m:8.2}{unit:1} ± {se:5.2}");
+        if arms.len() > 1 {
+            let second = by_map(1);
+            let differences: Vec<f64> = second.iter().zip(&first).map(|(b, a)| b - a).collect();
+            let (d, se) = mean(&differences);
+            let up = differences.iter().filter(|&&x| x > 0.0).count();
+            let down = differences.iter().filter(|&&x| x < 0.0).count();
+            let verdict = if d.abs() > 2.0 * se { "" } else { "  (noise)" };
+            print!("   with change {:+7.2} ± {se:5.2}, up on {up}, down on {down}{verdict}", d);
+        }
+        println!();
+    }
+    if lucks > 1 {
+        // Which moves people more: the land, or what befalls it.
+        let people: Vec<Vec<f64>> = done[..runs].chunks(per_map).map(|c| c.iter().map(|r| r[0]).collect()).collect();
+        let between = mean(&people.iter().map(|m| mean(m).0).collect::<Vec<_>>());
+        let within = people.iter().map(|m| mean(m).1 * (per_map as f64).sqrt()).sum::<f64>() / people.len() as f64;
+        println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
+    }
+}
 
 ===== FILE: regions/finland.toml =====
 
@@ -9280,6 +9462,7 @@ mod tests {
 
 //! Seasons, sudden misfortunes and bandits.
 
+use crate::rng::Rng;
 use crate::config::Post;
 use crate::{Place, World};
 
@@ -9301,6 +9484,12 @@ pub struct News {
 }
 
 const NEWS_KEPT: usize = 100;
+
+/// What a keyed draw is for.
+const STRIKES: u64 = 1 << 60;
+const WHERE: u64 = 2 << 60;
+const CARRIED: u64 = 3 << 60;
+const WAYLAID: u64 = 4 << 60;
 
 impl World {
     pub fn tell(&mut self, text: String) {
@@ -9420,7 +9609,7 @@ impl World {
         }
         for kind in 0..self.config.events.len() {
             let chance = self.config.events[kind].per_year / 365.0;
-            if self.luck.unit() >= chance {
+            if Rng::keyed(self.luck, &[day, kind as u64, STRIKES]).unit() >= chance {
                 continue;
             }
             let event = self.config.events[kind].clone();
@@ -9428,10 +9617,10 @@ impl World {
                 .filter(|&s| self.settlements[s].outside.is_none())
                 .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
                 .collect();
-            if open.is_empty() {
-                continue;
-            }
-            let town = open[self.luck.below(open.len())];
+            // Each place draws its own lot, so that a town founded elsewhere
+            // does not move the blow.
+            let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
+            let Some(town) = open.iter().copied().min_by_key(lot) else { continue };
             self.tell(format!("{} at {}", event.name, self.settlements[town].name));
             let trouble = Trouble { kind, town, until: day + event.days };
             if event.spreads > 0.0 {
@@ -9481,6 +9670,7 @@ impl World {
     fn contagion(&mut self) {
         let day = self.day;
         let mut caught: Vec<Trouble> = Vec::new();
+        let mut arrivals: std::collections::BTreeMap<(usize, usize), u64> = Default::default();
         for t in &self.troubles {
             let event = &self.config.events[t.kind];
             if event.spreads <= 0.0 {
@@ -9496,7 +9686,9 @@ impl World {
                     continue;
                 }
                 // Physicians and clean water keep some of it out.
-                if self.luck.unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
+                let nth = arrivals.entry((t.kind, to)).or_default();
+                *nth += 1;
+                if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
                     caught.push(Trouble { kind: t.kind, town: to, until: day + event.days });
                 }
             }
@@ -9540,7 +9732,7 @@ impl World {
     pub(crate) fn waylay(&mut self, i: usize) {
         let Place::Road { from, to, .. } = self.traders[i].place else { return };
         let peril = self.peril(self.traders[i].mode, from, to);
-        if peril <= 0.0 || self.luck.unit() >= peril {
+        if peril <= 0.0 || Rng::keyed(self.luck, &[self.day, i as u64, WAYLAID]).unit() >= peril {
             return;
         }
         let loot = self.traders[i].cash * self.config.bandits.coin_taken;
@@ -11321,7 +11513,7 @@ pub struct World {
     pub robberies: u32,
     rng: Rng,
     /// A separate stream, so that switching troubles off changes nothing else.
-    luck: Rng,
+    luck: u64,
 }
 
 const NAMES: [&str; 48] = [
@@ -11697,7 +11889,7 @@ impl World {
             });
         }
         let zero = vec![0.0; goods];
-        let luck = Rng::new(config.luck_seed.unwrap_or(config.seed) ^ 0x0051_1c0f_ba7d);
+        let luck = config.luck_seed.unwrap_or(config.seed) ^ 0x0051_1c0f_ba7d;
         let mut world = World {
             treasury: 0.0,
             lords: Vec::new(),
@@ -14278,6 +14470,13 @@ impl Rng {
         Rng(seed)
     }
 
+    /// A generator of its own for one thing that may happen, so that its draw
+    /// is the same however many other draws a run has made. Two runs of a map
+    /// that differ in some setting then meet the same fortunes.
+    pub fn keyed(seed: u64, parts: &[u64]) -> Self {
+        Rng(parts.iter().fold(seed, |s, &part| Rng(s ^ part).next_u64()))
+    }
+
     pub fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
@@ -14843,7 +15042,7 @@ impl World {
     }
 }
 
-===== FILE: crates/core/tests/city.rs =====
+===== FILE: crates/core/tests/suite/city.rs =====
 
 use sim_core::config::Config;
 use sim_core::{Move, World};
@@ -14851,7 +15050,7 @@ use sim_core::{Move, World};
 /// One town of 3,000 among villages, on land good enough to leave them a
 /// surplus.
 fn city(orders: bool) -> World {
-    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     c.map.ranks[0].count = 1;
     c.map.ranks[0].population = [3000, 3000];
     c.map.ranks[2].count = 20;
@@ -14952,7 +15151,7 @@ fn an_income_holds_more_people_in_a_city() {
 
 #[test]
 fn a_technique_waits_for_its_year() {
-    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     let farm = c.recipes.iter().position(|r| r.name == "grain farm").unwrap();
     let first = c.recipes[farm].upgrades[0].from_year;
     assert!(first > c.scenery.year);
@@ -14972,13 +15171,13 @@ fn a_technique_waits_for_its_year() {
     assert!(improved(&w));
 }
 
-===== FILE: crates/core/tests/economy.rs =====
+===== FILE: crates/core/tests/suite/economy.rs =====
 
 use sim_core::{Move, Config, Day, Terrain, World};
 
 const PACKS: [&str; 2] = [
-    include_str!("../../../packs/northern_1400.toml"),
-    include_str!("../../../packs/steam_1850.toml"),
+    include_str!("../../../../packs/northern_1400.toml"),
+    include_str!("../../../../packs/steam_1850.toml"),
 ];
 
 /// A pack as shipped, rehearsal and all, for tests of how its world turns out.
@@ -16527,8 +16726,8 @@ fn towns_come_in_ranks_with_the_ports_on_the_water() {
 /// The trial pack in real headcounts and barrels (tools/real_scale.py).
 #[test]
 fn the_real_scale_trial_feeds_its_towns() {
-    let region = include_str!("../../../trials/real_1400.toml");
-    let mut w = World::new(Config::parse_region(include_str!("../../../packs/northern_1400.toml"), region).unwrap());
+    let region = include_str!("../../../../trials/real_1400.toml");
+    let mut w = World::new(Config::parse_region(include_str!("../../../../packs/northern_1400.toml"), region).unwrap());
     let money = w.total_money();
     let people = |w: &World| w.settlements.iter().map(|s| s.population).sum::<u32>();
     let first = people(&w);
@@ -16583,7 +16782,7 @@ fn people_live_out_on_the_land_they_work() {
     }
 }
 
-===== FILE: crates/core/tests/folk.rs =====
+===== FILE: crates/core/tests/suite/folk.rs =====
 
 //! The register of people keeps step with the economy's head counts.
 
@@ -16592,13 +16791,13 @@ use sim_core::folk::{most_named, Customs, Register};
 use sim_core::World;
 
 fn world() -> World {
-    let mut config = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut config = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     config.labour.settle_days = 0;
     World::new(config)
 }
 
 fn register(w: &World) -> Register {
-    Register::new(w, Customs::read(include_str!("../../../assets/people/central_europe.toml")).unwrap())
+    Register::new(w, Customs::read(include_str!("../../../../assets/people/central_europe.toml")).unwrap())
 }
 
 fn check(w: &World, r: &Register) {
@@ -16701,14 +16900,14 @@ fn a_great_town_is_known_by_some_of_its_families() {
 }
 
 
-===== FILE: crates/core/tests/hard.rs =====
+===== FILE: crates/core/tests/suite/hard.rs =====
 
 //! Failure cases and long runs: broken packs, extreme settings, settings
 //! changed while running, and the books checked every day on many maps.
 
 use sim_core::{Config, World};
 
-const PACKS: [&str; 2] = [include_str!("../../../packs/northern_1400.toml"), include_str!("../../../packs/steam_1850.toml")];
+const PACKS: [&str; 2] = [include_str!("../../../../packs/northern_1400.toml"), include_str!("../../../../packs/steam_1850.toml")];
 
 fn pack(p: usize) -> Config {
     Config::parse(PACKS[p]).unwrap()
@@ -16840,7 +17039,7 @@ fn long_runs_on_many_maps_keep_the_books() {
     }
 }
 
-===== FILE: crates/core/tests/hazards.rs =====
+===== FILE: crates/core/tests/suite/hazards.rs =====
 
 //! Calamities cost lives and roofs, and sickness travels.
 
@@ -16848,7 +17047,7 @@ use sim_core::config::Config;
 use sim_core::World;
 
 fn pack() -> Config {
-    let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     c.labour.settle_days = 0;
     c
 }
@@ -16881,7 +17080,7 @@ fn plague_travels_with_traders() {
     assert!(w.news.iter().any(|n| n.text.starts_with("plague reaches")), "{:?}", w.news.iter().map(|n| &n.text).collect::<Vec<_>>());
 }
 
-===== FILE: crates/core/tests/ledger.rs =====
+===== FILE: crates/core/tests/suite/ledger.rs =====
 
 //! The trade ledger adds up.
 
@@ -16891,7 +17090,7 @@ use sim_core::World;
 
 #[test]
 fn what_one_town_sends_another_receives() {
-    let mut config = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+    let mut config = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     config.labour.settle_days = 0;
     let mut w = World::new(config);
     let mut ledger = Ledger::default();
@@ -16906,7 +17105,21 @@ fn what_one_town_sends_another_receives() {
     assert!((sent - got).abs() < 1e-6 && (sent - year.value()).abs() < 1e-6 * year.value().max(1.0));
 }
 
-===== FILE: crates/core/tests/region.rs =====
+===== FILE: crates/core/tests/suite/main.rs =====
+
+//! Every test in one program, so that they share the cores instead of one
+//! file waiting on another. Name a file to run only its tests:
+//! `cargo test --release region::`
+
+mod city;
+mod economy;
+mod folk;
+mod hard;
+mod hazards;
+mod ledger;
+mod region;
+
+===== FILE: crates/core/tests/suite/region.rs =====
 
 //! A region laid over an era pack changes the land and names, not the economy.
 
@@ -16914,8 +17127,8 @@ use sim_core::config::Config;
 use sim_core::map::Terrain;
 use sim_core::World;
 
-const PACK: &str = include_str!("../../../packs/northern_1400.toml");
-const FINLAND: &str = include_str!("../../../regions/finland.toml");
+const PACK: &str = include_str!("../../../../packs/northern_1400.toml");
+const FINLAND: &str = include_str!("../../../../regions/finland.toml");
 
 #[test]
 fn finland_is_the_same_economy_in_another_country() {
@@ -16948,7 +17161,7 @@ fn there_recipes(w: &World) -> Vec<usize> {
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn finland_feeds_itself() {
-    let steam: &str = include_str!("../../../packs/steam_1850.toml");
+    let steam: &str = include_str!("../../../../packs/steam_1850.toml");
     for pack in [PACK, steam] {
         // Its land is thin, so one map can go hungry: several are taken.
         let (mut fed, mut brewed) = (0.0, true);
@@ -16978,9 +17191,9 @@ fn finland_feeds_itself() {
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn spain_feeds_itself() {
-    let steam: &str = include_str!("../../../packs/steam_1850.toml");
+    let steam: &str = include_str!("../../../../packs/steam_1850.toml");
     for pack in [PACK, steam] {
-        let mut w = World::new(Config::parse_region(pack, include_str!("../../../regions/spain.toml")).unwrap());
+        let mut w = World::new(Config::parse_region(pack, include_str!("../../../../regions/spain.toml")).unwrap());
         assert!(w.config.seasons.depth < 0.5);
         for _ in 0..365 * 3 {
             w.step();
@@ -16999,47 +17212,6 @@ fn spain_feeds_itself() {
     }
 }
 
-
-===== FILE: crates/core/tests/zz_t.rs =====
-
-use sim_core::config::Config;
-use sim_core::World;
-#[test]
-fn margins() {
-    let packs = [include_str!("../../../packs/northern_1400.toml"), include_str!("../../../packs/steam_1850.toml")];
-    std::thread::scope(|sc| {
-        for v in ["all on", "no haulage", "no water", "no food rule"] {
-            sc.spawn(move || {
-                let cfg = |p: usize, seed: u64| {
-                    let mut c = Config::parse(packs[p]).unwrap();
-                    c.labour.settle_days = 0;
-                    c.seed = seed;
-                    match v { "no haulage" => c.haulage = None, "no water" => c.market.freight_by_vehicle = false, "no food rule" => c.map.food_land = 0.0, _ => {} }
-                    c
-                };
-                let run = |c: Config, d: u32| { let mut w = World::new(c); for _ in 0..d { w.step(); } w };
-                let (mut cash, mut posts, mut up) = ([0.0; 2], 0.0, [0.0; 2]);
-                for seed in 1..=4u64 {
-                    for (i, t) in [1.25, 1000.0].into_iter().enumerate() {
-                        let mut c = cfg(1, seed); c.market.reserve_output = t; c.events.clear(); c.mint = None; c.merchants = None;
-                        cash[i] += run(c, 600).settlements.iter().flat_map(|t| &t.sites).map(|x| x.cash).sum::<f64>();
-                    }
-                    let w = run(cfg(0, seed), 720);
-                    let (mut served, mut people) = (0.0, 0.0);
-                    for t in &w.settlements { for (i, _) in w.config.services.iter().enumerate().filter(|x| x.1.post.is_some()) { served += t.served[i]; } people += f64::from(t.population); }
-                    posts += served / people / 4.0;
-                    for i in 0..2 {
-                        let mut c = cfg(1, seed); c.mint = None; c.merchants = None;
-                        if i == 1 { c.recipes.iter_mut().for_each(|r| r.upgrades.clear()); }
-                        let w = run(c, 1440);
-                        up[i] += ["iron", "tools"].iter().map(|n| w.totals.made[w.config.good_index(n).unwrap()]).sum::<f64>();
-                    }
-                }
-                println!("{v:13}: cash by output/by room {:.2}, posts a head {posts:.4}, made with/without upgrades {:.3}", cash[0] / cash[1], up[0] / up[1]);
-            });
-        }
-    });
-}
 
 ===== FILE: crates/app/Cargo.toml =====
 
