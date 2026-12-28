@@ -567,7 +567,10 @@ impl World {
         if days == 0 {
             return;
         }
-        let mut trial = World::opening(self.config.clone());
+        // A plague or war in the rehearsal would warp the shares it settles.
+        let mut calm = self.config.clone();
+        calm.events.clear();
+        let mut trial = World::opening(calm);
         let towns = self.settlements.len();
         // A trade's workshops are taken together, as the copy may have opened
         // more of them. Services follow, counted from the first.
@@ -847,7 +850,7 @@ impl World {
             });
         }
         let zero = vec![0.0; goods];
-        let luck = Rng::new(config.seed ^ 0x0051_1c0f_ba7d);
+        let luck = Rng::new(config.luck_seed.unwrap_or(config.seed) ^ 0x0051_1c0f_ba7d);
         let mut world = World {
             treasury: 0.0,
             lords: Vec::new(),
@@ -964,6 +967,8 @@ impl World {
         }
         let held = town.market_cash
             + town.household_cash
+            + town.treasury
+            + town.merchants.cash
             + self.quiet.as_ref().map_or_else(|| self.sites_cash(s), |q| q.sites_cash[s]);
         // Against what that many people held at the start.
         let people = f64::from(town.population.max(20)) / f64::from(town.reference_people);

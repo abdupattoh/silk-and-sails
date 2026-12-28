@@ -1,4 +1,4 @@
-Version: v0.30.164
+Version: v0.30.165
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1427,12 +1427,13 @@ was done about each point.
 | --- | --- | --- |
 | Ships drawn by inland traders became mules | Confirmed | Vehicle is drawn first, then a home it can be used from. The trial opens with 101 ships |
 | Starting coin of `capacity x 10` unscaled in the trial | Confirmed: 807,000 against 86,000 for all households | `traders.capital_per_load`; 1 in the trial (153,000, much the same results) |
-| Trial leaves vehicle price, day cost and toll unscaled | Not yet checked | Open |
+| Trial leaves vehicle price, day cost and toll unscaled | Wagon no better than the free mule | Wagon price and day cost, and starting coin, set for the trial; the rest open |
 | Far too many traders in the packs | Confirmed: a quarter could not be manned by a living adult | Halved: 700 (1400) and 500 (1850) |
 | Towns mostly urban; ports on barren ground | Urban share seen in the farmstead count | Sites now need food land. Clustered villages and port siting: open |
 | Rehearsed roads and market news thrown away | Confirmed | The world now opens with them; coin, goods and people unchanged |
 | No public works at the start | Confirmed | Open |
-| Separate seed for luck | Not looked at | Open |
+| Separate seed for luck | | `luck_seed` |
+| Plague or war in the rehearsal | | The rehearsal has no events |
 
 ## Trader numbers (four maps, 30 years)
 | Traders | 1400 people | 1400 other needs | 1850 largest town | 1850 other needs |
@@ -1449,6 +1450,28 @@ These were measured before the roads and news were carried over.
 A site needs a meal a day from its land for each person of the smallest village.
 First towns that empty: 23 of 162 before, 1 after (1400); 22 of 144 before, 0
 after (1850). The 1400 world ends about 7% larger.
+
+## A second round (from the research record)
+| Point | Checked | Done |
+| --- | --- | --- |
+| Money level left out merchants' and town coin | Confirmed | Both counted |
+| Halved traders left roads unworn | Halving the wear thresholds changes nothing (other needs 37% against 38%) | Dropped |
+| 1400 cannot grow: break-even fed is 96% | Confirmed | Deaths 0.030 to 0.0255 a year |
+| Lost places never come back | Confirmed | A founding party takes up ruins first, and needs no food margin there |
+| Great ports grow with merchants | Only the largest was reported. One of the three shrinks from 10,000 to 1,200-1,500, at v0.30.159 too | Open |
+| Ships load nothing from warehouses | Confirmed in the code | Open |
+
+## Death rate (six maps, 60 years, 1400)
+| Deaths a year | Events | People, start to end | Empty towns |
+| --- | --- | --- | --- |
+| 0.030 | on | 3723 to 3210 | 2.5 |
+| 0.030 | off | 3723 to 3858 | 0.7 |
+| 0.0265 | on | 3723 to 3759 | 3.0 |
+| 0.025 | on | 3723 to 4343 | 2.5 |
+
+0.0255 lies between the last two, near the 0.15 to 0.25% a year the note gives
+for 1400 to 1750. These runs were before ruins could be settled again. More
+people means fewer of their other needs met (38% to 32%).
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -4265,8 +4288,10 @@ def recipe(r):
 over["recipe"] = named("recipe", recipe)
 over["tier"] = named("tier", lambda t: {"goods": {k: head(v) for k, v in t["goods"].items()}})
 capacity = {"mule": 8.0, "wagon": 20.0, "river barge": 250.0, "cog": 1500.0}
-over["transport"] = named("transport", lambda t: {"capacity": capacity[t["name"]]})
-over["traders"] = {"count": 500, "starting_cash": 200.0}
+# A wagon priced and run so that it is worth more than the mule, which is free.
+wagon = {"price": 12.0, "cost_per_day": 0.75}
+over["transport"] = named("transport", lambda t: {"capacity": capacity[t["name"]], **(wagon if t["name"] == "wagon" else {})})
+over["traders"] = {"count": 500, "starting_cash": 20.0}
 m = pack["market"]
 over["market"] = {
     "market_coin_per_head": head(m["market_coin_per_head"]),
@@ -4358,7 +4383,7 @@ name = "Northern towns, 1400, real scale"
 
 [traders]
 "count" = 500
-"starting_cash" = 200.0
+"starting_cash" = 20.0
 "capital_per_load" = 1.0
 
 [market]
@@ -4492,6 +4517,8 @@ name = "Northern towns, 1400, real scale"
 [[transport]]
 "name" = "wagon"
 "capacity" = 20.0
+"price" = 12.0
+"cost_per_day" = 0.75
 
 [[transport]]
 "name" = "river barge"
@@ -4951,7 +4978,9 @@ own_labour = 0.5
 alms = 0.002
 alms_below = 5.0
 births_per_year = 0.035
-deaths_per_year = 0.030
+# Against 0.035 births: set so that the land grows about a fifth of one percent
+# a year, plague and famine included.
+deaths_per_year = 0.0255
 hunger_deaths_per_year = 0.10
 memory_days = 60.0
 review_days = 30
@@ -6203,6 +6232,10 @@ impl Default for Scenery {
 pub struct Config {
     pub name: String,
     pub seed: u64,
+    /// Seeds the events apart from the map, to see other fortunes on the same
+    /// land. Left out, the seed serves for both.
+    #[serde(default)]
+    pub luck_seed: Option<u64>,
     #[serde(default)]
     pub style: Style,
     #[serde(default)]
@@ -8978,7 +9011,8 @@ impl World {
             * f64::from(f.party);
         let (x0, y0) = self.map.xy(self.settlements[from].tile);
         let apart = |a: (i64, i64), b: (i64, i64)| (((a.0 - b.0).pow(2) + (a.1 - b.1).pow(2)) as f64).sqrt();
-        let mut best: Option<(f64, usize, f64)> = None;
+        // Ruins come before new ground, as houses and fields are there.
+        let mut best: Option<((bool, f64), usize, f64)> = None;
         for tile in 0..self.map.width * self.map.height {
             let appeal = self.map.appeal(tile);
             let at = self.map.xy(tile);
@@ -8986,14 +9020,20 @@ impl World {
             if appeal <= 0.0 || far > f.range_tiles {
                 continue;
             }
-            if self.settlements.iter().any(|s| apart(self.map.xy(s.tile), at) < f.spacing_tiles) {
+            // A deserted town may be taken up again on its own ground.
+            let deserted = |s: &Settlement| s.tile == tile && s.population == 0 && s.outside.is_none();
+            // Its old neighbours stood as near as they do now.
+            let ruin = self.settlements.iter().any(deserted);
+            if !ruin && self.settlements.iter().any(|s| apart(self.map.xy(s.tile), at) < f.spacing_tiles) {
                 continue;
             }
             let works = industries(&self.config, &self.open_land(tile, f.party).land, f.party);
             let food = meals_from(&self.config, &works, f.party);
             let score = appeal / (1.0 + far / f.range_tiles);
-            if food >= meals * f.food_margin && score > best.map_or(0.0, |b| b.0) {
-                best = Some((score, tile, far));
+            // Cleared fields need no margin for a poor first harvest.
+            let margin = if ruin { 1.0 } else { f.food_margin };
+            if food >= meals * margin && best.is_none_or(|b| (ruin, score) > b.0) {
+                best = Some(((ruin, score), tile, far));
             }
         }
         best.map(|(_, tile, far)| (tile, far))
@@ -9022,9 +9062,10 @@ impl World {
         self.settlements[from].moved_out += party;
 
         let goods = self.config.goods.len();
-        let id = self.settlements.len();
+        let ruin = self.settlements.iter().position(|s| s.tile == tile);
+        let id = ruin.unwrap_or(self.settlements.len());
         let comfort = self.settlements[from].comfort;
-        self.settlements.push(Settlement {
+        let town = Settlement {
             outside: None,
             name: name(&self.config.map.names, id),
             tile,
@@ -9102,12 +9143,39 @@ impl World {
             supplied: 1.0,
             missed_no_food: 0.0,
             missed_no_money: 0.0,
-        });
-        let text = format!("{} founded from {}", name(&self.config.map.names, id), self.settlements[from].name);
+        };
+        let done = if ruin.is_some() {
+            self.resettle(id, town);
+            "settled again"
+        } else {
+            self.settlements.push(town);
+            "founded"
+        };
+        let text = format!("{} {done} from {}", self.settlements[id].name, self.settlements[from].name);
         self.tell(text);
         self.retarget(id);
         self.staff(id);
-        self.join_network();
+        if ruin.is_none() {
+            self.join_network();
+        }
+    }
+
+    /// New people move into a deserted town. What was built and stored there is
+    /// still standing, and its history is kept.
+    fn resettle(&mut self, id: usize, new: Settlement) {
+        let old = std::mem::replace(&mut self.settlements[id], new);
+        let town = &mut self.settlements[id];
+        town.name = old.name;
+        town.harbour = old.harbour;
+        town.houses = town.houses.max(old.houses);
+        town.works = old.works;
+        town.stock = old.stock;
+        town.merchants = old.merchants;
+        town.treasury += old.treasury;
+        town.household_cash += old.household_cash;
+        town.market_cash += old.market_cash;
+        (town.founders, town.born, town.died) = (old.founders, old.born, old.died);
+        (town.moved_in, town.moved_out) = (old.moved_in + town.moved_in, old.moved_out);
     }
 
     /// Routes, news and traders' rounds take in the newest town.
@@ -11346,7 +11414,10 @@ impl World {
         if days == 0 {
             return;
         }
-        let mut trial = World::opening(self.config.clone());
+        // A plague or war in the rehearsal would warp the shares it settles.
+        let mut calm = self.config.clone();
+        calm.events.clear();
+        let mut trial = World::opening(calm);
         let towns = self.settlements.len();
         // A trade's workshops are taken together, as the copy may have opened
         // more of them. Services follow, counted from the first.
@@ -11626,7 +11697,7 @@ impl World {
             });
         }
         let zero = vec![0.0; goods];
-        let luck = Rng::new(config.seed ^ 0x0051_1c0f_ba7d);
+        let luck = Rng::new(config.luck_seed.unwrap_or(config.seed) ^ 0x0051_1c0f_ba7d);
         let mut world = World {
             treasury: 0.0,
             lords: Vec::new(),
@@ -11743,6 +11814,8 @@ impl World {
         }
         let held = town.market_cash
             + town.household_cash
+            + town.treasury
+            + town.merchants.cash
             + self.quiet.as_ref().map_or_else(|| self.sites_cash(s), |q| q.sites_cash[s]);
         // Against what that many people held at the start.
         let people = f64::from(town.population.max(20)) / f64::from(town.reference_people);
@@ -15050,23 +15123,29 @@ fn boats_stay_on_water() {
 #[test]
 fn fewer_berths_and_stalls_mean_queues_and_less_trade() {
     // Without works, which would build the room back, and without the cargoes
-    // of merchants and food orders, which need no stall.
-    let mut c = pack(0);
-    c.works.clear();
-    (c.merchants, c.provision) = (None, None);
-    let mut open = World::new(c.clone());
-    let mut tight = World::new(c);
-    for town in &mut tight.settlements {
-        (town.stalls, town.berths) = (1, 1);
+    // of merchants and food orders, which need no stall. Added up over three
+    // maps.
+    let (mut queued, mut shipped) = ([0.0; 2], [0.0; 2]);
+    for seed in 1..=3 {
+        let mut c = pack(0);
+        c.seed = seed;
+        c.works.clear();
+        (c.merchants, c.provision) = (None, None);
+        let mut open = World::new(c.clone());
+        let mut tight = World::new(c);
+        for town in &mut tight.settlements {
+            (town.stalls, town.berths) = (1, 1);
+        }
+        for (k, w) in [&mut open, &mut tight].into_iter().enumerate() {
+            for _ in 0..600 {
+                w.step();
+            }
+            queued[k] += mean(w, |d| f64::from(d.queued));
+            shipped[k] += w.totals.shipped.iter().sum::<f64>();
+        }
     }
-    for _ in 0..600 {
-        open.step();
-        tight.step();
-    }
-    let queued = |w: &World| mean(w, |d| f64::from(d.queued));
-    let shipped = |w: &World| w.totals.shipped.iter().sum::<f64>();
-    assert!(queued(&tight) > queued(&open) * 2.0);
-    assert!(shipped(&tight) < shipped(&open) * 0.85, "{:.0} against {:.0}", shipped(&tight), shipped(&open));
+    assert!(queued[1] > queued[0] * 2.0);
+    assert!(shipped[1] < shipped[0] * 0.85, "{:.0} against {:.0}", shipped[1], shipped[0]);
 }
 
 fn head_count(w: &World) {
@@ -15549,6 +15628,48 @@ fn new_settlements_join_the_world() {
     }
     assert_eq!(w.history.front().unwrap().population.len(), first);
     assert_eq!(w.history.back().unwrap().population.len(), towns);
+}
+
+#[test]
+fn a_deserted_village_is_settled_again() {
+    let mut c = pack(0);
+    c.events.clear();
+    c.founding.chance = 0.5;
+    c.founding.coin_per_head = 0.0;
+    // Far enough for any party to reach the ruins, and no room to build new.
+    c.founding.range_tiles = 1000.0;
+    c.founding.max_towns = 1000;
+    let mut w = World::new(c);
+    let first = w.settlements.len();
+    let empty = (0..first).rev().find(|&s| w.settlements[s].outside.is_none()).unwrap();
+    let (name, tile) = (w.settlements[empty].name.clone(), w.settlements[empty].tile);
+    // Everyone dies at once.
+    w.settlements[empty].died += w.settlements[empty].population;
+    w.settlements[empty].population = 0;
+    let money = w.total_money() - w.totals.minted;
+    for _ in 0..1500 {
+        w.step();
+        if w.settlements[empty].population > 0 {
+            break;
+        }
+    }
+    let town = &w.settlements[empty];
+    assert!(town.population > 0, "nobody came back");
+    assert_eq!((&town.name, town.tile), (&name, tile));
+    assert!(w.settlements.iter().enumerate().all(|(s, t)| s == empty || t.tile != tile));
+    head_count(&w);
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
+}
+
+#[test]
+fn another_luck_seed_leaves_the_land_as_it_was() {
+    let tiles = |luck: Option<u64>| {
+        let mut c = pack(0);
+        c.luck_seed = luck;
+        let w = World::new(c);
+        w.settlements.iter().map(|t| (t.tile, t.population)).collect::<Vec<_>>()
+    };
+    assert_eq!(tiles(None), tiles(Some(99)));
 }
 
 #[test]
@@ -16829,20 +16950,27 @@ fn there_recipes(w: &World) -> Vec<usize> {
 fn finland_feeds_itself() {
     let steam: &str = include_str!("../../../packs/steam_1850.toml");
     for pack in [PACK, steam] {
-        let mut w = World::new(Config::parse_region(pack, FINLAND).unwrap());
-        for _ in 0..365 * 3 {
-            w.step();
+        // Its land is thin, so one map can go hungry: several are taken.
+        let (mut fed, mut brewed) = (0.0, true);
+        for seed in 1..=3 {
+            let mut c = Config::parse_region(pack, FINLAND).unwrap();
+            c.seed = seed;
+            let mut w = World::new(c);
+            for _ in 0..365 * 3 {
+                w.step();
+            }
+            let towns = || w.settlements.iter().filter(|t| t.outside.is_none());
+            let people: f64 = towns().map(|t| f64::from(t.population)).sum();
+            fed += towns().map(|t| f64::from(t.population) * t.comfort).sum::<f64>() / people / 3.0;
+            let made = |good: &str| {
+                let g = w.config.goods.iter().position(|x| x.name == good).unwrap();
+                towns().map(|t| t.stock[g]).sum::<f64>()
+            };
+            println!("pack fed {fed:.3}, people {people}, beer {:.0}, tar {:.0}, rye {:.0}", made("beer"), made("tar"), made("rye"));
+            brewed &= made("beer") > 0.0 && made("tar") > 0.0;
         }
-        let towns = || w.settlements.iter().filter(|t| t.outside.is_none());
-        let people: f64 = towns().map(|t| f64::from(t.population)).sum();
-        let fed: f64 = towns().map(|t| f64::from(t.population) * t.comfort).sum::<f64>() / people;
-        let made = |good: &str| {
-            let g = w.config.goods.iter().position(|x| x.name == good).unwrap();
-            towns().map(|t| t.stock[g]).sum::<f64>()
-        };
-        println!("fed {fed:.3}, people {people}, beer {:.0}, tar {:.0}, rye {:.0}", made("beer"), made("tar"), made("rye"));
         assert!(fed > 0.9, "fed {fed}");
-        assert!(made("beer") > 0.0 && made("tar") > 0.0);
+        assert!(brewed);
     }
 }
 

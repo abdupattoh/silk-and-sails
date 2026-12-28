@@ -26,6 +26,10 @@ impl Default for Scenery {
 pub struct Config {
     pub name: String,
     pub seed: u64,
+    /// Seeds the events apart from the map, to see other fortunes on the same
+    /// land. Left out, the seed serves for both.
+    #[serde(default)]
+    pub luck_seed: Option<u64>,
     #[serde(default)]
     pub style: Style,
     #[serde(default)]

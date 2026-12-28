@@ -32,7 +32,8 @@ impl World {
             * f64::from(f.party);
         let (x0, y0) = self.map.xy(self.settlements[from].tile);
         let apart = |a: (i64, i64), b: (i64, i64)| (((a.0 - b.0).pow(2) + (a.1 - b.1).pow(2)) as f64).sqrt();
-        let mut best: Option<(f64, usize, f64)> = None;
+        // Ruins come before new ground, as houses and fields are there.
+        let mut best: Option<((bool, f64), usize, f64)> = None;
         for tile in 0..self.map.width * self.map.height {
             let appeal = self.map.appeal(tile);
             let at = self.map.xy(tile);
@@ -40,14 +41,20 @@ impl World {
             if appeal <= 0.0 || far > f.range_tiles {
                 continue;
             }
-            if self.settlements.iter().any(|s| apart(self.map.xy(s.tile), at) < f.spacing_tiles) {
+            // A deserted town may be taken up again on its own ground.
+            let deserted = |s: &Settlement| s.tile == tile && s.population == 0 && s.outside.is_none();
+            // Its old neighbours stood as near as they do now.
+            let ruin = self.settlements.iter().any(deserted);
+            if !ruin && self.settlements.iter().any(|s| apart(self.map.xy(s.tile), at) < f.spacing_tiles) {
                 continue;
             }
             let works = industries(&self.config, &self.open_land(tile, f.party).land, f.party);
             let food = meals_from(&self.config, &works, f.party);
             let score = appeal / (1.0 + far / f.range_tiles);
-            if food >= meals * f.food_margin && score > best.map_or(0.0, |b| b.0) {
-                best = Some((score, tile, far));
+            // Cleared fields need no margin for a poor first harvest.
+            let margin = if ruin { 1.0 } else { f.food_margin };
+            if food >= meals * margin && best.is_none_or(|b| (ruin, score) > b.0) {
+                best = Some(((ruin, score), tile, far));
             }
         }
         best.map(|(_, tile, far)| (tile, far))
@@ -76,9 +83,10 @@ impl World {
         self.settlements[from].moved_out += party;
 
         let goods = self.config.goods.len();
-        let id = self.settlements.len();
+        let ruin = self.settlements.iter().position(|s| s.tile == tile);
+        let id = ruin.unwrap_or(self.settlements.len());
         let comfort = self.settlements[from].comfort;
-        self.settlements.push(Settlement {
+        let town = Settlement {
             outside: None,
             name: name(&self.config.map.names, id),
             tile,
@@ -156,12 +164,39 @@ impl World {
             supplied: 1.0,
             missed_no_food: 0.0,
             missed_no_money: 0.0,
-        });
-        let text = format!("{} founded from {}", name(&self.config.map.names, id), self.settlements[from].name);
+        };
+        let done = if ruin.is_some() {
+            self.resettle(id, town);
+            "settled again"
+        } else {
+            self.settlements.push(town);
+            "founded"
+        };
+        let text = format!("{} {done} from {}", self.settlements[id].name, self.settlements[from].name);
         self.tell(text);
         self.retarget(id);
         self.staff(id);
-        self.join_network();
+        if ruin.is_none() {
+            self.join_network();
+        }
+    }
+
+    /// New people move into a deserted town. What was built and stored there is
+    /// still standing, and its history is kept.
+    fn resettle(&mut self, id: usize, new: Settlement) {
+        let old = std::mem::replace(&mut self.settlements[id], new);
+        let town = &mut self.settlements[id];
+        town.name = old.name;
+        town.harbour = old.harbour;
+        town.houses = town.houses.max(old.houses);
+        town.works = old.works;
+        town.stock = old.stock;
+        town.merchants = old.merchants;
+        town.treasury += old.treasury;
+        town.household_cash += old.household_cash;
+        town.market_cash += old.market_cash;
+        (town.founders, town.born, town.died) = (old.founders, old.born, old.died);
+        (town.moved_in, town.moved_out) = (old.moved_in + town.moved_in, old.moved_out);
     }
 
     /// Routes, news and traders' rounds take in the newest town.

@@ -329,7 +329,9 @@ own_labour = 0.5
 alms = 0.002
 alms_below = 5.0
 births_per_year = 0.035
-deaths_per_year = 0.030
+# Against 0.035 births: set so that the land grows about a fifth of one percent
+# a year, plague and famine included.
+deaths_per_year = 0.0255
 hunger_deaths_per_year = 0.10
 memory_days = 60.0
 review_days = 30

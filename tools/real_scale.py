@@ -52,8 +52,10 @@ def recipe(r):
 over["recipe"] = named("recipe", recipe)
 over["tier"] = named("tier", lambda t: {"goods": {k: head(v) for k, v in t["goods"].items()}})
 capacity = {"mule": 8.0, "wagon": 20.0, "river barge": 250.0, "cog": 1500.0}
-over["transport"] = named("transport", lambda t: {"capacity": capacity[t["name"]]})
-over["traders"] = {"count": 500, "starting_cash": 200.0}
+# A wagon priced and run so that it is worth more than the mule, which is free.
+wagon = {"price": 12.0, "cost_per_day": 0.75}
+over["transport"] = named("transport", lambda t: {"capacity": capacity[t["name"]], **(wagon if t["name"] == "wagon" else {})})
+over["traders"] = {"count": 500, "starting_cash": 20.0}
 m = pack["market"]
 over["market"] = {
     "market_coin_per_head": head(m["market_coin_per_head"]),

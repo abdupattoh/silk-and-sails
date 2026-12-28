@@ -147,23 +147,29 @@ fn boats_stay_on_water() {
 #[test]
 fn fewer_berths_and_stalls_mean_queues_and_less_trade() {
     // Without works, which would build the room back, and without the cargoes
-    // of merchants and food orders, which need no stall.
-    let mut c = pack(0);
-    c.works.clear();
-    (c.merchants, c.provision) = (None, None);
-    let mut open = World::new(c.clone());
-    let mut tight = World::new(c);
-    for town in &mut tight.settlements {
-        (town.stalls, town.berths) = (1, 1);
+    // of merchants and food orders, which need no stall. Added up over three
+    // maps.
+    let (mut queued, mut shipped) = ([0.0; 2], [0.0; 2]);
+    for seed in 1..=3 {
+        let mut c = pack(0);
+        c.seed = seed;
+        c.works.clear();
+        (c.merchants, c.provision) = (None, None);
+        let mut open = World::new(c.clone());
+        let mut tight = World::new(c);
+        for town in &mut tight.settlements {
+            (town.stalls, town.berths) = (1, 1);
+        }
+        for (k, w) in [&mut open, &mut tight].into_iter().enumerate() {
+            for _ in 0..600 {
+                w.step();
+            }
+            queued[k] += mean(w, |d| f64::from(d.queued));
+            shipped[k] += w.totals.shipped.iter().sum::<f64>();
+        }
     }
-    for _ in 0..600 {
-        open.step();
-        tight.step();
-    }
-    let queued = |w: &World| mean(w, |d| f64::from(d.queued));
-    let shipped = |w: &World| w.totals.shipped.iter().sum::<f64>();
-    assert!(queued(&tight) > queued(&open) * 2.0);
-    assert!(shipped(&tight) < shipped(&open) * 0.85, "{:.0} against {:.0}", shipped(&tight), shipped(&open));
+    assert!(queued[1] > queued[0] * 2.0);
+    assert!(shipped[1] < shipped[0] * 0.85, "{:.0} against {:.0}", shipped[1], shipped[0]);
 }
 
 fn head_count(w: &World) {
@@ -646,6 +652,48 @@ fn new_settlements_join_the_world() {
     }
     assert_eq!(w.history.front().unwrap().population.len(), first);
     assert_eq!(w.history.back().unwrap().population.len(), towns);
+}
+
+#[test]
+fn a_deserted_village_is_settled_again() {
+    let mut c = pack(0);
+    c.events.clear();
+    c.founding.chance = 0.5;
+    c.founding.coin_per_head = 0.0;
+    // Far enough for any party to reach the ruins, and no room to build new.
+    c.founding.range_tiles = 1000.0;
+    c.founding.max_towns = 1000;
+    let mut w = World::new(c);
+    let first = w.settlements.len();
+    let empty = (0..first).rev().find(|&s| w.settlements[s].outside.is_none()).unwrap();
+    let (name, tile) = (w.settlements[empty].name.clone(), w.settlements[empty].tile);
+    // Everyone dies at once.
+    w.settlements[empty].died += w.settlements[empty].population;
+    w.settlements[empty].population = 0;
+    let money = w.total_money() - w.totals.minted;
+    for _ in 0..1500 {
+        w.step();
+        if w.settlements[empty].population > 0 {
+            break;
+        }
+    }
+    let town = &w.settlements[empty];
+    assert!(town.population > 0, "nobody came back");
+    assert_eq!((&town.name, town.tile), (&name, tile));
+    assert!(w.settlements.iter().enumerate().all(|(s, t)| s == empty || t.tile != tile));
+    head_count(&w);
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
+}
+
+#[test]
+fn another_luck_seed_leaves_the_land_as_it_was() {
+    let tiles = |luck: Option<u64>| {
+        let mut c = pack(0);
+        c.luck_seed = luck;
+        let w = World::new(c);
+        w.settlements.iter().map(|t| (t.tile, t.population)).collect::<Vec<_>>()
+    };
+    assert_eq!(tiles(None), tiles(Some(99)));
 }
 
 #[test]

@@ -7,7 +7,7 @@ name = "Northern towns, 1400, real scale"
 
 [traders]
 "count" = 500
-"starting_cash" = 200.0
+"starting_cash" = 20.0
 "capital_per_load" = 1.0
 
 [market]
@@ -141,6 +141,8 @@ name = "Northern towns, 1400, real scale"
 [[transport]]
 "name" = "wagon"
 "capacity" = 20.0
+"price" = 12.0
+"cost_per_day" = 0.75
 
 [[transport]]
 "name" = "river barge"
