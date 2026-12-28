@@ -1,0 +1,60 @@
+# Under test: port mills spinning cotton from over the sea into cloth that
+# everyone inland buys. Lay over packs/steam_1850.toml:
+#   cargo run --release -p sim-core --example scorecard -- --pack packs/steam_1850.toml trials/cotton_1850.toml
+
+[[good]]
+name = "cotton"
+icon = "fleece"
+base_price = 10.0
+spoil = 0.0
+bulk = 0.6
+color = "#f7fafc"
+
+[[good]]
+name = "cloth"
+icon = "bolt"
+base_price = 32.0
+spoil = 0.0
+bulk = 0.4
+color = "#805ad5"
+
+[[recipe]]
+name = "textile mill"
+min_people = 250
+look = "weaver"
+workers = "millhands"
+output = "cloth"
+inputs = { cotton = 1.0, coal = 0.2 }
+kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
+upgrades = [{ name = "power looms", gain = 0.35, cost_days = 15.0 }]
+per_head = 0.2
+per_worker = 4.0
+
+[[tier]]
+name = "middle class"
+goods = { cloth = 0.15 }
+
+[[tier]]
+name = "worker"
+goods = { cloth = 0.04 }
+
+[elite.goods]
+cloth = 2.0
+
+[merchants]
+goods = ["grain", "coal", "iron ore", "iron", "tools", "timber", "cotton", "cloth"]
+
+[[outside]]
+name = "New York"
+[outside.goods]
+cotton = { price = 0.6, daily = 80.0 }
+
+[[outside]]
+name = "London"
+[outside.goods]
+cotton = { price = 0.75, daily = 40.0 }
+
+[[outside]]
+name = "Hamburg"
+[outside.goods]
+cloth = { price = 1.35, daily = 30.0 }

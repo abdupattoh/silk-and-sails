@@ -46,6 +46,9 @@ def recipe(r):
         out["land"] = {k: town(v) for k, v in r["land"].items()}
     if "min_people" in r:
         out["min_people"] = people(r["min_people"])
+    if "kit" in r:
+        # Held by each worker, and a worker is a head, not a unit.
+        out["kit"] = {**r["kit"], "need": head(r["kit"]["need"])}
     return out
 
 

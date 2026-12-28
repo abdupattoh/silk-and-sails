@@ -1,0 +1,74 @@
+# Under test: cities forging iron from over the sea into tools and ironware
+# that the countryside buys. Lay over packs/northern_1400.toml:
+#   cargo run --release -p sim-core --example scorecard -- trials/smithy_1400.toml
+
+[[good]]
+name = "iron"
+icon = "lump"
+base_price = 18.0
+spoil = 0.0
+bulk = 0.8
+color = "#718096"
+
+[[good]]
+name = "tools"
+icon = "tool"
+base_price = 48.0
+spoil = 0.0
+bulk = 0.4
+color = "#e53e3e"
+
+# A small bloomery, so that inland maps are not stranded.
+[[recipe]]
+name = "bloomery"
+look = "furnace"
+workers = "ironmasters"
+output = "iron"
+land = { mountain = 1.2, hills = 0.25 }
+inputs = { timber = 0.5 }
+per_head = 0.15
+per_worker = 1.2
+
+[[recipe]]
+name = "smithy"
+min_people = 250
+look = "smithy"
+workers = "smiths"
+output = "tools"
+inputs = { iron = 1.0, timber = 0.3 }
+per_head = 0.18
+per_worker = 1.8
+
+# Tools wear out in the country, so village coin comes back to town.
+[[recipe]]
+name = "grain farm"
+kit = { good = "tools", need = 1.5, life_days = 250.0, bare = 0.8 }
+
+[[recipe]]
+name = "woodcutter"
+kit = { good = "tools", need = 1.5, life_days = 250.0, bare = 0.8 }
+
+[[recipe]]
+name = "fishery"
+kit = { good = "tools", need = 1.0, life_days = 250.0, bare = 0.85 }
+
+[[tier]]
+name = "burgher"
+goods = { tools = 0.03 }
+
+[[tier]]
+name = "commoner"
+goods = { tools = 0.008 }
+
+[merchants]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "iron", "tools"]
+
+[[outside]]
+name = "Bruges"
+[outside.goods]
+iron = { price = 0.65, daily = 25.0 }
+
+[[outside]]
+name = "London"
+[outside.goods]
+tools = { price = 1.35, daily = 10.0 }

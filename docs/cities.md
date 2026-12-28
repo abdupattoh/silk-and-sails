@@ -75,3 +75,27 @@ between one run and another.
 - Ordered food on the map (it is in the trade figures and on the town panel).
 
 See also [real-scale.md](real-scale.md).
+
+## City exports to the villages: smithy and cotton overlays (v0.30.170)
+
+`trials/smithy_1400.toml` (iron from over the sea, forged into tools that farms
+wear out) and `trials/cotton_1850.toml` (cotton spun into cloth in port mills).
+Neither is in a pack yet. Eight maps, 30 years:
+
+| Overlay | Food needs | Poorest tenth, food | Towns deserted |
+| --- | --- | --- | --- |
+| smithy, as specified (3 histories) | -0.5 | -2.0 | +3.2 |
+| smithy, six times the iron on offer | -0.7 | -1.7 | +2.8 |
+| household ironware only, no farm kit | noise | noise | -1.4 |
+| cotton, 1850 | -0.9 | -1.5 | noise |
+
+Why. An overseas market stops selling once it holds twice its opening coin. In
+the shipped 1850 world London and Hamburg reach that and sell nothing; in 1400,
+London does on every map and Bruges on half. Imports can then only be as large
+as exports. So the smithies get little iron, tools cost 5 to 7 times their base
+price, farms are under a tenth equipped and harvest less. Opening the overseas
+markets with ten times the coin lowers tools to about 3 times base, and the
+coin drains into the new ceiling.
+
+A chain whose input is imported needs exports to pay for it: its own product
+sold abroad, or more of what the country already sells.

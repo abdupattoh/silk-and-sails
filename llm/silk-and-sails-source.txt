@@ -1,4 +1,4 @@
-Version: v0.30.170
+Version: v0.30.171
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -43,7 +43,9 @@ Files:
   tools/bundle-source.sh
   tools/hooks/pre-commit
   tools/real_scale.py
+  trials/cotton_1850.toml
   trials/real_1400.toml
+  trials/smithy_1400.toml
   web/index.html
   packs/northern_1400.toml
   packs/steam_1850.toml
@@ -505,6 +507,30 @@ between one run and another.
 - Ordered food on the map (it is in the trade figures and on the town panel).
 
 See also [real-scale.md](real-scale.md).
+
+## City exports to the villages: smithy and cotton overlays (v0.30.170)
+
+`trials/smithy_1400.toml` (iron from over the sea, forged into tools that farms
+wear out) and `trials/cotton_1850.toml` (cotton spun into cloth in port mills).
+Neither is in a pack yet. Eight maps, 30 years:
+
+| Overlay | Food needs | Poorest tenth, food | Towns deserted |
+| --- | --- | --- | --- |
+| smithy, as specified (3 histories) | -0.5 | -2.0 | +3.2 |
+| smithy, six times the iron on offer | -0.7 | -1.7 | +2.8 |
+| household ironware only, no farm kit | noise | noise | -1.4 |
+| cotton, 1850 | -0.9 | -1.5 | noise |
+
+Why. An overseas market stops selling once it holds twice its opening coin. In
+the shipped 1850 world London and Hamburg reach that and sell nothing; in 1400,
+London does on every map and Bruges on half. Imports can then only be as large
+as exports. So the smithies get little iron, tools cost 5 to 7 times their base
+price, farms are under a tenth equipped and harvest less. Opening the overseas
+markets with ten times the coin lowers tools to about 3 times base, and the
+coin drains into the new ceiling.
+
+A chain whose input is imported needs exports to pay for it: its own product
+sold abroad, or more of what the country already sells.
 
 ===== FILE: docs/engine-performance-design.md =====
 
@@ -4555,6 +4581,9 @@ def recipe(r):
         out["land"] = {k: town(v) for k, v in r["land"].items()}
     if "min_people" in r:
         out["min_people"] = people(r["min_people"])
+    if "kit" in r:
+        # Held by each worker, and a worker is a head, not a unit.
+        out["kit"] = {**r["kit"], "need": head(r["kit"]["need"])}
     return out
 
 
@@ -4644,6 +4673,69 @@ for key, v in over.items():
             lines += ["", f"[[{key}]]"] + [f"{json.dumps(k)} = {value(x)}" for k, x in entry.items()]
 with open("trials/real_1400.toml", "w") as f:
     f.write("\n".join(lines) + "\n")
+
+===== FILE: trials/cotton_1850.toml =====
+
+# Under test: port mills spinning cotton from over the sea into cloth that
+# everyone inland buys. Lay over packs/steam_1850.toml:
+#   cargo run --release -p sim-core --example scorecard -- --pack packs/steam_1850.toml trials/cotton_1850.toml
+
+[[good]]
+name = "cotton"
+icon = "fleece"
+base_price = 10.0
+spoil = 0.0
+bulk = 0.6
+color = "#f7fafc"
+
+[[good]]
+name = "cloth"
+icon = "bolt"
+base_price = 32.0
+spoil = 0.0
+bulk = 0.4
+color = "#805ad5"
+
+[[recipe]]
+name = "textile mill"
+min_people = 250
+look = "weaver"
+workers = "millhands"
+output = "cloth"
+inputs = { cotton = 1.0, coal = 0.2 }
+kit = { good = "tools", need = 3.0, life_days = 200.0, bare = 0.6 }
+upgrades = [{ name = "power looms", gain = 0.35, cost_days = 15.0 }]
+per_head = 0.2
+per_worker = 4.0
+
+[[tier]]
+name = "middle class"
+goods = { cloth = 0.15 }
+
+[[tier]]
+name = "worker"
+goods = { cloth = 0.04 }
+
+[elite.goods]
+cloth = 2.0
+
+[merchants]
+goods = ["grain", "coal", "iron ore", "iron", "tools", "timber", "cotton", "cloth"]
+
+[[outside]]
+name = "New York"
+[outside.goods]
+cotton = { price = 0.6, daily = 80.0 }
+
+[[outside]]
+name = "London"
+[outside.goods]
+cotton = { price = 0.75, daily = 40.0 }
+
+[[outside]]
+name = "Hamburg"
+[outside.goods]
+cloth = { price = 1.35, daily = 30.0 }
 
 ===== FILE: trials/real_1400.toml =====
 
@@ -4894,6 +4986,83 @@ name = "Northern towns, 1400, real scale"
 [[outside]]
 "name" = "London"
 "credit" = 100000.0
+
+===== FILE: trials/smithy_1400.toml =====
+
+# Under test: cities forging iron from over the sea into tools and ironware
+# that the countryside buys. Lay over packs/northern_1400.toml:
+#   cargo run --release -p sim-core --example scorecard -- trials/smithy_1400.toml
+
+[[good]]
+name = "iron"
+icon = "lump"
+base_price = 18.0
+spoil = 0.0
+bulk = 0.8
+color = "#718096"
+
+[[good]]
+name = "tools"
+icon = "tool"
+base_price = 48.0
+spoil = 0.0
+bulk = 0.4
+color = "#e53e3e"
+
+# A small bloomery, so that inland maps are not stranded.
+[[recipe]]
+name = "bloomery"
+look = "furnace"
+workers = "ironmasters"
+output = "iron"
+land = { mountain = 1.2, hills = 0.25 }
+inputs = { timber = 0.5 }
+per_head = 0.15
+per_worker = 1.2
+
+[[recipe]]
+name = "smithy"
+min_people = 250
+look = "smithy"
+workers = "smiths"
+output = "tools"
+inputs = { iron = 1.0, timber = 0.3 }
+per_head = 0.18
+per_worker = 1.8
+
+# Tools wear out in the country, so village coin comes back to town.
+[[recipe]]
+name = "grain farm"
+kit = { good = "tools", need = 1.5, life_days = 250.0, bare = 0.8 }
+
+[[recipe]]
+name = "woodcutter"
+kit = { good = "tools", need = 1.5, life_days = 250.0, bare = 0.8 }
+
+[[recipe]]
+name = "fishery"
+kit = { good = "tools", need = 1.0, life_days = 250.0, bare = 0.85 }
+
+[[tier]]
+name = "burgher"
+goods = { tools = 0.03 }
+
+[[tier]]
+name = "commoner"
+goods = { tools = 0.008 }
+
+[merchants]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "iron", "tools"]
+
+[[outside]]
+name = "Bruges"
+[outside.goods]
+iron = { price = 0.65, daily = 25.0 }
+
+[[outside]]
+name = "London"
+[outside.goods]
+tools = { price = 1.35, daily = 10.0 }
 
 ===== FILE: web/index.html =====
 
