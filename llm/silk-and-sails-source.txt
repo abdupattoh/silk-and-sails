@@ -1,4 +1,4 @@
-Version: v0.30.156
+Version: v0.30.157
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -14419,6 +14419,8 @@ fn without_city_income(mut c: Config) -> Config {
     }
     c.elite.at_seat = 0.0;
     c.mint = None;
+    // And without merchants moving goods about.
+    c.merchants = None;
     c
 }
 

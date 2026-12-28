@@ -48,6 +48,8 @@ fn without_city_income(mut c: Config) -> Config {
     }
     c.elite.at_seat = 0.0;
     c.mint = None;
+    // And without merchants moving goods about.
+    c.merchants = None;
     c
 }
 
