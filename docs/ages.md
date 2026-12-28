@@ -95,3 +95,10 @@ same, food needs -0.5, hungry towns +0.3 a year, about 2% of first villages
 deserted (none before), 5% of people moved from country to town. Farms do not
 yet wear out tools. Spinning alone adds 3.6 points of other needs; iron costs
 2.8, mostly as tools are a new want not yet met.
+
+## Logged figures
+
+The saved world table also has, per sample: year, people, people on farmsteads,
+hungry and empty towns, coin by holder (households, markets, market debts,
+workshops, merchants, traders, abroad), goods made, spoiled, exported and
+imported, and workers and workshops of each trade.

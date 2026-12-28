@@ -1,4 +1,4 @@
-Version: v0.30.176
+Version: v0.30.177
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -445,6 +445,13 @@ same, food needs -0.5, hungry towns +0.3 a year, about 2% of first villages
 deserted (none before), 5% of people moved from country to town. Farms do not
 yet wear out tools. Spinning alone adds 3.6 points of other needs; iron costs
 2.8, mostly as tools are a new want not yet met.
+
+## Logged figures
+
+The saved world table also has, per sample: year, people, people on farmsteads,
+hungry and empty towns, coin by holder (households, markets, market debts,
+workshops, merchants, traders, abroad), goods made, spoiled, exported and
+imported, and workers and workshops of each trade.
 
 ===== FILE: docs/cities.md =====
 
@@ -12090,6 +12097,9 @@ pub struct Totals {
     pub eaten: Vec<f64>,
     pub spoiled: Vec<f64>,
     pub shipped: Vec<f64>,
+    /// Sold to and bought from the markets over the sea.
+    pub exported: Vec<f64>,
+    pub imported: Vec<f64>,
     /// Taken by bandits or destroyed by misfortune.
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
@@ -12545,6 +12555,8 @@ impl World {
                 eaten: zero.clone(),
                 spoiled: zero.clone(),
                 shipped: zero.clone(),
+                exported: zero.clone(),
+                imported: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
                 minted: 0.0,
@@ -13373,6 +13385,9 @@ impl World {
         }
         let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
+        if self.settlements[here].outside.is_some() {
+            self.totals.exported[g] += taken;
+        }
         // No duty of ours is raised abroad.
         let rate = if self.settlements[here].outside.is_some() { 0.0 } else { self.config.tax.duty };
         let duty = self.pay(i, here, earned * rate);
@@ -13604,6 +13619,9 @@ impl World {
                 self.traders[i].busy = self.day;
                 self.settlements[here].loads += bought * self.config.goods[g].bulk;
                 self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });
+                if self.settlements[here].outside.is_some() {
+                    self.totals.imported[g] += bought;
+                }
                 self.depart(i, here, to);
                 return;
             }
@@ -13827,17 +13845,28 @@ impl Log {
             "# pack={} seed={} from_day={} every={every} traders={} toll={}\n",
             c.name, c.seed, w.day, w.traders.len(), c.market.toll
         );
-        let mut towns = about.clone() + "day,town,population,houses,born,died,moved_in,moved_out,meals,needs,missed_no_food,missed_no_money,price_level,household_coin,market_coin,turned_away";
+        let mut towns = about.clone() + "day,town,population,houses,born,died,moved_in,moved_out,meals,needs,missed_no_food,missed_no_money,price_level,household_coin,market_coin,turned_away,shop_coin,merchant_coin,on_farmsteads";
         for g in &c.goods {
             let _ = write!(towns, ",{},{}", cell(&format!("price {}", g.name)), cell(&format!("stock {}", g.name)));
         }
         towns.push('\n');
         let mut world = about + "day,on_road,turned_away,treasury,lords_coin,robberies,troubles,owners_coin,invested";
+        // What moves as an economy changes: who is where, where the coin sits,
+        // what is made, what crosses the sea and who works at what.
+        world.push_str(",year,people,on_farmsteads,hungry_towns,empty_towns,coin households,coin markets,market debts,coin shops,coin merchants,coin traders,coin abroad");
         for t in &c.transports {
             let _ = write!(world, ",{}", cell(&format!("owners {}", t.name)));
         }
         for g in &c.goods {
             let _ = write!(world, ",{}", cell(&format!("sold total {}", g.name)));
+        }
+        for what in ["made", "spoiled", "exported", "imported"] {
+            for g in &c.goods {
+                let _ = write!(world, ",{}", cell(&format!("{what} total {}", g.name)));
+            }
+        }
+        for r in &c.recipes {
+            let _ = write!(world, ",{},{}", cell(&format!("workers {}", r.name)), cell(&format!("workshops {}", r.name)));
         }
         world.push('\n');
         Log { every: every.max(1), towns, world, full: false }
@@ -13851,6 +13880,8 @@ impl Log {
         if self.full || !w.day.is_multiple_of(self.every) {
             return;
         }
+        let farmsteads = w.farmsteads();
+        let out: Vec<f64> = (0..w.settlements.len()).map(|s| farmsteads.iter().filter(|f| f.town == s).map(|f| f.people).sum()).collect();
         for (i, s) in w.settlements.iter().enumerate() {
             let _ = write!(
                 self.towns,
@@ -13860,6 +13891,8 @@ impl Log {
                 s.missed_no_food, s.missed_no_money, w.money_level(i),
                 s.household_cash, s.market_cash, s.queued
             );
+            let shops: f64 = s.sites.iter().map(|x| x.cash).sum();
+            let _ = write!(self.towns, ",{shops:.0},{:.0},{:.0}", s.merchants.cash, out[i]);
             for (g, stock) in s.stock.iter().enumerate() {
                 let _ = write!(self.towns, ",{:.2},{:.0}", w.price(i, g), stock);
             }
@@ -13874,11 +13907,42 @@ impl Log {
                 "{},{},{},{:.0},{purses:.0},{},{},{owners:.0},{invested:.0}",
                 w.day, day.on_road, day.queued, w.treasury + w.settlements.iter().map(|t| t.treasury).sum::<f64>(), w.robberies, w.troubles.len()
             );
+            let home = || w.settlements.iter().filter(|t| t.outside.is_none());
+            let lived = || home().filter(|t| t.population > 0);
+            let _ = write!(
+                self.world,
+                ",{},{},{:.0},{},{},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0}",
+                w.year(),
+                lived().map(|t| u64::from(t.population)).sum::<u64>(),
+                out.iter().sum::<f64>(),
+                lived().filter(|t| t.fed < 0.9).count(),
+                home().filter(|t| t.population == 0).count(),
+                home().map(|t| t.household_cash).sum::<f64>(),
+                home().map(|t| t.market_cash.max(0.0)).sum::<f64>(),
+                home().map(|t| (-t.market_cash).max(0.0)).sum::<f64>(),
+                home().flat_map(|t| &t.sites).map(|x| x.cash).sum::<f64>(),
+                home().map(|t| t.merchants.cash).sum::<f64>(),
+                w.traders.iter().map(|t| t.cash).sum::<f64>(),
+                w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| t.market_cash).sum::<f64>(),
+            );
             for n in &day.fleet {
                 let _ = write!(self.world, ",{n}");
             }
             for n in &w.totals.shipped {
                 let _ = write!(self.world, ",{n:.0}");
+            }
+            for n in [&w.totals.made, &w.totals.spoiled, &w.totals.exported, &w.totals.imported].into_iter().flatten() {
+                let _ = write!(self.world, ",{n:.0}");
+            }
+            for r in 0..w.config.recipes.len() {
+                let (mut workers, mut shops) = (0.0, 0);
+                for (s, t) in w.settlements.iter().enumerate() {
+                    for (k, _) in t.sites.iter().enumerate().filter(|x| x.1.recipe == r) {
+                        workers += w.workers(s, k);
+                        shops += 1;
+                    }
+                }
+                let _ = write!(self.world, ",{workers:.0},{shops}");
             }
             self.world.push('\n');
         }
@@ -16786,6 +16850,14 @@ fn logging_samples_in_time_and_changes_nothing() {
     assert_eq!(log.towns.lines().count(), 2 + rows);
     let columns = log.towns.lines().nth(1).unwrap().split(',').count();
     assert!(log.towns.lines().skip(2).all(|l| l.split(',').count() == columns));
+    // Every row of the world table has a figure for every heading, and the
+    // coin by holder is where the world has it.
+    let head: Vec<&str> = log.world.lines().nth(1).unwrap().split(',').collect();
+    let row: Vec<&str> = log.world.lines().last().unwrap().split(',').collect();
+    assert_eq!(head.len(), row.len());
+    assert!(head.iter().any(|h| *h == "workers weaver") && head.iter().any(|h| *h == "exported total furs"));
+    let at = |name: &str| row[head.iter().position(|h| *h == name).unwrap()].parse::<f64>().unwrap();
+    assert!(at("people") > 1000.0 && at("coin households") > 0.0 && at("workers weaver") > 0.0);
 }
 
 #[test]

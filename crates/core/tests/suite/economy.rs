@@ -830,6 +830,14 @@ fn logging_samples_in_time_and_changes_nothing() {
     assert_eq!(log.towns.lines().count(), 2 + rows);
     let columns = log.towns.lines().nth(1).unwrap().split(',').count();
     assert!(log.towns.lines().skip(2).all(|l| l.split(',').count() == columns));
+    // Every row of the world table has a figure for every heading, and the
+    // coin by holder is where the world has it.
+    let head: Vec<&str> = log.world.lines().nth(1).unwrap().split(',').collect();
+    let row: Vec<&str> = log.world.lines().last().unwrap().split(',').collect();
+    assert_eq!(head.len(), row.len());
+    assert!(head.iter().any(|h| *h == "workers weaver") && head.iter().any(|h| *h == "exported total furs"));
+    let at = |name: &str| row[head.iter().position(|h| *h == name).unwrap()].parse::<f64>().unwrap();
+    assert!(at("people") > 1000.0 && at("coin households") > 0.0 && at("workers weaver") > 0.0);
 }
 
 #[test]

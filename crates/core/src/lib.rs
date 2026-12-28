@@ -428,6 +428,9 @@ pub struct Totals {
     pub eaten: Vec<f64>,
     pub spoiled: Vec<f64>,
     pub shipped: Vec<f64>,
+    /// Sold to and bought from the markets over the sea.
+    pub exported: Vec<f64>,
+    pub imported: Vec<f64>,
     /// Taken by bandits or destroyed by misfortune.
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
@@ -883,6 +886,8 @@ impl World {
                 eaten: zero.clone(),
                 spoiled: zero.clone(),
                 shipped: zero.clone(),
+                exported: zero.clone(),
+                imported: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
                 minted: 0.0,
@@ -1711,6 +1716,9 @@ impl World {
         }
         let earned = self.give(here, g, taken);
         self.traders[i].cash += earned;
+        if self.settlements[here].outside.is_some() {
+            self.totals.exported[g] += taken;
+        }
         // No duty of ours is raised abroad.
         let rate = if self.settlements[here].outside.is_some() { 0.0 } else { self.config.tax.duty };
         let duty = self.pay(i, here, earned * rate);
@@ -1942,6 +1950,9 @@ impl World {
                 self.traders[i].busy = self.day;
                 self.settlements[here].loads += bought * self.config.goods[g].bulk;
                 self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });
+                if self.settlements[here].outside.is_some() {
+                    self.totals.imported[g] += bought;
+                }
                 self.depart(i, here, to);
                 return;
             }
