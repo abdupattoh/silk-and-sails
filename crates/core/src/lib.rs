@@ -1201,6 +1201,23 @@ impl World {
 
     fn spoil(&mut self) {
         let keeping: Vec<f64> = (0..self.config.goods.len()).map(|g| self.keeping(g)).collect();
+        // What a market owes for consigned goods shrinks as its stock spoils,
+        // or claims on goods long gone would pile up for good.
+        if self.config.market.unpaid == Unpaid::Consign {
+            for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
+                let (mut held, mut lost) = (0.0, 0.0);
+                for (g, good) in self.config.goods.iter().enumerate() {
+                    let value = town.stock[g] * good.base_price;
+                    held += value;
+                    lost += value * (good.spoil * keeping[g]).min(1.0);
+                }
+                if held > 0.0 {
+                    for site in &mut town.sites {
+                        site.owed *= 1.0 - lost / held;
+                    }
+                }
+            }
+        }
         for (g, good) in self.config.goods.iter().enumerate() {
             // What lies abroad is kept up by the wide world, not by us.
             for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
@@ -1488,11 +1505,12 @@ impl World {
         let town = &mut self.settlements[s];
         // The market belongs to the town: households share its gains, and help
         // to clear its debts.
-        let gap = town.market_cash - town.market_float;
-        let moved = if gap > 0.0 {
-            gap * 0.2
+        let kept = town.market_float * self.config.market.keep_floats;
+        let moved = if town.market_cash > kept {
+            (town.market_cash - kept) * self.config.market.sweep
         } else {
-            (gap * 0.2).max(-town.household_cash * 0.05)
+            // Short of its float, households help it out.
+            ((town.market_cash - town.market_float).min(0.0) * 0.2).max(-town.household_cash * 0.05)
         };
         town.market_cash -= moved;
         town.household_cash += moved;

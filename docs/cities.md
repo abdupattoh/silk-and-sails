@@ -99,3 +99,15 @@ coin drains into the new ceiling.
 
 A chain whose input is imported needs exports to pay for it: its own product
 sold abroad, or more of what the country already sells.
+
+## Food orders for the great ports (v0.30.172)
+
+Orders began at 1,000 people, which no town in the 1400 pack reaches, and 13,000
+in the real-scale trial, above its largest port. They now begin at 300 (3,900 in
+the trial). With markets also keeping two floats and paying out 5% of the rest a
+day, over eight 1400 maps and 30 years: other needs +9.5, food +0.7, the poorest
+tenth's food +2.0, first towns deserted -2.3, grain's yearly swing -0.4, and the
+largest town over the median from 6 to 9. Over four trial maps the great ports
+ended 20 years at about 7,100 people instead of 4,700 (orders from 3,000).
+The same threshold in 1850 lowered food and left the country emptier, so 1850
+keeps 1,000. Having city households pay the carriage did only harm.

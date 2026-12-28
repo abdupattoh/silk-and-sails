@@ -100,7 +100,7 @@ impl World {
             if wanted <= 1e-9 || funds <= 1.0 {
                 break;
             }
-            let spare = self.settlements[from].stock[g] - self.settlements[from].daily[g] * rules.keep_days;
+            let spare = self.for_sale(from, g) - self.settlements[from].daily[g] * rules.keep_days;
             let freight = carry * bulk;
             // Room in the budget for the freight as well.
             let budget = funds * self.asking(from, g) / (self.asking(from, g) + freight);
@@ -110,13 +110,10 @@ impl World {
             }
             let carriage = freight * got;
             self.settlements[city].market_cash -= cost + carriage;
-            // The carriers are the supplier's people, where it has any.
-            let seller = &mut self.settlements[from];
-            if seller.population > 0 {
-                seller.household_cash += carriage;
-            } else {
-                seller.market_cash += carriage;
-            }
+            // The carriers are the supplier's people. Goods from over the sea
+            // are fetched by the city's own shippers.
+            let carriers = if self.settlements[from].population > 0 { from } else { city };
+            self.settlements[carriers].household_cash += carriage;
             wanted -= got;
             // Some spoils on the way.
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);

@@ -1,4 +1,4 @@
-Version: v0.30.171
+Version: v0.30.172
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -531,6 +531,18 @@ coin drains into the new ceiling.
 
 A chain whose input is imported needs exports to pay for it: its own product
 sold abroad, or more of what the country already sells.
+
+## Food orders for the great ports (v0.30.172)
+
+Orders began at 1,000 people, which no town in the 1400 pack reaches, and 13,000
+in the real-scale trial, above its largest port. They now begin at 300 (3,900 in
+the trial). With markets also keeping two floats and paying out 5% of the rest a
+day, over eight 1400 maps and 30 years: other needs +9.5, food +0.7, the poorest
+tenth's food +2.0, first towns deserted -2.3, grain's yearly swing -0.4, and the
+largest town over the median from 6 to 9. Over four trial maps the great ports
+ended 20 years at about 7,100 people instead of 4,700 (orders from 3,000).
+The same threshold in 1850 lowered food and left the country emptier, so 1850
+keeps 1,000. Having city households pay the carriage did only harm.
 
 ===== FILE: docs/engine-performance-design.md =====
 
@@ -4790,7 +4802,7 @@ name = "Northern towns, 1400, real scale"
 "room" = { "stall_cost" = 13.0, "berth_cost" = 52.0 }
 
 [provision]
-"from_people" = 13000
+"from_people" = 3900
 
 [merchants]
 "from_people" = 2600
@@ -5359,6 +5371,10 @@ freight_by_vehicle = true
 # owes this many times its float. Left out, it owes without end. Also to be had:
 # unpaid = "consign" or "wait", which create no coin at all.
 credit_floats = 64.0
+# A market keeps coin up to this many floats, and pays this share of the rest
+# to the town each day, so that it has coin to buy with in the lean weeks.
+keep_floats = 2.0
+sweep = 0.05
 # Below 1, so that the harvest year does not swing grain prices fourfold.
 price_elasticity = 0.75
 toll = 0.5
@@ -5801,7 +5817,7 @@ berth_cost = 400.0
 # A town this large orders food ahead from places with some to spare, and pays
 # for it and its carriage.
 [provision]
-from_people = 1000
+from_people = 300
 cover_days = 20.0
 order_days = 5.0
 keep_days = 10.0
@@ -6896,6 +6912,10 @@ pub enum Icon {
     Log,
 }
 
+fn a_fifth() -> f64 {
+    0.2
+}
+
 fn a_month() -> u64 {
     30
 }
@@ -7710,6 +7730,13 @@ pub struct Market {
     /// What a market does with a workshop's goods when it lacks the coin.
     #[serde(default)]
     pub unpaid: Unpaid,
+    /// A market keeps coin up to this many times its float before its gains go
+    /// to the town.
+    #[serde(default = "one")]
+    pub keep_floats: f64,
+    /// Share of the gains above that paid out each day.
+    #[serde(default = "a_fifth")]
+    pub sweep: f64,
 }
 
 impl Config {
@@ -12547,6 +12574,23 @@ impl World {
 
     fn spoil(&mut self) {
         let keeping: Vec<f64> = (0..self.config.goods.len()).map(|g| self.keeping(g)).collect();
+        // What a market owes for consigned goods shrinks as its stock spoils,
+        // or claims on goods long gone would pile up for good.
+        if self.config.market.unpaid == Unpaid::Consign {
+            for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
+                let (mut held, mut lost) = (0.0, 0.0);
+                for (g, good) in self.config.goods.iter().enumerate() {
+                    let value = town.stock[g] * good.base_price;
+                    held += value;
+                    lost += value * (good.spoil * keeping[g]).min(1.0);
+                }
+                if held > 0.0 {
+                    for site in &mut town.sites {
+                        site.owed *= 1.0 - lost / held;
+                    }
+                }
+            }
+        }
         for (g, good) in self.config.goods.iter().enumerate() {
             // What lies abroad is kept up by the wide world, not by us.
             for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
@@ -12834,11 +12878,12 @@ impl World {
         let town = &mut self.settlements[s];
         // The market belongs to the town: households share its gains, and help
         // to clear its debts.
-        let gap = town.market_cash - town.market_float;
-        let moved = if gap > 0.0 {
-            gap * 0.2
+        let kept = town.market_float * self.config.market.keep_floats;
+        let moved = if town.market_cash > kept {
+            (town.market_cash - kept) * self.config.market.sweep
         } else {
-            (gap * 0.2).max(-town.household_cash * 0.05)
+            // Short of its float, households help it out.
+            ((town.market_cash - town.market_float).min(0.0) * 0.2).max(-town.household_cash * 0.05)
         };
         town.market_cash -= moved;
         town.household_cash += moved;
@@ -14813,7 +14858,7 @@ impl World {
             if wanted <= 1e-9 || funds <= 1.0 {
                 break;
             }
-            let spare = self.settlements[from].stock[g] - self.settlements[from].daily[g] * rules.keep_days;
+            let spare = self.for_sale(from, g) - self.settlements[from].daily[g] * rules.keep_days;
             let freight = carry * bulk;
             // Room in the budget for the freight as well.
             let budget = funds * self.asking(from, g) / (self.asking(from, g) + freight);
@@ -14823,13 +14868,10 @@ impl World {
             }
             let carriage = freight * got;
             self.settlements[city].market_cash -= cost + carriage;
-            // The carriers are the supplier's people, where it has any.
-            let seller = &mut self.settlements[from];
-            if seller.population > 0 {
-                seller.household_cash += carriage;
-            } else {
-                seller.market_cash += carriage;
-            }
+            // The carriers are the supplier's people. Goods from over the sea
+            // are fetched by the city's own shippers.
+            let carriers = if self.settlements[from].population > 0 { from } else { city };
+            self.settlements[carriers].household_cash += carriage;
             wanted -= got;
             // Some spoils on the way.
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);

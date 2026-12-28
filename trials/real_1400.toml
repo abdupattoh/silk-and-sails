@@ -49,7 +49,7 @@ name = "Northern towns, 1400, real scale"
 "room" = { "stall_cost" = 13.0, "berth_cost" = 52.0 }
 
 [provision]
-"from_people" = 13000
+"from_people" = 3900
 
 [merchants]
 "from_people" = 2600

@@ -268,6 +268,10 @@ freight_by_vehicle = true
 # owes this many times its float. Left out, it owes without end. Also to be had:
 # unpaid = "consign" or "wait", which create no coin at all.
 credit_floats = 64.0
+# A market keeps coin up to this many floats, and pays this share of the rest
+# to the town each day, so that it has coin to buy with in the lean weeks.
+keep_floats = 2.0
+sweep = 0.05
 # Below 1, so that the harvest year does not swing grain prices fourfold.
 price_elasticity = 0.75
 toll = 0.5
@@ -710,7 +714,7 @@ berth_cost = 400.0
 # A town this large orders food ahead from places with some to spare, and pays
 # for it and its carriage.
 [provision]
-from_people = 1000
+from_people = 300
 cover_days = 20.0
 order_days = 5.0
 keep_days = 10.0

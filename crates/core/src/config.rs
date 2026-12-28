@@ -239,6 +239,10 @@ pub enum Icon {
     Log,
 }
 
+fn a_fifth() -> f64 {
+    0.2
+}
+
 fn a_month() -> u64 {
     30
 }
@@ -1053,6 +1057,13 @@ pub struct Market {
     /// What a market does with a workshop's goods when it lacks the coin.
     #[serde(default)]
     pub unpaid: Unpaid,
+    /// A market keeps coin up to this many times its float before its gains go
+    /// to the town.
+    #[serde(default = "one")]
+    pub keep_floats: f64,
+    /// Share of the gains above that paid out each day.
+    #[serde(default = "a_fifth")]
+    pub sweep: f64,
 }
 
 impl Config {
