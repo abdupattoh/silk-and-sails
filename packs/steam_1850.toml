@@ -12,6 +12,9 @@ assets = "central_europe"
 year = 1850
 
 [map]
+# No town is put where its land would give less than a meal a day for each
+# person of the smallest village.
+food_land = 1.0
 width = 120
 height = 75
 km_per_tile = 8.0
@@ -243,7 +246,7 @@ needs = "station"
 cost = { plain = 1.0, fertile = 1.0, forest = 1.1, hills = 1.5, mountain = 3.0, river = 1.5 }
 
 [traders]
-count = 1000
+count = 500
 starting_cash = 150.0
 markets_known = 10
 # Chance a day that one with nothing to do takes up a town they have only heard
@@ -255,6 +258,8 @@ sell_floor = 1.0
 patience_days = 20
 
 [market]
+# Food orders and merchants pay by the vehicle that does the run.
+freight_by_vehicle = true
 price_elasticity = 1.0
 toll = 0.5
 # The dealer's margin between asking and paying, apart from the toll.
@@ -685,13 +690,13 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "bread"]
 
-# Haulage from the land: each tile worked by the town that reaches it soonest,
-# and its yield carried there. Off until farmsteads are in (see the roadmap);
-# the real-scale trial has it on.
-# [haulage]
-# haul = 0.1
-# km_per_day = 24.0
-# cost = { plain = 1.0, fertile = 1.0, forest = 1.5, hills = 2.0, mountain = 3.0, river = 0.25, sea = 0.25 }
+# Haulage from the land: each tile is worked by the town that reaches it
+# soonest, and what it yields must be carried to market. Farmsteads stand on the
+# land, so nobody walks out to it daily.
+[haulage]
+haul = 0.1
+km_per_day = 24.0
+cost = { plain = 1.0, fertile = 1.0, forest = 1.5, hills = 2.0, mountain = 3.0, river = 0.25, sea = 0.25 }
 
 # Merchants of the larger towns buy what keeps when it is cheap for the place,
 # warehouse it and sell when it is dear.

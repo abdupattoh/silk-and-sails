@@ -8,6 +8,7 @@ name = "Northern towns, 1400, real scale"
 [traders]
 "count" = 500
 "starting_cash" = 200.0
+"capital_per_load" = 1.0
 
 [market]
 "market_coin_per_head" = 0.25
@@ -16,11 +17,10 @@ name = "Northern towns, 1400, real scale"
 "min_stock" = 1.3
 "people_per_stall" = 26
 "people_per_berth" = 195
-"freight_by_vehicle" = true
 
 [roads]
-"track_traffic" = 53.571429
-"road_traffic" = 214.285714
+"track_traffic" = 107.142857
+"road_traffic" = 428.571429
 
 [people]
 "alms_below" = 0.05
@@ -54,11 +54,6 @@ name = "Northern towns, 1400, real scale"
 [merchants]
 "from_people" = 2600
 "stake_per_head" = 0.15
-
-[haulage]
-"haul" = 0.1
-"km_per_day" = 24.0
-"cost" = { "plain" = 1.0, "fertile" = 1.0, "forest" = 1.5, "hills" = 2.0, "mountain" = 3.0, "river" = 0.25, "sea" = 0.25 }
 
 [labour]
 "shop_hands" = 260

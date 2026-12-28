@@ -9,8 +9,8 @@
 
 ## Stage 1, first part (crates/core/src/land.rs, `[haulage]` in a pack)
 Each tile is held by the town that reaches it soonest, over real terrain, roads,
-rivers and sea. Hands work the best tiles first. On in the real-scale trial, off
-in the two normal packs.
+rivers and sea. Hands work the best tiles first. On in both packs since
+the village siting was fixed.
 
 ## Measured (30 years)
 | | off | one holder a tile | haul 0.1 | haul 0.25 | haul 0.5 | haul 1.0 |
@@ -57,6 +57,5 @@ Share of people on farmsteads: 1400 about 39%, 1850 about 24%, trial about 43%.
 Small places hold 44 to 60% of people. History has 80 to 90% in the country.
 
 ## Still to do
-- Turn haulage and water freight on in the normal packs.
-- Site villages only where they can eat.
+- Porters in town (stage 3).
 - The rural share: too few work the land.

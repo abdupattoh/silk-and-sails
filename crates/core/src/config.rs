@@ -115,6 +115,10 @@ pub struct MapConfig {
     pub km_per_tile: f64,
     pub settlements: usize,
     pub population: [u32; 2],
+    /// No town is put where the land about it gives fewer meals a day than
+    /// this many for each person of the smallest town. 0 sites them anywhere.
+    #[serde(default)]
+    pub food_land: f64,
     /// Kinds of town by size, largest first. Without any, sizes run evenly
     /// over `population`; with them, their counts add to `settlements`.
     #[serde(default, rename = "rank")]
@@ -229,6 +233,10 @@ pub enum Icon {
     Pelt,
     Tool,
     Log,
+}
+
+fn ten() -> f64 {
+    10.0
 }
 
 fn one() -> f64 {
@@ -414,6 +422,10 @@ pub struct Traders {
     /// Days after which they sell at any price.
     #[serde(default)]
     pub patience_days: u64,
+    /// Coin a trader starts with for each unit the vehicle carries, where
+    /// that is more than `starting_cash`.
+    #[serde(default = "ten")]
+    pub capital_per_load: f64,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.

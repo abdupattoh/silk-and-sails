@@ -225,6 +225,25 @@ impl Map {
             .map(|i| (self.appeal(i) + rng.unit() * 0.5, i))
             .filter(|&(_, i)| self.appeal(i) > 0.0)
             .collect();
+        // Nobody settles where there is nothing to eat.
+        let smallest = config.map.ranks.iter().map(|r| r.population[0]).min().unwrap_or(config.map.population[0]);
+        let need = config.map.food_land * f64::from(smallest);
+        if need > 0.0 {
+            let meals = |i: usize| -> f64 {
+                config
+                    .recipes
+                    .iter()
+                    .filter_map(|r| {
+                        let food = config.goods.iter().find(|g| g.name == r.output)?.food;
+                        (food > 0.0).then(|| food * self.around(i).filter_map(|t| r.land.get(&t)).sum::<f64>())
+                    })
+                    .sum()
+            };
+            // Where too few places could feed anyone, all are taken as they come.
+            if ranked.iter().filter(|x| meals(x.1) >= need).count() >= n {
+                ranked.retain(|&(_, i)| meals(i) >= need);
+            }
+        }
         ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
 
         // Spread towns out, relaxing the spacing if the map is crowded.

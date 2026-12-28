@@ -632,6 +632,7 @@ impl World {
             let living = f64::from(town.population);
             town.service_wanted.iter_mut().zip(&wanted[s]).for_each(|(a, &x)| *a = x / counted * living);
         }
+        self.inherit(trial);
         // Tools for the hands there now are.
         if self.config.recipes.iter().any(|r| r.kit.is_some()) {
             self.equip();
@@ -797,20 +798,10 @@ impl World {
         let base = Report { prices: config.goods.iter().map(|g| g.base_price).collect(), stocks: Vec::new().into(), day: 0 };
         let abroad: Vec<usize> = (at_home..towns).collect();
         let beats = beats(&routes, towns, config.traders.markets_known, &abroad);
-        let total: u32 = settlements.iter().map(|s| s.population).sum();
         let traders = (0..config.traders.count)
             .map(|_| {
-                // Bigger towns breed more traders.
-                let mut mark = rng.below(total as usize) as u32;
-                let home = settlements
-                    .iter()
-                    .position(|s| {
-                        let here = mark < s.population;
-                        mark = mark.wrapping_sub(s.population);
-                        here
-                    })
-                    .unwrap_or(0);
-                // Vehicles only go to traders who can use one from home.
+                // The vehicle first, then a home it can be used from, or every
+                // ship drawn by an inland town would become a mule.
                 let mut mark = rng.unit();
                 let mode = config
                     .transports
@@ -819,10 +810,24 @@ impl World {
                         mark -= t.share;
                         mark < 0.0
                     })
-                    .filter(|&m| (0..towns).any(|to| routes[m].get(home, to).is_some()))
+                    .filter(|&m| (0..towns).any(|s| !beats[m][s].is_empty()))
                     .unwrap_or(0);
+                // Bigger towns breed more traders.
+                let able = |s: usize| !beats[mode][s].is_empty();
+                let all: u32 = settlements.iter().enumerate().filter(|x| able(x.0)).map(|x| x.1.population).sum();
+                let mut mark = rng.below(all.max(1) as usize) as u32;
+                let home = settlements
+                    .iter()
+                    .enumerate()
+                    .filter(|x| able(x.0))
+                    .find(|x| {
+                        let here = mark < x.1.population;
+                        mark = mark.wrapping_sub(x.1.population);
+                        here
+                    })
+                    .map_or(0, |x| x.0);
                 // A bigger vehicle comes with the capital to fill it.
-                let capital = config.transports[mode].capacity * 10.0;
+                let capital = config.transports[mode].capacity * config.traders.capital_per_load;
                 Trader {
                     home,
                     mode,
@@ -1124,6 +1129,13 @@ impl World {
         if !self.day.is_multiple_of(roads.review_days) || !self.map.rebuild_roads(roads) {
             return;
         }
+        self.reroute();
+        self.open_stations();
+    }
+
+    /// Finds the ways overland again, as the roads now lie.
+    fn reroute(&mut self) {
+        let roads = &self.config.roads;
         let sites: Vec<usize> = self.settlements.iter().map(|s| s.tile).collect();
         for (table, transport) in self.routes.iter_mut().zip(&self.config.transports) {
             if transport.needs.is_some() {
@@ -1134,7 +1146,29 @@ impl World {
                 *table = Routes::new(&self.map, &sites, transport, roads, self.config.map.km_per_tile);
             }
         }
+    }
+
+    /// Takes over the worn ways and the market news of a rehearsal, so that an
+    /// old land does not open trackless and deaf. Coin, goods and people are
+    /// left as they were laid out.
+    fn inherit(&mut self, trial: World) {
+        self.map = trial.map;
+        self.reroute();
         self.open_stations();
+        let towns = self.settlements.len();
+        let dated = |mut r: Report| {
+            r.day = 0;
+            r
+        };
+        for (here, news) in self.gossip.iter_mut().enumerate() {
+            *news = trial.gossip[here][..towns].iter().cloned().map(dated).collect();
+        }
+        for t in &mut self.traders {
+            for (town, report) in &mut t.known {
+                *report = self.gossip[t.home][*town].clone();
+            }
+        }
+        self.share_land();
     }
 
     fn spoil_stockrooms(&mut self) {
@@ -1471,7 +1505,7 @@ impl World {
             Place::At(here) => {
                 // Traders live off their savings too, and spend them locally.
                 let own = &self.config.transports[self.traders[i].mode];
-                let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * 15.0);
+                let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * self.config.traders.capital_per_load * 1.5);
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
                 // Abroad there is nobody to treat, to stake a newcomer, or to
                 // change vehicles with.
