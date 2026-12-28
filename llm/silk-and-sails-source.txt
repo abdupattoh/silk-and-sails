@@ -1,4 +1,4 @@
-Version: v0.30.167
+Version: v0.30.168
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1473,6 +1473,21 @@ after (1850). The 1400 world ends about 7% larger.
 0.0255 lies between the last two, near the 0.15 to 0.25% a year the note gives
 for 1400 to 1750. These runs were before ruins could be settled again. More
 people means fewer of their other needs met (38% to 32%).
+
+## Grain through the year (v0.30.167)
+Grain's dearest month was 3.6 times its cheapest. With winter off it was 1.7.
+Merchants change it little: they hold half a unit a head against 26 in the
+markets. Longer granary reserves change nothing, as a full market's low price
+stops the farms. `stock_days` 40 and `price_elasticity` 0.75 bring it to 2.3 in
+1400 (eight maps, 30 years); 1850 keeps its own, where it is 1.85.
+
+## Open: markets spend coin they do not have
+After 20 years the 1400 markets owe 1.21 million coins, of 735,000 in the world,
+and 8 of 27 towns sit at the lowest price level (1850: 2.53 million of 1.19
+million). Workshops and traders sell to a market on unlimited credit. A credit
+limit on traders alone left debts of 0.67 to 1.02 million. In the trial, the
+great port that collapses has no grain farms and its market falls deep into
+debt; a trader limit did not save it (2,400 people, against 1,700).
 
 ===== FILE: docs/tools-and-technology.md =====
 
