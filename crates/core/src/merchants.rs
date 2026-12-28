@@ -71,7 +71,7 @@ impl World {
             // Profits beyond what trade needs go home.
             if self.day.is_multiple_of(30) {
                 let m = &self.settlements[s].merchants;
-                let spare = (m.cash - 2.0 * m.stake).max(0.0) * 0.5;
+                let spare = (m.cash - 1.25 * m.stake).max(0.0) * 0.5;
                 if spare > 0.0 {
                     let town = &mut self.settlements[s];
                     town.merchants.cash -= spare;

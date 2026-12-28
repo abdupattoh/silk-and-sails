@@ -1773,6 +1773,10 @@ impl World {
     }
 
     fn decide(&mut self, i: usize, here: usize) {
+        // One whose home village has emptied settles where they now stand.
+        if self.settlements[self.traders[i].home].population == 0 && self.settlements[here].population > 0 {
+            self.traders[i].home = here;
+        }
         self.learn(i, here);
         let goods = self.config.goods.len();
         let prices = self.prices(here);

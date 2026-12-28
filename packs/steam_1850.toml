@@ -690,7 +690,7 @@ goods = ["grain", "bread"]
 [merchants]
 from_people = 200
 goods = ["grain", "coal", "iron ore", "iron", "tools", "timber"]
-stake_per_head = 30.0
+stake_per_head = 15.0
 buy_below = 0.9
 sell_above = 1.15
 memory_days = 365.0

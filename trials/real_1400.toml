@@ -52,7 +52,7 @@ name = "Northern towns, 1400, real scale"
 
 [merchants]
 "from_people" = 2600
-"stake_per_head" = 0.3
+"stake_per_head" = 0.15
 
 [labour]
 "shop_hands" = 260

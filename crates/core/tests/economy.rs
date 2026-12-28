@@ -894,6 +894,8 @@ fn a_larger_share_of_earnings_makes_owners_richer() {
     let coin_a_head = |share: f64| {
         let mut c = pack(1);
         c.ownership.as_mut().unwrap().capital_share = share;
+        // Merchants' profits reach the owners too.
+        c.merchants = None;
         let w = run(c, 720);
         let (coin, people) = w.settlements.iter().enumerate().filter_map(|(s, t)| w.owners(s).map(|k| &t.groups[k])).fold((0.0, 0.0), |a, g| (a.0 + g.purse, a.1 + g.people));
         coin / people
