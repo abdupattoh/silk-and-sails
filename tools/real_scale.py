@@ -102,6 +102,8 @@ i = pack["investment"]
 over["investment"] = {"reserve_per_head": head(i["reserve_per_head"]),
                       "room": {k: town(i["room"][k]) for k in ("stall_cost", "berth_cost")}}
 over["provision"] = {"from_people": people(pack["provision"]["from_people"])}
+d = pack["merchants"]
+over["merchants"] = {"from_people": people(d["from_people"]), "stake_per_head": head(d["stake_per_head"])}
 over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
 # The markets over the sea take and send whole shiploads: as many barrels a day
 # as the pack has units, which in meals is many times more.

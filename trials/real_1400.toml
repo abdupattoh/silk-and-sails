@@ -50,6 +50,10 @@ name = "Northern towns, 1400, real scale"
 [provision]
 "from_people" = 13000
 
+[merchants]
+"from_people" = 2600
+"stake_per_head" = 0.3
+
 [labour]
 "shop_hands" = 260
 

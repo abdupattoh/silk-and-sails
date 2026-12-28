@@ -705,6 +705,21 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "salted fish"]
 
+# Merchants of the larger towns buy what keeps when it is cheap for the place,
+# warehouse it and sell when it is dear.
+[merchants]
+from_people = 200
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber"]
+stake_per_head = 30.0
+buy_below = 0.9
+sell_above = 1.15
+memory_days = 365.0
+hold_days = 90.0
+lot_days = 3.0
+cargo_days = 20.0
+order_days = 10
+freight = 0.05
+
 # As people multiply, coin is struck to match, a twentieth of what is wanting
 # each month, into the lords' purses.
 [mint]

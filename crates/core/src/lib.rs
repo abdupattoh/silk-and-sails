@@ -26,7 +26,9 @@ mod outside;
 mod people;
 mod store;
 mod shops;
+mod merchants;
 mod provision;
+pub use merchants::Merchants;
 pub use provision::Shipment;
 mod works;
 mod kit;
@@ -178,6 +180,7 @@ pub struct Settlement {
     pub target: Vec<f64>,
     /// What warehouses can hold beyond that without the price falling.
     pub held: Vec<f64>,
+    pub merchants: Merchants,
     /// Room in each kind of store, in load units.
     pub space: Vec<f64>,
     /// What is used here in a day, per good.
@@ -261,6 +264,7 @@ impl Settlement {
             stock: Vec::new(),
             target: Vec::new(),
             held: Vec::new(),
+            merchants: Merchants::default(),
             space: Vec::new(),
             daily: Vec::new(),
             used: Vec::new(),
@@ -726,6 +730,7 @@ impl World {
                     opening_money: float + households + reserves.iter().sum::<f64>(),
                     stock: target.clone(),
                     held: vec![0.0; target.len()],
+                    merchants: Merchants::default(),
                     target,
                     space: config.stores.iter().map(|k| k.room(population)).collect(),
                     daily: vec![0.0; config.goods.len()],
@@ -953,7 +958,7 @@ impl World {
         let towns: f64 = self
             .settlements
             .iter()
-            .map(|s| s.market_cash + s.household_cash + s.treasury + s.sites.iter().map(|w| w.cash).sum::<f64>())
+            .map(|s| s.market_cash + s.household_cash + s.treasury + s.merchants.cash + s.sites.iter().map(|w| w.cash).sum::<f64>())
             .sum();
         towns
             + self.traders.iter().map(|t| t.cash).sum::<f64>()
@@ -963,7 +968,7 @@ impl World {
 
     /// Units of a good in markets and packs.
     pub fn goods_in_world(&self, g: usize) -> f64 {
-        let stored: f64 = self.settlements.iter().map(|s| s.stock[g]).sum();
+        let stored: f64 = self.settlements.iter().map(|s| s.stock[g] + s.merchants.stock.get(g).copied().unwrap_or(0.0)).sum();
         let carried: f64 = self
             .traders
             .iter()
@@ -1045,7 +1050,9 @@ impl World {
             town.queued = 0;
         }
         self.trade_abroad();
+        self.land_cargoes();
         self.provision();
+        self.merchants();
         for s in 0..self.settlements.len() {
             if self.settlements[s].outside.is_some() {
                 continue;

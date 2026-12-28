@@ -42,6 +42,7 @@ impl World {
             outside: Some(k),
             stock: (0..goods).map(|g| if used[g] { target[g] } else { 0.0 }).collect(),
             held: vec![0.0; goods],
+            merchants: Default::default(),
             target,
             daily: vec![0.0; goods],
             made_here: vec![false; goods],

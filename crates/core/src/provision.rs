@@ -2,7 +2,7 @@
 //! for what it earns, which crowds grain out, so a town past a certain size
 //! orders its food ahead from places with some to spare.
 
-use crate::{Move, World};
+use crate::World;
 
 /// Food ordered and on its way.
 #[derive(Clone, Debug)]
@@ -12,6 +12,8 @@ pub struct Shipment {
     pub good: usize,
     pub amount: f64,
     pub arrives: u64,
+    /// Bound for a merchant's warehouse rather than the market.
+    pub stored: bool,
 }
 
 impl World {
@@ -20,20 +22,9 @@ impl World {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
     }
 
-    /// Lands what has arrived, then lets each large town order for the days
-    /// ahead.
+    /// Lets each large town order for the days ahead.
     pub(crate) fn provision(&mut self) {
         let Some(rules) = self.config.provision.clone() else { return };
-        let day = self.day;
-        for x in std::mem::take(&mut self.shipments) {
-            if x.arrives > day {
-                self.shipments.push(x);
-                continue;
-            }
-            self.settlements[x.to].stock[x.good] += x.amount;
-            self.totals.shipped[x.good] += x.amount;
-            self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
-        }
         for city in 0..self.settlements.len() {
             let town = &self.settlements[city];
             if town.outside.is_some() || town.population < rules.from_people {
@@ -102,7 +93,7 @@ impl World {
             // Some spoils on the way.
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
-            self.shipments.push(Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days) });
+            self.shipments.push(Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false });
         }
     }
 }

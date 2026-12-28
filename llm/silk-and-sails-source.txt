@@ -1,4 +1,4 @@
-Version: v0.30.154
+Version: v0.30.155
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -55,6 +55,7 @@ Files:
   crates/core/src/log.rs
   crates/core/src/map.rs
   crates/core/src/market.rs
+  crates/core/src/merchants.rs
   crates/core/src/outside.rs
   crates/core/src/people.rs
   crates/core/src/provision.rs
@@ -4158,6 +4159,8 @@ i = pack["investment"]
 over["investment"] = {"reserve_per_head": head(i["reserve_per_head"]),
                       "room": {k: town(i["room"][k]) for k in ("stall_cost", "berth_cost")}}
 over["provision"] = {"from_people": people(pack["provision"]["from_people"])}
+d = pack["merchants"]
+over["merchants"] = {"from_people": people(d["from_people"]), "stake_per_head": head(d["stake_per_head"])}
 over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
 # The markets over the sea take and send whole shiploads: as many barrels a day
 # as the pack has units, which in meals is many times more.
@@ -4238,6 +4241,10 @@ name = "Northern towns, 1400, real scale"
 
 [provision]
 "from_people" = 13000
+
+[merchants]
+"from_people" = 2600
+"stake_per_head" = 0.3
 
 [labour]
 "shop_hands" = 260
@@ -5160,6 +5167,21 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "salted fish"]
 
+# Merchants of the larger towns buy what keeps when it is cheap for the place,
+# warehouse it and sell when it is dear.
+[merchants]
+from_people = 200
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber"]
+stake_per_head = 30.0
+buy_below = 0.9
+sell_above = 1.15
+memory_days = 365.0
+hold_days = 90.0
+lot_days = 3.0
+cargo_days = 20.0
+order_days = 10
+freight = 0.05
+
 # As people multiply, coin is struck to match, a twentieth of what is wanting
 # each month, into the lords' purses.
 [mint]
@@ -5895,6 +5917,21 @@ keep_days = 10.0
 freight = 0.05
 goods = ["grain", "bread"]
 
+# Merchants of the larger towns buy what keeps when it is cheap for the place,
+# warehouse it and sell when it is dear.
+[merchants]
+from_people = 200
+goods = ["grain", "coal", "iron ore", "iron", "tools", "timber"]
+stake_per_head = 30.0
+buy_below = 0.9
+sell_above = 1.15
+memory_days = 365.0
+hold_days = 90.0
+lot_days = 3.0
+cargo_days = 20.0
+order_days = 10
+freight = 0.05
+
 # As people multiply, coin is struck to match, a twentieth of what is wanting
 # each month, into the lords' purses.
 [mint]
@@ -6012,6 +6049,10 @@ pub struct Config {
     /// Coin grows with people. Without it, the same coin goes ever further.
     #[serde(default)]
     pub mint: Option<Mint>,
+    /// Merchants with warehouses. Without them nobody holds goods against a
+    /// lean season.
+    #[serde(default)]
+    pub merchants: Option<Dealing>,
     /// Large towns order their food ahead. Without it, only carriers bring any.
     #[serde(default)]
     pub provision: Option<Provision>,
@@ -6559,6 +6600,32 @@ pub struct Mint {
     pub pace: f64,
 }
 
+/// How merchants deal from their warehouses.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dealing {
+    /// Towns of this many people have merchants.
+    pub from_people: u32,
+    /// What they deal in: goods that keep.
+    pub goods: Vec<String>,
+    /// Coin for each inhabitant that the town puts up to start them.
+    pub stake_per_head: f64,
+    /// They buy under this share of the usual price, and sell over that one.
+    pub buy_below: f64,
+    pub sell_above: f64,
+    /// Days the usual price is reckoned over.
+    pub memory_days: f64,
+    /// Days of the town's use they will hold, besides what warehouses add.
+    pub hold_days: f64,
+    /// Days of use bought or sold in a day.
+    pub lot_days: f64,
+    /// Days of use sent for in one cargo, and how often they look.
+    pub cargo_days: f64,
+    pub order_days: u64,
+    /// Coin to carry a unit of bulk for a day.
+    pub freight: f64,
+}
+
 /// How large towns are fed.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -6936,6 +7003,14 @@ impl Config {
         c.check()?;
         if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace)) {
             return Err("mint: pace must be from 0 to 1".into());
+        }
+        if let Some(m) = &c.merchants {
+            if !(m.buy_below > 0.0 && m.sell_above >= m.buy_below && m.memory_days >= 1.0 && m.order_days >= 1 && m.stake_per_head >= 0.0) {
+                return Err("merchants: buy_below, sell_above, memory_days, order_days and stake_per_head must be sensible".into());
+            }
+            if let Some(g) = m.goods.iter().find(|g| c.good_index(g).is_none()) {
+                return Err(format!("merchants: no good called '{g}'"));
+            }
         }
         if let Some(p) = &c.provision {
             if p.order_days < 1.0 || p.cover_days <= 0.0 || p.keep_days < 0.0 || p.freight < 0.0 {
@@ -8749,6 +8824,7 @@ impl World {
             death_due: 0.0,
             stock: vec![0.0; goods],
             held: vec![0.0; self.config.goods.len()],
+            merchants: Default::default(),
             target: targets(&self.config, party, &works),
             space: self.config.stores.iter().map(|k| k.room(party)).collect(),
             daily: vec![0.0; goods],
@@ -10278,7 +10354,9 @@ mod outside;
 mod people;
 mod store;
 mod shops;
+mod merchants;
 mod provision;
+pub use merchants::Merchants;
 pub use provision::Shipment;
 mod works;
 mod kit;
@@ -10430,6 +10508,7 @@ pub struct Settlement {
     pub target: Vec<f64>,
     /// What warehouses can hold beyond that without the price falling.
     pub held: Vec<f64>,
+    pub merchants: Merchants,
     /// Room in each kind of store, in load units.
     pub space: Vec<f64>,
     /// What is used here in a day, per good.
@@ -10513,6 +10592,7 @@ impl Settlement {
             stock: Vec::new(),
             target: Vec::new(),
             held: Vec::new(),
+            merchants: Merchants::default(),
             space: Vec::new(),
             daily: Vec::new(),
             used: Vec::new(),
@@ -10978,6 +11058,7 @@ impl World {
                     opening_money: float + households + reserves.iter().sum::<f64>(),
                     stock: target.clone(),
                     held: vec![0.0; target.len()],
+                    merchants: Merchants::default(),
                     target,
                     space: config.stores.iter().map(|k| k.room(population)).collect(),
                     daily: vec![0.0; config.goods.len()],
@@ -11205,7 +11286,7 @@ impl World {
         let towns: f64 = self
             .settlements
             .iter()
-            .map(|s| s.market_cash + s.household_cash + s.treasury + s.sites.iter().map(|w| w.cash).sum::<f64>())
+            .map(|s| s.market_cash + s.household_cash + s.treasury + s.merchants.cash + s.sites.iter().map(|w| w.cash).sum::<f64>())
             .sum();
         towns
             + self.traders.iter().map(|t| t.cash).sum::<f64>()
@@ -11215,7 +11296,7 @@ impl World {
 
     /// Units of a good in markets and packs.
     pub fn goods_in_world(&self, g: usize) -> f64 {
-        let stored: f64 = self.settlements.iter().map(|s| s.stock[g]).sum();
+        let stored: f64 = self.settlements.iter().map(|s| s.stock[g] + s.merchants.stock.get(g).copied().unwrap_or(0.0)).sum();
         let carried: f64 = self
             .traders
             .iter()
@@ -11297,7 +11378,9 @@ impl World {
             town.queued = 0;
         }
         self.trade_abroad();
+        self.land_cargoes();
         self.provision();
+        self.merchants();
         for s in 0..self.settlements.len() {
             if self.settlements[s].outside.is_some() {
                 continue;
@@ -12916,6 +12999,160 @@ impl World {
     }
 }
 
+===== FILE: crates/core/src/merchants.rs =====
+
+//! Merchants with warehouses of their own. They buy what keeps when it is cheap
+//! for the place, hold it, and sell when it is dear: grain bought at harvest is
+//! what a town eats in late winter. Where their own town runs short they send
+//! for a whole cargo from another's warehouse.
+
+use crate::{Move, Shipment, World};
+
+/// What one town's merchants have between them.
+#[derive(Clone, Debug, Default)]
+pub struct Merchants {
+    pub cash: f64,
+    /// Units of each good in their warehouses.
+    pub stock: Vec<f64>,
+    /// What each good has lately cost here, over `memory_days`.
+    pub usual: Vec<f64>,
+    /// Coin the townspeople put up.
+    pub stake: f64,
+}
+
+impl World {
+    /// A day of the merchants' buying, selling and sending for goods.
+    pub(crate) fn merchants(&mut self) {
+        let Some(rules) = self.config.merchants.clone() else { return };
+        let goods = self.config.goods.len();
+        let ids: Vec<usize> = rules.goods.iter().filter_map(|n| self.config.good_index(n)).collect();
+        for s in 0..self.settlements.len() {
+            if self.settlements[s].outside.is_some() {
+                continue;
+            }
+            self.spoil_warehouse(s);
+            let town = &self.settlements[s];
+            if town.merchants.stock.is_empty() {
+                if town.population < rules.from_people {
+                    continue;
+                }
+                // The first of them are staked by the town's households.
+                let stake = (rules.stake_per_head * f64::from(town.population)).min(town.household_cash * 0.5).max(0.0);
+                let usual: Vec<f64> = (0..goods).map(|g| self.price(s, g)).collect();
+                self.to_owners(s, -stake);
+                let town = &mut self.settlements[s];
+                town.household_cash -= stake;
+                town.merchants = Merchants { cash: stake, stock: vec![0.0; goods], usual, stake };
+            }
+            for &g in &ids {
+                let price = self.price(s, g);
+                let town = &mut self.settlements[s];
+                town.merchants.usual[g] += (price - town.merchants.usual[g]) / rules.memory_days;
+                let (usual, held, daily) = (town.merchants.usual[g], town.merchants.stock[g], town.daily[g]);
+                // A lot: a few days' use, so that no one day's dealing swings
+                // the price.
+                let lot = (daily * rules.lot_days).max(town.target[g] * 0.05);
+                if price < usual * rules.buy_below {
+                    let room = (daily * (rules.hold_days + self.built(s, |w| w.stock_days)) - held).max(0.0);
+                    let cash = self.settlements[s].merchants.cash;
+                    let (got, cost) = self.draw(s, g, lot.min(room), cash, true);
+                    let m = &mut self.settlements[s].merchants;
+                    m.cash -= cost;
+                    m.stock[g] += got;
+                } else if price > usual * rules.sell_above {
+                    if held > 1e-9 {
+                        let amount = lot.min(held);
+                        let paid = self.give(s, g, amount);
+                        let m = &mut self.settlements[s].merchants;
+                        m.cash += paid;
+                        m.stock[g] -= amount;
+                    } else if (self.day + s as u64).is_multiple_of(rules.order_days) {
+                        self.send_for(s, g, daily * rules.cargo_days);
+                    }
+                }
+            }
+            // Profits beyond what trade needs go home.
+            if self.day.is_multiple_of(30) {
+                let m = &self.settlements[s].merchants;
+                let spare = (m.cash - 2.0 * m.stake).max(0.0) * 0.5;
+                if spare > 0.0 {
+                    let town = &mut self.settlements[s];
+                    town.merchants.cash -= spare;
+                    town.household_cash += spare;
+                    self.to_owners(s, spare);
+                }
+            }
+        }
+    }
+
+    /// Orders up to `wanted` units from other towns' warehouses, where they come
+    /// cheapest delivered and well under what they fetch here.
+    fn send_for(&mut self, to: usize, g: usize, mut wanted: f64) {
+        let Some(rules) = self.config.merchants.clone() else { return };
+        let bulk = self.config.goods[g].bulk;
+        let price = self.price(to, g);
+        wanted -= self.coming(to, g);
+        let mut offers: Vec<(f64, u32, usize)> = (0..self.settlements.len())
+            .filter(|&s| s != to && self.settlements[s].merchants.stock.get(g).is_some_and(|&x| x > 1e-6))
+            .filter_map(|s| {
+                let days = self.routes.iter().filter_map(|r| r.get(to, s).map(|r| r.days)).min()?;
+                let delivered = self.price(s, g) + rules.freight * bulk * f64::from(days);
+                (delivered * rules.sell_above < price).then_some((delivered, days, s))
+            })
+            .collect();
+        offers.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+        for (_, days, from) in offers {
+            if wanted <= 1e-6 {
+                break;
+            }
+            let (asked, freight) = (self.price(from, g), rules.freight * bulk * f64::from(days));
+            let amount = wanted.min(self.settlements[from].merchants.stock[g]).min(self.settlements[to].merchants.cash / (asked + freight).max(1e-9));
+            if amount <= 1e-6 {
+                continue;
+            }
+            let (goods, carriage) = (asked * amount, freight * amount);
+            self.settlements[to].merchants.cash -= goods + carriage;
+            self.settlements[from].merchants.cash += goods;
+            self.settlements[from].merchants.stock[g] -= amount;
+            // The carriers are the supplier's people.
+            self.settlements[from].household_cash += carriage;
+            let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
+            self.totals.spoiled[g] += amount - sound;
+            self.shipments.push(Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true });
+            wanted -= amount;
+        }
+    }
+
+    fn spoil_warehouse(&mut self, s: usize) {
+        for g in 0..self.settlements[s].merchants.stock.len() {
+            let held = self.settlements[s].merchants.stock[g];
+            if held > 0.0 {
+                let lost = held * (self.config.goods[g].spoil * self.keeping(g)).min(1.0);
+                self.settlements[s].merchants.stock[g] -= lost;
+                self.totals.spoiled[g] += lost;
+            }
+        }
+    }
+
+    /// Lands every cargo that has arrived, in the market or in the warehouse of
+    /// those who sent for it.
+    pub(crate) fn land_cargoes(&mut self) {
+        let day = self.day;
+        for x in std::mem::take(&mut self.shipments) {
+            if x.arrives > day {
+                self.shipments.push(x);
+                continue;
+            }
+            match self.settlements[x.to].merchants.stock.get_mut(x.good).filter(|_| x.stored) {
+                Some(held) => *held += x.amount,
+                None => self.settlements[x.to].stock[x.good] += x.amount,
+            }
+            self.totals.shipped[x.good] += x.amount;
+            self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
+        }
+    }
+}
+
 ===== FILE: crates/core/src/outside.rs =====
 
 //! Markets beyond the map. Each is a town nobody lives in, out to sea, that
@@ -12962,6 +13199,7 @@ impl World {
             outside: Some(k),
             stock: (0..goods).map(|g| if used[g] { target[g] } else { 0.0 }).collect(),
             held: vec![0.0; goods],
+            merchants: Default::default(),
             target,
             daily: vec![0.0; goods],
             made_here: vec![false; goods],
@@ -13323,7 +13561,7 @@ fn cohort(group: u32, population: u32) -> u32 {
 //! for what it earns, which crowds grain out, so a town past a certain size
 //! orders its food ahead from places with some to spare.
 
-use crate::{Move, World};
+use crate::World;
 
 /// Food ordered and on its way.
 #[derive(Clone, Debug)]
@@ -13333,6 +13571,8 @@ pub struct Shipment {
     pub good: usize,
     pub amount: f64,
     pub arrives: u64,
+    /// Bound for a merchant's warehouse rather than the market.
+    pub stored: bool,
 }
 
 impl World {
@@ -13341,20 +13581,9 @@ impl World {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
     }
 
-    /// Lands what has arrived, then lets each large town order for the days
-    /// ahead.
+    /// Lets each large town order for the days ahead.
     pub(crate) fn provision(&mut self) {
         let Some(rules) = self.config.provision.clone() else { return };
-        let day = self.day;
-        for x in std::mem::take(&mut self.shipments) {
-            if x.arrives > day {
-                self.shipments.push(x);
-                continue;
-            }
-            self.settlements[x.to].stock[x.good] += x.amount;
-            self.totals.shipped[x.good] += x.amount;
-            self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
-        }
         for city in 0..self.settlements.len() {
             let town = &self.settlements[city];
             if town.outside.is_some() || town.population < rules.from_people {
@@ -13423,7 +13652,7 @@ impl World {
             // Some spoils on the way.
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
-            self.shipments.push(Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days) });
+            self.shipments.push(Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false });
         }
     }
 }
@@ -13708,6 +13937,13 @@ impl World {
     /// The figures as they stand.
     pub fn snapshot(&self) -> Snap {
         let mut towns: Vec<Tally> = (0..self.settlements.len()).map(|s| self.tally(s)).collect();
+        // What merchants have warehoused is the town's wealth too.
+        for (s, town) in self.settlements.iter().enumerate() {
+            towns[s].coin[4] += town.merchants.cash;
+            for (g, &held) in town.merchants.stock.iter().enumerate() {
+                towns[s].capital[0] += held * self.config.goods[g].base_price;
+            }
+        }
         // Food on its way belongs to the town that ordered it.
         for x in &self.shipments {
             towns[x.to].capital[0] += x.amount * self.config.goods[x.good].base_price;

@@ -89,6 +89,13 @@ impl World {
     /// The figures as they stand.
     pub fn snapshot(&self) -> Snap {
         let mut towns: Vec<Tally> = (0..self.settlements.len()).map(|s| self.tally(s)).collect();
+        // What merchants have warehoused is the town's wealth too.
+        for (s, town) in self.settlements.iter().enumerate() {
+            towns[s].coin[4] += town.merchants.cash;
+            for (g, &held) in town.merchants.stock.iter().enumerate() {
+                towns[s].capital[0] += held * self.config.goods[g].base_price;
+            }
+        }
         // Food on its way belongs to the town that ordered it.
         for x in &self.shipments {
             towns[x.to].capital[0] += x.amount * self.config.goods[x.good].base_price;

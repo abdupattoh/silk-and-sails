@@ -58,6 +58,10 @@ pub struct Config {
     /// Coin grows with people. Without it, the same coin goes ever further.
     #[serde(default)]
     pub mint: Option<Mint>,
+    /// Merchants with warehouses. Without them nobody holds goods against a
+    /// lean season.
+    #[serde(default)]
+    pub merchants: Option<Dealing>,
     /// Large towns order their food ahead. Without it, only carriers bring any.
     #[serde(default)]
     pub provision: Option<Provision>,
@@ -605,6 +609,32 @@ pub struct Mint {
     pub pace: f64,
 }
 
+/// How merchants deal from their warehouses.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dealing {
+    /// Towns of this many people have merchants.
+    pub from_people: u32,
+    /// What they deal in: goods that keep.
+    pub goods: Vec<String>,
+    /// Coin for each inhabitant that the town puts up to start them.
+    pub stake_per_head: f64,
+    /// They buy under this share of the usual price, and sell over that one.
+    pub buy_below: f64,
+    pub sell_above: f64,
+    /// Days the usual price is reckoned over.
+    pub memory_days: f64,
+    /// Days of the town's use they will hold, besides what warehouses add.
+    pub hold_days: f64,
+    /// Days of use bought or sold in a day.
+    pub lot_days: f64,
+    /// Days of use sent for in one cargo, and how often they look.
+    pub cargo_days: f64,
+    pub order_days: u64,
+    /// Coin to carry a unit of bulk for a day.
+    pub freight: f64,
+}
+
 /// How large towns are fed.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -982,6 +1012,14 @@ impl Config {
         c.check()?;
         if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace)) {
             return Err("mint: pace must be from 0 to 1".into());
+        }
+        if let Some(m) = &c.merchants {
+            if !(m.buy_below > 0.0 && m.sell_above >= m.buy_below && m.memory_days >= 1.0 && m.order_days >= 1 && m.stake_per_head >= 0.0) {
+                return Err("merchants: buy_below, sell_above, memory_days, order_days and stake_per_head must be sensible".into());
+            }
+            if let Some(g) = m.goods.iter().find(|g| c.good_index(g).is_none()) {
+                return Err(format!("merchants: no good called '{g}'"));
+            }
         }
         if let Some(p) = &c.provision {
             if p.order_days < 1.0 || p.cover_days <= 0.0 || p.keep_days < 0.0 || p.freight < 0.0 {
