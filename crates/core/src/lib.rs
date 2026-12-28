@@ -1314,15 +1314,22 @@ impl World {
             }
             // A poor price is waited out, while there is room to hold the goods.
             let poor = days > 0.0 && self.price(s, output) < self.config.goods[output].base_price * self.config.market.work_floor * 2.0;
+            // The makers of food set by their own meals first.
+            let food = self.config.goods[output].food;
+            let kept = if food > 0.0 { (units * self.config.market.own_food).min(self.settlements[s].groups[w].people / food) } else { 0.0 };
+            self.settlements[s].groups[w].kept = (output, kept);
+            // Counted as earned, or growing your own would look like poor work.
+            self.settlements[s].groups[w].takings += kept * price;
+            let to_sell = units - kept;
             let offered = if poor {
-                (units + unsold - days * capacity).max(0.0)
+                (to_sell + unsold - days * capacity).max(0.0)
             } else {
-                units + unsold.min(units.max(capacity * 0.25))
+                to_sell + unsold.min(to_sell.max(capacity * 0.25))
             };
             let offered = offered.min(self.room_for(s, output));
             let offered = if self.config.market.unpaid == Unpaid::Wait { offered.min(self.can_pay_for(s, output)) } else { offered };
             let earned = self.sell_for(s, w, output, offered);
-            self.settlements[s].sites[w].unsold += units - offered;
+            self.settlements[s].sites[w].unsold += to_sell - offered;
             let mut earned = earned;
             for k in 0..self.config.recipes[kind].byproduct_ids.len() {
                 let (g, n) = self.config.recipes[kind].byproduct_ids[k];
@@ -1421,6 +1428,9 @@ impl World {
         let mine = |t: usize| owner_tier.is_none_or(|o| (t == o) == owning);
         let shares: f64 = (0..self.config.tiers.len()).filter(|&t| mine(t)).map(|t| self.config.tiers[t].share).sum();
         let means_in_all: f64 = (0..self.config.tiers.len()).filter(|&t| mine(t)).map(|t| self.config.tiers[t].share * self.config.tiers[t].means).sum();
+        // What the trade set by of its own making is eaten before any is bought.
+        let (grown, amount) = std::mem::take(&mut self.settlements[s].groups[w].kept);
+        let mut own_store = amount * self.config.goods[grown].food;
         for t in (0..self.config.tiers.len()).filter(|&t| mine(t)) {
             let tier = &self.config.tiers[t];
             let (share, means, meals) = (tier.share, tier.means, tier.meals);
@@ -1432,7 +1442,12 @@ impl World {
 
             // Meals first, always from whichever food is cheapest right now.
             let wanted = count * meals;
-            let mut eaten = 0.0;
+            let mut eaten = own_store.min(wanted);
+            if eaten > 0.0 {
+                own_store -= eaten;
+                meals_of[grown] += eaten;
+                self.totals.eaten[grown] += eaten / self.config.goods[grown].food;
+            }
             while wanted - eaten > 1e-6 {
                 let cheapest = (0..self.config.goods.len())
                     .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6)

@@ -1086,6 +1086,11 @@ pub struct Market {
     /// Share of the gains above that paid out each day.
     #[serde(default = "a_fifth")]
     pub sweep: f64,
+    /// Share of the food they make that its makers may take for their own
+    /// table, up to what they eat, without selling it and buying it back. 0, or
+    /// left out, sends all of it through the market.
+    #[serde(default)]
+    pub own_food: f64,
     /// Share of what the markets over the sea want each day that harbour towns
     /// count as their own use, between them. The price on the quay then draws
     /// goods there for the ships. 0, or left out, counts local use alone.

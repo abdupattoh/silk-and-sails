@@ -1,4 +1,4 @@
-Version: v0.30.177
+Version: v0.30.178
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -20,6 +20,7 @@ Files:
   docs/real-scale.md
   docs/seeding.md
   docs/tools-and-technology.md
+  docs/units.md
   .github/workflows/pages.yml
   .gitignore
   CLAUDE.md
@@ -44,6 +45,7 @@ Files:
   tools/hooks/pre-commit
   tools/real_scale.py
   trials/cotton_1850.toml
+  trials/farm_tools.toml
   trials/real_1400.toml
   trials/smithy_1400.toml
   web/index.html
@@ -452,6 +454,14 @@ The saved world table also has, per sample: year, people, people on farmsteads,
 hungry and empty towns, coin by holder (households, markets, market debts,
 workshops, merchants, traders, abroad), goods made, spoiled, exported and
 imported, and workers and workshops of each trade.
+
+## Why villages empty under the crafts (v0.30.178)
+
+The same small villages shrink without crafts too (41 people to 14 on one map);
+crafts push them on to nothing. Tried, none adopted: farmers eating their own
+crop (`market.own_food`, left off: other needs -5), lower or higher market coin
+limits (no clear change in desertion), farm tool wear (`trials/farm_tools.toml`).
+About 2% of first villages are deserted in 30 years.
 
 ===== FILE: docs/cities.md =====
 
@@ -1692,6 +1702,46 @@ Each era setting lists the levels and goods that exist in it.
 3. **Tools in 1400?** (Agreed: later.) That setting has no tools or iron. I suggest proving stage 1 in 1850, then
    adding a small smithy chain to 1400.
 4. **Should mines run out?** Agreed: a setting, off by default.
+
+===== FILE: docs/units.md =====
+
+# What a unit is
+
+Status: a proposal for the owner to decide. Nothing in the packs has changed.
+The conversions are rough working figures, not yet checked against sources.
+
+One meal is one person's food for a day. Grain gives 0.65 meals a unit.
+
+## Read literally: one model person is one person
+
+| Good | Unit would be | A commoner uses a year |
+|---|---|---|
+| grain | about 0.45 kg | about 250 kg, if living on grain |
+| salt | about 0.2 kg | about 7 kg |
+| salted fish | one meal, 0.25 kg | about 23 kg |
+| cloth | about a third of a metre | about 4 m (a burgher 18 m) |
+| tools and ironware | about 1 kg | about 1.5 kg |
+
+These are believable. Carriage is not: a mule carries 3 units (under 2 kg of
+grain, against 100 kg or more) and a cog 60 (28 kg, against 50 to 100 tonnes).
+
+## Read as groups: one model person stands for about 100
+
+A unit is then a barrel of about 100 meals (50 to 70 kg). A village of 40 is a
+district of 4,000, the map holds about 370,000, a mule carries about 180 kg and
+a cog about 3 tonnes. Prices and consumption need no change, only the labels.
+Ships are still far too small, and the map (960 by 600 km) still holds only a
+tenth or less of the people such land had in 1400.
+
+## To decide
+
+1. Which reading. Groups of 100 fixes the labels cheaply.
+2. Ships: raise cog and barge loads towards real tonnage, which changes results.
+3. People: shrink the map's kilometres, or raise the multiplier (2,000 would
+   give several million).
+
+Iron is also light on inputs: 2 units of ore and 2 of timber make 1 of iron,
+where charcoal smelting took several times that by weight.
 
 ===== FILE: .github/workflows/pages.yml =====
 
@@ -4826,6 +4876,20 @@ cotton = { price = 0.75, daily = 40.0 }
 name = "Hamburg"
 [outside.goods]
 cloth = { price = 1.35, daily = 30.0 }
+
+===== FILE: trials/farm_tools.toml =====
+
+# Under test: farms and woodcutters wearing out tools. Lay over packs/northern_1400.toml.
+# Light wear: fewer villages deserted, about as much more hunger. Not adopted.
+
+[[recipe]]
+name = "grain farm"
+kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
+
+[[recipe]]
+name = "woodcutter"
+kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
+
 
 ===== FILE: trials/real_1400.toml =====
 
@@ -7987,6 +8051,11 @@ pub struct Market {
     /// Share of the gains above that paid out each day.
     #[serde(default = "a_fifth")]
     pub sweep: f64,
+    /// Share of the food they make that its makers may take for their own
+    /// table, up to what they eat, without selling it and buying it back. 0, or
+    /// left out, sends all of it through the market.
+    #[serde(default)]
+    pub own_food: f64,
     /// Share of what the markets over the sea want each day that harbour towns
     /// count as their own use, between them. The price on the quay then draws
     /// goods there for the ships. 0, or left out, counts local use alone.
@@ -10722,6 +10791,8 @@ pub struct Group {
     pub fed: f64,
     /// Wages taken home since the purses were last made up.
     pub(crate) takings: f64,
+    /// Food of their own making set by for the table: which good, how much.
+    pub(crate) kept: (usize, f64),
 }
 
 /// A town's services over one day.
@@ -12983,15 +13054,22 @@ impl World {
             }
             // A poor price is waited out, while there is room to hold the goods.
             let poor = days > 0.0 && self.price(s, output) < self.config.goods[output].base_price * self.config.market.work_floor * 2.0;
+            // The makers of food set by their own meals first.
+            let food = self.config.goods[output].food;
+            let kept = if food > 0.0 { (units * self.config.market.own_food).min(self.settlements[s].groups[w].people / food) } else { 0.0 };
+            self.settlements[s].groups[w].kept = (output, kept);
+            // Counted as earned, or growing your own would look like poor work.
+            self.settlements[s].groups[w].takings += kept * price;
+            let to_sell = units - kept;
             let offered = if poor {
-                (units + unsold - days * capacity).max(0.0)
+                (to_sell + unsold - days * capacity).max(0.0)
             } else {
-                units + unsold.min(units.max(capacity * 0.25))
+                to_sell + unsold.min(to_sell.max(capacity * 0.25))
             };
             let offered = offered.min(self.room_for(s, output));
             let offered = if self.config.market.unpaid == Unpaid::Wait { offered.min(self.can_pay_for(s, output)) } else { offered };
             let earned = self.sell_for(s, w, output, offered);
-            self.settlements[s].sites[w].unsold += units - offered;
+            self.settlements[s].sites[w].unsold += to_sell - offered;
             let mut earned = earned;
             for k in 0..self.config.recipes[kind].byproduct_ids.len() {
                 let (g, n) = self.config.recipes[kind].byproduct_ids[k];
@@ -13090,6 +13168,9 @@ impl World {
         let mine = |t: usize| owner_tier.is_none_or(|o| (t == o) == owning);
         let shares: f64 = (0..self.config.tiers.len()).filter(|&t| mine(t)).map(|t| self.config.tiers[t].share).sum();
         let means_in_all: f64 = (0..self.config.tiers.len()).filter(|&t| mine(t)).map(|t| self.config.tiers[t].share * self.config.tiers[t].means).sum();
+        // What the trade set by of its own making is eaten before any is bought.
+        let (grown, amount) = std::mem::take(&mut self.settlements[s].groups[w].kept);
+        let mut own_store = amount * self.config.goods[grown].food;
         for t in (0..self.config.tiers.len()).filter(|&t| mine(t)) {
             let tier = &self.config.tiers[t];
             let (share, means, meals) = (tier.share, tier.means, tier.meals);
@@ -13101,7 +13182,12 @@ impl World {
 
             // Meals first, always from whichever food is cheapest right now.
             let wanted = count * meals;
-            let mut eaten = 0.0;
+            let mut eaten = own_store.min(wanted);
+            if eaten > 0.0 {
+                own_store -= eaten;
+                meals_of[grown] += eaten;
+                self.totals.eaten[grown] += eaten / self.config.goods[grown].food;
+            }
             while wanted - eaten > 1e-6 {
                 let cheapest = (0..self.config.goods.len())
                     .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6)
@@ -14746,7 +14832,7 @@ impl World {
         let listed = |g: usize| market.goods.get(&c.goods[g].name);
         let target: Vec<f64> = (0..goods).map(|g| listed(g).map_or(1.0, |o| (o.daily * c.market.stock_days).max(1.0))).collect();
         let used: Vec<bool> = (0..goods).map(|g| listed(g).is_some()).collect();
-        let none = Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0 };
+        let none = Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0, kept: (0, 0.0) };
         Settlement {
             name: market.name.clone(),
             tile,
@@ -15421,7 +15507,7 @@ impl World {
                 owed: 0.0,
             });
             // Nobody works there yet; people drift in as it pays.
-            town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0 });
+            town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0, kept: (0, 0.0) });
             let text = format!("{}: its first {} opens", town.name, self.config.recipes[r].name);
             self.tell(text);
         }
@@ -17765,6 +17851,23 @@ fn weavers_work_raw_wool_where_no_one_spins() {
         w.step();
     }
     assert!(w.totals.made[w.config.good_index("cloth").unwrap()] > 100.0);
+}
+
+#[test]
+fn farmers_may_eat_their_own_crop_without_coin() {
+    let fed_without_coin = |own: f64| {
+        let mut c = pack(0);
+        c.market.own_food = own;
+        let mut w = World::new(c);
+        for t in &mut w.settlements {
+            t.household_cash = 0.0;
+            t.groups.iter_mut().for_each(|g| g.purse = 0.0);
+        }
+        w.step();
+        w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.fed).sum::<f64>()
+    };
+    let (bought, grown) = (fed_without_coin(0.0), fed_without_coin(1.0));
+    assert!(grown > bought + 1.0, "towns fed: {bought} bought, {grown} with their own");
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====

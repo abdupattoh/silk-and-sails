@@ -1,0 +1,37 @@
+# What a unit is
+
+Status: a proposal for the owner to decide. Nothing in the packs has changed.
+The conversions are rough working figures, not yet checked against sources.
+
+One meal is one person's food for a day. Grain gives 0.65 meals a unit.
+
+## Read literally: one model person is one person
+
+| Good | Unit would be | A commoner uses a year |
+|---|---|---|
+| grain | about 0.45 kg | about 250 kg, if living on grain |
+| salt | about 0.2 kg | about 7 kg |
+| salted fish | one meal, 0.25 kg | about 23 kg |
+| cloth | about a third of a metre | about 4 m (a burgher 18 m) |
+| tools and ironware | about 1 kg | about 1.5 kg |
+
+These are believable. Carriage is not: a mule carries 3 units (under 2 kg of
+grain, against 100 kg or more) and a cog 60 (28 kg, against 50 to 100 tonnes).
+
+## Read as groups: one model person stands for about 100
+
+A unit is then a barrel of about 100 meals (50 to 70 kg). A village of 40 is a
+district of 4,000, the map holds about 370,000, a mule carries about 180 kg and
+a cog about 3 tonnes. Prices and consumption need no change, only the labels.
+Ships are still far too small, and the map (960 by 600 km) still holds only a
+tenth or less of the people such land had in 1400.
+
+## To decide
+
+1. Which reading. Groups of 100 fixes the labels cheaply.
+2. Ships: raise cog and barge loads towards real tonnage, which changes results.
+3. People: shrink the map's kilometres, or raise the multiplier (2,000 would
+   give several million).
+
+Iron is also light on inputs: 2 units of ore and 2 of timber make 1 of iron,
+where charcoal smelting took several times that by weight.

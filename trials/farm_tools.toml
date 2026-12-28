@@ -1,0 +1,11 @@
+# Under test: farms and woodcutters wearing out tools. Lay over packs/northern_1400.toml.
+# Light wear: fewer villages deserted, about as much more hunger. Not adopted.
+
+[[recipe]]
+name = "grain farm"
+kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
+
+[[recipe]]
+name = "woodcutter"
+kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
+

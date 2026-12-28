@@ -102,3 +102,11 @@ The saved world table also has, per sample: year, people, people on farmsteads,
 hungry and empty towns, coin by holder (households, markets, market debts,
 workshops, merchants, traders, abroad), goods made, spoiled, exported and
 imported, and workers and workshops of each trade.
+
+## Why villages empty under the crafts (v0.30.178)
+
+The same small villages shrink without crafts too (41 people to 14 on one map);
+crafts push them on to nothing. Tried, none adopted: farmers eating their own
+crop (`market.own_food`, left off: other needs -5), lower or higher market coin
+limits (no clear change in desertion), farm tool wear (`trials/farm_tools.toml`).
+About 2% of first villages are deserted in 30 years.

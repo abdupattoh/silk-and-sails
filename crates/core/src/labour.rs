@@ -20,6 +20,8 @@ pub struct Group {
     pub fed: f64,
     /// Wages taken home since the purses were last made up.
     pub(crate) takings: f64,
+    /// Food of their own making set by for the table: which good, how much.
+    pub(crate) kept: (usize, f64),
 }
 
 /// A town's services over one day.

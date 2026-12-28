@@ -1746,3 +1746,20 @@ fn weavers_work_raw_wool_where_no_one_spins() {
     }
     assert!(w.totals.made[w.config.good_index("cloth").unwrap()] > 100.0);
 }
+
+#[test]
+fn farmers_may_eat_their_own_crop_without_coin() {
+    let fed_without_coin = |own: f64| {
+        let mut c = pack(0);
+        c.market.own_food = own;
+        let mut w = World::new(c);
+        for t in &mut w.settlements {
+            t.household_cash = 0.0;
+            t.groups.iter_mut().for_each(|g| g.purse = 0.0);
+        }
+        w.step();
+        w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.fed).sum::<f64>()
+    };
+    let (bought, grown) = (fed_without_coin(0.0), fed_without_coin(1.0));
+    assert!(grown > bought + 1.0, "towns fed: {bought} bought, {grown} with their own");
+}
