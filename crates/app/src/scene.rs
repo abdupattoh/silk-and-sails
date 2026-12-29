@@ -1,6 +1,7 @@
 //! Looking inside a town: its ways and square, houses, workshops and fields,
 //! warehouses, market, harbour and people, drawn from what is in the model now.
 
+use crate::real;
 use crate::art;
 use crate::assets;
 use crate::cards::{self, Card};
@@ -559,17 +560,17 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                         icons::draw(&painter, good.icon, plot.at - Vec2::new(plot.w * 0.45, bu * 1.0), bu * 0.16, hex(&good.color));
                     }
                 }
-                let mut card = Card::new(format!("The {}", title_case(&w.shop_name(s, k))), format!("{hands:.0} {called} at work in {}", town.name))
-                    .row("Made today", format!("{:.0} {}", site.made, r.output))
-                    .row("Could make", format!("{:.0} a day", site.capacity))
+                let mut card = Card::new(format!("The {}", title_case(&w.shop_name(s, k))), format!("{} {called} at work in {}", real::people(&w.config, hands), town.name))
+                    .row("Made today", format!("{} {}", real::goods(&w.config, output, site.made), r.output))
+                    .row("Could make", format!("{} a day", real::goods(&w.config, output, site.capacity)))
                     .row("Working at", format!("{:.0}%", busy * 100.0))
                     .row("Tools", format!("{:.0}%", w.equipped(s, k) * 100.0))
                     .row("Price at market", format!("{:.1} coin", w.price(s, output)))
                     .row("Coin in the till", format!("{:.0}", site.cash));
                 if let Some(group) = town.groups.get(k) {
                     card = card
-                        .row("Households", format!("{:.0}", group.people / size))
-                        .row("Earnings", format!("{:.2} coin a head a day", group.earns))
+                        .row("Households", real::people(&w.config, group.people / size))
+                        .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
                         .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
                 }
                 let had: Vec<&str> = r.upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
@@ -606,9 +607,9 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     icons::draw(&painter, w.config.goods[g].icon, pos, bu * 0.16, hex(&w.config.goods[g].color));
                 }
                 names.push((plot.at + Vec2::new(0.0, 0.55 * bu), format!("{} {:.0}%", store.name, full * 100.0)));
-                let mut card = Card::new(format!("The {}", title_case(&store.name)), format!("{held:.0} of {room:.0} room used"));
+                let mut card = Card::new(format!("The {}", title_case(&store.name)), format!("{} of {} room used", real::load(&w.config, held), real::load(&w.config, room)));
                 for &g in inside.iter().take(8) {
-                    card = card.row(title_case(&w.config.goods[g].name), format!("{:.0}", town.stock[g]));
+                    card = card.row(title_case(&w.config.goods[g].name), real::goods(&w.config, g, town.stock[g]));
                 }
                 if inside.is_empty() {
                     card = card.note("The shelves are bare.");
@@ -643,11 +644,11 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     art.draw(&painter, "church", 0, plan.church.at, bu, 0.0, white);
                 }
                 let card = Card::new("The Parish Church", format!("of {}", town.name))
-                    .row("Souls", format!("{}", town.population))
-                    .row("Christened", format!("{}", town.born))
-                    .row("Buried", format!("{}", town.died))
-                    .row("Came to live here", format!("{}", town.moved_in))
-                    .row("Went away", format!("{}", town.moved_out))
+                    .row("Souls", real::people(&w.config, town.population.into()))
+                    .row("Christened", real::people(&w.config, town.born.into()))
+                    .row("Buried", real::people(&w.config, town.died.into()))
+                    .row("Came to live here", real::people(&w.config, town.moved_in.into()))
+                    .row("Went away", real::people(&w.config, town.moved_out.into()))
                     .note("Since the reckoning began.");
                 explain(ui, around(&plan.church), "church", style_card, card);
                 names.push((plan.church.at + Vec2::new(0.0, 0.45 * bu), "church".into()));
@@ -676,7 +677,10 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
                     art.draw(&painter, name, 0, at, bu * 1.7, (art::jitter(n, 73) - 0.5) * 0.12, white);
                 }
                 let mut card = Card::new("The Churchyard", format!("of {}", town.name))
-                    .row("Buried since the reckoning began", format!("{}", town.died));
+                    .row("Buried since the reckoning began", real::people(&w.config, town.died.into()));
+                if real::each(&w.config) > 1.0 {
+                    card = card.note(format!("Each name stands for about {} like it.", real::round_each(&w.config)));
+                }
                 for id in folk.buried_in(s).take(8) {
                     let dead = &folk.people[id as usize];
                     let age = folk.age(id);
@@ -738,9 +742,9 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
             label(&painter, style_card, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
         }
         let card = Card::new(format!("A Stall of {}", title_case(&good.name)), format!("in the market of {}", town.name))
-            .row("In stock", format!("{:.0}", town.stock[g]))
-            .row("Price", format!("{:.1} coin", w.price(s, g)))
-            .row("Used here", format!("{:.1} a day", town.daily[g]));
+            .row("In stock", real::goods(&w.config, g, town.stock[g]))
+            .row("Price", format!("{:.1} coin for {}", w.price(s, g), if w.config.scale.is_some() { real::load(&w.config, w.config.goods[g].bulk) } else { "one".into() }))
+            .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])));
         explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), style_card, card);
     }
     for at in marks {
@@ -756,7 +760,7 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
     for (at, name) in names {
         label(&painter, style_card, at, &name, (12.0 * unit).clamp(9.0, 12.0));
     }
-    label(&painter, style_card, Pos2::new(square.center().x, square.top()), &format!("{} people", town.population), 13.0);
+    label(&painter, style_card, Pos2::new(square.center().x, square.top()), &format!("{} people", real::people(&w.config, town.population.into())), 13.0);
 
     // Traders in town: carts by the road, boats on the water.
     let here: Vec<usize> = w

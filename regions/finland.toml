@@ -112,4 +112,4 @@ goods = ["rye", "barley"]
 [[outside]]
 name = "*"
 [outside.goods]
-tar = { price = 2.0, daily = 20.0 }
+tar = { price = 2.0, daily = 60.0 }

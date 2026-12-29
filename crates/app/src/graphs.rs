@@ -250,17 +250,19 @@ fn by_town(ui: &mut egui::Ui, w: &World) -> Option<usize> {
     let mut open = None;
     ui.collapsing("Break down by town", |ui| {
         egui::Grid::new("by town").striped(true).show(ui, |ui| {
-            for head in ["town", "people", "food met", "coin a head", "workshops", "upgrades"] {
-                ui.strong(head);
+            let (head_coin, per) = crate::real::coin_head(&w.config);
+            for head in ["town".into(), "people".into(), "food met".into(), format!("coin a head{per}"), "workshops".into(), "upgrades".into()] {
+                let head: String = head;
+                ui.strong(head.replace("a head per 100", "per 100 people"));
             }
             ui.end_row();
             for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.population > 0) {
                 if ui.link(&t.name).clicked() {
                     open = Some(s);
                 }
-                ui.label(format!("{}", t.population));
+                ui.label(crate::real::people(&w.config, t.population.into()));
                 ui.label(format!("{:.0}%", t.fed * 100.0));
-                ui.label(format!("{:.0}", t.household_cash / f64::from(t.population)));
+                ui.label(format!("{:.0}", head_coin * t.household_cash / f64::from(t.population)));
                 ui.label(format!("{}", t.sites.len()));
                 ui.label(format!("{}", t.sites.iter().map(|x| x.tech).sum::<usize>()));
                 ui.end_row();

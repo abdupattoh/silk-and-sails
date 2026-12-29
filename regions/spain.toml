@@ -92,5 +92,5 @@ goods = { wine = 0.15, "olive oil" = 0.04 }
 [[outside]]
 name = "*"
 [outside.goods]
-wine = { price = 1.8, daily = 30.0 }
-"olive oil" = { price = 1.8, daily = 15.0 }
+wine = { price = 1.8, daily = 90.0 }
+"olive oil" = { price = 1.8, daily = 45.0 }

@@ -52,7 +52,7 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
     let capital: Vec<f64> = w.snaps.iter().map(|s| s.world.real_capital()).collect();
     let name = &w.settlements[town].name;
     let mut out = vec![
-        Figure { name: "People".into(), value: short(people), line: daily(&|d| d.population.iter().map(|&p| f64::from(p)).sum()), help: "Everyone living, in all towns." },
+        Figure { name: "People".into(), value: if w.config.scale.is_some() { crate::real::people(&w.config, people) } else { short(people) }, line: daily(&|d| d.population.iter().map(|&p| f64::from(p)).sum()), help: "Everyone living, in all towns." },
         Figure { name: "Food needs met".into(), value: format!("{:.0}%", days.back().map_or(100.0, fed)), line: daily(&fed), help: "Share of all meals wanted that were eaten." },
         Figure { name: "Household coin".into(), value: short(w.settlements.iter().map(|t| t.household_cash).sum()), line: daily(&|d| d.household_cash.iter().sum()), help: "Coin in the purses of all households." },
     ];
@@ -60,7 +60,7 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
         out.push(Figure { name: "Capital".into(), value: short(now), line: thinned(capital), help: "Goods, tools, houses, vehicles and improvements, at base prices." });
     }
     out.extend([
-        Figure { name: "Goods traded a day".into(), value: short(ledger.units_a_day()), line: ledger.daily_values().collect(), help: "Units delivered from one town to another a day, lately. The line is their value." },
+        Figure { name: "Goods traded a day".into(), value: if w.config.scale.is_some() { crate::real::load(&w.config, ledger.bulk_a_day(&w.config)) } else { short(ledger.units_a_day()) }, line: ledger.daily_values().collect(), help: "Goods delivered from one town to another a day, lately. The line is their value." },
         Figure {
             name: format!("{name}: out / in"),
             value: if got > 0.0 { format!("{:.2}", sent / got) } else { "-".into() },
@@ -68,7 +68,7 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
             help: "Value of what this town sent to others against what it brought in, over the past year. Above 1 it sells more than it buys.",
         },
         Figure {
-            name: format!("{} at {name}", w.config.goods[good].name),
+            name: format!("{} at {name}", crate::real::unit(&w.config, good)),
             value: format!("{:.1}", w.price(town, good)),
             line: thinned(days.iter().filter_map(|d| d.price.get(town).map(|p| p[good])).collect()),
             help: "Price of the picked good in the picked town.",
@@ -146,21 +146,24 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
             ui.label("Nothing has been delivered yet.");
             return;
         }
-        ui.label(format!("{} units delivered, worth {} coin.", short(year.units()), short(year.value())));
+        let delivered = |g: usize, units: f64| if w.config.scale.is_some() { crate::real::goods(&w.config, g, units) } else { short(units) };
+        let all = year.goods.iter().zip(&w.config.goods).map(|(x, g)| x.0 * g.bulk).sum::<f64>();
+        let all = if w.config.scale.is_some() { crate::real::load(&w.config, all) } else { format!("{} units", short(year.units())) };
+        ui.label(format!("{all} delivered, worth {} coin.", short(year.value())));
         ui.add_space(6.0);
         ui.strong("Goods");
         let mut goods: Vec<usize> = (0..year.goods.len()).filter(|&g| year.goods[g].0 > 0.0).collect();
         goods.sort_by(|&a, &b| year.goods[b].1.total_cmp(&year.goods[a].1));
         egui::Grid::new("goods").num_columns(3).striped(true).show(ui, |ui| {
             ui.small("good");
-            ui.small("units");
+            ui.small(if w.config.scale.is_some() { "weight" } else { "units" });
             ui.small("value");
             ui.end_row();
             for g in goods {
                 if ui.selectable_label(*good == g, &w.config.goods[g].name).clicked() {
                     *good = g;
                 }
-                ui.label(short(year.goods[g].0));
+                ui.label(delivered(g, year.goods[g].0));
                 ui.label(short(year.goods[g].1));
                 ui.end_row();
             }

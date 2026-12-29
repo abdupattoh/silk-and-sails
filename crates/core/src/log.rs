@@ -35,6 +35,10 @@ impl Log {
             "# pack={} seed={} from_day={} every={every} traders={} toll={}\n",
             c.name, c.seed, w.day, w.traders.len(), c.market.toll
         );
+        let about = match c.scale {
+            Some(x) => format!("{about}# figures are model units: one person stands for {}, one unit of bulk weighs {} kg\n", x.people_per_head, x.bulk_kg),
+            None => about,
+        };
         let mut towns = about.clone() + "day,town,population,houses,born,died,moved_in,moved_out,meals,needs,missed_no_food,missed_no_money,price_level,household_coin,market_coin,turned_away,shop_coin,merchant_coin,on_farmsteads";
         for g in &c.goods {
             let _ = write!(towns, ",{},{}", cell(&format!("price {}", g.name)), cell(&format!("stock {}", g.name)));

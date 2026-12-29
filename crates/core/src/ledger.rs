@@ -105,6 +105,13 @@ impl Ledger {
     }
 
     /// Units delivered a day, lately.
+    pub fn bulk_a_day(&self, config: &crate::Config) -> f64 {
+        let recent: Vec<&Trade> = self.spells.iter().rev().take(2).collect();
+        let days: u64 = recent.iter().map(|s| s.days).sum();
+        let load = |t: &Trade| t.goods.iter().zip(&config.goods).map(|(x, g)| x.0 * g.bulk).sum::<f64>();
+        recent.iter().map(|s| load(s)).sum::<f64>() / days.max(1) as f64
+    }
+
     pub fn units_a_day(&self) -> f64 {
         let recent: Vec<&Trade> = self.spells.iter().rev().take(2).collect();
         let days: u64 = recent.iter().map(|s| s.days).sum();

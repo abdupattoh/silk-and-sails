@@ -1,6 +1,9 @@
 # Written by tools/real_scale.py; change that, not this.
 name = "Northern towns, 1400, real scale"
 
+[scale]
+"people_per_head" = 1.0
+
 [map]
 "rank" = [{ "name" = "great port", "count" = 3, "population" = [8000, 12000] }, { "name" = "market town", "count" = 5, "population" = [2500, 3500], "port" = true }, { "name" = "village", "count" = 80, "population" = [600, 1000] }]
 "settlements" = 88
@@ -172,20 +175,28 @@ name = "Northern towns, 1400, real scale"
 [[transport]]
 "name" = "mule"
 "capacity" = 8.0
+"share" = 0.62
 
 [[transport]]
 "name" = "wagon"
 "capacity" = 20.0
 "price" = 12.0
 "cost_per_day" = 0.75
+"share" = 0.2
 
 [[transport]]
 "name" = "river barge"
 "capacity" = 250.0
+"price" = 250.0
+"cost_per_day" = 2.0
+"share" = 0.1
 
 [[transport]]
 "name" = "cog"
 "capacity" = 1500.0
+"price" = 600.0
+"cost_per_day" = 5.0
+"share" = 0.08
 
 [[work]]
 "name" = "wells"

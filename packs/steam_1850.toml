@@ -11,6 +11,12 @@ style = "brick"
 assets = "central_europe"
 year = 1850
 
+# What the model's figures stand for on screen. One person here is this many
+# real people, and one unit of bulk is this many kilos.
+[scale]
+people_per_head = 100.0
+bulk_kg = 50.0
+
 [map]
 # No town is put where its land would give less than a meal a day for each
 # person of the smallest village.

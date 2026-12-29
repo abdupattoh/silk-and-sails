@@ -205,7 +205,7 @@ impl Dock {
                     art.person(painter, feet, h, Color32::from_rgb(170, 120, 60), step, b - a, c.trader * 4 + k as usize);
                     icons::draw(painter, good.icon, feet - Vec2::new(0.0, h * 1.25), 6.0 * unit, hex(&good.color));
                 }
-                let text = format!("{}{amount:.0} {}", if off { "\u{2193} " } else { "\u{2191} " }, good.name);
+                let text = format!("{}{} {}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::load(&w.config, amount * good.bulk), good.name);
                 let font = FontId::proportional(12.0);
                 let spot = stop + Vec2::new(0.0, r * 1.5);
                 let galley = painter.layout_no_wrap(text.clone(), font.clone(), art::INK);

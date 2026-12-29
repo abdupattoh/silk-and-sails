@@ -35,3 +35,13 @@ tenth or less of the people such land had in 1400.
 
 Iron is also light on inputs: 2 units of ore and 2 of timber make 1 of iron,
 where charcoal smelting took several times that by weight.
+
+## Adopted (v0.30.179)
+
+Each pack's `[scale]` section says how many real people one model person stands
+for (100) and what a unit of bulk weighs (50 kg). The screen shows real
+figures; the model and its saved log still count in model units. The 1400 pack
+now has 3 km map squares, cogs of 80 t and barges of 20 t in a much smaller
+fleet, and markets overseas three times larger. `trials/real_1400.toml` keeps
+its own headcounts, fleet and markets. Design and measurements are in the
+Claude Doc "Silk and Sails: scale, units and historical ratios".

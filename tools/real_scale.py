@@ -32,6 +32,8 @@ def scaled(d, keys, by):
 
 
 over = {"name": pack["name"] + ", real scale"}
+# The trial has its own headcounts, fleet and markets.
+over["scale"] = {"people_per_head": 1.0}
 over["map"] = {"rank": [
     {"name": "great port", "count": 3, "population": [8000, 12000]},
     {"name": "market town", "count": 5, "population": [2500, 3500], "port": True},
@@ -56,8 +58,10 @@ over["recipe"] = named("recipe", recipe)
 over["tier"] = named("tier", lambda t: {"goods": {k: head(v) for k, v in t["goods"].items()}})
 capacity = {"mule": 8.0, "wagon": 20.0, "river barge": 250.0, "cog": 1500.0}
 # A wagon priced and run so that it is worth more than the mule, which is free.
-wagon = {"price": 12.0, "cost_per_day": 0.75}
-over["transport"] = named("transport", lambda t: {"capacity": capacity[t["name"]], **(wagon if t["name"] == "wagon" else {})})
+fleet = {"mule": {"share": 0.62}, "wagon": {"price": 12.0, "cost_per_day": 0.75, "share": 0.2},
+         "river barge": {"price": 250.0, "cost_per_day": 2.0, "share": 0.1},
+         "cog": {"price": 600.0, "cost_per_day": 5.0, "share": 0.08}}
+over["transport"] = named("transport", lambda t: {"capacity": capacity[t["name"]], **fleet[t["name"]]})
 over["traders"] = {"count": 500, "starting_cash": 20.0}
 m = pack["market"]
 over["market"] = {
@@ -115,7 +119,7 @@ over.setdefault("traders", {})["capital_per_load"] = 1.0
 over["labour"] = {"shop_hands": people(pack["labour"]["shop_hands"])}
 # The markets over the sea take and send whole shiploads: as many barrels a day
 # as the pack has units, which in meals is many times more.
-over["outside"] = named("outside", lambda o: {"credit": o["credit"] * 5.0})
+over["outside"] = named("outside", lambda o: {"credit": o["credit"] * 5.0 / 3.0})
 
 
 def value(v):

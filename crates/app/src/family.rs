@@ -56,6 +56,9 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                 closed |= close(ui);
             });
             ui.label(text(format!("{} living, {} buried", living.len(), folk.family().count() - living.len()), false, 13.0));
+            if crate::real::each(&w.config) > 1.0 {
+                ui.label(text(format!("One family, standing for about {} like it.", crate::real::round_each(&w.config)), false, 13.0));
+            }
             if let Some(&p) = living.first() {
                 let town = usize::from(folk.people[p as usize].town);
                 if ui.button(format!("Look into {}", w.settlements[town].name)).clicked() {

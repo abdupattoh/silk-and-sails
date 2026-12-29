@@ -11,6 +11,7 @@ mod ground;
 mod graphs;
 mod layout;
 mod plan;
+mod real;
 mod icons;
 mod key;
 mod report;
@@ -408,10 +409,11 @@ impl App {
             let owners = fleet.get(m).copied().unwrap_or(0);
             ui.selectable_value(&mut app.vehicle, m, format!("{}: {owners} traders", t.name));
         }
+        let kg = c.scale.map(|s| s.bulk_kg);
         let t = &mut c.transports[app.vehicle];
-        ui.add(Slider::new(&mut t.capacity, 0.5..=300.0).logarithmic(true).text("load"));
-        ui.add(Slider::new(&mut t.cost_per_day, 0.0..=20.0).text("cost per day"));
-        ui.add(Slider::new(&mut t.price, 0.0..=2000.0).text("price"));
+        ui.add(real::in_tonnes(Slider::new(&mut t.capacity, 0.5..=2500.0).logarithmic(true).text("load"), kg));
+        ui.add(Slider::new(&mut t.cost_per_day, 0.0..=50.0).text("cost per day"));
+        ui.add(Slider::new(&mut t.price, 0.0..=5000.0).text("price"));
         });
         self.section(ui, "Traders", Topic::Traders, false, |app, ui| {
         let c = &mut app.world.config;
@@ -462,6 +464,7 @@ impl App {
 
     fn people(&mut self, ui: &mut egui::Ui) {
         let total: u32 = self.world.settlements.iter().map(|s| s.population).sum();
+        let total = real::people(&self.world.config, f64::from(total));
         ui.small(format!("{total} people in {} settlements", self.world.settlements.iter().filter(|t| t.outside.is_none()).count()));
         let f = &mut self.world.config.founding;
         ui.add(Slider::new(&mut f.chance, 0.0..=0.05).text("found new towns"));
@@ -577,10 +580,10 @@ impl App {
             ui.end_row();
             for (g, good) in w.config.goods.iter().enumerate() {
                 if let Some(offer) = market.goods.get(&good.name) {
-                    ui.small(&good.name);
+                    ui.small(real::unit(&w.config, g));
                     ui.small(format!("{:.1}", w.price(self.town, g)));
-                    ui.small(format!("{:.0}", town.stock[g]));
-                    ui.small(format!("{:.0}", offer.daily));
+                    ui.small(real::goods(&w.config, g, town.stock[g]));
+                    ui.small(real::goods(&w.config, g, offer.daily));
                     ui.end_row();
                 }
             }
@@ -601,7 +604,14 @@ impl App {
         }
         heading(ui, &mut self.rules, "People", Topic::Households);
         heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
-        ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
+        let c = &w.config;
+        let many = |n: f64| real::people(c, n);
+        if c.scale.is_some() {
+            ui.label(format!("Town and district: {} people, {} households", many(town.population.into()), many(town.houses)));
+            ui.small(format!("One house or person drawn stands for about {}.", real::round_each(c)));
+        } else {
+            ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
+        }
         if w.config.investment.is_some() {
             let workshops: f64 = town.sites.iter().map(|x| x.added).sum();
             let stores: f64 = town.added_space.iter().sum();
@@ -613,12 +623,12 @@ impl App {
         if town.founded > 0 {
             ui.small(format!("founded on day {}", town.founded));
         } else {
-            ui.small(format!("started with {}", town.founders));
+            ui.small(format!("started with {}", many(town.founders.into())));
         }
-        ui.small(format!("born {}, died {}", town.born, town.died));
-        ui.small(format!("moved in {}, moved out {}", town.moved_in, town.moved_out));
+        ui.small(format!("born {}, died {}", many(town.born.into()), many(town.died.into())));
+        ui.small(format!("moved in {}, moved out {}", many(town.moved_in.into()), many(town.moved_out.into())));
         if out >= 1.0 {
-            ui.small(format!("{out:.0} live on farmsteads, {:.0} in the town", f64::from(town.population) - out));
+            ui.small(format!("{} live on farmsteads, {} in the town", many(out), many(f64::from(town.population) - out)));
         }
         if town.population == 0 {
             ui.label("Deserted");
@@ -626,11 +636,11 @@ impl App {
             ui.label(format!("Food needs met {:.0}%", town.fed * 100.0));
             let meals: f64 = w.shipments.iter().filter(|x| x.to == self.town).map(|x| x.amount * w.config.goods[x.good].food).sum();
             if meals > 0.0 {
-                ui.label(format!("Food ordered and on its way: {meals:.0} meals"));
+                ui.label(format!("Food ordered and on its way: {} meals", many(meals)));
             }
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
-        let warehoused: Vec<String> = w.config.goods.iter().zip(&town.merchants.stock).filter(|x| *x.1 >= 1.0).map(|x| format!("{:.0} {}", x.1, x.0.name)).collect();
+        let warehoused: Vec<String> = w.config.goods.iter().zip(&town.merchants.stock).filter(|x| *x.1 >= 1.0).map(|x| format!("{} {}", real::load(&w.config, x.1 * x.0.bulk), x.0.name)).collect();
         if !warehoused.is_empty() {
             ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
         }
@@ -672,7 +682,8 @@ impl App {
         let left: Vec<Option<f64>> = (0..shops).map(|k| w.deposit_left(self.town, w.settlements[self.town].sites[k].recipe)).collect();
         let town = &mut w.settlements[self.town];
         for ((site, name), left) in town.sites.iter_mut().zip(names).zip(left) {
-            ui.add(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name));
+            let kg = w.config.scale.map(|s| s.bulk_kg * w.config.good_index(&w.config.recipes[site.recipe].output).map_or(1.0, |g| w.config.goods[g].bulk));
+            ui.add(real::in_tonnes(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name), kg));
             let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
             let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
             let with = match left {
@@ -685,7 +696,8 @@ impl App {
         heading(ui, &mut self.rules, "Households by trade", Topic::Households);
         let town = &w.settlements[self.town];
         egui::Grid::new("trades").striped(true).show(ui, |ui| {
-            for h in ["trade", "people", "coin each", "earns/day", "fed"] {
+            let (head, per) = real::coin_head(&w.config);
+            for h in ["trade".into(), "people".into(), format!("coin{per}"), format!("earns/day{per}"), "fed".into()] {
                 ui.small(h);
             }
             ui.end_row();
@@ -705,9 +717,9 @@ impl App {
                     ui.painter().circle_filled(dot.center(), 4.0, hex(color));
                     ui.small(called);
                 });
-                ui.small(format!("{people:.0}"));
-                ui.small(format!("{:.0}", purse / people.max(1.0)));
-                ui.small(format!("{:.1}", earned / people.max(1e-9)));
+                ui.small(real::people(&w.config, people));
+                ui.small(format!("{:.0}", head * purse / people.max(1.0)));
+                ui.small(format!("{:.1}", head * earned / people.max(1e-9)));
                 ui.small(format!("{:.0}%", fed / people.max(1e-9) * 100.0));
                 ui.end_row();
             }
@@ -717,7 +729,7 @@ impl App {
         for (kind, store) in w.config.stores.iter().enumerate() {
             let (held, room) = (w.stored(self.town, kind), w.settlements[self.town].space[kind]);
             let full = (held / room.max(1.0)) as f32;
-            ui.add(egui::ProgressBar::new(full).text(format!("{} {held:.0} of {room:.0}", store.name)));
+            ui.add(egui::ProgressBar::new(full).text(format!("{} {} of {}", store.name, real::load(&w.config, held), real::load(&w.config, room))));
         }
         ui.separator();
         heading(ui, &mut self.rules, "Market", Topic::Prices);
@@ -726,10 +738,10 @@ impl App {
                 ui.small(h);
             }
             ui.end_row();
-            for (g, good) in w.config.goods.iter().enumerate() {
-                ui.label(&good.name);
+            for (g, _) in w.config.goods.iter().enumerate() {
+                ui.label(real::unit(&w.config, g));
                 ui.label(format!("{:.1}", w.price(self.town, g)));
-                ui.label(format!("{:.0}", w.settlements[self.town].stock[g]));
+                ui.label(real::goods(&w.config, g, w.settlements[self.town].stock[g]));
                 ui.label(format!("{:.0}%", w.volatility(self.town, g, 30) * 100.0))
                     .on_hover_text("How much the price moved from one day to the next, over the last 30 days.");
                 ui.end_row();
@@ -829,7 +841,7 @@ impl App {
             Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
         };
         let cargo = t.cargo.map_or("carrying nothing".to_string(), |(g, n)| {
-            format!("carrying {n:.0} {}", w.config.goods[g].name)
+            format!("carrying {} of {}", real::goods(&w.config, g, n), w.config.goods[g].name)
         });
         let mut stop = false;
         egui::Window::new("following")
@@ -844,7 +856,9 @@ impl App {
                 ui.label(doing);
                 ui.label(format!("{cargo}; {:.0} coin", t.cash));
                 if t.cargo.is_some() {
-                    ui.label(format!("paid {:.1} a unit for the load", t.paid()));
+                    let each = t.cargo.map_or(String::new(), |(g, _)| real::load(&w.config, w.config.goods[g].bulk));
+                    let each = if w.config.scale.is_some() { each } else { "unit".into() };
+                    ui.label(format!("paid {:.1} a {each} for the load", t.paid()));
                 }
                 let round: Vec<&str> = t.known.iter().map(|k| name(k.0)).collect();
                 ui.label(format!("works among {}", round.join(", ")));
@@ -856,6 +870,26 @@ impl App {
     }
 
     /// Buttons for those without a wheel.
+    /// A bar in the corner of the map that says how far it is.
+    fn scale_bar(&self, painter: &egui::Painter, area: Rect, tile: f32) {
+        let km = self.world.config.map.km_per_tile as f32;
+        // The longest round distance that stays short on screen.
+        let length = [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0_f32]
+            .into_iter()
+            .find(|d| d / km * tile <= 140.0)
+            .unwrap_or(1.0);
+        let wide = length / km * tile;
+        let start = area.right_bottom() + Vec2::new(-wide - 14.0, -12.0);
+        let end = start + Vec2::new(wide, 0.0);
+        painter.rect_filled(Rect::from_min_max(start + Vec2::new(-8.0, -18.0), end + Vec2::new(8.0, 7.0)), 3.0, Color32::from_black_alpha(130));
+        let line = egui::Stroke::new(2.0, Color32::WHITE);
+        painter.line_segment([start, end], line);
+        for at in [start, end] {
+            painter.line_segment([at + Vec2::new(0.0, -4.0), at + Vec2::new(0.0, 4.0)], line);
+        }
+        painter.text(start + Vec2::new(wide / 2.0, -4.0), Align2::CENTER_BOTTOM, format!("{length:.0} km"), FontId::proportional(12.0), Color32::WHITE);
+    }
+
     fn zoom_buttons(&mut self, ui: &mut egui::Ui, area: Rect) {
         let buttons = [(6.0, 26.0, "+", Some(1.5)), (36.0, 26.0, "-", Some(1.0 / 1.5)), (66.0, 34.0, "all", None)];
         let grow = if self.narrow { 1.6 } else { 1.0 };
@@ -1171,6 +1205,7 @@ impl App {
                 }
             }
         }
+        self.scale_bar(&painter, area, tile);
         self.zoom_buttons(ui, area);
         key::show(ui, area, &mut self.lens, &mut self.key_open);
         self.trader_card(ui, area);
@@ -1296,7 +1331,8 @@ impl App {
                 p.line(line("all towns", 4).color(AVERAGE));
                 p.line(line(&name, 5).color(PICKED));
             });
-            heading(&mut cols[3], open, "People", Topic::Moving);
+            let title = if real::each(&w.config) > 1.0 { "People, thousands" } else { "People" };
+            heading(&mut cols[3], open, title, Topic::Moving);
             let high = top(&cols[3], "people", 6, 7);
             plot("people").show(&mut cols[3], |p| {
                 p.set_auto_bounds([true, false]);
@@ -1396,6 +1432,8 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
             .filter_map(|(i, d)| f(d).map(|v| [first + i as f64, v]))
             .collect()
     };
+    // Real headcounts are charted in thousands.
+    let thousands = if real::each(&w.config) > 1.0 { real::each(&w.config) / 1000.0 } else { 1.0 };
     // Markets over the sea are not towns of this land.
     let home = |i: usize| w.settlements[i].outside.is_none();
     // Shares across the world count people, so a deserted town adds nothing.
@@ -1416,9 +1454,9 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
         series(&|d| d.supplied.get(t).map(|x| x * 100.0)),
         series(&|d| {
             let towns = (0..d.population.len()).filter(|&i| home(i)).count();
-            Some(f64::from(d.population.iter().sum::<u32>()) / towns as f64)
+            Some(f64::from(d.population.iter().sum::<u32>()) / towns as f64 * thousands)
         }),
-        series(&|d| d.population.get(t).map(|&n| f64::from(n))),
+        series(&|d| d.population.get(t).map(|&n| f64::from(n) * thousands)),
     ]
 }
 

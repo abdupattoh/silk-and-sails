@@ -34,6 +34,9 @@ pub struct Config {
     pub style: Style,
     #[serde(default)]
     pub scenery: Scenery,
+    /// What the figures stand for. Only the screen and the saved log use it.
+    #[serde(default)]
+    pub scale: Option<Scale>,
     pub map: MapConfig,
     #[serde(rename = "good")]
     pub goods: Vec<Good>,
@@ -171,6 +174,15 @@ pub struct Rank {
     /// Takes the sites with most water about them before others choose.
     #[serde(default)]
     pub port: bool,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scale {
+    /// Real people for each one in the model.
+    pub people_per_head: f64,
+    /// Kilos a unit of bulk weighs.
+    pub bulk_kg: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
