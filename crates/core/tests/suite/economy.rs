@@ -420,8 +420,17 @@ fn a_market_holds_no_more_than_its_stores() {
             for kind in 0..kinds {
                 let (held, room) = (w.stored(s, kind), w.settlements[s].space[kind]);
                 // A shrinking town's stores fall behind what is in them, which
-                // then must not grow.
-                assert!(held <= room * 1.05 + 1.0 || held <= last[s][kind] + 1e-6, "day {day}: {held} in {room}");
+                // then must not grow. Cargo ordered while there was room may
+                // still land after makers have filled it.
+                let landed: f64 = w
+                    .moves
+                    .iter()
+                    .filter_map(|m| match *m {
+                        Move::Delivered { town, good, amount, .. } if town == s && w.store_of(good) == kind => Some(amount * w.config.goods[good].bulk),
+                        _ => None,
+                    })
+                    .sum();
+                assert!(held <= room * 1.05 + 1.0 || held <= last[s][kind] + landed + 1e-6, "day {day}: {held} in {room}, {landed} landed");
                 last[s][kind] = held;
             }
         }
