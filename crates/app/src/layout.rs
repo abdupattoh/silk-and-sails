@@ -282,7 +282,7 @@ impl App {
                     ui.separator();
                 }
                 // A set width, so that what follows does not jump as the hours pass.
-                let wide = if self.narrow { 210.0 } else { 230.0 };
+                let wide = if self.narrow { 170.0 } else { 230.0 };
                 ui.allocate_ui_with_layout(egui::Vec2::new(wide, ui.spacing().interact_size.y), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.set_min_width(wide);
                     ui.add(egui::Label::new(self.when()).truncate());
@@ -302,6 +302,8 @@ impl App {
 
     fn tabs(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("tabs").show(ui, |ui| {
+            // Five across a phone leave little room for padding.
+            ui.spacing_mut().button_padding.x = 2.0;
             ui.columns(5, |cols| {
                 let tabs = [(View::Graphs, "Graphs"), (View::Flows, "Flows"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
                 for (col, (view, label)) in cols.iter_mut().zip(tabs) {
