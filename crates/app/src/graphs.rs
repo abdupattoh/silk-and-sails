@@ -386,8 +386,8 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         },
         Card {
             title: "Techniques and works",
-            headline: format!("{} of {}", now.upgrades, now.upgrades_possible),
-            status: format!("upgrades taken up, {}", since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young)),
+            headline: format!("{} of {} taken", now.upgrades, now.upgrades_possible),
+            status: since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young),
             rows: [row("Public works built", works.to_string()), row("Stalls and berths added", format!("{}, {}", seen.stalls, seen.berths)), row("Roads and tracks", format!("{} km", compact(seen.road_km)))],
             line: kept(&|t| f64::from(t.upgrades)),
         },

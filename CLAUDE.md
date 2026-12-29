@@ -22,6 +22,12 @@ in `docs/roadmap.md`. Every change to the doc is made to the copy too, in the sa
 - Move finished and superseded entries to the archive section at the bottom, without rewording
   them.
 
+## Research record
+
+The research record is the Claude Doc at https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ, with a
+copy in `docs/research_record.md`. Every finding goes into both, in the same step, as with the
+roadmap.
+
 ## Tests
 
 - `cargo test --release` is the quick set, for use while working.
