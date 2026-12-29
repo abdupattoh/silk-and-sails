@@ -1,4 +1,4 @@
-Version: v0.30.215
+Version: v0.30.216
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -5513,6 +5513,22 @@ def sail(x, z_top, z_low, half_top, half_low, belly, material, stripe=None, turn
         rod((x + a.x, a.y, z), (x + b.x, b.y, z), 0.016, yard, 6)
 
 
+def furled_sail(x, z_top, half, turn=0.0):
+    """A yard with its canvas rolled up and lashed under it."""
+    rot = Matrix.Rotation(turn, 3, "Z")
+    at = lambda u, z: (x + (rot @ Vector((0.04, u, 0))).x, (rot @ Vector((0.04, u, 0))).y, z)
+    rod(at(-half - 0.05, z_top), at(half + 0.05, z_top), 0.016, mat("5a3a22", "planks"), 6)
+    canvas, rope = mat("d8ceb4", "cloth"), mat("6a5434")
+    steps = 8
+    for i in range(steps):
+        a, b = -half + 2 * half * i / steps, -half + 2 * half * (i + 1) / steps
+        # It sags a little between the lashings.
+        mid = (a + b) / 2
+        rod(at(a, z_top - 0.035), at(mid, z_top - 0.055), 0.026, canvas, 8, 0.042)
+        rod(at(mid, z_top - 0.055), at(b, z_top - 0.035), 0.042, canvas, 8, 0.026)
+        rod(at(a, z_top + 0.015), at(a, z_top - 0.065), 0.007, rope, 4)
+
+
 def mast(x, h, z=0.1, r=0.028, flag=None):
     wood = mat("6a4626", "planks")
     rod((x, 0, z), (x, 0, h), r, wood, 8, r * 0.55)
@@ -5525,7 +5541,7 @@ def stays(a, b):
     rod(a, b, 0.0045, mat("3a2c1c"), 4)
 
 
-def cog():
+def cog(furled=False):
     wood, deck = mat("7a4c2a", "planks"), mat("b88c58", "planks")
     hull([(-0.82, 0.14, 0.12, 0.44), (-0.62, 0.27, 0.0, 0.34), (-0.2, 0.33, -0.08, 0.25),
           (0.3, 0.32, -0.08, 0.25), (0.66, 0.22, -0.01, 0.33), (0.9, 0.02, 0.2, 0.46)], wood, deck, bulwark=0.07)
@@ -5537,7 +5553,10 @@ def cog():
             for x in (x0, x1):
                 box(x, y, z - 0.1, 0.035, 0.035, 0.27, mat("d0a050", "planks"))
     mast(0.0, 1.55, flag="b82820")
-    sail(0.0, 1.32, 0.52, 0.46, 0.52, 0.22, mat("ece2c8", "cloth"), mat("a83428", "cloth"), turn=0.3)
+    if furled:
+        furled_sail(0.0, 1.32, 0.48, turn=0.3)
+    else:
+        sail(0.0, 1.32, 0.52, 0.46, 0.52, 0.22, mat("ece2c8", "cloth"), mat("a83428", "cloth"), turn=0.3)
     rod((0.84, 0, 0.42), (1.16, 0, 0.62), 0.02, wood, 6)
     for end in ((1.14, 0, 0.6), (-0.8, 0, 0.5)):
         stays((0, 0, 1.52), end)
@@ -5547,7 +5566,7 @@ def cog():
         crate(x, y, 0.18, 0.11, i * 0.5) if i else barrel(x, y, 0.18, 1.0)
 
 
-def fullrig():
+def fullrig(furled=False):
     """A three-masted sailing ship, for around 1800."""
     black, deck, white = mat("2e2620", "planks"), mat("b89466", "planks"), mat("e8e0c8")
     hull([(-1.2, 0.17, 0.08, 0.46), (-0.95, 0.27, -0.03, 0.34), (-0.4, 0.3, -0.09, 0.27),
@@ -5561,11 +5580,14 @@ def fullrig():
         mast(x, h, 0.2, flag="b82820" if i == 1 else None)
         levels = [(0.55, 0.95, 0.36), (1.0, 1.35, 0.3), (1.39, h - 0.08, 0.22)]
         for low, high, half in levels:
-            sail(x, high, low, half * 0.86, half, 0.13, mat("e8dfc4", "cloth"), turn=0.34)
+            if furled:
+                furled_sail(x, high, half * 0.9, turn=0.34)
+            else:
+                sail(x, high, low, half * 0.86, half, 0.13, mat("e8dfc4", "cloth"), turn=0.34)
         for y in (-0.29, 0.29):
             stays((x, 0, h - 0.05), (x - 0.14, y, 0.28))
     rod((1.18, 0, 0.38), (1.72, 0, 0.66), 0.024, mat("6a4626", "planks"), 6, 0.012)
-    for z, x in ((1.75, 1.66), (1.3, 1.45)):
+    for z, x in () if furled else ((1.75, 1.66), (1.3, 1.45)):
         mesh([(0.72, 0, z), (x, 0, 0.64), (0.82, 0.03, 0.5)], [(0, 1, 2)], mat("e8dfc4", "cloth"))
 
 
@@ -5657,6 +5679,142 @@ def train(loaded):
         for i in range(8):
             ball(-0.93 + (i % 4) * 0.14, -0.06 + (i // 4) * 0.12, 0.31, 0.09, mat("2a282c"), squash=0.7, rough=0.4, seed=i, detail=1)
 
+
+# ---- What lies on a market table ----
+def trestle_bare():
+    """A plank on two pairs of splayed legs."""
+    wood = mat("9a7446", "planks")
+    box(0, -0.12, 0.17, 0.72, 0.28, 0.035, wood)
+    for x in (-0.28, 0.28):
+        for y in (-0.22, -0.02):
+            rod((x - 0.05, y, 0), (x, y, 0.18), 0.018, wood, 6)
+            rod((x + 0.05, y, 0), (x, y, 0.18), 0.018, wood, 6)
+
+
+def covered_trestle():
+    """A trestle with the two posts behind it that carry a cover."""
+    trestle_bare()
+    for x in (-0.36, 0.36):
+        rod((x, 0.2, 0), (x, 0.2, 0.68), 0.02, mat("9a7446", "planks"))
+        rod((x, -0.26, 0), (x, -0.26, 0.2), 0.02, mat("9a7446", "planks"))
+
+
+def table_cloth():
+    covered_trestle()
+    colours = ["a8383b", "3b5e8c", "c8963e", "e6dec8"]
+    for i in range(6):
+        x, z = -0.27 + (i % 3) * 0.27, 0.205 + (i // 3) * 0.05
+        box(x, -0.13 + (i // 3) * 0.02, z, 0.22, 0.2, 0.045, mat(colours[(i + i // 3) % 4], "cloth"), turn=(i % 3 - 1) * 0.08, bevel=0.012)
+
+
+def table_bread():
+    covered_trestle()
+    for i in range(9):
+        ball(-0.28 + (i % 5) * 0.14, -0.19 + (i // 5) * 0.12, 0.235, 0.055, mat(["c8883c", "b06c2c", "d8a050"][i % 3]), squash=0.6, rough=0.12, seed=i)
+    for k, x in enumerate((-0.44, 0.45)):
+        ball(x, -0.14, 0.07, 0.08, mat("c8b084", "cloth"), squash=1.1, rough=0.2, seed=40 + k)
+        ball(x, -0.14, 0.15, 0.045, mat("f0e8d8"), squash=0.4, seed=50 + k)
+
+
+def table_fish():
+    covered_trestle()
+    silver, back = mat("b8c4d0", "plain", 0.35), mat("6a7c94", "plain", 0.45)
+    for i in range(10):
+        x, y = -0.27 + (i % 5) * 0.13, -0.19 + (i // 5) * 0.12
+        rod((x - 0.05, y, 0.228), (x, y + 0.012, 0.232), 0.008, silver if i % 3 else back, 6, 0.028)
+        rod((x, y + 0.012, 0.232), (x + 0.05, y + 0.02, 0.228), 0.028, silver if i % 3 else back, 6, 0.006)
+    barrel(-0.46, -0.12, 0, 1.2)
+    basket(0.46, -0.14)
+
+
+def table_iron():
+    covered_trestle()
+    iron, dull = mat("4a4c54", "plain", 0.4), mat("6a5a50", "plain", 0.5)
+    for k, x in enumerate((-0.27, -0.12)):
+        rod((x, -0.16, 0.2), (x, -0.16, 0.27), 0.045, iron, 10, 0.058)
+    for k in range(4):
+        x = 0.02 + k * 0.055
+        rod((x, -0.23, 0.215), (x + 0.02, -0.04, 0.215), 0.01, mat("8a6438", "planks"), 5)
+        box(x + 0.02, -0.04, 0.205, 0.05, 0.035, 0.035, iron)
+    box(0.28, -0.13, 0.205, 0.12, 0.1, 0.05, dull)
+    box(0.29, -0.13, 0.255, 0.18, 0.07, 0.03, iron)
+
+
+# ---- Small things about a yard and a quay ----
+def laundry():
+    wood = mat("7a5a34", "planks")
+    for x in (-0.32, 0.32):
+        rod((x, 0, 0), (x, 0, 0.34), 0.015, wood, 6)
+    rod((-0.32, 0, 0.32), (0, 0, 0.29), 0.004, mat("4a3c2c"), 4)
+    rod((0, 0, 0.29), (0.32, 0, 0.32), 0.004, mat("4a3c2c"), 4)
+    for i, (x, w, h, c) in enumerate(((-0.22, 0.1, 0.14, "f2eee4"), (-0.08, 0.09, 0.11, "d8ccb0"), (0.07, 0.14, 0.17, "f4f0e8"), (0.22, 0.08, 0.1, "8ca0b8"))):
+        box(x, 0, 0.29 - h, w, 0.012, h, mat(c, "cloth"), turn=(i % 2) * 0.12)
+
+
+def handcart():
+    wood = mat("8a6438", "planks")
+    box(0, 0, 0.1, 0.3, 0.18, 0.025, wood)
+    for y in (-0.085, 0.085):
+        box(0, y, 0.12, 0.3, 0.018, 0.06, wood)
+        rod((-0.14, y, 0.12), (-0.32, y, 0.16), 0.012, wood, 5)
+    for y in (-0.11, 0.11):
+        wheel(0.05, y, 0.1, 0.09)
+    ball(0.04, 0, 0.17, 0.065, mat("c8b084", "cloth"), squash=0.8, rough=0.25, seed=3)
+
+
+def well_pump():
+    stone, wood, iron = mat("9a948a", "stone"), mat("7a5a34", "planks"), mat("3a3a40", "plain", 0.45)
+    rod((0, 0, 0), (0, 0, 0.12), 0.14, stone, 12)
+    rod((0, 0, 0.1), (0, 0, 0.122), 0.1, mat("1c2830", "plain", 0.3), 12)
+    for x in (-0.13, 0.13):
+        rod((x, 0, 0.1), (x, 0, 0.38), 0.016, wood, 6)
+    rod((-0.15, 0, 0.36), (0.15, 0, 0.36), 0.014, iron, 8)
+    rod((0, 0, 0.36), (0, 0, 0.2), 0.004, iron, 4)
+    rod((0, 0, 0.15), (0, 0, 0.21), 0.035, wood, 8, 0.042)
+    gable(0, 0, 0.38, 0.34, 0.2, 0.09, mat("7c4a34", "tiles"), wood)
+
+
+def woodstack():
+    ends, bark = mat("c89c64", "planks"), mat("6a4a2c", "planks")
+    for row in range(4):
+        for i in range(7 - row % 2):
+            x, z = -0.18 + i * 0.06 + (row % 2) * 0.03, 0.03 + row * 0.052
+            rod((x, -0.07, z), (x, 0.07, z), 0.029, bark, 8)
+            rod((x, -0.074, z), (x, -0.07, z), 0.026, ends, 8)
+    box(0, 0, 0.245, 0.48, 0.2, 0.02, bark)
+
+
+def bench_pots():
+    wood = mat("8a6438", "planks")
+    box(0, 0, 0.09, 0.34, 0.11, 0.022, wood)
+    for x in (-0.13, 0.13):
+        box(x, 0, 0, 0.03, 0.09, 0.09, wood)
+    for k, x in enumerate((-0.09, 0.09)):
+        rod((x, 0, 0.11), (x, 0, 0.16), 0.028, mat("b05c38"), 9, 0.042)
+        for i in range(5):
+            ball(x + math.cos(i * 1.3) * 0.022, math.sin(i * 1.3) * 0.022, 0.18 + (i % 2) * 0.015, 0.022, mat(["4c7c30", "c84858" if k else "e0b030"][i % 3 == 0]), seed=i, detail=1)
+
+
+def slipway():
+    """A hull in frame on the stocks."""
+    wood, fresh = mat("7a5030", "planks"), mat("c89860", "planks")
+    for x in (-0.45, 0.0, 0.45):
+        box(x, 0, 0, 0.1, 0.62, 0.08, wood)
+    rod((-0.62, 0, 0.12), (0.55, 0, 0.12), 0.03, wood, 8)
+    rod((0.55, 0, 0.12), (0.72, 0, 0.42), 0.028, wood, 8)
+    rod((-0.62, 0, 0.12), (-0.68, 0, 0.46), 0.028, wood, 8)
+    for i in range(7):
+        x = -0.48 + i * 0.165
+        half = 0.27 - abs(x) * 0.2
+        for side in (-1, 1):
+            rod((x, 0, 0.12), (x, side * half * 0.75, 0.17), 0.016, fresh, 6)
+            rod((x, side * half * 0.75, 0.17), (x, side * half, 0.34), 0.016, fresh, 6)
+    for side in (-1, 1):
+        rod((-0.66, 0, 0.4), (-0.3, side * 0.21, 0.33), 0.012, fresh, 5)
+        rod((-0.3, side * 0.21, 0.33), (0.2, side * 0.23, 0.33), 0.012, fresh, 5)
+        rod((0.2, side * 0.23, 0.33), (0.68, 0, 0.4), 0.012, fresh, 5)
+        rod((-0.12, side * 0.4, 0), (-0.12, side * 0.25, 0.28), 0.014, wood, 6)
+
 ===== FILE: tools/art/render.py =====
 
 """Renders the models in models.py into picture sheets the app draws from.
@@ -5713,6 +5871,12 @@ def jobs():
         ("cornexchange", 120, 1.8, m.cornexchange, [8.0]), ("heap", 120, 0.6, m.heap, [0.0]),
         ("station", 120, 2.3, m.station, [6.0]), ("tilt", 120, 0.85, m.tilt, [0.0]), ("table", 120, 0.85, m.table, [0.0]), ("booth", 120, 0.85, m.booth, [0.0]),
         ("markethall", 120, 2.0, m.markethall, [8.0]),
+        ("table_cloth", 120, 0.85, m.table_cloth, [0.0]), ("table_bread", 120, 0.85, m.table_bread, [0.0]),
+        ("table_fish", 120, 0.85, m.table_fish, [0.0]), ("table_iron", 120, 0.85, m.table_iron, [0.0]),
+        ("trestle_bare", 120, 0.85, m.trestle_bare, [0.0]), ("laundry", 120, 0.65, m.laundry, [0.0]),
+        ("handcart", 120, 0.6, m.handcart, [18.0]), ("well_pump", 120, 0.45, m.well_pump, [18.0]),
+        ("woodstack", 120, 0.55, m.woodstack, [12.0]), ("bench_pots", 120, 0.45, m.bench_pots, [0.0]),
+        ("slipway", 110, 1.6, m.slipway, [18.0]),
         ("tower", 100, 0.7, m.tower, [0.0]), ("fountain", 100, 0.75, m.fountain, [0.0]),
         ("pier", 100, 2.0, m.pier, [0.0]), ("crane", 100, 0.6, m.crane, [0.0]),
         ("cargo", 100, 0.5, m.cargo_pile, [20.0]),
@@ -5759,8 +5923,9 @@ def jobs():
             ("train" + tag, 100, 1.6, lambda l=loaded: m.train(l), around),
         ]
     out += [("cog", 110, 2.0, m.cog, around), ("fullrig", 110, 2.9, m.fullrig, around), ("steamer", 110, 3.0, m.steamer, around)]
+    out += [("cog_moored", 110, 2.0, lambda: m.cog(True), around), ("fullrig_moored", 110, 2.9, lambda: m.fullrig(True), around)]
     # What stands still gathers snow in winter.
-    moving = ("cow", "pig", "goose", "plough", "cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
+    moving = ("cow", "pig", "goose", "plough", "cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds", "laundry", "cog_moored", "fullrig_moored")
     out += [(f"{n}_snow", p, s, b, t) for n, p, s, b, t in out
             if not n.startswith(moving) and not n.endswith(("_blossom", "_fall")) and not (n.startswith(("oak", "birch")) and "_" not in n)]
     return out
@@ -20931,6 +21096,13 @@ pub fn of(w: &World) -> (usize, &'static Scenery) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_street_pictures_are_in_the_sheets() {
+        for name in ["cog_moored", "fullrig_moored", "table_cloth", "table_bread", "table_fish", "table_iron", "trestle_bare", "laundry", "handcart", "well_pump", "woodstack", "bench_pots", "slipway"] {
+            assert!(crate::sheets::SPRITES.iter().any(|s| s.0 == name), "{name} is not drawn");
+        }
+    }
     use crate::sheets::SPRITES;
     use sim_core::config::Config;
 
@@ -28857,7 +29029,7 @@ use crate::layer::Layer;
 use crate::plan::{self, Plan, along, height_at};
 use crate::{hex, icons};
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use sim_core::config::{Look, Style};
+use sim_core::config::{Icon, Look, Style};
 use sim_core::{Place, World};
 
 /// How high a grown person is drawn, in units of the model: they pass under a
@@ -28927,6 +29099,24 @@ fn citizen_card(folk: &Register, person: u32, household: u32, called: &str, town
     Card::new(folk.name(person), format!("aged {}, {called} of {town}", folk.age(person))).row("Household", kin)
 }
 
+/// Where boats are built: on the shore past the last pier of a port with a
+/// quay.
+fn boatyard(plan: &Plan) -> Option<Pos2> {
+    let &last = plan.piers.last().filter(|_| plan.harbour && plan.port >= 1)?;
+    let at = last + plan.seaward.rot90() * 2.2 * plan.bu;
+    Some(at - plan.seaward * 0.4 * plan.bu)
+}
+
+/// The trestle laid out for a kind of goods.
+fn wares(icon: Icon) -> &'static str {
+    match icon {
+        Icon::Bolt | Icon::Fleece | Icon::Pelt => "table_cloth",
+        Icon::Loaf | Icon::Sheaf => "table_bread",
+        Icon::Fish | Icon::Barrel | Icon::Crystal => "table_fish",
+        Icon::Tool | Icon::Lump | Icon::Log => "table_iron",
+    }
+}
+
 /// A fenced yard behind a house: a kitchen garden, an orchard with geese, or a
 /// work yard with a pig.
 #[allow(clippy::too_many_arguments)]
@@ -28959,6 +29149,11 @@ fn burgage_yard<'a>(painter: &'a Painter, art: &'a Sprites, later: &mut Layer<'a
     }
     // A spot in the yard: so far across and so far back.
     let spot = |x: f32, y: f32| corners[0].lerp(corners[1], x).lerp(corners[3].lerp(corners[2], x), y);
+    if art::jitter(plot.seed, 79) < 0.6 {
+        let thing = ["laundry", "handcart", "well_pump", "woodstack", "bench_pots"][plot.seed / 4 % 5];
+        // By the back door.
+        later.draw(thing, 0, spot(0.5, 0.15), 0.65 * bu, 0.0, Color32::WHITE);
+    }
     match plot.seed % 4 {
         0 | 1 => {
             for (x, y) in [(0.3, 0.45), (0.7, 0.45), (0.3, 0.85), (0.7, 0.85)] {
@@ -29537,6 +29732,7 @@ enum Thing {
     Kontor(usize),
     Public,
     Shed,
+    Slipway,
     Inn,
     /// Goods stacked on the quay.
     Stack(usize),
@@ -29623,6 +29819,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     things.extend(plan.kontors.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Kontor(i))));
     things.extend(plan.public.iter().map(|p| (p.at.y, Thing::Public)));
     things.extend(plan.shed.iter().map(|p| (p.at.y, Thing::Shed)));
+    things.extend(boatyard(plan).map(|p| (p.y, Thing::Slipway)));
     things.extend(plan.inn.iter().map(|p| (p.at.y, Thing::Inn)));
     for (k, plots) in plan.sites.iter().enumerate() {
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
@@ -30059,6 +30256,12 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let card = Card::new("The Landing Store", format!("of {}", town.name)).row("Goods wait here for cart or boat", "");
                 explain(&mut hits, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "shed", card);
             }
+            Thing::Slipway => {
+                let Some(at) = boatyard(plan) else { continue };
+                art.draw(painter, "slipway", 0, at, bu * 1.1, 0.0, white);
+                let card = Card::new("The Boatyard", format!("on the strand of {}", town.name)).row("A hull stands in frame on the stocks", "");
+                explain(&mut hits, Rect::from_center_size(at - Vec2::new(0.0, 0.3 * bu), Vec2::new(1.4, 0.8) * bu), "slipway", card);
+            }
             Thing::Public => {
                 let Some(plot) = &plan.public else { continue };
                 let exchange = assets::year(w) >= 1750;
@@ -30210,14 +30413,7 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
         let Some(g) = g.filter(|_| open) else {
             // Bare trestles here and there, the rest carried home.
             if i % 3 == 0 {
-                let painter = later.painter;
-                later.add(base.y, move || {
-                    let top = Rect::from_center_size(base - Vec2::new(0.0, 0.14 * bu), Vec2::new(0.42, 0.09) * bu);
-                    for x in [top.left() + 0.05 * bu, top.right() - 0.05 * bu] {
-                        painter.line_segment([Pos2::new(x, top.bottom()), Pos2::new(x, base.y)], Stroke::new(0.04 * bu, Color32::from_rgb(78, 56, 36)));
-                    }
-                    painter.rect_filled(top, 0.0, Color32::from_rgb(142, 108, 70));
-                });
+                later.draw("trestle_bare", 0, base, size, 0.0, white);
             }
             return;
         };
@@ -30226,6 +30422,8 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
         let tint = custom.tints.get(pick(custom.tints.len(), 58)).map_or(Color32::WHITE, |t| hex(t));
         // Some spread their goods on the ground; a booth or an awning stands
         // over the rest.
+        // The trestle shows what it is that is sold.
+        let wares = wares(good.icon);
         match cover {
             "ground" => {
                 for (dx, dy) in [(-0.16, -0.06), (0.17, 0.02)] {
@@ -30234,11 +30432,11 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
             }
             "booth" => later.draw("booth", 0, base, size, 0.0, white),
             "awning" => {
-                later.draw("stall", 0, base, size, 0.0, white);
+                later.draw(wares, 0, base, size, 0.0, white);
                 later.draw("awning", 0, base, size, 0.0, tint);
             }
             _ => {
-                later.draw("table", 0, base, size, 0.0, white);
+                later.draw(wares, 0, base, size, 0.0, white);
                 later.draw("tilt", 0, base, size, 0.0, tint);
             }
         }
@@ -30726,6 +30924,9 @@ impl Sprites {
             (Craft::SteamBarge, true) => "steambarge_full",
             (Craft::Train, false) => "train",
             (Craft::Train, true) => "train_full",
+            // At rest their canvas is furled.
+            (Craft::Sail, _) if !moving => "cog_moored",
+            (Craft::Ship, _) if !moving => "fullrig_moored",
             (Craft::Sail, _) => "cog",
             (Craft::Ship, _) => "fullrig",
             (Craft::Steam, _) => "steamer",

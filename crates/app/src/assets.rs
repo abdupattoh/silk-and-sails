@@ -219,6 +219,13 @@ pub fn of(w: &World) -> (usize, &'static Scenery) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_street_pictures_are_in_the_sheets() {
+        for name in ["cog_moored", "fullrig_moored", "table_cloth", "table_bread", "table_fish", "table_iron", "trestle_bare", "laundry", "handcart", "well_pump", "woodstack", "bench_pots", "slipway"] {
+            assert!(crate::sheets::SPRITES.iter().any(|s| s.0 == name), "{name} is not drawn");
+        }
+    }
     use crate::sheets::SPRITES;
     use sim_core::config::Config;
 

@@ -52,6 +52,12 @@ def jobs():
         ("cornexchange", 120, 1.8, m.cornexchange, [8.0]), ("heap", 120, 0.6, m.heap, [0.0]),
         ("station", 120, 2.3, m.station, [6.0]), ("tilt", 120, 0.85, m.tilt, [0.0]), ("table", 120, 0.85, m.table, [0.0]), ("booth", 120, 0.85, m.booth, [0.0]),
         ("markethall", 120, 2.0, m.markethall, [8.0]),
+        ("table_cloth", 120, 0.85, m.table_cloth, [0.0]), ("table_bread", 120, 0.85, m.table_bread, [0.0]),
+        ("table_fish", 120, 0.85, m.table_fish, [0.0]), ("table_iron", 120, 0.85, m.table_iron, [0.0]),
+        ("trestle_bare", 120, 0.85, m.trestle_bare, [0.0]), ("laundry", 120, 0.65, m.laundry, [0.0]),
+        ("handcart", 120, 0.6, m.handcart, [18.0]), ("well_pump", 120, 0.45, m.well_pump, [18.0]),
+        ("woodstack", 120, 0.55, m.woodstack, [12.0]), ("bench_pots", 120, 0.45, m.bench_pots, [0.0]),
+        ("slipway", 110, 1.6, m.slipway, [18.0]),
         ("tower", 100, 0.7, m.tower, [0.0]), ("fountain", 100, 0.75, m.fountain, [0.0]),
         ("pier", 100, 2.0, m.pier, [0.0]), ("crane", 100, 0.6, m.crane, [0.0]),
         ("cargo", 100, 0.5, m.cargo_pile, [20.0]),
@@ -98,8 +104,9 @@ def jobs():
             ("train" + tag, 100, 1.6, lambda l=loaded: m.train(l), around),
         ]
     out += [("cog", 110, 2.0, m.cog, around), ("fullrig", 110, 2.9, m.fullrig, around), ("steamer", 110, 3.0, m.steamer, around)]
+    out += [("cog_moored", 110, 2.0, lambda: m.cog(True), around), ("fullrig_moored", 110, 2.9, lambda: m.fullrig(True), around)]
     # What stands still gathers snow in winter.
-    moving = ("cow", "pig", "goose", "plough", "cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
+    moving = ("cow", "pig", "goose", "plough", "cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds", "laundry", "cog_moored", "fullrig_moored")
     out += [(f"{n}_snow", p, s, b, t) for n, p, s, b, t in out
             if not n.startswith(moving) and not n.endswith(("_blossom", "_fall")) and not (n.startswith(("oak", "birch")) and "_" not in n)]
     return out

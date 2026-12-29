@@ -13,7 +13,7 @@ use crate::layer::Layer;
 use crate::plan::{self, Plan, along, height_at};
 use crate::{hex, icons};
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use sim_core::config::{Look, Style};
+use sim_core::config::{Icon, Look, Style};
 use sim_core::{Place, World};
 
 /// How high a grown person is drawn, in units of the model: they pass under a
@@ -83,6 +83,24 @@ fn citizen_card(folk: &Register, person: u32, household: u32, called: &str, town
     Card::new(folk.name(person), format!("aged {}, {called} of {town}", folk.age(person))).row("Household", kin)
 }
 
+/// Where boats are built: on the shore past the last pier of a port with a
+/// quay.
+fn boatyard(plan: &Plan) -> Option<Pos2> {
+    let &last = plan.piers.last().filter(|_| plan.harbour && plan.port >= 1)?;
+    let at = last + plan.seaward.rot90() * 2.2 * plan.bu;
+    Some(at - plan.seaward * 0.4 * plan.bu)
+}
+
+/// The trestle laid out for a kind of goods.
+fn wares(icon: Icon) -> &'static str {
+    match icon {
+        Icon::Bolt | Icon::Fleece | Icon::Pelt => "table_cloth",
+        Icon::Loaf | Icon::Sheaf => "table_bread",
+        Icon::Fish | Icon::Barrel | Icon::Crystal => "table_fish",
+        Icon::Tool | Icon::Lump | Icon::Log => "table_iron",
+    }
+}
+
 /// A fenced yard behind a house: a kitchen garden, an orchard with geese, or a
 /// work yard with a pig.
 #[allow(clippy::too_many_arguments)]
@@ -115,6 +133,11 @@ fn burgage_yard<'a>(painter: &'a Painter, art: &'a Sprites, later: &mut Layer<'a
     }
     // A spot in the yard: so far across and so far back.
     let spot = |x: f32, y: f32| corners[0].lerp(corners[1], x).lerp(corners[3].lerp(corners[2], x), y);
+    if art::jitter(plot.seed, 79) < 0.6 {
+        let thing = ["laundry", "handcart", "well_pump", "woodstack", "bench_pots"][plot.seed / 4 % 5];
+        // By the back door.
+        later.draw(thing, 0, spot(0.5, 0.15), 0.65 * bu, 0.0, Color32::WHITE);
+    }
     match plot.seed % 4 {
         0 | 1 => {
             for (x, y) in [(0.3, 0.45), (0.7, 0.45), (0.3, 0.85), (0.7, 0.85)] {
@@ -693,6 +716,7 @@ enum Thing {
     Kontor(usize),
     Public,
     Shed,
+    Slipway,
     Inn,
     /// Goods stacked on the quay.
     Stack(usize),
@@ -779,6 +803,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     things.extend(plan.kontors.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Kontor(i))));
     things.extend(plan.public.iter().map(|p| (p.at.y, Thing::Public)));
     things.extend(plan.shed.iter().map(|p| (p.at.y, Thing::Shed)));
+    things.extend(boatyard(plan).map(|p| (p.y, Thing::Slipway)));
     things.extend(plan.inn.iter().map(|p| (p.at.y, Thing::Inn)));
     for (k, plots) in plan.sites.iter().enumerate() {
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
@@ -1215,6 +1240,12 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let card = Card::new("The Landing Store", format!("of {}", town.name)).row("Goods wait here for cart or boat", "");
                 explain(&mut hits, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "shed", card);
             }
+            Thing::Slipway => {
+                let Some(at) = boatyard(plan) else { continue };
+                art.draw(painter, "slipway", 0, at, bu * 1.1, 0.0, white);
+                let card = Card::new("The Boatyard", format!("on the strand of {}", town.name)).row("A hull stands in frame on the stocks", "");
+                explain(&mut hits, Rect::from_center_size(at - Vec2::new(0.0, 0.3 * bu), Vec2::new(1.4, 0.8) * bu), "slipway", card);
+            }
             Thing::Public => {
                 let Some(plot) = &plan.public else { continue };
                 let exchange = assets::year(w) >= 1750;
@@ -1366,14 +1397,7 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
         let Some(g) = g.filter(|_| open) else {
             // Bare trestles here and there, the rest carried home.
             if i % 3 == 0 {
-                let painter = later.painter;
-                later.add(base.y, move || {
-                    let top = Rect::from_center_size(base - Vec2::new(0.0, 0.14 * bu), Vec2::new(0.42, 0.09) * bu);
-                    for x in [top.left() + 0.05 * bu, top.right() - 0.05 * bu] {
-                        painter.line_segment([Pos2::new(x, top.bottom()), Pos2::new(x, base.y)], Stroke::new(0.04 * bu, Color32::from_rgb(78, 56, 36)));
-                    }
-                    painter.rect_filled(top, 0.0, Color32::from_rgb(142, 108, 70));
-                });
+                later.draw("trestle_bare", 0, base, size, 0.0, white);
             }
             return;
         };
@@ -1382,6 +1406,8 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
         let tint = custom.tints.get(pick(custom.tints.len(), 58)).map_or(Color32::WHITE, |t| hex(t));
         // Some spread their goods on the ground; a booth or an awning stands
         // over the rest.
+        // The trestle shows what it is that is sold.
+        let wares = wares(good.icon);
         match cover {
             "ground" => {
                 for (dx, dy) in [(-0.16, -0.06), (0.17, 0.02)] {
@@ -1390,11 +1416,11 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
             }
             "booth" => later.draw("booth", 0, base, size, 0.0, white),
             "awning" => {
-                later.draw("stall", 0, base, size, 0.0, white);
+                later.draw(wares, 0, base, size, 0.0, white);
                 later.draw("awning", 0, base, size, 0.0, tint);
             }
             _ => {
-                later.draw("table", 0, base, size, 0.0, white);
+                later.draw(wares, 0, base, size, 0.0, white);
                 later.draw("tilt", 0, base, size, 0.0, tint);
             }
         }

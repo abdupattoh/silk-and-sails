@@ -233,6 +233,9 @@ impl Sprites {
             (Craft::SteamBarge, true) => "steambarge_full",
             (Craft::Train, false) => "train",
             (Craft::Train, true) => "train_full",
+            // At rest their canvas is furled.
+            (Craft::Sail, _) if !moving => "cog_moored",
+            (Craft::Ship, _) if !moving => "fullrig_moored",
             (Craft::Sail, _) => "cog",
             (Craft::Ship, _) => "fullrig",
             (Craft::Steam, _) => "steamer",
