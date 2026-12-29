@@ -1,4 +1,4 @@
-Version: v0.30.249
+Version: v0.30.250
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -130,6 +130,7 @@ Files:
   crates/app/src/report.rs
   crates/app/src/rules.rs
   crates/app/src/scene.rs
+  crates/app/src/spark.rs
   crates/app/src/sprites.rs
   crates/app/src/street.rs
   crates/app/src/theme.rs
@@ -19866,7 +19867,26 @@ pub struct Tally {
     /// Load in the holds of laden traders, and what those holds could take.
     pub hold_used: f64,
     pub hold_room: f64,
+    /// Running figures of a town, in the order of `Kept`, then how busy each
+    /// kind of workshop is, then the stock of each good.
+    pub seen: Vec<f64>,
 }
+
+/// Where each figure lies in `Tally::seen`.
+#[derive(Clone, Copy)]
+pub enum Kept {
+    Born,
+    Died,
+    MovedIn,
+    MovedOut,
+    Coin,
+    Tax,
+    Stalls,
+    Berths,
+}
+
+/// How many figures `Kept` names.
+pub const KEPT: usize = 8;
 
 impl Tally {
     /// Share of meals eaten.
@@ -19902,12 +19922,14 @@ impl Tally {
         self.turned_away += other.turned_away;
         self.hold_used += other.hold_used;
         self.hold_room += other.hold_room;
+        self.seen.resize(other.seen.len().max(self.seen.len()), 0.0);
+        self.seen.iter_mut().zip(&other.seen).for_each(|(a, b)| *a += b);
     }
 
     /// Halves a sum of two, to stand for both.
     fn halve(&mut self) {
         self.people /= 2.0;
-        self.sectors.iter_mut().chain(&mut self.meals).chain(&mut self.coin).chain(&mut self.capital).chain(&mut self.fleet).for_each(|x| *x /= 2.0);
+        self.sectors.iter_mut().chain(&mut self.meals).chain(&mut self.coin).chain(&mut self.capital).chain(&mut self.fleet).chain(&mut self.seen).for_each(|x| *x /= 2.0);
         self.fed /= 2.0;
         self.hold_used /= 2.0;
         self.hold_room /= 2.0;
@@ -19992,6 +20014,11 @@ impl World {
         Snap { day: self.day, world, towns }
     }
 
+    /// One town's figures as they stand.
+    pub fn town_tally(&self, s: usize) -> Tally {
+        self.tally(s)
+    }
+
     fn tally(&self, s: usize) -> Tally {
         let town = &self.settlements[s];
         let config = &self.config;
@@ -20065,6 +20092,12 @@ impl World {
             t.capital[3] = built;
         }
         t.turned_away = town.queued;
+        t.seen = vec![f64::from(town.born), f64::from(town.died), f64::from(town.moved_in), f64::from(town.moved_out), town.household_cash, town.levies.iter().sum(), f64::from(town.stalls_used), f64::from(town.berths_used)];
+        t.seen.extend((0..config.recipes.len()).map(|r| {
+            let alike = || town.sites.iter().filter(move |x| x.recipe == r);
+            alike().map(|x| x.level * x.capacity).sum::<f64>() / alike().map(|x| x.capacity).sum::<f64>().max(1e-9)
+        }));
+        t.seen.extend(&town.stock);
         // What lies in a market abroad is no capital of this land.
         if town.outside.is_some() {
             t.capital = [0.0; 4];
@@ -24994,7 +25027,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
 
 use crate::{App, country, hex, land_point, real, theme, assets, water_point};
 use std::collections::BTreeMap;
-use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use sim_core::ledger::{Corridor, Trade};
 use sim_core::World;
 
@@ -25116,23 +25149,21 @@ fn arrow(painter: &egui::Painter, line: &[Pos2], size: f32, colour: Color32, rim
     painter.add(Shape::convex_polygon(vec![tip, back + way.rot90() * size * 0.85, back - way.rot90() * size * 0.85], deep, Stroke::new(1.0, rim)));
 }
 
-/// Which colour is which good, and what the lines mean.
-fn legend(painter: &egui::Painter, area: Rect, style: &assets::Style, w: &World, present: &[bool]) {
-    let names: Vec<(Color32, &str)> = (0..present.len()).filter(|&g| present[g]).map(|g| (hex(&w.config.goods[g].color), w.config.goods[g].name.as_str())).collect();
-    if names.is_empty() {
-        return;
-    }
-    let font = FontId::proportional(12.0);
-    let note = painter.layout_no_wrap("thicker: more".to_string(), font.clone(), style.ink);
-    let size = Vec2::new(note.size().x.max(90.0) + 16.0, names.len() as f32 * 15.0 + 26.0);
-    let corner = Pos2::new(area.left() + 6.0, area.bottom() - size.y - 6.0);
-    painter.rect(Rect::from_min_size(corner, size), 4.0, style.paper, Stroke::new(1.0, style.edge), egui::StrokeKind::Inside);
-    for (i, (colour, name)) in names.iter().enumerate() {
-        let y = corner.y + 12.0 + i as f32 * 15.0;
-        painter.line_segment([Pos2::new(corner.x + 8.0, y), Pos2::new(corner.x + 24.0, y)], Stroke::new(5.0, *colour));
-        painter.text(Pos2::new(corner.x + 30.0, y), Align2::LEFT_CENTER, name, font.clone(), style.ink);
-    }
-    painter.galley(Pos2::new(corner.x + 8.0, corner.y + size.y - 17.0), note, style.ink);
+/// Which colour is which good.
+fn legend(ui: &mut egui::Ui, w: &World, ribbons: &[Ribbon]) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().interact_size.y = 16.0;
+        for (g, good) in w.config.goods.iter().enumerate() {
+            if ribbons.iter().any(|r| r.goods.iter().any(|x| x.0 == g)) {
+                // A swatch and its name keep together when the line wraps.
+                ui.allocate_ui_with_layout(Vec2::new(24.0 + 6.5 * good.name.len() as f32, 16.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    let (rect, _) = ui.allocate_exact_size(Vec2::new(14.0, 10.0), Sense::hover());
+                    ui.painter().rect_filled(rect, 2.0, hex(&good.color));
+                    ui.add(egui::Label::new(egui::RichText::new(&good.name).size(12.0)).extend());
+                });
+            }
+        }
+    });
 }
 
 /// What goes one way over one step between neighbouring tiles.
@@ -25205,6 +25236,9 @@ impl App {
             egui::Panel::right("flow summary").default_size(250.0).show(ui, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| self.flow_summary(ui, &trade, &ribbons));
             });
+        }
+        if self.flows.routes {
+            egui::Panel::bottom("flow legend").show(ui, |ui| legend(ui, &self.world, &ribbons));
         }
         self.flow_map(ui, &ribbons);
     }
@@ -25392,7 +25426,6 @@ impl App {
                     }
                 }
             }
-            legend(&painter, area, &style, w, &present);
         }
 
         // The towns over all of it.
@@ -25402,7 +25435,14 @@ impl App {
             let radius = if town.outside.is_some() { 6.0 } else { 3.0 + (f64::from(town.population) / 100.0).sqrt() as f32 };
             let fill = if town.outside.is_some() { Color32::from_rgb(40, 90, 170) } else { style.paper };
             painter.circle(pos, radius, fill, Stroke::new(if s == self.town { 3.0 } else { 1.5 }, style.ink));
-            painter.text(pos + Vec2::new(0.0, radius + 8.0), Align2::CENTER_CENTER, &town.name, FontId::proportional(13.0), style.ink);
+            // A name by the edge of the map is nudged in, to be read whole.
+            let name = painter.layout_no_wrap(town.name.clone(), FontId::proportional(13.0), style.ink);
+            let mut corner = pos + Vec2::new(-name.size().x / 2.0, radius);
+            if area.expand(radius).contains(pos) {
+                corner.x = corner.x.clamp(area.left() + 2.0, (area.right() - name.size().x - 2.0).max(area.left() + 2.0));
+                corner.y = corner.y.clamp(area.top(), (area.bottom() - name.size().y).max(area.top()));
+            }
+            painter.galley(corner, name, style.ink);
             if let Some(p) = pointer {
                 let d = pos.distance(p);
                 if d < radius + 5.0 && nearest.is_none_or(|n| d < n.0) {
@@ -27286,11 +27326,14 @@ impl App {
         if self.narrow {
             ui.spacing_mut().button_padding.x = 1.0;
             ui.spacing_mut().item_spacing.x = 3.0;
-            ui.columns(paces.len(), |cols| {
-                for (col, pace) in cols.iter_mut().zip(paces) {
-                    self.pace_button(col, pace, true);
-                }
-            });
+            // Two rows of five: ten across leave no room for the words.
+            for row in paces.chunks(paces.len().div_ceil(2)) {
+                ui.columns(paces.len().div_ceil(2), |cols| {
+                    for (col, &pace) in cols.iter_mut().zip(row) {
+                        self.pace_button(col, pace, true);
+                    }
+                });
+            }
         } else {
             for pace in paces {
                 self.pace_button(ui, pace, false);
@@ -27810,6 +27853,9 @@ mod ways;
 mod family;
 mod figures;
 mod flows;
+mod spark;
+use spark::Past;
+use sim_core::snap::{Kept, KEPT};
 mod country;
 mod ground;
 mod graphs;
@@ -28511,6 +28557,7 @@ impl App {
         // dear.
         self.towns_on_map.follow(&self.world, self.pack);
         let out = self.towns_on_map.afield(self.town);
+        let past = Past::of(&self.world, self.town);
         let w = &mut self.world;
         let town = &mut w.settlements[self.town];
         ui.horizontal(|ui| {
@@ -28521,14 +28568,13 @@ impl App {
             self.fly = Some(self.town);
         }
         heading(ui, &mut self.rules, "People", Topic::Households);
-        heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         let c = &w.config;
         let many = |n: f64| real::people(c, n);
         if c.scale.is_some() {
-            ui.label(format!("Town and district: {} people, {} households", many(town.population.into()), many(town.houses)));
+            spark::row(ui, format!("Town and district: {} people, {} households", many(town.population.into()), many(town.houses)), false, &past.line(|t| t.people));
             ui.small("A house is drawn for each household in town, until a town is so large that they crowd.");
         } else {
-            ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
+            spark::row(ui, format!("{} people, {:.0} houses", town.population, town.houses), false, &past.line(|t| t.people));
         }
         if w.config.investment.is_some() {
             let workshops: f64 = town.sites.iter().map(|x| x.added).sum();
@@ -28539,31 +28585,35 @@ impl App {
         if w.config.services.iter().any(|x| x.houses.is_some()) {
             ui.small(format!("upkeep met {:.0}%", town.upkept * 100.0));
         }
+        heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         if town.founded > 0 {
             ui.small(format!("founded on day {}", town.founded));
         } else {
             ui.small(format!("started with {}", many(town.founders.into())));
         }
-        ui.small(format!("born {}, died {}", many(town.born.into()), many(town.died.into())));
-        ui.small(format!("moved in {}, moved out {}", many(town.moved_in.into()), many(town.moved_out.into())));
+        // The lines show how many a day, so that a bad year stands out.
+        spark::row(ui, format!("born {}", many(town.born.into())), true, &past.rate(Kept::Born));
+        spark::row(ui, format!("died {}", many(town.died.into())), true, &past.rate(Kept::Died));
+        spark::row(ui, format!("moved in {}", many(town.moved_in.into())), true, &past.rate(Kept::MovedIn));
+        spark::row(ui, format!("moved out {}", many(town.moved_out.into())), true, &past.rate(Kept::MovedOut));
         if out >= 1.0 {
             ui.small(format!("{} live on farmsteads, {} in the town", many(out), many(f64::from(town.population) - out)));
         }
         if town.population == 0 {
             ui.label("Deserted");
         } else {
-            ui.label(format!("Food needs met {:.0}%", town.fed * 100.0));
+            spark::row(ui, format!("Food needs met {:.0}%", town.fed * 100.0), false, &past.line(|t| t.fed() * 100.0));
             let meals: f64 = w.shipments.iter().filter(|x| x.to == self.town).map(|x| x.amount * w.config.goods[x.good].food).sum();
             if meals > 0.0 {
                 ui.label(format!("Food ordered and on its way: {} meals", many(meals)));
             }
-            ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
+            spark::row(ui, format!("Other needs {:.0}%", town.supplied * 100.0), false, &past.line(|t| t.supplied() * 100.0));
         }
         let warehoused: Vec<String> = town.merchants.stock.iter().enumerate().filter(|x| *x.1 >= 1.0).map(|(g, &n)| real::named(&w.config, g, n)).collect();
         if !warehoused.is_empty() {
             ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
         }
-        ui.label(format!("Household coin {}", real::coin(town.household_cash)));
+        spark::row(ui, format!("Household coin {}", real::coin(town.household_cash)), false, &past.seen(Kept::Coin as usize));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
         let building = (0..w.config.works.len()).find(|&k| town.works[k] < 1.0 && town.population >= w.config.works[k].min_people).map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
         if !built.is_empty() {
@@ -28573,7 +28623,7 @@ impl App {
             ui.small(text);
         }
         let [to_town, to_lord, to_realm] = town.levies;
-        ui.small(format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got));
+        spark::row(ui, format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got), true, &past.rate(Kept::Tax));
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {
             let craves = &w.config.goods[lord.favourite].name;
             ui.label(format!("A lord sits here, with {:.0} coin, keen on {craves}", lord.purse.max(0.0)));
@@ -28596,9 +28646,9 @@ impl App {
         }
             ui.small(format!("{} turned away today", town.queued));
         } else {
-            ui.small(format!("Stalls: {} of {} in use", town.stalls_used, town.stalls));
+            spark::row(ui, format!("Stalls: {} of {} in use", town.stalls_used, town.stalls), true, &past.seen(Kept::Stalls as usize));
             if town.harbour {
-                ui.small(format!("Berths: {} of {} in use", town.berths_used, town.berths));
+                spark::row(ui, format!("Berths: {} of {} in use", town.berths_used, town.berths), true, &past.seen(Kept::Berths as usize));
             }
             ui.small(format!("{} turned away today", town.queued));
         }
@@ -28635,7 +28685,7 @@ impl App {
                 let had: Vec<&str> = recipe.upgrades.iter().take(alike().map(|x| x.tech).max().unwrap_or(0)).map(|u| u.name.as_str()).collect();
                 let with = if had.is_empty() { String::new() } else { format!(", {}", had.join(", ")) };
                 let many = if count > 1 { format!(" ({count})") } else { String::new() };
-                ui.small(format!("{}{many}: {:.0}% busy{with}", recipe.name, busy * 100.0));
+                spark::row(ui, format!("{}{many}: {:.0}% busy{with}", recipe.name, busy * 100.0), true, &past.seen(KEPT + kind));
             }
         }
         ui.separator();
@@ -28680,14 +28730,18 @@ impl App {
         ui.separator();
         heading(ui, &mut self.rules, "Market", Topic::Prices);
         egui::Grid::new("market").striped(true).show(ui, |ui| {
-            for h in ["good", "price", "stock", "moves/day"] {
+            for h in ["good", "price", "", "stock", "", "moves/day"] {
                 ui.small(h);
             }
             ui.end_row();
             for (g, _) in w.config.goods.iter().enumerate() {
                 ui.selectable_value(&mut self.good, g, real::unit(&w.config, g));
                 ui.label(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
+                // The market's daily book of prices, over the last year.
+                let prices: Vec<f64> = w.history.iter().skip(w.history.len().saturating_sub(365)).filter_map(|d| d.price.get(self.town).map(|p| real::price(&w.config, g, p[g]))).collect();
+                spark::line(ui, 36.0, &prices);
                 ui.label(real::goods(&w.config, g, w.settlements[self.town].stock[g]));
+                spark::line(ui, 36.0, &past.seen(KEPT + w.config.recipes.len() + g));
                 ui.label(format!("{:.0}%", w.volatility(self.town, g, 30) * 100.0))
                     .on_hover_text("How much the price moved from one day to the next, over the last 30 days.");
                 ui.end_row();
@@ -34070,6 +34124,91 @@ fn works(painter: &Painter, art: &Sprites, plot: &plan::Plot, look: Look, bu: f3
 /// Where the pointer finds a building.
 fn around(plot: &plan::Plot) -> Rect {
     Rect::from_min_max(plot.at - Vec2::new(plot.w * 0.5, plot.w * 0.8), plot.at + Vec2::new(plot.w * 0.6, 0.0))
+}
+
+===== FILE: crates/app/src/spark.rs =====
+
+//! Lines the height of the lettering, showing what a figure has been.
+
+use eframe::egui::{self, Pos2, Vec2};
+use sim_core::snap::{Kept, Tally};
+use sim_core::World;
+
+/// One town's figures over the years, the newest last.
+pub struct Past(Vec<(u64, Tally)>);
+
+impl Past {
+    pub fn of(w: &World, s: usize) -> Past {
+        let mut kept: Vec<(u64, Tally)> = w.snaps.iter().filter_map(|x| Some((x.day, x.towns.get(s)?.clone()))).collect();
+        // And as it stands now.
+        if kept.last().is_none_or(|k| k.0 < w.day) {
+            kept.push((w.day, w.town_tally(s)));
+        }
+        Past(kept)
+    }
+
+    pub fn line(&self, pick: impl Fn(&Tally) -> f64) -> Vec<f64> {
+        self.0.iter().map(|x| pick(&x.1)).collect()
+    }
+
+    pub fn seen(&self, at: usize) -> Vec<f64> {
+        self.line(|t| t.seen.get(at).copied().unwrap_or(0.0))
+    }
+
+    /// A running total as so much a day over the half year up to each count:
+    /// people come and go by the hundred, too few in ten days to draw.
+    pub fn rate(&self, what: Kept) -> Vec<f64> {
+        let at = what as usize;
+        let of = |t: &Tally| t.seen.get(at).copied().unwrap_or(0.0);
+        self.0
+            .iter()
+            .filter_map(|now| {
+                let then = self.0.iter().find(|x| x.0 + 180 >= now.0)?;
+                (now.0 >= then.0 + 5).then(|| (of(&now.1) - of(&then.1)) / (now.0 - then.0) as f64)
+            })
+            .collect()
+    }
+}
+
+/// A line so wide and as high as the small lettering.
+pub fn line(ui: &mut egui::Ui, wide: f32, values: &[f64]) {
+    let high = ui.text_style_height(&egui::TextStyle::Small);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(wide, high), egui::Sense::hover());
+    if values.len() < 2 {
+        return;
+    }
+    let low = values.iter().copied().fold(f64::MAX, f64::min);
+    let top = values.iter().copied().fold(f64::MIN, f64::max);
+    // A figure that hardly moves is drawn nearly flat.
+    let span = (top - low).max(top.abs() * 0.05).max(1e-9);
+    let base = (top + low - span) / 2.0;
+    let step = values.len().div_ceil(wide as usize);
+    let shown: Vec<f64> = values.chunks(step).map(|c| c.iter().sum::<f64>() / c.len() as f64).collect();
+    let last = (shown.len() - 1).max(1) as f32;
+    let points = shown.iter().enumerate().map(|(i, &v)| Pos2::new(rect.left() + rect.width() * i as f32 / last, rect.bottom() - 1.0 - (rect.height() - 2.0) * ((v - base) / span) as f32)).collect();
+    let colour = ui.visuals().text_color();
+    ui.painter().add(egui::Shape::line(points, egui::Stroke::new(1.2, colour)));
+    response.on_hover_text(format!("Over the years kept: from {low:.1} to {top:.1}"));
+}
+
+/// A figure in words with its line at the right hand.
+pub fn row(ui: &mut egui::Ui, text: String, small: bool, values: &[f64]) {
+    const WIDE: f32 = 72.0;
+    let high = ui.text_style_height(if small { &egui::TextStyle::Small } else { &egui::TextStyle::Body });
+    ui.scope(|ui| {
+        // No taller than the words: a finger's height would space them apart.
+        ui.spacing_mut().interact_size.y = high;
+        ui.horizontal(|ui| {
+        let room = (ui.available_width() - WIDE - ui.spacing().item_spacing.x).max(60.0);
+        let text = egui::RichText::new(text);
+        let text = if small { text.small() } else { text };
+        ui.allocate_ui_with_layout(Vec2::new(room, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+            ui.set_width(room);
+            ui.add(egui::Label::new(text).wrap());
+        });
+        line(ui, WIDE, values);
+        });
+    });
 }
 
 ===== FILE: crates/app/src/sprites.rs =====

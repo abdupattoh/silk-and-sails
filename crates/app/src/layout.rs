@@ -135,11 +135,14 @@ impl App {
         if self.narrow {
             ui.spacing_mut().button_padding.x = 1.0;
             ui.spacing_mut().item_spacing.x = 3.0;
-            ui.columns(paces.len(), |cols| {
-                for (col, pace) in cols.iter_mut().zip(paces) {
-                    self.pace_button(col, pace, true);
-                }
-            });
+            // Two rows of five: ten across leave no room for the words.
+            for row in paces.chunks(paces.len().div_ceil(2)) {
+                ui.columns(paces.len().div_ceil(2), |cols| {
+                    for (col, &pace) in cols.iter_mut().zip(row) {
+                        self.pace_button(col, pace, true);
+                    }
+                });
+            }
         } else {
             for pace in paces {
                 self.pace_button(ui, pace, false);

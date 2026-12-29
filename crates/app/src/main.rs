@@ -10,6 +10,9 @@ mod ways;
 mod family;
 mod figures;
 mod flows;
+mod spark;
+use spark::Past;
+use sim_core::snap::{Kept, KEPT};
 mod country;
 mod ground;
 mod graphs;
@@ -711,6 +714,7 @@ impl App {
         // dear.
         self.towns_on_map.follow(&self.world, self.pack);
         let out = self.towns_on_map.afield(self.town);
+        let past = Past::of(&self.world, self.town);
         let w = &mut self.world;
         let town = &mut w.settlements[self.town];
         ui.horizontal(|ui| {
@@ -721,14 +725,13 @@ impl App {
             self.fly = Some(self.town);
         }
         heading(ui, &mut self.rules, "People", Topic::Households);
-        heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         let c = &w.config;
         let many = |n: f64| real::people(c, n);
         if c.scale.is_some() {
-            ui.label(format!("Town and district: {} people, {} households", many(town.population.into()), many(town.houses)));
+            spark::row(ui, format!("Town and district: {} people, {} households", many(town.population.into()), many(town.houses)), false, &past.line(|t| t.people));
             ui.small("A house is drawn for each household in town, until a town is so large that they crowd.");
         } else {
-            ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
+            spark::row(ui, format!("{} people, {:.0} houses", town.population, town.houses), false, &past.line(|t| t.people));
         }
         if w.config.investment.is_some() {
             let workshops: f64 = town.sites.iter().map(|x| x.added).sum();
@@ -739,31 +742,35 @@ impl App {
         if w.config.services.iter().any(|x| x.houses.is_some()) {
             ui.small(format!("upkeep met {:.0}%", town.upkept * 100.0));
         }
+        heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
         if town.founded > 0 {
             ui.small(format!("founded on day {}", town.founded));
         } else {
             ui.small(format!("started with {}", many(town.founders.into())));
         }
-        ui.small(format!("born {}, died {}", many(town.born.into()), many(town.died.into())));
-        ui.small(format!("moved in {}, moved out {}", many(town.moved_in.into()), many(town.moved_out.into())));
+        // The lines show how many a day, so that a bad year stands out.
+        spark::row(ui, format!("born {}", many(town.born.into())), true, &past.rate(Kept::Born));
+        spark::row(ui, format!("died {}", many(town.died.into())), true, &past.rate(Kept::Died));
+        spark::row(ui, format!("moved in {}", many(town.moved_in.into())), true, &past.rate(Kept::MovedIn));
+        spark::row(ui, format!("moved out {}", many(town.moved_out.into())), true, &past.rate(Kept::MovedOut));
         if out >= 1.0 {
             ui.small(format!("{} live on farmsteads, {} in the town", many(out), many(f64::from(town.population) - out)));
         }
         if town.population == 0 {
             ui.label("Deserted");
         } else {
-            ui.label(format!("Food needs met {:.0}%", town.fed * 100.0));
+            spark::row(ui, format!("Food needs met {:.0}%", town.fed * 100.0), false, &past.line(|t| t.fed() * 100.0));
             let meals: f64 = w.shipments.iter().filter(|x| x.to == self.town).map(|x| x.amount * w.config.goods[x.good].food).sum();
             if meals > 0.0 {
                 ui.label(format!("Food ordered and on its way: {} meals", many(meals)));
             }
-            ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
+            spark::row(ui, format!("Other needs {:.0}%", town.supplied * 100.0), false, &past.line(|t| t.supplied() * 100.0));
         }
         let warehoused: Vec<String> = town.merchants.stock.iter().enumerate().filter(|x| *x.1 >= 1.0).map(|(g, &n)| real::named(&w.config, g, n)).collect();
         if !warehoused.is_empty() {
             ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
         }
-        ui.label(format!("Household coin {}", real::coin(town.household_cash)));
+        spark::row(ui, format!("Household coin {}", real::coin(town.household_cash)), false, &past.seen(Kept::Coin as usize));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
         let building = (0..w.config.works.len()).find(|&k| town.works[k] < 1.0 && town.population >= w.config.works[k].min_people).map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
         if !built.is_empty() {
@@ -773,7 +780,7 @@ impl App {
             ui.small(text);
         }
         let [to_town, to_lord, to_realm] = town.levies;
-        ui.small(format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got));
+        spark::row(ui, format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got), true, &past.rate(Kept::Tax));
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {
             let craves = &w.config.goods[lord.favourite].name;
             ui.label(format!("A lord sits here, with {:.0} coin, keen on {craves}", lord.purse.max(0.0)));
@@ -796,9 +803,9 @@ impl App {
         }
             ui.small(format!("{} turned away today", town.queued));
         } else {
-            ui.small(format!("Stalls: {} of {} in use", town.stalls_used, town.stalls));
+            spark::row(ui, format!("Stalls: {} of {} in use", town.stalls_used, town.stalls), true, &past.seen(Kept::Stalls as usize));
             if town.harbour {
-                ui.small(format!("Berths: {} of {} in use", town.berths_used, town.berths));
+                spark::row(ui, format!("Berths: {} of {} in use", town.berths_used, town.berths), true, &past.seen(Kept::Berths as usize));
             }
             ui.small(format!("{} turned away today", town.queued));
         }
@@ -835,7 +842,7 @@ impl App {
                 let had: Vec<&str> = recipe.upgrades.iter().take(alike().map(|x| x.tech).max().unwrap_or(0)).map(|u| u.name.as_str()).collect();
                 let with = if had.is_empty() { String::new() } else { format!(", {}", had.join(", ")) };
                 let many = if count > 1 { format!(" ({count})") } else { String::new() };
-                ui.small(format!("{}{many}: {:.0}% busy{with}", recipe.name, busy * 100.0));
+                spark::row(ui, format!("{}{many}: {:.0}% busy{with}", recipe.name, busy * 100.0), true, &past.seen(KEPT + kind));
             }
         }
         ui.separator();
@@ -880,14 +887,18 @@ impl App {
         ui.separator();
         heading(ui, &mut self.rules, "Market", Topic::Prices);
         egui::Grid::new("market").striped(true).show(ui, |ui| {
-            for h in ["good", "price", "stock", "moves/day"] {
+            for h in ["good", "price", "", "stock", "", "moves/day"] {
                 ui.small(h);
             }
             ui.end_row();
             for (g, _) in w.config.goods.iter().enumerate() {
                 ui.selectable_value(&mut self.good, g, real::unit(&w.config, g));
                 ui.label(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
+                // The market's daily book of prices, over the last year.
+                let prices: Vec<f64> = w.history.iter().skip(w.history.len().saturating_sub(365)).filter_map(|d| d.price.get(self.town).map(|p| real::price(&w.config, g, p[g]))).collect();
+                spark::line(ui, 36.0, &prices);
                 ui.label(real::goods(&w.config, g, w.settlements[self.town].stock[g]));
+                spark::line(ui, 36.0, &past.seen(KEPT + w.config.recipes.len() + g));
                 ui.label(format!("{:.0}%", w.volatility(self.town, g, 30) * 100.0))
                     .on_hover_text("How much the price moved from one day to the next, over the last 30 days.");
                 ui.end_row();

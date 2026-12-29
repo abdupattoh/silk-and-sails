@@ -48,7 +48,26 @@ pub struct Tally {
     /// Load in the holds of laden traders, and what those holds could take.
     pub hold_used: f64,
     pub hold_room: f64,
+    /// Running figures of a town, in the order of `Kept`, then how busy each
+    /// kind of workshop is, then the stock of each good.
+    pub seen: Vec<f64>,
 }
+
+/// Where each figure lies in `Tally::seen`.
+#[derive(Clone, Copy)]
+pub enum Kept {
+    Born,
+    Died,
+    MovedIn,
+    MovedOut,
+    Coin,
+    Tax,
+    Stalls,
+    Berths,
+}
+
+/// How many figures `Kept` names.
+pub const KEPT: usize = 8;
 
 impl Tally {
     /// Share of meals eaten.
@@ -84,12 +103,14 @@ impl Tally {
         self.turned_away += other.turned_away;
         self.hold_used += other.hold_used;
         self.hold_room += other.hold_room;
+        self.seen.resize(other.seen.len().max(self.seen.len()), 0.0);
+        self.seen.iter_mut().zip(&other.seen).for_each(|(a, b)| *a += b);
     }
 
     /// Halves a sum of two, to stand for both.
     fn halve(&mut self) {
         self.people /= 2.0;
-        self.sectors.iter_mut().chain(&mut self.meals).chain(&mut self.coin).chain(&mut self.capital).chain(&mut self.fleet).for_each(|x| *x /= 2.0);
+        self.sectors.iter_mut().chain(&mut self.meals).chain(&mut self.coin).chain(&mut self.capital).chain(&mut self.fleet).chain(&mut self.seen).for_each(|x| *x /= 2.0);
         self.fed /= 2.0;
         self.hold_used /= 2.0;
         self.hold_room /= 2.0;
@@ -174,6 +195,11 @@ impl World {
         Snap { day: self.day, world, towns }
     }
 
+    /// One town's figures as they stand.
+    pub fn town_tally(&self, s: usize) -> Tally {
+        self.tally(s)
+    }
+
     fn tally(&self, s: usize) -> Tally {
         let town = &self.settlements[s];
         let config = &self.config;
@@ -247,6 +273,12 @@ impl World {
             t.capital[3] = built;
         }
         t.turned_away = town.queued;
+        t.seen = vec![f64::from(town.born), f64::from(town.died), f64::from(town.moved_in), f64::from(town.moved_out), town.household_cash, town.levies.iter().sum(), f64::from(town.stalls_used), f64::from(town.berths_used)];
+        t.seen.extend((0..config.recipes.len()).map(|r| {
+            let alike = || town.sites.iter().filter(move |x| x.recipe == r);
+            alike().map(|x| x.level * x.capacity).sum::<f64>() / alike().map(|x| x.capacity).sum::<f64>().max(1e-9)
+        }));
+        t.seen.extend(&town.stock);
         // What lies in a market abroad is no capital of this land.
         if town.outside.is_some() {
             t.capital = [0.0; 4];

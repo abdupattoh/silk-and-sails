@@ -3,7 +3,7 @@
 
 use crate::{App, country, hex, land_point, real, theme, assets, water_point};
 use std::collections::BTreeMap;
-use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use sim_core::ledger::{Corridor, Trade};
 use sim_core::World;
 
@@ -125,23 +125,21 @@ fn arrow(painter: &egui::Painter, line: &[Pos2], size: f32, colour: Color32, rim
     painter.add(Shape::convex_polygon(vec![tip, back + way.rot90() * size * 0.85, back - way.rot90() * size * 0.85], deep, Stroke::new(1.0, rim)));
 }
 
-/// Which colour is which good, and what the lines mean.
-fn legend(painter: &egui::Painter, area: Rect, style: &assets::Style, w: &World, present: &[bool]) {
-    let names: Vec<(Color32, &str)> = (0..present.len()).filter(|&g| present[g]).map(|g| (hex(&w.config.goods[g].color), w.config.goods[g].name.as_str())).collect();
-    if names.is_empty() {
-        return;
-    }
-    let font = FontId::proportional(12.0);
-    let note = painter.layout_no_wrap("thicker: more".to_string(), font.clone(), style.ink);
-    let size = Vec2::new(note.size().x.max(90.0) + 16.0, names.len() as f32 * 15.0 + 26.0);
-    let corner = Pos2::new(area.left() + 6.0, area.bottom() - size.y - 6.0);
-    painter.rect(Rect::from_min_size(corner, size), 4.0, style.paper, Stroke::new(1.0, style.edge), egui::StrokeKind::Inside);
-    for (i, (colour, name)) in names.iter().enumerate() {
-        let y = corner.y + 12.0 + i as f32 * 15.0;
-        painter.line_segment([Pos2::new(corner.x + 8.0, y), Pos2::new(corner.x + 24.0, y)], Stroke::new(5.0, *colour));
-        painter.text(Pos2::new(corner.x + 30.0, y), Align2::LEFT_CENTER, name, font.clone(), style.ink);
-    }
-    painter.galley(Pos2::new(corner.x + 8.0, corner.y + size.y - 17.0), note, style.ink);
+/// Which colour is which good.
+fn legend(ui: &mut egui::Ui, w: &World, ribbons: &[Ribbon]) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().interact_size.y = 16.0;
+        for (g, good) in w.config.goods.iter().enumerate() {
+            if ribbons.iter().any(|r| r.goods.iter().any(|x| x.0 == g)) {
+                // A swatch and its name keep together when the line wraps.
+                ui.allocate_ui_with_layout(Vec2::new(24.0 + 6.5 * good.name.len() as f32, 16.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    let (rect, _) = ui.allocate_exact_size(Vec2::new(14.0, 10.0), Sense::hover());
+                    ui.painter().rect_filled(rect, 2.0, hex(&good.color));
+                    ui.add(egui::Label::new(egui::RichText::new(&good.name).size(12.0)).extend());
+                });
+            }
+        }
+    });
 }
 
 /// What goes one way over one step between neighbouring tiles.
@@ -214,6 +212,9 @@ impl App {
             egui::Panel::right("flow summary").default_size(250.0).show(ui, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| self.flow_summary(ui, &trade, &ribbons));
             });
+        }
+        if self.flows.routes {
+            egui::Panel::bottom("flow legend").show(ui, |ui| legend(ui, &self.world, &ribbons));
         }
         self.flow_map(ui, &ribbons);
     }
@@ -401,7 +402,6 @@ impl App {
                     }
                 }
             }
-            legend(&painter, area, &style, w, &present);
         }
 
         // The towns over all of it.
@@ -411,7 +411,14 @@ impl App {
             let radius = if town.outside.is_some() { 6.0 } else { 3.0 + (f64::from(town.population) / 100.0).sqrt() as f32 };
             let fill = if town.outside.is_some() { Color32::from_rgb(40, 90, 170) } else { style.paper };
             painter.circle(pos, radius, fill, Stroke::new(if s == self.town { 3.0 } else { 1.5 }, style.ink));
-            painter.text(pos + Vec2::new(0.0, radius + 8.0), Align2::CENTER_CENTER, &town.name, FontId::proportional(13.0), style.ink);
+            // A name by the edge of the map is nudged in, to be read whole.
+            let name = painter.layout_no_wrap(town.name.clone(), FontId::proportional(13.0), style.ink);
+            let mut corner = pos + Vec2::new(-name.size().x / 2.0, radius);
+            if area.expand(radius).contains(pos) {
+                corner.x = corner.x.clamp(area.left() + 2.0, (area.right() - name.size().x - 2.0).max(area.left() + 2.0));
+                corner.y = corner.y.clamp(area.top(), (area.bottom() - name.size().y).max(area.top()));
+            }
+            painter.galley(corner, name, style.ink);
             if let Some(p) = pointer {
                 let d = pos.distance(p);
                 if d < radius + 5.0 && nearest.is_none_or(|n| d < n.0) {
