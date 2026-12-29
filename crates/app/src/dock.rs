@@ -48,6 +48,9 @@ pub struct Dock {
     /// Arrivals and departures on the last day.
     pub arrived: usize,
     pub left: usize,
+    /// Where the followed trader was last drawn, if they were about the quay
+    /// or the market.
+    pub seen: Option<Pos2>,
 }
 
 impl Dock {
@@ -131,6 +134,7 @@ impl Dock {
     ) {
         self.calls.retain(|c| now < c.leaves() + LEAVE);
         let unit = bu / 27.0;
+        let mut seen = None;
         for c in &self.calls {
             let transport = &w.config.transports[c.mode];
             let craft = transport.craft();
@@ -181,6 +185,7 @@ impl Dock {
             let long = bu * if transport.quay { 2.2 } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
             art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             if follow == Some(c.trader) {
+                seen = Some(pos);
                 painter.circle_stroke(pos, long * 0.7, eframe::egui::Stroke::new(2.5, crate::PICKED));
             }
             let r = long * 0.5;
@@ -213,6 +218,7 @@ impl Dock {
                 painter.text(spot, Align2::CENTER_CENTER, text, font, art::INK);
             }
         }
+        self.seen = seen;
     }
 }
 

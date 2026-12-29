@@ -261,6 +261,8 @@ struct App {
     towns_on_map: townmap::Towns,
     /// A trader being watched, whom the map stays on.
     follow: Option<usize>,
+    /// Where they were last drawn in a town, in tiles.
+    followed_at: Option<Vec2>,
     dock: dock::Dock,
     /// The ground as a painted picture, and the map it was made from.
     ground: Option<((usize, u64, u32), egui::TextureHandle)>,
@@ -324,6 +326,7 @@ impl App {
             near: None,
             towns_on_map: townmap::Towns::default(),
             follow: None,
+            followed_at: None,
             dock: dock::Dock::default(),
             key_open: None,
             span: 0,
@@ -831,8 +834,13 @@ impl App {
             }
             ui.ctx().request_repaint();
         }
+        // The view goes with a followed trader, as they are drawn, and glides
+        // over the step from the road to a town's streets.
         if let Some((at, _)) = self.follow.and_then(|i| self.trader_at(i)) {
-            centre = at;
+            let at = self.followed_at.unwrap_or(at);
+            let gap = at - centre;
+            let ease = (ui.input(|i| i.stable_dt).min(0.1) * 7.0).min(1.0);
+            centre = if gap.length() > 1.5 { at } else { centre + gap * ease };
         }
         // The view does not leave the map.
         let half = area.size() / (2.0 * fit * self.zoom);
@@ -1260,6 +1268,7 @@ impl App {
         }
         // Where the town view asks for a trader or a family to be followed.
         let (mut picked, mut hearth) = (None, None);
+        self.dock.seen = None;
         // New town plans that may be laid out this frame.
         let mut spare = 1;
         let shown = self.lens.values(w, self.good);
@@ -1361,6 +1370,7 @@ impl App {
             }
         }
         self.scale_bar(&painter, area, tile);
+        self.followed_at = self.dock.seen.map(|p| (p - origin) / tile);
         if let Some(i) = picked {
             self.follow = Some(i);
         }
