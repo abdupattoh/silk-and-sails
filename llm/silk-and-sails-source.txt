@@ -1,4 +1,4 @@
-Version: v0.30.246
+Version: v0.30.247
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -23619,7 +23619,7 @@ pub fn font(lettering: Lettering, heading: bool, size: f32) -> FontId {
 }
 
 /// What a card says.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Card {
     pub title: String,
     pub sub: String,
@@ -23651,45 +23651,50 @@ impl Card {
 
     /// Shows the card while the pointer is on what `response` watches.
     pub fn hover(self, response: &egui::Response, style: &Style) {
-        let (paper, ink, edge) = (style.paper, style.ink, style.edge);
-        let lettering = style.lettering;
+        let (paper, edge) = (style.paper, style.edge);
         let mut tip = egui::Tooltip::for_enabled(response);
-        tip.popup = tip.popup.frame(
-            Frame::new()
-                .fill(paper)
-                .stroke(Stroke::new(2.0, edge))
-                .corner_radius(CornerRadius::same(3))
-                .inner_margin(Margin::same(10)),
-        );
-        tip.show(|ui| {
-            ui.set_max_width(280.0);
-            let text = |t: &str, heading: bool, size: f32, colour: Color32| RichText::new(t).font(font(lettering, heading, size)).color(colour);
-            ui.horizontal(|ui| {
-                ui.label(text(&self.title, true, 20.0, ink));
-                if let Some((icon, colour)) = self.badge {
-                    let (r, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());
-                    crate::icons::draw_bare(ui.painter(), icon, r.center(), 8.0, colour);
-                }
-            });
-            if !self.sub.is_empty() {
-                ui.label(text(&self.sub, false, 13.0, edge));
-            }
-            if !self.rows.is_empty() {
-                // A ruled line, as under a heading in a ledger.
-                let (line, _) = ui.allocate_exact_size(egui::vec2(ui.min_rect().width().max(160.0), 5.0), egui::Sense::hover());
-                ui.painter().hline(line.x_range(), line.center().y, Stroke::new(1.0, edge));
-                egui::Grid::new("card").num_columns(2).spacing([14.0, 2.0]).show(ui, |ui| {
-                    for (name, value) in &self.rows {
-                        ui.label(text(name, false, 13.0, edge));
-                        ui.label(text(value, false, 13.0, ink));
-                        ui.end_row();
-                    }
-                });
-            }
-            if !self.note.is_empty() {
-                ui.label(text(&self.note, false, 12.0, edge));
+        tip.popup = tip.popup.frame(Frame::new().fill(paper).stroke(Stroke::new(2.0, edge)).corner_radius(CornerRadius::same(3)).inner_margin(Margin::same(10)));
+        tip.show(|ui| self.show(ui, style));
+    }
+
+    /// Shows the card by the spot that was tapped, until another tap.
+    pub fn pinned(&self, ctx: &egui::Context, at: egui::Pos2, style: &Style) {
+        let (paper, edge) = (style.paper, style.edge);
+        egui::Area::new(egui::Id::unique("pinned card")).fixed_pos(at + egui::vec2(12.0, 12.0)).constrain(true).interactable(false).order(egui::Order::Tooltip).show(ctx, |ui| {
+            Frame::new().fill(paper).stroke(Stroke::new(2.0, edge)).corner_radius(CornerRadius::same(3)).inner_margin(Margin::same(10)).show(ui, |ui| self.show(ui, style));
+        });
+    }
+
+    fn show(&self, ui: &mut egui::Ui, style: &Style) {
+        let (ink, edge) = (style.ink, style.edge);
+        let lettering = style.lettering;
+        ui.set_max_width(280.0);
+        let text = |t: &str, heading: bool, size: f32, colour: Color32| RichText::new(t).font(font(lettering, heading, size)).color(colour);
+        ui.horizontal(|ui| {
+            ui.label(text(&self.title, true, 20.0, ink));
+            if let Some((icon, colour)) = self.badge {
+                let (r, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());
+                crate::icons::draw_bare(ui.painter(), icon, r.center(), 8.0, colour);
             }
         });
+        if !self.sub.is_empty() {
+            ui.label(text(&self.sub, false, 13.0, edge));
+        }
+        if !self.rows.is_empty() {
+            // A ruled line, as under a heading in a ledger.
+            let (line, _) = ui.allocate_exact_size(egui::vec2(ui.min_rect().width().max(160.0), 5.0), egui::Sense::hover());
+            ui.painter().hline(line.x_range(), line.center().y, Stroke::new(1.0, edge));
+            egui::Grid::new("card").num_columns(2).spacing([14.0, 2.0]).show(ui, |ui| {
+                for (name, value) in &self.rows {
+                    ui.label(text(name, false, 13.0, edge));
+                    ui.label(text(value, false, 13.0, ink));
+                    ui.end_row();
+                }
+            });
+        }
+        if !self.note.is_empty() {
+            ui.label(text(&self.note, false, 12.0, edge));
+        }
     }
 }
 
@@ -24069,6 +24074,8 @@ pub struct Dock {
     /// Where the followed trader was last drawn, if they were about the quay
     /// or the market.
     pub seen: Option<Pos2>,
+    /// The card of what was last tapped, and where.
+    pub pinned: Option<(crate::cards::Card, Pos2)>,
 }
 
 impl Dock {
@@ -24219,6 +24226,9 @@ impl Dock {
             };
             let pos = at(now);
             let moving = now < start + arrive || now >= leaves;
+            // A boat heads along its lane: a heading taken from how far it has
+            // just moved is all noise as it comes to rest or pulls away.
+            let along = |share: f32| water.as_ref().map(|w| street::at(w, share.clamp(0.0, 1.0) * street::length(w)).1);
             // The way it moves over the next instant; a road turns its carts.
             let ahead = at(now + 0.06) - pos;
             let ahead = if ahead.length() > 0.01 { ahead } else { pos - at(now - 0.06) };
@@ -24227,7 +24237,13 @@ impl Dock {
                 if transport.quay { moored } else { at(leaves + 0.2) - pos }
             } else if transport.quay && now >= leaves {
                 // It comes round from how it lay, and does not flip.
-                turned(moored, ahead, ease((now - leaves) / (leave * 0.45)))
+                let t = (now - leaves) / leave;
+                let out = along(1.0 - ease(t)).map_or(ahead, |run| -run);
+                turned(moored, out, ease(t / 0.45))
+            } else if transport.quay {
+                // And settles to how it will lie over the last of the way in.
+                let t = (now - start) / arrive;
+                along(ease(t)).map_or(ahead, |run| turned(run, moored, ease((t - 0.7) / 0.3)))
             } else {
                 ahead
             };
@@ -24298,7 +24314,15 @@ impl Dock {
                     cart_run(later, plan, w.store_of(g), shed.at, (now - begin) as f32, off, g);
                 }
                 if now <= begin + c.carry[k] {
-                    let text = format!("{}{}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::named(&w.config, g, amount));
+                    let done = ((now - begin) / c.carry[k].max(1e-9)).clamp(0.0, 1.0) as f32;
+                    let text = format!("{} {}", if off { "Unloading" } else { "Loading" }, crate::real::named(&w.config, g, amount));
+                    // The stack ashore grows as a boat is emptied and shrinks
+                    // as one is filled.
+                    let left = if off { done } else { 1.0 - done };
+                    if left > 0.05 {
+                        let heap = way_for(g)[0] + Vec2::new(0.45 * bu, 0.15 * bu);
+                        later.draw("heap", 0, heap, bu * (0.5 + 0.8 * left), 0.0, hex(&w.config.goods[g].color));
+                    }
                     let font = FontId::proportional(12.0);
                     let spot = stop + Vec2::new(0.0, long * 0.75);
                     let painter = later.painter;
@@ -24307,6 +24331,9 @@ impl Dock {
                         let back = eframe::egui::Rect::from_center_size(spot, galley.size() + Vec2::new(8.0, 2.0));
                         painter.rect_filled(back, 3.0, Color32::from_white_alpha(220));
                         painter.text(spot, Align2::CENTER_CENTER, text, font, art::INK);
+                        let bar = eframe::egui::Rect::from_min_size(back.left_bottom() + Vec2::new(0.0, 1.0), Vec2::new(back.width(), 4.0));
+                        painter.rect_filled(bar, 2.0, Color32::from_white_alpha(220));
+                        painter.rect_filled(eframe::egui::Rect::from_min_size(bar.min, Vec2::new(bar.width() * done, 4.0)), 2.0, Color32::from_rgb(70, 120, 60));
                     });
                 }
             }
@@ -24402,7 +24429,7 @@ fn gangway(root: Pos2, seaward: Vec2, bu: f32, port: u8, boat: Pos2) -> Vec<Pos2
     let long = if port == 0 { 1.45 } else { 2.55 };
     let on = root + seaward * ((boat - root).dot(seaward) / bu).clamp(0.0, long) * bu;
     // Part way over: between the edge of the deck and the middle of the boat.
-    vec![root, on, on + side * across * 0.6]
+    vec![root, on, on + side * across.clamp(-0.3 * bu, 0.3 * bu)]
 }
 
 /// A file of porters carrying a good along a way, each walking back empty once
@@ -24428,16 +24455,18 @@ fn porters(later: &mut Layer, w: &World, g: usize, way: &[Pos2], gone: f32, bu: 
         // Keeping to the right, so that the two streams pass.
         let mut feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
         // Out on the planks there is less room to pass, and they stay drawn
-        // over the pier.
+        // over the pier. Only the drawing order is changed: moved down the
+        // screen they would be standing on the water.
+        let mut depth = f32::MIN;
         if let Some((root, _)) = deck.filter(|&(root, sea)| (spot - root).dot(sea) > 0.01 * bu) {
             feet = spot + Vec2::new(0.0, if laden { 0.1 } else { 0.03 } * bu);
-            feet.y = feet.y.max(root.y + 0.02 * bu);
+            depth = root.y + 0.02 * bu;
         }
         let h = crate::scene::PERSON * bu;
         let step = ((out / bu) * 4.5).sin();
         // Laden, they carry a sack the colour of the good; empty-handed, none.
         let coat = if laden { hex(&good.color) } else { Color32::from_rgb(140, 118, 88) };
-        later.person_as(feet, h, coat, step, run, seed + k, Some(if laden { 2 } else { 0 }));
+        later.person_on(depth, feet, h, coat, step, run, seed + k, Some(if laden { 2 } else { 0 }));
     }
 }
 
@@ -24609,6 +24638,8 @@ pub enum Tab {
     #[default]
     Tree,
     Chronicle,
+    /// Households that might be followed instead.
+    Others,
 }
 
 /// Where the window asks to be taken.
@@ -24688,8 +24719,19 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
             ui.horizontal(|ui| {
                 ui.selectable_value(tab, Tab::Tree, "Tree");
                 ui.selectable_value(tab, Tab::Chronicle, "Chronicle");
+                ui.selectable_value(tab, Tab::Others, "Other families");
             });
             match tab {
+                Tab::Others => {
+                    ui.label(text(format!("Families of {}. Pick another town on the map to see its own.", w.settlements[town].name), false, 13.0));
+                    egui::ScrollArea::vertical().id_salt("others").auto_shrink([false, false]).show(ui, |ui| {
+                        for (plot, &household) in folk.households_of(town).iter().enumerate().take(60) {
+                            if ui.button(folk.house_name(town, plot)).clicked() {
+                                go = Some(Go::Follow(household));
+                            }
+                        }
+                    });
+                }
                 Tab::Tree => tree::show(ui, w, folk),
                 Tab::Chronicle => {
                     egui::ScrollArea::vertical().id_salt("chronicle").auto_shrink([false, false]).show(ui, |ui| {
@@ -25283,6 +25325,19 @@ impl App {
                     stretch.a_day += r.a_day;
                     r.goods.iter().for_each(|&(g, n)| stretch.goods[g] += n * tonnes(w, g));
                     stretch.routes.push(k);
+                }
+            }
+            // A town is drawn a little off the middle of its tile: its ways
+            // start and end at the town itself.
+            let towns: BTreeMap<usize, Pos2> = (0..w.settlements.len()).map(|s| (w.settlements[s].tile, at(self.towns_on_map.at(w, s)))).collect();
+            for (key, x) in &mut stretches {
+                if let Some(&town) = towns.get(&key.0) {
+                    x.line[0] = town;
+                    x.line[1] = town.lerp(x.line[2], 0.5);
+                }
+                if let Some(&town) = towns.get(&key.1) {
+                    x.line[4] = town;
+                    x.line[3] = town.lerp(x.line[2], 0.5);
                 }
             }
             let most = stretches.values().map(|x| x.a_day).fold(1e-9, f64::max);
@@ -27036,6 +27091,18 @@ impl<'a> Layer<'a> {
         self.add(feet.y, move || art.person_as(painter, feet, high, coat, step, way, seed, kind));
     }
 
+    /// A person standing at `feet` but drawn in turn as if no higher up the
+    /// screen than `depth`: on a pier, over its planks.
+    #[allow(clippy::too_many_arguments)]
+    pub fn person_on(&mut self, depth: f32, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize, kind: Option<usize>) {
+        if self.left_out(feet) {
+            return;
+        }
+        let (art, painter) = (self.art, self.painter);
+        self.last = depth.max(feet.y);
+        self.add(depth.max(feet.y), move || art.person_as(painter, feet, high, coat, step, way, seed, kind));
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn vehicle(&mut self, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
         if self.left_out(at) {
@@ -27639,7 +27706,10 @@ impl App {
                 self.zoom = self.zoom.max(crate::FOLLOW_ZOOM);
                 (self.view, self.fly, self.kin) = (View::Map, None, false);
             }
-            Some(family::Go::Follow(household)) => self.folk.follow_family(household),
+            Some(family::Go::Follow(household)) => {
+                self.folk.follow_family(household);
+                self.kin_tab = family::Tab::Tree;
+            }
             None => {}
         }
     }
@@ -28692,7 +28762,10 @@ impl App {
         // Towns stand a little off the middle of their tiles.
         let off = |s: usize| self.towns_on_map.at(w, s) - centre(w.settlements[s].tile);
         Some(match t.place {
-            Place::At(s) => (self.towns_on_map.at(w, s), Vec2::new(1.0, 0.0)),
+            Place::At(s) => {
+                let quay = w.config.transports[t.mode].quay.then(|| self.towns_on_map.quay(w, s)).flatten();
+                (quay.unwrap_or_else(|| self.towns_on_map.at(w, s)), Vec2::new(1.0, 0.0))
+            }
             Place::Road { from, to, left } => {
                 let route = w.routes[t.mode].get(from, to)?;
                 let gone = if self.running { self.due } else { 0.0 };
@@ -28716,7 +28789,11 @@ impl App {
                 let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, rail, at) };
                 let on = point(at);
                 // The way they move, taken from where they are drawn.
-                let way = point(at + 0.25) - point(at - 0.25);
+                let mut way = point(at + 0.25) - point(at - 0.25);
+                // Where the route doubles back the two points meet: look wider.
+                if way.length() < 0.1 {
+                    way = point((at + 1.0).min(ends)) - on;
+                }
                 // Ships keep to the middle of their water, and carts to their
                 // track, a little to one side or the other.
                 let aside = on + way.normalized().rot90() * (b - 0.5) * narrow * if afloat { 0.22 } else { 0.18 };
@@ -30578,6 +30655,15 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         Plot { at, w: 1.6 * bu, d: 0.95 * bu, seed: base + 70, face: 3 }
     });
     let own = public.map(|p| Rect::from_center_size(p.at - Vec2::new(0.0, 0.45 * bu), Vec2::new(1.6, 0.9) * bu));
+    // The lord's hall stands at the head of the square and faces the market,
+    // with nothing built before it.
+    let lord_at = w.lords.iter().any(|l| l.seat == s).then(|| square[0].lerp(square[1], if public.is_some() { 0.18 } else { 0.7 }) - Vec2::new(0.0, 0.1 * bu)).filter(|&p| !wet(p));
+    let lord = lord_at.map(|at| {
+        ground.take(Rect::from_min_max(at - Vec2::new(1.3, 1.1) * bu, at + Vec2::new(1.3, 0.1) * bu));
+        Plot { at, w: 2.1 * bu, d: 0.9 * bu, seed: base + 2, face: 3 }
+    });
+    // No house may stand so that its roof comes before the hall.
+    let before_hall = lord_at.map(|at| Rect::from_min_max(at - Vec2::new(1.6, 1.3) * bu, at + Vec2::new(1.6, 1.8) * bu));
     // Burghers' houses close the square wall to wall, facing in, broken only
     // where a street comes in. They share their side walls, so only the
     // streets and the water stop them.
@@ -30595,7 +30681,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let p = a.lerp(b, i as f32 / n as f32);
             let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
             let crowded = frontage.iter().any(|h| h.at.distance(spot) < 0.55 * bu);
-            let public = own.is_some_and(|r| r.contains(spot));
+            let public = own.is_some_and(|r| r.contains(spot)) || before_hall.is_some_and(|r| r.contains(spot));
             let railway = !rail.is_empty() && yard.expand2(Vec2::new(0.3, 0.4) * bu).contains(spot) || rail.iter().any(|r| (r.x - spot.x).abs() < 0.6 * bu && (r.y - 0.4 * bu..r.y + 1.15 * bu).contains(&spot.y));
             if frontage.len() < wanted && !crowded && !public && !railway && !wet(spot) && !ground.way_near(spot, 0.42 * bu) {
                 ground.take(Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7));
@@ -30611,7 +30697,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     });
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
     let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
-    let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2));
+    let hall = lord.or_else(|| w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2)));
     // Stores by the water, or by the square where there is none.
     let stores: Vec<Plot> = (0..w.config.stores.len())
         .map(|k| {
@@ -30659,7 +30745,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let hall = civic.iter().any(|(k, plot)| w.config.works[*k].drawn.as_deref() == Some("hall") && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
             let fountain = p.distance(fountain_at(&square, bu)) < 0.6 * bu;
             let street = road.iter().any(|q| (q.y - p.y).abs() < 0.28 * bu && (q.x - p.x).abs() < 0.8 * bu);
-            if inside && !hall && !fountain && !street {
+            let lords = before_hall.is_some_and(|r| r.contains(p));
+            if inside && !hall && !fountain && !street && !lords {
                 stalls.push(p);
             }
         }
@@ -33561,6 +33648,13 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         ));
     }
     let front = hits.front.take();
+    // A finger cannot hover: what was tapped keeps its card up.
+    if let Some(at) = tap {
+        dock.pinned = front.as_ref().filter(|h| h.click.is_none()).map(|h| (h.card.clone(), at));
+    }
+    if let Some((card, at)) = &dock.pinned {
+        card.pinned(ui.ctx(), *at, style_card);
+    }
     if street {
         names.clear();
         names.extend(front.as_ref().and_then(|h| h.name.clone()));

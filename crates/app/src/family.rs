@@ -13,6 +13,8 @@ pub enum Tab {
     #[default]
     Tree,
     Chronicle,
+    /// Households that might be followed instead.
+    Others,
 }
 
 /// Where the window asks to be taken.
@@ -92,8 +94,19 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
             ui.horizontal(|ui| {
                 ui.selectable_value(tab, Tab::Tree, "Tree");
                 ui.selectable_value(tab, Tab::Chronicle, "Chronicle");
+                ui.selectable_value(tab, Tab::Others, "Other families");
             });
             match tab {
+                Tab::Others => {
+                    ui.label(text(format!("Families of {}. Pick another town on the map to see its own.", w.settlements[town].name), false, 13.0));
+                    egui::ScrollArea::vertical().id_salt("others").auto_shrink([false, false]).show(ui, |ui| {
+                        for (plot, &household) in folk.households_of(town).iter().enumerate().take(60) {
+                            if ui.button(folk.house_name(town, plot)).clicked() {
+                                go = Some(Go::Follow(household));
+                            }
+                        }
+                    });
+                }
                 Tab::Tree => tree::show(ui, w, folk),
                 Tab::Chronicle => {
                     egui::ScrollArea::vertical().id_salt("chronicle").auto_shrink([false, false]).show(ui, |ui| {

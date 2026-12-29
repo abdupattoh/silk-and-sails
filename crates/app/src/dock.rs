@@ -78,6 +78,8 @@ pub struct Dock {
     /// Where the followed trader was last drawn, if they were about the quay
     /// or the market.
     pub seen: Option<Pos2>,
+    /// The card of what was last tapped, and where.
+    pub pinned: Option<(crate::cards::Card, Pos2)>,
 }
 
 impl Dock {
@@ -228,6 +230,9 @@ impl Dock {
             };
             let pos = at(now);
             let moving = now < start + arrive || now >= leaves;
+            // A boat heads along its lane: a heading taken from how far it has
+            // just moved is all noise as it comes to rest or pulls away.
+            let along = |share: f32| water.as_ref().map(|w| street::at(w, share.clamp(0.0, 1.0) * street::length(w)).1);
             // The way it moves over the next instant; a road turns its carts.
             let ahead = at(now + 0.06) - pos;
             let ahead = if ahead.length() > 0.01 { ahead } else { pos - at(now - 0.06) };
@@ -236,7 +241,13 @@ impl Dock {
                 if transport.quay { moored } else { at(leaves + 0.2) - pos }
             } else if transport.quay && now >= leaves {
                 // It comes round from how it lay, and does not flip.
-                turned(moored, ahead, ease((now - leaves) / (leave * 0.45)))
+                let t = (now - leaves) / leave;
+                let out = along(1.0 - ease(t)).map_or(ahead, |run| -run);
+                turned(moored, out, ease(t / 0.45))
+            } else if transport.quay {
+                // And settles to how it will lie over the last of the way in.
+                let t = (now - start) / arrive;
+                along(ease(t)).map_or(ahead, |run| turned(run, moored, ease((t - 0.7) / 0.3)))
             } else {
                 ahead
             };
@@ -307,7 +318,15 @@ impl Dock {
                     cart_run(later, plan, w.store_of(g), shed.at, (now - begin) as f32, off, g);
                 }
                 if now <= begin + c.carry[k] {
-                    let text = format!("{}{}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::named(&w.config, g, amount));
+                    let done = ((now - begin) / c.carry[k].max(1e-9)).clamp(0.0, 1.0) as f32;
+                    let text = format!("{} {}", if off { "Unloading" } else { "Loading" }, crate::real::named(&w.config, g, amount));
+                    // The stack ashore grows as a boat is emptied and shrinks
+                    // as one is filled.
+                    let left = if off { done } else { 1.0 - done };
+                    if left > 0.05 {
+                        let heap = way_for(g)[0] + Vec2::new(0.45 * bu, 0.15 * bu);
+                        later.draw("heap", 0, heap, bu * (0.5 + 0.8 * left), 0.0, hex(&w.config.goods[g].color));
+                    }
                     let font = FontId::proportional(12.0);
                     let spot = stop + Vec2::new(0.0, long * 0.75);
                     let painter = later.painter;
@@ -316,6 +335,9 @@ impl Dock {
                         let back = eframe::egui::Rect::from_center_size(spot, galley.size() + Vec2::new(8.0, 2.0));
                         painter.rect_filled(back, 3.0, Color32::from_white_alpha(220));
                         painter.text(spot, Align2::CENTER_CENTER, text, font, art::INK);
+                        let bar = eframe::egui::Rect::from_min_size(back.left_bottom() + Vec2::new(0.0, 1.0), Vec2::new(back.width(), 4.0));
+                        painter.rect_filled(bar, 2.0, Color32::from_white_alpha(220));
+                        painter.rect_filled(eframe::egui::Rect::from_min_size(bar.min, Vec2::new(bar.width() * done, 4.0)), 2.0, Color32::from_rgb(70, 120, 60));
                     });
                 }
             }
@@ -411,7 +433,7 @@ fn gangway(root: Pos2, seaward: Vec2, bu: f32, port: u8, boat: Pos2) -> Vec<Pos2
     let long = if port == 0 { 1.45 } else { 2.55 };
     let on = root + seaward * ((boat - root).dot(seaward) / bu).clamp(0.0, long) * bu;
     // Part way over: between the edge of the deck and the middle of the boat.
-    vec![root, on, on + side * across * 0.6]
+    vec![root, on, on + side * across.clamp(-0.3 * bu, 0.3 * bu)]
 }
 
 /// A file of porters carrying a good along a way, each walking back empty once
@@ -437,16 +459,18 @@ fn porters(later: &mut Layer, w: &World, g: usize, way: &[Pos2], gone: f32, bu: 
         // Keeping to the right, so that the two streams pass.
         let mut feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
         // Out on the planks there is less room to pass, and they stay drawn
-        // over the pier.
+        // over the pier. Only the drawing order is changed: moved down the
+        // screen they would be standing on the water.
+        let mut depth = f32::MIN;
         if let Some((root, _)) = deck.filter(|&(root, sea)| (spot - root).dot(sea) > 0.01 * bu) {
             feet = spot + Vec2::new(0.0, if laden { 0.1 } else { 0.03 } * bu);
-            feet.y = feet.y.max(root.y + 0.02 * bu);
+            depth = root.y + 0.02 * bu;
         }
         let h = crate::scene::PERSON * bu;
         let step = ((out / bu) * 4.5).sin();
         // Laden, they carry a sack the colour of the good; empty-handed, none.
         let coat = if laden { hex(&good.color) } else { Color32::from_rgb(140, 118, 88) };
-        later.person_as(feet, h, coat, step, run, seed + k, Some(if laden { 2 } else { 0 }));
+        later.person_on(depth, feet, h, coat, step, run, seed + k, Some(if laden { 2 } else { 0 }));
     }
 }
 

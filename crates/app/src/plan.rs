@@ -876,6 +876,15 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         Plot { at, w: 1.6 * bu, d: 0.95 * bu, seed: base + 70, face: 3 }
     });
     let own = public.map(|p| Rect::from_center_size(p.at - Vec2::new(0.0, 0.45 * bu), Vec2::new(1.6, 0.9) * bu));
+    // The lord's hall stands at the head of the square and faces the market,
+    // with nothing built before it.
+    let lord_at = w.lords.iter().any(|l| l.seat == s).then(|| square[0].lerp(square[1], if public.is_some() { 0.18 } else { 0.7 }) - Vec2::new(0.0, 0.1 * bu)).filter(|&p| !wet(p));
+    let lord = lord_at.map(|at| {
+        ground.take(Rect::from_min_max(at - Vec2::new(1.3, 1.1) * bu, at + Vec2::new(1.3, 0.1) * bu));
+        Plot { at, w: 2.1 * bu, d: 0.9 * bu, seed: base + 2, face: 3 }
+    });
+    // No house may stand so that its roof comes before the hall.
+    let before_hall = lord_at.map(|at| Rect::from_min_max(at - Vec2::new(1.6, 1.3) * bu, at + Vec2::new(1.6, 1.8) * bu));
     // Burghers' houses close the square wall to wall, facing in, broken only
     // where a street comes in. They share their side walls, so only the
     // streets and the water stop them.
@@ -893,7 +902,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let p = a.lerp(b, i as f32 / n as f32);
             let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
             let crowded = frontage.iter().any(|h| h.at.distance(spot) < 0.55 * bu);
-            let public = own.is_some_and(|r| r.contains(spot));
+            let public = own.is_some_and(|r| r.contains(spot)) || before_hall.is_some_and(|r| r.contains(spot));
             let railway = !rail.is_empty() && yard.expand2(Vec2::new(0.3, 0.4) * bu).contains(spot) || rail.iter().any(|r| (r.x - spot.x).abs() < 0.6 * bu && (r.y - 0.4 * bu..r.y + 1.15 * bu).contains(&spot.y));
             if frontage.len() < wanted && !crowded && !public && !railway && !wet(spot) && !ground.way_near(spot, 0.42 * bu) {
                 ground.take(Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7));
@@ -909,7 +918,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     });
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
     let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
-    let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2));
+    let hall = lord.or_else(|| w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2)));
     // Stores by the water, or by the square where there is none.
     let stores: Vec<Plot> = (0..w.config.stores.len())
         .map(|k| {
@@ -957,7 +966,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let hall = civic.iter().any(|(k, plot)| w.config.works[*k].drawn.as_deref() == Some("hall") && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
             let fountain = p.distance(fountain_at(&square, bu)) < 0.6 * bu;
             let street = road.iter().any(|q| (q.y - p.y).abs() < 0.28 * bu && (q.x - p.x).abs() < 0.8 * bu);
-            if inside && !hall && !fountain && !street {
+            let lords = before_hall.is_some_and(|r| r.contains(p));
+            if inside && !hall && !fountain && !street && !lords {
                 stalls.push(p);
             }
         }

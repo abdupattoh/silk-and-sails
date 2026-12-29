@@ -345,6 +345,19 @@ impl App {
                     stretch.routes.push(k);
                 }
             }
+            // A town is drawn a little off the middle of its tile: its ways
+            // start and end at the town itself.
+            let towns: BTreeMap<usize, Pos2> = (0..w.settlements.len()).map(|s| (w.settlements[s].tile, at(self.towns_on_map.at(w, s)))).collect();
+            for (key, x) in &mut stretches {
+                if let Some(&town) = towns.get(&key.0) {
+                    x.line[0] = town;
+                    x.line[1] = town.lerp(x.line[2], 0.5);
+                }
+                if let Some(&town) = towns.get(&key.1) {
+                    x.line[4] = town;
+                    x.line[3] = town.lerp(x.line[2], 0.5);
+                }
+            }
             let most = stretches.values().map(|x| x.a_day).fold(1e-9, f64::max);
             let width = |a_day: f64| 2.0 + (a_day / most).sqrt() as f32 * if self.narrow { 7.0 } else { 10.0 };
             let main = |x: &Stretch| (0..x.goods.len()).max_by(|&a, &b| x.goods[a].total_cmp(&x.goods[b])).unwrap_or(0);

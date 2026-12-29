@@ -973,7 +973,10 @@ impl App {
         // Towns stand a little off the middle of their tiles.
         let off = |s: usize| self.towns_on_map.at(w, s) - centre(w.settlements[s].tile);
         Some(match t.place {
-            Place::At(s) => (self.towns_on_map.at(w, s), Vec2::new(1.0, 0.0)),
+            Place::At(s) => {
+                let quay = w.config.transports[t.mode].quay.then(|| self.towns_on_map.quay(w, s)).flatten();
+                (quay.unwrap_or_else(|| self.towns_on_map.at(w, s)), Vec2::new(1.0, 0.0))
+            }
             Place::Road { from, to, left } => {
                 let route = w.routes[t.mode].get(from, to)?;
                 let gone = if self.running { self.due } else { 0.0 };
@@ -997,7 +1000,11 @@ impl App {
                 let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, rail, at) };
                 let on = point(at);
                 // The way they move, taken from where they are drawn.
-                let way = point(at + 0.25) - point(at - 0.25);
+                let mut way = point(at + 0.25) - point(at - 0.25);
+                // Where the route doubles back the two points meet: look wider.
+                if way.length() < 0.1 {
+                    way = point((at + 1.0).min(ends)) - on;
+                }
                 // Ships keep to the middle of their water, and carts to their
                 // track, a little to one side or the other.
                 let aside = on + way.normalized().rot90() * (b - 0.5) * narrow * if afloat { 0.22 } else { 0.18 };

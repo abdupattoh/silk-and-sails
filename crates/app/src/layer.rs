@@ -53,6 +53,18 @@ impl<'a> Layer<'a> {
         self.add(feet.y, move || art.person_as(painter, feet, high, coat, step, way, seed, kind));
     }
 
+    /// A person standing at `feet` but drawn in turn as if no higher up the
+    /// screen than `depth`: on a pier, over its planks.
+    #[allow(clippy::too_many_arguments)]
+    pub fn person_on(&mut self, depth: f32, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize, kind: Option<usize>) {
+        if self.left_out(feet) {
+            return;
+        }
+        let (art, painter) = (self.art, self.painter);
+        self.last = depth.max(feet.y);
+        self.add(depth.max(feet.y), move || art.person_as(painter, feet, high, coat, step, way, seed, kind));
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn vehicle(&mut self, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
         if self.left_out(at) {

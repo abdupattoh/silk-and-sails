@@ -564,7 +564,10 @@ impl App {
                 self.zoom = self.zoom.max(crate::FOLLOW_ZOOM);
                 (self.view, self.fly, self.kin) = (View::Map, None, false);
             }
-            Some(family::Go::Follow(household)) => self.folk.follow_family(household),
+            Some(family::Go::Follow(household)) => {
+                self.folk.follow_family(household);
+                self.kin_tab = family::Tab::Tree;
+            }
             None => {}
         }
     }

@@ -1326,6 +1326,13 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         ));
     }
     let front = hits.front.take();
+    // A finger cannot hover: what was tapped keeps its card up.
+    if let Some(at) = tap {
+        dock.pinned = front.as_ref().filter(|h| h.click.is_none()).map(|h| (h.card.clone(), at));
+    }
+    if let Some((card, at)) = &dock.pinned {
+        card.pinned(ui.ctx(), *at, style_card);
+    }
     if street {
         names.clear();
         names.extend(front.as_ref().and_then(|h| h.name.clone()));
