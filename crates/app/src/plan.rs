@@ -290,6 +290,34 @@ fn curve(a: Pos2, bend: Pos2, b: Pos2) -> Vec<Pos2> {
     .collect()
 }
 
+/// The same way, wandering from side to side as streets and roads do: by about
+/// `much` either side, leaving its two ends where they were.
+fn wander(line: Vec<Pos2>, much: f32, phase: f32) -> Vec<Pos2> {
+    let along: Vec<f32> = line.windows(2).scan(0.0, |d, q| {
+        *d += q[0].distance(q[1]);
+        Some(*d)
+    })
+    .collect();
+    let Some(&whole) = along.last().filter(|&&l| l > 1.0) else { return line };
+    let n = ((whole / much.max(1.0)).ceil() as usize).clamp(16, 160);
+    let mut seg = 0;
+    (0..=n).map(|i| {
+        let d = whole * i as f32 / n as f32;
+        while seg + 1 < along.len() && along[seg] < d {
+            seg += 1;
+        }
+        let before = if seg == 0 { 0.0 } else { along[seg - 1] };
+        let (a, b) = (line[seg], line[seg + 1]);
+        let here = a.lerp(b, (d - before) / (along[seg] - before).max(0.001));
+        // Bends of two or three sizes, in proportion to the width of them.
+        let turn = d / (much * 9.0);
+        let swing = (turn * 1.7 + phase).sin() + 0.6 * (turn * 4.1 + phase * 2.3).sin() + 0.25 * (turn * 9.7 + phase * 5.0).sin();
+        let ends = (d.min(whole - d) / (much * 4.0)).min(1.0);
+        here + (b - a).normalized().rot90() * swing * much * 0.62 * ends
+    })
+    .collect()
+}
+
 /// The stretches of a way that keep out of the water.
 fn dry_runs(line: &[Pos2], wet: &dyn Fn(Pos2) -> bool) -> Vec<Vec<Pos2>> {
     let mut runs = vec![Vec::new()];
@@ -499,7 +527,9 @@ pub fn lay_out(w: &World, s: usize, site: &Site) -> Plan {
     let n = houses(w, s, site.afield) as f32;
     // As before up to a couple of hundred houses, then wider for the suburbs.
     let grown = (n / 70.0).sqrt().min(1.7).max((n / 190.0).sqrt()).clamp(1.0, 6.0);
-    let size = Vec2::new(900.0, 620.0) * grown;
+    // Room beyond the houses, so that a town is not cut square by the edge of
+    // its own ground.
+    let size = Vec2::new(900.0, 620.0) * grown * if n > 250.0 { 1.3 } else { 1.0 };
     lay(w, s, Rect::from_center_size(Pos2::ZERO, size), 1.0, site)
 }
 
@@ -521,6 +551,27 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let heart = area.center();
     // How far it is to the water, going a given way.
     let shore_at = |from: Pos2, way: Vec2| (1..200).map(|k| from + way * (k as f32 * 0.25 * bu)).find(|&p| wet(p));
+
+    // No town grows evenly: each reaches further some ways than others.
+    let shape = move |a: f32| {
+        let lobes = [(1.0, 0.24, 61), (2.0, 0.22, 62), (3.0, 0.17, 63), (5.0, 0.11, 64)];
+        let lumpy: f32 = lobes.iter().map(|&(k, size, salt)| size * (a * k + luck(0, salt) * 6.3).sin()).sum();
+        (1.0 + lumpy).clamp(0.45, 1.65)
+    };
+    // How far out a spot counts as being, which settles when it is built on. A
+    // port clings to its waterfront, and creeps inland.
+    let far_out = |p: Pos2| {
+        let by = Vec2::new(p.x - heart.x, (p.y - heart.y) * 1.5);
+        // A busy road draws the town out after it.
+        let way = by / by.length().max(0.001);
+        let drawn = site.gates.iter().map(|&(g, busy)| busy.clamp(0.0, 1.0) * way.dot(g.normalized()).max(0.0).powi(4)).fold(0.0, f32::max);
+        let far = by.length() / (shape(by.y.atan2(by.x)) * (1.0 + 0.9 * drawn));
+        if !harbour {
+            return far;
+        }
+        let along = by.dot(seaward.rot90()) / by.length().max(0.001);
+        far * (1.2 - 0.55 * along * along)
+    };
 
     // The main street winds across, through the square.
     let (phase, other) = (luck(1, 3) * 6.3, luck(2, 3) * 6.3);
@@ -549,7 +600,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         (0..=56)
             .map(|i| {
                 let a = from + (to - from) * i as f32 / 56.0;
-                let rough = 1.0 + 0.1 * (a * 3.0 + phase).sin() + 0.07 * (a * 5.0 + other).sin();
+                let rough = shape(a) + 0.05 * (a * 9.0 + phase).sin();
                 middle + Vec2::new(a.cos() * 0.24 * area.width(), a.sin() * 0.26 * area.height()) * rough * big * core
             })
             .collect()
@@ -565,7 +616,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         let from = heart + Vec2::new(a.cos() * rx, a.sin() * ry) * 0.9;
         let to = from + dir * (0.27 + 0.14 * luck(k, 5));
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 6) - 0.5) * 0.45;
-        lanes.push(curve(from, bend, to));
+        lanes.push(wander(curve(from, bend, to), 0.5 * bu, luck(k, 8) * 6.3));
     }
     // Suburbs: rings further and further out, as many as the houses need, cut
     // off where they meet the water or the edge of the ground.
@@ -602,7 +653,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let dir = Vec2::new(a.cos() * area.width(), a.sin() * area.height());
             let from = heart + Vec2::new(a.cos() * rx, a.sin() * ry) * 2.5;
             let to = inside.clamp(from + dir * 0.5);
-            lanes.push(curve(from, from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 42) - 0.5) * 0.2, to));
+            let way = curve(from, from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 42) - 0.5) * 0.3, to);
+            lanes.push(wander(way, 1.3 * bu, luck(k, 44) * 6.3));
         }
     }
     // Streets out to the neighbouring places. The busier the way, the further
@@ -614,7 +666,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         let from = heart + Vec2::new(way.x * rx, way.y * ry) * 0.9;
         let to = area.shrink(2.0 * unit).clamp(heart + way * reach);
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 43) - 0.5) * 0.18;
-        lanes.push((curve(from, bend, to), 1.0 + 2.5 * busy.clamp(0.0, 1.0)));
+        let way = wander(curve(from, bend, to), 1.6 * bu, luck(k, 45) * 6.3);
+        lanes.push((way, 1.0 + 2.5 * busy.clamp(0.0, 1.0)));
     }
     let weights: Vec<(Vec<Pos2>, f32)> = lanes.iter().flat_map(|(l, w)| dry_runs(l, &wet).into_iter().map(|r| (r, *w))).collect();
     // How many of them are the old ways and suburbs, before those out.
@@ -733,7 +786,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     let size = size * bu;
                     let clear = half + 1.5 * unit + size.x * 0.5 * normal.x.abs() + size.y * 0.5 * normal.y.abs();
                     let spot = p - to * (clear + back * (size.y + 0.25 * bu));
-                    let far = Vec2::new(spot.x - heart.x, (spot.y - heart.y) * 1.5).length();
+                    let far = far_out(spot);
                     fronts.push(((far + back * 2.0 * bu) / busy, spot, face, size));
                 }
             }
@@ -1040,6 +1093,24 @@ mod tests {
         let plan = lay_out(&w, 0, &Site { water: None, wet: &dry, gates, peak: 0, afield: 0.0 });
         let out = |side: f32| plan.houses.iter().filter(|h| (h.at.y - plan.heart.y) * side > 200.0 && (h.at.x - plan.heart.x).abs() < 120.0).count();
         assert!(out(-1.0) > out(1.0), "north {} south {}", out(-1.0), out(1.0));
+    }
+
+    #[test]
+    fn a_town_does_not_grow_as_evenly_as_a_circle() {
+        let mut w = world();
+        // Large enough for suburbs, on dry ground with no way out drawing it.
+        peopled(&mut w, 0, 40);
+        let site = Site { water: None, wet: &|_| false, gates: Vec::new(), peak: 0, afield: 0.0 };
+        let plan = lay_out(&w, 0, &site);
+        // The furthest house in each eighth of the compass.
+        let mut reach = [0.0_f32; 8];
+        for house in &plan.houses {
+            let v = house.at.to_vec2();
+            let way = ((v.y.atan2(v.x) / std::f32::consts::TAU * 8.0).floor() as i32).rem_euclid(8) as usize;
+            reach[way] = reach[way].max(v.length());
+        }
+        let (least, most) = reach.iter().fold((f32::MAX, 0.0_f32), |(a, b), &r| (a.min(r), b.max(r)));
+        assert!(most > 1.4 * least, "{reach:?}");
     }
 
     #[test]

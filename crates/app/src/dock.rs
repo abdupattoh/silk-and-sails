@@ -124,6 +124,7 @@ impl Dock {
         now: f64,
         bu: f32,
         seaward: Vec2,
+        follow: Option<usize>,
         route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2),
         bend: &dyn Fn(Pos2) -> Pos2,
         store: &dyn Fn(usize) -> Pos2,
@@ -179,6 +180,9 @@ impl Dock {
             };
             let long = bu * if transport.quay { 2.2 } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
             art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
+            if follow == Some(c.trader) {
+                painter.circle_stroke(pos, long * 0.7, eframe::egui::Stroke::new(2.5, crate::PICKED));
+            }
             let r = long * 0.5;
             for (lot, begin, off) in [(c.unload, unloading, true), (c.load, c.loading, false)] {
                 let Some((g, amount)) = lot else { continue };

@@ -127,19 +127,38 @@ fn way_tile(i: usize, cols: usize) -> Vec2 {
     Vec2::new((i % cols) as f32 + 0.5, (i / cols) as f32 + 0.5) + Vec2::new(art::jitter(i, 91) - 0.5, art::jitter(i, 92) - 0.5) * 0.5
 }
 
+/// How far a way between two neighbouring tiles has got, `f` of the way from
+/// `a` to `b`. No road runs ruled: it goes round what is in its path, the same
+/// way every time and whichever end it is taken from, and not into the water.
+fn winding(map: &sim_core::Map, a: usize, b: usize, f: f32) -> Vec2 {
+    let (low, high, f) = if a <= b { (a, b, f) } else { (b, a, 1.0 - f) };
+    let (from, to) = (way_tile(low, map.width), way_tile(high, map.width));
+    let across = (to - from).rot90();
+    let seed = low * 7919 + high;
+    let swing = |salt: u32| art::jitter(seed, salt) - 0.5;
+    let at = |t: f32, much: f32| {
+        use std::f32::consts::PI;
+        let bend = (PI * t).sin() * swing(93) * 0.34 + (2.0 * PI * t).sin() * swing(94) * 0.26 + (4.0 * PI * t).sin() * swing(95) * 0.09;
+        from + (to - from) * t + across * bend * much
+    };
+    let dry = |much: f32| [0.25, 0.5, 0.75].iter().all(|&t| !ground::wet(map, at(t, much).x, at(t, much).y));
+    let much = [1.0, 0.5, -0.5].into_iter().find(|&m| dry(m)).unwrap_or(0.0);
+    at(f, much)
+}
+
 /// A point some tiles along a land route: along the track as it is drawn, or
-/// the railway, with the corners taken off.
-fn land_point(path: &[usize], cols: usize, rail: bool, at: f32) -> Vec2 {
+/// along the railway, which is engineered straight.
+fn land_point(map: &sim_core::Map, path: &[usize], rail: bool, at: f32) -> Vec2 {
+    if rail {
+        return (path_point(path, map.width, at - 0.3) + path_point(path, map.width, at + 0.3)) / 2.0;
+    }
     let point = |at: f32| {
-        if rail {
-            return path_point(path, cols, at);
-        }
         let at = at.clamp(0.0, (path.len() - 1) as f32);
         let k = (at as usize).min(path.len().saturating_sub(2));
-        let here = way_tile(path[k], cols);
-        here + (way_tile(path[(k + 1).min(path.len() - 1)], cols) - here) * (at - k as f32)
+        winding(map, path[k], path[(k + 1).min(path.len() - 1)], at - k as f32)
     };
-    (point(at - 0.6) + point(at - 0.2) + point(at + 0.2) + point(at + 0.6)) / 4.0
+    // The corners just taken off.
+    (point(at - 0.08) + point(at + 0.08)) / 2.0
 }
 
 /// From red, badly off, to green, well off.
@@ -863,11 +882,13 @@ impl App {
                 // A fixed place in the column, so traders do not jitter.
                 let a = (i as f32 * 0.618).fract();
                 let b = (i as f32 * 0.414).fract();
-                let along = (done + (a - 0.5) / route.days as f32).clamp(0.0, 1.0);
+                // Close in they are where they really are, or a followed trader
+                // would leap on leaving a town.
+                let along = (done + (a - 0.5) / route.days as f32 * narrow).clamp(0.0, 1.0);
                 let at = along * (route.path.len() - 1) as f32;
                 let afloat = w.config.transports[t.mode].quay;
                 let rail = w.config.transports[t.mode].needs.is_some();
-                let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&route.path, cols, rail, at) };
+                let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, rail, at) };
                 let on = point(at);
                 // The way they move, taken from where they are drawn.
                 let way = point(at + 0.25) - point(at - 0.25);
@@ -1086,7 +1107,10 @@ impl App {
                 let color = Color32::from_rgba_unmultiplied(mix(122.0, 158.0), mix(108.0, 150.0), mix(88.0, 136.0), alpha as u8);
                 // From high up in proportion; close in, as wide as a road is.
                 let width = (tile * (0.11 + 0.09 * paved)).min((unit * (0.6 + 0.4 * paved)).max(2.0 + paved));
-                painter.line_segment([bent(i), bent(j)], Stroke::new(width, color));
+                let line: Vec<Pos2> = (0..=10).map(|k| origin + winding(&w.map, i, j, k as f32 / 10.0) * tile).collect();
+                if area.expand(tile).contains(line[5]) {
+                    painter.add(egui::Shape::line(line, Stroke::new(width, color)));
+                }
             }
         }
 
@@ -1095,7 +1119,13 @@ impl App {
             if much > 0.05 && town.outside.is_none() && unit >= PLAN_UNIT {
                 let width = (tile * 0.11).min((unit * 0.8).max(2.0));
                 let color = Color32::from_rgba_unmultiplied(140, 128, 108, 170);
-                painter.line_segment([bent(town.tile), origin + self.towns_on_map.at(w, s) * tile], Stroke::new(width, color));
+                let (from, to) = (bent(town.tile), origin + self.towns_on_map.at(w, s) * tile);
+                let across = (to - from).rot90() * (art::jitter(town.tile, 96) - 0.5);
+                let line = (0..=10).map(|k| {
+                    let t = k as f32 / 10.0;
+                    from.lerp(to, t) + across * (std::f32::consts::TAU * t).sin() * 0.3
+                });
+                painter.add(egui::Shape::line(line.collect(), Stroke::new(width, color)));
             }
         }
 
@@ -1141,7 +1171,7 @@ impl App {
                 (0..=n).map(|k| origin + water_point(&route.path, cols, k as f32 / 3.0) * tile).collect()
             } else {
                 let n = (route.path.len() - 1) * 3;
-                (0..=n).map(|k| origin + land_point(&route.path, cols, true, k as f32 / 3.0) * tile).collect()
+                (0..=n).map(|k| origin + land_point(&w.map, &route.path, true, k as f32 / 3.0) * tile).collect()
             };
             if w.config.transports[mode].quay {
                 let color = Color32::from_white_alpha((shown.min(1.0) * 38.0) as u8);
@@ -1287,7 +1317,7 @@ impl App {
             };
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
             let edge = Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring);
-            let radius = if unit >= PLAN_UNIT && town.outside.is_none() && !area.expand(unit * 110.0).contains(pos) {
+            let radius = if unit >= PLAN_UNIT && town.outside.is_none() && !area.expand(unit * 150.0).contains(pos) {
                 // Wholly out of view.
                 continue;
             } else if town.outside.is_some() {
@@ -1299,14 +1329,15 @@ impl App {
                 let size = unit / zoomed.bu;
                 let plan = zoomed.viewed(size, pos - Pos2::ZERO - zoomed.area.min.to_vec2() * (1.0 - size));
                 if near == Some(s) {
-                    scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.roofless, fast, unit >= PEOPLE_UNIT);
+                    scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.follow, self.roofless, fast, unit >= PEOPLE_UNIT);
                 } else {
                     townmap::silhouette(&painter, &plan);
                 }
                 if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
                     art::flames(&painter, pos, true_radius.max(6.0) * 0.5, time);
                 }
-                true_radius
+                // Its name goes under the houses, however lopsided they lie.
+                plan.houses.iter().map(|h| h.at.y - pos.y).fold(8.0, f32::max)
             } else {
                 painter.circle(pos, radius, colour, edge);
                 radius
@@ -1660,4 +1691,26 @@ fn main() {
             .await
             .expect("failed to start");
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roads_wind_and_still_meet() {
+        let w = World::new(Config::parse(PACKS[0]).unwrap());
+        let cols = w.map.width;
+        let mut bent = 0.0_f32;
+        for a in (0..w.map.width * w.map.height - 1).filter(|a| a % cols != cols - 1) {
+            let b = a + 1;
+            // The same line from either end, meeting the next at the tiles.
+            assert!((winding(&w.map, a, b, 0.0) - way_tile(a, cols)).length() < 1e-4);
+            assert!((winding(&w.map, a, b, 1.0) - way_tile(b, cols)).length() < 1e-4);
+            assert!((winding(&w.map, a, b, 0.3) - winding(&w.map, b, a, 0.7)).length() < 1e-4);
+            let straight = (way_tile(a, cols) + way_tile(b, cols)) / 2.0;
+            bent = bent.max((winding(&w.map, a, b, 0.25) - straight).length());
+        }
+        assert!(bent > 0.2, "{bent}");
+    }
 }

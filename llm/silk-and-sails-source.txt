@@ -1,4 +1,4 @@
-Version: v0.30.184
+Version: v0.30.185
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1555,7 +1555,7 @@ Dec 26, 2026 · by the owner
 Aim: towns and villages grow where the land, the haul and the crafts put them, with no rule saying what goes where. Stages are described below.
 
 1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
-2. **Now: continuous zoom and organic town growth (spec in docs/zoom\_and\_growth.md). Done: PR 1 (v0.30.180), continuous zoom (v0.30.181), towns drawn on the map at their real coast, river and roads (v0.30.183). Left in PR 3: fields on the tiles each town actually works. Then PR 4, following traders and wage-driven growth.**
+2. **Now: PR 4 of continuous zoom and organic town growth (spec in docs/zoom\_and\_growth.md): following a trader through the gate to the market, wage-driven moves to town, and quays that lay in goods for export. Done: PR 1 (v0.30.180), continuous zoom (v0.30.181), towns on the map (v0.30.183), a house per household with worked fields and farmsteads (v0.30.184).**
 3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decide whether to shrink the map’s kilometres or raise the people (more settlements, or each village standing for a district), and how births, deaths, towns and country should grow over centuries.
 4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works.
 5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ).
@@ -20573,6 +20573,7 @@ impl Dock {
         now: f64,
         bu: f32,
         seaward: Vec2,
+        follow: Option<usize>,
         route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2),
         bend: &dyn Fn(Pos2) -> Pos2,
         store: &dyn Fn(usize) -> Pos2,
@@ -20628,6 +20629,9 @@ impl Dock {
             };
             let long = bu * if transport.quay { 2.2 } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
             art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
+            if follow == Some(c.trader) {
+                painter.circle_stroke(pos, long * 0.7, eframe::egui::Stroke::new(2.5, crate::PICKED));
+            }
             let r = long * 0.5;
             for (lot, begin, off) in [(c.unload, unloading, true), (c.load, c.loading, false)] {
                 let Some((g, amount)) = lot else { continue };
@@ -22595,19 +22599,38 @@ fn way_tile(i: usize, cols: usize) -> Vec2 {
     Vec2::new((i % cols) as f32 + 0.5, (i / cols) as f32 + 0.5) + Vec2::new(art::jitter(i, 91) - 0.5, art::jitter(i, 92) - 0.5) * 0.5
 }
 
+/// How far a way between two neighbouring tiles has got, `f` of the way from
+/// `a` to `b`. No road runs ruled: it goes round what is in its path, the same
+/// way every time and whichever end it is taken from, and not into the water.
+fn winding(map: &sim_core::Map, a: usize, b: usize, f: f32) -> Vec2 {
+    let (low, high, f) = if a <= b { (a, b, f) } else { (b, a, 1.0 - f) };
+    let (from, to) = (way_tile(low, map.width), way_tile(high, map.width));
+    let across = (to - from).rot90();
+    let seed = low * 7919 + high;
+    let swing = |salt: u32| art::jitter(seed, salt) - 0.5;
+    let at = |t: f32, much: f32| {
+        use std::f32::consts::PI;
+        let bend = (PI * t).sin() * swing(93) * 0.34 + (2.0 * PI * t).sin() * swing(94) * 0.26 + (4.0 * PI * t).sin() * swing(95) * 0.09;
+        from + (to - from) * t + across * bend * much
+    };
+    let dry = |much: f32| [0.25, 0.5, 0.75].iter().all(|&t| !ground::wet(map, at(t, much).x, at(t, much).y));
+    let much = [1.0, 0.5, -0.5].into_iter().find(|&m| dry(m)).unwrap_or(0.0);
+    at(f, much)
+}
+
 /// A point some tiles along a land route: along the track as it is drawn, or
-/// the railway, with the corners taken off.
-fn land_point(path: &[usize], cols: usize, rail: bool, at: f32) -> Vec2 {
+/// along the railway, which is engineered straight.
+fn land_point(map: &sim_core::Map, path: &[usize], rail: bool, at: f32) -> Vec2 {
+    if rail {
+        return (path_point(path, map.width, at - 0.3) + path_point(path, map.width, at + 0.3)) / 2.0;
+    }
     let point = |at: f32| {
-        if rail {
-            return path_point(path, cols, at);
-        }
         let at = at.clamp(0.0, (path.len() - 1) as f32);
         let k = (at as usize).min(path.len().saturating_sub(2));
-        let here = way_tile(path[k], cols);
-        here + (way_tile(path[(k + 1).min(path.len() - 1)], cols) - here) * (at - k as f32)
+        winding(map, path[k], path[(k + 1).min(path.len() - 1)], at - k as f32)
     };
-    (point(at - 0.6) + point(at - 0.2) + point(at + 0.2) + point(at + 0.6)) / 4.0
+    // The corners just taken off.
+    (point(at - 0.08) + point(at + 0.08)) / 2.0
 }
 
 /// From red, badly off, to green, well off.
@@ -23331,11 +23354,13 @@ impl App {
                 // A fixed place in the column, so traders do not jitter.
                 let a = (i as f32 * 0.618).fract();
                 let b = (i as f32 * 0.414).fract();
-                let along = (done + (a - 0.5) / route.days as f32).clamp(0.0, 1.0);
+                // Close in they are where they really are, or a followed trader
+                // would leap on leaving a town.
+                let along = (done + (a - 0.5) / route.days as f32 * narrow).clamp(0.0, 1.0);
                 let at = along * (route.path.len() - 1) as f32;
                 let afloat = w.config.transports[t.mode].quay;
                 let rail = w.config.transports[t.mode].needs.is_some();
-                let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&route.path, cols, rail, at) };
+                let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, rail, at) };
                 let on = point(at);
                 // The way they move, taken from where they are drawn.
                 let way = point(at + 0.25) - point(at - 0.25);
@@ -23554,7 +23579,10 @@ impl App {
                 let color = Color32::from_rgba_unmultiplied(mix(122.0, 158.0), mix(108.0, 150.0), mix(88.0, 136.0), alpha as u8);
                 // From high up in proportion; close in, as wide as a road is.
                 let width = (tile * (0.11 + 0.09 * paved)).min((unit * (0.6 + 0.4 * paved)).max(2.0 + paved));
-                painter.line_segment([bent(i), bent(j)], Stroke::new(width, color));
+                let line: Vec<Pos2> = (0..=10).map(|k| origin + winding(&w.map, i, j, k as f32 / 10.0) * tile).collect();
+                if area.expand(tile).contains(line[5]) {
+                    painter.add(egui::Shape::line(line, Stroke::new(width, color)));
+                }
             }
         }
 
@@ -23563,7 +23591,13 @@ impl App {
             if much > 0.05 && town.outside.is_none() && unit >= PLAN_UNIT {
                 let width = (tile * 0.11).min((unit * 0.8).max(2.0));
                 let color = Color32::from_rgba_unmultiplied(140, 128, 108, 170);
-                painter.line_segment([bent(town.tile), origin + self.towns_on_map.at(w, s) * tile], Stroke::new(width, color));
+                let (from, to) = (bent(town.tile), origin + self.towns_on_map.at(w, s) * tile);
+                let across = (to - from).rot90() * (art::jitter(town.tile, 96) - 0.5);
+                let line = (0..=10).map(|k| {
+                    let t = k as f32 / 10.0;
+                    from.lerp(to, t) + across * (std::f32::consts::TAU * t).sin() * 0.3
+                });
+                painter.add(egui::Shape::line(line.collect(), Stroke::new(width, color)));
             }
         }
 
@@ -23609,7 +23643,7 @@ impl App {
                 (0..=n).map(|k| origin + water_point(&route.path, cols, k as f32 / 3.0) * tile).collect()
             } else {
                 let n = (route.path.len() - 1) * 3;
-                (0..=n).map(|k| origin + land_point(&route.path, cols, true, k as f32 / 3.0) * tile).collect()
+                (0..=n).map(|k| origin + land_point(&w.map, &route.path, true, k as f32 / 3.0) * tile).collect()
             };
             if w.config.transports[mode].quay {
                 let color = Color32::from_white_alpha((shown.min(1.0) * 38.0) as u8);
@@ -23755,7 +23789,7 @@ impl App {
             };
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
             let edge = Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring);
-            let radius = if unit >= PLAN_UNIT && town.outside.is_none() && !area.expand(unit * 110.0).contains(pos) {
+            let radius = if unit >= PLAN_UNIT && town.outside.is_none() && !area.expand(unit * 150.0).contains(pos) {
                 // Wholly out of view.
                 continue;
             } else if town.outside.is_some() {
@@ -23767,14 +23801,15 @@ impl App {
                 let size = unit / zoomed.bu;
                 let plan = zoomed.viewed(size, pos - Pos2::ZERO - zoomed.area.min.to_vec2() * (1.0 - size));
                 if near == Some(s) {
-                    scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.roofless, fast, unit >= PEOPLE_UNIT);
+                    scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.follow, self.roofless, fast, unit >= PEOPLE_UNIT);
                 } else {
                     townmap::silhouette(&painter, &plan);
                 }
                 if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
                     art::flames(&painter, pos, true_radius.max(6.0) * 0.5, time);
                 }
-                true_radius
+                // Its name goes under the houses, however lopsided they lie.
+                plan.houses.iter().map(|h| h.at.y - pos.y).fold(8.0, f32::max)
             } else {
                 painter.circle(pos, radius, colour, edge);
                 radius
@@ -24130,6 +24165,28 @@ fn main() {
     });
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roads_wind_and_still_meet() {
+        let w = World::new(Config::parse(PACKS[0]).unwrap());
+        let cols = w.map.width;
+        let mut bent = 0.0_f32;
+        for a in (0..w.map.width * w.map.height - 1).filter(|a| a % cols != cols - 1) {
+            let b = a + 1;
+            // The same line from either end, meeting the next at the tiles.
+            assert!((winding(&w.map, a, b, 0.0) - way_tile(a, cols)).length() < 1e-4);
+            assert!((winding(&w.map, a, b, 1.0) - way_tile(b, cols)).length() < 1e-4);
+            assert!((winding(&w.map, a, b, 0.3) - winding(&w.map, b, a, 0.7)).length() < 1e-4);
+            let straight = (way_tile(a, cols) + way_tile(b, cols)) / 2.0;
+            bent = bent.max((winding(&w.map, a, b, 0.25) - straight).length());
+        }
+        assert!(bent > 0.2, "{bent}");
+    }
+}
+
 ===== FILE: crates/app/src/plan.rs =====
 
 //! Where things stand in a town: winding roads, a ring street, lanes from an
@@ -24424,6 +24481,34 @@ fn curve(a: Pos2, bend: Pos2, b: Pos2) -> Vec<Pos2> {
     .collect()
 }
 
+/// The same way, wandering from side to side as streets and roads do: by about
+/// `much` either side, leaving its two ends where they were.
+fn wander(line: Vec<Pos2>, much: f32, phase: f32) -> Vec<Pos2> {
+    let along: Vec<f32> = line.windows(2).scan(0.0, |d, q| {
+        *d += q[0].distance(q[1]);
+        Some(*d)
+    })
+    .collect();
+    let Some(&whole) = along.last().filter(|&&l| l > 1.0) else { return line };
+    let n = ((whole / much.max(1.0)).ceil() as usize).clamp(16, 160);
+    let mut seg = 0;
+    (0..=n).map(|i| {
+        let d = whole * i as f32 / n as f32;
+        while seg + 1 < along.len() && along[seg] < d {
+            seg += 1;
+        }
+        let before = if seg == 0 { 0.0 } else { along[seg - 1] };
+        let (a, b) = (line[seg], line[seg + 1]);
+        let here = a.lerp(b, (d - before) / (along[seg] - before).max(0.001));
+        // Bends of two or three sizes, in proportion to the width of them.
+        let turn = d / (much * 9.0);
+        let swing = (turn * 1.7 + phase).sin() + 0.6 * (turn * 4.1 + phase * 2.3).sin() + 0.25 * (turn * 9.7 + phase * 5.0).sin();
+        let ends = (d.min(whole - d) / (much * 4.0)).min(1.0);
+        here + (b - a).normalized().rot90() * swing * much * 0.62 * ends
+    })
+    .collect()
+}
+
 /// The stretches of a way that keep out of the water.
 fn dry_runs(line: &[Pos2], wet: &dyn Fn(Pos2) -> bool) -> Vec<Vec<Pos2>> {
     let mut runs = vec![Vec::new()];
@@ -24633,7 +24718,9 @@ pub fn lay_out(w: &World, s: usize, site: &Site) -> Plan {
     let n = houses(w, s, site.afield) as f32;
     // As before up to a couple of hundred houses, then wider for the suburbs.
     let grown = (n / 70.0).sqrt().min(1.7).max((n / 190.0).sqrt()).clamp(1.0, 6.0);
-    let size = Vec2::new(900.0, 620.0) * grown;
+    // Room beyond the houses, so that a town is not cut square by the edge of
+    // its own ground.
+    let size = Vec2::new(900.0, 620.0) * grown * if n > 250.0 { 1.3 } else { 1.0 };
     lay(w, s, Rect::from_center_size(Pos2::ZERO, size), 1.0, site)
 }
 
@@ -24655,6 +24742,27 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let heart = area.center();
     // How far it is to the water, going a given way.
     let shore_at = |from: Pos2, way: Vec2| (1..200).map(|k| from + way * (k as f32 * 0.25 * bu)).find(|&p| wet(p));
+
+    // No town grows evenly: each reaches further some ways than others.
+    let shape = move |a: f32| {
+        let lobes = [(1.0, 0.24, 61), (2.0, 0.22, 62), (3.0, 0.17, 63), (5.0, 0.11, 64)];
+        let lumpy: f32 = lobes.iter().map(|&(k, size, salt)| size * (a * k + luck(0, salt) * 6.3).sin()).sum();
+        (1.0 + lumpy).clamp(0.45, 1.65)
+    };
+    // How far out a spot counts as being, which settles when it is built on. A
+    // port clings to its waterfront, and creeps inland.
+    let far_out = |p: Pos2| {
+        let by = Vec2::new(p.x - heart.x, (p.y - heart.y) * 1.5);
+        // A busy road draws the town out after it.
+        let way = by / by.length().max(0.001);
+        let drawn = site.gates.iter().map(|&(g, busy)| busy.clamp(0.0, 1.0) * way.dot(g.normalized()).max(0.0).powi(4)).fold(0.0, f32::max);
+        let far = by.length() / (shape(by.y.atan2(by.x)) * (1.0 + 0.9 * drawn));
+        if !harbour {
+            return far;
+        }
+        let along = by.dot(seaward.rot90()) / by.length().max(0.001);
+        far * (1.2 - 0.55 * along * along)
+    };
 
     // The main street winds across, through the square.
     let (phase, other) = (luck(1, 3) * 6.3, luck(2, 3) * 6.3);
@@ -24683,7 +24791,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         (0..=56)
             .map(|i| {
                 let a = from + (to - from) * i as f32 / 56.0;
-                let rough = 1.0 + 0.1 * (a * 3.0 + phase).sin() + 0.07 * (a * 5.0 + other).sin();
+                let rough = shape(a) + 0.05 * (a * 9.0 + phase).sin();
                 middle + Vec2::new(a.cos() * 0.24 * area.width(), a.sin() * 0.26 * area.height()) * rough * big * core
             })
             .collect()
@@ -24699,7 +24807,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         let from = heart + Vec2::new(a.cos() * rx, a.sin() * ry) * 0.9;
         let to = from + dir * (0.27 + 0.14 * luck(k, 5));
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 6) - 0.5) * 0.45;
-        lanes.push(curve(from, bend, to));
+        lanes.push(wander(curve(from, bend, to), 0.5 * bu, luck(k, 8) * 6.3));
     }
     // Suburbs: rings further and further out, as many as the houses need, cut
     // off where they meet the water or the edge of the ground.
@@ -24736,7 +24844,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let dir = Vec2::new(a.cos() * area.width(), a.sin() * area.height());
             let from = heart + Vec2::new(a.cos() * rx, a.sin() * ry) * 2.5;
             let to = inside.clamp(from + dir * 0.5);
-            lanes.push(curve(from, from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 42) - 0.5) * 0.2, to));
+            let way = curve(from, from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 42) - 0.5) * 0.3, to);
+            lanes.push(wander(way, 1.3 * bu, luck(k, 44) * 6.3));
         }
     }
     // Streets out to the neighbouring places. The busier the way, the further
@@ -24748,7 +24857,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         let from = heart + Vec2::new(way.x * rx, way.y * ry) * 0.9;
         let to = area.shrink(2.0 * unit).clamp(heart + way * reach);
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 43) - 0.5) * 0.18;
-        lanes.push((curve(from, bend, to), 1.0 + 2.5 * busy.clamp(0.0, 1.0)));
+        let way = wander(curve(from, bend, to), 1.6 * bu, luck(k, 45) * 6.3);
+        lanes.push((way, 1.0 + 2.5 * busy.clamp(0.0, 1.0)));
     }
     let weights: Vec<(Vec<Pos2>, f32)> = lanes.iter().flat_map(|(l, w)| dry_runs(l, &wet).into_iter().map(|r| (r, *w))).collect();
     // How many of them are the old ways and suburbs, before those out.
@@ -24867,7 +24977,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     let size = size * bu;
                     let clear = half + 1.5 * unit + size.x * 0.5 * normal.x.abs() + size.y * 0.5 * normal.y.abs();
                     let spot = p - to * (clear + back * (size.y + 0.25 * bu));
-                    let far = Vec2::new(spot.x - heart.x, (spot.y - heart.y) * 1.5).length();
+                    let far = far_out(spot);
                     fronts.push(((far + back * 2.0 * bu) / busy, spot, face, size));
                 }
             }
@@ -25174,6 +25284,24 @@ mod tests {
         let plan = lay_out(&w, 0, &Site { water: None, wet: &dry, gates, peak: 0, afield: 0.0 });
         let out = |side: f32| plan.houses.iter().filter(|h| (h.at.y - plan.heart.y) * side > 200.0 && (h.at.x - plan.heart.x).abs() < 120.0).count();
         assert!(out(-1.0) > out(1.0), "north {} south {}", out(-1.0), out(1.0));
+    }
+
+    #[test]
+    fn a_town_does_not_grow_as_evenly_as_a_circle() {
+        let mut w = world();
+        // Large enough for suburbs, on dry ground with no way out drawing it.
+        peopled(&mut w, 0, 40);
+        let site = Site { water: None, wet: &|_| false, gates: Vec::new(), peak: 0, afield: 0.0 };
+        let plan = lay_out(&w, 0, &site);
+        // The furthest house in each eighth of the compass.
+        let mut reach = [0.0_f32; 8];
+        for house in &plan.houses {
+            let v = house.at.to_vec2();
+            let way = ((v.y.atan2(v.x) / std::f32::consts::TAU * 8.0).floor() as i32).rem_euclid(8) as usize;
+            reach[way] = reach[way].max(v.length());
+        }
+        let (least, most) = reach.iter().fold((f32::MAX, 0.0_f32), |(a, b), &r| (a.min(r), b.max(r)));
+        assert!(most > 1.4 * least, "{reach:?}");
     }
 
     #[test]
@@ -26382,7 +26510,7 @@ enum Thing {
 /// screen. `view` is the part of the screen the map has. `close` is whether
 /// people can be made out; without it there is only what is built.
 #[allow(clippy::too_many_arguments)]
-pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: &World, folk: &Register, s: usize, plan: &Plan, dock: &mut Dock, trader: &mut Option<usize>, hearth: &mut Option<u32>, open: bool, fast: bool, close: bool) {
+pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: &World, folk: &Register, s: usize, plan: &Plan, dock: &mut Dock, trader: &mut Option<usize>, hearth: &mut Option<u32>, follow: Option<usize>, open: bool, fast: bool, close: bool) {
     let time = ui.input(|i| i.time);
     let town = &w.settlements[s];
     let winter = w.winter() as f32;
@@ -26806,6 +26934,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         .filter(|(i, t)| !fast && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
         .map(|(i, _)| i)
         .collect();
+    // A followed trader is drawn first, so that there is room for them.
+    let mut here = here;
+    here.sort_by_key(|&i| follow != Some(i));
     let (mut sleepers, mut boats) = (0, 0);
     for &i in &here {
         let t = &w.traders[i];
@@ -26835,6 +26966,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             (spot, bu * if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.2 }, way)
         };
         art.vehicle(painter, craft, t.cargo.is_some(), pos, long, way, time, i, false);
+        if follow == Some(i) {
+            painter.circle_stroke(pos, long * 0.7, Stroke::new(2.5, crate::PICKED));
+        }
         let r = long * 0.4;
         let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
         let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
@@ -26915,7 +27049,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         }
     };
     let door = |g: usize| plan.stores[w.store_of(g)].at;
-    dock.draw(painter, art, w, time, plan.bu, plan.seaward, &route, &bend, &door);
+    dock.draw(painter, art, w, time, plan.bu, plan.seaward, follow, &route, &bend, &door);
 
     // A count at each way in, in place of the traders themselves.
     if fast {

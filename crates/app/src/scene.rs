@@ -291,7 +291,7 @@ enum Thing {
 /// screen. `view` is the part of the screen the map has. `close` is whether
 /// people can be made out; without it there is only what is built.
 #[allow(clippy::too_many_arguments)]
-pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: &World, folk: &Register, s: usize, plan: &Plan, dock: &mut Dock, trader: &mut Option<usize>, hearth: &mut Option<u32>, open: bool, fast: bool, close: bool) {
+pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: &World, folk: &Register, s: usize, plan: &Plan, dock: &mut Dock, trader: &mut Option<usize>, hearth: &mut Option<u32>, follow: Option<usize>, open: bool, fast: bool, close: bool) {
     let time = ui.input(|i| i.time);
     let town = &w.settlements[s];
     let winter = w.winter() as f32;
@@ -715,6 +715,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         .filter(|(i, t)| !fast && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
         .map(|(i, _)| i)
         .collect();
+    // A followed trader is drawn first, so that there is room for them.
+    let mut here = here;
+    here.sort_by_key(|&i| follow != Some(i));
     let (mut sleepers, mut boats) = (0, 0);
     for &i in &here {
         let t = &w.traders[i];
@@ -744,6 +747,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             (spot, bu * if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.2 }, way)
         };
         art.vehicle(painter, craft, t.cargo.is_some(), pos, long, way, time, i, false);
+        if follow == Some(i) {
+            painter.circle_stroke(pos, long * 0.7, Stroke::new(2.5, crate::PICKED));
+        }
         let r = long * 0.4;
         let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
         let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
@@ -824,7 +830,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         }
     };
     let door = |g: usize| plan.stores[w.store_of(g)].at;
-    dock.draw(painter, art, w, time, plan.bu, plan.seaward, &route, &bend, &door);
+    dock.draw(painter, art, w, time, plan.bu, plan.seaward, follow, &route, &bend, &door);
 
     // A count at each way in, in place of the traders themselves.
     if fast {
