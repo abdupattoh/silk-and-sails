@@ -45,6 +45,23 @@ pub struct Sprites {
     /// The time of day where things are being drawn: morning, noon, evening or
     /// night, from 0.
     pub hour: std::cell::Cell<u8>,
+    /// How each vehicle lay when last drawn, so that it can be brought round.
+    helm: std::cell::RefCell<HashMap<(u8, usize), Helm>>,
+}
+
+/// A vehicle's heading over the ground, with where and when it was drawn.
+#[derive(Clone, Copy)]
+struct Helm {
+    angle: f32,
+    at: Pos2,
+    time: f64,
+}
+
+/// A heading brought from `was` towards `want` the short way, by no more than
+/// `most`.
+fn come_round(was: f32, want: f32, most: f32) -> f32 {
+    use std::f32::consts::{PI, TAU};
+    was + ((want - was + PI).rem_euclid(TAU) - PI).clamp(-most, most)
 }
 
 /// How long a craft's picture is, in units of the model.
@@ -106,7 +123,7 @@ impl Sprites {
                 thing.snow = Some((lies.sheet, lies.at, lies.anchor));
             }
         }
-        Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default(), hour: Default::default() }
+        Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default(), hour: Default::default(), helm: Default::default() }
     }
 
     /// The part of the screen a thing's picture covers.
@@ -250,9 +267,25 @@ impl Sprites {
             };
         let length = length(craft);
         use std::f32::consts::{PI, TAU};
-        let angle = (-way.y / SQUASH).atan2(way.x);
-        let round = 32;
+        let want = (-way.y / SQUASH).atan2(way.x);
         let afloat = matches!(craft, Craft::Barge | Craft::SteamBarge | Craft::Sail | Craft::Ship | Craft::Steam);
+        // A ship or a cart comes round a little at a time. One not seen a
+        // moment ago, or found somewhere else, is taken as it lies.
+        let angle = {
+            let mut helm = self.helm.borrow_mut();
+            let key = (craft as u8, seed);
+            let angle = match helm.get(&key) {
+                Some(h) if time - h.time < 0.5 && h.at.distance(at) < long * 2.0 => {
+                    // Radians a second: a ship is slow to answer.
+                    let rate = if afloat { 1.3 } else { 2.6 };
+                    come_round(h.angle, want, rate * (time - h.time).max(0.0) as f32)
+                }
+                _ => want,
+            };
+            helm.insert(key, Helm { angle, at, time });
+            angle
+        };
+        let round = 32;
         let heading = ((angle / TAU * round as f32).round() as i32).rem_euclid(round) as u8;
         // The last few degrees are made up by tilting the picture, so that it
         // lies exactly along the way it goes.
@@ -306,5 +339,16 @@ impl Sprites {
             let colour = [Color32::from_rgb(178, 44, 40), Color32::from_rgb(44, 78, 140), Color32::from_rgb(210, 166, 50), Color32::from_rgb(60, 112, 70)][seed % 4];
             painter.add(Shape::convex_polygon(vec![mast, mast + Vec2::new(long * 0.14, long * 0.02 + flutter), mast + Vec2::new(0.0, long * 0.045)], colour, egui::Stroke::NONE));
         }
+    }
+}
+
+#[cfg(test)]
+mod helm_tests {
+    #[test]
+    fn a_turn_takes_the_short_way_and_no_more_than_allowed() {
+        let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-4, "{a} {b}");
+        near(super::come_round(0.0, 1.0, 0.25), 0.25);
+        near(super::come_round(0.0, 0.1, 0.25), 0.1);
+        near(super::come_round(3.0, -3.0, 0.1), 3.1);
     }
 }
