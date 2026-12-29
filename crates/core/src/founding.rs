@@ -100,6 +100,7 @@ impl World {
             relief_got: 0.0,
             levies: [0.0; 3],
             treasury: 0.0,
+            deaths_by: [0.0; 3],
             born: 0,
             died: 0,
             moved_in: party,
@@ -199,7 +200,7 @@ impl World {
         town.treasury += old.treasury;
         town.household_cash += old.household_cash;
         town.market_cash += old.market_cash;
-        (town.founders, town.born, town.died) = (old.founders, old.born, old.died);
+        (town.founders, town.born, town.died, town.deaths_by) = (old.founders, old.born, old.died, old.deaths_by);
         (town.moved_in, town.moved_out) = (old.moved_in + town.moved_in, old.moved_out);
     }
 

@@ -203,6 +203,8 @@ impl Site {
 
 #[derive(Clone, Debug)]
 pub struct Settlement {
+    /// Deaths since the start by cause: hunger, sickness and calamity, the rest.
+    pub deaths_by: [f64; 3],
     /// Which of the pack's outside markets this stands for. Nobody lives there.
     pub outside: Option<usize>,
     pub name: String,
@@ -323,6 +325,7 @@ impl Settlement {
             dug: Vec::new(),
             works: Vec::new(),
             treasury: 0.0,
+            deaths_by: [0.0; 3],
             born: 0,
             died: 0,
             moved_in: 0,
@@ -531,6 +534,8 @@ pub struct Totals {
 #[derive(Clone)]
 pub struct World {
     pub config: Config,
+    /// Units made since the start, by kind of workshop.
+    pub made_by: Vec<f64>,
     pub map: Map,
     /// One table of routes per transport.
     pub routes: Vec<Routes>,
@@ -825,6 +830,7 @@ impl World {
                     relief_got: 0.0,
                     levies: [0.0; 3],
                     treasury: 0.0,
+                    deaths_by: [0.0; 3],
                     born: 0,
                     died: 0,
                     moved_in: 0,
@@ -989,7 +995,8 @@ impl World {
                 minted: 0.0,
             },
             history: VecDeque::new(),
-            snaps: VecDeque::new(),
+made_by: vec![0.0; config.recipes.len()],
+                        snaps: VecDeque::new(),
             snap_days: snap::SNAP_DAYS,
             order: Vec::new(),
             log: None,
@@ -1486,6 +1493,7 @@ impl World {
                 self.totals.made[g] += extra;
             }
             self.totals.made[output] += units;
+            self.made_by[kind] += units;
             let carried = (earned > 0.0).then(|| self.carry_to_market(s, offered * self.config.goods[output].bulk, earned)).unwrap_or(0.0);
             let site = &mut self.settlements[s].sites[w];
             site.cash += earned - carried;

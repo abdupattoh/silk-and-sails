@@ -66,10 +66,13 @@ pub enum Kept {
     Tax,
     Stalls,
     Berths,
+    DiedHungry,
+    DiedSick,
+    DiedElse,
 }
 
 /// How many figures `Kept` names.
-pub const KEPT: usize = 8;
+pub const KEPT: usize = 11;
 
 impl Tally {
     /// Share of meals eaten.
@@ -130,6 +133,10 @@ pub struct Snap {
     pub world: Tally,
     /// Traders count with their home town, and lords with their seat.
     pub towns: Vec<Tally>,
+    /// Each good's price across our towns: a low tenth, the mean, a high tenth.
+    pub price: Vec<[f64; 3]>,
+    /// Units made since the start, by kind of workshop.
+    pub made_by: Vec<f64>,
 }
 
 impl Snap {
@@ -152,6 +159,11 @@ impl Snap {
         self.world.exported = later.world.exported;
         self.world.imported = later.world.imported;
         self.world.internal = later.world.internal;
+        for (mine, theirs) in self.price.iter_mut().zip(later.price) {
+            mine.iter_mut().zip(theirs).for_each(|(a, b)| *a = (*a + b) / 2.0);
+        }
+        // Running totals are not averaged.
+        self.made_by = later.made_by;
         self.day = later.day;
         self
     }
@@ -199,7 +211,19 @@ impl World {
         world.imported = bulk(&self.totals.imported) + bulk(&self.totals.ordered_abroad);
         // What was delivered and neither went abroad nor came from there.
         world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
-        Snap { day: self.day, world, towns }
+        let price = (0..self.config.goods.len())
+            .map(|g| {
+                let mut each: Vec<f64> = (0..self.settlements.len())
+                    .filter(|&s| self.settlements[s].outside.is_none() && self.settlements[s].population > 0)
+                    .map(|s| self.price(s, g))
+                    .collect();
+                each.sort_by(f64::total_cmp);
+                let n = each.len().max(1);
+                let at = |share: usize| each.get(share * (n - 1) / 10).copied().unwrap_or(0.0);
+                [at(1), each.iter().sum::<f64>() / n as f64, at(9)]
+            })
+            .collect();
+        Snap { day: self.day, world, towns, price, made_by: self.made_by.clone() }
     }
 
     /// One town's figures as they stand.
@@ -281,6 +305,7 @@ impl World {
         }
         t.turned_away = town.queued;
         t.seen = vec![f64::from(town.born), f64::from(town.died), f64::from(town.moved_in), f64::from(town.moved_out), town.household_cash, town.levies.iter().sum(), f64::from(town.stalls_used), f64::from(town.berths_used)];
+        t.seen.extend(town.deaths_by);
         t.seen.extend((0..config.recipes.len()).map(|r| {
             let alike = || town.sites.iter().filter(move |x| x.recipe == r);
             alike().map(|x| x.level * x.capacity).sum::<f64>() / alike().map(|x| x.capacity).sum::<f64>().max(1e-9)

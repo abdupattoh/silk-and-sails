@@ -10,6 +10,8 @@ use crate::{Place, World};
 /// A misfortune under way.
 #[derive(Clone, Debug)]
 pub struct Trouble {
+    /// The town a catching sickness came from, if it was carried.
+    pub carried_from: Option<usize>,
     /// Part of a great war, with its harsher terms.
     pub great: bool,
     /// Which kind in the pack.
@@ -209,7 +211,7 @@ impl World {
 
     /// Sets a trouble going.
     fn unleash(&mut self, kind: usize, great: bool, day: u64) {
-        let event = self.terms(&Trouble { kind, town: 0, until: 0, great }).into_owned();
+        let event = self.terms(&Trouble { kind, town: 0, until: 0, great, carried_from: None }).into_owned();
         let open: Vec<usize> = (0..self.settlements.len())
             .filter(|&s| self.settlements[s].outside.is_none())
             .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
@@ -219,7 +221,7 @@ impl World {
         let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
         let Some(town) = open.iter().copied().min_by_key(lot) else { return };
         self.tell(format!("{} at {}", event.name, self.settlements[town].name));
-        let trouble = Trouble { kind, town, until: day + event.days, great };
+        let trouble = Trouble { kind, town, until: day + event.days, great, carried_from: None };
         if event.spreads > 0.0 {
             self.spared.insert((town, kind), trouble.until + 365);
         }
@@ -256,6 +258,7 @@ impl World {
             let dead = (f64::from(town.population) * killed * left).round() as u32;
             town.population -= dead.min(town.population);
             town.died += dead;
+            town.deaths_by[1] += f64::from(dead.min(town.population + dead));
             town.houses -= town.houses * houses * left;
         }
     }
@@ -284,7 +287,7 @@ impl World {
                 let nth = arrivals.entry((t.kind, to)).or_default();
                 *nth += 1;
                 if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
-                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great });
+                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great, carried_from: Some(from) });
                 }
             }
         }

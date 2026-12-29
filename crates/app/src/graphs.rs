@@ -7,7 +7,7 @@ use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
 use crate::real::compact;
 use sim_core::World;
 use sim_core::ledger::Ledger;
-use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, Snap, Tally};
+use sim_core::snap::{Kept, CAPITAL, HOLDERS, MEALS, SECTORS, Snap, Tally};
 
 /// Most bars a chart holds; more time shares a bar.
 const BARS: u64 = 36;
@@ -65,6 +65,8 @@ pub struct Graphs {
     pub built_line: bool,
     /// The Flows page has been asked for.
     pub go_flows: bool,
+    /// The charts of why things changed are open.
+    pub stories: bool,
     /// A moment has been kept to come back to.
     pub pinned: bool,
     /// Keep this moment, go back to it, or let it go, as asked.
@@ -76,7 +78,7 @@ pub struct Graphs {
 
 impl Default for Graphs {
     fn default() -> Graphs {
-        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, pinned: false, asked: None, other: None, seen: None }
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, stories: false, pinned: false, asked: None, other: None, seen: None }
     }
 }
 
@@ -234,6 +236,93 @@ fn since(now: f64, then: f64, young: bool) -> String {
     format!("{arrow} {} {over}", compact(change.abs()))
 }
 
+/// Charts that tell why: who came and went, how far prices differ, and which
+/// way of making a thing is winning.
+fn stories(ui: &mut egui::Ui, w: &World, town: Option<usize>, good: usize, from: u64, open: &mut bool) {
+    let style = crate::theme::style(ui.ctx());
+    let mark = if *open { "\u{25bc}" } else { "\u{25b6}" };
+    let title = crate::theme::title(&style, &format!("{mark}  Why it changed"), 18.0);
+    if ui.add(egui::Button::new(title).frame(false)).clicked() {
+        *open = !*open;
+    }
+    if !*open {
+        return;
+    }
+    let year = w.config.seasons.year_days.max(360) as f64;
+    let at = |day: u64| w.config.scenery.year as f64 + day as f64 / year;
+    let snaps: Vec<&Snap> = w.snaps.iter().filter(|s| s.day >= from).collect();
+    let each = crate::real::each(&w.config);
+    let ink = ui.visuals().strong_text_color();
+    let lines = |ui: &mut egui::Ui, id: &'static str, series: Vec<(String, Color32, Vec<[f64; 2]>)>| {
+        plot(id, 170.0).y_axis_formatter(|m, _| compact(m.value)).show(ui, |p| {
+            for (name, color, points) in &series {
+                p.line(Line::new(name.clone(), PlotPoints::from(points.clone())).color(*color).width(2.0));
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            for (name, color, _) in &series {
+                figure(ui, *color, true, name, "");
+            }
+        });
+        ui.add_space(8.0);
+    };
+
+    ui.label("People gained and lost, a year");
+    let parts: [(&str, Kept); 6] = [("born", Kept::Born), ("died of hunger", Kept::DiedHungry), ("of sickness and calamity", Kept::DiedSick), ("of other causes", Kept::DiedElse), ("moved in", Kept::MovedIn), ("moved out", Kept::MovedOut)];
+    // Over all towns, those who move in are those who move out.
+    let shown = if town.is_some() { 6 } else { 4 };
+    let tally = |s: &Snap, k: Kept| -> Option<f64> {
+        let t = match town {
+            Some(t) => s.towns.get(t)?,
+            None => &s.world,
+        };
+        t.seen.get(k as usize).copied()
+    };
+    // A year or so to each point, so that the running totals give steady rates.
+    let step = (year as u64 / w.snap_days).max(1) as usize;
+    let series = parts[..shown]
+        .iter()
+        .enumerate()
+        .map(|(i, &(name, k))| {
+            let points = snaps
+                .iter()
+                .zip(snaps.iter().skip(step))
+                .filter_map(|(a, b)| Some([at(b.day), (tally(b, k)? - tally(a, k)?).max(0.0) * each * year / (b.day - a.day).max(1) as f64]))
+                .collect();
+            (name.to_string(), hex(SERIES[i]), points)
+        })
+        .collect();
+    lines(ui, "people changed", series);
+
+    let name = &w.config.goods[good].name;
+    ui.label(format!("Price of {name} across the towns (pick the good under Controls)"));
+    let price = |i: usize| snaps.iter().filter_map(|s| Some([at(s.day), crate::real::price(&w.config, good, s.price.get(good)?[i])])).collect::<Vec<_>>();
+    lines(ui, "price spread", vec![("dear tenth".to_string(), hex(SERIES[5]), price(2)), ("mean".to_string(), ink, price(1)), ("cheap tenth".to_string(), hex(SERIES[0]), price(0))]);
+
+    // Only where there is more than one way to make a thing.
+    for (g, made) in w.config.goods.iter().enumerate() {
+        let ways: Vec<usize> = (0..w.config.recipes.len()).filter(|&r| w.config.recipes[r].output == made.name).collect();
+        if ways.len() < 2 || ways.len() > SERIES.len() || g >= w.config.goods.len() {
+            continue;
+        }
+        ui.label(format!("Ways of making {}, units a day", made.name));
+        let series = ways
+            .iter()
+            .enumerate()
+            .map(|(i, &r)| {
+                let points = snaps
+                    .iter()
+                    .zip(snaps.iter().skip(step))
+                    .filter_map(|(a, b)| Some([at(b.day), (b.made_by.get(r)? - a.made_by.get(r)?) / (b.day - a.day).max(1) as f64]))
+                    .collect();
+                (w.config.recipes[r].name.clone(), hex(SERIES[i]), points)
+            })
+            .collect();
+        let id: &'static str = ["ways 0", "ways 1", "ways 2", "ways 3", "ways 4", "ways 5", "ways 6", "ways 7"][g % 8];
+        ui.push_id(g, |ui| lines(ui, id, series));
+    }
+}
+
 /// This run against the one left behind, from the day both set out.
 fn compare(ui: &mut egui::Ui, w: &World, from: u64, other: &std::collections::VecDeque<Snap>) {
     let style = crate::theme::style(ui.ctx());
@@ -359,6 +448,8 @@ impl Graphs {
                 compare(ui, w, *from, other);
             }
             charts(ui, w, seen, &mut self.sections, &mut self.wide_chart, &mut self.built_line);
+            let year = w.config.seasons.year_days.max(360);
+            stories(ui, w, town, good, w.day.saturating_sub(self.window.days(year)), &mut self.stories);
             picked = by_town(ui, w);
         });
         picked

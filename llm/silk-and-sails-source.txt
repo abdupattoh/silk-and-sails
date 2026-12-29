@@ -1,4 +1,4 @@
-Version: v0.30.272
+Version: v0.30.273
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -14754,6 +14754,7 @@ impl World {
             relief_got: 0.0,
             levies: [0.0; 3],
             treasury: 0.0,
+            deaths_by: [0.0; 3],
             born: 0,
             died: 0,
             moved_in: party,
@@ -14853,7 +14854,7 @@ impl World {
         town.treasury += old.treasury;
         town.household_cash += old.household_cash;
         town.market_cash += old.market_cash;
-        (town.founders, town.born, town.died) = (old.founders, old.born, old.died);
+        (town.founders, town.born, town.died, town.deaths_by) = (old.founders, old.born, old.died, old.deaths_by);
         (town.moved_in, town.moved_out) = (old.moved_in + town.moved_in, old.moved_out);
     }
 
@@ -14969,6 +14970,8 @@ use crate::{Place, World};
 /// A misfortune under way.
 #[derive(Clone, Debug)]
 pub struct Trouble {
+    /// The town a catching sickness came from, if it was carried.
+    pub carried_from: Option<usize>,
     /// Part of a great war, with its harsher terms.
     pub great: bool,
     /// Which kind in the pack.
@@ -15168,7 +15171,7 @@ impl World {
 
     /// Sets a trouble going.
     fn unleash(&mut self, kind: usize, great: bool, day: u64) {
-        let event = self.terms(&Trouble { kind, town: 0, until: 0, great }).into_owned();
+        let event = self.terms(&Trouble { kind, town: 0, until: 0, great, carried_from: None }).into_owned();
         let open: Vec<usize> = (0..self.settlements.len())
             .filter(|&s| self.settlements[s].outside.is_none())
             .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
@@ -15178,7 +15181,7 @@ impl World {
         let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
         let Some(town) = open.iter().copied().min_by_key(lot) else { return };
         self.tell(format!("{} at {}", event.name, self.settlements[town].name));
-        let trouble = Trouble { kind, town, until: day + event.days, great };
+        let trouble = Trouble { kind, town, until: day + event.days, great, carried_from: None };
         if event.spreads > 0.0 {
             self.spared.insert((town, kind), trouble.until + 365);
         }
@@ -15215,6 +15218,7 @@ impl World {
             let dead = (f64::from(town.population) * killed * left).round() as u32;
             town.population -= dead.min(town.population);
             town.died += dead;
+            town.deaths_by[1] += f64::from(dead.min(town.population + dead));
             town.houses -= town.houses * houses * left;
         }
     }
@@ -15243,7 +15247,7 @@ impl World {
                 let nth = arrivals.entry((t.kind, to)).or_default();
                 *nth += 1;
                 if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
-                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great });
+                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great, carried_from: Some(from) });
                 }
             }
         }
@@ -16895,6 +16899,8 @@ impl Site {
 
 #[derive(Clone, Debug)]
 pub struct Settlement {
+    /// Deaths since the start by cause: hunger, sickness and calamity, the rest.
+    pub deaths_by: [f64; 3],
     /// Which of the pack's outside markets this stands for. Nobody lives there.
     pub outside: Option<usize>,
     pub name: String,
@@ -17015,6 +17021,7 @@ impl Settlement {
             dug: Vec::new(),
             works: Vec::new(),
             treasury: 0.0,
+            deaths_by: [0.0; 3],
             born: 0,
             died: 0,
             moved_in: 0,
@@ -17223,6 +17230,8 @@ pub struct Totals {
 #[derive(Clone)]
 pub struct World {
     pub config: Config,
+    /// Units made since the start, by kind of workshop.
+    pub made_by: Vec<f64>,
     pub map: Map,
     /// One table of routes per transport.
     pub routes: Vec<Routes>,
@@ -17517,6 +17526,7 @@ impl World {
                     relief_got: 0.0,
                     levies: [0.0; 3],
                     treasury: 0.0,
+                    deaths_by: [0.0; 3],
                     born: 0,
                     died: 0,
                     moved_in: 0,
@@ -17681,7 +17691,8 @@ impl World {
                 minted: 0.0,
             },
             history: VecDeque::new(),
-            snaps: VecDeque::new(),
+made_by: vec![0.0; config.recipes.len()],
+                        snaps: VecDeque::new(),
             snap_days: snap::SNAP_DAYS,
             order: Vec::new(),
             log: None,
@@ -18178,6 +18189,7 @@ impl World {
                 self.totals.made[g] += extra;
             }
             self.totals.made[output] += units;
+            self.made_by[kind] += units;
             let carried = (earned > 0.0).then(|| self.carry_to_market(s, offered * self.config.goods[output].bulk, earned)).unwrap_or(0.0);
             let site = &mut self.settlements[s].sites[w];
             site.cash += earned - carried;
@@ -20473,9 +20485,9 @@ impl World {
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
             let born = people * p.births_per_year * town.comfort / 365.0;
-            let died = people
-                * (p.deaths_per_year * spared + p.hunger_deaths_per_year * (1.0 - town.comfort) + sick)
-                / 365.0;
+            let rates = [p.hunger_deaths_per_year * (1.0 - town.comfort), sick, p.deaths_per_year * spared];
+            let all: f64 = rates.iter().sum();
+            let died = people * all / 365.0;
             town.birth_due += born;
             town.death_due += died;
             let (born, died) = (town.birth_due as u32, town.death_due as u32);
@@ -20485,6 +20497,9 @@ impl World {
             town.population = town.population + born - died;
             town.born += born;
             town.died += died;
+            for (held, rate) in town.deaths_by.iter_mut().zip(rates) {
+                *held += f64::from(died) * rate / all.max(1e-12);
+            }
             // Houses nobody lives in slowly fall down.
             let empty = town.houses - f64::from(town.population) / p.house_size;
             if empty > 0.0 {
@@ -21211,10 +21226,13 @@ pub enum Kept {
     Tax,
     Stalls,
     Berths,
+    DiedHungry,
+    DiedSick,
+    DiedElse,
 }
 
 /// How many figures `Kept` names.
-pub const KEPT: usize = 8;
+pub const KEPT: usize = 11;
 
 impl Tally {
     /// Share of meals eaten.
@@ -21275,6 +21293,10 @@ pub struct Snap {
     pub world: Tally,
     /// Traders count with their home town, and lords with their seat.
     pub towns: Vec<Tally>,
+    /// Each good's price across our towns: a low tenth, the mean, a high tenth.
+    pub price: Vec<[f64; 3]>,
+    /// Units made since the start, by kind of workshop.
+    pub made_by: Vec<f64>,
 }
 
 impl Snap {
@@ -21297,6 +21319,11 @@ impl Snap {
         self.world.exported = later.world.exported;
         self.world.imported = later.world.imported;
         self.world.internal = later.world.internal;
+        for (mine, theirs) in self.price.iter_mut().zip(later.price) {
+            mine.iter_mut().zip(theirs).for_each(|(a, b)| *a = (*a + b) / 2.0);
+        }
+        // Running totals are not averaged.
+        self.made_by = later.made_by;
         self.day = later.day;
         self
     }
@@ -21344,7 +21371,19 @@ impl World {
         world.imported = bulk(&self.totals.imported) + bulk(&self.totals.ordered_abroad);
         // What was delivered and neither went abroad nor came from there.
         world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
-        Snap { day: self.day, world, towns }
+        let price = (0..self.config.goods.len())
+            .map(|g| {
+                let mut each: Vec<f64> = (0..self.settlements.len())
+                    .filter(|&s| self.settlements[s].outside.is_none() && self.settlements[s].population > 0)
+                    .map(|s| self.price(s, g))
+                    .collect();
+                each.sort_by(f64::total_cmp);
+                let n = each.len().max(1);
+                let at = |share: usize| each.get(share * (n - 1) / 10).copied().unwrap_or(0.0);
+                [at(1), each.iter().sum::<f64>() / n as f64, at(9)]
+            })
+            .collect();
+        Snap { day: self.day, world, towns, price, made_by: self.made_by.clone() }
     }
 
     /// One town's figures as they stand.
@@ -21426,6 +21465,7 @@ impl World {
         }
         t.turned_away = town.queued;
         t.seen = vec![f64::from(town.born), f64::from(town.died), f64::from(town.moved_in), f64::from(town.moved_out), town.household_cash, town.levies.iter().sum(), f64::from(town.stalls_used), f64::from(town.berths_used)];
+        t.seen.extend(town.deaths_by);
         t.seen.extend((0..config.recipes.len()).map(|r| {
             let alike = || town.sites.iter().filter(move |x| x.recipe == r);
             alike().map(|x| x.level * x.capacity).sum::<f64>() / alike().map(|x| x.capacity).sum::<f64>().max(1e-9)
@@ -27240,7 +27280,7 @@ use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
 use crate::real::compact;
 use sim_core::World;
 use sim_core::ledger::Ledger;
-use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, Snap, Tally};
+use sim_core::snap::{Kept, CAPITAL, HOLDERS, MEALS, SECTORS, Snap, Tally};
 
 /// Most bars a chart holds; more time shares a bar.
 const BARS: u64 = 36;
@@ -27298,6 +27338,8 @@ pub struct Graphs {
     pub built_line: bool,
     /// The Flows page has been asked for.
     pub go_flows: bool,
+    /// The charts of why things changed are open.
+    pub stories: bool,
     /// A moment has been kept to come back to.
     pub pinned: bool,
     /// Keep this moment, go back to it, or let it go, as asked.
@@ -27309,7 +27351,7 @@ pub struct Graphs {
 
 impl Default for Graphs {
     fn default() -> Graphs {
-        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, pinned: false, asked: None, other: None, seen: None }
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, stories: false, pinned: false, asked: None, other: None, seen: None }
     }
 }
 
@@ -27467,6 +27509,93 @@ fn since(now: f64, then: f64, young: bool) -> String {
     format!("{arrow} {} {over}", compact(change.abs()))
 }
 
+/// Charts that tell why: who came and went, how far prices differ, and which
+/// way of making a thing is winning.
+fn stories(ui: &mut egui::Ui, w: &World, town: Option<usize>, good: usize, from: u64, open: &mut bool) {
+    let style = crate::theme::style(ui.ctx());
+    let mark = if *open { "\u{25bc}" } else { "\u{25b6}" };
+    let title = crate::theme::title(&style, &format!("{mark}  Why it changed"), 18.0);
+    if ui.add(egui::Button::new(title).frame(false)).clicked() {
+        *open = !*open;
+    }
+    if !*open {
+        return;
+    }
+    let year = w.config.seasons.year_days.max(360) as f64;
+    let at = |day: u64| w.config.scenery.year as f64 + day as f64 / year;
+    let snaps: Vec<&Snap> = w.snaps.iter().filter(|s| s.day >= from).collect();
+    let each = crate::real::each(&w.config);
+    let ink = ui.visuals().strong_text_color();
+    let lines = |ui: &mut egui::Ui, id: &'static str, series: Vec<(String, Color32, Vec<[f64; 2]>)>| {
+        plot(id, 170.0).y_axis_formatter(|m, _| compact(m.value)).show(ui, |p| {
+            for (name, color, points) in &series {
+                p.line(Line::new(name.clone(), PlotPoints::from(points.clone())).color(*color).width(2.0));
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            for (name, color, _) in &series {
+                figure(ui, *color, true, name, "");
+            }
+        });
+        ui.add_space(8.0);
+    };
+
+    ui.label("People gained and lost, a year");
+    let parts: [(&str, Kept); 6] = [("born", Kept::Born), ("died of hunger", Kept::DiedHungry), ("of sickness and calamity", Kept::DiedSick), ("of other causes", Kept::DiedElse), ("moved in", Kept::MovedIn), ("moved out", Kept::MovedOut)];
+    // Over all towns, those who move in are those who move out.
+    let shown = if town.is_some() { 6 } else { 4 };
+    let tally = |s: &Snap, k: Kept| -> Option<f64> {
+        let t = match town {
+            Some(t) => s.towns.get(t)?,
+            None => &s.world,
+        };
+        t.seen.get(k as usize).copied()
+    };
+    // A year or so to each point, so that the running totals give steady rates.
+    let step = (year as u64 / w.snap_days).max(1) as usize;
+    let series = parts[..shown]
+        .iter()
+        .enumerate()
+        .map(|(i, &(name, k))| {
+            let points = snaps
+                .iter()
+                .zip(snaps.iter().skip(step))
+                .filter_map(|(a, b)| Some([at(b.day), (tally(b, k)? - tally(a, k)?).max(0.0) * each * year / (b.day - a.day).max(1) as f64]))
+                .collect();
+            (name.to_string(), hex(SERIES[i]), points)
+        })
+        .collect();
+    lines(ui, "people changed", series);
+
+    let name = &w.config.goods[good].name;
+    ui.label(format!("Price of {name} across the towns (pick the good under Controls)"));
+    let price = |i: usize| snaps.iter().filter_map(|s| Some([at(s.day), crate::real::price(&w.config, good, s.price.get(good)?[i])])).collect::<Vec<_>>();
+    lines(ui, "price spread", vec![("dear tenth".to_string(), hex(SERIES[5]), price(2)), ("mean".to_string(), ink, price(1)), ("cheap tenth".to_string(), hex(SERIES[0]), price(0))]);
+
+    // Only where there is more than one way to make a thing.
+    for (g, made) in w.config.goods.iter().enumerate() {
+        let ways: Vec<usize> = (0..w.config.recipes.len()).filter(|&r| w.config.recipes[r].output == made.name).collect();
+        if ways.len() < 2 || ways.len() > SERIES.len() || g >= w.config.goods.len() {
+            continue;
+        }
+        ui.label(format!("Ways of making {}, units a day", made.name));
+        let series = ways
+            .iter()
+            .enumerate()
+            .map(|(i, &r)| {
+                let points = snaps
+                    .iter()
+                    .zip(snaps.iter().skip(step))
+                    .filter_map(|(a, b)| Some([at(b.day), (b.made_by.get(r)? - a.made_by.get(r)?) / (b.day - a.day).max(1) as f64]))
+                    .collect();
+                (w.config.recipes[r].name.clone(), hex(SERIES[i]), points)
+            })
+            .collect();
+        let id: &'static str = ["ways 0", "ways 1", "ways 2", "ways 3", "ways 4", "ways 5", "ways 6", "ways 7"][g % 8];
+        ui.push_id(g, |ui| lines(ui, id, series));
+    }
+}
+
 /// This run against the one left behind, from the day both set out.
 fn compare(ui: &mut egui::Ui, w: &World, from: u64, other: &std::collections::VecDeque<Snap>) {
     let style = crate::theme::style(ui.ctx());
@@ -27592,6 +27721,8 @@ impl Graphs {
                 compare(ui, w, *from, other);
             }
             charts(ui, w, seen, &mut self.sections, &mut self.wide_chart, &mut self.built_line);
+            let year = w.config.seasons.year_days.max(360);
+            stories(ui, w, town, good, w.day.saturating_sub(self.window.days(year)), &mut self.stories);
             picked = by_town(ui, w);
         });
         picked
@@ -31160,6 +31291,14 @@ impl App {
             }
         }
 
+        // The way a sickness was carried.
+        for trouble in &w.troubles {
+            if let Some(from) = trouble.carried_from {
+                let way = [centre(w.settlements[from].tile), centre(w.settlements[trouble.town].tile)];
+                painter.extend(egui::Shape::dashed_line(&way, Stroke::new(1.5, Color32::from_rgb(180, 30, 30)), 6.0, 4.0));
+            }
+        }
+
         // A red ring over the country a trouble covers.
         for trouble in &w.troubles {
             let reach = w.config.events[trouble.kind].radius_tiles.max(1.5) as f32 * tile;
@@ -31471,10 +31610,11 @@ enum Lens {
     Wealth,
     Traffic,
     Deposit,
+    Price,
 }
 
 impl Lens {
-    const ALL: [Lens; 5] = [Lens::Food, Lens::Scarcity, Lens::Wealth, Lens::Traffic, Lens::Deposit];
+    const ALL: [Lens; 6] = [Lens::Food, Lens::Scarcity, Lens::Wealth, Lens::Traffic, Lens::Deposit, Lens::Price];
 
     fn name(self) -> &'static str {
         match self {
@@ -31483,6 +31623,7 @@ impl Lens {
             Lens::Wealth => "household coin a head",
             Lens::Traffic => "market stalls in use",
             Lens::Deposit => "deposits left",
+            Lens::Price => "price of the picked good, cheap is best",
         }
     }
 
@@ -31499,6 +31640,8 @@ impl Lens {
                     Lens::Scarcity => t.stock[good] / t.target[good].max(1.0) / 2.0,
                     Lens::Wealth => t.household_cash / f64::from(t.population.max(1)),
                     Lens::Traffic => f64::from(t.stalls_used),
+                    // Half the usual price or less is best, twice or more worst.
+                    Lens::Price => 1.0 - ((w.price(s, good) / w.config.goods[good].base_price - 0.5) / 1.5),
                     Lens::Deposit => (0..w.config.recipes.len()).filter(|&r| t.sites.iter().any(|x| x.recipe == r)).filter_map(|r| w.deposit_left(s, r)).fold(1.0, f64::min),
                 }
             })

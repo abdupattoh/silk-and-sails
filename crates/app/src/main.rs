@@ -1449,6 +1449,14 @@ impl App {
             }
         }
 
+        // The way a sickness was carried.
+        for trouble in &w.troubles {
+            if let Some(from) = trouble.carried_from {
+                let way = [centre(w.settlements[from].tile), centre(w.settlements[trouble.town].tile)];
+                painter.extend(egui::Shape::dashed_line(&way, Stroke::new(1.5, Color32::from_rgb(180, 30, 30)), 6.0, 4.0));
+            }
+        }
+
         // A red ring over the country a trouble covers.
         for trouble in &w.troubles {
             let reach = w.config.events[trouble.kind].radius_tiles.max(1.5) as f32 * tile;
@@ -1760,10 +1768,11 @@ enum Lens {
     Wealth,
     Traffic,
     Deposit,
+    Price,
 }
 
 impl Lens {
-    const ALL: [Lens; 5] = [Lens::Food, Lens::Scarcity, Lens::Wealth, Lens::Traffic, Lens::Deposit];
+    const ALL: [Lens; 6] = [Lens::Food, Lens::Scarcity, Lens::Wealth, Lens::Traffic, Lens::Deposit, Lens::Price];
 
     fn name(self) -> &'static str {
         match self {
@@ -1772,6 +1781,7 @@ impl Lens {
             Lens::Wealth => "household coin a head",
             Lens::Traffic => "market stalls in use",
             Lens::Deposit => "deposits left",
+            Lens::Price => "price of the picked good, cheap is best",
         }
     }
 
@@ -1788,6 +1798,8 @@ impl Lens {
                     Lens::Scarcity => t.stock[good] / t.target[good].max(1.0) / 2.0,
                     Lens::Wealth => t.household_cash / f64::from(t.population.max(1)),
                     Lens::Traffic => f64::from(t.stalls_used),
+                    // Half the usual price or less is best, twice or more worst.
+                    Lens::Price => 1.0 - ((w.price(s, good) / w.config.goods[good].base_price - 0.5) / 1.5),
                     Lens::Deposit => (0..w.config.recipes.len()).filter(|&r| t.sites.iter().any(|x| x.recipe == r)).filter_map(|r| w.deposit_left(s, r)).fold(1.0, f64::min),
                 }
             })

@@ -18,9 +18,9 @@ impl World {
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
             let born = people * p.births_per_year * town.comfort / 365.0;
-            let died = people
-                * (p.deaths_per_year * spared + p.hunger_deaths_per_year * (1.0 - town.comfort) + sick)
-                / 365.0;
+            let rates = [p.hunger_deaths_per_year * (1.0 - town.comfort), sick, p.deaths_per_year * spared];
+            let all: f64 = rates.iter().sum();
+            let died = people * all / 365.0;
             town.birth_due += born;
             town.death_due += died;
             let (born, died) = (town.birth_due as u32, town.death_due as u32);
@@ -30,6 +30,9 @@ impl World {
             town.population = town.population + born - died;
             town.born += born;
             town.died += died;
+            for (held, rate) in town.deaths_by.iter_mut().zip(rates) {
+                *held += f64::from(died) * rate / all.max(1e-12);
+            }
             // Houses nobody lives in slowly fall down.
             let empty = town.houses - f64::from(town.population) / p.house_size;
             if empty > 0.0 {
