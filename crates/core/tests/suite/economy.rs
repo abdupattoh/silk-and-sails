@@ -1794,3 +1794,15 @@ fn farmers_may_eat_their_own_crop_without_coin() {
     let (bought, grown) = (fed_without_coin(0.0), fed_without_coin(1.0));
     assert!(grown > bought + 1.0, "towns fed: {bought} bought, {grown} with their own");
 }
+
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn a_long_history_is_thinned_and_not_forgotten() {
+    let mut c = pack(0);
+    c.traders.count = 20;
+    let w = run(c, 15_000);
+    assert!(w.snaps.len() <= 1200, "{}", w.snaps.len());
+    assert_eq!(w.snaps.front().unwrap().day, 0, "the opening is kept");
+    assert!(w.snaps.back().unwrap().day >= 14_980);
+    assert_eq!(w.snap_days, 20);
+}

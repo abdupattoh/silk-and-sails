@@ -1,4 +1,4 @@
-Version: v0.30.225
+Version: v0.30.226
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -42,6 +42,7 @@ Files:
   crates/core/Cargo.toml
   crates/core/examples/money.rs
   crates/core/examples/scorecard.rs
+  crates/core/examples/speed.rs
   regions/finland.toml
   regions/spain.toml
   tools/art/models.py
@@ -3895,7 +3896,9 @@ members = ["crates/core", "crates/app"]
 resolver = "2"
 
 [profile.release]
-opt-level = 2
+opt-level = 3
+lto = "thin"
+codegen-units = 1
 
 ===== FILE: assets/README.md =====
 
@@ -4365,7 +4368,9 @@ edge = "#5a6370"
 set -e
 cd "$(dirname "$0")"
 ./tools/bundle-source.sh
-cargo build --release -p sim-app --target wasm32-unknown-unknown
+# Vector and bulk-memory instructions, which every current browser has.
+CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="-C target-feature=+simd128,+nontrapping-fptoint,+bulk-memory" \
+  cargo build --release -p sim-app --target wasm32-unknown-unknown
 wasm-bindgen target/wasm32-unknown-unknown/release/sim-app.wasm --out-dir web/pkg --target web --no-typescript
 # For the loading bar: the size is of the file as unpacked, which the server's
 # own figure for a compressed download is not.
@@ -4618,6 +4623,43 @@ fn main() {
         let between = mean(&people.iter().map(|m| mean(m).0).collect::<Vec<_>>());
         let within = people.iter().map(|m| mean(m).1 * (per_map as f64).sqrt()).sum::<f64>() / people.len() as f64;
         println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
+    }
+}
+
+===== FILE: crates/core/examples/speed.rs =====
+
+//! How fast days are worked, and a fingerprint of where the world ends up: a
+//! change meant only to speed things must leave the fingerprint as it was.
+//!
+//!     cargo run --release -p sim-core --example speed
+
+use sim_core::folk::{Customs, Register};
+use sim_core::{Config, World};
+
+fn main() {
+    for (name, text, years) in [("1400", include_str!("../../../packs/northern_1400.toml"), 20), ("1850", include_str!("../../../packs/steam_1850.toml"), 10)] {
+        let mut w = World::new(Config::parse(text).expect("the pack"));
+        let mut folk = Register::new(&w, Customs::read(include_str!("../../../assets/people/central_europe.toml")).expect("the names"));
+        let started = std::time::Instant::now();
+        let (mut core, mut print) = (std::time::Duration::ZERO, 0_u64);
+        let mut mix = |x: u64| print = (print ^ x).wrapping_mul(0x100_0000_01b3);
+        for day in 0..years * 365 {
+            let t = std::time::Instant::now();
+            w.step();
+            core += t.elapsed();
+            folk.follow(&w);
+            mix(w.total_money().to_bits());
+            if let Some(d) = w.history.back() {
+                (0..w.settlements.len()).filter_map(|s| d.price.get(s)).flatten().for_each(|p| mix(p.to_bits()));
+                d.population.iter().for_each(|&p| mix(u64::from(p)));
+            }
+            if day % 365 == 0 {
+                w.settlements.iter().for_each(|s| mix(s.household_cash.to_bits()));
+            }
+        }
+        mix(folk.people.len() as u64);
+        let days = f64::from(years) * 365.0;
+        println!("{name}: {:.0} days/s in the world alone, {:.0} with the register; fingerprint {print:016x}", days / core.as_secs_f64(), days / started.elapsed().as_secs_f64());
     }
 }
 
@@ -11877,12 +11919,19 @@ impl Register {
     /// Gives every trader without a living hand one from its home town.
     fn man_the_traders(&mut self, w: &World) {
         self.hands.resize(w.traders.len().max(self.hands.len()), None);
+        // Villages found today to have no one left to send, so that each is
+        // searched once and not again for every unmanned cart.
+        let mut none_free = vec![false; w.settlements.len()];
         for (i, trader) in w.traders.iter().enumerate() {
             let afloat = w.config.transports[trader.mode].quay;
             let wanted = if afloat { Calling::Sea } else { Calling::Road };
             if let Some(id) = self.hands[i].filter(|&id| self.people[id as usize].died.is_none()) {
                 // A trader who changes from cart to ship takes their hand along.
                 self.people[id as usize].calling = Some(wanted);
+                continue;
+            }
+            if none_free[trader.home] {
+                self.hands[i] = None;
                 continue;
             }
             let free: Vec<Id> = self
@@ -11892,6 +11941,8 @@ impl Register {
                     (15..60).contains(&self.age(p)) && !matches!(x.calling, Some(Calling::Road | Calling::Sea))
                 })
                 .collect();
+            // The last free hand is about to go, or there is none.
+            none_free[trader.home] = free.len() <= 1;
             // Men for the most part, by the custom of the time.
             let men: Vec<Id> = free.iter().copied().filter(|&p| !self.people[p as usize].female).collect();
             let pick = if !men.is_empty() && (afloat || self.rng.unit() < 0.85) { self.any(&men) } else { self.any(&free) };
@@ -14808,8 +14859,10 @@ pub struct World {
     /// Who came, unloaded and loaded on the last day, for watching.
     pub moves: Vec<Move>,
     pub history: VecDeque<Day>,
-    /// Figures kept every `snap::SNAP_DAYS`, for the long view.
+    /// Figures kept every `snap_days`, for the long view.
     pub snaps: VecDeque<snap::Snap>,
+    /// Days between them: `snap::SNAP_DAYS` at first, doubled as years pile up.
+    pub snap_days: u64,
     /// The order traders act in, kept to be filled again each day.
     order: Vec<usize>,
     /// Sampled tables for analysis, when switched on.
@@ -15249,6 +15302,7 @@ impl World {
             },
             history: VecDeque::new(),
             snaps: VecDeque::new(),
+            snap_days: snap::SNAP_DAYS,
             order: Vec::new(),
             log: None,
             rng,
@@ -15316,8 +15370,16 @@ impl World {
         }
         let ratio = town.target[g] / stock;
         let e = self.config.market.price_elasticity;
-        // The usual sensitivity needs no power, which is slow in a browser.
-        let scarce = if e == 1.0 { ratio } else { ratio.powf(e) }.clamp(self.config.market.scarcity_min, self.config.market.scarcity_max);
+        // The usual sensitivities need no general power, which is slow in a
+        // browser: three quarters is two square roots.
+        let scarce = if e == 1.0 {
+            ratio
+        } else if e == 0.75 {
+            (ratio * ratio.sqrt()).sqrt()
+        } else {
+            ratio.powf(e)
+        }
+        .clamp(self.config.market.scarcity_min, self.config.market.scarcity_max);
         // A market cannot use a mountain of anything.
         let room = (self.config.market.glut_full - stock / town.target[g]) / (self.config.market.glut_full - self.config.market.glut_from);
         let price = scarce * room.clamp(0.0, 1.0);
@@ -15500,7 +15562,7 @@ impl World {
             self.settle(s);
         }
         self.record();
-        if self.day.is_multiple_of(snap::SNAP_DAYS) {
+        if self.day.is_multiple_of(self.snap_days) {
             self.keep_snap();
         }
         if let Some(mut log) = self.log.take() {
@@ -15566,11 +15628,16 @@ impl World {
             for w in 0..self.settlements[s].sites.len() {
                 let kind = self.settlements[s].sites[w].recipe;
                 let output = self.config.recipes[kind].output_id;
-                let lost = self.settlements[s].sites[w].unsold * (self.config.goods[output].spoil * self.keeping(output)).min(1.0);
-                self.settlements[s].sites[w].unsold -= lost;
-                self.totals.spoiled[output] += lost;
+                if self.config.goods[output].spoil > 0.0 {
+                    let lost = self.settlements[s].sites[w].unsold * (self.config.goods[output].spoil * self.keeping(output)).min(1.0);
+                    self.settlements[s].sites[w].unsold -= lost;
+                    self.totals.spoiled[output] += lost;
+                }
                 for k in 0..self.settlements[s].sites[w].larder.len() {
                     let g = self.config.recipes[kind].input_ids[k].0;
+                    if self.config.goods[g].spoil == 0.0 {
+                        continue;
+                    }
                     let lost = self.settlements[s].sites[w].larder[k] * (self.config.goods[g].spoil * self.keeping(g)).min(1.0);
                     self.settlements[s].sites[w].larder[k] -= lost;
                     self.totals.spoiled[g] += lost;
@@ -15598,7 +15665,7 @@ impl World {
                 }
             }
         }
-        for (g, good) in self.config.goods.iter().enumerate() {
+        for (g, good) in self.config.goods.iter().enumerate().filter(|(_, good)| good.spoil > 0.0) {
             // What lies abroad is kept up by the wide world, not by us.
             for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
                 let lost = town.stock[g] * (good.spoil * keeping[g]).min(1.0);
@@ -16315,13 +16382,18 @@ impl World {
             let trip_cost = f64::from(days) * transport.cost_per_day;
             for (g, good) in self.config.goods.iter().enumerate() {
                 let price = asking[g];
+                let fetched = there.prices[g] * self.bid() * CAUTION;
+                // Little spoils on the way at best, so a spread that does not
+                // pay even so is not worth a closer look.
+                if (fetched - toll) * safe <= price {
+                    continue;
+                }
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
                     .min(self.for_sale(here, g))
                     .min(self.to_spare(here, to, g));
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let fetched = there.prices[g] * self.bid() * CAUTION;
                 // Not worth working out if even the price as heard is too low.
                 if (fetched - toll) * survive * safe <= price {
                     continue;
@@ -16415,21 +16487,37 @@ impl World {
         // Travel empty if fetching from elsewhere and selling here would pay
         // for both legs.
         let mut fetch: Option<(f64, usize)> = None;
-        for &(from, days) in &markets {
+        // Only goods that would fetch more here than the least they could cost
+        // anywhere.
+        let ask = 2.0 - self.bid();
+        let worth_it: Vec<(usize, f64, f64)> = (0..goods)
+            .filter_map(|g| {
+                let sell = prices[g] * self.bid() * CAUTION;
+                let least = self.config.goods[g].base_price * self.config.market.reserve_price;
+                (sell - toll > least * ask).then_some((g, sell, least))
+            })
+            .collect();
+        for &(from, days) in markets.iter().filter(|_| !worth_it.is_empty()) {
             let trip_cost = f64::from(days) * daily;
+            // Too poor to go there and back and still buy anything.
+            if cash <= 2.0 * trip_cost {
+                continue;
+            }
             let there = self.traders[i].recall(from).unwrap();
             let safe = (1.0 - self.peril(mode, from, here)).powi(days as i32);
-            for g in 0..goods {
+            for &(g, sell, least) in &worth_it {
+                let buy = there.prices[g].max(least) * ask;
+                if (sell - toll) * safe <= buy {
+                    continue;
+                }
                 let good = &self.config.goods[g];
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let buy = there.prices[g].max(good.base_price * self.config.market.reserve_price) * (2.0 - self.bid());
-                // Keep back what both legs cost, and allow for robbers on the
-                // way home with the load.
-                let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
-                let sell = prices[g] * self.bid() * CAUTION;
                 if (sell - toll) * survive * safe <= buy {
                     continue;
                 }
+                // Keep back what both legs cost, and allow for robbers on the
+                // way home with the load.
+                let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
                 let sell = sell * self.glut(here, g, &here_now, units * survive);
                 let profit = ((sell - toll) * survive * safe - buy) * units - 2.0 * trip_cost;
                 let rate = profit / f64::from(2 * days);
@@ -17464,7 +17552,7 @@ impl World {
     fn spoil_warehouse(&mut self, s: usize) {
         for g in 0..self.settlements[s].merchants.stock.len() {
             let held = self.settlements[s].merchants.stock[g];
-            if held > 0.0 {
+            if held > 0.0 && self.config.goods[g].spoil > 0.0 {
                 let lost = held * (self.config.goods[g].spoil * self.keeping(g)).min(1.0);
                 self.settlements[s].merchants.stock[g] -= lost;
                 self.totals.spoiled[g] += lost;
@@ -18389,6 +18477,17 @@ impl Tally {
         self.upgrades_possible += other.upgrades_possible;
         self.turned_away += other.turned_away;
     }
+
+    /// Halves a sum of two, to stand for both.
+    fn halve(&mut self) {
+        self.people /= 2.0;
+        self.sectors.iter_mut().chain(&mut self.meals).chain(&mut self.coin).chain(&mut self.capital).chain(&mut self.fleet).for_each(|x| *x /= 2.0);
+        self.fed /= 2.0;
+        self.supplied /= 2.0;
+        for n in [&mut self.hungry_towns, &mut self.upgrades, &mut self.upgrades_possible, &mut self.turned_away] {
+            *n = n.div_ceil(2);
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -18398,6 +18497,26 @@ pub struct Snap {
     pub world: Tally,
     /// Traders count with their home town, and lords with their seat.
     pub towns: Vec<Tally>,
+}
+
+impl Snap {
+    /// One figure for two in a row, dated as the later.
+    fn merged(mut self, later: Snap) -> Snap {
+        // Towns founded between the two are taken as they came to be.
+        for (s, town) in later.towns.into_iter().enumerate() {
+            match self.towns.get_mut(s) {
+                Some(mine) => {
+                    mine.add(&town);
+                    mine.halve();
+                }
+                None => self.towns.push(town),
+            }
+        }
+        self.world.add(&later.world);
+        self.world.halve();
+        self.day = later.day;
+        self
+    }
 }
 
 impl World {
@@ -18522,7 +18641,17 @@ impl World {
         let snap = self.snapshot();
         self.snaps.push_back(snap);
         if self.snaps.len() > SNAPS {
-            self.snaps.pop_front();
+            // Room is made by halving the detail of all that is kept, not by
+            // forgetting the oldest years. The opening stays as it was.
+            let mut old = std::mem::take(&mut self.snaps).into_iter();
+            self.snaps.extend(old.next());
+            while let Some(a) = old.next() {
+                self.snaps.push_back(match old.next() {
+                    Some(b) => a.merged(b),
+                    None => a,
+                });
+            }
+            self.snap_days *= 2;
         }
     }
 }
@@ -20664,6 +20793,18 @@ fn farmers_may_eat_their_own_crop_without_coin() {
     };
     let (bought, grown) = (fed_without_coin(0.0), fed_without_coin(1.0));
     assert!(grown > bought + 1.0, "towns fed: {bought} bought, {grown} with their own");
+}
+
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn a_long_history_is_thinned_and_not_forgotten() {
+    let mut c = pack(0);
+    c.traders.count = 20;
+    let w = run(c, 15_000);
+    assert!(w.snaps.len() <= 1200, "{}", w.snaps.len());
+    assert_eq!(w.snaps.front().unwrap().day, 0, "the opening is kept");
+    assert!(w.snaps.back().unwrap().day >= 14_980);
+    assert_eq!(w.snap_days, 20);
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====
@@ -23709,7 +23850,7 @@ use crate::hex;
 use eframe::egui::{self, Color32, RichText};
 use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
 use sim_core::World;
-use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, SNAP_DAYS, Snap, Tally};
+use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, Snap, Tally};
 
 /// Most bars a chart holds; more time shares a bar.
 const BARS: u64 = 36;
@@ -23811,7 +23952,7 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
         .find_map(&pick)
         .unwrap_or_else(|| now.clone());
     let span = kept.last().map_or(0, |l| l.0 - kept[0].0);
-    let wide = SNAP_DAYS * (span / SNAP_DAYS / BARS + 1);
+    let wide = w.snap_days * (span / w.snap_days / BARS + 1);
     let mut bars = Vec::new();
     let mut i = 0;
     while i < kept.len() {
@@ -23887,7 +24028,7 @@ impl Graphs {
         let town = self.town_only.then_some(*town);
         // A new map is a different world on the same day.
         // Raced through, the figures are gathered again only with each sample.
-        let stamp = if fast { w.day / SNAP_DAYS } else { w.day };
+        let stamp = if fast { w.day / w.snap_days } else { w.day };
         let key = (stamp, seed as u32, self.window, town);
         if self.seen.as_ref().is_none_or(|s| s.0 != key) {
             self.seen = Some((key, gather(w, self.window, town)));

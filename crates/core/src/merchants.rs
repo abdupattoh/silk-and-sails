@@ -124,7 +124,7 @@ impl World {
     fn spoil_warehouse(&mut self, s: usize) {
         for g in 0..self.settlements[s].merchants.stock.len() {
             let held = self.settlements[s].merchants.stock[g];
-            if held > 0.0 {
+            if held > 0.0 && self.config.goods[g].spoil > 0.0 {
                 let lost = held * (self.config.goods[g].spoil * self.keeping(g)).min(1.0);
                 self.settlements[s].merchants.stock[g] -= lost;
                 self.totals.spoiled[g] += lost;

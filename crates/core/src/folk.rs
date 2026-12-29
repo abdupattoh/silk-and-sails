@@ -382,12 +382,19 @@ impl Register {
     /// Gives every trader without a living hand one from its home town.
     fn man_the_traders(&mut self, w: &World) {
         self.hands.resize(w.traders.len().max(self.hands.len()), None);
+        // Villages found today to have no one left to send, so that each is
+        // searched once and not again for every unmanned cart.
+        let mut none_free = vec![false; w.settlements.len()];
         for (i, trader) in w.traders.iter().enumerate() {
             let afloat = w.config.transports[trader.mode].quay;
             let wanted = if afloat { Calling::Sea } else { Calling::Road };
             if let Some(id) = self.hands[i].filter(|&id| self.people[id as usize].died.is_none()) {
                 // A trader who changes from cart to ship takes their hand along.
                 self.people[id as usize].calling = Some(wanted);
+                continue;
+            }
+            if none_free[trader.home] {
+                self.hands[i] = None;
                 continue;
             }
             let free: Vec<Id> = self
@@ -397,6 +404,8 @@ impl Register {
                     (15..60).contains(&self.age(p)) && !matches!(x.calling, Some(Calling::Road | Calling::Sea))
                 })
                 .collect();
+            // The last free hand is about to go, or there is none.
+            none_free[trader.home] = free.len() <= 1;
             // Men for the most part, by the custom of the time.
             let men: Vec<Id> = free.iter().copied().filter(|&p| !self.people[p as usize].female).collect();
             let pick = if !men.is_empty() && (afloat || self.rng.unit() < 0.85) { self.any(&men) } else { self.any(&free) };

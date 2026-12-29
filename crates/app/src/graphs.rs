@@ -5,7 +5,7 @@ use crate::hex;
 use eframe::egui::{self, Color32, RichText};
 use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
 use sim_core::World;
-use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, SNAP_DAYS, Snap, Tally};
+use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, Snap, Tally};
 
 /// Most bars a chart holds; more time shares a bar.
 const BARS: u64 = 36;
@@ -107,7 +107,7 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
         .find_map(&pick)
         .unwrap_or_else(|| now.clone());
     let span = kept.last().map_or(0, |l| l.0 - kept[0].0);
-    let wide = SNAP_DAYS * (span / SNAP_DAYS / BARS + 1);
+    let wide = w.snap_days * (span / w.snap_days / BARS + 1);
     let mut bars = Vec::new();
     let mut i = 0;
     while i < kept.len() {
@@ -183,7 +183,7 @@ impl Graphs {
         let town = self.town_only.then_some(*town);
         // A new map is a different world on the same day.
         // Raced through, the figures are gathered again only with each sample.
-        let stamp = if fast { w.day / SNAP_DAYS } else { w.day };
+        let stamp = if fast { w.day / w.snap_days } else { w.day };
         let key = (stamp, seed as u32, self.window, town);
         if self.seen.as_ref().is_none_or(|s| s.0 != key) {
             self.seen = Some((key, gather(w, self.window, town)));

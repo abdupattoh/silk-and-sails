@@ -74,6 +74,17 @@ impl Tally {
         self.upgrades_possible += other.upgrades_possible;
         self.turned_away += other.turned_away;
     }
+
+    /// Halves a sum of two, to stand for both.
+    fn halve(&mut self) {
+        self.people /= 2.0;
+        self.sectors.iter_mut().chain(&mut self.meals).chain(&mut self.coin).chain(&mut self.capital).chain(&mut self.fleet).for_each(|x| *x /= 2.0);
+        self.fed /= 2.0;
+        self.supplied /= 2.0;
+        for n in [&mut self.hungry_towns, &mut self.upgrades, &mut self.upgrades_possible, &mut self.turned_away] {
+            *n = n.div_ceil(2);
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -83,6 +94,26 @@ pub struct Snap {
     pub world: Tally,
     /// Traders count with their home town, and lords with their seat.
     pub towns: Vec<Tally>,
+}
+
+impl Snap {
+    /// One figure for two in a row, dated as the later.
+    fn merged(mut self, later: Snap) -> Snap {
+        // Towns founded between the two are taken as they came to be.
+        for (s, town) in later.towns.into_iter().enumerate() {
+            match self.towns.get_mut(s) {
+                Some(mine) => {
+                    mine.add(&town);
+                    mine.halve();
+                }
+                None => self.towns.push(town),
+            }
+        }
+        self.world.add(&later.world);
+        self.world.halve();
+        self.day = later.day;
+        self
+    }
 }
 
 impl World {
@@ -207,7 +238,17 @@ impl World {
         let snap = self.snapshot();
         self.snaps.push_back(snap);
         if self.snaps.len() > SNAPS {
-            self.snaps.pop_front();
+            // Room is made by halving the detail of all that is kept, not by
+            // forgetting the oldest years. The opening stays as it was.
+            let mut old = std::mem::take(&mut self.snaps).into_iter();
+            self.snaps.extend(old.next());
+            while let Some(a) = old.next() {
+                self.snaps.push_back(match old.next() {
+                    Some(b) => a.merged(b),
+                    None => a,
+                });
+            }
+            self.snap_days *= 2;
         }
     }
 }

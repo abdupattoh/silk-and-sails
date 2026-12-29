@@ -468,8 +468,10 @@ pub struct World {
     /// Who came, unloaded and loaded on the last day, for watching.
     pub moves: Vec<Move>,
     pub history: VecDeque<Day>,
-    /// Figures kept every `snap::SNAP_DAYS`, for the long view.
+    /// Figures kept every `snap_days`, for the long view.
     pub snaps: VecDeque<snap::Snap>,
+    /// Days between them: `snap::SNAP_DAYS` at first, doubled as years pile up.
+    pub snap_days: u64,
     /// The order traders act in, kept to be filled again each day.
     order: Vec<usize>,
     /// Sampled tables for analysis, when switched on.
@@ -909,6 +911,7 @@ impl World {
             },
             history: VecDeque::new(),
             snaps: VecDeque::new(),
+            snap_days: snap::SNAP_DAYS,
             order: Vec::new(),
             log: None,
             rng,
@@ -976,8 +979,16 @@ impl World {
         }
         let ratio = town.target[g] / stock;
         let e = self.config.market.price_elasticity;
-        // The usual sensitivity needs no power, which is slow in a browser.
-        let scarce = if e == 1.0 { ratio } else { ratio.powf(e) }.clamp(self.config.market.scarcity_min, self.config.market.scarcity_max);
+        // The usual sensitivities need no general power, which is slow in a
+        // browser: three quarters is two square roots.
+        let scarce = if e == 1.0 {
+            ratio
+        } else if e == 0.75 {
+            (ratio * ratio.sqrt()).sqrt()
+        } else {
+            ratio.powf(e)
+        }
+        .clamp(self.config.market.scarcity_min, self.config.market.scarcity_max);
         // A market cannot use a mountain of anything.
         let room = (self.config.market.glut_full - stock / town.target[g]) / (self.config.market.glut_full - self.config.market.glut_from);
         let price = scarce * room.clamp(0.0, 1.0);
@@ -1160,7 +1171,7 @@ impl World {
             self.settle(s);
         }
         self.record();
-        if self.day.is_multiple_of(snap::SNAP_DAYS) {
+        if self.day.is_multiple_of(self.snap_days) {
             self.keep_snap();
         }
         if let Some(mut log) = self.log.take() {
@@ -1226,11 +1237,16 @@ impl World {
             for w in 0..self.settlements[s].sites.len() {
                 let kind = self.settlements[s].sites[w].recipe;
                 let output = self.config.recipes[kind].output_id;
-                let lost = self.settlements[s].sites[w].unsold * (self.config.goods[output].spoil * self.keeping(output)).min(1.0);
-                self.settlements[s].sites[w].unsold -= lost;
-                self.totals.spoiled[output] += lost;
+                if self.config.goods[output].spoil > 0.0 {
+                    let lost = self.settlements[s].sites[w].unsold * (self.config.goods[output].spoil * self.keeping(output)).min(1.0);
+                    self.settlements[s].sites[w].unsold -= lost;
+                    self.totals.spoiled[output] += lost;
+                }
                 for k in 0..self.settlements[s].sites[w].larder.len() {
                     let g = self.config.recipes[kind].input_ids[k].0;
+                    if self.config.goods[g].spoil == 0.0 {
+                        continue;
+                    }
                     let lost = self.settlements[s].sites[w].larder[k] * (self.config.goods[g].spoil * self.keeping(g)).min(1.0);
                     self.settlements[s].sites[w].larder[k] -= lost;
                     self.totals.spoiled[g] += lost;
@@ -1258,7 +1274,7 @@ impl World {
                 }
             }
         }
-        for (g, good) in self.config.goods.iter().enumerate() {
+        for (g, good) in self.config.goods.iter().enumerate().filter(|(_, good)| good.spoil > 0.0) {
             // What lies abroad is kept up by the wide world, not by us.
             for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
                 let lost = town.stock[g] * (good.spoil * keeping[g]).min(1.0);
@@ -1975,13 +1991,18 @@ impl World {
             let trip_cost = f64::from(days) * transport.cost_per_day;
             for (g, good) in self.config.goods.iter().enumerate() {
                 let price = asking[g];
+                let fetched = there.prices[g] * self.bid() * CAUTION;
+                // Little spoils on the way at best, so a spread that does not
+                // pay even so is not worth a closer look.
+                if (fetched - toll) * safe <= price {
+                    continue;
+                }
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
                     .min(self.for_sale(here, g))
                     .min(self.to_spare(here, to, g));
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let fetched = there.prices[g] * self.bid() * CAUTION;
                 // Not worth working out if even the price as heard is too low.
                 if (fetched - toll) * survive * safe <= price {
                     continue;
@@ -2075,21 +2096,37 @@ impl World {
         // Travel empty if fetching from elsewhere and selling here would pay
         // for both legs.
         let mut fetch: Option<(f64, usize)> = None;
-        for &(from, days) in &markets {
+        // Only goods that would fetch more here than the least they could cost
+        // anywhere.
+        let ask = 2.0 - self.bid();
+        let worth_it: Vec<(usize, f64, f64)> = (0..goods)
+            .filter_map(|g| {
+                let sell = prices[g] * self.bid() * CAUTION;
+                let least = self.config.goods[g].base_price * self.config.market.reserve_price;
+                (sell - toll > least * ask).then_some((g, sell, least))
+            })
+            .collect();
+        for &(from, days) in markets.iter().filter(|_| !worth_it.is_empty()) {
             let trip_cost = f64::from(days) * daily;
+            // Too poor to go there and back and still buy anything.
+            if cash <= 2.0 * trip_cost {
+                continue;
+            }
             let there = self.traders[i].recall(from).unwrap();
             let safe = (1.0 - self.peril(mode, from, here)).powi(days as i32);
-            for g in 0..goods {
+            for &(g, sell, least) in &worth_it {
+                let buy = there.prices[g].max(least) * ask;
+                if (sell - toll) * safe <= buy {
+                    continue;
+                }
                 let good = &self.config.goods[g];
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let buy = there.prices[g].max(good.base_price * self.config.market.reserve_price) * (2.0 - self.bid());
-                // Keep back what both legs cost, and allow for robbers on the
-                // way home with the load.
-                let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
-                let sell = prices[g] * self.bid() * CAUTION;
                 if (sell - toll) * survive * safe <= buy {
                     continue;
                 }
+                // Keep back what both legs cost, and allow for robbers on the
+                // way home with the load.
+                let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
                 let sell = sell * self.glut(here, g, &here_now, units * survive);
                 let profit = ((sell - toll) * survive * safe - buy) * units - 2.0 * trip_cost;
                 let rate = profit / f64::from(2 * days);
