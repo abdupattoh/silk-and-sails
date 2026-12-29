@@ -54,6 +54,29 @@ fn without_city_income(mut c: Config) -> Config {
 }
 
 #[test]
+fn a_mixed_cargo_is_all_accounted_for() {
+    let mut c = pack(0);
+    c.market.mixed_cargo = true;
+    let mut w = World::new(c);
+    let goods = w.config.goods.len();
+    let money = w.total_money() - w.totals.minted;
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    let mut most = 0;
+    for _ in 0..400 {
+        w.step();
+        most = most.max(w.traders.iter().map(|t| t.lots().count()).max().unwrap_or(0));
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
+        for g in 0..goods {
+            let t = &w.totals;
+            let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+            assert!((w.goods_in_world(g) - expected).abs() < 1e-4, "good {g} on day {}", w.day);
+        }
+        assert!(w.traders.iter().all(|t| t.cash >= -1e-6 && (t.cargo.is_some() || t.lots().count() == 0)));
+    }
+    assert!(most > 1, "no boat ever carried two goods");
+}
+
+#[test]
 fn money_is_closed_and_goods_are_accounted_for() {
     for p in 0..PACKS.len() {
         let mut w = World::new(pack(p));
