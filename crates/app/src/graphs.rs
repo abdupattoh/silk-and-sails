@@ -82,6 +82,8 @@ struct Seen {
     road_km: f64,
     /// What the eight cards say.
     cards: Vec<Card>,
+    /// What was traded over the past year, good by good.
+    traded: Vec<crate::goods::Traded>,
     /// Tonnes a day into and out of the picked town, by spell of thirty days.
     balance: Vec<(f64, f64)>,
     /// Years one bar stands for, and each bar: its middle and its average.
@@ -184,6 +186,7 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
     let tiles = (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) > 0).count();
     let mut seen = Seen {
         cards: Vec::new(),
+        traded: crate::goods::gather(w, ledger, town),
         balance: Vec::new(),
         now,
         then,
@@ -728,6 +731,9 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
                 Some(row) if !alone && row.len() < across && *wide != Some(stacks[row[0]].id) => row.push(c),
                 _ => rows.push(vec![c]),
             }
+        }
+        if k == 1 {
+            crate::goods::show(ui, &seen.traded);
         }
         if k == 1 && !seen.balance.is_empty() {
             balance(ui, &seen.balance);

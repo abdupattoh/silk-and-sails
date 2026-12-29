@@ -10,6 +10,7 @@ mod ways;
 mod family;
 mod figures;
 mod flows;
+mod goods;
 mod spark;
 use spark::Past;
 use sim_core::snap::{Kept, KEPT};
