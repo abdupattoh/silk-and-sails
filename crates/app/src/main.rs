@@ -176,7 +176,7 @@ fn load(region: usize, era: usize, seed: Option<u64>) -> World {
 
 /// A part of the country painted for looking at from close by.
 struct Close {
-    key: (usize, u64),
+    key: (usize, u64, u32),
     /// Points to the tile it was painted for.
     tile: f32,
     /// What it covers, in tiles.
@@ -235,8 +235,6 @@ struct App {
     span: usize,
     /// How strongly each tile's track is drawn, and which map that is of.
     worn: ((usize, u64), Vec<f32>),
-    /// Farmsteads as last worked out, and for which pack, world and month.
-    farms: ((usize, u64, u64), Vec<sim_core::Farmstead>),
     /// The same for water and rail legs, by transport and the two towns.
     lanes: std::collections::BTreeMap<(usize, usize, usize), f32>,
     pictures: Option<std::rc::Rc<sprites::Sprites>>,
@@ -253,7 +251,7 @@ struct App {
     follow: Option<usize>,
     dock: dock::Dock,
     /// The ground as a painted picture, and the map it was made from.
-    ground: Option<((usize, u64), egui::TextureHandle)>,
+    ground: Option<((usize, u64, u32), egui::TextureHandle)>,
     /// The country in view painted afresh, when looked at from close by.
     close: Option<Close>,
     /// Points to the side of a tile on the map as last drawn.
@@ -319,7 +317,6 @@ impl App {
             span: 0,
             pictures: None,
             worn: ((usize::MAX, 0), Vec::new()),
-            farms: ((usize::MAX, 0, 0), Vec::new()),
             lanes: Default::default(),
             ground: None,
             close: None,
@@ -642,7 +639,7 @@ impl App {
         let many = |n: f64| real::people(c, n);
         if c.scale.is_some() {
             ui.label(format!("Town and district: {} people, {} households", many(town.population.into()), many(town.houses)));
-            ui.small(format!("One house or person drawn stands for about {}.", real::round_each(c)));
+            ui.small("A house is drawn for each household in town, until a town is so large that they crowd.");
         } else {
             ui.label(format!("{} people, {:.0} houses", town.population, town.houses));
         }
@@ -972,12 +969,12 @@ impl App {
     /// The ground is painted once for each map and then only stretched.
     fn ground(&mut self, ctx: &egui::Context) -> egui::TextureId {
         let w = &self.world;
-        let key = (self.pack, w.config.seed);
+        let key = (self.pack, w.config.seed, self.towns_on_map.tilled);
         if let Some((_, texture)) = self.ground.as_ref().filter(|g| g.0 == key) {
             return texture.id();
         }
         let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-        let texture = ctx.load_texture("ground", ground::paint(&w.map, assets::of(w).1.dry), smooth);
+        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::of(w).1.dry), smooth);
         let id = texture.id();
         self.ground = Some((key, texture));
         id
@@ -987,7 +984,7 @@ impl App {
     /// view leaves it or draws much nearer or further.
     fn close_ground(&mut self, ctx: &egui::Context, view: Rect, tile: f32) -> (egui::TextureId, Rect) {
         let w = &self.world;
-        let key = (self.pack, w.config.seed);
+        let key = (self.pack, w.config.seed, self.towns_on_map.tilled);
         if let Some(c) = self.close.as_ref() {
             let near = tile / c.tile;
             if c.key == key && c.covers.contains_rect(view) && (0.75..1.34).contains(&near) {
@@ -999,7 +996,7 @@ impl App {
         let points = covers.size() * tile / 2.0;
         let shrink = (720.0 / points.x).min(480.0 / points.y).min(1.0);
         let size = [(points.x * shrink).ceil().max(2.0) as usize, (points.y * shrink).ceil().max(2.0) as usize];
-        let picture = ground::window(&w.map, assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
+        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
         let texture = ctx.load_texture("close ground", picture, egui::TextureOptions::LINEAR);
         let id = texture.id();
         self.close = Some(Close { key, tile, covers, texture });
@@ -1205,26 +1202,46 @@ impl App {
             painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
         }
 
-        // Farmsteads out on the land, and on market day their carts.
+        // Farmsteads out on the land, and on market day their carts. A roof for
+        // each household, gathered in a few hamlets to a tile.
         if tile >= DETAIL_TILE {
-            let stamp = (self.pack, w.config.seed, w.day / 30);
-            if self.farms.0 != stamp {
-                self.farms = (stamp, w.farmsteads());
-            }
-            for home in self.farms.1.iter().filter(|f| f.people >= 1.0) {
+            let each = real::each(&w.config);
+            for home in self.towns_on_map.farms.iter().filter(|f| f.people >= 1.0) {
                 let at = centre(home.tile);
                 if !area.expand(tile).contains(at) {
                     continue;
                 }
-                // A roof for every few households, to four on a tile.
-                let roofs = (home.people / (w.config.people.house_size * 3.0)).ceil().clamp(1.0, 4.0) as usize;
+                let households = (home.people * each / w.config.people.house_size).round() as usize;
+                // From high up a roof stands for several.
+                let most = if unit < SPRITE_UNIT { 24 } else { 80 };
+                let roofs = households.clamp(1, most);
+                let hamlets = roofs.div_ceil(8).max(3);
+                let here = Vec2::new((home.tile % cols) as f32 + 0.5, (home.tile / cols) as f32 + 0.5);
+                let own = w.settlements[home.town].tile == home.tile;
                 for k in 0..roofs {
-                    let spot = |n: usize| ((home.tile * 31 + home.town * 17 + k * 57 + n) % 100) as f32 / 100.0 - 0.5;
-                    farmhouse(&painter, at + Vec2::new(spot(3), spot(41)) * tile * 0.7, (unit * 1.2).max(2.5));
+                    let luck = |n: usize, salt: u32| art::jitter(home.tile * 31 + n, salt) - 0.5;
+                    let hamlet = k % hamlets;
+                    let mut middle = Vec2::new(luck(hamlet, 3), luck(hamlet, 41)) * 0.8;
+                    // The town's own ground is left to the town.
+                    if own && middle.length() < 0.25 {
+                        middle = if middle.length() > 0.01 { middle.normalized() * 0.3 } else { Vec2::new(0.3, 0.0) };
+                    }
+                    let spot = here + middle + Vec2::new(luck(k, 5), luck(k, 7)) * 0.1;
+                    let pos = origin + spot * tile;
+                    if !area.expand(20.0).contains(pos) || (unit >= SPRITE_UNIT && ground::wet(&w.map, spot.x, spot.y)) {
+                        continue;
+                    }
+                    // True to size once that is larger than a mark would be.
+                    if unit >= 3.0 {
+                        let kind = if k % 5 == 0 { "barn" } else { "cottage" };
+                        pictures.draw(&painter, kind, 0, pos, unit * if k % 5 == 0 { 1.0 } else { 0.8 }, 0.0, Color32::WHITE);
+                    } else {
+                        farmhouse(&painter, pos, (unit * 1.2).max(2.6));
+                    }
                 }
                 // One day in seven, to market and back.
                 if zoom >= ICON_ZOOM && (w.day + home.tile as u64) % 7 == 0 {
-                    let there = centre(w.settlements[home.town].tile);
+                    let there = origin + self.towns_on_map.at(w, home.town) * tile;
                     let along = ((time * 0.25 + home.tile as f64 * 0.37) % 2.0) as f32;
                     let cart = at.lerp(there, 1.0 - (1.0 - along).abs());
                     painter.circle(cart, (unit * 0.45).max(1.5), Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
@@ -1250,13 +1267,15 @@ impl App {
         }
         // Where the town view asks for a trader or a family to be followed.
         let (mut picked, mut hearth) = (None, None);
+        // New town plans that may be laid out this frame.
+        let mut spare = 1;
         let shown = self.lens.values(w, self.good);
         for (s, town) in w.settlements.iter().enumerate() {
             let pos = origin + self.towns_on_map.at(w, s) * tile;
             // A deserted town still shows, small.
             let radius = (((town.population as f32).sqrt() * 0.55).max(3.0) * grow).min(16.0);
             // The ground its houses really cover, from the middle to the edge.
-            let true_radius = unit * 20.0 / METRES_PER_UNIT * (town.houses.max(1.0) as f32).sqrt();
+            let true_radius = unit * 20.0 / METRES_PER_UNIT * (town.houses.max(1.0) as f32 * real::each(&w.config) as f32 * 0.7).sqrt().min(70.0);
             // Green where the thing shown is well off, red where it is not.
             let fed = shown[s];
             let colour = if town.outside.is_some() {
@@ -1268,25 +1287,24 @@ impl App {
             };
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
             let edge = Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring);
-            let radius = if town.outside.is_some() {
+            let radius = if unit >= PLAN_UNIT && town.outside.is_none() && !area.expand(unit * 110.0).contains(pos) {
+                // Wholly out of view.
+                continue;
+            } else if town.outside.is_some() {
                 // A market over the sea is a marker, not a place with houses.
                 let side = 7.0 * grow;
                 painter.rect(Rect::from_center_size(pos, Vec2::splat(side * 2.0)), 2.0, colour, edge, egui::StrokeKind::Outside);
                 side
-            } else if unit >= PLAN_UNIT {
-                // Its own plan, if any of it could be in view.
-                if area.expand(unit * 70.0).contains(pos) {
-                    let zoomed = self.towns_on_map.plan(w, s);
-                    let size = unit / zoomed.bu;
-                    let plan = zoomed.viewed(size, pos - Pos2::ZERO - zoomed.area.min.to_vec2() * (1.0 - size));
-                    if near == Some(s) {
-                        scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.roofless, fast, unit >= PEOPLE_UNIT);
-                    } else {
-                        townmap::silhouette(&painter, &plan);
-                    }
-                    if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
-                        art::flames(&painter, pos, true_radius.max(6.0) * 0.5, time);
-                    }
+            } else if let Some(zoomed) = (unit >= PLAN_UNIT).then(|| self.towns_on_map.plan(w, s, &mut spare)).flatten() {
+                let size = unit / zoomed.bu;
+                let plan = zoomed.viewed(size, pos - Pos2::ZERO - zoomed.area.min.to_vec2() * (1.0 - size));
+                if near == Some(s) {
+                    scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.roofless, fast, unit >= PEOPLE_UNIT);
+                } else {
+                    townmap::silhouette(&painter, &plan);
+                }
+                if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
+                    art::flames(&painter, pos, true_radius.max(6.0) * 0.5, time);
                 }
                 true_radius
             } else {

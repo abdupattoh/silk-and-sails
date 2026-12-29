@@ -372,7 +372,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     // The households under each roof drawn.
     let under = |i: usize| {
         let n = plan.houses.len().max(1);
-        (i * standing / n)..((i + 1) * standing / n)
+        // Where roofs outnumber the households written down, several share one.
+        let from = i * standing / n;
+        from..((i + 1) * standing / n).max(from + 1).min(standing)
     };
     // Only what can be seen is drawn, and only the house pointed at is asked
     // about: a great town has thousands.
@@ -457,7 +459,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     } else if home {
                         house_card(w, folk, s, kin).note("Click to follow this family.")
                     } else {
-                        Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", standing - lived))
+                        Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", real::people(&w.config, (standing - lived) as f64)))
                     };
                     let response = ui.interact(around(plot), ui.scope_id().with(("house", i)), Sense::click());
                     card.hover(&response, style_card);
@@ -764,7 +766,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
 
     // People about on the road and lanes, in the colour of what their trade
     // makes. A red mark means that they went short of food.
-    let walkers = (town.population as usize / 5).clamp(usize::from(town.population > 0), 45);
+    let walkers = (f64::from(town.population) * real::each(&w.config) / 200.0) as usize;
+    let walkers = walkers.clamp(usize::from(town.population > 0), 220);
     let people: f64 = town.groups.iter().map(|g| g.people).sum();
     for i in 0..walkers {
         let line = if i % 2 == 0 { &plan.road } else { &plan.lanes[i / 2 % plan.lanes.len()] };

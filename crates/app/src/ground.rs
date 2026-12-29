@@ -76,6 +76,8 @@ pub fn painted(x: f32, y: f32) -> (f32, f32) {
 }
 
 struct Country<'a> {
+    /// The tiles that are farmed. Elsewhere good soil lies to meadow.
+    worked: &'a [bool],
     dry: f32,
     map: &'a Map,
     /// How far each tile of sea lies from land, in tiles.
@@ -83,6 +85,11 @@ struct Country<'a> {
 }
 
 impl Country<'_> {
+    /// Whether a tile is farmed, those off the edge not.
+    fn farmed(&self, x: i64, y: i64) -> bool {
+        x >= 0 && y >= 0 && (x as usize) < self.map.width && self.worked.get(y as usize * self.map.width + x as usize) == Some(&true)
+    }
+
     fn at(&self, x: i64, y: i64) -> Terrain {
         let x = x.clamp(0, self.map.width as i64 - 1);
         let y = y.clamp(0, self.map.height as i64 - 1);
@@ -146,8 +153,14 @@ impl Country<'_> {
             }
         }
         let mut c = if dry > 0.0 { ground.map(|g| g / dry) } else { land(Terrain::Plain) };
-        // A patchwork of crops on the good soil, ploughed one way or the other.
-        if fertile > 0.55 {
+        // A patchwork of crops on the land that is farmed, ploughed one way or
+        // the other; good soil that no one works is paler meadow.
+        let farmed: f32 = corners
+            .iter()
+            .filter(|&&(i, j, _)| self.farmed(i, j))
+            .map(|c| c.2)
+            .sum();
+        if farmed > 0.55 {
             let (px, py) = ((x * 1.7).floor() as i64, (y * 2.3).floor() as i64);
             let pick = hash(px, py, 21);
             let crop = match (pick * 4.0) as u32 {
@@ -157,9 +170,11 @@ impl Country<'_> {
                 _ => [184.0, 184.0, 90.0],
             };
             let furrow = if hash(px, py, 22) < 0.5 { x } else { y };
-            let hedge = (x * 1.7).fract() < 0.07 || (y * 2.3).fract() < 0.09;
+            let hedge = (x * 1.7).fract() < 0.035 || (y * 2.3).fract() < 0.045;
             let ridge = if (furrow * 11.0).fract() < 0.4 { 0.87 } else { 1.04 };
             c = if hedge { [92.0, 116.0, 58.0] } else { lit(crop, ridge) };
+        } else if fertile > 0.55 {
+            c = blend(c, [152.0, 176.0, 92.0], 0.7);
         }
         // Grass in patches.
         c = lit(c, 0.9 + 0.16 * noise(u * 0.7, v * 0.7, 3) + 0.08 * noise(u * 6.0, v * 6.0, 5));
@@ -215,7 +230,7 @@ impl Country<'_> {
         let speck = |size: f32, salt| (noise(u / size, v / size, salt) - 0.5) * shows(size, px);
         c = lit(c, 1.0 + 0.14 * speck(0.03, 52) + 0.12 * speck(0.006, 53) + 0.10 * speck(0.0015, 54));
         match self.at(x.floor() as i64, y.floor() as i64) {
-            Terrain::Fertile => {
+            _ if self.farmed(x.floor() as i64, y.floor() as i64) => {
                 // Parcels of some 200 metres, each ploughed in long strips.
                 let (a, b) = ((x / 0.07).floor() as i64, (y / 0.07).floor() as i64);
                 let along = if hash(a, b, 55) < 0.5 { x } else { y };
@@ -267,8 +282,8 @@ fn shows(size: f32, px: f32) -> f32 {
 
 /// The country between two corners, given in tiles, painted afresh for looking
 /// at from close by, so that coasts and rivers stay sharp.
-pub fn window(map: &Map, dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
-    let country = Country { map, deep: depths(map), dry };
+pub fn window(map: &Map, worked: &[bool], dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
+    let country = Country { map, deep: depths(map), dry, worked };
     let each = ((to.0 - from.0) / size[0] as f32, (to.1 - from.1) / size[1] as f32);
     let pixels = (0..size[0] * size[1])
         .map(|i| {
@@ -283,7 +298,7 @@ pub fn window(map: &Map, dry: f32, from: (f32, f32), to: (f32, f32), size: [usiz
 
 /// Whether the painting of the country shows water at a spot, given in tiles.
 pub fn wet(map: &Map, u: f32, v: f32) -> bool {
-    let country = Country { map, deep: Vec::new(), dry: 0.0 };
+    let country = Country { map, deep: Vec::new(), dry: 0.0, worked: &[] };
     let (dx, dy) = bend(u, v);
     let (x, y) = (u + dx, v + dy);
     let sea: f32 = country.around(x, y).iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
@@ -349,10 +364,10 @@ fn depths(map: &Map) -> Vec<f32> {
     deep
 }
 
-pub fn paint(map: &Map, dry: f32) -> ColorImage {
+pub fn paint(map: &Map, worked: &[bool], dry: f32) -> ColorImage {
     let fine = FINE.min(MOST / map.width.max(map.height)).max(1);
     let size = [map.width * fine, map.height * fine];
-    let country = Country { map, deep: depths(map), dry };
+    let country = Country { map, deep: depths(map), dry, worked };
     let each = 1.0 / fine as f32;
     let pixels = (0..size[0] * size[1])
         .map(|i| {

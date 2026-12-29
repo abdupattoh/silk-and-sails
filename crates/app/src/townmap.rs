@@ -19,6 +19,13 @@ pub struct Towns {
     /// The most people each has been seen to hold.
     peaks: Vec<u32>,
     plans: Vec<Option<(plan::Key, Plan)>>,
+    /// People of each town living on farmsteads, as last counted.
+    pub farms: Vec<sim_core::Farmstead>,
+    counted: u64,
+    /// The tiles that are farmed, and a number that goes up when they change.
+    pub worked: Vec<bool>,
+    pub tilled: u32,
+    afield: Vec<f64>,
 }
 
 fn tile_at(w: &World, tile: usize) -> Vec2 {
@@ -73,6 +80,28 @@ impl Towns {
             self.peaks.push(0);
             self.plans.push(None);
         }
+        // The countryside is counted once a month.
+        let month = w.day / 30 + 1;
+        if self.counted != month || self.afield.len() != w.settlements.len() {
+            self.counted = month;
+            self.farms = w.farmsteads();
+            self.afield = vec![0.0; w.settlements.len()];
+            let mut worked = vec![false; w.map.width * w.map.height];
+            for home in &self.farms {
+                self.afield[home.town] += home.people;
+                worked[home.tile] |= home.people >= 1.0;
+            }
+            for town in w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0) {
+                worked[town.tile] = true;
+            }
+            // A tile or two coming and going is not worth painting the country
+            // again for.
+            let changed = worked.len() != self.worked.len() || worked.iter().zip(&self.worked).filter(|(a, b)| a != b).count() > worked.len() / 300;
+            if changed {
+                self.worked = worked;
+                self.tilled += 1;
+            }
+        }
         for (peak, town) in self.peaks.iter_mut().zip(&w.settlements) {
             *peak = (*peak).max(town.population);
         }
@@ -83,8 +112,10 @@ impl Towns {
         self.places.get(s).map_or_else(|| tile_at(w, w.settlements[s].tile), |p| p.0)
     }
 
-    /// The town's plan, about its own middle.
-    pub fn plan(&mut self, w: &World, s: usize) -> &Plan {
+    /// The town's plan, about its own middle. Laying one out takes a while, so
+    /// only as many are begun in a frame as `spare` allows; until then a town
+    /// has none, or the one it had.
+    pub fn plan(&mut self, w: &World, s: usize, spare: &mut u32) -> Option<&Plan> {
         let (anchor, water) = self.places[s];
         let a_tile = plan::points_a_tile(w);
         let wet = move |p: Vec2| {
@@ -111,13 +142,13 @@ impl Towns {
         }
         // No street runs out into the water.
         gates.retain(|g| water.is_none_or(|way| g.0.dot(way) < 0.7));
-        let site = Site { water, wet: &wet, gates, peak: self.peaks[s] };
+        let site = Site { water, wet: &wet, gates, peak: self.peaks[s], afield: self.afield[s] };
         let key = plan::key(w, s, &site);
-        if self.plans[s].as_ref().is_none_or(|p| p.0 != key) {
+        if self.plans[s].as_ref().is_none_or(|p| p.0 != key) && *spare > 0 {
+            *spare -= 1;
             self.plans[s] = Some((key, plan::lay_out(w, s, &site)));
         }
-        // Just filled, if it was not already.
-        &self.plans[s].as_ref().expect("laid out").1
+        self.plans[s].as_ref().map(|p| &p.1)
     }
 }
 

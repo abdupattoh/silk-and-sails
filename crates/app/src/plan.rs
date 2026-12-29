@@ -13,12 +13,12 @@ use sim_core::config::{Look, Style};
 /// Workers one drawn building stands for.
 const HANDS_A_BUILDING: f64 = 14.0;
 const MOST_BUILDINGS: usize = 5;
-const MOST_HOUSES: usize = 3000;
+const MOST_HOUSES: usize = 5000;
 /// Up to this many, every household has a house of its own to be seen. Past it
 /// they crowd together, more to each roof.
-const OWN_HOUSES: usize = 700;
+const OWN_HOUSES: usize = 1500;
 /// The houses a wall goes round: the old town. The rest are suburbs outside it.
-const WITHIN_WALLS: usize = 450;
+const WITHIN_WALLS: usize = 1200;
 /// Fields drawn for each tile a farm works, and the most for one town.
 const FIELDS_A_TILE: f64 = 2.4;
 const MOST_FIELDS: usize = 60;
@@ -49,6 +49,8 @@ pub struct Site<'a> {
     pub gates: Vec<(Vec2, f32)>,
     /// The most people the town has been seen to hold.
     pub peak: u32,
+    /// Its people who live out on the farmsteads, and so need no house here.
+    pub afield: f64,
 }
 
 /// Points of a plan to the side of a tile of the map.
@@ -205,12 +207,15 @@ pub fn woods(w: &World, s: usize) -> (f32, f32) {
     ((forest as f32 / around as f32).clamp(0.05, 0.85), (felled as f32).min(0.9))
 }
 
-/// Houses drawn, and how many real ones they stand for.
-pub fn houses(w: &World, s: usize) -> (usize, usize) {
+/// Houses drawn in the town itself: one for each real household that lives in
+/// it, until they are so many that they must crowd. `afield` is how many of its
+/// people live on the farmsteads instead.
+pub fn houses(w: &World, s: usize, afield: f64) -> usize {
     let town = &w.settlements[s];
-    let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
-    let standing = (town.houses.ceil() as usize).max(lived);
-    (roofs(standing), standing)
+    let lived = (f64::from(town.population) / w.config.people.house_size).ceil();
+    let standing = town.houses.ceil().max(lived);
+    let inside = 1.0 - (afield / f64::from(town.population).max(1.0)).clamp(0.0, 0.9);
+    roofs((standing * inside * crate::real::each(&w.config)).round() as usize)
 }
 
 /// How many roofs stand for this many households. A large town is drawn in
@@ -219,8 +224,8 @@ fn roofs(standing: usize) -> usize {
     if standing <= 100 {
         return standing;
     }
-    let n = if standing <= OWN_HOUSES { standing as f64 } else { OWN_HOUSES as f64 * (standing as f64 / OWN_HOUSES as f64).powf(0.45) };
-    let step = (n / 50.0).floor().max(1.0);
+    let n = if standing <= OWN_HOUSES { standing as f64 } else { OWN_HOUSES as f64 * (standing as f64 / OWN_HOUSES as f64).powf(0.6) };
+    let step = (n / 40.0).floor().max(1.0);
     (((n / step).floor() * step) as usize).min(MOST_HOUSES)
 }
 
@@ -236,7 +241,7 @@ pub fn key(w: &World, s: usize, site: &Site) -> Key {
         seed: w.config.seed,
         water: site.water.map_or((0, 0), |d| ((d.x * 8.0).round() as i32, (d.y * 8.0).round() as i32)),
         gates: site.gates.iter().map(|g| ((g.0.x * 8.0).round() as i32, (g.0.y * 8.0).round() as i32, (g.1 * 3.0).round() as i32)).collect(),
-        houses: houses(w, s).0,
+        houses: houses(w, s, site.afield),
         buildings: buildings(w, s),
         hall: w.lords.iter().any(|l| l.seat == s),
         civic: civic(w, s),
@@ -491,9 +496,9 @@ pub fn hull(mut points: Vec<Pos2>) -> Vec<Pos2> {
 /// Lays a town out about the point (0, 0), in points of its own, `MODEL` of
 /// them to a unit of the models. One with many houses takes more ground.
 pub fn lay_out(w: &World, s: usize, site: &Site) -> Plan {
-    let n = houses(w, s).0 as f32;
+    let n = houses(w, s, site.afield) as f32;
     // As before up to a couple of hundred houses, then wider for the suburbs.
-    let grown = (n / 70.0).sqrt().min(1.7).max((n / 190.0).sqrt()).clamp(1.0, 4.0);
+    let grown = (n / 70.0).sqrt().min(1.7).max((n / 190.0).sqrt()).clamp(1.0, 6.0);
     let size = Vec2::new(900.0, 620.0) * grown;
     lay(w, s, Rect::from_center_size(Pos2::ZERO, size), 1.0, site)
 }
@@ -508,7 +513,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let harbour = site.water.is_some();
     let seaward = site.water.unwrap_or(Vec2::new(1.0, 0.0));
     let wet = |p: Pos2| (site.wet)(p.to_vec2());
-    let wanted = houses(w, s).0;
+    let wanted = houses(w, s, site.afield);
     let mut ground = Ground::new(Rect::from_min_max(at(0.005, 0.02), at(0.995, 0.98)), &wet, 1.5 * bu);
     // The middle of a great town is no larger than that of a lesser one.
     let core = (1.7 * (900.0 * unit) / area.width()).min(1.0);
@@ -975,7 +980,7 @@ mod tests {
     }
 
     fn inland<'a>(wet: &'a dyn Fn(Vec2) -> bool) -> Site<'a> {
-        Site { water: None, wet, gates: Vec::new(), peak: 0 }
+        Site { water: None, wet, gates: Vec::new(), peak: 0, afield: 0.0 }
     }
 
     #[test]
@@ -985,7 +990,7 @@ mod tests {
             for t in 0..w.settlements.len() {
                 peopled(&mut w, t, people);
                 let plan = lay_out(&w, t, &inland(&dry));
-                assert_eq!(plan.houses.len(), houses(&w, t).0);
+                assert_eq!(plan.houses.len(), houses(&w, t, 0.0));
                 // Few are crowded on top of one another for want of room.
                 let mut spots: Vec<(i32, i32)> = plan.houses.iter().map(|h| ((h.at.x * 4.0) as i32, (h.at.y * 4.0) as i32)).collect();
                 spots.sort_unstable();
@@ -1001,7 +1006,7 @@ mod tests {
         peopled(&mut w, 0, 600);
         // Sea to the west.
         let west = |p: Vec2| p.x < -250.0;
-        let plan = lay_out(&w, 0, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &west, gates: Vec::new(), peak: 0 });
+        let plan = lay_out(&w, 0, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &west, gates: Vec::new(), peak: 0, afield: 0.0 });
         assert!(plan.harbour && !plan.piers.is_empty());
         assert!(plan.piers.iter().all(|p| p.x < 0.0));
         assert!(plan.houses.iter().all(|h| !west(h.at.to_vec2())));
@@ -1017,7 +1022,7 @@ mod tests {
             let wet = move |p: Vec2| p.dot(way) > shore;
             for t in 0..w.settlements.len() {
                 peopled(&mut w, t, 1500);
-                let plan = lay_out(&w, t, &Site { water: Some(way), wet: &wet, gates: Vec::new(), peak: 0 });
+                let plan = lay_out(&w, t, &Site { water: Some(way), wet: &wet, gates: Vec::new(), peak: 0, afield: 0.0 });
                 let built = plan.sites.iter().flatten().chain(&plan.stores).chain(plan.civic.iter().map(|c| &c.1)).chain(&plan.houses);
                 for plot in built.chain([&plan.church, &plan.yard_of_graves]) {
                     assert!(!wet(plot.at.to_vec2()), "town {t}: {:?} in the water", plot.at);
@@ -1029,9 +1034,10 @@ mod tests {
     #[test]
     fn houses_string_out_along_the_busy_way() {
         let mut w = world();
-        peopled(&mut w, 0, 3000);
+        // About 800 households, once counted as real ones.
+        peopled(&mut w, 0, 40);
         let gates = vec![(Vec2::new(0.0, -1.0), 1.0), (Vec2::new(0.0, 1.0), 0.0)];
-        let plan = lay_out(&w, 0, &Site { water: None, wet: &dry, gates, peak: 0 });
+        let plan = lay_out(&w, 0, &Site { water: None, wet: &dry, gates, peak: 0, afield: 0.0 });
         let out = |side: f32| plan.houses.iter().filter(|h| (h.at.y - plan.heart.y) * side > 200.0 && (h.at.x - plan.heart.x).abs() < 120.0).count();
         assert!(out(-1.0) > out(1.0), "north {} south {}", out(-1.0), out(1.0));
     }
@@ -1040,9 +1046,9 @@ mod tests {
     fn walls_outlast_the_people_who_built_them() {
         let mut w = world();
         w.lords.clear();
-        peopled(&mut w, 0, 400);
+        peopled(&mut w, 0, 40);
         assert!(lay_out(&w, 0, &inland(&dry)).walls.is_empty());
-        let once = Site { water: None, wet: &dry, gates: Vec::new(), peak: 2500 };
+        let once = Site { water: None, wet: &dry, gates: Vec::new(), peak: 2500, afield: 0.0 };
         assert!(!lay_out(&w, 0, &once).walls.is_empty());
     }
 }
