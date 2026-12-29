@@ -119,6 +119,11 @@ impl World {
             // Half the toll at each gate: in and out.
             return self.config.market.toll / 2.0;
         }
+        self.cheapest_meal(s) * self.config.services[i].fee_meals
+    }
+
+    /// Coin a meal of the cheapest food costs here.
+    pub(crate) fn cheapest_meal(&self, s: usize) -> f64 {
         let meal = |on_sale: bool| {
             self.config
                 .goods
@@ -129,7 +134,7 @@ impl World {
                 .fold(f64::INFINITY, f64::min)
         };
         let cheapest = Some(meal(true)).filter(|m| m.is_finite()).unwrap_or_else(|| meal(false));
-        if cheapest.is_finite() { cheapest * self.config.services[i].fee_meals } else { 0.0 }
+        if cheapest.is_finite() { cheapest } else { 0.0 }
     }
 
     pub(crate) fn service_day(&self, s: usize) -> ServiceDay {

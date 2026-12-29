@@ -385,14 +385,13 @@ sell_floor = 1.0
 patience_days = 20
 
 # Each carrier is judged on what it made over judged_days, and gives up if that
-# is less than living_meals a day, down to least in a town. Owners stake another
-# where those there are make that and enough more to repay it in payback_days.
+# is less than living_meals a day. Owners stake another where those of the town
+# make that and enough more to repay it in payback_days.
 [traders.grow]
 review_days = 30
 payback_days = 365.0
 judged_days = 180
 living_meals = 2.0
-least = 3
 
 [market]
 # Food orders and merchants pay by the vehicle that does the run.

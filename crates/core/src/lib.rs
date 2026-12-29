@@ -1792,6 +1792,20 @@ impl World {
         }
     }
 
+    /// Meals a town's own land and waters can give in a day, over those it
+    /// wants.
+    pub(crate) fn own_food_share(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let grown: f64 = town
+            .sites
+            .iter()
+            .filter(|x| !self.config.recipes[x.recipe].land.is_empty())
+            .map(|x| x.capacity * self.config.goods[self.config.recipes[x.recipe].output_id].food)
+            .sum();
+        let wanted: f64 = self.config.tiers.iter().map(|t| t.share * t.meals).sum::<f64>() * f64::from(town.population);
+        grown / wanted.max(1e-9)
+    }
+
     /// Carriers now in the trade.
     pub fn carriers(&self) -> usize {
         self.traders.iter().filter(|t| !t.retired).count()
@@ -1846,7 +1860,7 @@ impl World {
             }
             let made = (self.worth(i) - t.mark + t.spent) / days as f64;
             let poor = made < living[t.home] && t.cargo.is_none() && t.handling <= 0.0;
-            if poor && based[t.home].0 > grow.least && self.settlements[here].outside.is_none() {
+            if poor && self.settlements[here].outside.is_none() {
                 based[t.home].0 -= 1;
                 self.retire(i, here);
             } else {
@@ -1863,8 +1877,9 @@ impl World {
             let Some(k) = self.owners(s) else { continue };
             let (count, made, judged) = based[s];
             // What those of the town have made a day, over what keeps them.
-            // A town short of its least needs no such proof.
-            let spare = if count < grow.least { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
+            // A town with none has nothing to judge by but the news, and tries
+            // one.
+            let spare = if count == 0 { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
             if spare <= 0.0 {
                 continue;
             }

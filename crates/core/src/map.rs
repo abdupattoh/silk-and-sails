@@ -235,7 +235,8 @@ impl Map {
                     .iter()
                     .filter_map(|r| {
                         let food = config.goods.iter().find(|g| g.name == r.output)?.food;
-                        (food > 0.0).then(|| food * self.around(i).filter_map(|t| r.land.get(&t)).sum::<f64>())
+                        let year = if config.map.winter_food { 1.0 - 0.5 * (1.0 - r.winter) * config.seasons.depth } else { 1.0 };
+                        (food > 0.0).then(|| year * food * self.around(i).filter_map(|t| r.land.get(&t)).sum::<f64>())
                     })
                     .sum()
             };

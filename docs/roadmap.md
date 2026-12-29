@@ -27,6 +27,15 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 
 **Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
 
+## Beyond coastal Europe: archipelagos, continents and air
+
+Proposed in your audit of hunger and desertion, for worlds such as 900 CE Indonesia and 1980 Chicago. Not started. Roughly in this order, as each leans on the one before.
+
+1. **W1, archipelagos and water first.** A map shape of islands or inland as well as coast and mountains; people, coin and founding parties move by any free carrier or ferry, not only the first land one; the first carrier may be a boat; monsoons slow and speed sea trade.
+2. **W2, air routes.** A carrier that flies straight between airports, built as a public work. Dear and fast, so that it takes what is light, costly or spoils, and leaves bulk to rail and water.
+3. **W3, outside markets by land and air.** A further market reached over a map edge or by air, not only over the sea.
+4. **W4, service cities.** Cities with no farmland that live by services sold to others, and order their food ahead.
+
 ## The Age of Sail (about 1450–1820)
 
 On trial, in no shipped pack. The years between the two eras are when the long sea trade was built: better hulls, canals and turnpikes, goods from over the ocean, marine insurance. Rule: add a good, a craft or a picture only where trade or technique really changes.

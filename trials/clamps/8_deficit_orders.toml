@@ -1,0 +1,3 @@
+# Towns that cannot feed themselves order food ahead whatever their size.
+[provision]
+deficit_below = 0.85

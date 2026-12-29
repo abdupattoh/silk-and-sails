@@ -276,6 +276,8 @@ impl World {
         let (share, below) = (self.config.people.alms, self.config.people.alms_below);
         let free = self.config.tax.free_per_head;
         let Some(k) = self.owners(s).filter(|_| share > 0.0) else { return };
+        let meals = self.config.people.alms_meals;
+        let below = if meals > 0.0 { meals * self.cheapest_meal(s) } else { below };
         let town = &mut self.settlements[s];
         let short: Vec<f64> = town.groups.iter().map(|g| (below * g.people - g.purse).max(0.0)).collect();
         let all: f64 = short.iter().sum();
@@ -314,32 +316,49 @@ impl World {
     /// Shares `amount` among hungry towns, by how many mouths go unfed.
     fn relieve(&mut self, amount: f64) {
         let content = self.config.people.content;
+        let by_group = self.config.tax.relief_by_group;
+        let owners: Vec<Option<usize>> = (0..self.settlements.len()).map(|s| self.owners(s)).collect();
+        // What each working group of a town weighs in the sharing.
+        let weights: Vec<Vec<f64>> = self
+            .settlements
+            .iter()
+            .zip(&owners)
+            .map(|(town, &owners)| {
+                town.groups
+                    .iter()
+                    .enumerate()
+                    .map(|(k, g)| match () {
+                        _ if Some(k) == owners => 0.0,
+                        _ if by_group => g.people * (content - g.fed).max(0.0),
+                        _ => g.people,
+                    })
+                    .collect()
+            })
+            .collect();
         let need: Vec<f64> = self
             .settlements
             .iter()
-            .map(|s| {
-                if s.comfort < content {
-                    f64::from(s.population) * (content - s.comfort)
-                } else {
-                    0.0
-                }
+            .zip(&weights)
+            .map(|(s, weights)| match () {
+                _ if by_group => weights.iter().sum(),
+                _ if s.comfort < content => f64::from(s.population) * (content - s.comfort),
+                _ => 0.0,
             })
             .collect();
         let total: f64 = need.iter().sum();
         if total <= 0.0 {
             return;
         }
-        let owners: Vec<Option<usize>> = (0..self.settlements.len()).map(|s| self.owners(s)).collect();
-        for ((town, share), owners) in self.settlements.iter_mut().zip(need).zip(owners) {
+        for ((town, share), weights) in self.settlements.iter_mut().zip(need).zip(weights) {
             let dole = amount * share / total;
             town.household_cash += dole;
             town.relief_got += dole;
             self.treasury -= dole;
             // Relief is for working households, not the owners.
-            let hands: f64 = town.groups.iter().enumerate().filter(|g| Some(g.0) != owners).map(|g| g.1.people).sum();
-            for (k, group) in town.groups.iter_mut().enumerate() {
-                if Some(k) != owners && hands > 0.0 {
-                    group.purse += dole * group.people / hands;
+            let all: f64 = weights.iter().sum();
+            for (group, weight) in town.groups.iter_mut().zip(weights) {
+                if all > 0.0 {
+                    group.purse += dole * weight / all;
                 }
             }
         }

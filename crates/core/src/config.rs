@@ -126,6 +126,9 @@ pub struct MapConfig {
     /// this many for each person of the smallest town. 0 sites them anywhere.
     #[serde(default)]
     pub food_land: f64,
+    /// Judge that by the year round, winter and all, not by midsummer.
+    #[serde(default)]
+    pub winter_food: bool,
     /// Kinds of town by size, largest first. Without any, sizes run evenly
     /// over `population`; with them, their counts add to `settlements`.
     #[serde(default, rename = "rank")]
@@ -488,8 +491,6 @@ pub struct Grow {
     pub judged_days: u64,
     /// A living: meals a day, at the price of the cheapest food at home.
     pub living_meals: f64,
-    /// None gives up where a town is down to this many.
-    pub least: usize,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
@@ -557,6 +558,10 @@ pub struct People {
     pub alms: f64,
     #[serde(default)]
     pub alms_below: f64,
+    /// Measure the floor in meals of the cheapest food on sale instead: those
+    /// with less than this many get alms. 0 goes by `alms_below`.
+    #[serde(default)]
+    pub alms_meals: f64,
 }
 
 /// New settlements.
@@ -597,6 +602,10 @@ pub struct Tax {
     /// Part of the realm's takings returned to hungry towns. The rest, and
     /// whatever no town needs, goes to the lords.
     pub relief_share: f64,
+    /// Share it by the households that go short, so that a fed town's hungry
+    /// trade is helped too.
+    #[serde(default)]
+    pub relief_by_group: bool,
     /// Coin a head a day a town sets aside while it has works still to build.
     #[serde(default)]
     pub works_per_head: f64,
@@ -767,6 +776,10 @@ pub struct Export {
 pub struct Provision {
     /// Towns of this many people order ahead.
     pub from_people: u32,
+    /// A smaller town orders too where its own fields and waters give less
+    /// than this share of the meals it wants. 0 goes by size alone.
+    #[serde(default)]
+    pub deficit_below: f64,
     /// Days of use a town tries to hold or have coming.
     pub cover_days: f64,
     /// The gap is ordered over this many days.

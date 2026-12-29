@@ -124,7 +124,8 @@ impl World {
         self.gather_cargoes();
         for city in 0..self.settlements.len() {
             let town = &self.settlements[city];
-            if town.outside.is_some() || town.population < rules.from_people {
+            let short = rules.deficit_below > 0.0 && town.population > 0 && self.own_food_share(city) < rules.deficit_below;
+            if town.outside.is_some() || (town.population < rules.from_people && !short) {
                 continue;
             }
             for name in &rules.goods {

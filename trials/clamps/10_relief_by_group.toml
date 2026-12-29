@@ -1,0 +1,3 @@
+# Famine relief follows the hungry households, not hungry towns.
+[tax]
+relief_by_group = true

@@ -1,4 +1,4 @@
-Version: v0.30.265
+Version: v0.30.266
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -59,6 +59,8 @@ Files:
   tools/hooks/pre-commit
   tools/real_scale.py
   trials/age_of_sail.toml
+  trials/clamps/10_relief_by_group.toml
+  trials/clamps/11_winter_siting.toml
   trials/clamps/1850_unbundled.toml
   trials/clamps/1_3b_6.toml
   trials/clamps/1_and_3a.toml
@@ -72,6 +74,8 @@ Files:
   trials/clamps/6_sub_day.toml
   trials/clamps/7a_comfort.toml
   trials/clamps/7b_shared_income.toml
+  trials/clamps/8_deficit_orders.toml
+  trials/clamps/9_alms_in_meals.toml
   trials/clamps/all.toml
   trials/clamps/all_1400.toml
   trials/cotton_1850.toml
@@ -3086,6 +3090,15 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 **Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
 
 **Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
+
+## Beyond coastal Europe: archipelagos, continents and air
+
+Proposed in your audit of hunger and desertion, for worlds such as 900 CE Indonesia and 1980 Chicago. Not started. Roughly in this order, as each leans on the one before.
+
+1. **W1, archipelagos and water first.** A map shape of islands or inland as well as coast and mountains; people, coin and founding parties move by any free carrier or ferry, not only the first land one; the first carrier may be a boat; monsoons slow and speed sea trade.
+2. **W2, air routes.** A carrier that flies straight between airports, built as a public work. Dear and fast, so that it takes what is light, costly or spoils, and leaves bulk to rail and water.
+3. **W3, outside markets by land and air.** A further market reached over a map edge or by air, not only over the sea.
+4. **W4, service cities.** Cities with no farmland that live by services sold to others, and order their food ahead.
 
 ## The Age of Sail (about 1450–1820)
 
@@ -8704,6 +8717,18 @@ cloth = { daily = 45.0, price = 1.55 }
 salt = { daily = 70.0, price = 0.85 }
 furs = { daily = 15.0, price = 1.75 }
 
+===== FILE: trials/clamps/10_relief_by_group.toml =====
+
+# Famine relief follows the hungry households, not hungry towns.
+[tax]
+relief_by_group = true
+
+===== FILE: trials/clamps/11_winter_siting.toml =====
+
+# Villages are put where the land feeds them round the year.
+[map]
+winter_food = true
+
 ===== FILE: trials/clamps/1850_unbundled.toml =====
 
 # 1850: only the clamps of tier 1 and 6, leaving its floats and its ordering
@@ -8857,6 +8882,18 @@ comfort_most = 3.0
 [labour]
 shared_income = 0.55
 owners_share_by_labour = true
+
+===== FILE: trials/clamps/8_deficit_orders.toml =====
+
+# Towns that cannot feed themselves order food ahead whatever their size.
+[provision]
+deficit_below = 0.85
+
+===== FILE: trials/clamps/9_alms_in_meals.toml =====
+
+# Alms go to households with under a day and a half of meals in coin.
+[people]
+alms_meals = 1.5
 
 ===== FILE: trials/clamps/all.toml =====
 
@@ -9851,14 +9888,13 @@ sell_floor = 1.0
 patience_days = 20
 
 # Each carrier is judged on what it made over judged_days, and gives up if that
-# is less than living_meals a day, down to least in a town. Owners stake another
-# where those there are make that and enough more to repay it in payback_days.
+# is less than living_meals a day. Owners stake another where those of the town
+# make that and enough more to repay it in payback_days.
 [traders.grow]
 review_days = 30
 payback_days = 365.0
 judged_days = 180
 living_meals = 2.0
-least = 3
 
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
@@ -10689,14 +10725,13 @@ sell_floor = 1.0
 patience_days = 20
 
 # Each carrier is judged on what it made over judged_days, and gives up if that
-# is less than living_meals a day, down to least in a town. Owners stake another
-# where those there are make that and enough more to repay it in payback_days.
+# is less than living_meals a day. Owners stake another where those of the town
+# make that and enough more to repay it in payback_days.
 [traders.grow]
 review_days = 30
 payback_days = 365.0
 judged_days = 180
 living_meals = 2.0
-least = 3
 
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
@@ -11365,6 +11400,9 @@ pub struct MapConfig {
     /// this many for each person of the smallest town. 0 sites them anywhere.
     #[serde(default)]
     pub food_land: f64,
+    /// Judge that by the year round, winter and all, not by midsummer.
+    #[serde(default)]
+    pub winter_food: bool,
     /// Kinds of town by size, largest first. Without any, sizes run evenly
     /// over `population`; with them, their counts add to `settlements`.
     #[serde(default, rename = "rank")]
@@ -11727,8 +11765,6 @@ pub struct Grow {
     pub judged_days: u64,
     /// A living: meals a day, at the price of the cheapest food at home.
     pub living_meals: f64,
-    /// None gives up where a town is down to this many.
-    pub least: usize,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
@@ -11796,6 +11832,10 @@ pub struct People {
     pub alms: f64,
     #[serde(default)]
     pub alms_below: f64,
+    /// Measure the floor in meals of the cheapest food on sale instead: those
+    /// with less than this many get alms. 0 goes by `alms_below`.
+    #[serde(default)]
+    pub alms_meals: f64,
 }
 
 /// New settlements.
@@ -11836,6 +11876,10 @@ pub struct Tax {
     /// Part of the realm's takings returned to hungry towns. The rest, and
     /// whatever no town needs, goes to the lords.
     pub relief_share: f64,
+    /// Share it by the households that go short, so that a fed town's hungry
+    /// trade is helped too.
+    #[serde(default)]
+    pub relief_by_group: bool,
     /// Coin a head a day a town sets aside while it has works still to build.
     #[serde(default)]
     pub works_per_head: f64,
@@ -12006,6 +12050,10 @@ pub struct Export {
 pub struct Provision {
     /// Towns of this many people order ahead.
     pub from_people: u32,
+    /// A smaller town orders too where its own fields and waters give less
+    /// than this share of the meals it wants. 0 goes by size alone.
+    #[serde(default)]
+    pub deficit_below: f64,
     /// Days of use a town tries to hold or have coming.
     pub cover_days: f64,
     /// The gap is ordered over this many days.
@@ -13258,6 +13306,8 @@ impl World {
         let (share, below) = (self.config.people.alms, self.config.people.alms_below);
         let free = self.config.tax.free_per_head;
         let Some(k) = self.owners(s).filter(|_| share > 0.0) else { return };
+        let meals = self.config.people.alms_meals;
+        let below = if meals > 0.0 { meals * self.cheapest_meal(s) } else { below };
         let town = &mut self.settlements[s];
         let short: Vec<f64> = town.groups.iter().map(|g| (below * g.people - g.purse).max(0.0)).collect();
         let all: f64 = short.iter().sum();
@@ -13296,32 +13346,49 @@ impl World {
     /// Shares `amount` among hungry towns, by how many mouths go unfed.
     fn relieve(&mut self, amount: f64) {
         let content = self.config.people.content;
+        let by_group = self.config.tax.relief_by_group;
+        let owners: Vec<Option<usize>> = (0..self.settlements.len()).map(|s| self.owners(s)).collect();
+        // What each working group of a town weighs in the sharing.
+        let weights: Vec<Vec<f64>> = self
+            .settlements
+            .iter()
+            .zip(&owners)
+            .map(|(town, &owners)| {
+                town.groups
+                    .iter()
+                    .enumerate()
+                    .map(|(k, g)| match () {
+                        _ if Some(k) == owners => 0.0,
+                        _ if by_group => g.people * (content - g.fed).max(0.0),
+                        _ => g.people,
+                    })
+                    .collect()
+            })
+            .collect();
         let need: Vec<f64> = self
             .settlements
             .iter()
-            .map(|s| {
-                if s.comfort < content {
-                    f64::from(s.population) * (content - s.comfort)
-                } else {
-                    0.0
-                }
+            .zip(&weights)
+            .map(|(s, weights)| match () {
+                _ if by_group => weights.iter().sum(),
+                _ if s.comfort < content => f64::from(s.population) * (content - s.comfort),
+                _ => 0.0,
             })
             .collect();
         let total: f64 = need.iter().sum();
         if total <= 0.0 {
             return;
         }
-        let owners: Vec<Option<usize>> = (0..self.settlements.len()).map(|s| self.owners(s)).collect();
-        for ((town, share), owners) in self.settlements.iter_mut().zip(need).zip(owners) {
+        for ((town, share), weights) in self.settlements.iter_mut().zip(need).zip(weights) {
             let dole = amount * share / total;
             town.household_cash += dole;
             town.relief_got += dole;
             self.treasury -= dole;
             // Relief is for working households, not the owners.
-            let hands: f64 = town.groups.iter().enumerate().filter(|g| Some(g.0) != owners).map(|g| g.1.people).sum();
-            for (k, group) in town.groups.iter_mut().enumerate() {
-                if Some(k) != owners && hands > 0.0 {
-                    group.purse += dole * group.people / hands;
+            let all: f64 = weights.iter().sum();
+            for (group, weight) in town.groups.iter_mut().zip(weights) {
+                if all > 0.0 {
+                    group.purse += dole * weight / all;
                 }
             }
         }
@@ -15410,6 +15477,11 @@ impl World {
             // Half the toll at each gate: in and out.
             return self.config.market.toll / 2.0;
         }
+        self.cheapest_meal(s) * self.config.services[i].fee_meals
+    }
+
+    /// Coin a meal of the cheapest food costs here.
+    pub(crate) fn cheapest_meal(&self, s: usize) -> f64 {
         let meal = |on_sale: bool| {
             self.config
                 .goods
@@ -15420,7 +15492,7 @@ impl World {
                 .fold(f64::INFINITY, f64::min)
         };
         let cheapest = Some(meal(true)).filter(|m| m.is_finite()).unwrap_or_else(|| meal(false));
-        if cheapest.is_finite() { cheapest * self.config.services[i].fee_meals } else { 0.0 }
+        if cheapest.is_finite() { cheapest } else { 0.0 }
     }
 
     pub(crate) fn service_day(&self, s: usize) -> ServiceDay {
@@ -18116,6 +18188,20 @@ impl World {
         }
     }
 
+    /// Meals a town's own land and waters can give in a day, over those it
+    /// wants.
+    pub(crate) fn own_food_share(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let grown: f64 = town
+            .sites
+            .iter()
+            .filter(|x| !self.config.recipes[x.recipe].land.is_empty())
+            .map(|x| x.capacity * self.config.goods[self.config.recipes[x.recipe].output_id].food)
+            .sum();
+        let wanted: f64 = self.config.tiers.iter().map(|t| t.share * t.meals).sum::<f64>() * f64::from(town.population);
+        grown / wanted.max(1e-9)
+    }
+
     /// Carriers now in the trade.
     pub fn carriers(&self) -> usize {
         self.traders.iter().filter(|t| !t.retired).count()
@@ -18170,7 +18256,7 @@ impl World {
             }
             let made = (self.worth(i) - t.mark + t.spent) / days as f64;
             let poor = made < living[t.home] && t.cargo.is_none() && t.handling <= 0.0;
-            if poor && based[t.home].0 > grow.least && self.settlements[here].outside.is_none() {
+            if poor && self.settlements[here].outside.is_none() {
                 based[t.home].0 -= 1;
                 self.retire(i, here);
             } else {
@@ -18187,8 +18273,9 @@ impl World {
             let Some(k) = self.owners(s) else { continue };
             let (count, made, judged) = based[s];
             // What those of the town have made a day, over what keeps them.
-            // A town short of its least needs no such proof.
-            let spare = if count < grow.least { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
+            // A town with none has nothing to judge by but the news, and tries
+            // one.
+            let spare = if count == 0 { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
             if spare <= 0.0 {
                 continue;
             }
@@ -19343,7 +19430,8 @@ impl Map {
                     .iter()
                     .filter_map(|r| {
                         let food = config.goods.iter().find(|g| g.name == r.output)?.food;
-                        (food > 0.0).then(|| food * self.around(i).filter_map(|t| r.land.get(&t)).sum::<f64>())
+                        let year = if config.map.winter_food { 1.0 - 0.5 * (1.0 - r.winter) * config.seasons.depth } else { 1.0 };
+                        (food > 0.0).then(|| year * food * self.around(i).filter_map(|t| r.land.get(&t)).sum::<f64>())
                     })
                     .sum()
             };
@@ -20433,7 +20521,8 @@ impl World {
         self.gather_cargoes();
         for city in 0..self.settlements.len() {
             let town = &self.settlements[city];
-            if town.outside.is_some() || town.population < rules.from_people {
+            let short = rules.deficit_below > 0.0 && town.population > 0 && self.own_food_share(city) < rules.deficit_below;
+            if town.outside.is_some() || (town.population < rules.from_people && !short) {
                 continue;
             }
             for name in &rules.goods {
