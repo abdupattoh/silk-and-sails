@@ -394,6 +394,8 @@ judged_days = 180
 living_meals = 2.0
 
 [market]
+# A boat takes further goods for the same port until none pays.
+mixed_cargo = true
 # Food orders and merchants pay by the vehicle that does the run.
 freight_by_vehicle = true
 # A market in debt pays less for what it is offered, down to nothing when it

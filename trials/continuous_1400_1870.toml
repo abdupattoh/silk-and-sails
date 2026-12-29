@@ -1,0 +1,136 @@
+# Under test: one world from 1400 to 1870. Lay over packs/northern_1400.toml.
+# The age of sail overlay, inland canals from 1660, coke from 1710 (already in
+# the pack), steam from 1825, rail from 1835 and newer field work, each dated.
+# Not in it yet: coal on the hearth (lay trials/hearth_fuel.toml over it), town
+# air (trials/town_air.toml), sewers, and 1850's machines, kits and goods.
+
+[map]
+km_per_tile = 2.0
+
+[people]
+hear_days = 6
+
+# Closed-book discipline while testing sail and canal shifts over centuries.
+[market]
+keep_floats = 2.0
+sweep = 0.05
+
+[roads]
+track_traffic = 75.0
+road_traffic = 300.0
+fade_per_day = 0.02
+
+# An ocean-going sail between the Hanseatic cog and the steamers. No trader
+# starts with one: they buy it once it is known.
+[[transport]]
+name = "fluit"
+from_year = 1590
+capacity = 2400.0
+share = 0.0
+cost_per_day = 28.0
+price = 3200.0
+km_per_day = 115.0
+quay = true
+look = "ship"
+cost = { sea = 1.0 }
+
+# A lock-cut basin, before there are railway stations. Inland towns may cut one.
+[[work]]
+name = "canal cut"
+from_year = 1660
+min_people = 120
+coin_per_head = 10.0
+days = 600
+room = 0.25
+berths = 2
+materials = { timber = 0.35 }
+
+# Dated upgrades across the years.
+[[recipe]]
+name = "grain farm"
+upgrades = [
+  { name = "convertible husbandry", from_year = 1540, gain = 0.25, cost_days = 16.0, materials = { timber = 0.2 } },
+  { name = "turnip rotation", from_year = 1710, gain = 0.35, cost_days = 22.0, materials = { timber = 0.25 } },
+  { name = "seed drills", from_year = 1780, gain = 0.2, cost_days = 4.0, materials = { timber = 0.02 } },
+  { name = "reapers", from_year = 1855, gain = 0.3, cost_days = 6.0, materials = { iron = 0.01, tools = 0.005 } },
+]
+
+[[recipe]]
+name = "bloomery"
+upgrades = [
+  { name = "water-powered bellows", from_year = 1560, gain = 0.30, cost_days = 18.0, materials = { timber = 0.3 } },
+  { name = "coke blast", from_year = 1740, gain = 0.45, cost_days = 28.0, materials = { timber = 0.2 } },
+]
+
+# Naval stores and colonial goods from over the sea.
+[[outside]]
+name = "Amsterdam & Seville"
+days_away = 5
+credit = 45000.0
+# A price above the usual means it is wanted there, below it that it is cheap
+# there; so salt, which they are to sell to us, is put under 1.
+[outside.goods]
+timber = { daily = 90.0, price = 1.45 }
+cloth = { daily = 45.0, price = 1.55 }
+salt = { daily = 70.0, price = 0.85 }
+furs = { daily = 15.0, price = 1.75 }
+
+# Barges on the cuts, between any two towns that have dug one.
+[[transport]]
+name = "canal barge"
+from_year = 1660
+needs = "canal cut"
+capacity = 300.0
+km_per_day = 25.0
+cost_per_day = 2.0
+price = 120.0
+share = 0.0
+cost = { plain = 1.2, fertile = 1.1, river = 1.0 }
+look = "barge"
+
+# Steam from 1825 and rail from 1835, as the 1850 pack has them. None owns one
+# at the start: they are bought once known.
+
+[[transport]]
+name = "steam barge"
+from_year = 1825
+look = "steambarge"
+capacity = 800.0
+km_per_day = 70.0
+cost_per_day = 10.0
+price = 900.0
+share = 0.0
+quay = true
+cost = { river = 1.0 }
+
+[[transport]]
+name = "steamer"
+from_year = 1825
+look = "steam"
+capacity = 3000.0
+km_per_day = 220.0
+cost_per_day = 40.0
+price = 3000.0
+share = 0.0
+quay = true
+cost = { sea = 1.0, river = 2.5 }
+
+[[transport]]
+name = "train"
+from_year = 1835
+look = "train"
+capacity = 1200.0
+km_per_day = 250.0
+cost_per_day = 18.0
+price = 2200.0
+share = 0.0
+needs = "station"
+cost = { plain = 1.0, fertile = 1.0, forest = 1.1, hills = 1.5, mountain = 3.0, river = 1.5 }
+
+[[work]]
+name = "station"
+from_year = 1835
+min_people = 90
+coin_per_head = 8.0
+materials = { iron = 0.05, timber = 0.1 }
+days = 150.0

@@ -1,0 +1,11 @@
+# Under test: households burn wood, and coal where it is to be had instead.
+# Lay over packs/northern_1400.toml or the continuous trial.
+[[tier]]
+name = "burgher"
+goods = { timber = 0.04 }
+instead = { timber = "coal" }
+
+[[tier]]
+name = "commoner"
+goods = { timber = 0.02 }
+instead = { timber = "coal" }

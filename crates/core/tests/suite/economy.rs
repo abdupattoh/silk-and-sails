@@ -728,6 +728,9 @@ fn traders_come_to_work_further_from_home() {
         c.map.ranks.clear();
         (c.map.width, c.map.height, c.map.settlements, c.map.population) = (80, 50, 12, [70, 180]);
         c.traders.markets_known = 6;
+        // Mixed cargoes halve the effect (4% to 2% over 96 maps), so they are
+        // kept out of this test of wandering.
+        c.market.mixed_cargo = false;
         c.outside.clear();
         c.traders.wander = wander;
         c.seed = seed;

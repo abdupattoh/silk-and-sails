@@ -431,3 +431,54 @@ own but would not by themselves stop a ship filling up.
 
 Proposed: let a ship take several goods for the same port, filling the hold
 until none pays. Real cogs carried mixed cargoes. Not built.
+
+## Mixed cargoes, switched on (v0.30.283)
+
+Owner's decision to build them. 30 years, 8 maps, 3 histories.
+
+| | 1400 | 1850 |
+|---|---|---|
+| Other needs met | +1.4 ± 0.6 points | noise |
+| Coin inequality (Gini) | -0.01 | noise |
+| All other figures | noise | noise |
+
+On in both packs. Holds are no fuller (boats 17% full under way before and after
+in 1400, 19% to 18% in 1850, 5 years, 2 maps), but boats land more: +8% in 1400,
++27% in 1850. So a second good does not solve the empty holds; why the extra
+lots are so small is not yet measured. One side effect: the extra spread of
+trade rounds from wandering falls from 4% to 2% over 96 maps.
+
+## Why meat hurt 1400: the owner's analysis, checked
+
+Confirmed: a shepherd selling wool and meat would earn about 2.4 times a grain
+farmer's day at base prices. Measured (10 years, 4 maps, villages under 100
+heads, meat trial against its control): people in sheep pasture 3.8% to 9.9%,
+in grain farming 48.3% to 43.2%.
+
+Not shown: winter grain in those markets is about the same (2,342 to 2,324) and
+food needs met too (97.1% to 97.2%). The link from fewer grain hands to deserted
+villages is still open.
+
+Two corrections: sheep pasture has no winter loss in the pack (grain farm has
+0.6), and a byproduct's price does count in whether work is worth doing.
+
+For a later retry: pasture pay near a grain farmer's, salted meat that keeps the
+winter, and villages that hold autumn grain for spring. No recipe tying meat to
+grain farms.
+
+## One world from 1400 to 1870, first run (v0.30.283)
+
+`trials/continuous_1400_1870.toml`, 2 seeds, before mixed cargoes were on.
+
+| | 1400 | 1700 | 1800 | 1850 | 1870 |
+|---|---|---|---|---|---|
+| People (seed 1 / 2) | 3,829 / 3,860 | 8,851 / 8,955 | 10,686 / 11,135 | 12,526 / 12,375 | 13,431 / 12,935 |
+| Food needs met | 100 / 100% | 93 / 96% | 97 / 96% | 92 / 84% | 96 / 91% |
+| Other needs met | 100 / 100% | 42 / 42% | 43 / 37% | 36 / 28% | 37 / 31% |
+
+Coin is conserved throughout. Canal barges appear after 1660, steam after 1825
+and trains after 1835, and by 1870 trains lead the fleet. It is a trial, not a
+history: people grow about 3.5 times where Europe grew more, other needs fall
+steadily, and one seed dips to 84% food around 1850. Not in it: coal on the
+hearth (`trials/hearth_fuel.toml`, only checked to run), sewers and crowding,
+and 1850's machines and goods.
