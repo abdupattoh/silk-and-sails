@@ -31,13 +31,20 @@ impl World {
     }
 
     /// The lowest a trader pays for a unit.
-    fn reserve_of(&self, g: usize) -> f64 {
-        self.config.goods[g].base_price * self.config.market.reserve_price
+    fn reserve_of(&self, s: usize, g: usize) -> f64 {
+        let usual = self.config.goods[g].base_price * self.config.market.reserve_price;
+        let town = &self.settlements[s];
+        // Only a surplus of its own: scarce stock keeps the usual floor.
+        if self.config.market.poor_sell_cheaper && town.outside.is_none() && town.made_here[g] && town.stock[g] > town.target[g] {
+            usual * self.money_level(s).min(1.0)
+        } else {
+            usual
+        }
     }
 
     /// What a trader pays a market for a good.
     pub fn asking(&self, s: usize, g: usize) -> f64 {
-        self.price(s, g).max(self.reserve_of(g)) * self.ask()
+        self.price(s, g).max(self.reserve_of(s, g)) * self.ask()
     }
 
     /// The area under the price curve between two levels of stock, never
@@ -66,7 +73,7 @@ impl World {
     /// Buys from a market. With `reserved`, it will not go below its reserve.
     /// Returns the units got and the coin paid.
     pub(crate) fn draw(&mut self, s: usize, g: usize, want: f64, budget: f64, reserved: bool) -> (f64, f64) {
-        let least = if reserved { self.reserve_of(g) } else { 0.0 };
+        let least = if reserved { self.reserve_of(s, g) } else { 0.0 };
         let ask = self.ask();
         let budget = if self.settlements[s].outside.is_some() { budget.min(self.abroad_wants(s)) } else { budget };
         let (mut got, mut cost) = (0.0, 0.0);

@@ -134,3 +134,29 @@ fn long_runs_on_many_maps_keep_the_books() {
         }
     }
 }
+
+/// Each change waiting to be measured, switched on in both eras: it must load,
+/// run, and leave money and goods adding up.
+#[test]
+#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
+fn every_trial_of_the_clamp_audit_keeps_the_books() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let trials: Vec<_> = std::fs::read_dir(format!("{root}/trials/clamps")).unwrap().map(|f| f.unwrap().path()).collect();
+    assert!(trials.len() > 8);
+    for pack in ["northern_1400", "steam_1850"] {
+        let base = std::fs::read_to_string(format!("{root}/packs/{pack}.toml")).unwrap();
+        for trial in &trials {
+            let what = format!("{pack} with {}", trial.display());
+            let change = std::fs::read_to_string(trial).unwrap();
+            let config = sim_core::Config::parse_region(&base, &change).unwrap_or_else(|e| panic!("{what}: {e}"));
+            let mut w = World::new(config);
+            let books = Books::open(&w);
+            for day in 1..=120 {
+                w.step();
+                if day % 40 == 0 {
+                    books.check(&w, &what);
+                }
+            }
+        }
+    }
+}

@@ -22,14 +22,14 @@ impl World {
     /// whichever vehicle does the run cheapest sets it, by what its day costs
     /// for each unit it holds against a cart's: so water comes cheaper.
     pub(crate) fn carriage(&self, a: usize, b: usize, rate: f64) -> Option<(f64, u32)> {
-        let ways = self.routes.iter().zip(&self.config.transports).filter_map(|(r, t)| r.get(a, b).map(|r| (t, r.days)));
+        let ways = self.routes.iter().zip(&self.config.transports).filter_map(|(r, t)| r.get(a, b).map(|r| (t, r.days, self.span(r))));
         if !self.config.market.freight_by_vehicle {
-            let days = ways.map(|w| w.1).min()?;
-            return Some((rate * f64::from(days), days));
+            let (days, span) = ways.map(|w| (w.1, w.2)).min_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)))?;
+            return Some((rate * span, days));
         }
         let a_day = |t: &crate::config::Transport| t.cost_per_day / t.capacity;
         let road = self.config.transports.iter().filter(|t| !t.quay && t.needs.is_none()).map(a_day).fold(f64::MAX, f64::min);
-        ways.map(|(t, days)| (rate * a_day(t) / road * f64::from(days), days)).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+        ways.map(|(t, days, span)| (rate * a_day(t) / road * span, days)).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
     }
 
     /// Food of a good on its way to a town.

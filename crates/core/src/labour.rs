@@ -370,6 +370,9 @@ impl World {
 
     /// Brings the groups into line with the town's people and coin.
     pub(crate) fn settle(&mut self, s: usize) {
+        let owners = self.owners(s);
+        let by_labour = self.config.labour.owners_share_by_labour;
+        let owners_weight = self.config.ownership.as_ref().map_or(1.0, |o| if by_labour { (1.0 - 2.0 * o.capital_share).clamp(0.0, 1.0) } else { 1.0 });
         let town = &mut self.settlements[s];
         let population = f64::from(town.population);
         let count = town.groups.len() as f64;
@@ -382,11 +385,14 @@ impl World {
         let purses: f64 = town.groups.iter().map(|g| g.purse).sum();
         let cash = town.household_cash;
         let share = cash - purses;
-        for group in &mut town.groups {
+        // Who draws on what goes round, by head unless owners draw less.
+        let weight = |k: usize| if Some(k) == owners { owners_weight } else { 1.0 };
+        let heads: f64 = if owners_weight < 1.0 { town.groups.iter().enumerate().map(|(k, g)| g.people * weight(k)).sum() } else { population };
+        for (k, group) in town.groups.iter_mut().enumerate() {
             if population <= 0.0 {
                 group.purse = 0.0;
             } else if share >= 0.0 {
-                group.purse += share * group.people / population;
+                group.purse += share * group.people * weight(k) / heads.max(1e-9);
             } else {
                 group.purse *= cash.max(0.0) / purses.max(1e-9);
             }

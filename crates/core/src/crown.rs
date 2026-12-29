@@ -79,7 +79,16 @@ impl World {
             return;
         }
         let town = &self.settlements[s];
-        let works: Vec<(usize, f64)> = town.sites.iter().enumerate().map(|(w, site)| (site.recipe, site.capacity * self.tech_factor(s, w))).collect();
+        let works: Vec<(usize, f64)> = town
+            .sites
+            .iter()
+            .enumerate()
+            .map(|(w, site)| {
+                let could = site.capacity * self.tech_factor(s, w);
+                // A quarter at least, or an idle shop would never be supplied.
+                (site.recipe, if self.config.market.demand_as_worked { site.made.clamp(could * 0.25, could.max(0.0)) } else { could })
+            })
+            .collect();
         let mut demand = daily_use(&self.config, town.population, town.houses, &works, &town.taste);
         for lord in self.lords.iter().filter(|l| l.seat == s) {
             for (g, daily) in demand.iter_mut().enumerate() {
@@ -110,8 +119,19 @@ impl World {
                 }
             }
         }
+        let mut abroad_only = Vec::new();
+        if self.config.market.offtake_days > 0.0 {
+            abroad_only = demand.iter().map(|&d| d <= 0.0).collect();
+            for (daily, taken) in demand.iter_mut().zip(&self.settlements[s].offtake) {
+                *daily += taken;
+            }
+        }
+        self.settlements[s].abroad_only = abroad_only;
         for (g, daily) in demand.into_iter().enumerate() {
-            let days = self.days_held(s, g);
+            let mut days = self.days_held(s, g);
+            if self.config.market.hold_winter_store {
+                days = days.max(self.config.stores[self.store_of(g)].keep_days);
+            }
             // Room on the quay for the cargo gathering there.
             let cargo = if self.exports(s) && !self.quay_prices() { self.export_cargo(g) } else { 0.0 };
             let made = works.iter().any(|&(r, capacity)| {

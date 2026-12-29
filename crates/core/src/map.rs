@@ -362,6 +362,9 @@ impl Map {
 pub struct Route {
     /// Whole days of travel.
     pub days: u32,
+    /// The same without rounding up, for what a trip costs and earns where
+    /// `sub_day_routes` is set.
+    pub span: f64,
     /// Tiles passed through, from start to end.
     pub path: Vec<usize>,
     /// Share of those tiles with a track or road, when the route was found.
@@ -419,9 +422,10 @@ impl Routes {
                 path.reverse();
                 let km = spread[to].0 as f64 / 1000.0;
                 let days = (km / transport.km_per_day).ceil().max(1.0) as u32;
+                let span = (km / transport.km_per_day).max(0.15);
                 let worn = path.iter().filter(|&&t| map.road(t) > 0).count();
                 let worn_share = worn as f64 / path.len().max(1) as f64;
-                routes.push(Some(Route { days, path, worn_share }));
+                routes.push(Some(Route { days, span, path, worn_share }));
             }
         }
         Routes { towns, routes, open: vec![true; towns] }
@@ -440,7 +444,9 @@ impl Routes {
     pub(crate) fn farther(mut self, away: &[u32]) -> Routes {
         for (k, route) in self.routes.iter_mut().enumerate() {
             if let Some(route) = route {
-                route.days += away[k / self.towns] + away[k % self.towns];
+                let extra = away[k / self.towns] + away[k % self.towns];
+                route.days += extra;
+                route.span += f64::from(extra);
             }
         }
         self

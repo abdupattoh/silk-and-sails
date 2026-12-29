@@ -1,0 +1,9 @@
+# Audit tier 3 (ROI 3), the barn part: shops stocked for what they make, larger
+# granaries, and the winter's store changing hands at the usual price.
+[market]
+demand_as_worked = true
+hold_winter_store = true
+
+[[store]]
+name = "granary"
+space_per_head = 110.0

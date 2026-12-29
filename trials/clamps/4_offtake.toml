@@ -1,0 +1,3 @@
+# Audit tier 4 (ROI 4): what traders take out of a town counts as demand there.
+[market]
+offtake_days = 30.0

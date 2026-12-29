@@ -49,7 +49,7 @@ impl World {
                 // A lot: a few days' use, so that no one day's dealing swings
                 // the price.
                 let lot = (daily * rules.lot_days).max(town.target[g] * 0.05);
-                if price < usual * rules.buy_below {
+                if price < usual * rules.buy_below && (rules.buy_above_target <= 0.0 || town.stock[g] > town.target[g] * rules.buy_above_target) {
                     let room = (daily * (rules.hold_days + self.built(s, |w| w.stock_days)) - held).max(0.0);
                     let cash = self.settlements[s].merchants.cash;
                     let (got, cost) = self.draw(s, g, lot.min(room), cash, true);

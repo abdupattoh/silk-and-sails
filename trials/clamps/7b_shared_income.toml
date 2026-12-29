@@ -1,0 +1,5 @@
+# Audit tier 7 (ROI 7), second part: less pay goes round, and owners draw less
+# of it the more they earn as owners.
+[labour]
+shared_income = 0.55
+owners_share_by_labour = true

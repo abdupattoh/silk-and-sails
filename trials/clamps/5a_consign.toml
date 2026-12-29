@@ -1,0 +1,3 @@
+# For comparison with 5b: unpaid goods left on consignment, as built today.
+[market]
+unpaid = "consign"

@@ -11,6 +11,33 @@ Status: complete source audit of crates/core/src/*.rs and packs/*.toml at **v0.3
 > granary arithmetic, the merchants' timber buying, the 1850 opening hunger
 > figures and every expected effect.
 
+## Switches (v0.30.239)
+
+Every change is built and **off**; the normal game gives the same results as
+before. Each tier has a trial file in `trials/clamps/`, and
+`tools/clamp_trials.sh` measures them all against the usual game in both eras
+(long: run it in the background).
+
+| Tier | Trial | Switches |
+|---|---|---|
+| 1 (ROI 2) | `1_same_protections` | `market.least_people_priced`, `merchants.buy_above_target`; `keep_floats`, `sweep`, `from_people`, `quay_prices` for 1850 |
+| 2 (ROI 1) | `2_price_flow` | `market.poor_sell_cheaper`, `outside_news_daily`, `fetch_backhaul` |
+| 3 (ROI 3) | `3a_winter_store`, `3b_…_elasticity` (1400) | `market.demand_as_worked`, `hold_winter_store`; granary room; elasticity |
+| 4 (ROI 4) | `4_offtake` | `market.offtake_days` |
+| 5 (ROI 5) | `5a_consign` (as before), `5b_consign_fixed` | `market.consign_spoils_own`, `ownership.losses_from_owners_only` |
+| 6 (ROI 6) | `6_sub_day` | `market.sub_day_routes` |
+| 7 (ROI 7) | `7a_comfort`, `7b_shared_income` | comfort settings; `labour.owners_share_by_labour`, `shared_income` |
+| all | `all`, `all_1400` | everything together |
+
+Where this differs from the proposal below:
+
+- Tier 1: the merchants' rule holds for every good they deal in, not only timber.
+- Tier 3: the winter's store counts all year, with no tapering; a workshop is
+  stocked for its last day's output, and at least a quarter of what it could make.
+- Tier 4: the demand is taken up when towns are next reviewed, not the same day.
+- Tier 5: fires and floods still leave consigned debts as they were.
+- Tier 6: goods still spoil by whole days.
+
 ## 1. Taxonomy: Which Clamps Belong in a Historical Engine?
 Not every .clamp(), .min(), or .max() in sim_core is bad. Every bound in v0.30.230 falls into one of three categories:
  1. **Category A — Physical & Accounting Invariants *(Keep All)*:**

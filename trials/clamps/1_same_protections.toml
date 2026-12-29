@@ -1,0 +1,13 @@
+# Audit tier 1 (ROI 2): one set of market protections for both eras, and no
+# 20-person floor in the price level. 1400 already has most of these.
+[market]
+least_people_priced = 1
+keep_floats = 2.0
+sweep = 0.05
+
+[provision]
+from_people = 300
+export = { quay_prices = true }
+
+[merchants]
+buy_above_target = 0.8

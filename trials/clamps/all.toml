@@ -1,0 +1,37 @@
+# All the tiers together, for both eras (5b of tier 5, 3a of tier 3).
+
+[market]
+least_people_priced = 1
+keep_floats = 2.0
+sweep = 0.05
+poor_sell_cheaper = true
+outside_news_daily = true
+fetch_backhaul = true
+demand_as_worked = true
+hold_winter_store = true
+offtake_days = 30.0
+unpaid = "consign"
+consign_spoils_own = true
+sub_day_routes = true
+
+[provision]
+from_people = 300
+export = { quay_prices = true }
+
+[merchants]
+buy_above_target = 0.8
+
+[ownership]
+losses_from_owners_only = true
+
+[people]
+comfort_plenty = 6.0
+comfort_most = 3.0
+
+[labour]
+shared_income = 0.55
+owners_share_by_labour = true
+
+[[store]]
+name = "granary"
+space_per_head = 110.0

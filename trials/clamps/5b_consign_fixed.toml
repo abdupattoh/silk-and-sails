@@ -1,0 +1,8 @@
+# Audit tier 5 (ROI 5): consignment, with each maker's debts spoiling as their
+# own good does, and market losses borne by owners no further than they can.
+[market]
+unpaid = "consign"
+consign_spoils_own = true
+
+[ownership]
+losses_from_owners_only = true

@@ -274,6 +274,10 @@ fn ten() -> f64 {
     10.0
 }
 
+fn twenty() -> u32 {
+    20
+}
+
 fn one() -> f64 {
     1.0
 }
@@ -694,6 +698,10 @@ pub struct Dealing {
     pub stake_per_head: f64,
     /// They buy under this share of the usual price, and sell over that one.
     pub buy_below: f64,
+    /// Nothing is bought up while the market holds less than this many times
+    /// what it aims to. 0 buys whenever the price is low.
+    #[serde(default)]
+    pub buy_above_target: f64,
     pub sell_above: f64,
     /// Days the usual price is reckoned over.
     pub memory_days: f64,
@@ -820,6 +828,10 @@ pub struct Labour {
     /// of trades, as a share of those already in it. 0 puts no limit.
     #[serde(default)]
     pub craft_intake: f64,
+    /// Owners draw less of the pay that goes round, the larger their own
+    /// share of earnings is.
+    #[serde(default)]
+    pub owners_share_by_labour: bool,
 }
 
 fn outgrown() -> f64 {
@@ -852,6 +864,10 @@ pub struct Ownership {
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,
+    /// A market short of coin takes no more from households than its owners
+    /// can bear.
+    #[serde(default)]
+    pub losses_from_owners_only: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -1138,6 +1154,40 @@ pub struct Market {
     /// goods there for the ships. 0, or left out, counts local use alone.
     #[serde(default)]
     pub export_demand: f64,
+
+    // Changes proposed in docs/clamping_audit.md, each off unless a pack or a
+    // trial turns it on, to be measured before any becomes usual.
+    /// A town's price level counts at least this many model people.
+    #[serde(default = "twenty")]
+    pub least_people_priced: u32,
+    /// A coin-poor town lets traders have its own surplus below the usual
+    /// lowest price, in step with its price level.
+    #[serde(default)]
+    pub poor_sell_cheaper: bool,
+    /// What is asked over the sea is heard every day, not only at the start.
+    #[serde(default)]
+    pub outside_news_daily: bool,
+    /// A trader going to fetch a load takes what pays its own handling there.
+    #[serde(default)]
+    pub fetch_backhaul: bool,
+    /// What traders take out of a town counts as demand there, averaged over
+    /// this many days. 0 leaves it out.
+    #[serde(default)]
+    pub offtake_days: f64,
+    /// Workshops are stocked for what they have lately made, not for what they
+    /// could make.
+    #[serde(default)]
+    pub demand_as_worked: bool,
+    /// The stock a store lays by for winter changes hands at the usual price.
+    #[serde(default)]
+    pub hold_winter_store: bool,
+    /// Consigned debts shrink as the maker's own good spoils, not as the whole
+    /// town's stock does.
+    #[serde(default)]
+    pub consign_spoils_own: bool,
+    /// Trips cost and earn by their true length, not by whole days.
+    #[serde(default)]
+    pub sub_day_routes: bool,
 }
 
 impl Config {

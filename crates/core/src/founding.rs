@@ -115,6 +115,9 @@ impl World {
             daily: vec![0.0; goods],
             used: vec![true; goods],
             made_here: vec![true; goods],
+            taken: Vec::new(),
+            offtake: Vec::new(),
+            abroad_only: Vec::new(),
             opening_money: carried,
             market_float: self.config.market.market_coin_per_head * movers,
             // The new market starts on credit.

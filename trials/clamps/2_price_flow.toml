@@ -1,0 +1,6 @@
+# Audit tier 2 (ROI 1): poor towns sell surplus cheaper, news from over the sea
+# is daily, and a trader going to fetch a load does not travel empty.
+[market]
+poor_sell_cheaper = true
+outside_news_daily = true
+fetch_backhaul = true
