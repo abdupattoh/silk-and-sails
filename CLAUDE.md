@@ -12,7 +12,8 @@ the code is, before the slow steps.
 
 ## Roadmap
 
-The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N.
+The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N, with a copy
+in `docs/roadmap.md`. Every change to the doc is made to the copy too, in the same step.
 
 - Keep it up to date. Update it when work is done, and before starting on the next step.
 - Keep the active section at the top short: what is being done, what is next, and what waits on

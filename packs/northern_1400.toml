@@ -541,7 +541,7 @@ output = { grain = 0.4 }
 
 [[event]]
 name = "plague"
-spreads = 0.008
+spreads = 0.0035
 per_year = 0.2
 days = 90
 radius_tiles = 8.0
