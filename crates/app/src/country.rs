@@ -149,7 +149,9 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                         screen(middle + (along * turn.cos() * 12.0 + along.rot90() * turn.sin() * 7.0) * much * rough * bu)
                     })
                     .collect();
-                pictures.cover(painter, sprites::Ground::Meadow, &edge, v.origin, 24.0 * size, Color32::from_white_alpha(alpha));
+                // One dot of the picture to one of the screen at the closest,
+                // so that its flowers and stones stay small beside a house.
+                pictures.cover(painter, sprites::Ground::Grass, &edge, v.origin, 8.0 * size, Color32::from_white_alpha(alpha));
             }
             // It stops at the water, should water lie between.
             let way = spur(w, home, h).into_iter();
