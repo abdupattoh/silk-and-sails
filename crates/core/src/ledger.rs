@@ -8,6 +8,26 @@ use std::collections::{BTreeMap, VecDeque};
 const SPELL: u64 = 30;
 const SPELLS: usize = 12;
 
+/// What went from one town to another.
+#[derive(Clone, Debug, Default)]
+pub struct Corridor {
+    /// Units delivered and what they fetched, by good.
+    pub goods: Vec<(f64, f64)>,
+    /// Load ordered ahead, and load taken by traders on their own account.
+    pub ordered_bulk: f64,
+    pub trader_bulk: f64,
+    /// The transport of the latest delivery.
+    pub mode: usize,
+}
+
+impl Corridor {
+    fn record(&mut self, goods: usize, good: usize, units: f64, value: f64, mode: usize) {
+        self.goods.resize(goods, (0.0, 0.0));
+        (self.goods[good].0, self.goods[good].1) = (self.goods[good].0 + units, self.goods[good].1 + value);
+        self.mode = mode;
+    }
+}
+
 /// Deliveries made over a spell of days.
 #[derive(Clone, Debug, Default)]
 pub struct Trade {
@@ -15,6 +35,7 @@ pub struct Trade {
     pub goods: Vec<(f64, f64)>,
     /// Value delivered from one town to another.
     pub flows: BTreeMap<(usize, usize), f64>,
+    pub corridors: BTreeMap<(usize, usize), Corridor>,
     pub days: u64,
 }
 
@@ -43,6 +64,16 @@ impl Trade {
         }
         for (&k, v) in &other.flows {
             *self.flows.entry(k).or_insert(0.0) += v;
+        }
+        for (&k, v) in &other.corridors {
+            let mine = self.corridors.entry(k).or_default();
+            mine.goods.resize(mine.goods.len().max(v.goods.len()), (0.0, 0.0));
+            for (a, b) in mine.goods.iter_mut().zip(&v.goods) {
+                (a.0, a.1) = (a.0 + b.0, a.1 + b.1);
+            }
+            mine.ordered_bulk += v.ordered_bulk;
+            mine.trader_bulk += v.trader_bulk;
+            mine.mode = v.mode;
         }
         self.days += other.days;
     }
@@ -78,12 +109,20 @@ impl Ledger {
                     spell.goods[good].0 += amount;
                     spell.goods[good].1 += value;
                     *spell.flows.entry((from, town)).or_insert(0.0) += value;
+                    let corridor = spell.corridors.entry((from, town)).or_default();
+                    corridor.record(w.config.goods.len(), good, amount, value, w.traders[trader].mode);
+                    corridor.trader_bulk += amount * w.config.goods[good].bulk;
                 }
                 Move::Delivered { town, from, good, amount } => {
                     let value = amount * w.price(town, good);
                     spell.goods[good].0 += amount;
                     spell.goods[good].1 += value;
                     *spell.flows.entry((from, town)).or_insert(0.0) += value;
+                    if let Some(mode) = w.carrier(from, town) {
+                        let corridor = spell.corridors.entry((from, town)).or_default();
+                        corridor.record(w.config.goods.len(), good, amount, value, mode);
+                        corridor.ordered_bulk += amount * w.config.goods[good].bulk;
+                    }
                 }
                 Move::Arrived { .. } | Move::Queued { .. } | Move::Departed { .. } => {}
             }
@@ -97,6 +136,18 @@ impl Ledger {
             total.add(spell);
         }
         total
+    }
+
+    /// Load a day brought into a town and sent from it in each spell, oldest
+    /// first.
+    pub fn town_load(&self, town: usize, config: &crate::Config) -> impl Iterator<Item = (f64, f64)> + '_ {
+        let bulk: Vec<f64> = config.goods.iter().map(|g| g.bulk).collect();
+        self.spells.iter().filter(|s| s.days > 0).map(move |s| {
+            s.corridors.iter().fold((0.0, 0.0), |(into, out), (&(a, b), c)| {
+                let load = c.goods.iter().zip(&bulk).map(|(x, bulk)| x.0 * bulk).sum::<f64>() / s.days as f64;
+                (into + if b == town { load } else { 0.0 }, out + if a == town { load } else { 0.0 })
+            })
+        })
     }
 
     /// Value delivered a day in each spell, oldest first.

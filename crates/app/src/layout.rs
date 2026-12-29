@@ -26,6 +26,8 @@ const SPEEDS: [(f32, &str); 4] = [(1.0, "1"), (15.0, "15"), (120.0, "120"), (cra
 pub enum View {
     Map,
     Graphs,
+    /// Where goods go.
+    Flows,
     /// The list of towns, on a narrow screen.
     Towns,
     /// The sliders, on a narrow screen.
@@ -273,6 +275,7 @@ impl App {
                     if ui.selectable_label(self.view == View::Map && self.near.is_some(), "Inside town").clicked() {
                         (self.view, self.fly, self.follow) = (View::Map, Some(self.town), None);
                     }
+                    ui.selectable_value(&mut self.view, View::Flows, "Flows");
                     ui.selectable_value(&mut self.view, View::Graphs, "Graphs");
                     ui.separator();
                 }
@@ -292,8 +295,8 @@ impl App {
 
     fn tabs(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("tabs").show(ui, |ui| {
-            ui.columns(4, |cols| {
-                let tabs = [(View::Graphs, "Graphs"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
+            ui.columns(5, |cols| {
+                let tabs = [(View::Graphs, "Graphs"), (View::Flows, "Flows"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
                 for (col, (view, label)) in cols.iter_mut().zip(tabs) {
                     let size = Vec2::new(col.available_width(), 44.0);
                     if col.add_sized(size, Button::selectable(self.view == view, label)).clicked() {
@@ -406,6 +409,7 @@ impl App {
             let key = (self.world.day / stride, self.town, self.good);
             match figures::strip(ui, &mut self.seen.figures, key, &self.world, &self.ledger) {
                 Some(figures::Click::Trade) => self.trading = true,
+                Some(figures::Click::Flows) => self.view = View::Flows,
                 // Asked again for the chart it last opened, the drawer shuts.
                 Some(figures::Click::Chart(chart)) if !self.narrow => {
                     let shut = !self.folded && self.active_chart == Some(chart);
@@ -476,8 +480,12 @@ impl App {
                     self.follow = None;
                     self.view = View::Map;
                 }
+                if std::mem::take(&mut self.graphs.go_flows) {
+                    self.view = View::Flows;
+                }
             }
             View::Towns => self.towns(ui),
+            View::Flows => self.flows_page(ui),
             View::Controls => self.controls_page(ui),
             View::Map => self.map(ui),
         });

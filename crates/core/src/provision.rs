@@ -32,6 +32,13 @@ impl World {
         ways.map(|(t, days, span)| (rate * a_day(t) / road * span, days)).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
     }
 
+    /// The transport that carries an order between two towns: the cheapest to
+    /// run for what it holds.
+    pub fn carrier(&self, a: usize, b: usize) -> Option<usize> {
+        let a_day = |m: usize| self.config.transports[m].cost_per_day / self.config.transports[m].capacity;
+        (0..self.routes.len()).filter(|&m| self.routes[m].get(a, b).is_some()).min_by(|&x, &y| a_day(x).total_cmp(&a_day(y)))
+    }
+
     /// Food of a good on its way to a town.
     pub fn coming(&self, s: usize, g: usize) -> f64 {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()

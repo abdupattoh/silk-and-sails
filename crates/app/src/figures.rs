@@ -72,6 +72,7 @@ pub enum Click {
     /// The chart of that number under the map.
     Chart(usize),
     Trade,
+    Flows,
 }
 
 /// Draws the strip.
@@ -111,9 +112,15 @@ pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: 
                     })
                     .response
                     .interact(Sense::click())
-                    .on_hover_text(if of_trade { format!("{}\nClick for who trades what.", f.help) } else if chart.is_some() { format!("{}\nClick for its chart.", f.help) } else { f.help.to_string() });
+                    .on_hover_text(if of_trade { format!("{}\nClick to see who trades what.", f.help) } else if chart.is_some() { format!("{}\nClick for its chart.", f.help) } else { f.help.to_string() });
                 if response.clicked() {
-                    asked = if of_trade { Some(Click::Trade) } else { chart.map(Click::Chart) };
+                    asked = if f.name.contains("traded") {
+                        Some(Click::Flows)
+                    } else if of_trade {
+                        Some(Click::Trade)
+                    } else {
+                        chart.map(Click::Chart)
+                    };
                 }
                 ui.separator();
             }

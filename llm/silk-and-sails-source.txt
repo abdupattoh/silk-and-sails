@@ -1,4 +1,4 @@
-Version: v0.30.240
+Version: v0.30.241
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -117,6 +117,7 @@ Files:
   crates/app/src/dock.rs
   crates/app/src/family.rs
   crates/app/src/figures.rs
+  crates/app/src/flows.rs
   crates/app/src/graphs.rs
   crates/app/src/ground.rs
   crates/app/src/icons.rs
@@ -15437,6 +15438,26 @@ use std::collections::{BTreeMap, VecDeque};
 const SPELL: u64 = 30;
 const SPELLS: usize = 12;
 
+/// What went from one town to another.
+#[derive(Clone, Debug, Default)]
+pub struct Corridor {
+    /// Units delivered and what they fetched, by good.
+    pub goods: Vec<(f64, f64)>,
+    /// Load ordered ahead, and load taken by traders on their own account.
+    pub ordered_bulk: f64,
+    pub trader_bulk: f64,
+    /// The transport of the latest delivery.
+    pub mode: usize,
+}
+
+impl Corridor {
+    fn record(&mut self, goods: usize, good: usize, units: f64, value: f64, mode: usize) {
+        self.goods.resize(goods, (0.0, 0.0));
+        (self.goods[good].0, self.goods[good].1) = (self.goods[good].0 + units, self.goods[good].1 + value);
+        self.mode = mode;
+    }
+}
+
 /// Deliveries made over a spell of days.
 #[derive(Clone, Debug, Default)]
 pub struct Trade {
@@ -15444,6 +15465,7 @@ pub struct Trade {
     pub goods: Vec<(f64, f64)>,
     /// Value delivered from one town to another.
     pub flows: BTreeMap<(usize, usize), f64>,
+    pub corridors: BTreeMap<(usize, usize), Corridor>,
     pub days: u64,
 }
 
@@ -15472,6 +15494,16 @@ impl Trade {
         }
         for (&k, v) in &other.flows {
             *self.flows.entry(k).or_insert(0.0) += v;
+        }
+        for (&k, v) in &other.corridors {
+            let mine = self.corridors.entry(k).or_default();
+            mine.goods.resize(mine.goods.len().max(v.goods.len()), (0.0, 0.0));
+            for (a, b) in mine.goods.iter_mut().zip(&v.goods) {
+                (a.0, a.1) = (a.0 + b.0, a.1 + b.1);
+            }
+            mine.ordered_bulk += v.ordered_bulk;
+            mine.trader_bulk += v.trader_bulk;
+            mine.mode = v.mode;
         }
         self.days += other.days;
     }
@@ -15507,12 +15539,20 @@ impl Ledger {
                     spell.goods[good].0 += amount;
                     spell.goods[good].1 += value;
                     *spell.flows.entry((from, town)).or_insert(0.0) += value;
+                    let corridor = spell.corridors.entry((from, town)).or_default();
+                    corridor.record(w.config.goods.len(), good, amount, value, w.traders[trader].mode);
+                    corridor.trader_bulk += amount * w.config.goods[good].bulk;
                 }
                 Move::Delivered { town, from, good, amount } => {
                     let value = amount * w.price(town, good);
                     spell.goods[good].0 += amount;
                     spell.goods[good].1 += value;
                     *spell.flows.entry((from, town)).or_insert(0.0) += value;
+                    if let Some(mode) = w.carrier(from, town) {
+                        let corridor = spell.corridors.entry((from, town)).or_default();
+                        corridor.record(w.config.goods.len(), good, amount, value, mode);
+                        corridor.ordered_bulk += amount * w.config.goods[good].bulk;
+                    }
                 }
                 Move::Arrived { .. } | Move::Queued { .. } | Move::Departed { .. } => {}
             }
@@ -15526,6 +15566,18 @@ impl Ledger {
             total.add(spell);
         }
         total
+    }
+
+    /// Load a day brought into a town and sent from it in each spell, oldest
+    /// first.
+    pub fn town_load(&self, town: usize, config: &crate::Config) -> impl Iterator<Item = (f64, f64)> + '_ {
+        let bulk: Vec<f64> = config.goods.iter().map(|g| g.bulk).collect();
+        self.spells.iter().filter(|s| s.days > 0).map(move |s| {
+            s.corridors.iter().fold((0.0, 0.0), |(into, out), (&(a, b), c)| {
+                let load = c.goods.iter().zip(&bulk).map(|(x, bulk)| x.0 * bulk).sum::<f64>() / s.days as f64;
+                (into + if b == town { load } else { 0.0 }, out + if a == town { load } else { 0.0 })
+            })
+        })
     }
 
     /// Value delivered a day in each spell, oldest first.
@@ -19348,6 +19400,13 @@ impl World {
         ways.map(|(t, days, span)| (rate * a_day(t) / road * span, days)).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
     }
 
+    /// The transport that carries an order between two towns: the cheapest to
+    /// run for what it holds.
+    pub fn carrier(&self, a: usize, b: usize) -> Option<usize> {
+        let a_day = |m: usize| self.config.transports[m].cost_per_day / self.config.transports[m].capacity;
+        (0..self.routes.len()).filter(|&m| self.routes[m].get(a, b).is_some()).min_by(|&x, &y| a_day(x).total_cmp(&a_day(y)))
+    }
+
     /// Food of a good on its way to a town.
     pub fn coming(&self, s: usize, g: usize) -> f64 {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
@@ -19747,6 +19806,15 @@ pub struct Tally {
     pub upgrades: u32,
     pub upgrades_possible: u32,
     pub turned_away: u32,
+    /// Units traders have delivered since the start, by good. For the whole
+    /// world only.
+    pub shipped: Vec<f64>,
+    /// Load sold to and bought from over the sea since the start. For the
+    /// whole world only.
+    pub overseas: f64,
+    /// Load in the holds of laden traders, and what those holds could take.
+    pub hold_used: f64,
+    pub hold_room: f64,
 }
 
 impl Tally {
@@ -19781,6 +19849,8 @@ impl Tally {
         self.upgrades += other.upgrades;
         self.upgrades_possible += other.upgrades_possible;
         self.turned_away += other.turned_away;
+        self.hold_used += other.hold_used;
+        self.hold_room += other.hold_room;
     }
 
     /// Halves a sum of two, to stand for both.
@@ -19788,6 +19858,8 @@ impl Tally {
         self.people /= 2.0;
         self.sectors.iter_mut().chain(&mut self.meals).chain(&mut self.coin).chain(&mut self.capital).chain(&mut self.fleet).for_each(|x| *x /= 2.0);
         self.fed /= 2.0;
+        self.hold_used /= 2.0;
+        self.hold_room /= 2.0;
         self.supplied /= 2.0;
         for n in [&mut self.hungry_towns, &mut self.upgrades, &mut self.upgrades_possible, &mut self.turned_away] {
             *n = n.div_ceil(2);
@@ -19819,6 +19891,9 @@ impl Snap {
         }
         self.world.add(&later.world);
         self.world.halve();
+        // A running total is not averaged.
+        self.world.shipped = later.world.shipped;
+        self.world.overseas = later.world.overseas;
         self.day = later.day;
         self
     }
@@ -19846,6 +19921,8 @@ impl World {
             town.fleet[t.mode] += transport.capacity;
             town.capital[2] += transport.price;
             if let Some((g, amount)) = t.cargo {
+                town.hold_used += amount * self.config.goods[g].bulk;
+                town.hold_room += transport.capacity;
                 town.capital[0] += amount * self.config.goods[g].base_price;
             }
         }
@@ -19858,6 +19935,9 @@ impl World {
         let mut world = Tally::default();
         towns.iter().for_each(|t| world.add(t));
         world.coin[2] += self.treasury;
+        world.shipped = self.totals.shipped.clone();
+        let abroad = self.totals.exported.iter().zip(&self.totals.imported);
+        world.overseas = abroad.zip(&self.config.goods).map(|((out, into), g)| (out + into) * g.bulk).sum();
         Snap { day: self.day, world, towns }
     }
 
@@ -25132,6 +25212,7 @@ pub enum Click {
     /// The chart of that number under the map.
     Chart(usize),
     Trade,
+    Flows,
 }
 
 /// Draws the strip.
@@ -25171,9 +25252,15 @@ pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: 
                     })
                     .response
                     .interact(Sense::click())
-                    .on_hover_text(if of_trade { format!("{}\nClick for who trades what.", f.help) } else if chart.is_some() { format!("{}\nClick for its chart.", f.help) } else { f.help.to_string() });
+                    .on_hover_text(if of_trade { format!("{}\nClick to see who trades what.", f.help) } else if chart.is_some() { format!("{}\nClick for its chart.", f.help) } else { f.help.to_string() });
                 if response.clicked() {
-                    asked = if of_trade { Some(Click::Trade) } else { chart.map(Click::Chart) };
+                    asked = if f.name.contains("traded") {
+                        Some(Click::Flows)
+                    } else if of_trade {
+                        Some(Click::Trade)
+                    } else {
+                        chart.map(Click::Chart)
+                    };
                 }
                 ui.separator();
             }
@@ -25269,6 +25356,370 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
     });
 }
 
+===== FILE: crates/app/src/flows.rs =====
+
+//! The Flows page: what goes between towns, and between each town and its
+//! farmsteads, drawn over a faded map.
+
+use crate::{App, country, hex, land_point, real, theme, assets, water_point};
+use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use sim_core::ledger::{Corridor, Trade};
+use sim_core::World;
+
+/// Which goods the ribbons count.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub enum Filter {
+    #[default]
+    All,
+    Picked,
+    Food,
+    FuelAndOre,
+    Crafts,
+}
+
+impl Filter {
+    fn counts(self, w: &World, g: usize, picked: usize) -> bool {
+        let good = &w.config.goods[g];
+        let raw = ["coal", "iron ore", "iron", "timber", "charcoal", "peat"].contains(&good.name.as_str());
+        match self {
+            Filter::All => true,
+            Filter::Picked => g == picked,
+            Filter::Food => good.food > 0.0,
+            Filter::FuelAndOre => raw,
+            Filter::Crafts => good.food <= 0.0 && !raw,
+        }
+    }
+}
+
+pub struct State {
+    pub filter: Filter,
+    pub routes: bool,
+    pub farms: bool,
+    pub overseas: bool,
+    /// Only what touches the picked town.
+    pub one_town: bool,
+    /// Coin a day in place of load a day.
+    pub by_value: bool,
+}
+
+impl Default for State {
+    fn default() -> State {
+        State { filter: Filter::All, routes: true, farms: true, overseas: true, one_town: false, by_value: false }
+    }
+}
+
+/// One direction of trade, added up as the filter asks.
+struct Ribbon {
+    from: usize,
+    to: usize,
+    mode: usize,
+    /// Tonnes or coin a day.
+    a_day: f64,
+    /// Units a day, the largest first.
+    goods: Vec<(usize, f64)>,
+    ordered: f64,
+}
+
+/// Tonnes of a unit of a good, or units where the pack gives no scale.
+fn tonnes(w: &World, g: usize) -> f64 {
+    w.config.goods[g].bulk * w.config.scale.map_or(1000.0, |s| s.bulk_kg) / 1000.0
+}
+
+fn ribbon(w: &World, state: &State, picked: usize, days: u64, from: usize, to: usize, c: &Corridor) -> Option<Ribbon> {
+    let days = days.max(1) as f64;
+    let mut goods: Vec<(usize, f64)> = c.goods.iter().enumerate().filter(|(g, x)| x.0 > 0.0 && state.filter.counts(w, *g, picked)).map(|(g, x)| (g, x.0 / days)).collect();
+    let a_day: f64 = if state.by_value {
+        goods.iter().map(|&(g, _)| c.goods[g].1 / days).sum()
+    } else {
+        goods.iter().map(|&(g, n)| n * tonnes(w, g)).sum()
+    };
+    goods.sort_by(|a, b| (b.1 * tonnes(w, b.0)).total_cmp(&(a.1 * tonnes(w, a.0))));
+    let ordered = c.ordered_bulk / (c.ordered_bulk + c.trader_bulk).max(1e-9);
+    (a_day >= 0.01).then_some(Ribbon { from, to, mode: c.mode, a_day, goods, ordered })
+}
+
+fn amount(w: &World, state: &State, a_day: f64) -> String {
+    if state.by_value {
+        format!("{} coin a day", real::coin(a_day))
+    } else if w.config.scale.is_some() {
+        format!("{} t a day", real::compact(a_day))
+    } else {
+        format!("{} a day", real::compact(a_day))
+    }
+}
+
+/// How far a point is from a line through several.
+fn off(line: &[Pos2], p: Pos2) -> f32 {
+    line.windows(2)
+        .map(|s| {
+            let along = s[1] - s[0];
+            let t = ((p - s[0]).dot(along) / along.length_sq().max(1e-6)).clamp(0.0, 1.0);
+            (s[0] + along * t).distance(p)
+        })
+        .fold(f32::MAX, f32::min)
+}
+
+/// A line moved to the right of the way it runs, so that the two directions of
+/// a way lie side by side.
+fn aside(line: &[Pos2], by: f32) -> Vec<Pos2> {
+    (0..line.len())
+        .map(|i| {
+            let way = line[(i + 1).min(line.len() - 1)] - line[i.saturating_sub(1)];
+            line[i] + way.normalized().rot90() * by
+        })
+        .collect()
+}
+
+/// Small arrowheads along a way.
+fn chevrons(painter: &egui::Painter, line: &[Pos2], size: f32, colour: Color32) {
+    let mut gone = 24.0;
+    for s in line.windows(2) {
+        let long = s[0].distance(s[1]);
+        while gone < long {
+            let way = (s[1] - s[0]) / long.max(1e-6);
+            let tip = s[0] + way * gone;
+            let back = tip - way * size;
+            painter.add(Shape::line(vec![back + way.rot90() * size * 0.7, tip, back - way.rot90() * size * 0.7], Stroke::new(1.5, colour)));
+            gone += 48.0;
+        }
+        gone -= long;
+    }
+}
+
+impl App {
+    pub(crate) fn flows_page(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            let picked = format!("{} only", self.world.config.goods[self.good].name);
+            for (f, label) in [(Filter::All, "All goods"), (Filter::Picked, picked.as_str()), (Filter::Food, "Food"), (Filter::FuelAndOre, "Fuel and ore"), (Filter::Crafts, "Cloth and crafts")] {
+                ui.selectable_value(&mut self.flows.filter, f, label);
+            }
+            egui::ComboBox::from_id_salt("flow good").selected_text(&self.world.config.goods[self.good].name).show_ui(ui, |ui| {
+                for (g, good) in self.world.config.goods.iter().enumerate() {
+                    if ui.selectable_value(&mut self.good, g, &good.name).clicked() {
+                        self.flows.filter = Filter::Picked;
+                    }
+                }
+            });
+            ui.separator();
+            ui.checkbox(&mut self.flows.routes, "Routes");
+            ui.checkbox(&mut self.flows.farms, "Farmsteads");
+            ui.checkbox(&mut self.flows.overseas, "Overseas");
+            ui.separator();
+            ui.selectable_value(&mut self.flows.by_value, false, "Load");
+            ui.selectable_value(&mut self.flows.by_value, true, "Coin");
+            ui.separator();
+            ui.selectable_value(&mut self.flows.one_town, false, "Whole realm");
+            let one = format!("{} only", self.world.settlements[self.town].name);
+            ui.selectable_value(&mut self.flows.one_town, true, one);
+        });
+        let trade = self.ledger.year();
+        let abroad = |w: &World, s: usize| w.settlements[s].outside.is_some();
+        let mut ribbons: Vec<Ribbon> = trade
+            .corridors
+            .iter()
+            .filter(|(&(a, b), _)| self.flows.overseas || !(abroad(&self.world, a) || abroad(&self.world, b)))
+            .filter_map(|(&(a, b), c)| ribbon(&self.world, &self.flows, self.good, trade.days, a, b, c))
+            .collect();
+        ribbons.sort_by(|a, b| b.a_day.total_cmp(&a.a_day));
+        if self.narrow {
+            egui::Panel::bottom("flow summary").show(ui, |ui| {
+                egui::CollapsingHeader::new("Top routes").show(ui, |ui| {
+                    egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| self.flow_summary(ui, &trade, &ribbons));
+                });
+            });
+        } else {
+            egui::Panel::right("flow summary").default_size(250.0).show(ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| self.flow_summary(ui, &trade, &ribbons));
+            });
+        }
+        self.flow_map(ui, &ribbons);
+    }
+
+    /// The largest routes, and where the picked town's goods come from.
+    fn flow_summary(&mut self, ui: &mut egui::Ui, trade: &Trade, ribbons: &[Ribbon]) {
+        let style = assets::of(&self.world).1.card;
+        let town = self.town;
+        ui.label(theme::title(&style, &self.world.settlements[town].name, 18.0));
+        let flows = &self.flows;
+        let w = &self.world;
+        let total = |pick: &dyn Fn(&Ribbon) -> bool| ribbons.iter().filter(|r| pick(r)).map(|r| r.a_day).sum::<f64>();
+        let own: f64 = w.settlements[town].sites.iter().filter(|x| !w.config.recipes[x.recipe].land.is_empty()).filter_map(|x| w.config.good_index(&w.config.recipes[x.recipe].output).map(|g| x.made * tonnes(w, g))).sum();
+        if !flows.by_value {
+            ui.label(format!("From its own land: {}", amount(w, flows, own)));
+        }
+        ui.label(format!("Brought in: {}", amount(w, flows, total(&|r| r.to == town))));
+        ui.label(format!("Sent out: {}", amount(w, flows, total(&|r| r.from == town))));
+        let overseas = total(&|r| (r.to == town && w.settlements[r.from].outside.is_some()) || (r.from == town && w.settlements[r.to].outside.is_some()));
+        if overseas > 0.0 {
+            ui.label(format!("Of that, over the sea: {}", amount(w, flows, overseas)));
+        }
+        ui.separator();
+        ui.label(theme::title(&style, "Top routes, past year", 16.0));
+        if trade.days == 0 || ribbons.is_empty() {
+            ui.label("Nothing delivered yet.");
+        }
+        let mut chosen = None;
+        for r in ribbons.iter().filter(|r| !flows.one_town || r.from == town || r.to == town).take(12) {
+            let main = r.goods.first().map_or("", |x| w.config.goods[x.0].name.as_str());
+            let text = format!("{} \u{2192} {}\n{}, mostly {main}, by {}", w.settlements[r.from].name, w.settlements[r.to].name, amount(w, flows, r.a_day), w.config.transports[r.mode].name);
+            if ui.add(egui::Button::new(text).frame(false)).clicked() {
+                chosen = Some(if r.to == town { r.from } else { r.to });
+            }
+        }
+        if let Some(s) = chosen.filter(|&s| w.settlements[s].outside.is_none()) {
+            self.town = s;
+        }
+    }
+
+    fn flow_map(&mut self, ui: &mut egui::Ui, ribbons: &[Ribbon]) {
+        let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+        let painter = ui.painter_at(area);
+        self.towns_on_map.follow(&self.world, self.pack);
+        let (tile, origin) = self.steer(ui, area, &response);
+        let ground = self.ground(ui.ctx());
+        let style = assets::of(&self.world).1.card;
+        let w = &self.world;
+        let (cols, rows) = (w.map.width, w.map.height);
+        painter.rect_filled(area, 0.0, style.paper);
+        let whole = Rect::from_min_size(origin, Vec2::new(cols as f32, rows as f32) * tile);
+        let all = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+        painter.image(ground, whole, all, Color32::from_rgba_unmultiplied(242, 232, 208, 110));
+        let at = |p: Vec2| origin + p * tile;
+        let centre = |i: usize| Vec2::new((i % cols) as f32 + 0.5, (i / cols) as f32 + 0.5);
+        // Worn ways, faintly.
+        for i in (0..cols * rows).filter(|&i| w.map.road(i) > 0) {
+            for j in w.map.neighbours(i).filter(|&j| j > i && w.map.road(j) > 0) {
+                painter.line_segment([at(centre(i)), at(centre(j))], Stroke::new(1.0, Color32::from_rgba_unmultiplied(110, 85, 60, 70)));
+            }
+        }
+        let pointer = response.hover_pos();
+        let mut hovered: Option<(f32, String, Vec<String>)> = None;
+        let mut tell = |distance: f32, reach: f32, title: String, lines: Vec<String>| {
+            if distance <= reach && hovered.as_ref().is_none_or(|h| distance < h.0) {
+                hovered = Some((distance, title, lines));
+            }
+        };
+
+        // Each farmstead's way to its town: what it sends in on one side, and
+        // what it buys on the other.
+        if self.flows.farms && (self.flows.one_town || tile >= 14.0) {
+            let mut afield = vec![0.0; w.settlements.len()];
+            for home in &self.towns_on_map.farms {
+                afield[home.town] += home.people;
+            }
+            let town = self.town;
+            let one = self.flows.one_town;
+            for home in self.towns_on_map.farms.iter().filter(|f| f.people >= 1.0 && (!one || f.town == town)) {
+                let t = &w.settlements[home.town];
+                let line: Vec<Pos2> = country::farm_track(w, home).into_iter().map(at).collect();
+                if line.len() < 2 || !area.expand(tile).intersects(Rect::from_points(&line)) {
+                    continue;
+                }
+                // Estimates: the town's land work and its households' buying,
+                // shared among those living out by their numbers.
+                let share = home.people / afield[home.town].max(1.0);
+                let land = t.sites.iter().filter(|x| !w.config.recipes[x.recipe].land.is_empty());
+                let mut grown: Vec<(usize, f64)> = Vec::new();
+                for site in land {
+                    if let Some(g) = w.config.good_index(&w.config.recipes[site.recipe].output) {
+                        grown.push((g, site.made * tonnes(w, g) * share));
+                    }
+                }
+                let harvest: f64 = grown.iter().map(|x| x.1).sum();
+                let main = grown.iter().max_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0);
+                let bought: f64 = t.daily.iter().enumerate().filter(|(g, _)| w.config.goods[*g].food <= 0.0).map(|(g, &n)| n * tonnes(w, g)).sum::<f64>() * t.supplied * home.people / f64::from(t.population.max(1));
+                let Some(main) = main else { continue };
+                let wide = (1.2 + (harvest as f32).sqrt()).min(5.0);
+                let back: Vec<Pos2> = line.iter().rev().copied().collect();
+                painter.add(Shape::line(aside(&line, wide * 0.6 + 0.5), Stroke::new(wide, hex(&w.config.goods[main].color))));
+                painter.add(Shape::line(aside(&back, 1.5), Stroke::new(1.0, Color32::from_rgb(120, 80, 60))));
+                if let Some(p) = pointer {
+                    let lines = vec![
+                        format!("About {} people", real::compact(home.people * real::each(&w.config))),
+                        format!("Sends in about {} t a day, mostly {}", real::compact(harvest), w.config.goods[main].name),
+                        format!("Buys about {} t a day of town goods", real::compact(bought)),
+                    ];
+                    tell(off(&line, p), wide + 4.0, format!("Farmstead of {}", t.name), lines);
+                }
+            }
+        }
+
+        // The routes between towns.
+        if self.flows.routes {
+            for r in ribbons.iter().filter(|r| !self.flows.one_town || r.from == self.town || r.to == self.town) {
+                let Some(route) = w.routes[r.mode].get(r.from, r.to) else { continue };
+                let afloat = w.config.transports[r.mode].quay;
+                let rail = w.config.transports[r.mode].needs.is_some();
+                let steps = (route.path.len().max(2) - 1) * 2;
+                let mut line: Vec<Pos2> = (0..=steps).map(|k| k as f32 / 2.0).map(|p| at(if afloat { water_point(&route.path, cols, p) } else { land_point(&w.map, &route.path, rail, p) })).collect();
+                // In and out at the places the towns stand.
+                line.insert(0, at(self.towns_on_map.at(w, r.from)));
+                line.push(at(self.towns_on_map.at(w, r.to)));
+                let wide = if self.flows.by_value { 1.5 + (r.a_day as f32).sqrt() * 0.25 } else { 1.5 + (r.a_day as f32 * 1.8).sqrt() * 2.2 }.clamp(1.5, 14.0);
+                let line = aside(&line, wide * 0.65 + 1.0);
+                if !area.expand(20.0).intersects(Rect::from_points(&line)) {
+                    continue;
+                }
+                let colour = r.goods.first().map_or(style.ink, |x| hex(&w.config.goods[x.0].color));
+                // Mostly ordered ahead: edged in dashes.
+                if r.ordered > 0.5 {
+                    for side in [wide * 0.5 + 1.0, -wide * 0.5 - 1.0] {
+                        painter.extend(Shape::dashed_line(&aside(&line, side), Stroke::new(1.0, style.ink), 6.0, 4.0));
+                    }
+                }
+                painter.add(Shape::line(line.clone(), Stroke::new(wide, colour.gamma_multiply(0.85))));
+                chevrons(&painter, &line, (wide * 0.6).max(4.0), style.ink);
+                if let Some(p) = pointer {
+                    let mut lines: Vec<String> = r.goods.iter().take(4).map(|&(g, n)| format!("{} a day", real::named(&w.config, g, n))).collect();
+                    lines.push(format!("{}, {} days by {}", amount(w, &self.flows, r.a_day), route.days, w.config.transports[r.mode].name));
+                    lines.push(format!("{:.0}% ordered ahead", r.ordered * 100.0));
+                    if let Some(back) = ribbons.iter().find(|x| (x.from, x.to) == (r.to, r.from)) {
+                        let main: Vec<&str> = back.goods.iter().take(3).map(|x| w.config.goods[x.0].name.as_str()).collect();
+                        lines.push(format!("Coming back: {}, {}", amount(w, &self.flows, back.a_day), main.join(", ")));
+                    }
+                    tell(off(&line, p), wide * 0.8 + 4.0, format!("{} \u{2192} {}", w.settlements[r.from].name, w.settlements[r.to].name), lines);
+                }
+            }
+        }
+
+        // The towns over all of it.
+        let mut nearest: Option<(f32, usize)> = None;
+        for (s, town) in w.settlements.iter().enumerate() {
+            let pos = at(self.towns_on_map.at(w, s));
+            let radius = if town.outside.is_some() { 6.0 } else { 3.0 + (f64::from(town.population) / 100.0).sqrt() as f32 };
+            let fill = if town.outside.is_some() { Color32::from_rgb(40, 90, 170) } else { style.paper };
+            painter.circle(pos, radius, fill, Stroke::new(if s == self.town { 3.0 } else { 1.5 }, style.ink));
+            painter.text(pos + Vec2::new(0.0, radius + 8.0), Align2::CENTER_CENTER, &town.name, FontId::proportional(13.0), style.ink);
+            if let Some(p) = pointer {
+                let d = pos.distance(p);
+                if d < radius + 5.0 && nearest.is_none_or(|n| d < n.0) {
+                    nearest = Some((d, s));
+                }
+            }
+        }
+        if response.clicked() {
+            match nearest {
+                Some((_, s)) if w.settlements[s].outside.is_none() => {
+                    self.flows.one_town = true;
+                    self.town = s;
+                }
+                _ => self.flows.one_town = false,
+            }
+        }
+        if let (Some((_, title, lines)), Some(p)) = (hovered, pointer) {
+            let font = FontId::proportional(13.5);
+            let text = format!("{title}\n{}", lines.join("\n"));
+            let galley = painter.layout_no_wrap(text, font, style.ink);
+            let size = galley.size() + Vec2::splat(14.0);
+            let corner = Pos2::new((p.x + 14.0).min(area.right() - size.x), (p.y + 14.0).min(area.bottom() - size.y)).max(area.min);
+            painter.rect(Rect::from_min_size(corner, size), 4.0, style.paper, Stroke::new(1.5, style.edge), egui::StrokeKind::Inside);
+            painter.galley(corner + Vec2::splat(7.0), galley, style.ink);
+        }
+        self.scale_bar(&painter, area, tile);
+        self.zoom_buttons(ui, area);
+    }
+}
+
 ===== FILE: crates/app/src/graphs.rs =====
 
 //! The graphs page: eight headline figures that open for more, then charts in
@@ -25313,6 +25764,7 @@ impl Window {
 /// The folding groups of charts.
 const SECTIONS: [&str; 4] = ["Work and living standards", "Trade and what is carried", "Prices and coin", "Building and techniques"];
 const CARDS: usize = 8;
+const CARGO: &str = "Cargo moved";
 
 /// What the page is showing, and what it has worked out.
 pub struct Graphs {
@@ -25327,12 +25779,14 @@ pub struct Graphs {
     pub wide_chart: Option<&'static str>,
     /// Built wealth is drawn against the coin.
     pub built_line: bool,
+    /// The Flows page has been asked for.
+    pub go_flows: bool,
     seen: Option<(Key, Seen)>,
 }
 
 impl Default for Graphs {
     fn default() -> Graphs {
-        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, seen: None }
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, seen: None }
     }
 }
 
@@ -25352,6 +25806,8 @@ struct Seen {
     road_km: f64,
     /// What the eight cards say.
     cards: Vec<Card>,
+    /// Tonnes a day into and out of the picked town, by spell of thirty days.
+    balance: Vec<(f64, f64)>,
     /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
@@ -25377,8 +25833,38 @@ fn average(tallies: &[&Tally]) -> Tally {
     for i in 0..out.fleet.len() {
         out.fleet[i] = mean(&|t| t.fleet.get(i).copied().unwrap_or(0.0));
     }
+    out.hold_used = mean(&|t| t.hold_used);
+    out.hold_room = mean(&|t| t.hold_room);
     out.people = mean(&|t| t.people);
     out
+}
+
+/// Turns the running totals of each bar into units carried a day since the
+/// bar before; the first has none before it.
+fn carried_a_day(bars: &mut [(f64, Tally)], days: u64) {
+    let mut before: Vec<f64> = Vec::new();
+    let mut abroad = 0.0;
+    for bar in bars {
+        let total_abroad = bar.1.overseas;
+        bar.1.overseas = if before.is_empty() { 0.0 } else { (total_abroad - abroad).max(0.0) / days.max(1) as f64 };
+        abroad = total_abroad;
+        let total = std::mem::take(&mut bar.1.shipped);
+        bar.1.shipped = if before.is_empty() { vec![0.0; total.len()] } else { total.iter().zip(&before).map(|(a, b)| (a - b).max(0.0) / days.max(1) as f64).collect() };
+        before = total;
+    }
+}
+
+/// The goods charted together.
+const CARRIED: [&str; 5] = ["grain and fish", "timber and coal", "ore and iron", "wool, yarn and cloth", "salt, tools and other"];
+
+fn kind_of(name: &str) -> usize {
+    match name {
+        "timber" | "coal" | "charcoal" | "peat" | "tar" => 1,
+        "iron ore" | "iron" => 2,
+        "wool" | "yarn" | "cloth" | "cotton" | "furs" => 3,
+        n if n.contains("fish") || ["grain", "rye", "wheat", "barley", "bread"].contains(&n) => 0,
+        _ => 4,
+    }
 }
 
 fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good: usize) -> Seen {
@@ -25413,10 +25899,14 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         bars.push((w.config.scenery.year as f64 + (slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
         i = end;
     }
+    carried_a_day(&mut bars, wide);
+    let mut now = now;
+    now.shipped = bars.last().map_or_else(Vec::new, |b| b.1.shipped.clone());
     let inside = |s: usize| town.is_none_or(|t| t == s);
     let tiles = (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) > 0).count();
     let mut seen = Seen {
         cards: Vec::new(),
+        balance: Vec::new(),
         now,
         then,
         young: w.day < year,
@@ -25430,6 +25920,8 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         bars,
     };
     seen.cards = cards_of(w, ledger, &seen, town, good);
+    let tonnes = w.config.scale.map_or(1000.0, |s| s.bulk_kg) / 1000.0;
+    seen.balance = town.map_or_else(Vec::new, |t| ledger.town_load(t, &w.config).map(|(a, b)| (a * tonnes, b * tonnes)).collect());
     seen
 }
 
@@ -25496,7 +25988,7 @@ impl Graphs {
         let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             if !self.no_cards {
-                cards(ui, &seen.cards, &mut self.open);
+                self.go_flows |= cards(ui, &seen.cards, &mut self.open);
             }
             charts(ui, w, seen, &mut self.sections, &mut self.wide_chart, &mut self.built_line);
             picked = by_town(ui, w);
@@ -25591,7 +26083,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
             line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
         },
         Card {
-            title: "Cargo moved",
+            title: CARGO,
             headline: format!("{} a day", if c.scale.is_some() { crate::real::load(c, ledger.bulk_a_day(c)) } else { compact(ledger.units_a_day()) }),
             status: format!("loaded holds {:.0}% full", 100.0 * held / room.max(1e-9)),
             rows: [row("Loaded traders", compact(moving)), row("Turned away today", turned.to_string()), row("Value a day", ledger.daily_values().last().map_or("-".into(), compact))],
@@ -25638,7 +26130,9 @@ fn spark(ui: &mut egui::Ui, line: &[f64], colour: Color32) {
     ui.painter().add(egui::Shape::line(points, egui::Stroke::new(1.5, colour)));
 }
 
-fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) {
+/// Returns true when the flows of goods are asked for.
+fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
+    let mut flows = false;
     let style = crate::theme::style(ui.ctx());
     let across = if ui.available_width() < 700.0 { 2 } else { 4 };
     for (r, row) in cards.chunks(across).enumerate() {
@@ -25667,12 +26161,16 @@ fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) {
                         }
                     })
                     .response;
-                if response.interact(egui::Sense::click()).clicked() {
+                let response = response.interact(egui::Sense::click());
+                if card.title == CARGO {
+                    flows |= response.on_hover_text("Click to see where goods go.").clicked();
+                } else if response.clicked() {
                     open[k] = !open[k];
                 }
             }
         });
     }
+    flows
 }
 
 /// The headline figures broken down town by town.
@@ -25821,6 +26319,20 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack, wide: &mut Option<&'stat
     ui.add_space(10.0);
 }
 
+/// What came into the picked town and what left it.
+fn balance(ui: &mut egui::Ui, spells: &[(f64, f64)]) {
+    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), "This town's goods balance, past year (tonnes a day)", 17.0));
+    let months = |pick: fn(&(f64, f64)) -> f64| -> egui_plot::PlotPoints { spells.iter().enumerate().map(|(i, s)| [i as f64 + 1.0, pick(s)]).collect() };
+    plot("balance", 180.0).x_axis_label("month").y_axis_formatter(|m, _| compact(m.value)).show(ui, |p| {
+        p.line(egui_plot::Line::new("brought in", months(|s| s.0)).color(hex(SERIES[0])).width(2.0));
+        p.line(egui_plot::Line::new("sent out", months(|s| s.1)).color(hex(SERIES[1])).width(2.0));
+    });
+    ui.horizontal(|ui| {
+        ui.colored_label(hex(SERIES[0]), "brought in");
+        ui.colored_label(hex(SERIES[1]), "sent out");
+    });
+}
+
 fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTIONS.len()], wide: &mut Option<&'static str>, built_line: &mut bool) {
     let named = |names: &[&str], colors: &[&str]| names.iter().zip(colors).map(|(n, c)| (n.to_string(), hex(c))).collect();
     let workforce = |t: &Tally, k: usize| t.sectors[k] / t.sectors.iter().sum::<f64>().max(1.0) * 100.0;
@@ -25832,6 +26344,11 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
     let tonnes = w.config.scale.map_or(1.0, |s| s.bulk_kg / 1000.0);
     let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0) * tonnes;
     let built = |t: &Tally, k: usize| t.capital[k];
+    let kinds: Vec<usize> = w.config.goods.iter().map(|g| kind_of(&g.name)).collect();
+    let carried = |t: &Tally, k: usize| t.shipped.iter().zip(&w.config.goods).zip(&kinds).filter(|(_, &kind)| kind == k).map(|((n, g), _)| n * g.bulk * tonnes).sum::<f64>();
+    let hold = |t: &Tally, _: usize| 100.0 * t.hold_used / t.hold_room.max(1e-9);
+    let turned = |t: &Tally, _: usize| f64::from(t.turned_away);
+    let overseas = |t: &Tally| t.overseas * tonnes;
     let stacks = [
         Stack {
             id: "work",
@@ -25873,10 +26390,36 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
             value: &fleet,
             line: None,
         },
+        Stack {
+            id: "carried",
+            unit: "",
+            title: if w.config.scale.is_some() { "Goods traders delivered (tonnes a day)" } else { "Goods traders delivered a day" },
+            parts: CARRIED.iter().zip(SERIES).map(|(n, c)| (n.to_string(), hex(c))).collect(),
+            value: &carried,
+            line: (!seen.now.shipped.is_empty()).then_some(("over the sea", &overseas as &dyn Fn(&Tally) -> f64)),
+        },
+        Stack {
+            id: "holds",
+            unit: "%",
+            title: "How full the laden holds are (%)",
+            parts: vec![("hold in use".to_string(), hex(SERIES[0]))],
+            value: &hold,
+            line: None,
+        },
+        Stack {
+            id: "turned",
+            unit: "",
+            title: "Traders turned away a day",
+            parts: vec![("found no stall or berth".to_string(), hex(SERIES[5]))],
+            value: &turned,
+            line: None,
+        },
     ];
     let across = if ui.available_width() < 900.0 { 1 } else { 2 };
     // Which charts stand in which section, by their place in the list above.
-    let members: [&[usize]; SECTIONS.len()] = [&[0, 1], &[4], &[2], &[3]];
+    // What traders delivered is not kept town by town.
+    let trade: &[usize] = if seen.now.shipped.is_empty() { &[4, 6, 7] } else { &[5, 6, 7, 4] };
+    let members: [&[usize]; SECTIONS.len()] = [&[0, 1], trade, &[2], &[3]];
     let style = crate::theme::style(ui.ctx());
     for (k, name) in SECTIONS.iter().enumerate() {
         let mark = if sections[k] { "\u{25bc}" } else { "\u{25b6}" };
@@ -25899,6 +26442,9 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
                 Some(row) if !alone && row.len() < across && *wide != Some(stacks[row[0]].id) => row.push(c),
                 _ => rows.push(vec![c]),
             }
+        }
+        if k == 1 && !seen.balance.is_empty() {
+            balance(ui, &seen.balance);
         }
         for row in rows {
             let columns = if *wide == Some(stacks[row[0]].id) { 1 } else { across };
@@ -26906,6 +27452,8 @@ const SPEEDS: [(f32, &str); 4] = [(1.0, "1"), (15.0, "15"), (120.0, "120"), (cra
 pub enum View {
     Map,
     Graphs,
+    /// Where goods go.
+    Flows,
     /// The list of towns, on a narrow screen.
     Towns,
     /// The sliders, on a narrow screen.
@@ -27153,6 +27701,7 @@ impl App {
                     if ui.selectable_label(self.view == View::Map && self.near.is_some(), "Inside town").clicked() {
                         (self.view, self.fly, self.follow) = (View::Map, Some(self.town), None);
                     }
+                    ui.selectable_value(&mut self.view, View::Flows, "Flows");
                     ui.selectable_value(&mut self.view, View::Graphs, "Graphs");
                     ui.separator();
                 }
@@ -27172,8 +27721,8 @@ impl App {
 
     fn tabs(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("tabs").show(ui, |ui| {
-            ui.columns(4, |cols| {
-                let tabs = [(View::Graphs, "Graphs"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
+            ui.columns(5, |cols| {
+                let tabs = [(View::Graphs, "Graphs"), (View::Flows, "Flows"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
                 for (col, (view, label)) in cols.iter_mut().zip(tabs) {
                     let size = Vec2::new(col.available_width(), 44.0);
                     if col.add_sized(size, Button::selectable(self.view == view, label)).clicked() {
@@ -27286,6 +27835,7 @@ impl App {
             let key = (self.world.day / stride, self.town, self.good);
             match figures::strip(ui, &mut self.seen.figures, key, &self.world, &self.ledger) {
                 Some(figures::Click::Trade) => self.trading = true,
+                Some(figures::Click::Flows) => self.view = View::Flows,
                 // Asked again for the chart it last opened, the drawer shuts.
                 Some(figures::Click::Chart(chart)) if !self.narrow => {
                     let shut = !self.folded && self.active_chart == Some(chart);
@@ -27356,8 +27906,12 @@ impl App {
                     self.follow = None;
                     self.view = View::Map;
                 }
+                if std::mem::take(&mut self.graphs.go_flows) {
+                    self.view = View::Flows;
+                }
             }
             View::Towns => self.towns(ui),
+            View::Flows => self.flows_page(ui),
             View::Controls => self.controls_page(ui),
             View::Map => self.map(ui),
         });
@@ -27454,6 +28008,7 @@ mod dock;
 mod townmap;
 mod family;
 mod figures;
+mod flows;
 mod country;
 mod ground;
 mod graphs;
@@ -27688,6 +28243,7 @@ struct App {
     active_chart: Option<usize>,
     /// The town's stalls, berths and workshops can be set by hand.
     edit_town: bool,
+    flows: flows::State,
     /// The window on who trades what is open.
     trading: bool,
     /// The window on the followed family is open.
@@ -27788,6 +28344,7 @@ impl App {
             drawer_tall: false,
             active_chart: None,
             edit_town: false,
+            flows: flows::State::default(),
             trading: false,
             kin: false,
             kin_tab: Default::default(),

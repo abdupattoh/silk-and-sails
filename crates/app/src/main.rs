@@ -8,6 +8,7 @@ mod dock;
 mod townmap;
 mod family;
 mod figures;
+mod flows;
 mod country;
 mod ground;
 mod graphs;
@@ -242,6 +243,7 @@ struct App {
     active_chart: Option<usize>,
     /// The town's stalls, berths and workshops can be set by hand.
     edit_town: bool,
+    flows: flows::State,
     /// The window on who trades what is open.
     trading: bool,
     /// The window on the followed family is open.
@@ -342,6 +344,7 @@ impl App {
             drawer_tall: false,
             active_chart: None,
             edit_town: false,
+            flows: flows::State::default(),
             trading: false,
             kin: false,
             kin_tab: Default::default(),

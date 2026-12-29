@@ -39,6 +39,15 @@ pub struct Tally {
     pub upgrades: u32,
     pub upgrades_possible: u32,
     pub turned_away: u32,
+    /// Units traders have delivered since the start, by good. For the whole
+    /// world only.
+    pub shipped: Vec<f64>,
+    /// Load sold to and bought from over the sea since the start. For the
+    /// whole world only.
+    pub overseas: f64,
+    /// Load in the holds of laden traders, and what those holds could take.
+    pub hold_used: f64,
+    pub hold_room: f64,
 }
 
 impl Tally {
@@ -73,6 +82,8 @@ impl Tally {
         self.upgrades += other.upgrades;
         self.upgrades_possible += other.upgrades_possible;
         self.turned_away += other.turned_away;
+        self.hold_used += other.hold_used;
+        self.hold_room += other.hold_room;
     }
 
     /// Halves a sum of two, to stand for both.
@@ -80,6 +91,8 @@ impl Tally {
         self.people /= 2.0;
         self.sectors.iter_mut().chain(&mut self.meals).chain(&mut self.coin).chain(&mut self.capital).chain(&mut self.fleet).for_each(|x| *x /= 2.0);
         self.fed /= 2.0;
+        self.hold_used /= 2.0;
+        self.hold_room /= 2.0;
         self.supplied /= 2.0;
         for n in [&mut self.hungry_towns, &mut self.upgrades, &mut self.upgrades_possible, &mut self.turned_away] {
             *n = n.div_ceil(2);
@@ -111,6 +124,9 @@ impl Snap {
         }
         self.world.add(&later.world);
         self.world.halve();
+        // A running total is not averaged.
+        self.world.shipped = later.world.shipped;
+        self.world.overseas = later.world.overseas;
         self.day = later.day;
         self
     }
@@ -138,6 +154,8 @@ impl World {
             town.fleet[t.mode] += transport.capacity;
             town.capital[2] += transport.price;
             if let Some((g, amount)) = t.cargo {
+                town.hold_used += amount * self.config.goods[g].bulk;
+                town.hold_room += transport.capacity;
                 town.capital[0] += amount * self.config.goods[g].base_price;
             }
         }
@@ -150,6 +168,9 @@ impl World {
         let mut world = Tally::default();
         towns.iter().for_each(|t| world.add(t));
         world.coin[2] += self.treasury;
+        world.shipped = self.totals.shipped.clone();
+        let abroad = self.totals.exported.iter().zip(&self.totals.imported);
+        world.overseas = abroad.zip(&self.config.goods).map(|((out, into), g)| (out + into) * g.bulk).sum();
         Snap { day: self.day, world, towns }
     }
 

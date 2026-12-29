@@ -40,6 +40,7 @@ impl Window {
 /// The folding groups of charts.
 const SECTIONS: [&str; 4] = ["Work and living standards", "Trade and what is carried", "Prices and coin", "Building and techniques"];
 const CARDS: usize = 8;
+const CARGO: &str = "Cargo moved";
 
 /// What the page is showing, and what it has worked out.
 pub struct Graphs {
@@ -54,12 +55,14 @@ pub struct Graphs {
     pub wide_chart: Option<&'static str>,
     /// Built wealth is drawn against the coin.
     pub built_line: bool,
+    /// The Flows page has been asked for.
+    pub go_flows: bool,
     seen: Option<(Key, Seen)>,
 }
 
 impl Default for Graphs {
     fn default() -> Graphs {
-        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, seen: None }
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, seen: None }
     }
 }
 
@@ -79,6 +82,8 @@ struct Seen {
     road_km: f64,
     /// What the eight cards say.
     cards: Vec<Card>,
+    /// Tonnes a day into and out of the picked town, by spell of thirty days.
+    balance: Vec<(f64, f64)>,
     /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
@@ -104,8 +109,38 @@ fn average(tallies: &[&Tally]) -> Tally {
     for i in 0..out.fleet.len() {
         out.fleet[i] = mean(&|t| t.fleet.get(i).copied().unwrap_or(0.0));
     }
+    out.hold_used = mean(&|t| t.hold_used);
+    out.hold_room = mean(&|t| t.hold_room);
     out.people = mean(&|t| t.people);
     out
+}
+
+/// Turns the running totals of each bar into units carried a day since the
+/// bar before; the first has none before it.
+fn carried_a_day(bars: &mut [(f64, Tally)], days: u64) {
+    let mut before: Vec<f64> = Vec::new();
+    let mut abroad = 0.0;
+    for bar in bars {
+        let total_abroad = bar.1.overseas;
+        bar.1.overseas = if before.is_empty() { 0.0 } else { (total_abroad - abroad).max(0.0) / days.max(1) as f64 };
+        abroad = total_abroad;
+        let total = std::mem::take(&mut bar.1.shipped);
+        bar.1.shipped = if before.is_empty() { vec![0.0; total.len()] } else { total.iter().zip(&before).map(|(a, b)| (a - b).max(0.0) / days.max(1) as f64).collect() };
+        before = total;
+    }
+}
+
+/// The goods charted together.
+const CARRIED: [&str; 5] = ["grain and fish", "timber and coal", "ore and iron", "wool, yarn and cloth", "salt, tools and other"];
+
+fn kind_of(name: &str) -> usize {
+    match name {
+        "timber" | "coal" | "charcoal" | "peat" | "tar" => 1,
+        "iron ore" | "iron" => 2,
+        "wool" | "yarn" | "cloth" | "cotton" | "furs" => 3,
+        n if n.contains("fish") || ["grain", "rye", "wheat", "barley", "bread"].contains(&n) => 0,
+        _ => 4,
+    }
 }
 
 fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good: usize) -> Seen {
@@ -140,10 +175,14 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         bars.push((w.config.scenery.year as f64 + (slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
         i = end;
     }
+    carried_a_day(&mut bars, wide);
+    let mut now = now;
+    now.shipped = bars.last().map_or_else(Vec::new, |b| b.1.shipped.clone());
     let inside = |s: usize| town.is_none_or(|t| t == s);
     let tiles = (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) > 0).count();
     let mut seen = Seen {
         cards: Vec::new(),
+        balance: Vec::new(),
         now,
         then,
         young: w.day < year,
@@ -157,6 +196,8 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         bars,
     };
     seen.cards = cards_of(w, ledger, &seen, town, good);
+    let tonnes = w.config.scale.map_or(1000.0, |s| s.bulk_kg) / 1000.0;
+    seen.balance = town.map_or_else(Vec::new, |t| ledger.town_load(t, &w.config).map(|(a, b)| (a * tonnes, b * tonnes)).collect());
     seen
 }
 
@@ -223,7 +264,7 @@ impl Graphs {
         let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             if !self.no_cards {
-                cards(ui, &seen.cards, &mut self.open);
+                self.go_flows |= cards(ui, &seen.cards, &mut self.open);
             }
             charts(ui, w, seen, &mut self.sections, &mut self.wide_chart, &mut self.built_line);
             picked = by_town(ui, w);
@@ -318,7 +359,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
             line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
         },
         Card {
-            title: "Cargo moved",
+            title: CARGO,
             headline: format!("{} a day", if c.scale.is_some() { crate::real::load(c, ledger.bulk_a_day(c)) } else { compact(ledger.units_a_day()) }),
             status: format!("loaded holds {:.0}% full", 100.0 * held / room.max(1e-9)),
             rows: [row("Loaded traders", compact(moving)), row("Turned away today", turned.to_string()), row("Value a day", ledger.daily_values().last().map_or("-".into(), compact))],
@@ -365,7 +406,9 @@ fn spark(ui: &mut egui::Ui, line: &[f64], colour: Color32) {
     ui.painter().add(egui::Shape::line(points, egui::Stroke::new(1.5, colour)));
 }
 
-fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) {
+/// Returns true when the flows of goods are asked for.
+fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
+    let mut flows = false;
     let style = crate::theme::style(ui.ctx());
     let across = if ui.available_width() < 700.0 { 2 } else { 4 };
     for (r, row) in cards.chunks(across).enumerate() {
@@ -394,12 +437,16 @@ fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) {
                         }
                     })
                     .response;
-                if response.interact(egui::Sense::click()).clicked() {
+                let response = response.interact(egui::Sense::click());
+                if card.title == CARGO {
+                    flows |= response.on_hover_text("Click to see where goods go.").clicked();
+                } else if response.clicked() {
                     open[k] = !open[k];
                 }
             }
         });
     }
+    flows
 }
 
 /// The headline figures broken down town by town.
@@ -548,6 +595,20 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack, wide: &mut Option<&'stat
     ui.add_space(10.0);
 }
 
+/// What came into the picked town and what left it.
+fn balance(ui: &mut egui::Ui, spells: &[(f64, f64)]) {
+    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), "This town's goods balance, past year (tonnes a day)", 17.0));
+    let months = |pick: fn(&(f64, f64)) -> f64| -> egui_plot::PlotPoints { spells.iter().enumerate().map(|(i, s)| [i as f64 + 1.0, pick(s)]).collect() };
+    plot("balance", 180.0).x_axis_label("month").y_axis_formatter(|m, _| compact(m.value)).show(ui, |p| {
+        p.line(egui_plot::Line::new("brought in", months(|s| s.0)).color(hex(SERIES[0])).width(2.0));
+        p.line(egui_plot::Line::new("sent out", months(|s| s.1)).color(hex(SERIES[1])).width(2.0));
+    });
+    ui.horizontal(|ui| {
+        ui.colored_label(hex(SERIES[0]), "brought in");
+        ui.colored_label(hex(SERIES[1]), "sent out");
+    });
+}
+
 fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTIONS.len()], wide: &mut Option<&'static str>, built_line: &mut bool) {
     let named = |names: &[&str], colors: &[&str]| names.iter().zip(colors).map(|(n, c)| (n.to_string(), hex(c))).collect();
     let workforce = |t: &Tally, k: usize| t.sectors[k] / t.sectors.iter().sum::<f64>().max(1.0) * 100.0;
@@ -559,6 +620,11 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
     let tonnes = w.config.scale.map_or(1.0, |s| s.bulk_kg / 1000.0);
     let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0) * tonnes;
     let built = |t: &Tally, k: usize| t.capital[k];
+    let kinds: Vec<usize> = w.config.goods.iter().map(|g| kind_of(&g.name)).collect();
+    let carried = |t: &Tally, k: usize| t.shipped.iter().zip(&w.config.goods).zip(&kinds).filter(|(_, &kind)| kind == k).map(|((n, g), _)| n * g.bulk * tonnes).sum::<f64>();
+    let hold = |t: &Tally, _: usize| 100.0 * t.hold_used / t.hold_room.max(1e-9);
+    let turned = |t: &Tally, _: usize| f64::from(t.turned_away);
+    let overseas = |t: &Tally| t.overseas * tonnes;
     let stacks = [
         Stack {
             id: "work",
@@ -600,10 +666,36 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
             value: &fleet,
             line: None,
         },
+        Stack {
+            id: "carried",
+            unit: "",
+            title: if w.config.scale.is_some() { "Goods traders delivered (tonnes a day)" } else { "Goods traders delivered a day" },
+            parts: CARRIED.iter().zip(SERIES).map(|(n, c)| (n.to_string(), hex(c))).collect(),
+            value: &carried,
+            line: (!seen.now.shipped.is_empty()).then_some(("over the sea", &overseas as &dyn Fn(&Tally) -> f64)),
+        },
+        Stack {
+            id: "holds",
+            unit: "%",
+            title: "How full the laden holds are (%)",
+            parts: vec![("hold in use".to_string(), hex(SERIES[0]))],
+            value: &hold,
+            line: None,
+        },
+        Stack {
+            id: "turned",
+            unit: "",
+            title: "Traders turned away a day",
+            parts: vec![("found no stall or berth".to_string(), hex(SERIES[5]))],
+            value: &turned,
+            line: None,
+        },
     ];
     let across = if ui.available_width() < 900.0 { 1 } else { 2 };
     // Which charts stand in which section, by their place in the list above.
-    let members: [&[usize]; SECTIONS.len()] = [&[0, 1], &[4], &[2], &[3]];
+    // What traders delivered is not kept town by town.
+    let trade: &[usize] = if seen.now.shipped.is_empty() { &[4, 6, 7] } else { &[5, 6, 7, 4] };
+    let members: [&[usize]; SECTIONS.len()] = [&[0, 1], trade, &[2], &[3]];
     let style = crate::theme::style(ui.ctx());
     for (k, name) in SECTIONS.iter().enumerate() {
         let mark = if sections[k] { "\u{25bc}" } else { "\u{25b6}" };
@@ -626,6 +718,9 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
                 Some(row) if !alone && row.len() < across && *wide != Some(stacks[row[0]].id) => row.push(c),
                 _ => rows.push(vec![c]),
             }
+        }
+        if k == 1 && !seen.balance.is_empty() {
+            balance(ui, &seen.balance);
         }
         for row in rows {
             let columns = if *wide == Some(stacks[row[0]].id) { 1 } else { across };
