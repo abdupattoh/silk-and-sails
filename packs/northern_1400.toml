@@ -22,7 +22,7 @@ bulk_kg = 50.0
 food_land = 1.0
 width = 120
 height = 75
-km_per_tile = 3.0
+km_per_tile = 2.0
 settlements = 27
 population = [40, 900]   # used only without ranks
 

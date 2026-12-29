@@ -1,4 +1,4 @@
-Version: v0.30.232
+Version: v0.30.233
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -2549,7 +2549,7 @@ Aim: towns and villages grow where the land, the haul and the crafts put them, w
 1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
 2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
    Graphics first for now: the street zoom (docs/street\_zoom.md) is in, all three stages (v0.30.218). Next: check it over the three eras, the three regions and a phone screen, then whatever the owner sees there. Also done (v0.30.228): turbo and jump-ahead with nothing drawn, and the engine speedups of docs/performance.md (partly: see the research record); houses named by sign, namesakes told apart, longer family lists. Before that, markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
-3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decided Dec 29: shrink the map’s kilometres to fit the people. Still open: how births, deaths, towns and country should grow over centuries.
+3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decided Dec 29 and done: both eras now use 2 km squares, a map of 240 by 150 km, about 10 people per km² in 1400 (v0.30.233). Still open: how births, deaths, towns and country should grow over centuries.
 4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works.
 5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ).
 
@@ -3535,6 +3535,11 @@ tenth or less of the people such land had in 1400.
 
 Iron is also light on inputs: 2 units of ore and 2 of timber make 1 of iron,
 where charcoal smelting took several times that by weight.
+
+## Map size (v0.30.233)
+
+The owner chose to shrink the map to fit the people. Both eras use 2 km
+squares: 240 by 150 km. The figures below that speak of 3 km are as they were.
 
 ## Adopted (v0.30.179)
 
@@ -8011,7 +8016,7 @@ bulk_kg = 50.0
 food_land = 1.0
 width = 120
 height = 75
-km_per_tile = 3.0
+km_per_tile = 2.0
 settlements = 27
 population = [40, 900]   # used only without ranks
 
@@ -8936,7 +8941,7 @@ bulk_kg = 50.0
 food_land = 1.0
 width = 120
 height = 75
-km_per_tile = 8.0
+km_per_tile = 2.0
 settlements = 24
 population = [40, 900]   # used only without ranks
 
@@ -19684,8 +19689,9 @@ fn granaries_keep_grain_and_fill_for_winter() {
 #[test]
 fn a_market_short_of_coin_need_not_make_it_up() {
     use sim_core::config::Unpaid;
-    let after = |unpaid: Unpaid, credit: Option<f64>| {
+    let after = |map: u64, unpaid: Unpaid, credit: Option<f64>| {
         let mut c = pack(0);
+        c.seed += map;
         c.events.clear();
         c.market.unpaid = unpaid;
         c.market.credit_floats = credit;
@@ -19697,11 +19703,12 @@ fn a_market_short_of_coin_need_not_make_it_up() {
         let owed: f64 = home().flat_map(|t| &t.sites).map(|x| x.owed).sum();
         (debt, owed)
     };
-    let (today, _) = after(Unpaid::Credit, None);
-    let (tapered, _) = after(Unpaid::Credit, Some(16.0));
-    let (consigned, owed) = after(Unpaid::Consign, None);
-    let (waiting, _) = after(Unpaid::Wait, None);
-    assert!(tapered < today * 0.5, "{tapered:.0} of debt tapered, {today:.0} in full");
+    // One map's debts swing widely, so the middle one of five is judged.
+    let mut left: Vec<f64> = (0..5).map(|map| after(map, Unpaid::Credit, Some(16.0)).0 / after(map, Unpaid::Credit, None).0).collect();
+    left.sort_by(f64::total_cmp);
+    let (consigned, owed) = after(0, Unpaid::Consign, None);
+    let (waiting, _) = after(0, Unpaid::Wait, None);
+    assert!(left[2] < 0.5, "share of the debt left when tapered, by map: {left:?}");
     assert!(consigned < 1.0 && waiting < 1.0, "{consigned:.0} and {waiting:.0}");
     assert!(owed > 0.0, "nothing taken on consignment");
 }
@@ -19923,7 +19930,7 @@ fn traders_come_to_work_further_from_home() {
     // Some rounds change anyway, when a trader buys another vehicle elsewhere.
     // One map swings widely, so many are added up: six were too few once
     // ships took days to load.
-    let total = |wander: f64| (1..=12).map(|seed| strayed(wander, seed)).sum::<usize>();
+    let total = |wander: f64| (1..=24).map(|seed| strayed(wander, seed)).sum::<usize>();
     // Well above the rate the packs set, whose effect is lost among the rounds
     // that change anyway.
     let (with, without) = (total(0.2), total(0.0));

@@ -475,8 +475,9 @@ fn granaries_keep_grain_and_fill_for_winter() {
 #[test]
 fn a_market_short_of_coin_need_not_make_it_up() {
     use sim_core::config::Unpaid;
-    let after = |unpaid: Unpaid, credit: Option<f64>| {
+    let after = |map: u64, unpaid: Unpaid, credit: Option<f64>| {
         let mut c = pack(0);
+        c.seed += map;
         c.events.clear();
         c.market.unpaid = unpaid;
         c.market.credit_floats = credit;
@@ -488,11 +489,12 @@ fn a_market_short_of_coin_need_not_make_it_up() {
         let owed: f64 = home().flat_map(|t| &t.sites).map(|x| x.owed).sum();
         (debt, owed)
     };
-    let (today, _) = after(Unpaid::Credit, None);
-    let (tapered, _) = after(Unpaid::Credit, Some(16.0));
-    let (consigned, owed) = after(Unpaid::Consign, None);
-    let (waiting, _) = after(Unpaid::Wait, None);
-    assert!(tapered < today * 0.5, "{tapered:.0} of debt tapered, {today:.0} in full");
+    // One map's debts swing widely, so the middle one of five is judged.
+    let mut left: Vec<f64> = (0..5).map(|map| after(map, Unpaid::Credit, Some(16.0)).0 / after(map, Unpaid::Credit, None).0).collect();
+    left.sort_by(f64::total_cmp);
+    let (consigned, owed) = after(0, Unpaid::Consign, None);
+    let (waiting, _) = after(0, Unpaid::Wait, None);
+    assert!(left[2] < 0.5, "share of the debt left when tapered, by map: {left:?}");
     assert!(consigned < 1.0 && waiting < 1.0, "{consigned:.0} and {waiting:.0}");
     assert!(owed > 0.0, "nothing taken on consignment");
 }
@@ -714,7 +716,7 @@ fn traders_come_to_work_further_from_home() {
     // Some rounds change anyway, when a trader buys another vehicle elsewhere.
     // One map swings widely, so many are added up: six were too few once
     // ships took days to load.
-    let total = |wander: f64| (1..=12).map(|seed| strayed(wander, seed)).sum::<usize>();
+    let total = |wander: f64| (1..=24).map(|seed| strayed(wander, seed)).sum::<usize>();
     // Well above the rate the packs set, whose effect is lost among the rounds
     // that change anyway.
     let (with, without) = (total(0.2), total(0.0));

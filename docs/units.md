@@ -36,6 +36,11 @@ tenth or less of the people such land had in 1400.
 Iron is also light on inputs: 2 units of ore and 2 of timber make 1 of iron,
 where charcoal smelting took several times that by weight.
 
+## Map size (v0.30.233)
+
+The owner chose to shrink the map to fit the people. Both eras use 2 km
+squares: 240 by 150 km. The figures below that speak of 3 km are as they were.
+
 ## Adopted (v0.30.179)
 
 Each pack's `[scale]` section says how many real people one model person stands
