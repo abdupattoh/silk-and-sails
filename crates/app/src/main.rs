@@ -691,7 +691,7 @@ impl App {
             for (g, good) in w.config.goods.iter().enumerate() {
                 if let Some(offer) = market.goods.get(&good.name) {
                     ui.small(real::unit(&w.config, g));
-                    ui.small(format!("{:.1}", w.price(self.town, g)));
+                    ui.small(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
                     ui.small(real::goods(&w.config, g, town.stock[g]));
                     ui.small(real::goods(&w.config, g, offer.daily));
                     ui.end_row();
@@ -854,7 +854,7 @@ impl App {
             ui.end_row();
             for (g, _) in w.config.goods.iter().enumerate() {
                 ui.label(real::unit(&w.config, g));
-                ui.label(format!("{:.1}", w.price(self.town, g)));
+                ui.label(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
                 ui.label(real::goods(&w.config, g, w.settlements[self.town].stock[g]));
                 ui.label(format!("{:.0}%", w.volatility(self.town, g, 30) * 100.0))
                     .on_hover_text("How much the price moved from one day to the next, over the last 30 days.");
@@ -1014,10 +1014,8 @@ impl App {
                 ui.strong(format!("A {} trader from {}", transport.name, name(t.home)));
                 ui.label(doing);
                 ui.label(format!("{cargo}; {:.0} coin", t.cash));
-                if t.cargo.is_some() {
-                    let each = t.cargo.map_or(String::new(), |(g, _)| real::load(&w.config, w.config.goods[g].bulk));
-                    let each = if w.config.scale.is_some() { each } else { "unit".into() };
-                    ui.label(format!("paid {:.1} a {each} for the load", t.paid()));
+                if let Some((g, _)) = t.cargo {
+                    ui.label(format!("paid {:.1} a {} for the load", real::price(&w.config, g, t.paid()), real::priced(&w.config, g)));
                 }
                 let round: Vec<&str> = t.known.iter().map(|k| name(k.0)).collect();
                 ui.label(format!("works among {}", round.join(", ")));
@@ -1601,7 +1599,7 @@ impl App {
             }
         });
         ui.columns(4, |cols| {
-            heading(&mut cols[0], open, &format!("Price of {}", w.config.goods[g].name), Topic::Prices);
+            heading(&mut cols[0], open, &format!("Price of {}", real::unit(&w.config, g)), Topic::Prices);
             let high = top(&cols[0], "price", 0, 1);
             plot("price").show(&mut cols[0], |p| {
                 p.set_auto_bounds([true, false]);
@@ -1737,9 +1735,9 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
     [
         series(&|d| {
             let prices: Vec<f64> = d.price.iter().enumerate().filter(|x| home(x.0)).map(|x| x.1[g]).collect();
-            Some(prices.iter().sum::<f64>() / prices.len() as f64)
+            Some(real::price(&w.config, g, prices.iter().sum::<f64>() / prices.len() as f64))
         }),
-        series(&|d| d.price.get(t).map(|x| x[g])),
+        series(&|d| d.price.get(t).map(|x| real::price(&w.config, g, x[g]))),
         series(&|d| Some(per_head(d, &d.fed))),
         series(&|d| d.fed.get(t).map(|x| x * 100.0)),
         series(&|d| Some(per_head(d, &d.supplied))),

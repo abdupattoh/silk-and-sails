@@ -2,6 +2,7 @@
 //! the settings that drive it. Numbers fixed in the code are read from the code,
 //! so the text cannot drift from them, and are marked as fixed.
 
+use crate::real;
 use crate::theme;
 use eframe::egui::{self, DragValue, Ui};
 use sim_core::map::REACH;
@@ -173,8 +174,14 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 ui.label(if s.made_here[good] { "Made here but not used here." } else { "Nobody here wants it." });
             }
             ui.label(format!(
-                "base {} x scarcity {scarcity:.2} (stock {:.0}, aim {:.0}) x wealth {:.2} = {:.1}",
-                g.base_price, s.stock[good], s.target[good], w.wealth(town, good), w.price(town, good)
+                "base {} x scarcity {scarcity:.2} (stock {}, aim {}) x wealth {:.2} = {:.1}, or {:.1} a {}",
+                g.base_price,
+                real::goods(&w.config, good, s.stock[good]),
+                real::goods(&w.config, good, s.target[good]),
+                w.wealth(town, good),
+                w.price(town, good),
+                real::price(&w.config, good, w.price(town, good)),
+                real::priced(&w.config, good)
             ));
             ui.label(format!("Market coin {:.0}, household coin {:.0}", s.market_cash, s.household_cash));
             fixed(ui, format!("households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head."));
@@ -205,13 +212,14 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         }
         Topic::Goods => {
             ui.label("Goods lie in markets or travel with traders. Each day a share of every good spoils, wherever it is. A bulky good takes more room in a load.");
-            let g = &mut w.config.goods[good];
-            now(ui, &format!("{} (choose another in the list on the left)", g.name));
+            now(ui, &format!("{} (choose another in the list on the left)", w.config.goods[good].name));
             let t = &w.totals;
+            let of = |x: f64| real::goods(&w.config, good, x);
             ui.label(format!(
-                "Since the start: made {:.0}, eaten {:.0}, used in workshops {:.0}, spoiled {:.0}, carried between towns {:.0}",
-                t.made[good], t.eaten[good], t.used[good], t.spoiled[good], t.shipped[good]
+                "Since the start: made {}, eaten {}, used in workshops {}, spoiled {}, carried between towns {}",
+                of(t.made[good]), of(t.eaten[good]), of(t.used[good]), of(t.spoiled[good]), of(t.shipped[good])
             ));
+            let g = &mut w.config.goods[good];
             settings(ui, |ui| {
                 setting(ui, "base price", &mut g.base_price, 0.1..=1000.0, 0.1);
                 setting(ui, "share spoiling a day", &mut g.spoil, 0.0..=1.0, 0.001);
@@ -233,8 +241,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
                     let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
                     ui.label(format!("{}{had}", w.shop_name(town, k)));
-                    ui.label(format!("{:.0} / {:.0}", site.made, site.capacity));
-                    ui.label(format!("{:.1}", price(&r.output)));
+                    let output = w.config.good_index(&r.output).unwrap_or(0);
+                    ui.label(format!("{} / {}", real::goods(&w.config, output, site.made), real::goods(&w.config, output, site.capacity)));
+                    ui.label(format!("{:.1} a {}", real::price(&w.config, output, price(&r.output)), real::priced(&w.config, output)));
                     ui.label(format!("{cost:.1}"));
                     ui.label(format!("{:.0}", site.cash));
                     ui.end_row();
@@ -255,21 +264,24 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             now(ui, &format!("In {name} now"));
             let births = p.births_per_year * s.comfort;
             let deaths = p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - s.comfort);
-            ui.label(format!("{people:.0} people, comfort {:.0}%", s.comfort * 100.0));
-            ui.label(format!("About {:.1} births and {:.1} deaths a year at this rate", births * people, deaths * people));
+            ui.label(format!("{} people, comfort {:.0}%", real::people(&w.config, people), s.comfort * 100.0));
+            ui.label(format!("About {} births and {} deaths a year at this rate", real::people(&w.config, births * people), real::people(&w.config, deaths * people)));
             ui.label(format!("Food short yesterday, in meals: {:.0} for lack of food on sale, {:.0} for lack of coin", s.missed_no_food, s.missed_no_money));
             for tier in &w.config.tiers {
                 ui.label(format!("{}: {:.0}% of people, {} x the means", tier.name, tier.share * 100.0, tier.means));
             }
+            let (coin, per) = real::coin_head(&w.config);
+            let per = if per.is_empty() { " a head" } else { per };
+            let many = |n: f64| real::people(&w.config, n);
             for (k, group) in s.groups.iter().enumerate() {
                 let (called, _) = w.trade(town, k);
                 if w.owners(town) == Some(k) {
-                    ui.label(format!("{called}, who own: {:.0} people, {:.0} coin a head", group.people, group.purse / group.people.max(1.0)));
+                    ui.label(format!("{called}, who own: {} people, {:.0} coin{per}", many(group.people), coin * group.purse / group.people.max(1.0)));
                 } else if k < s.sites.len() {
-                    ui.label(format!("{called}: {:.0} people, room for {:.0}, earning {:.1} a day", group.people, w.places(town, k), group.earns));
+                    ui.label(format!("{called}: {} people, room for {}, earning {:.1} a day{per}", many(group.people), many(w.places(town, k)), coin * group.earns));
                 } else {
                     let i = k - s.sites.len();
-                    ui.label(format!("{called}: {:.0} people, {:.0} busy, earning {:.1} a day", group.people, w.serving(town, i), group.earns));
+                    ui.label(format!("{called}: {} people, {} busy, earning {:.1} a day{per}", many(group.people), many(w.serving(town, i)), coin * group.earns));
                 }
             }
             let l = &mut w.config.labour;
@@ -300,7 +312,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let p = &w.config.people;
             now(ui, &format!("From {name} now"));
             let each = s.household_cash / people.max(1.0);
-            ui.label(format!("Comfort {:.0}%; households have about {each:.0} coin a head", s.comfort * 100.0));
+            let (coin, per) = real::coin_head(&w.config);
+            let per = if per.is_empty() { " a head" } else { per };
+            ui.label(format!("Comfort {:.0}%; households have about {:.0} coin{per}", s.comfort * 100.0, coin * each));
             if s.population == 0 {
                 ui.label("Nobody lives here.");
             } else if s.comfort >= p.content {
@@ -319,7 +333,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                         p.house_cost
                     };
                     let need = f64::from(route.days) * p.travel_cost_per_day + house / p.house_size;
-                    ui.label(format!("{}: {} days, {:.0}% better fed, needs {need:.0} coin a head", there.name, route.days, gain * 100.0));
+                    ui.label(format!("{}: {} days, {:.0}% better fed, needs {:.0} coin{per}", there.name, route.days, gain * 100.0, coin * need));
                     found = true;
                 }
                 if !found {
@@ -348,7 +362,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let f = &w.config.founding;
             now(ui, &format!("{name} now"));
             if s.population < f.min_town {
-                ui.label(format!("Too small to send a party ({} needed).", f.min_town));
+                ui.label(format!("Too small to send a party ({} people needed).", real::people(&w.config, f.min_town.into())));
             } else {
                 let hungry = s.comfort < w.config.people.content;
                 let chance = f.chance * if hungry { f.hungry_times } else { 1.0 };
@@ -402,6 +416,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             now(ui, "Owners now");
             let fleet = w.history.back().map(|d| d.fleet.clone()).unwrap_or_default();
             egui::Grid::new("fleet").striped(true).show(ui, |ui| {
+                let kg = w.config.scale.map(|s| s.bulk_kg);
                 for h in ["", "owners", "load", "km a day", "coin a day", "price"] {
                     ui.small(h);
                 }
@@ -409,7 +424,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 for (m, t) in w.config.transports.iter_mut().enumerate() {
                     ui.label(&t.name);
                     ui.label(fleet.get(m).copied().unwrap_or(0).to_string());
-                    ui.add(DragValue::new(&mut t.capacity).speed(0.5).range(0.1..=10000.0).clamp_existing_to_range(false));
+                    let drag = DragValue::new(&mut t.capacity).speed(0.5).range(0.1..=10000.0).clamp_existing_to_range(false);
+                    ui.add(real::drag_in_tonnes(drag, kg));
                     ui.label(format!("{:.0}", t.km_per_day));
                     ui.add(DragValue::new(&mut t.cost_per_day).speed(0.1).range(0.0..=1000.0).clamp_existing_to_range(false));
                     ui.add(DragValue::new(&mut t.price).speed(5.0).range(0.0..=100000.0).clamp_existing_to_range(false));
@@ -456,7 +472,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label(format!("Since the start: {paid:.0} taxed, {relief:.0} given as relief"));
             let [to_town, to_lord, to_realm] = here.levies;
             ui.label(format!("{name}: {to_town:.0} to the town, {to_lord:.0} to its lord, {to_realm:.0} to the realm, {:.0} received", here.relief_got));
-            let wants: Vec<String> = w.config.elite.goods.iter().map(|(g, n)| format!("{n} {g}")).collect();
+            let wants: Vec<String> = w.config.elite.goods.iter().filter_map(|(g, &n)| w.config.good_index(g).map(|g| real::named(&w.config, g, n))).collect();
             ui.label(format!("Each lord wants daily: {}", wants.join(", ")));
             let (tax, elite) = (&mut w.config.tax, &mut w.config.elite);
             settings(ui, |ui| {
@@ -505,7 +521,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             now(ui, &format!("{name} now"));
             for (kind, store) in w.config.stores.iter().enumerate() {
                 let goods = if store.goods.is_empty() { "everything else".to_string() } else { store.goods.join(", ") };
-                ui.label(format!("{}: {:.0} of {:.0} ({goods})", store.name, w.stored(town, kind), w.settlements[town].space[kind]));
+                ui.label(format!("{}: {} of {} ({goods})", store.name, real::load(&w.config, w.stored(town, kind)), real::load(&w.config, w.settlements[town].space[kind])));
             }
             let stores = &mut w.config.stores;
             settings(ui, |ui| {

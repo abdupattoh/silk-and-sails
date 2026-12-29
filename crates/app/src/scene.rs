@@ -1142,7 +1142,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     .row("Could make", format!("{} a day", real::goods(&w.config, output, site.capacity)))
                     .row("Working at", format!("{:.0}%", busy * 100.0))
                     .row("Tools", format!("{:.0}%", w.equipped(s, k) * 100.0))
-                    .row("Price at market", format!("{:.1} coin", w.price(s, output)))
+                    .row("Price at market", format!("{:.1} coin a {}", real::price(&w.config, output, w.price(s, output)), real::priced(&w.config, output)))
                     .row("Coin in the till", format!("{:.0}", site.cash));
                 if let Some(group) = town.groups.get(k) {
                     card = card
@@ -1435,7 +1435,7 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
         let good = &w.config.goods[g];
         Card::new(format!("{what} of {}", title_case(&good.name)), format!("in the market of {}", town.name))
             .row("In stock", real::goods(&w.config, g, town.stock[g]))
-            .row("Price", format!("{:.1} coin for {}", w.price(s, g), if w.config.scale.is_some() { real::load(&w.config, good.bulk) } else { "one".into() }))
+            .row("Price", format!("{:.1} coin a {}", real::price(&w.config, g, w.price(s, g)), real::priced(&w.config, g)))
             .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])))
     };
     let stall = |hits: &mut Hits, later: &mut Layer, base: Pos2, i: usize, g: Option<usize>, sign: bool| {

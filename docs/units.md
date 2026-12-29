@@ -57,7 +57,11 @@ These weights are round working figures, not yet checked against sources.
 | olive oil | arroba | 11.5 |
 
 Iron, iron ore, tools, coal, timber, furs, yarn, bread and fresh fish stay in
-weights. Prices are still told for 50 kg.
+weights. Prices are told for the measure, or for a tonne where there is none
+(v0.30.236), so an amount times a price gives the coin that changes hands.
+
+Open: 1850 vehicle loads were never rescaled when units became 50 kg, so a
+train shows as 4 t and a steamer as 6 t, against a 1400 cog's 80 t.
 
 ## Map size (v0.30.233)
 

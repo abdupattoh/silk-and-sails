@@ -69,8 +69,8 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
         },
         Figure {
             name: format!("{} at {name}", crate::real::unit(&w.config, good)),
-            value: format!("{:.1}", w.price(town, good)),
-            line: thinned(days.iter().filter_map(|d| d.price.get(town).map(|p| p[good])).collect()),
+            value: format!("{:.1}", crate::real::price(&w.config, good, w.price(town, good))),
+            line: thinned(days.iter().filter_map(|d| d.price.get(town).map(|p| crate::real::price(&w.config, good, p[good]))).collect()),
             help: "Price of the picked good in the picked town.",
         },
     ]);
@@ -156,7 +156,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
         goods.sort_by(|&a, &b| year.goods[b].1.total_cmp(&year.goods[a].1));
         egui::Grid::new("goods").num_columns(3).striped(true).show(ui, |ui| {
             ui.small("good");
-            ui.small(if w.config.scale.is_some() { "weight" } else { "units" });
+            ui.small(if w.config.scale.is_some() { "amount" } else { "units" });
             ui.small("value");
             ui.end_row();
             for g in goods {

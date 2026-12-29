@@ -392,7 +392,8 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
     let coin = |t: &Tally, k: usize| t.coin[k];
     let capital = |t: &Tally| t.real_capital();
     let meals = |t: &Tally, k: usize| t.meals[k];
-    let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0);
+    let tonnes = w.config.scale.map_or(1.0, |s| s.bulk_kg / 1000.0);
+    let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0) * tonnes;
     let built = |t: &Tally, k: usize| t.capital[k];
     let stacks = [
         Stack {
@@ -430,7 +431,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "fleet",
             unit: "",
-            title: "What the vehicles can carry",
+            title: if w.config.scale.is_some() { "What the vehicles can carry, t" } else { "What the vehicles can carry" },
             parts: w.config.transports.iter().zip(SERIES).map(|(t, c)| (t.name.clone(), hex(c))).collect(),
             value: &fleet,
             line: None,
