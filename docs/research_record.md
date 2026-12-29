@@ -505,3 +505,11 @@ yet sell at 0.3 times their usual price by 1870, which is not yet explained.
 Likely but not tested: wool comes only from sheep on hill tiles, so it cannot
 grow with the people. To test: raise hill pasture, or let cloth use a second
 fibre (cotton, flax), and see whether cloth holds.
+
+**Tested, and the pasture guess does not hold (v0.30.286).** The 1400–1870 world
+with sheep pasture on hills 4.0 and plain 1.0 (was hills 2.0) and twice the
+shepherds a head, 4 seeds each. Other needs met at the end: 26, 41, 52, 28% as
+it is (mean 37%); 33, 34, 44, 29% with more pasture (mean 35%). Food is the
+same. Fewer towns empty (11 to 5 over the four worlds). So land for sheep is not
+what holds cloth back. Next suspects, not yet looked at: spinning and weaving
+(the yarn step, and the town size a craft needs) and coin to buy with.
