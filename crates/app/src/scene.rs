@@ -770,6 +770,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     // A click or a tap on the town, not on anything laid over it. After a tap
     // no pointer is left to hover with, so this is where to look.
     let tap = ui.input(|i| i.pointer.primary_clicked().then(|| i.pointer.interact_pos()).flatten()).filter(|&p| view.contains(p) && ui.ctx().layer_id_at(p) == Some(ui.layer_id()));
+    // Nor on the zoom buttons in the corner, which stand on the town itself.
+    let tap = tap.filter(|&p| !Rect::from_min_size(view.min, Vec2::new(165.0, 44.0)).contains(p));
     let time = ui.input(|i| i.time);
     let town = &w.settlements[s];
     let winter = w.winter() as f32;
@@ -1357,7 +1359,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             None => {}
         }
     }
-    label(painter, style_card, Pos2::new(square.center().x, square.top()), &format!("{} people", real::people(&w.config, town.population.into())), 13.0);
+    label(painter, style_card, Pos2::new(square.center().x, square.bottom()), &format!("{} people", real::people(&w.config, town.population.into())), 13.0);
 
     if !fast {
         label(painter, style_card, Pos2::new(view.center().x, view.bottom() - 40.0), &format!(
