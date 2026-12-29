@@ -1,4 +1,4 @@
-Version: v0.30.274
+Version: v0.30.275
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -59,8 +59,10 @@ Files:
   tools/hooks/pre-commit
   tools/real_scale.py
   trials/age_of_sail.toml
+  trials/bulk_ships.toml
   trials/clamps/10_relief_by_group.toml
   trials/clamps/11_winter_siting.toml
+  trials/clamps/12_stock_for_hands.toml
   trials/clamps/1850_unbundled.toml
   trials/clamps/1_3b_6.toml
   trials/clamps/1_and_3a.toml
@@ -8792,6 +8794,11 @@ cloth = { daily = 45.0, price = 1.55 }
 salt = { daily = 70.0, price = 0.85 }
 furs = { daily = 15.0, price = 1.75 }
 
+===== FILE: trials/bulk_ships.toml =====
+
+[merchants]
+sell_to_ships = true
+
 ===== FILE: trials/clamps/10_relief_by_group.toml =====
 
 # Famine relief follows the hungry households, not hungry towns.
@@ -8803,6 +8810,11 @@ relief_by_group = true
 # Villages are put where the land feeds them round the year.
 [map]
 winter_food = true
+
+===== FILE: trials/clamps/12_stock_for_hands.toml =====
+
+[market]
+stock_for_hands = true
 
 ===== FILE: trials/clamps/1850_unbundled.toml =====
 
@@ -12209,6 +12221,10 @@ pub struct Dealing {
     /// what it aims to. 0 buys whenever the price is low.
     #[serde(default)]
     pub buy_above_target: f64,
+    /// Carriers by water and rail may load straight from the warehouses, when
+    /// the market stall has grown as dear as the merchants' asking price.
+    #[serde(default)]
+    pub sell_to_ships: bool,
     pub sell_above: f64,
     /// Days the usual price is reckoned over.
     pub memory_days: f64,
@@ -12718,6 +12734,10 @@ pub struct Market {
     /// this many days. 0 leaves it out.
     #[serde(default)]
     pub offtake_days: f64,
+    /// With demand_as_worked: a market still aims to supply the hands there
+    /// are for a workshop, though it stood idle yesterday.
+    #[serde(default)]
+    pub stock_for_hands: bool,
     /// Workshops are stocked for what they have lately made, not for what they
     /// could make.
     #[serde(default)]
@@ -13346,7 +13366,18 @@ impl World {
             .map(|(w, site)| {
                 let could = site.capacity * self.tech_factor(s, w);
                 // A quarter at least, or an idle shop would never be supplied.
-                (site.recipe, if self.config.market.demand_as_worked { site.made.clamp(could * 0.25, could.max(0.0)) } else { could })
+                let market = &self.config.market;
+                if !market.demand_as_worked {
+                    return (site.recipe, could);
+                }
+                // Looms with weavers standing by call for yarn, though none
+                // came yesterday.
+                let ready = if market.stock_for_hands && w < town.groups.len() {
+                    (self.per_worker(s, site.recipe) * self.workers(s, w) * self.tech_factor(s, w)).min(could)
+                } else {
+                    0.0
+                };
+                (site.recipe, site.made.max(ready).clamp(could * 0.25, could.max(0.0)))
             })
             .collect();
         let mut demand = daily_use(&self.config, town.population, town.houses, &works, &town.taste);
@@ -19209,7 +19240,21 @@ made_by: vec![0.0; config.recipes.len()],
             bought += got;
             spent += cost;
         }
+        // What the stall would not give cheaply enough, a ship may take from
+        // the warehouse.
+        let (mut stored, mut owed) = (0.0, 0.0);
+        if let Some((amount, price)) = self.wholesale(i, here, g) {
+            let budget = self.traders[i].cash - keep - spent - toll / 2.0 * bought;
+            if price < worth {
+                stored = amount.min(room - bought).min(budget / (price + toll / 2.0)).max(0.0);
+                owed = stored * price;
+                bought += stored;
+                spent += owed;
+                self.settlements[here].merchants.stock[g] -= stored;
+            }
+        }
         if bought > 0.0 && worth * bought - spent > cover {
+            self.settlements[here].merchants.cash += owed;
             self.traders[i].cash -= spent;
             if self.settlements[here].outside.is_none() {
                 let out = self.pay(i, here, toll / 2.0 * bought);
@@ -19239,9 +19284,26 @@ made_by: vec![0.0; config.recipes.len()],
             return true;
         }
         // Not worth it after all: hand the goods back.
-        self.settlements[here].stock[g] += bought;
-        self.settlements[here].market_cash -= spent;
+        self.settlements[here].stock[g] += bought - stored;
+        self.settlements[here].market_cash -= spent - owed;
+        self.settlements[here].merchants.stock.get_mut(g).map(|held| *held += stored);
         false
+    }
+
+    /// What a town's merchants would sell a ship or train from store, beyond a
+    /// few days' use, and at what price a unit.
+    fn wholesale(&self, i: usize, here: usize, g: usize) -> Option<(f64, f64)> {
+        let rules = self.config.merchants.as_ref().filter(|r| r.sell_to_ships)?;
+        let carrier = &self.config.transports[self.traders[i].mode];
+        let town = &self.settlements[here];
+        if !(carrier.quay || carrier.needs.is_some()) || town.outside.is_some() {
+            return None;
+        }
+        let held = *town.merchants.stock.get(g)?;
+        let amount = held - town.daily[g] * rules.lot_days;
+        let price = town.merchants.usual[g] * rules.sell_above * (1.0 + self.config.market.margin / 2.0);
+        // Only once the stall is as dear as they are.
+        (amount > 1e-9 && self.asking(here, g) >= price).then_some((amount, price))
     }
 
     /// On the way to fetch a load, takes along whatever pays its own handling
@@ -21797,10 +21859,9 @@ fn a_fed_city_holds_more_people() {
 fn an_income_holds_more_people_in_a_city() {
     let size = |income: bool| {
         let mut c = city_config(true);
-        // With markets aiming only at what idle workshops use, a city's trade
-        // feeds on its own slackness and income tells half as much. See the
-        // research record.
-        c.market.demand_as_worked = false;
+        // A market must still call for materials where hands stand ready, or a
+        // city's idle workshops keep themselves idle.
+        c.market.stock_for_hands = true;
         if !income {
             c.ownership.as_mut().unwrap().tithe = 0.0;
             c.elite.at_seat = 0.0;

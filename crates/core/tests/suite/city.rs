@@ -94,10 +94,9 @@ fn a_fed_city_holds_more_people() {
 fn an_income_holds_more_people_in_a_city() {
     let size = |income: bool| {
         let mut c = city_config(true);
-        // With markets aiming only at what idle workshops use, a city's trade
-        // feeds on its own slackness and income tells half as much. See the
-        // research record.
-        c.market.demand_as_worked = false;
+        // A market must still call for materials where hands stand ready, or a
+        // city's idle workshops keep themselves idle.
+        c.market.stock_for_hands = true;
         if !income {
             c.ownership.as_mut().unwrap().tithe = 0.0;
             c.elite.at_seat = 0.0;

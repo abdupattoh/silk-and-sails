@@ -742,6 +742,10 @@ pub struct Dealing {
     /// what it aims to. 0 buys whenever the price is low.
     #[serde(default)]
     pub buy_above_target: f64,
+    /// Carriers by water and rail may load straight from the warehouses, when
+    /// the market stall has grown as dear as the merchants' asking price.
+    #[serde(default)]
+    pub sell_to_ships: bool,
     pub sell_above: f64,
     /// Days the usual price is reckoned over.
     pub memory_days: f64,
@@ -1251,6 +1255,10 @@ pub struct Market {
     /// this many days. 0 leaves it out.
     #[serde(default)]
     pub offtake_days: f64,
+    /// With demand_as_worked: a market still aims to supply the hands there
+    /// are for a workshop, though it stood idle yesterday.
+    #[serde(default)]
+    pub stock_for_hands: bool,
     /// Workshops are stocked for what they have lately made, not for what they
     /// could make.
     #[serde(default)]

@@ -86,7 +86,18 @@ impl World {
             .map(|(w, site)| {
                 let could = site.capacity * self.tech_factor(s, w);
                 // A quarter at least, or an idle shop would never be supplied.
-                (site.recipe, if self.config.market.demand_as_worked { site.made.clamp(could * 0.25, could.max(0.0)) } else { could })
+                let market = &self.config.market;
+                if !market.demand_as_worked {
+                    return (site.recipe, could);
+                }
+                // Looms with weavers standing by call for yarn, though none
+                // came yesterday.
+                let ready = if market.stock_for_hands && w < town.groups.len() {
+                    (self.per_worker(s, site.recipe) * self.workers(s, w) * self.tech_factor(s, w)).min(could)
+                } else {
+                    0.0
+                };
+                (site.recipe, site.made.max(ready).clamp(could * 0.25, could.max(0.0)))
             })
             .collect();
         let mut demand = daily_use(&self.config, town.population, town.houses, &works, &town.taste);

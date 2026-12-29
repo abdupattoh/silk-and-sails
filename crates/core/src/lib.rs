@@ -2486,7 +2486,21 @@ made_by: vec![0.0; config.recipes.len()],
             bought += got;
             spent += cost;
         }
+        // What the stall would not give cheaply enough, a ship may take from
+        // the warehouse.
+        let (mut stored, mut owed) = (0.0, 0.0);
+        if let Some((amount, price)) = self.wholesale(i, here, g) {
+            let budget = self.traders[i].cash - keep - spent - toll / 2.0 * bought;
+            if price < worth {
+                stored = amount.min(room - bought).min(budget / (price + toll / 2.0)).max(0.0);
+                owed = stored * price;
+                bought += stored;
+                spent += owed;
+                self.settlements[here].merchants.stock[g] -= stored;
+            }
+        }
         if bought > 0.0 && worth * bought - spent > cover {
+            self.settlements[here].merchants.cash += owed;
             self.traders[i].cash -= spent;
             if self.settlements[here].outside.is_none() {
                 let out = self.pay(i, here, toll / 2.0 * bought);
@@ -2516,9 +2530,26 @@ made_by: vec![0.0; config.recipes.len()],
             return true;
         }
         // Not worth it after all: hand the goods back.
-        self.settlements[here].stock[g] += bought;
-        self.settlements[here].market_cash -= spent;
+        self.settlements[here].stock[g] += bought - stored;
+        self.settlements[here].market_cash -= spent - owed;
+        self.settlements[here].merchants.stock.get_mut(g).map(|held| *held += stored);
         false
+    }
+
+    /// What a town's merchants would sell a ship or train from store, beyond a
+    /// few days' use, and at what price a unit.
+    fn wholesale(&self, i: usize, here: usize, g: usize) -> Option<(f64, f64)> {
+        let rules = self.config.merchants.as_ref().filter(|r| r.sell_to_ships)?;
+        let carrier = &self.config.transports[self.traders[i].mode];
+        let town = &self.settlements[here];
+        if !(carrier.quay || carrier.needs.is_some()) || town.outside.is_some() {
+            return None;
+        }
+        let held = *town.merchants.stock.get(g)?;
+        let amount = held - town.daily[g] * rules.lot_days;
+        let price = town.merchants.usual[g] * rules.sell_above * (1.0 + self.config.market.margin / 2.0);
+        // Only once the stall is as dear as they are.
+        (amount > 1e-9 && self.asking(here, g) >= price).then_some((amount, price))
     }
 
     /// On the way to fetch a load, takes along whatever pays its own handling
