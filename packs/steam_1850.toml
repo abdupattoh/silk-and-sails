@@ -210,32 +210,32 @@ goods = { coal = 0.15, tools = 0.01 }
 [[transport]]
 name = "wagon"
 look = "cart"
-capacity = 8.0
+capacity = 20.0
 km_per_day = 35.0
-cost_per_day = 1.2
+cost_per_day = 1.8
 price = 0.0
-share = 0.8
+share = 0.9
 cost = { plain = 1.0, fertile = 1.0, forest = 2.0, hills = 2.2, mountain = 5.0, river = 4.0 }
 
 [[transport]]
 name = "steam barge"
 look = "steambarge"
-capacity = 40.0
+capacity = 800.0
 km_per_day = 70.0
-cost_per_day = 3.0
-price = 400.0
-share = 0.12
+cost_per_day = 10.0
+price = 900.0
+share = 0.07
 quay = true
 cost = { river = 1.0 }
 
 [[transport]]
 name = "steamer"
 look = "steam"
-capacity = 120.0
+capacity = 3000.0
 km_per_day = 220.0
-cost_per_day = 10.0
-price = 1200.0
-share = 0.08
+cost_per_day = 40.0
+price = 3000.0
+share = 0.03
 quay = true
 cost = { sea = 1.0, river = 2.5 }
 
@@ -243,15 +243,17 @@ cost = { sea = 1.0, river = 2.5 }
 [[transport]]
 name = "train"
 look = "train"
-capacity = 80.0
+capacity = 1200.0
 km_per_day = 250.0
-cost_per_day = 7.0
-price = 900.0
+cost_per_day = 18.0
+price = 2200.0
 share = 0.0
 needs = "station"
 cost = { plain = 1.0, fertile = 1.0, forest = 1.1, hills = 1.5, mountain = 3.0, river = 1.5 }
 
 [traders]
+# Coin a trader starts with for each unit its vehicle holds.
+capital_per_load = 2.0
 count = 500
 starting_cash = 150.0
 markets_known = 10
@@ -275,8 +277,8 @@ toll = 0.5
 # Bulk loaded or unloaded in a day for one vehicle at a stall and one ship at a
 # berth (a quay and harbour works speed the latter). A larger load keeps it
 # there, holding its place, for further days.
-stall_bulk_per_day = 40.0
-berth_bulk_per_day = 500.0
+stall_bulk_per_day = 500.0
+berth_bulk_per_day = 1500.0
 # The dealer's margin between asking and paying, apart from the toll.
 margin = 0.04
 # A town stocks food as it has lately eaten it, over demand_days, but never
@@ -427,7 +429,7 @@ output = { grain = 0.5 }
 
 [[event]]
 name = "cholera"
-spreads = 0.008
+spreads = 0.0035
 per_year = 0.2
 days = 90
 radius_tiles = 8.0

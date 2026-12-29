@@ -60,8 +60,19 @@ Iron, iron ore, tools, coal, timber, furs, yarn, bread and fresh fish stay in
 weights. Prices are told for the measure, or for a tonne where there is none
 (v0.30.236), so an amount times a price gives the coin that changes hands.
 
-Open: 1850 vehicle loads were never rescaled when units became 50 kg, so a
-train shows as 4 t and a steamer as 6 t, against a 1400 cog's 80 t.
+## 1850 vehicle loads (v0.30.237)
+
+1850 loads had never been rescaled when a unit became 50 kg, so a train showed
+as 4 t and a steamer as 6 t. Now: wagon 1 t, steam barge 40 t, train 60 t,
+steamer 150 t, with fewer boats, higher running costs and faster handling.
+These are still under the real sizes (round figures, not checked: barges 100 t,
+trains 150 t, steamers 400 t). At those the ships sailed 11% full and the
+trains 27%, as the markets cannot fill them; at the sizes taken, 19% and 34%
+(1400's cogs: 14%). Cholera now spreads like the plague (0.0035, was 0.008).
+
+Against v0.30.236, 8 maps, 30 years: people +0.06 of day 0 and other needs
++5.8 points (up on all 8 maps), food +0.7, poorest tenth of towns +1.8, grain
+swing -0.25, largest town over the median +6.0.
 
 ## Map size (v0.30.233)
 
