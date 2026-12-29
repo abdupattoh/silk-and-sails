@@ -448,7 +448,7 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
     };
     for (i, (pier, way)) in ends.into_iter().enumerate() {
         let Some(&pier) = pier else { continue };
-        let at = pier + along * way * 3.0 * bu + sea * (1.0 + 0.8 * luck(i, 13)) * bu;
+        let at = pier + along * way * 4.6 * bu + sea * (1.0 + 0.8 * luck(i, 13)) * bu;
         let bob = Vec2::new(0.0, 0.04 * bu * ((time * 1.7) as f32 + i as f32).sin());
         art.vehicle(painter, sim_core::config::Craft::Barge, luck(i, 15) < 0.4, at + bob, crate::sprites::length(sim_core::config::Craft::Barge) * bu * 0.85, -sea, 0.0, i, false);
     }
@@ -656,13 +656,20 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 if boats > 6 || !plan.harbour {
                     continue;
                 }
-                // Moored off the ends of the piers and out in the roads.
+                // Waiting out of the way of all who come and go: off to the
+                // side, or well out beyond a breakwater on its closed side.
                 let n = boats - 1;
-                let pier = plan.piers[n % plan.piers.len()];
                 let (sea, side) = (plan.seaward, plan.seaward.rot90());
-                let out = sea * (3.6 + 2.0 * (n / plan.piers.len()) as f32) + side * (-0.6 + 1.2 * art::jitter(i, 11));
-                let way = side * if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 };
-                (pier + out * bu, bu * 2.2, way)
+                let (first, last) = (plan.piers[0], plan.piers[plan.piers.len() - 1]);
+                let far = (5.0 + 1.5 * (n / 2) as f32 + 0.4 * art::jitter(i, 11)) * bu;
+                let at = if !plan.mole.is_empty() {
+                    first - side * far + sea * (11.0 + 2.0 * (n % 2) as f32) * bu
+                } else if n % 2 == 0 {
+                    first - side * far + sea * 3.6 * bu
+                } else {
+                    last + side * far + sea * 3.6 * bu
+                };
+                (at, bu * 2.2, -sea)
             } else {
                 sleepers += 1;
                 if sleepers > 18 {

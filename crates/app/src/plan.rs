@@ -1262,6 +1262,31 @@ mod tests {
     }
 
     #[test]
+    fn no_boat_sails_over_the_breakwater() {
+        // Whether two stretches cross.
+        let cross = |a: Pos2, b: Pos2, c: Pos2, d: Pos2| {
+            let turn = |p: Pos2, q: Pos2, r: Pos2| (q - p).x * (r - p).y - (q - p).y * (r - p).x;
+            turn(a, b, c) * turn(a, b, d) < 0.0 && turn(c, d, a) * turn(c, d, b) < 0.0
+        };
+        let mut w = world();
+        for s in &mut w.settlements {
+            s.works.iter_mut().for_each(|x| *x = 1.0);
+        }
+        for berths in [12, 24, 48] {
+            w.settlements[0].berths = berths;
+            let west = |p: Vec2| p.x < -250.0;
+            let plan = lay_out(&w, 0, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &west, gates: Vec::new(), peak: 0, afield: 0.0 });
+            assert!(!plan.mole.is_empty(), "a great port has a breakwater");
+            for bay in 0..4 {
+                let stop = crate::dock::berth(&plan.piers, plan.seaward, plan.bu, bay, false, plan.port);
+                for leg in crate::dock::way_in(&plan, stop).windows(2) {
+                    assert!(!plan.mole.windows(2).any(|m| cross(leg[0], leg[1], m[0], m[1])), "{berths} berths, bay {bay}: {leg:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn piers_face_the_water_and_inland_towns_have_none() {
         let mut w = world();
         peopled(&mut w, 0, 600);
