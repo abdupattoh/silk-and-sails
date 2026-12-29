@@ -340,3 +340,28 @@ The same trial with meat and no Lent does nearly the same harm: hungry towns a
 year +0.30, first towns deserted +2.0 points, poorest tenth -1.1, people -0.03.
 So the meat is the cause, not the fast. Untested guess: meat shares the cellar
 with bread and fish, and the trial did not enlarge it.
+
+## The corrected meat trial, and PR A (v0.30.271-273)
+
+The audit's fix for the meat trial (share the fish quota, pasture on plain and
+forest, cellar 14 a head, meat keeping 12 days, markets following what is eaten)
+against the 1400 pack, with a control of the last setting alone. 30 years, 8
+maps, 3 histories.
+
+| Against the pack | novelty_share 0.05 alone | With meat and Lent too |
+|---|---|---|
+| Food needs met | +0.84 points | +0.81 |
+| Other needs met | noise | +5.2 points |
+| First towns deserted (1.4% in the pack) | noise | +5.6 points |
+| Poorest tenth, food | +0.75 points | noise |
+| Grain dearest over cheapest month (1.91x) | +0.86 | +0.94 |
+
+Meat still empties first towns (about 5 points more than the control), so it
+stays out. The audit's `novelty_share = 0.2` changes nothing: the code takes the
+smaller of it and one over the number of foods. At 0.05, food and the poorest do
+better and grain prices swing much more; not switched on.
+
+PR A is in: pin and rewind with a two-run comparison, deaths by cause, price
+spread across towns, ways of making a good, a price map lens and sickness
+routes. Speed-example fingerprints unchanged. Not done: war shading and
+from-year lines on the charts.

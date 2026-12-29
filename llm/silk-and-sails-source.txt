@@ -1,4 +1,4 @@
-Version: v0.30.273
+Version: v0.30.274
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3103,6 +3103,31 @@ year +0.30, first towns deserted +2.0 points, poorest tenth -1.1, people -0.03.
 So the meat is the cause, not the fast. Untested guess: meat shares the cellar
 with bread and fish, and the trial did not enlarge it.
 
+## The corrected meat trial, and PR A (v0.30.271-273)
+
+The audit's fix for the meat trial (share the fish quota, pasture on plain and
+forest, cellar 14 a head, meat keeping 12 days, markets following what is eaten)
+against the 1400 pack, with a control of the last setting alone. 30 years, 8
+maps, 3 histories.
+
+| Against the pack | novelty_share 0.05 alone | With meat and Lent too |
+|---|---|---|
+| Food needs met | +0.84 points | +0.81 |
+| Other needs met | noise | +5.2 points |
+| First towns deserted (1.4% in the pack) | noise | +5.6 points |
+| Poorest tenth, food | +0.75 points | noise |
+| Grain dearest over cheapest month (1.91x) | +0.86 | +0.94 |
+
+Meat still empties first towns (about 5 points more than the control), so it
+stays out. The audit's `novelty_share = 0.2` changes nothing: the code takes the
+smaller of it and one over the number of foods. At 0.05, food and the poorest do
+better and grain prices swing much more; not switched on.
+
+PR A is in: pin and rewind with a two-run comparison, deaths by cause, price
+spread across towns, ways of making a good, a price map lens and sickness
+routes. Speed-example fingerprints unchanged. Not done: war shading and
+from-year lines on the charts.
+
 ===== FILE: docs/roadmap.md =====
 
 <!-- A copy of the roadmap doc (https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N). Change both together. -->
@@ -3135,6 +3160,8 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 **Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
 
 **Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
+
+**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 

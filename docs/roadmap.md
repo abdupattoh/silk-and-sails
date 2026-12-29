@@ -29,6 +29,8 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 
 **Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
 
+**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out.
+
 ## Beyond coastal Europe: archipelagos, continents and air
 
 Proposed in your audit of hunger and desertion, for worlds such as 900 CE Indonesia and 1980 Chicago. Not started. Roughly in this order, as each leans on the one before.
