@@ -14,12 +14,36 @@ male = [
     "Pekka", "Tapani", "Yrjö", "Ilkka",
 ]
 # Farm and family names, patronymics, and names from a trade or a place.
+# Family names, as they came to be: from a trade, a place or a nickname.
+# The commonest come first: those near the top are borne by many houses.
 byname = [
-    "Andersson", "Eriksson", "Larsson", "Nilsson", "Olofsson", "Persson",
-    "Bergström", "Lindqvist", "Sjöberg", "Holm", "Ström", "Nyman", "Björk", "Smed",
-    "Heikkinen", "Korhonen", "Laitinen", "Miettinen", "Nousiainen", "Pelkonen", "Räsänen", "Tiainen",
-    "Huttunen", "Kauppinen", "Kokkonen", "Kärkkäinen", "Leinonen", "Määttä", "Parviainen", "Rautiainen",
-    "Seppä", "Kurki", "Ilves", "Koivu", "Mäki", "Niemi",
+    "Korhonen", "Heikkinen", "Laitinen", "Miettinen", "Andersson", "Eriksson", "Räsänen", "Kauppinen",
+    "Huttunen", "Leinonen", "Niemi", "Mäki", "Johansson", "Nyman", "Lindqvist", "Holm",
+    "Nousiainen", "Pelkonen", "Tiainen", "Kokkonen", "Kärkkäinen", "Määttä", "Parviainen", "Rautiainen",
+    "Seppä", "Larsson", "Nilsson", "Olofsson", "Persson", "Bergström", "Sjöberg", "Ström",
+    "Björk", "Smed", "Kurki", "Ilves", "Koivu", "Hämäläinen", "Karjalainen", "Lehtonen",
+    "Hiltunen", "Pitkänen", "Turunen", "Savolainen", "Toivanen", "Ahonen", "Lappalainen", "Väisänen",
+    "Sundström", "Lund",
+]
+
+# A house is known by its own name, so that namesakes are told apart. No two
+# houses of a town share one until every pairing is used.
+[house]
+form = "{first} {second}"
+first = [
+    "Upper", "Lower", "Old", "New", "Far", "Near", "Middle", "East",
+    "West", "North", "South", "Little",
+]
+second = [
+    "Birch Yard", "Shore Yard", "Hill Yard", "Spruce Yard", "Pine Yard", "Bay Yard", "River Yard", "Marsh Yard",
+    "Field Yard", "Rapids Yard", "Rowan Yard", "Alder Yard", "Stone Yard", "Meadow Yard", "Point Yard", "Island Yard",
+    "Spring Yard", "Sauna Yard", "Smithy Yard", "Mill Yard", "Crane Yard", "Bear Yard",
+]
+# Said before a given name, where several houses bear one family name.
+nicknames = [
+    "Long", "Short", "Red", "Black", "Fair", "Little", "Big", "Lame",
+    "Merry", "Quiet", "Sharp", "Lucky", "Squint", "Curly", "Bald", "Swift",
+    "Sober", "Loud", "Gentle", "Crooked",
 ]
 
 [odds]

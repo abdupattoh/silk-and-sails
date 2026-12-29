@@ -1,4 +1,4 @@
-Version: v0.30.226
+Version: v0.30.227
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -4158,14 +4158,39 @@ male = [
     "Niklas", "Otto", "Peter", "Rudolf", "Stefan", "Ulrich", "Veit", "Werner", "Wilhelm",
 ]
 # Family names, as they came to be: from a trade, a place or a nickname.
+# The commonest come first: those near the top are borne by many houses.
 byname = [
-    "Ackermann", "Bauer", "Beck", "Brenner", "Fischer", "Fleischer", "Gerber", "Hirt",
-    "Holzer", "Huber", "Jaeger", "Kaufmann", "Kessler", "Koch", "Kramer", "Kuefer",
-    "Maurer", "Meier", "Mueller", "Sattler", "Schmied", "Schneider", "Schreiber", "Schuster",
-    "Seiler", "Steinmetz", "Wagner", "Weber", "Ziegler", "Zimmermann",
-    "Amsel", "Bachmann", "Berger", "Brunner", "Eichhorn", "Feld", "Lindner", "Moser",
-    "Rosenbaum", "Steinbach", "Thalmann", "Waldvogel",
-    "Gross", "Klein", "Kraus", "Lang", "Roth", "Schwarz", "Stark", "Weiss",
+    "Mueller", "Schmied", "Schneider", "Meier", "Fischer", "Weber", "Wagner", "Becker",
+    "Schuster", "Bauer", "Huber", "Koch", "Klein", "Gross", "Schwarz", "Weiss",
+    "Zimmermann", "Kramer", "Beck", "Berger", "Lang", "Roth", "Maurer", "Gerber",
+    "Seiler", "Kaufmann", "Fleischer", "Holzer", "Hirt", "Jaeger", "Brunner", "Steinmetz",
+    "Ziegler", "Sattler", "Schreiber", "Kuefer", "Kessler", "Ackermann", "Brenner", "Kraus",
+    "Stark", "Moser", "Bachmann", "Lindner", "Feld", "Eichhorn", "Steinbach", "Thalmann",
+    "Rosenbaum", "Waldvogel", "Amsel", "Boettcher", "Drechsler", "Faerber", "Hafner", "Kuerschner",
+    "Schaefer", "Vogler", "Wirth", "Zeller", "Binder", "Decker", "Glaser", "Nagel",
+    "Pfeiffer", "Scholz", "Fuchs", "Wolf", "Hase", "Vogel", "Sommer", "Winter",
+    "Busch", "Baumann", "Hofmann", "Kirchner", "Teichmann", "Angerer", "Egger", "Reuter",
+]
+
+# A house is known by its own name, so that namesakes are told apart. No two
+# houses of a town share one until every pairing is used.
+[house]
+form = "The House at the {first} {second}"
+first = [
+    "Red", "White", "Black", "Green", "Golden", "Blue", "Silver", "Grey",
+    "Old", "Little", "Great", "Three",
+]
+second = [
+    "Cock", "Bear", "Swan", "Stag", "Lion", "Boar", "Ox", "Crane",
+    "Fox", "Horse", "Ram", "Eagle", "Key", "Wheel", "Star", "Rose",
+    "Oak", "Lamb", "Bell", "Anchor", "Pike", "Stork", "Hare", "Sickle",
+    "Tower", "Well", "Shoe", "Crown", "Lantern", "Barrel",
+]
+# Said before a given name, where several houses bear one family name.
+nicknames = [
+    "Long", "Short", "Red", "Black", "Fair", "Little", "Big", "Lame",
+    "Merry", "Quiet", "Sharp", "Lucky", "Squint", "Curly", "Bald", "Swift",
+    "Sober", "Loud", "Gentle", "Crooked",
 ]
 
 [odds]
@@ -4214,12 +4239,36 @@ male = [
     "Pekka", "Tapani", "Yrjö", "Ilkka",
 ]
 # Farm and family names, patronymics, and names from a trade or a place.
+# Family names, as they came to be: from a trade, a place or a nickname.
+# The commonest come first: those near the top are borne by many houses.
 byname = [
-    "Andersson", "Eriksson", "Larsson", "Nilsson", "Olofsson", "Persson",
-    "Bergström", "Lindqvist", "Sjöberg", "Holm", "Ström", "Nyman", "Björk", "Smed",
-    "Heikkinen", "Korhonen", "Laitinen", "Miettinen", "Nousiainen", "Pelkonen", "Räsänen", "Tiainen",
-    "Huttunen", "Kauppinen", "Kokkonen", "Kärkkäinen", "Leinonen", "Määttä", "Parviainen", "Rautiainen",
-    "Seppä", "Kurki", "Ilves", "Koivu", "Mäki", "Niemi",
+    "Korhonen", "Heikkinen", "Laitinen", "Miettinen", "Andersson", "Eriksson", "Räsänen", "Kauppinen",
+    "Huttunen", "Leinonen", "Niemi", "Mäki", "Johansson", "Nyman", "Lindqvist", "Holm",
+    "Nousiainen", "Pelkonen", "Tiainen", "Kokkonen", "Kärkkäinen", "Määttä", "Parviainen", "Rautiainen",
+    "Seppä", "Larsson", "Nilsson", "Olofsson", "Persson", "Bergström", "Sjöberg", "Ström",
+    "Björk", "Smed", "Kurki", "Ilves", "Koivu", "Hämäläinen", "Karjalainen", "Lehtonen",
+    "Hiltunen", "Pitkänen", "Turunen", "Savolainen", "Toivanen", "Ahonen", "Lappalainen", "Väisänen",
+    "Sundström", "Lund",
+]
+
+# A house is known by its own name, so that namesakes are told apart. No two
+# houses of a town share one until every pairing is used.
+[house]
+form = "{first} {second}"
+first = [
+    "Upper", "Lower", "Old", "New", "Far", "Near", "Middle", "East",
+    "West", "North", "South", "Little",
+]
+second = [
+    "Birch Yard", "Shore Yard", "Hill Yard", "Spruce Yard", "Pine Yard", "Bay Yard", "River Yard", "Marsh Yard",
+    "Field Yard", "Rapids Yard", "Rowan Yard", "Alder Yard", "Stone Yard", "Meadow Yard", "Point Yard", "Island Yard",
+    "Spring Yard", "Sauna Yard", "Smithy Yard", "Mill Yard", "Crane Yard", "Bear Yard",
+]
+# Said before a given name, where several houses bear one family name.
+nicknames = [
+    "Long", "Short", "Red", "Black", "Fair", "Little", "Big", "Lame",
+    "Merry", "Quiet", "Sharp", "Lucky", "Squint", "Curly", "Bald", "Swift",
+    "Sober", "Loud", "Gentle", "Crooked",
 ]
 
 [odds]
@@ -4266,11 +4315,38 @@ male = [
     "Nuño", "Pedro", "Rodrigo", "Sancho", "Tomé",
 ]
 # Patronymics, places and trades.
+# Family names, as they came to be: from a trade, a place or a nickname.
+# The commonest come first: those near the top are borne by many houses.
 byname = [
     "García", "Fernández", "González", "Rodríguez", "López", "Martínez", "Sánchez", "Pérez",
     "Gómez", "Ruiz", "Díaz", "Álvarez", "Jiménez", "Moreno", "Muñoz", "Romero",
     "Navarro", "Torres", "Ortega", "Delgado", "Castro", "Ortiz", "Rubio", "Molina",
     "Herrero", "Pastor", "Zapatero", "Molinero", "Cabrera", "Serrano", "del Río", "de la Fuente",
+    "Hernández", "Alonso", "Gutiérrez", "Ramos", "Vázquez", "Gil", "Blanco", "Suárez",
+    "Iglesias", "Medina", "Santos", "Cortés", "Vega", "Fuentes", "Carrasco", "Cano",
+    "Prieto", "Calvo", "Vidal", "Lozano", "Campos", "Peña", "Aguilar", "Rivas",
+    "Soler", "Bravo", "Esteban", "Sastre",
+]
+
+# A house is known by its own name, so that namesakes are told apart. No two
+# houses of a town share one until every pairing is used.
+[house]
+form = "The House of the {first} {second}"
+first = [
+    "Red", "White", "Black", "Green", "Golden", "Blue", "Silver", "Old",
+    "Little", "Great", "Three", "Painted",
+]
+second = [
+    "Olive", "Vine", "Lion", "Bull", "Ram", "Eagle", "Key", "Star",
+    "Cross", "Fig", "Lemon", "Pine", "Hound", "Heron", "Horse", "Shell",
+    "Bell", "Anchor", "Tower", "Well", "Fountain", "Crown", "Lantern", "Jar",
+    "Moon", "Sun",
+]
+# Said before a given name, where several houses bear one family name.
+nicknames = [
+    "Long", "Short", "Red", "Black", "Fair", "Little", "Big", "Lame",
+    "Merry", "Quiet", "Sharp", "Lucky", "Squint", "Curly", "Bald", "Swift",
+    "Sober", "Loud", "Gentle", "Crooked",
 ]
 
 [odds]
@@ -11553,9 +11629,21 @@ pub struct Customs {
     pub female: Vec<String>,
     pub male: Vec<String>,
     pub byname: Vec<String>,
+    pub house: HouseNames,
     pub odds: Odds,
     /// What the chronicle says of each kind of event.
     pub says: BTreeMap<String, String>,
+}
+
+/// How houses are named, and their people told apart.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HouseNames {
+    /// With {first} and {second} to be filled in.
+    pub form: String,
+    pub first: Vec<String>,
+    pub second: Vec<String>,
+    pub nicknames: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -11575,6 +11663,9 @@ impl Customs {
         let c: Customs = toml::from_str(text).map_err(|e| e.to_string())?;
         if c.female.is_empty() || c.male.is_empty() || c.byname.is_empty() {
             return Err("names of women, of men and of families are all needed".into());
+        }
+        if c.house.first.is_empty() || c.house.second.is_empty() || c.house.nicknames.is_empty() {
+            return Err("houses need two lists of words and some nicknames".into());
         }
         let odds = [c.odds.twins, c.odds.outside_marriage, c.odds.marries, c.odds.weds_away, c.odds.leaves_the_trade];
         if let Some(missing) = What::ALL.iter().find(|w| !c.says.contains_key(w.key())) {
@@ -11755,6 +11846,52 @@ impl Register {
     pub fn name(&self, id: Id) -> String {
         let p = &self.people[id as usize];
         format!("{} {}", self.given(id), self.customs.byname[usize::from(p.byname)])
+    }
+
+    pub fn family_name(&self, id: Id) -> &str {
+        &self.customs.byname[usize::from(self.people[id as usize].byname)]
+    }
+
+    /// The name of the house standing `plot`th in a town. It stays with the
+    /// house, whoever lives there, and is not repeated in a town until every
+    /// pairing of words is used.
+    pub fn house_name(&self, town: usize, plot: usize) -> String {
+        let h = &self.customs.house;
+        let all = h.first.len() * h.second.len();
+        // A step sharing no factor with the number of names visits every one
+        // and keeps neighbours unlike.
+        let gcd = |mut a: usize, mut b: usize| {
+            while b > 0 {
+                (a, b) = (b, a % b);
+            }
+            a
+        };
+        let step = (all * 3 / 8..).find(|&n| n > 0 && gcd(n, all) == 1).unwrap_or(1);
+        let k = (plot + town * 97) % all * step % all;
+        h.form.replace("{first}", &h.first[k % h.first.len()]).replace("{second}", &h.second[k / h.first.len()])
+    }
+
+    /// How many other households of a town bear a person's family name.
+    pub fn namesakes(&self, town: usize, household: u32, byname: &str) -> usize {
+        self.households_of(town)
+            .iter()
+            .filter(|&&h| h != household && self.households[h as usize].members.iter().any(|&m| self.family_name(m) == byname))
+            .count()
+    }
+
+    /// What neighbours call one of a household, to tell them from others of
+    /// the same name.
+    pub fn called(&self, id: Id, household: u32) -> String {
+        let nicknames = &self.customs.house.nicknames;
+        // Spread so that houses written down together do not share one.
+        let k = (household as usize * 7 + usize::from(self.people[id as usize].female)) % nicknames.len();
+        format!("{} {}", nicknames[k], self.given(id))
+    }
+
+    /// A family name for newcomers: a few are borne by many, most by few.
+    fn new_byname(&mut self) -> u16 {
+        let u = self.rng.unit();
+        (u * u * self.customs.byname.len() as f64) as u16
     }
 
     pub fn given(&self, id: Id) -> &str {
@@ -12000,7 +12137,7 @@ impl Register {
         let usual = w.config.people.house_size.round().max(2.0) as usize;
         while left > 0 {
             let home = self.household(town, Calling::Owner);
-            let byname = self.rng.below(self.customs.byname.len()) as u16;
+            let byname = self.new_byname();
             let size = (usual - 2 + self.rng.below(5)).clamp(1, left);
             let head_age = 20 + self.rng.below(32) as i64;
             let days = head_age * year + self.rng.below(365) as i64;
@@ -12079,7 +12216,7 @@ impl Register {
                             Some(&h) => h,
                             None => self.household(town, Calling::Owner),
                         };
-                        (home, self.rng.below(self.customs.byname.len()) as u16, None)
+                        (home, self.new_byname(), None)
                     }
                 };
                 let female = self.rng.unit() < 0.5;
@@ -20924,6 +21061,26 @@ fn a_great_town_is_known_by_some_of_its_families() {
     }
 }
 
+
+#[test]
+fn houses_of_a_town_have_names_of_their_own_and_common_names_lead() {
+    let w = World::new(Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap());
+    for text in [
+        include_str!("../../../../assets/people/central_europe.toml"),
+        include_str!("../../../../assets/people/spain.toml"),
+        include_str!("../../../../assets/people/finland.toml"),
+    ] {
+        let customs = Customs::read(text).unwrap();
+        let all = customs.house.first.len() * customs.house.second.len();
+        assert!(all >= 250, "{all}");
+        let folk = Register::new(&w, customs.clone());
+        let names: std::collections::BTreeSet<String> = (0..all).map(|i| folk.house_name(3, i)).collect();
+        assert_eq!(names.len(), all);
+        assert!(names.iter().all(|n| !n.contains('{')));
+        let bearing = |n: &str| (0..folk.people.len() as u32).filter(|&p| folk.family_name(p) == n).count();
+        assert!(bearing(&customs.byname[0]) > 3 * bearing(customs.byname.last().unwrap()).max(1));
+    }
+}
 
 ===== FILE: crates/core/tests/suite/hard.rs =====
 
@@ -30207,7 +30364,9 @@ fn citizen_card(folk: &Register, person: u32, household: u32, called: &str, town
         None if others == 0 => "alone".to_string(),
         None => format!("{others} more under one roof"),
     };
-    Card::new(folk.name(person), format!("aged {}, {called} of {town}", folk.age(person))).row("Household", kin)
+    let card = Card::new(folk.name(person), format!("aged {}, {called} of {town}", folk.age(person))).row("Household", kin);
+    let home = usize::from(folk.people[person as usize].town);
+    if folk.namesakes(home, household, folk.family_name(person)) > 0 { card.row("Called", folk.called(person, household)) } else { card }
 }
 
 /// Where boats are built: on the shore past the last pier of a port with a
@@ -30302,7 +30461,7 @@ fn shop_sign(painter: &Painter, w: &World, s: usize, plot: &plan::Plot, bu: f32,
 }
 
 /// What is written of the families under one drawn roof.
-fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card {
+fn house_card(w: &World, folk: &Register, s: usize, plot: usize, households: &[u32]) -> Card {
     /// Most people listed before the rest are counted.
     const LISTED: usize = 12;
     let mut card: Option<Card> = None;
@@ -30314,11 +30473,15 @@ fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card 
         let work = (0..w.settlements[s].groups.len())
             .find(|&k| folk::calling_of(w, s, k) == home.calling)
             .map_or("folk", |k| w.trade(s, k).0);
-        let family = folk.name(head);
-        let family = family.split_once(' ').map_or(family.as_str(), |n| n.1);
-        let mut c = card.take().unwrap_or_else(|| Card::new(format!("The House of {family}"), format!("{work} of {}", w.settlements[s].name)));
+        let family = folk.family_name(head);
+        let mut c = card.take().unwrap_or_else(|| Card::new(folk.house_name(s, plot), format!("the {family} family, {work} of {}", w.settlements[s].name)));
         if listed > 0 {
-            c = c.row(format!("Also the {family}s"), work.to_string());
+            c = c.row(format!("Also the {family} family"), work.to_string());
+        }
+        let others = folk.namesakes(s, h, family);
+        if others > 0 {
+            let houses = if others == 1 { "house" } else { "houses" };
+            c = c.row("Called", folk.called(head, h)).row("Namesakes", format!("{others} other {family} {houses} here"));
         }
         let wife = folk.people[head as usize].spouse;
         for &p in std::iter::once(&head).chain(home.members.iter().filter(|&&p| p != head)) {
@@ -30346,7 +30509,7 @@ fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card 
         }
         card = Some(c);
     }
-    let card = card.unwrap_or_else(|| Card::new("A Dwelling", format!("in {}", w.settlements[s].name)));
+    let card = card.unwrap_or_else(|| Card::new(folk.house_name(s, plot), format!("in {}", w.settlements[s].name)));
     if more > 0 { card.note(format!("and {more} more")) } else { card }
 }
 
@@ -31210,11 +31373,11 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let body = if open { around(plot) } else { art.bounds("cottage", plot.face, plot.at, bu).unwrap_or_else(|| around(plot)).shrink(0.12 * bu) };
                 if hits.over(body) {
                     let card = if home && kin.is_empty() {
-                        Card::new("A Household", format!("in {}", town.name)).note("In so great a town not every family is written down.")
+                        Card::new(folk.house_name(s, i), format!("in {}", town.name)).note("In so great a town not every family is written down.")
                     } else if home {
-                        house_card(w, folk, s, kin).note("Click to follow this family.")
+                        house_card(w, folk, s, i, kin).note("Click to follow this family.")
                     } else {
-                        Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", real::people(&w.config, (standing - lived) as f64)))
+                        Card::new(folk.house_name(s, i), format!("an empty house in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", real::people(&w.config, (standing - lived) as f64)))
                     };
                     hits.add(body, ("house", i), card, kin.first().map(|&h| Click::Family(h)), None);
                 }

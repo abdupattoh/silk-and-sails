@@ -12,11 +12,38 @@ male = [
     "Nuño", "Pedro", "Rodrigo", "Sancho", "Tomé",
 ]
 # Patronymics, places and trades.
+# Family names, as they came to be: from a trade, a place or a nickname.
+# The commonest come first: those near the top are borne by many houses.
 byname = [
     "García", "Fernández", "González", "Rodríguez", "López", "Martínez", "Sánchez", "Pérez",
     "Gómez", "Ruiz", "Díaz", "Álvarez", "Jiménez", "Moreno", "Muñoz", "Romero",
     "Navarro", "Torres", "Ortega", "Delgado", "Castro", "Ortiz", "Rubio", "Molina",
     "Herrero", "Pastor", "Zapatero", "Molinero", "Cabrera", "Serrano", "del Río", "de la Fuente",
+    "Hernández", "Alonso", "Gutiérrez", "Ramos", "Vázquez", "Gil", "Blanco", "Suárez",
+    "Iglesias", "Medina", "Santos", "Cortés", "Vega", "Fuentes", "Carrasco", "Cano",
+    "Prieto", "Calvo", "Vidal", "Lozano", "Campos", "Peña", "Aguilar", "Rivas",
+    "Soler", "Bravo", "Esteban", "Sastre",
+]
+
+# A house is known by its own name, so that namesakes are told apart. No two
+# houses of a town share one until every pairing is used.
+[house]
+form = "The House of the {first} {second}"
+first = [
+    "Red", "White", "Black", "Green", "Golden", "Blue", "Silver", "Old",
+    "Little", "Great", "Three", "Painted",
+]
+second = [
+    "Olive", "Vine", "Lion", "Bull", "Ram", "Eagle", "Key", "Star",
+    "Cross", "Fig", "Lemon", "Pine", "Hound", "Heron", "Horse", "Shell",
+    "Bell", "Anchor", "Tower", "Well", "Fountain", "Crown", "Lantern", "Jar",
+    "Moon", "Sun",
+]
+# Said before a given name, where several houses bear one family name.
+nicknames = [
+    "Long", "Short", "Red", "Black", "Fair", "Little", "Big", "Lame",
+    "Merry", "Quiet", "Sharp", "Lucky", "Squint", "Curly", "Bald", "Swift",
+    "Sober", "Loud", "Gentle", "Crooked",
 ]
 
 [odds]

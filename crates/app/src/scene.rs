@@ -80,7 +80,9 @@ fn citizen_card(folk: &Register, person: u32, household: u32, called: &str, town
         None if others == 0 => "alone".to_string(),
         None => format!("{others} more under one roof"),
     };
-    Card::new(folk.name(person), format!("aged {}, {called} of {town}", folk.age(person))).row("Household", kin)
+    let card = Card::new(folk.name(person), format!("aged {}, {called} of {town}", folk.age(person))).row("Household", kin);
+    let home = usize::from(folk.people[person as usize].town);
+    if folk.namesakes(home, household, folk.family_name(person)) > 0 { card.row("Called", folk.called(person, household)) } else { card }
 }
 
 /// Where boats are built: on the shore past the last pier of a port with a
@@ -175,7 +177,7 @@ fn shop_sign(painter: &Painter, w: &World, s: usize, plot: &plan::Plot, bu: f32,
 }
 
 /// What is written of the families under one drawn roof.
-fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card {
+fn house_card(w: &World, folk: &Register, s: usize, plot: usize, households: &[u32]) -> Card {
     /// Most people listed before the rest are counted.
     const LISTED: usize = 12;
     let mut card: Option<Card> = None;
@@ -187,11 +189,15 @@ fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card 
         let work = (0..w.settlements[s].groups.len())
             .find(|&k| folk::calling_of(w, s, k) == home.calling)
             .map_or("folk", |k| w.trade(s, k).0);
-        let family = folk.name(head);
-        let family = family.split_once(' ').map_or(family.as_str(), |n| n.1);
-        let mut c = card.take().unwrap_or_else(|| Card::new(format!("The House of {family}"), format!("{work} of {}", w.settlements[s].name)));
+        let family = folk.family_name(head);
+        let mut c = card.take().unwrap_or_else(|| Card::new(folk.house_name(s, plot), format!("the {family} family, {work} of {}", w.settlements[s].name)));
         if listed > 0 {
-            c = c.row(format!("Also the {family}s"), work.to_string());
+            c = c.row(format!("Also the {family} family"), work.to_string());
+        }
+        let others = folk.namesakes(s, h, family);
+        if others > 0 {
+            let houses = if others == 1 { "house" } else { "houses" };
+            c = c.row("Called", folk.called(head, h)).row("Namesakes", format!("{others} other {family} {houses} here"));
         }
         let wife = folk.people[head as usize].spouse;
         for &p in std::iter::once(&head).chain(home.members.iter().filter(|&&p| p != head)) {
@@ -219,7 +225,7 @@ fn house_card(w: &World, folk: &Register, s: usize, households: &[u32]) -> Card 
         }
         card = Some(c);
     }
-    let card = card.unwrap_or_else(|| Card::new("A Dwelling", format!("in {}", w.settlements[s].name)));
+    let card = card.unwrap_or_else(|| Card::new(folk.house_name(s, plot), format!("in {}", w.settlements[s].name)));
     if more > 0 { card.note(format!("and {more} more")) } else { card }
 }
 
@@ -1083,11 +1089,11 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let body = if open { around(plot) } else { art.bounds("cottage", plot.face, plot.at, bu).unwrap_or_else(|| around(plot)).shrink(0.12 * bu) };
                 if hits.over(body) {
                     let card = if home && kin.is_empty() {
-                        Card::new("A Household", format!("in {}", town.name)).note("In so great a town not every family is written down.")
+                        Card::new(folk.house_name(s, i), format!("in {}", town.name)).note("In so great a town not every family is written down.")
                     } else if home {
-                        house_card(w, folk, s, kin).note("Click to follow this family.")
+                        house_card(w, folk, s, i, kin).note("Click to follow this family.")
                     } else {
-                        Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", real::people(&w.config, (standing - lived) as f64)))
+                        Card::new(folk.house_name(s, i), format!("an empty house in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", real::people(&w.config, (standing - lived) as f64)))
                     };
                     hits.add(body, ("house", i), card, kin.first().map(|&h| Click::Family(h)), None);
                 }

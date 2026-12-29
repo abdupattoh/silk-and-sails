@@ -113,3 +113,23 @@ fn a_great_town_is_known_by_some_of_its_families() {
     }
 }
 
+
+#[test]
+fn houses_of_a_town_have_names_of_their_own_and_common_names_lead() {
+    let w = World::new(Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap());
+    for text in [
+        include_str!("../../../../assets/people/central_europe.toml"),
+        include_str!("../../../../assets/people/spain.toml"),
+        include_str!("../../../../assets/people/finland.toml"),
+    ] {
+        let customs = Customs::read(text).unwrap();
+        let all = customs.house.first.len() * customs.house.second.len();
+        assert!(all >= 250, "{all}");
+        let folk = Register::new(&w, customs.clone());
+        let names: std::collections::BTreeSet<String> = (0..all).map(|i| folk.house_name(3, i)).collect();
+        assert_eq!(names.len(), all);
+        assert!(names.iter().all(|n| !n.contains('{')));
+        let bearing = |n: &str| (0..folk.people.len() as u32).filter(|&p| folk.family_name(p) == n).count();
+        assert!(bearing(&customs.byname[0]) > 3 * bearing(customs.byname.last().unwrap()).max(1));
+    }
+}

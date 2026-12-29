@@ -14,14 +14,39 @@ male = [
     "Niklas", "Otto", "Peter", "Rudolf", "Stefan", "Ulrich", "Veit", "Werner", "Wilhelm",
 ]
 # Family names, as they came to be: from a trade, a place or a nickname.
+# The commonest come first: those near the top are borne by many houses.
 byname = [
-    "Ackermann", "Bauer", "Beck", "Brenner", "Fischer", "Fleischer", "Gerber", "Hirt",
-    "Holzer", "Huber", "Jaeger", "Kaufmann", "Kessler", "Koch", "Kramer", "Kuefer",
-    "Maurer", "Meier", "Mueller", "Sattler", "Schmied", "Schneider", "Schreiber", "Schuster",
-    "Seiler", "Steinmetz", "Wagner", "Weber", "Ziegler", "Zimmermann",
-    "Amsel", "Bachmann", "Berger", "Brunner", "Eichhorn", "Feld", "Lindner", "Moser",
-    "Rosenbaum", "Steinbach", "Thalmann", "Waldvogel",
-    "Gross", "Klein", "Kraus", "Lang", "Roth", "Schwarz", "Stark", "Weiss",
+    "Mueller", "Schmied", "Schneider", "Meier", "Fischer", "Weber", "Wagner", "Becker",
+    "Schuster", "Bauer", "Huber", "Koch", "Klein", "Gross", "Schwarz", "Weiss",
+    "Zimmermann", "Kramer", "Beck", "Berger", "Lang", "Roth", "Maurer", "Gerber",
+    "Seiler", "Kaufmann", "Fleischer", "Holzer", "Hirt", "Jaeger", "Brunner", "Steinmetz",
+    "Ziegler", "Sattler", "Schreiber", "Kuefer", "Kessler", "Ackermann", "Brenner", "Kraus",
+    "Stark", "Moser", "Bachmann", "Lindner", "Feld", "Eichhorn", "Steinbach", "Thalmann",
+    "Rosenbaum", "Waldvogel", "Amsel", "Boettcher", "Drechsler", "Faerber", "Hafner", "Kuerschner",
+    "Schaefer", "Vogler", "Wirth", "Zeller", "Binder", "Decker", "Glaser", "Nagel",
+    "Pfeiffer", "Scholz", "Fuchs", "Wolf", "Hase", "Vogel", "Sommer", "Winter",
+    "Busch", "Baumann", "Hofmann", "Kirchner", "Teichmann", "Angerer", "Egger", "Reuter",
+]
+
+# A house is known by its own name, so that namesakes are told apart. No two
+# houses of a town share one until every pairing is used.
+[house]
+form = "The House at the {first} {second}"
+first = [
+    "Red", "White", "Black", "Green", "Golden", "Blue", "Silver", "Grey",
+    "Old", "Little", "Great", "Three",
+]
+second = [
+    "Cock", "Bear", "Swan", "Stag", "Lion", "Boar", "Ox", "Crane",
+    "Fox", "Horse", "Ram", "Eagle", "Key", "Wheel", "Star", "Rose",
+    "Oak", "Lamb", "Bell", "Anchor", "Pike", "Stork", "Hare", "Sickle",
+    "Tower", "Well", "Shoe", "Crown", "Lantern", "Barrel",
+]
+# Said before a given name, where several houses bear one family name.
+nicknames = [
+    "Long", "Short", "Red", "Black", "Fair", "Little", "Big", "Lame",
+    "Merry", "Quiet", "Sharp", "Lucky", "Squint", "Curly", "Bald", "Swift",
+    "Sober", "Loud", "Gentle", "Crooked",
 ]
 
 [odds]

@@ -16,9 +16,21 @@ pub struct Customs {
     pub female: Vec<String>,
     pub male: Vec<String>,
     pub byname: Vec<String>,
+    pub house: HouseNames,
     pub odds: Odds,
     /// What the chronicle says of each kind of event.
     pub says: BTreeMap<String, String>,
+}
+
+/// How houses are named, and their people told apart.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HouseNames {
+    /// With {first} and {second} to be filled in.
+    pub form: String,
+    pub first: Vec<String>,
+    pub second: Vec<String>,
+    pub nicknames: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -38,6 +50,9 @@ impl Customs {
         let c: Customs = toml::from_str(text).map_err(|e| e.to_string())?;
         if c.female.is_empty() || c.male.is_empty() || c.byname.is_empty() {
             return Err("names of women, of men and of families are all needed".into());
+        }
+        if c.house.first.is_empty() || c.house.second.is_empty() || c.house.nicknames.is_empty() {
+            return Err("houses need two lists of words and some nicknames".into());
         }
         let odds = [c.odds.twins, c.odds.outside_marriage, c.odds.marries, c.odds.weds_away, c.odds.leaves_the_trade];
         if let Some(missing) = What::ALL.iter().find(|w| !c.says.contains_key(w.key())) {
@@ -218,6 +233,52 @@ impl Register {
     pub fn name(&self, id: Id) -> String {
         let p = &self.people[id as usize];
         format!("{} {}", self.given(id), self.customs.byname[usize::from(p.byname)])
+    }
+
+    pub fn family_name(&self, id: Id) -> &str {
+        &self.customs.byname[usize::from(self.people[id as usize].byname)]
+    }
+
+    /// The name of the house standing `plot`th in a town. It stays with the
+    /// house, whoever lives there, and is not repeated in a town until every
+    /// pairing of words is used.
+    pub fn house_name(&self, town: usize, plot: usize) -> String {
+        let h = &self.customs.house;
+        let all = h.first.len() * h.second.len();
+        // A step sharing no factor with the number of names visits every one
+        // and keeps neighbours unlike.
+        let gcd = |mut a: usize, mut b: usize| {
+            while b > 0 {
+                (a, b) = (b, a % b);
+            }
+            a
+        };
+        let step = (all * 3 / 8..).find(|&n| n > 0 && gcd(n, all) == 1).unwrap_or(1);
+        let k = (plot + town * 97) % all * step % all;
+        h.form.replace("{first}", &h.first[k % h.first.len()]).replace("{second}", &h.second[k / h.first.len()])
+    }
+
+    /// How many other households of a town bear a person's family name.
+    pub fn namesakes(&self, town: usize, household: u32, byname: &str) -> usize {
+        self.households_of(town)
+            .iter()
+            .filter(|&&h| h != household && self.households[h as usize].members.iter().any(|&m| self.family_name(m) == byname))
+            .count()
+    }
+
+    /// What neighbours call one of a household, to tell them from others of
+    /// the same name.
+    pub fn called(&self, id: Id, household: u32) -> String {
+        let nicknames = &self.customs.house.nicknames;
+        // Spread so that houses written down together do not share one.
+        let k = (household as usize * 7 + usize::from(self.people[id as usize].female)) % nicknames.len();
+        format!("{} {}", nicknames[k], self.given(id))
+    }
+
+    /// A family name for newcomers: a few are borne by many, most by few.
+    fn new_byname(&mut self) -> u16 {
+        let u = self.rng.unit();
+        (u * u * self.customs.byname.len() as f64) as u16
     }
 
     pub fn given(&self, id: Id) -> &str {
@@ -463,7 +524,7 @@ impl Register {
         let usual = w.config.people.house_size.round().max(2.0) as usize;
         while left > 0 {
             let home = self.household(town, Calling::Owner);
-            let byname = self.rng.below(self.customs.byname.len()) as u16;
+            let byname = self.new_byname();
             let size = (usual - 2 + self.rng.below(5)).clamp(1, left);
             let head_age = 20 + self.rng.below(32) as i64;
             let days = head_age * year + self.rng.below(365) as i64;
@@ -542,7 +603,7 @@ impl Register {
                             Some(&h) => h,
                             None => self.household(town, Calling::Owner),
                         };
-                        (home, self.rng.below(self.customs.byname.len()) as u16, None)
+                        (home, self.new_byname(), None)
                     }
                 };
                 let female = self.rng.unit() < 0.5;
