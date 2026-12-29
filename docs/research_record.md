@@ -296,4 +296,8 @@ Findings:
 - A market aiming only at what its workshops use halves what city income adds to
   a 3,000-person town (ratio 1.04 against 1.28 without it): idle shops order
   little and stay idle. The test pins it off. To investigate.
-- Not yet measured with the full 30-year scorecard.
+- 30 years, 8 maps, 3 histories, new packs against old. 1400: people +0.04 times
+  the start, food -0.45 points, hungry towns a year +0.12, poorest tenth +0.85;
+  other needs, deserted towns and grain swing within noise. 1850: hungry towns a
+  year +0.22 (from 0.72), everything else within noise. The 4-point fall in other
+  needs seen at 15 years on 4 maps does not show.
