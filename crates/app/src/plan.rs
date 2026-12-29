@@ -127,6 +127,9 @@ pub struct Plan {
     /// The weigh house, or later the corn exchange, at the head of the square,
     /// and the inn where the busiest road comes into it.
     pub public: Option<Plot>,
+    /// Where goods landed or to be shipped are housed: carts come this far and
+    /// no further, porters do the rest.
+    pub shed: Option<Plot>,
     pub inn: Option<Plot>,
     /// Where the railway runs in, in a country that has one.
     pub rail: Vec<Pos2>,
@@ -473,6 +476,11 @@ impl<'a> Ground<'a> {
 }
 
 impl Plan {
+    /// Whether a spot is down at the water.
+    pub fn by_water(&self, p: Pos2) -> bool {
+        self.shore.iter().any(|q| q.distance(p) < 4.0 * self.bu)
+    }
+
     /// The same town seen closer: `zoom` times the size, moved by `by`.
     pub fn viewed(&self, zoom: f32, by: Vec2) -> Plan {
         let origin = self.area.min;
@@ -496,6 +504,7 @@ impl Plan {
             mole: line(&self.mole),
             kontors: self.kontors.iter().map(plot).collect(),
             public: self.public.as_ref().map(plot),
+            shed: self.shed.as_ref().map(plot),
             inn: self.inn.as_ref().map(plot),
             rail: line(&self.rail),
             stalls: line(&self.stalls),
@@ -800,6 +809,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     } else {
         Vec::new()
     };
+
+    let shed = piers.get(piers.len() / 2).map(|&p| ground.place(p - seaward * 2.6 * bu, 1.5 * bu, 1.0 * bu, base + 72));
 
     // From the Renaissance a town of any size has its public scales at the
     // head of the square, and later a corn exchange.
@@ -1203,12 +1214,12 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let mut ring = square.clone();
     ring.push(square[0]);
     let apron: Vec<Pos2> = shore.iter().map(|&p| p - seaward * 0.7 * bu).collect();
-    let ways: Vec<&[Pos2]> = std::iter::once(&road[..]).chain(lanes.iter().map(Vec::as_slice)).chain([&ring[..], &apron[..]]).collect();
-    let doors: Vec<Pos2> = piers.iter().copied().chain(sites.iter().flatten().map(|p| p.at)).collect();
+    let ways: Vec<&[Pos2]> = std::iter::once(&road[..]).chain(lanes.iter().map(Vec::as_slice)).chain([&ring[..]]).chain((port > 0).then_some(&apron[..])).collect();
+    let doors: Vec<Pos2> = piers.iter().copied().chain(shed.iter().map(|p| p.at)).chain(sites.iter().flatten().map(|p| p.at)).collect();
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, shed, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]

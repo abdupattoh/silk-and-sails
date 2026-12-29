@@ -1,4 +1,4 @@
-Version: v0.30.208
+Version: v0.30.209
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -21711,6 +21711,10 @@ impl Dock {
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
                 let stop = shore_end;
+                if let (true, Some(shed)) = (transport.quay && plan.harbour, &plan.shed) {
+                    let root = plan.piers[if off_beach { 0 } else { c.bay % plan.piers.len() }];
+                    return vec![shed.at, root, stop];
+                }
                 let mut way = plan.net.path(w.store_of(g), stop).unwrap_or_else(|| vec![plan.stores[w.store_of(g)].at]);
                 way.push(stop);
                 way
@@ -21798,6 +21802,10 @@ impl Dock {
                     way.reverse();
                 }
                 porters(later, w, g, &way, (now - begin) as f32, bu, c.trader * 4);
+                // Between the shed and the store it goes by cart.
+                if let (true, Some(shed)) = (transport.quay && plan.harbour, &plan.shed) {
+                    cart_run(later, plan, w.store_of(g), shed.at, (now - begin) as f32, off, g);
+                }
                 if now <= begin + c.carry[k] {
                     let good = &w.config.goods[g];
                     let text = format!("{}{} {}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::load(&w.config, amount * good.bulk), good.name);
@@ -21823,7 +21831,7 @@ impl Dock {
     fn drays(&mut self, later: &mut Layer, w: &World, now: f64, plan: &Plan) {
         let bu = plan.bu;
         for d in &mut self.drays {
-            let from = plan.piers.first().copied().unwrap_or(plan.road[0]);
+            let from = plan.shed.map_or(plan.road[0], |p| p.at);
             let store = w.store_of(d.good);
             let Some(mut way) = plan.net.path(store, from) else { continue };
             way.reverse();
@@ -21862,13 +21870,37 @@ impl Dock {
                 if carts >= 8 {
                     continue;
                 }
-                let (pos, run) = street::at(&plan.road, (1.0 + 1.6 * carts as f32) * bu);
+                let back = (1.0 + 1.6 * carts as f32) * bu;
+                let inland = plan.road.first().is_some_and(|&p| !plan.by_water(p));
+                let (pos, run) = street::at(&plan.road, if inland { back } else { street::length(&plan.road) - back });
                 carts += 1;
                 (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, 1.1 * bu)
             };
             later.vehicle(transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
         }
     }
+}
+
+/// A cart going to and fro between a store and the landing shed, laden on the
+/// way up from the water, or on the way down to it.
+fn cart_run(later: &mut Layer, plan: &Plan, store: usize, shed: Pos2, gone: f32, outward: bool, seed: usize) {
+    let bu = plan.bu;
+    let Some(mut way) = plan.net.path(store, shed) else { return };
+    if !outward {
+        way.reverse();
+    }
+    let long = street::length(&way);
+    if long < 0.5 * bu {
+        return;
+    }
+    let far = (gone * CART * bu) % (2.0 * long);
+    let loaded = far < long;
+    let (mut pos, mut run) = street::at(&way, if loaded { far } else { 2.0 * long - far });
+    if !loaded {
+        run = -run;
+    }
+    pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
+    later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, f64::from(gone), seed, true);
 }
 
 /// A file of porters carrying a good along a way, each walking back empty once
@@ -21912,7 +21944,8 @@ pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
     // home empty.
     let farm = town.sites.iter().find(|x| x.made > 0.1 && matches!(w.config.recipes[x.recipe].look, Look::Farm));
     if let Some(g) = farm.and_then(|x| id(&w.config.recipes[x.recipe].output)) {
-        for (k, gate) in [plan.road.first(), plan.road.last()].into_iter().flatten().enumerate() {
+        // From the country only: not from where the road runs into the water.
+        for (k, gate) in [plan.road.first(), plan.road.last()].into_iter().flatten().filter(|&&p| !plan.by_water(p)).enumerate() {
             let Some(mut way) = plan.net.path(w.store_of(g), *gate) else { continue };
             way.reverse();
             let long = street::length(&way);
@@ -26050,6 +26083,9 @@ pub struct Plan {
     /// The weigh house, or later the corn exchange, at the head of the square,
     /// and the inn where the busiest road comes into it.
     pub public: Option<Plot>,
+    /// Where goods landed or to be shipped are housed: carts come this far and
+    /// no further, porters do the rest.
+    pub shed: Option<Plot>,
     pub inn: Option<Plot>,
     /// Where the railway runs in, in a country that has one.
     pub rail: Vec<Pos2>,
@@ -26396,6 +26432,11 @@ impl<'a> Ground<'a> {
 }
 
 impl Plan {
+    /// Whether a spot is down at the water.
+    pub fn by_water(&self, p: Pos2) -> bool {
+        self.shore.iter().any(|q| q.distance(p) < 4.0 * self.bu)
+    }
+
     /// The same town seen closer: `zoom` times the size, moved by `by`.
     pub fn viewed(&self, zoom: f32, by: Vec2) -> Plan {
         let origin = self.area.min;
@@ -26419,6 +26460,7 @@ impl Plan {
             mole: line(&self.mole),
             kontors: self.kontors.iter().map(plot).collect(),
             public: self.public.as_ref().map(plot),
+            shed: self.shed.as_ref().map(plot),
             inn: self.inn.as_ref().map(plot),
             rail: line(&self.rail),
             stalls: line(&self.stalls),
@@ -26723,6 +26765,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     } else {
         Vec::new()
     };
+
+    let shed = piers.get(piers.len() / 2).map(|&p| ground.place(p - seaward * 2.6 * bu, 1.5 * bu, 1.0 * bu, base + 72));
 
     // From the Renaissance a town of any size has its public scales at the
     // head of the square, and later a corn exchange.
@@ -27126,12 +27170,12 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let mut ring = square.clone();
     ring.push(square[0]);
     let apron: Vec<Pos2> = shore.iter().map(|&p| p - seaward * 0.7 * bu).collect();
-    let ways: Vec<&[Pos2]> = std::iter::once(&road[..]).chain(lanes.iter().map(Vec::as_slice)).chain([&ring[..], &apron[..]]).collect();
-    let doors: Vec<Pos2> = piers.iter().copied().chain(sites.iter().flatten().map(|p| p.at)).collect();
+    let ways: Vec<&[Pos2]> = std::iter::once(&road[..]).chain(lanes.iter().map(Vec::as_slice)).chain([&ring[..]]).chain((port > 0).then_some(&apron[..])).collect();
+    let doors: Vec<Pos2> = piers.iter().copied().chain(shed.iter().map(|p| p.at)).chain(sites.iter().flatten().map(|p| p.at)).collect();
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, shed, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
@@ -28548,6 +28592,19 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
     if plan.port == 0 {
         art.way(painter, Ground::Sand, &back, 1.6 * bu, 0.6 * bu, origin, earth, white);
         foam(painter, 0.45);
+        if let Some(shed) = &plan.shed {
+            // Carts would sink in dry sand: a hard of gravel and timber is laid
+            // from the store to the landing.
+            for &pier in &plan.piers {
+                art.way(painter, Ground::Cobble, &[shed.at, pier + sea * 0.2 * bu], 0.9 * bu, 0.2 * bu, origin, 80.0 * plan.unit, Color32::from_rgb(186, 170, 146));
+                let along = (pier - shed.at).normalized();
+                let across = along.rot90() * 0.4 * bu;
+                for k in 0..(shed.at.distance(pier) / (0.22 * bu)) as usize {
+                    let at = shed.at + along * (k as f32 + 0.5) * 0.22 * bu;
+                    painter.line_segment([at - across, at + across], Stroke::new(0.12 * bu, Color32::from_rgb(132, 104, 72)));
+                }
+            }
+        }
         // Boats drawn up on the sand, and nets hung to dry between poles.
         for (i, &p) in plan.shore.iter().enumerate().skip(1).step_by(4) {
             if luck(i, 4) < 0.5 {
@@ -28719,6 +28776,7 @@ enum Thing {
     Crane(usize),
     Kontor(usize),
     Public,
+    Shed,
     Inn,
     /// Goods stacked on the quay.
     Stack(usize),
@@ -28801,6 +28859,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     }
     things.extend(plan.kontors.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Kontor(i))));
     things.extend(plan.public.iter().map(|p| (p.at.y, Thing::Public)));
+    things.extend(plan.shed.iter().map(|p| (p.at.y, Thing::Shed)));
     things.extend(plan.inn.iter().map(|p| (p.at.y, Thing::Inn)));
     for (k, plots) in plan.sites.iter().enumerate() {
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
@@ -29206,6 +29265,12 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 art.draw(painter, "countinghouse", 0, at, bu, 0.0, white);
                 let card = Card::new("A Counting House", format!("on the quay of {}", town.name));
                 explain(ui, Rect::from_center_size(at - Vec2::new(0.0, 0.7 * bu), Vec2::new(1.0, 1.4) * bu), ("kontor", i), style_card, card);
+            }
+            Thing::Shed => {
+                let Some(plot) = &plan.shed else { continue };
+                art.draw(painter, "warehouse", 0, plot.at, bu * 0.9, 0.0, white);
+                let card = Card::new("The Landing Store", format!("of {}", town.name)).row("Goods wait here for cart or boat", "");
+                explain(ui, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "shed", style_card, card);
             }
             Thing::Public => {
                 let Some(plot) = &plan.public else { continue };

@@ -343,6 +343,19 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
     if plan.port == 0 {
         art.way(painter, Ground::Sand, &back, 1.6 * bu, 0.6 * bu, origin, earth, white);
         foam(painter, 0.45);
+        if let Some(shed) = &plan.shed {
+            // Carts would sink in dry sand: a hard of gravel and timber is laid
+            // from the store to the landing.
+            for &pier in &plan.piers {
+                art.way(painter, Ground::Cobble, &[shed.at, pier + sea * 0.2 * bu], 0.9 * bu, 0.2 * bu, origin, 80.0 * plan.unit, Color32::from_rgb(186, 170, 146));
+                let along = (pier - shed.at).normalized();
+                let across = along.rot90() * 0.4 * bu;
+                for k in 0..(shed.at.distance(pier) / (0.22 * bu)) as usize {
+                    let at = shed.at + along * (k as f32 + 0.5) * 0.22 * bu;
+                    painter.line_segment([at - across, at + across], Stroke::new(0.12 * bu, Color32::from_rgb(132, 104, 72)));
+                }
+            }
+        }
         // Boats drawn up on the sand, and nets hung to dry between poles.
         for (i, &p) in plan.shore.iter().enumerate().skip(1).step_by(4) {
             if luck(i, 4) < 0.5 {
@@ -514,6 +527,7 @@ enum Thing {
     Crane(usize),
     Kontor(usize),
     Public,
+    Shed,
     Inn,
     /// Goods stacked on the quay.
     Stack(usize),
@@ -596,6 +610,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     }
     things.extend(plan.kontors.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Kontor(i))));
     things.extend(plan.public.iter().map(|p| (p.at.y, Thing::Public)));
+    things.extend(plan.shed.iter().map(|p| (p.at.y, Thing::Shed)));
     things.extend(plan.inn.iter().map(|p| (p.at.y, Thing::Inn)));
     for (k, plots) in plan.sites.iter().enumerate() {
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
@@ -1001,6 +1016,12 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 art.draw(painter, "countinghouse", 0, at, bu, 0.0, white);
                 let card = Card::new("A Counting House", format!("on the quay of {}", town.name));
                 explain(ui, Rect::from_center_size(at - Vec2::new(0.0, 0.7 * bu), Vec2::new(1.0, 1.4) * bu), ("kontor", i), style_card, card);
+            }
+            Thing::Shed => {
+                let Some(plot) = &plan.shed else { continue };
+                art.draw(painter, "warehouse", 0, plot.at, bu * 0.9, 0.0, white);
+                let card = Card::new("The Landing Store", format!("of {}", town.name)).row("Goods wait here for cart or boat", "");
+                explain(ui, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "shed", style_card, card);
             }
             Thing::Public => {
                 let Some(plot) = &plan.public else { continue };

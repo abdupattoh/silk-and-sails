@@ -178,6 +178,10 @@ impl Dock {
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
                 let stop = shore_end;
+                if let (true, Some(shed)) = (transport.quay && plan.harbour, &plan.shed) {
+                    let root = plan.piers[if off_beach { 0 } else { c.bay % plan.piers.len() }];
+                    return vec![shed.at, root, stop];
+                }
                 let mut way = plan.net.path(w.store_of(g), stop).unwrap_or_else(|| vec![plan.stores[w.store_of(g)].at]);
                 way.push(stop);
                 way
@@ -265,6 +269,10 @@ impl Dock {
                     way.reverse();
                 }
                 porters(later, w, g, &way, (now - begin) as f32, bu, c.trader * 4);
+                // Between the shed and the store it goes by cart.
+                if let (true, Some(shed)) = (transport.quay && plan.harbour, &plan.shed) {
+                    cart_run(later, plan, w.store_of(g), shed.at, (now - begin) as f32, off, g);
+                }
                 if now <= begin + c.carry[k] {
                     let good = &w.config.goods[g];
                     let text = format!("{}{} {}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::load(&w.config, amount * good.bulk), good.name);
@@ -290,7 +298,7 @@ impl Dock {
     fn drays(&mut self, later: &mut Layer, w: &World, now: f64, plan: &Plan) {
         let bu = plan.bu;
         for d in &mut self.drays {
-            let from = plan.piers.first().copied().unwrap_or(plan.road[0]);
+            let from = plan.shed.map_or(plan.road[0], |p| p.at);
             let store = w.store_of(d.good);
             let Some(mut way) = plan.net.path(store, from) else { continue };
             way.reverse();
@@ -329,13 +337,37 @@ impl Dock {
                 if carts >= 8 {
                     continue;
                 }
-                let (pos, run) = street::at(&plan.road, (1.0 + 1.6 * carts as f32) * bu);
+                let back = (1.0 + 1.6 * carts as f32) * bu;
+                let inland = plan.road.first().is_some_and(|&p| !plan.by_water(p));
+                let (pos, run) = street::at(&plan.road, if inland { back } else { street::length(&plan.road) - back });
                 carts += 1;
                 (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, 1.1 * bu)
             };
             later.vehicle(transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
         }
     }
+}
+
+/// A cart going to and fro between a store and the landing shed, laden on the
+/// way up from the water, or on the way down to it.
+fn cart_run(later: &mut Layer, plan: &Plan, store: usize, shed: Pos2, gone: f32, outward: bool, seed: usize) {
+    let bu = plan.bu;
+    let Some(mut way) = plan.net.path(store, shed) else { return };
+    if !outward {
+        way.reverse();
+    }
+    let long = street::length(&way);
+    if long < 0.5 * bu {
+        return;
+    }
+    let far = (gone * CART * bu) % (2.0 * long);
+    let loaded = far < long;
+    let (mut pos, mut run) = street::at(&way, if loaded { far } else { 2.0 * long - far });
+    if !loaded {
+        run = -run;
+    }
+    pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
+    later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, f64::from(gone), seed, true);
 }
 
 /// A file of porters carrying a good along a way, each walking back empty once
@@ -379,7 +411,8 @@ pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
     // home empty.
     let farm = town.sites.iter().find(|x| x.made > 0.1 && matches!(w.config.recipes[x.recipe].look, Look::Farm));
     if let Some(g) = farm.and_then(|x| id(&w.config.recipes[x.recipe].output)) {
-        for (k, gate) in [plan.road.first(), plan.road.last()].into_iter().flatten().enumerate() {
+        // From the country only: not from where the road runs into the water.
+        for (k, gate) in [plan.road.first(), plan.road.last()].into_iter().flatten().filter(|&&p| !plan.by_water(p)).enumerate() {
             let Some(mut way) = plan.net.path(w.store_of(g), *gate) else { continue };
             way.reverse();
             let long = street::length(&way);
