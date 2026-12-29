@@ -1,4 +1,4 @@
-Version: v0.30.206
+Version: v0.30.207
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -28417,6 +28417,39 @@ fn ashore(plan: &plan::Plan, shape: Vec<Pos2>) -> Vec<Pos2> {
     kept
 }
 
+/// A fishing net hung to dry: slung between poles, sagging between them, with
+/// its corks along the top and lead along the foot.
+fn drying_net(painter: &Painter, at: Pos2, side: Vec2, bu: f32) {
+    let (a, b) = (at - side * 0.55 * bu, at + side * 0.55 * bu);
+    let pole = Color32::from_rgb(94, 68, 42);
+    let spot = |t: f32, down: f32| {
+        // It hangs in two swags, one either side of the middle pole.
+        let sag = (t * std::f32::consts::TAU).sin().abs();
+        a.lerp(b, t) - Vec2::new(0.0, (0.5 - down * 0.36 - sag * (0.07 + 0.08 * down)) * bu)
+    };
+    const N: usize = 14;
+    for i in 0..N {
+        let (t, u) = (i as f32 / N as f32, (i + 1) as f32 / N as f32);
+        painter.add(Shape::convex_polygon(vec![spot(t, 0.0), spot(u, 0.0), spot(u, 1.0), spot(t, 1.0)], Color32::from_rgba_unmultiplied(92, 104, 92, 105), Stroke::NONE));
+    }
+    // The meshes, knotted crosswise.
+    let thread = Stroke::new((0.018 * bu).max(1.0), Color32::from_rgba_unmultiplied(52, 58, 48, 210));
+    for i in 0..N - 2 {
+        let (t, u) = (i as f32 / N as f32, (i + 2) as f32 / N as f32);
+        painter.line_segment([spot(t, 0.0), spot(u, 1.0)], thread);
+        painter.line_segment([spot(t, 1.0), spot(u, 0.0)], thread);
+    }
+    for t in [0.0, 0.5, 1.0] {
+        let foot = a.lerp(b, t);
+        painter.line_segment([foot, foot - Vec2::new(0.0, 0.56 * bu)], Stroke::new((0.06 * bu).max(1.0), pole));
+    }
+    for i in 0..=N {
+        let t = i as f32 / N as f32;
+        painter.circle_filled(spot(t, 0.0), (0.033 * bu).max(1.0), Color32::from_rgb(198, 144, 84));
+        painter.circle_filled(spot(t, 1.0), (0.02 * bu).max(0.7), Color32::from_rgb(70, 70, 76));
+    }
+}
+
 /// The edge of the town at the water: sand where boats are drawn up, then a
 /// stone quay with its steps, and for a great port a breakwater of rubble.
 fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2, earth: f32, white: Color32, time: f64) {
@@ -28444,17 +28477,7 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
             if luck(i, 4) < 0.5 {
                 art.vehicle(painter, sim_core::config::Craft::Barge, false, p - sea * 0.45 * bu, 0.6 * bu, sea + side * (luck(i, 5) - 0.5), 0.0, i, false);
             } else {
-                let (a, b) = (p - sea * 1.1 * bu - side * 0.4 * bu, p - sea * 1.1 * bu + side * 0.4 * bu);
-                let up = Vec2::new(0.0, -0.45 * bu);
-                for end in [a, b] {
-                    painter.line_segment([end, end + up], Stroke::new((0.06 * bu).max(1.0), Color32::from_rgb(74, 52, 32)));
-                }
-                for k in 0..=6 {
-                    let t = k as f32 / 6.0;
-                    let sag = Vec2::new(0.0, 0.1 * bu * (t * std::f32::consts::PI).sin());
-                    painter.line_segment([a.lerp(b, t) + up + sag, a.lerp(b, t) + up * 0.3 + sag], Stroke::new(1.0, Color32::from_rgba_unmultiplied(60, 58, 52, 150)));
-                }
-                painter.line_segment([a + up, b + up], Stroke::new(1.0, Color32::from_rgb(90, 80, 60)));
+                drying_net(painter, p - sea * 1.1 * bu, side, bu);
             }
         }
         return;
