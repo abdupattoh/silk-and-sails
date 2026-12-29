@@ -179,6 +179,7 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
     carried_a_day(&mut bars, wide);
     let mut now = now;
     now.shipped = bars.last().map_or_else(Vec::new, |b| b.1.shipped.clone());
+    (now.internal, now.exported, now.imported) = bars.last().map_or((0.0, 0.0, 0.0), |b| (b.1.internal, b.1.exported, b.1.imported));
     let inside = |s: usize| town.is_none_or(|t| t == s);
     let tiles = (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) > 0).count();
     let mut seen = Seen {
@@ -694,7 +695,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
         Stack {
             id: "trade",
             unit: "",
-            title: if w.config.scale.is_some() { "Trade at home and over the sea (tonnes a day)" } else { "Trade at home and over the sea, a day" },
+            title: if w.config.scale.is_some() { "Trade (tonnes a day)" } else { "Trade a day" },
             parts: named(&["between our towns", "sold over the sea", "bought over the sea"], &SERIES[..3]),
             value: &traded,
             line: None,
