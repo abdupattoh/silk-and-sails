@@ -122,8 +122,12 @@ pub struct Plan {
     /// The line of the waterfront, and the breakwater of a great port.
     pub shore: Vec<Pos2>,
     pub mole: Vec<Pos2>,
-    /// Counting houses and warehouses along a great port's quay.
+    /// Counting houses along a great port's quay.
     pub kontors: Vec<Plot>,
+    /// The weigh house, or later the corn exchange, at the head of the square,
+    /// and the inn where the busiest road comes into it.
+    pub public: Option<Plot>,
+    pub inn: Option<Plot>,
     /// Where stalls may stand in the market, the best places first.
     pub stalls: Vec<Pos2>,
     pub net: Net,
@@ -489,6 +493,8 @@ impl Plan {
             shore: line(&self.shore),
             mole: line(&self.mole),
             kontors: self.kontors.iter().map(plot).collect(),
+            public: self.public.as_ref().map(plot),
+            inn: self.inn.as_ref().map(plot),
             stalls: line(&self.stalls),
             net: self.net.moved(move_to),
             church: plot(&self.church),
@@ -768,14 +774,31 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     }
     // Where things that want the water are put: a little inland of the shore.
     let quay = |off: f32, back: f32| shore_at(heart + along_shore * off * bu, seaward).map(|p| p - seaward * back * bu);
+    // Counting houses stand shoulder to shoulder just behind the quay.
     let kontors: Vec<Plot> = if harbour && port == 2 {
-        (0..4).filter_map(|k| quay((k as f32 - 1.5) * 2.2, 2.6).map(|p| ground.place(p, 1.6 * bu, 0.95 * bu, base + 60 + k))).collect()
+        (0..5)
+            .filter_map(|k| quay((k as f32 - 2.0) * 1.15, 2.1).filter(|&p| !wet(p)).map(|p| (k, p)))
+            .map(|(k, at)| {
+                ground.take(Rect::from_center_size(at - Vec2::new(0.0, 0.1 * bu), Vec2::new(1.1, 0.8) * bu));
+                Plot { at, w: 1.1 * bu, d: 0.8 * bu, seed: base + 60 + k, face: 3 }
+            })
+            .collect()
     } else {
         Vec::new()
     };
 
+    // From the Renaissance a town of any size has its public scales at the
+    // head of the square, and later a corn exchange.
+    let public = (assets::year(w) >= 1550 && wanted >= 150).then(|| {
+        let top = square[0].lerp(square[1], 0.66);
+        let at = top - Vec2::new(0.0, 0.1 * bu);
+        ground.take(Rect::from_center_size(at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.7, 1.0) * bu));
+        Plot { at, w: 1.6 * bu, d: 0.95 * bu, seed: base + 70, face: 3 }
+    });
+    let own = public.map(|p| Rect::from_center_size(p.at - Vec2::new(0.0, 0.45 * bu), Vec2::new(1.6, 0.9) * bu));
     // Burghers' houses close the square wall to wall, facing in, broken only
-    // where a street comes in.
+    // where a street comes in. They share their side walls, so only the
+    // streets and the water stop them.
     let mut frontage: Vec<Plot> = Vec::new();
     for k in 0..square.len() {
         let (a, b) = (square[k], square[(k + 1) % square.len()]);
@@ -784,18 +807,25 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         let out = if out.dot(a.lerp(b, 0.5) - heart) < 0.0 { -out } else { out };
         let (face, size) = facing(-out);
         let size = size * bu;
-        let step = (size.x * along.x.abs() + size.y * along.y.abs()).max(0.4 * bu) * 0.92;
-        let n = (a.distance(b) / step).floor().max(1.0) as usize;
-        for i in 0..n {
-            let p = a.lerp(b, (i as f32 + 0.5) / n as f32);
+        let step = (size.x * along.x.abs() + size.y * along.y.abs()).max(0.4 * bu) * 0.82;
+        let n = (a.distance(b) / step).round().max(1.0) as usize;
+        for i in 0..=n {
+            let p = a.lerp(b, i as f32 / n as f32);
             let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
-            let r = Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7);
-            if frontage.len() < wanted && ground.free(r) {
-                ground.take(r);
+            let crowded = frontage.iter().any(|h| h.at.distance(spot) < 0.55 * bu);
+            let public = own.is_some_and(|r| r.contains(spot));
+            if frontage.len() < wanted && !crowded && !public && !wet(spot) && !ground.way_near(spot, 0.22 * bu) {
+                ground.take(Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7));
                 frontage.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + frontage.len(), face });
             }
         }
     }
+    // The inn, with its yard, by the corner the busiest road comes in at.
+    let inn = site.gates.iter().max_by(|a, b| a.1.total_cmp(&b.1)).filter(|_| wanted >= 60).map(|&(way, _)| {
+        let by = |p: &Pos2| (*p - heart).normalized().dot(way);
+        let corner = square.iter().copied().max_by(|a, b| by(a).total_cmp(&by(b))).unwrap_or(heart);
+        ground.place(corner + way * 1.6 * bu, 1.8 * bu, 1.2 * bu, base + 71)
+    });
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
     let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
     let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2));
@@ -1162,7 +1192,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, inn, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
@@ -1295,6 +1325,29 @@ mod tests {
             for plot in plan.sites.iter().flatten() {
                 assert!(!square.contains(plot.at), "town {t}: works on the square");
             }
+        }
+    }
+
+    #[test]
+    fn houses_close_the_square_but_for_the_streets() {
+        let mut w = world();
+        let dry = |_: Vec2| false;
+        for t in 0..w.settlements.len() {
+            peopled(&mut w, t, 2000);
+            let plan = lay_out(&w, t, &inland(&dry));
+            let street = |p: Pos2| std::iter::once(&plan.road).chain(&plan.lanes).flatten().any(|q| q.distance(p) < 0.9 * plan.bu);
+            let (mut open, mut all) = (0, 0);
+            for k in 0..plan.square.len() {
+                let (a, b) = (plan.square[k], plan.square[(k + 1) % plan.square.len()]);
+                for i in 0..20 {
+                    let p = a.lerp(b, i as f32 / 20.0);
+                    all += 1;
+                    if !street(p) && !plan.houses.iter().any(|h| h.at.distance(p) < 1.1 * plan.bu) {
+                        open += 1;
+                    }
+                }
+            }
+            assert!(open * 10 < all, "town {t}: {open} of {all} of the frontage is open");
         }
     }
 

@@ -1,4 +1,4 @@
-Version: v0.30.201
+Version: v0.30.202
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -2873,6 +2873,7 @@ covers = ["tilt", "tilt", "tilt", "ground", "ground"]
 tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
 wagons = ["grain", "timber"]
 quay = ["fresh fish", "salt"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
 elsewhere = ["iron ore", "coal"]
 
 [[period]]
@@ -2894,6 +2895,7 @@ covers = ["booth", "booth", "tilt", "tilt", "ground"]
 tints = ["#e6dbc4", "#d8cbab", "#b9a07a"]
 wagons = ["grain", "timber"]
 quay = ["fresh fish", "salt", "timber", "grain"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
 elsewhere = ["iron ore", "coal", "iron"]
 
 [[period]]
@@ -2914,6 +2916,7 @@ covers = ["awning", "awning", "awning", "booth", "ground"]
 tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
 wagons = []
 quay = ["fresh fish"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
 elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
 
 [[period]]
@@ -2969,6 +2972,7 @@ covers = ["tilt", "tilt", "tilt", "ground", "ground"]
 tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
 wagons = ["grain", "timber"]
 quay = ["fresh fish", "salt"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
 elsewhere = ["iron ore", "coal"]
 
 [[period]]
@@ -2990,6 +2994,7 @@ covers = ["booth", "booth", "tilt", "tilt", "ground"]
 tints = ["#e6dbc4", "#d8cbab", "#b9a07a"]
 wagons = ["grain", "timber"]
 quay = ["fresh fish", "salt", "timber", "grain"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
 elsewhere = ["iron ore", "coal", "iron"]
 
 [[period]]
@@ -3010,6 +3015,7 @@ covers = ["awning", "awning", "awning", "booth", "ground"]
 tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
 wagons = []
 quay = ["fresh fish"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
 elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
 
 [[period]]
@@ -3218,6 +3224,7 @@ covers = ["tilt", "tilt", "tilt", "ground", "ground"]
 tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
 wagons = ["grain", "timber"]
 quay = ["fresh fish", "salt"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
 elsewhere = ["iron ore", "coal"]
 
 [[period]]
@@ -3232,6 +3239,7 @@ covers = ["awning", "awning", "awning", "booth", "ground"]
 tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
 wagons = []
 quay = ["fresh fish"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
 elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
 
 [[period]]
@@ -4516,6 +4524,64 @@ def table():
     stall(roofed=False)
 
 
+def countinghouse():
+    """A merchant's house at the quay: tall, stepped, with a hoist in the
+    gable."""
+    house("8c4634", "7c4a34", w=0.95, d=0.85, storeys=3, pitch=0.6, wall_kind="brick", ridge="y", stepped=True)
+    door(0, -0.45, w=0.26, h=0.3)
+    wood = mat("4a3524", "planks")
+    rod((0, -0.38, 1.38), (0, -0.66, 1.38), 0.022, wood)
+    rod((0, -0.64, 1.38), (0, -0.64, 1.02), 0.006, wood)
+    crate(0, -0.64, 0.9, 0.12)
+    barrel(0.3, -0.55)
+
+
+def weighhouse():
+    """Where lots are weighed and taxed: the great scales hang before an open
+    arch."""
+    wm, rm, dark = mat("a85a3c", "brick"), mat("7c4a34", "tiles"), mat("2c2622")
+    trim = mat("e0d4b4", "stone")
+    box(0, 0, 0, 1.3, 0.85, 0.95, wm)
+    gable(0, 0, 0.95, 1.3, 0.85, 0.6, rm, wm)
+    box(0, -0.43, 0, 0.6, 0.02, 0.45, dark)
+    for x in (-0.45, -0.15, 0.15, 0.45):
+        window(x, -0.43, 0.62, 0.12, 0.2)
+    for z in (0.5, 0.9):
+        box(0, -0.435, z, 1.34, 0.02, 0.04, trim)
+    iron = mat("34323a", "plain", 0.4)
+    rod((0, -0.45, 0.5), (0, -0.68, 0.5), 0.018, iron)
+    rod((-0.3, -0.68, 0.46), (0.3, -0.68, 0.46), 0.014, iron)
+    for x in (-0.3, 0.3):
+        rod((x, -0.68, 0.46), (x, -0.68, 0.16), 0.005, iron)
+        box(x, -0.68, 0.13, 0.2, 0.2, 0.025, mat("8a6a44", "planks"))
+    crate(0.3, -0.68, 0.155, 0.11)
+    barrel(-0.3, -0.68, 0.155)
+
+
+def cornexchange():
+    """Where grain is sold by sample: a stone front with columns and a clock."""
+    stone, lead = mat("d8ccb0", "stone"), mat("5a626c", "tiles")
+    box(0, 0, 0, 1.55, 0.8, 0.7, stone)
+    for i in range(6):
+        x = -0.6 + i * 0.24
+        rod((x, -0.48, 0), (x, -0.48, 0.62), 0.035, stone, 10)
+    box(0, -0.45, 0.62, 1.4, 0.14, 0.1, stone)
+    gable(0, -0.3, 0.72, 0.9, 0.36, 0.3, lead, stone, along="y")
+    gable(0, 0.05, 0.7, 1.55, 0.7, 0.25, lead, stone)
+    rod((0, -0.49, 0.84), (0, -0.47, 0.84), 0.09, mat("f4f0e6"), 14)
+    door(0, -0.4, w=0.2, h=0.36)
+
+
+def heap():
+    """A heap of loose stuff, to be tinted: coal, ore or grain."""
+    stuff = mat("d8d4cc", "plain")
+    rnd = random.Random(7)
+    ball(0, 0, 0.02, 0.22, stuff, squash=0.6, rough=0.25, seed=3)
+    for i in range(22):
+        a, r = rnd.random() * math.tau, 0.1 + rnd.random() * 0.2
+        ball(math.cos(a) * r, math.sin(a) * r * 0.8, 0.02, 0.03 + rnd.random() * 0.03, stuff, rough=0.4, seed=i, detail=1)
+
+
 def tilt():
     """A plain cloth over a stall, to be tinted: hemp or waxed linen."""
     cloth = mat("eeeae0", "cloth")
@@ -5268,6 +5334,8 @@ def jobs():
         ("woodcutter", 120, 1.5, m.woodcutter, [12.0]), ("trapper", 120, 1.4, m.trapper, [12.0]),
         ("fisher", 120, 1.4, m.fisher, [12.0]), ("pens", 90, 1.6, m.pens, [0.0]), ("sheep", 120, 0.3, m.sheep, [0.0, 180.0]),
         ("stall", 120, 0.85, m.stall, [0.0]), ("awning", 120, 0.85, lambda: m.stall(True), [0.0]),
+        ("countinghouse", 120, 1.1, m.countinghouse, [8.0]), ("weighhouse", 120, 1.5, m.weighhouse, [8.0]),
+        ("cornexchange", 120, 1.8, m.cornexchange, [8.0]), ("heap", 120, 0.6, m.heap, [0.0]),
         ("tilt", 120, 0.85, m.tilt, [0.0]), ("table", 120, 0.85, m.table, [0.0]), ("booth", 120, 0.85, m.booth, [0.0]),
         ("markethall", 120, 2.0, m.markethall, [8.0]),
         ("tower", 100, 0.7, m.tower, [0.0]), ("fountain", 100, 0.75, m.fountain, [0.0]),
@@ -20390,6 +20458,9 @@ pub struct Market {
     pub wagons: Vec<String>,
     pub quay: Vec<String>,
     pub elsewhere: Vec<String>,
+    /// Goods whose pitches lie nearest the market hall.
+    #[serde(default)]
+    pub by_hall: Vec<String>,
 }
 
 fn read(text: &str) -> Result<Vec<Scenery>, String> {
@@ -21443,6 +21514,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
 
 use crate::art;
 use crate::plan::Plan;
+use sim_core::config::Look;
 use crate::sprites::{SQUASH, Sprites};
 use crate::{hex, icons, street};
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Vec2};
@@ -21604,8 +21676,14 @@ impl Dock {
             // Callers are taken up a little way out.
             let near = |p: Pos2| stop + (p - stop).normalized() * p.distance(stop).min(12.0 * bu);
             let (from, to) = (near(from), near(to));
+            // Off a bare beach a great ship cannot lie alongside: it anchors
+            // out, and a boat plies between it and the landing.
+            let off_beach = transport.quay && plan.port == 0 && craft == sim_core::config::Craft::Sail;
+            let landing = stop;
+            let stop = if off_beach { stop + seaward * 4.0 * bu } else { stop };
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
+                let stop = landing;
                 let mut way = plan.net.path(w.store_of(g), stop).unwrap_or_else(|| vec![plan.stores[w.store_of(g)].at]);
                 way.push(stop);
                 way
@@ -21667,6 +21745,12 @@ impl Dock {
             };
             let long = bu * if transport.quay { 2.2 } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
             art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
+            if off_beach && !moving {
+                let phase = ((now - start) * 0.25).fract() as f32;
+                let out = 1.0 - (2.0 * phase - 1.0).abs();
+                let boat = landing.lerp(stop - seaward * long * 0.3, out);
+                art.vehicle(painter, sim_core::config::Craft::Barge, phase < 0.5, boat, 1.0 * bu, if phase < 0.5 { seaward } else { -seaward }, now, c.trader + 1, true);
+            }
             if follow == Some(c.trader) {
                 seen = Some(pos);
                 painter.circle_stroke(pos, long * 0.7, eframe::egui::Stroke::new(2.5, crate::PICKED));
@@ -21789,6 +21873,28 @@ pub fn shuttles(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &Pl
     let bu = plan.bu;
     let id = |name: &str| w.config.goods.iter().position(|g| g.name == name);
     let town = &w.settlements[s];
+    // Farm carts come in by the road to the store of what they grew, and go
+    // home empty.
+    let farm = town.sites.iter().find(|x| x.made > 0.1 && matches!(w.config.recipes[x.recipe].look, Look::Farm));
+    if let Some(g) = farm.and_then(|x| id(&w.config.recipes[x.recipe].output)) {
+        for (k, gate) in [plan.road.first(), plan.road.last()].into_iter().flatten().enumerate() {
+            let Some(mut way) = plan.net.path(w.store_of(g), *gate) else { continue };
+            way.reverse();
+            let long = street::length(&way);
+            let turn = f64::from(2.0 * long / (CART * bu)) + 6.0;
+            let gone = (((now + turn * 0.47 * k as f64) % turn) as f32) * CART * bu;
+            if gone > 2.0 * long {
+                continue;
+            }
+            let loaded = gone < long;
+            let (mut pos, mut run) = street::at(&way, if loaded { gone } else { 2.0 * long - gone });
+            if !loaded {
+                run = -run;
+            }
+            pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
+            art.vehicle(painter, sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, k + 5, true);
+        }
+    }
     for (k, site) in town.sites.iter().enumerate().filter(|(_, site)| site.made > 0.1).take(10) {
         let Some(plot) = plan.sites.get(k).and_then(|p| p.first()) else { continue };
         let recipe = &w.config.recipes[site.recipe];
@@ -25121,16 +25227,21 @@ impl App {
                 if left > route.days as f32 {
                     continue;
                 }
-                let at = (1.0 - left / route.days as f32).clamp(0.0, 1.0) * (route.path.len() - 1) as f32;
+                let share = (1.0 - left / route.days as f32).clamp(0.0, 1.0);
                 let afloat = w.config.transports[mode].quay;
                 let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, false, at) };
-                let pos = origin + point(at) * tile;
-                if !area.expand(20.0).contains(pos) {
-                    continue;
-                }
                 let craft = w.config.transports[mode].craft();
                 let long = sprites::length(craft) * unit;
-                pictures.vehicle(&painter, craft, true, pos, long, point(at + 0.25) - point(at - 0.25), time, x.to, true);
+                // A large order goes as a string of up to three, one behind
+                // another.
+                let many = ((x.amount * w.config.goods[x.good].bulk / w.config.transports[mode].capacity).ceil() as usize).clamp(1, 3);
+                for k in 0..many {
+                    let at = share * (route.path.len() - 1) as f32 - k as f32 * 1.4 * long / tile;
+                    let pos = origin + point(at.max(0.0)) * tile;
+                    if at >= 0.0 && area.expand(20.0).contains(pos) {
+                        pictures.vehicle(&painter, craft, true, pos, long, point(at + 0.25) - point((at - 0.25).max(0.0)), time, x.to + k, true);
+                    }
+                }
             }
         }
         for &(i, pos, color, size, craft, way, cargo) in &dots {
@@ -25789,8 +25900,12 @@ pub struct Plan {
     /// The line of the waterfront, and the breakwater of a great port.
     pub shore: Vec<Pos2>,
     pub mole: Vec<Pos2>,
-    /// Counting houses and warehouses along a great port's quay.
+    /// Counting houses along a great port's quay.
     pub kontors: Vec<Plot>,
+    /// The weigh house, or later the corn exchange, at the head of the square,
+    /// and the inn where the busiest road comes into it.
+    pub public: Option<Plot>,
+    pub inn: Option<Plot>,
     /// Where stalls may stand in the market, the best places first.
     pub stalls: Vec<Pos2>,
     pub net: Net,
@@ -26156,6 +26271,8 @@ impl Plan {
             shore: line(&self.shore),
             mole: line(&self.mole),
             kontors: self.kontors.iter().map(plot).collect(),
+            public: self.public.as_ref().map(plot),
+            inn: self.inn.as_ref().map(plot),
             stalls: line(&self.stalls),
             net: self.net.moved(move_to),
             church: plot(&self.church),
@@ -26435,14 +26552,31 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     }
     // Where things that want the water are put: a little inland of the shore.
     let quay = |off: f32, back: f32| shore_at(heart + along_shore * off * bu, seaward).map(|p| p - seaward * back * bu);
+    // Counting houses stand shoulder to shoulder just behind the quay.
     let kontors: Vec<Plot> = if harbour && port == 2 {
-        (0..4).filter_map(|k| quay((k as f32 - 1.5) * 2.2, 2.6).map(|p| ground.place(p, 1.6 * bu, 0.95 * bu, base + 60 + k))).collect()
+        (0..5)
+            .filter_map(|k| quay((k as f32 - 2.0) * 1.15, 2.1).filter(|&p| !wet(p)).map(|p| (k, p)))
+            .map(|(k, at)| {
+                ground.take(Rect::from_center_size(at - Vec2::new(0.0, 0.1 * bu), Vec2::new(1.1, 0.8) * bu));
+                Plot { at, w: 1.1 * bu, d: 0.8 * bu, seed: base + 60 + k, face: 3 }
+            })
+            .collect()
     } else {
         Vec::new()
     };
 
+    // From the Renaissance a town of any size has its public scales at the
+    // head of the square, and later a corn exchange.
+    let public = (assets::year(w) >= 1550 && wanted >= 150).then(|| {
+        let top = square[0].lerp(square[1], 0.66);
+        let at = top - Vec2::new(0.0, 0.1 * bu);
+        ground.take(Rect::from_center_size(at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.7, 1.0) * bu));
+        Plot { at, w: 1.6 * bu, d: 0.95 * bu, seed: base + 70, face: 3 }
+    });
+    let own = public.map(|p| Rect::from_center_size(p.at - Vec2::new(0.0, 0.45 * bu), Vec2::new(1.6, 0.9) * bu));
     // Burghers' houses close the square wall to wall, facing in, broken only
-    // where a street comes in.
+    // where a street comes in. They share their side walls, so only the
+    // streets and the water stop them.
     let mut frontage: Vec<Plot> = Vec::new();
     for k in 0..square.len() {
         let (a, b) = (square[k], square[(k + 1) % square.len()]);
@@ -26451,18 +26585,25 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         let out = if out.dot(a.lerp(b, 0.5) - heart) < 0.0 { -out } else { out };
         let (face, size) = facing(-out);
         let size = size * bu;
-        let step = (size.x * along.x.abs() + size.y * along.y.abs()).max(0.4 * bu) * 0.92;
-        let n = (a.distance(b) / step).floor().max(1.0) as usize;
-        for i in 0..n {
-            let p = a.lerp(b, (i as f32 + 0.5) / n as f32);
+        let step = (size.x * along.x.abs() + size.y * along.y.abs()).max(0.4 * bu) * 0.82;
+        let n = (a.distance(b) / step).round().max(1.0) as usize;
+        for i in 0..=n {
+            let p = a.lerp(b, i as f32 / n as f32);
             let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
-            let r = Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7);
-            if frontage.len() < wanted && ground.free(r) {
-                ground.take(r);
+            let crowded = frontage.iter().any(|h| h.at.distance(spot) < 0.55 * bu);
+            let public = own.is_some_and(|r| r.contains(spot));
+            if frontage.len() < wanted && !crowded && !public && !wet(spot) && !ground.way_near(spot, 0.22 * bu) {
+                ground.take(Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7));
                 frontage.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + frontage.len(), face });
             }
         }
     }
+    // The inn, with its yard, by the corner the busiest road comes in at.
+    let inn = site.gates.iter().max_by(|a, b| a.1.total_cmp(&b.1)).filter(|_| wanted >= 60).map(|&(way, _)| {
+        let by = |p: &Pos2| (*p - heart).normalized().dot(way);
+        let corner = square.iter().copied().max_by(|a, b| by(a).total_cmp(&by(b))).unwrap_or(heart);
+        ground.place(corner + way * 1.6 * bu, 1.8 * bu, 1.2 * bu, base + 71)
+    });
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
     let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
     let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2));
@@ -26829,7 +26970,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, inn, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
@@ -26962,6 +27103,29 @@ mod tests {
             for plot in plan.sites.iter().flatten() {
                 assert!(!square.contains(plot.at), "town {t}: works on the square");
             }
+        }
+    }
+
+    #[test]
+    fn houses_close_the_square_but_for_the_streets() {
+        let mut w = world();
+        let dry = |_: Vec2| false;
+        for t in 0..w.settlements.len() {
+            peopled(&mut w, t, 2000);
+            let plan = lay_out(&w, t, &inland(&dry));
+            let street = |p: Pos2| std::iter::once(&plan.road).chain(&plan.lanes).flatten().any(|q| q.distance(p) < 0.9 * plan.bu);
+            let (mut open, mut all) = (0, 0);
+            for k in 0..plan.square.len() {
+                let (a, b) = (plan.square[k], plan.square[(k + 1) % plan.square.len()]);
+                for i in 0..20 {
+                    let p = a.lerp(b, i as f32 / 20.0);
+                    all += 1;
+                    if !street(p) && !plan.houses.iter().any(|h| h.at.distance(p) < 1.1 * plan.bu) {
+                        open += 1;
+                    }
+                }
+            }
+            assert!(open * 10 < all, "town {t}: {open} of {all} of the frontage is open");
         }
     }
 
@@ -28193,6 +28357,8 @@ enum Thing {
     Pier(usize),
     Crane(usize),
     Kontor(usize),
+    Public,
+    Inn,
     /// Goods stacked on the quay.
     Stack(usize),
     House(usize),
@@ -28273,6 +28439,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         things.extend((0..stacks).map(|k| (k * plan.shore.len() / stacks + 1).min(plan.shore.len() - 1)).map(|i| (plan.shore[i].y - 0.55 * bu * plan.seaward.y, Thing::Stack(i))));
     }
     things.extend(plan.kontors.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Kontor(i))));
+    things.extend(plan.public.iter().map(|p| (p.at.y, Thing::Public)));
+    things.extend(plan.inn.iter().map(|p| (p.at.y, Thing::Inn)));
     for (k, plots) in plan.sites.iter().enumerate() {
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
     }
@@ -28536,7 +28704,34 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 art.draw(painter, "fountain", 0, plan::fountain_at(&plan.square, bu), bu * 0.8, 0.0, white);
             }
             Thing::Pier(i) => pier(painter, plan.piers[i], plan.seaward, bu, plan.port),
-            Thing::Kontor(i) => art.draw(painter, "warehouse", 0, plan.kontors[i].at, bu, 0.0, white),
+            Thing::Kontor(i) => {
+                let at = plan.kontors[i].at;
+                art.draw(painter, "countinghouse", 0, at, bu, 0.0, white);
+                let card = Card::new("A Counting House", format!("on the quay of {}", town.name));
+                explain(ui, Rect::from_center_size(at - Vec2::new(0.0, 0.7 * bu), Vec2::new(1.0, 1.4) * bu), ("kontor", i), style_card, card);
+            }
+            Thing::Public => {
+                let Some(plot) = &plan.public else { continue };
+                let exchange = assets::year(w) >= 1750;
+                art.draw(painter, if exchange { "cornexchange" } else { "weighhouse" }, 0, plot.at, bu, 0.0, white);
+                let (name, what) = if exchange { ("The Corn Exchange", "Grain is sold here by sample") } else { ("The Weigh House", "Lots are weighed and taxed here") };
+                let card = Card::new(name, format!("of {}", town.name)).row(what, "");
+                explain(ui, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.7 * bu), Vec2::new(1.5, 1.4) * bu), "public", style_card, card);
+            }
+            Thing::Inn => {
+                let Some(plot) = &plan.inn else { continue };
+                let house = if assets::year(w) >= 1750 { "villa" } else { "stonehouse" };
+                art.draw(painter, house, 3, plot.at, bu * 1.2, 0.0, white);
+                // A sign hung out, and guests' carts in the yard.
+                let arm = plot.at + Vec2::new(0.6 * bu, -0.55 * bu);
+                painter.line_segment([arm - Vec2::new(0.18 * bu, 0.0), arm + Vec2::new(0.12 * bu, 0.0)], Stroke::new(0.04 * bu, Color32::from_rgb(58, 40, 26)));
+                painter.circle_filled(arm + Vec2::new(0.06 * bu, 0.14 * bu), 0.11 * bu, Color32::from_rgb(196, 148, 52));
+                for (k, x) in [-0.75_f32, 0.35].into_iter().enumerate() {
+                    art.vehicle(painter, sim_core::config::Craft::Cart, false, plot.at + Vec2::new(x, 0.42) * bu, 1.1 * bu, Vec2::new(1.0 - 2.0 * k as f32, 0.1), time, k, false);
+                }
+                let card = Card::new("The Inn", format!("where the road comes into {}", town.name));
+                explain(ui, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "inn", style_card, card);
+            }
             Thing::Stack(i) => art.draw(painter, "cargo", 0, plan.shore[i] - plan.seaward * 0.55 * bu, bu * 0.7, 0.0, white),
             Thing::Crane(i) => art.draw(painter, "crane", 0, plan.piers[i] - plan.seaward * 0.7 * bu + plan.seaward.rot90() * 0.6 * bu, bu, 0.0, white),
             Thing::Wall(i) => art.draw(painter, "wall", plan.walls[i].1, plan.walls[i].0, bu, 0.0, white),
@@ -28547,6 +28742,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     if !close {
         return;
     }
+    goods_yard(painter, art, w, s, plan);
     market(ui, painter, art, w, s, plan, style_card, time);
     lamps(painter, art, plan);
     let square = Rect::from_points(&plan.square);
@@ -28801,10 +28997,25 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
             icons::draw(painter, good.icon, base - Vec2::new(0.0, 0.62 * bu), 0.08 * bu, hex(&good.color));
         }
     };
+    // Each trade keeps together: the pitches are taken in order up the square,
+    // the cloth and tool sellers nearest the hall at its head.
+    let mut goods = on_tables.clone();
+    goods.sort_by_key(|&g| !named(&custom.by_hall, g));
+    let mut pitches: Vec<usize> = (0..busy).collect();
+    pitches.sort_by(|&a, &b| {
+        let row = |i: usize| (plan.stalls[i].y / (0.6 * bu)).round();
+        row(a).total_cmp(&row(b)).then(plan.stalls[a].x.total_cmp(&plan.stalls[b].x))
+    });
+    let mut sold: Vec<(Option<usize>, bool)> = vec![(None, false); places];
+    for (rank, &i) in pitches.iter().enumerate() {
+        let k = rank * goods.len() / busy.max(1);
+        let first = rank == 0 || (rank - 1) * goods.len() / busy.max(1) != k;
+        sold[i] = (Some(goods[k]), first);
+    }
     for i in order {
         let base = plan.stalls[i];
-        let g = (i < busy).then(|| on_tables[i % on_tables.len()]);
-        stall(painter, base, i, g, i < on_tables.len());
+        let (g, sign) = sold[i];
+        stall(painter, base, i, g, sign);
         if let Some(g) = g {
             explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("stall", i), style_card, card_for(g, "A Stall"));
         }
@@ -28858,6 +29069,35 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
         let step = if walking { ((time * 7.0) as f32 + i as f32).sin() } else { 0.0 };
         let coat = [Color32::from_rgb(150, 72, 52), Color32::from_rgb(72, 96, 130), Color32::from_rgb(96, 116, 64), Color32::from_rgb(168, 140, 92), Color32::from_rgb(110, 80, 110)][i % 5];
         art.person(painter, feet, 0.42 * bu, coat, step, if walking { to - from } else { Vec2::new(0.0, -1.0) }, i);
+    }
+}
+
+/// What never comes to the square lies heaped in the yard, and a town with a
+/// station has its rails run in beside it.
+fn goods_yard(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan::Plan) {
+    let town = &w.settlements[s];
+    let (bu, yard) = (plan.bu, plan.yard);
+    let rail = w.config.transports.iter().filter_map(|t| t.needs.as_ref()).any(|need| w.config.works.iter().zip(&town.works).any(|(k, done)| &k.name == need && *done >= 1.0));
+    if rail {
+        let start = Pos2::new(yard.left(), yard.bottom() + 0.3 * bu);
+        let end = if plan.road.last().is_some_and(|p| p.x > yard.right()) { plan.road[plan.road.len() - 1] } else { start + Vec2::new(14.0 * bu, 0.0) };
+        let end = Pos2::new(end.x.max(yard.right() + 4.0 * bu), start.y);
+        let mut x = start.x;
+        while x < end.x {
+            painter.line_segment([Pos2::new(x, start.y - 0.2 * bu), Pos2::new(x, start.y + 0.2 * bu)], Stroke::new(0.1 * bu, Color32::from_rgb(86, 62, 42)));
+            x += 0.35 * bu;
+        }
+        for dy in [-0.12, 0.12] {
+            painter.line_segment([start + Vec2::new(0.0, dy * bu), end + Vec2::new(0.0, dy * bu)], Stroke::new(0.05 * bu, Color32::from_rgb(70, 68, 74)));
+        }
+    }
+    let custom = &assets::of(w).1.market;
+    let heaped = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0 && custom.elsewhere.contains(&w.config.goods[g].name));
+    for (k, g) in heaped.enumerate().take(4) {
+        let at = Pos2::new(yard.left() + (0.6 + 1.0 * k as f32) * bu, yard.center().y);
+        let good = &w.config.goods[g];
+        let size = bu * (0.7 + 0.2 * (town.stock[g] * good.bulk / 2000.0).sqrt().min(2.0) as f32);
+        art.draw(painter, "heap", 0, at, size, 0.0, hex(&good.color));
     }
 }
 

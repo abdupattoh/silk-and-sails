@@ -121,6 +121,9 @@ pub struct Market {
     pub wagons: Vec<String>,
     pub quay: Vec<String>,
     pub elsewhere: Vec<String>,
+    /// Goods whose pitches lie nearest the market hall.
+    #[serde(default)]
+    pub by_hall: Vec<String>,
 }
 
 fn read(text: &str) -> Result<Vec<Scenery>, String> {

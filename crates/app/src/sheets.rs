@@ -1,6 +1,6 @@
 // Written by tools/art/render.py. Do not edit by hand.
 
-pub const SHEETS: [&[u8]; 9] = [include_bytes!("../art/sheet0.png"), include_bytes!("../art/sheet1.png"), include_bytes!("../art/sheet2.png"), include_bytes!("../art/sheet3.png"), include_bytes!("../art/sheet4.png"), include_bytes!("../art/sheet5.png"), include_bytes!("../art/sheet6.png"), include_bytes!("../art/sheet7.png"), include_bytes!("../art/sheet8.png")];
+pub const SHEETS: [&[u8]; 10] = [include_bytes!("../art/sheet0.png"), include_bytes!("../art/sheet1.png"), include_bytes!("../art/sheet2.png"), include_bytes!("../art/sheet3.png"), include_bytes!("../art/sheet4.png"), include_bytes!("../art/sheet5.png"), include_bytes!("../art/sheet6.png"), include_bytes!("../art/sheet7.png"), include_bytes!("../art/sheet8.png"), include_bytes!("../art/sheet9.png")];
 
 /// Name, heading, sheet, x, y, width, height, the ground point within it, and
 /// its pixels to one unit of the models.
@@ -955,4 +955,12 @@ pub const SPRITES: &[(&str, u8, u8, u16, u16, u16, u16, f32, f32, f32)] = &[
     ("tilt_snow", 0, 7, 934, 0, 106, 41, 52.6, 83.9, 120.0),
     ("table", 0, 8, 0, 0, 155, 105, 70.0, 80.9, 120.0),
     ("table_snow", 0, 8, 157, 0, 140, 87, 69.0, 80.9, 120.0),
+    ("cornexchange", 0, 9, 818, 0, 260, 159, 106.2, 109.9, 120.0),
+    ("cornexchange_snow", 0, 9, 1080, 0, 206, 112, 106.2, 109.9, 120.0),
+    ("countinghouse", 0, 9, 0, 0, 219, 248, 74.5, 201.8, 120.0),
+    ("countinghouse_snow", 0, 9, 221, 0, 150, 244, 72.5, 201.8, 120.0),
+    ("heap", 0, 9, 1288, 0, 71, 44, 33.1, 25.6, 120.0),
+    ("heap_snow", 0, 9, 1361, 0, 69, 43, 33.1, 25.6, 120.0),
+    ("weighhouse", 0, 9, 373, 0, 266, 219, 94.0, 157.9, 120.0),
+    ("weighhouse_snow", 0, 9, 641, 0, 175, 210, 86.0, 157.9, 120.0),
 ];

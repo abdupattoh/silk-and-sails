@@ -4,6 +4,7 @@
 
 use crate::art;
 use crate::plan::Plan;
+use sim_core::config::Look;
 use crate::sprites::{SQUASH, Sprites};
 use crate::{hex, icons, street};
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Vec2};
@@ -165,8 +166,14 @@ impl Dock {
             // Callers are taken up a little way out.
             let near = |p: Pos2| stop + (p - stop).normalized() * p.distance(stop).min(12.0 * bu);
             let (from, to) = (near(from), near(to));
+            // Off a bare beach a great ship cannot lie alongside: it anchors
+            // out, and a boat plies between it and the landing.
+            let off_beach = transport.quay && plan.port == 0 && craft == sim_core::config::Craft::Sail;
+            let landing = stop;
+            let stop = if off_beach { stop + seaward * 4.0 * bu } else { stop };
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
+                let stop = landing;
                 let mut way = plan.net.path(w.store_of(g), stop).unwrap_or_else(|| vec![plan.stores[w.store_of(g)].at]);
                 way.push(stop);
                 way
@@ -228,6 +235,12 @@ impl Dock {
             };
             let long = bu * if transport.quay { 2.2 } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
             art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
+            if off_beach && !moving {
+                let phase = ((now - start) * 0.25).fract() as f32;
+                let out = 1.0 - (2.0 * phase - 1.0).abs();
+                let boat = landing.lerp(stop - seaward * long * 0.3, out);
+                art.vehicle(painter, sim_core::config::Craft::Barge, phase < 0.5, boat, 1.0 * bu, if phase < 0.5 { seaward } else { -seaward }, now, c.trader + 1, true);
+            }
             if follow == Some(c.trader) {
                 seen = Some(pos);
                 painter.circle_stroke(pos, long * 0.7, eframe::egui::Stroke::new(2.5, crate::PICKED));
@@ -350,6 +363,28 @@ pub fn shuttles(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &Pl
     let bu = plan.bu;
     let id = |name: &str| w.config.goods.iter().position(|g| g.name == name);
     let town = &w.settlements[s];
+    // Farm carts come in by the road to the store of what they grew, and go
+    // home empty.
+    let farm = town.sites.iter().find(|x| x.made > 0.1 && matches!(w.config.recipes[x.recipe].look, Look::Farm));
+    if let Some(g) = farm.and_then(|x| id(&w.config.recipes[x.recipe].output)) {
+        for (k, gate) in [plan.road.first(), plan.road.last()].into_iter().flatten().enumerate() {
+            let Some(mut way) = plan.net.path(w.store_of(g), *gate) else { continue };
+            way.reverse();
+            let long = street::length(&way);
+            let turn = f64::from(2.0 * long / (CART * bu)) + 6.0;
+            let gone = (((now + turn * 0.47 * k as f64) % turn) as f32) * CART * bu;
+            if gone > 2.0 * long {
+                continue;
+            }
+            let loaded = gone < long;
+            let (mut pos, mut run) = street::at(&way, if loaded { gone } else { 2.0 * long - gone });
+            if !loaded {
+                run = -run;
+            }
+            pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
+            art.vehicle(painter, sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, k + 5, true);
+        }
+    }
     for (k, site) in town.sites.iter().enumerate().filter(|(_, site)| site.made > 0.1).take(10) {
         let Some(plot) = plan.sites.get(k).and_then(|p| p.first()) else { continue };
         let recipe = &w.config.recipes[site.recipe];

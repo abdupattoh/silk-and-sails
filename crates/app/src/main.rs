@@ -1243,16 +1243,21 @@ impl App {
                 if left > route.days as f32 {
                     continue;
                 }
-                let at = (1.0 - left / route.days as f32).clamp(0.0, 1.0) * (route.path.len() - 1) as f32;
+                let share = (1.0 - left / route.days as f32).clamp(0.0, 1.0);
                 let afloat = w.config.transports[mode].quay;
                 let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, false, at) };
-                let pos = origin + point(at) * tile;
-                if !area.expand(20.0).contains(pos) {
-                    continue;
-                }
                 let craft = w.config.transports[mode].craft();
                 let long = sprites::length(craft) * unit;
-                pictures.vehicle(&painter, craft, true, pos, long, point(at + 0.25) - point(at - 0.25), time, x.to, true);
+                // A large order goes as a string of up to three, one behind
+                // another.
+                let many = ((x.amount * w.config.goods[x.good].bulk / w.config.transports[mode].capacity).ceil() as usize).clamp(1, 3);
+                for k in 0..many {
+                    let at = share * (route.path.len() - 1) as f32 - k as f32 * 1.4 * long / tile;
+                    let pos = origin + point(at.max(0.0)) * tile;
+                    if at >= 0.0 && area.expand(20.0).contains(pos) {
+                        pictures.vehicle(&painter, craft, true, pos, long, point(at + 0.25) - point((at - 0.25).max(0.0)), time, x.to + k, true);
+                    }
+                }
             }
         }
         for &(i, pos, color, size, craft, way, cargo) in &dots {

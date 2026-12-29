@@ -788,6 +788,64 @@ def table():
     stall(roofed=False)
 
 
+def countinghouse():
+    """A merchant's house at the quay: tall, stepped, with a hoist in the
+    gable."""
+    house("8c4634", "7c4a34", w=0.95, d=0.85, storeys=3, pitch=0.6, wall_kind="brick", ridge="y", stepped=True)
+    door(0, -0.45, w=0.26, h=0.3)
+    wood = mat("4a3524", "planks")
+    rod((0, -0.38, 1.38), (0, -0.66, 1.38), 0.022, wood)
+    rod((0, -0.64, 1.38), (0, -0.64, 1.02), 0.006, wood)
+    crate(0, -0.64, 0.9, 0.12)
+    barrel(0.3, -0.55)
+
+
+def weighhouse():
+    """Where lots are weighed and taxed: the great scales hang before an open
+    arch."""
+    wm, rm, dark = mat("a85a3c", "brick"), mat("7c4a34", "tiles"), mat("2c2622")
+    trim = mat("e0d4b4", "stone")
+    box(0, 0, 0, 1.3, 0.85, 0.95, wm)
+    gable(0, 0, 0.95, 1.3, 0.85, 0.6, rm, wm)
+    box(0, -0.43, 0, 0.6, 0.02, 0.45, dark)
+    for x in (-0.45, -0.15, 0.15, 0.45):
+        window(x, -0.43, 0.62, 0.12, 0.2)
+    for z in (0.5, 0.9):
+        box(0, -0.435, z, 1.34, 0.02, 0.04, trim)
+    iron = mat("34323a", "plain", 0.4)
+    rod((0, -0.45, 0.5), (0, -0.68, 0.5), 0.018, iron)
+    rod((-0.3, -0.68, 0.46), (0.3, -0.68, 0.46), 0.014, iron)
+    for x in (-0.3, 0.3):
+        rod((x, -0.68, 0.46), (x, -0.68, 0.16), 0.005, iron)
+        box(x, -0.68, 0.13, 0.2, 0.2, 0.025, mat("8a6a44", "planks"))
+    crate(0.3, -0.68, 0.155, 0.11)
+    barrel(-0.3, -0.68, 0.155)
+
+
+def cornexchange():
+    """Where grain is sold by sample: a stone front with columns and a clock."""
+    stone, lead = mat("d8ccb0", "stone"), mat("5a626c", "tiles")
+    box(0, 0, 0, 1.55, 0.8, 0.7, stone)
+    for i in range(6):
+        x = -0.6 + i * 0.24
+        rod((x, -0.48, 0), (x, -0.48, 0.62), 0.035, stone, 10)
+    box(0, -0.45, 0.62, 1.4, 0.14, 0.1, stone)
+    gable(0, -0.3, 0.72, 0.9, 0.36, 0.3, lead, stone, along="y")
+    gable(0, 0.05, 0.7, 1.55, 0.7, 0.25, lead, stone)
+    rod((0, -0.49, 0.84), (0, -0.47, 0.84), 0.09, mat("f4f0e6"), 14)
+    door(0, -0.4, w=0.2, h=0.36)
+
+
+def heap():
+    """A heap of loose stuff, to be tinted: coal, ore or grain."""
+    stuff = mat("d8d4cc", "plain")
+    rnd = random.Random(7)
+    ball(0, 0, 0.02, 0.22, stuff, squash=0.6, rough=0.25, seed=3)
+    for i in range(22):
+        a, r = rnd.random() * math.tau, 0.1 + rnd.random() * 0.2
+        ball(math.cos(a) * r, math.sin(a) * r * 0.8, 0.02, 0.03 + rnd.random() * 0.03, stuff, rough=0.4, seed=i, detail=1)
+
+
 def tilt():
     """A plain cloth over a stall, to be tinted: hemp or waxed linen."""
     cloth = mat("eeeae0", "cloth")
