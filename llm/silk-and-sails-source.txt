@@ -1,4 +1,4 @@
-Version: v0.30.237
+Version: v0.30.238
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -9,6 +9,7 @@ Files:
   README.md
   docs/ages.md
   docs/cities.md
+  docs/clamping_audit.md
   docs/engine-performance-design.md
   docs/engine-performance-review.md
   docs/families.md
@@ -638,6 +639,129 @@ them. The smithy overlay still hurts on top (poorest tenth's food -2.8).
 Rules that protect a town should be the same in every era, or passing from one
 era to the next switches them on or off. Still differing: food orders begin at
 300 people in 1400 and 1,000 in 1850, and only 1400 markets keep two floats.
+
+===== FILE: docs/clamping_audit.md =====
+
+# Clamping Audit & High-ROI Changes for Historical Reality (v0.30.230)
+Status: complete source audit of crates/core/src/*.rs and packs/*.toml at **v0.30.230**. Separates legitimate physical bounds from compensating economic clamps, diagnoses *why* each clamp was originally needed, and ranks a safe, measurable ROI set of changes that improves historical reality while keeping runs smooth, fast, and stable.
+> **Checked against the code at v0.30.237** (the audit was written before the 2 km
+> map and the new 1850 loads, so its line numbers and its 3 km remarks are old).
+> Confirmed: outside prices are heard only once, at the start; the 20-person
+> floor in the price level; 1850 lacks `quay_prices`, `keep_floats = 2` and
+> `sweep = 0.05`, and orders food ahead only from 1,500 heads (1400: 300);
+> 1400 elasticity 0.75; `comfort_plenty = 30`; the export floor is not scaled
+> by the price level. Spoilage of consigned debts is town-wide, but no pack
+> uses `unpaid = "consign"`, so it has no effect today. Not checked: the
+> granary arithmetic, the merchants' timber buying, the 1850 opening hunger
+> figures and every expected effect.
+
+## 1. Taxonomy: Which Clamps Belong in a Historical Engine?
+Not every .clamp(), .min(), or .max() in sim_core is bad. Every bound in v0.30.230 falls into one of three categories:
+ 1. **Category A — Physical & Accounting Invariants *(Keep All)*:**
+   * Non-negative stocks, purses, capacities, and store room (stock.max(0.0), room_for(), Books::check in hard.rs), [0.0, 1.0] probability/mitigation shares, and numerical quadrature step bounds (FINE = 32 in market.rs). Removing these breaks conservation laws.
+ 2. **Category B — Historical Institutions *(Keep, Unify Across Eras)*:**
+   * Rules real historical authorities enforced: municipal famine reserves (keep_days, reserve_days), gate tolls and customs (toll, duty), guild town-size thresholds (min_people), and tax allowances (free_per_head).
+ 3. **Category C — Compensating Economic Clamps *(Target for Replacement)*:**
+   * Artificial price ceilings/floors, discontinuous boolean cliffs, shadow-coin debt tapers, nominal export floors that ignore local deflation, and whole-day travel quantization. Each exists only to damp an instability created by an adjacent simplification—and each quietly causes one of the "Known rough edges" in README.md and docs/roadmap.md.
+## 2. Full Inventory of Category C Clamps in v0.30.230
+| Location (v0.30.230) | Current Clamp / Guard | Historical Distortion Caused | Why It Was Originally Needed |
+|---|---|---|---|
+| **market.rs:32–38**
+lib.rs:1349 | **asking() floor reserve_price = 0.3 * base_price** *(unscaled by wealth / money_level!)* | Blocks **Hume's Price-Specie Flow**: when a poor village or deficit port loses coin (money_level \to 0.25), its local price is 0.25 \times \text{base}, yet traders are forced to pay 0.30 \times \text{base}—choking off the cheap exports that historically pulled silver back into poor regions. | Stopped traders from buying out a zero-coin town's entire food shelf for 0.025\times base when used[g] goods deflated. |
+| **packs/northern_1400.toml:301**
+lib.rs:766 | **1400 price_elasticity = 0.75** vs. 1850 1.0 *(plus stock_days = 40 vs. 20)* | **Historically backwards (Gregory King's Law):** 1400 grain prices were *more* sensitive to harvest scarcity (e > 1) than 1850 rail-era prices. Also forces 1400 off the division fast-path onto double-sqrt and splits era rules before ages.md. | Damped 1400's 3.6x seasonal grain swing (v0.30.167) because farms stopped growing winter grain once summer spot prices dipped, and granary room (60/head) filled before keep_days = 90 could act. |
+| **lib.rs:783–790**
+lib.rs:736–751 | **!used[g] cliff:** makers_price = 0.35, worthless_price = 0.001, and wealth() = 1.0 | Creates a **114\times price cliff** when 0.01\text{ units/day} of local use flips used[g] from false to true. Caps pure rural extractors (iron ore, furs, village yarn, pre-1850 coal) at 0.35\times base even during world-wide shortages, starving rural purses while middlemen take 95\% of the rent. | Prevented rich non-consuming towns from bidding 4\times base on goods they neither eat nor process, which made traders ping-pong furs and ore between towns. |
+| **market.rs:89–98**
+lib.rs:1020–1034, 1165 | **Negative market_cash shadow coin + credit_floats = 64.0 taper** *(and town-wide spoilage haircut on Consign)* | Markets still mint \sim 119\text{k} of shadow coin on credit; meanwhile Unpaid::Consign (lib.rs:1024) decays **every** workshop's owed debt by total town food spoilage—so rotting bread wipes out IOUs owed to smiths and weavers! | Pure Consign lost -7% people because pay_wages() swept market cash out to owners (20%/day in 1850) faster than harvest/ship cycles returned it, and spoiled food left immortal IOUs. |
+| **outside.rs:58, 86**
+lib.rs:1344 | **Hard 2.0 * credit wall (abroad_wants)** + no outbound backhaul on fetch + stale hear_of_abroad | London, Bruges, and Hamburg hit 2.0 * credit and **abruptly shut off all imports** (docs/cities.md:83), starving 1400/1850 smithies and cotton trials. Ships on fetch runs sail abroad **empty** carrying pure coin whenever no export solo-pays trip_cost, and trade_abroad() never updates port gossip when foreign market_cash rises! | Capped cumulative trade deficits so the map's fixed coin supply could not drain 100\% into overseas markets. |
+| **lib.rs:809** | **town.population.max(20) floor** inside money_level(), plus coin_factor_min/max = [0.25, 4.0] | As a struggling village shrinks from 40 to 12 people (docs/ages.md:107), .max(20) pretends 20 people still live there—crushing money_level twice as fast, deflating its food bid prices, and pushing the village to 0 (deserted). Also wrong by 100\times in real_1400.toml. | Guarded against division by zero in population == 0 towns (before ghost-town coin inheritance existed). |
+| **map.rs:367**
+people.rs:108, 148 | **Whole-day .ceil().max(1.0) route clamp** (days as u32) | Compresses a 5 km hop and a 50 km hop (or a 70 km/day barge and 250 km/day train on 3 km tiles!) into the same **1 day**, creating 2x profit cliffs at day boundaries and blocking steam_1850.toml from sharing 1400's 3 km map scale. | Discrete 1-day simulation tick (Place::Road { left: u32 }). |
+| **lib.rs:1046–1053**
+northern_1400.toml:381 | **Household comfort gate comfort_plenty = 30.0, ceiling comfort_most = 2.0** | A household must hold **30\times** its daily non-food goods bill before buying *any* extra cloth, tools, or salted fish, then hard-stops at 2\times. Traps surplus coin idle in rich towns instead of turning prosperity into craft demand. | Stopped rich groups from emptying a shallow market's entire shelf of salt or cloth in a single tick. |
+| **packs/*.toml**
+lib.rs:1166, 1404 | **Era-split clamps:** reserve_output (1000 vs 1.25), provision.from_people (300 vs 1500), quay_prices (true vs false), keep_floats (2 vs 1) | Breaks 1850 Ackerfeld (840 heads < 1500, so it cannot order food ahead and hits 62% fed on Day 18!) and prevents a continuous 1400 -> 1850 run (ages.md) without flipping rules mid-game. | Tuned separately per era before quay_prices, keep_floats = 2, and 3 km scaling were introduced. |
+| **labour.rs:175, 232, 319** | **shared_income = 0.75** *(shared with owners in settle()!)* & street_fee 0.1 * earned cap | Socializing 75\% of every workshop's payroll across all townsfolk (including non-working owners) flattens real wage differences between thriving and dying trades and forces 15–20% of workers' shared pool into owners.purse. | Early versions had no services, porters, builders, posts, or alms, so non-goods workers starved without a 75\% town-wide pool. |
+## 3. Ranked High-ROI Set of Changes (Realistic, Smooth & Stable)
+Every change below **removes or softens artificial clamping**, **preserves Books::check conservation**, **adds zero hot-loop cost** (one item even speeds 1400 up further!), and can be A/B tested cleanly with cargo run --release -p sim-core --example scorecard.
+### ROI #1: Unclamp Export Pricing & Overseas Price-Specie Flow (market.rs, outside.rs, lib.rs)
+ *  effort: Small (~35 lines) | **Speed impact:** Neutral | **Stability:** *Improves* macro stability (self-balancing coin flows).
+ * **Three coupled changes:**
+   1. **Scale reserve_of(s, g) by money_level(s).min(1.0) on locally made surpluses (market.rs:32–38):**
+     When a coin-poor village or port (money_level < 1.0) has produced a good (made_here[g] or stock[g] > target[g]), scale its trader export floor by self.money_level(s).min(1.0) (while keeping reserve_price unscaled on scarce stock < target food so rich traders still can't strip a poor village's last loaf!). Poor towns can now export wool, timber, yarn, ore, and fish competitively to earn silver back.
+   2. **Refresh hear_of_abroad() daily inside trade_abroad() (outside.rs:86):**
+     hear_of_abroad()'s doc comment states *"What is asked at an outside market is known in every port and pack"*, yet it is only called **once at Day 0**! As London or Bruges accumulates domestic coin (market_cash \to 1.8\times float), its bid prices for domestic exports nearly double—calling self.hear_of_abroad() inside trade_abroad() (only 2–3 outside nodes, O(\text{traders}) pointer copy of Arc<[f64]>) lets port ships see that signal immediately instead of hitting the 2.0 * credit wall blind.
+   3. **Allow outbound backhaul cargo on fetch voyages (lib.rs:1388):**
+     When decide() commits to sailing/driving to from on an empty fetch trip (so round-trip 2 * trip_cost is *already* justified by the return cargo!), check if any exportable good at here (for_sale & to_spare) beats **marginal** handling cost (there_bid * glut - toll > asking(here, g)) while keeping enough cash for the target fetch load. Ships bound for London to buy iron stop sailing out with empty holds when timber, wool, herring, or cloth is sitting on the quay.
+ * **Expected scorecard & money effect:** Fewer towns pinned at money_level <= 0.26 (floor column in examples/money.rs), overseas markets stay off their 2.0 * credit hard ceiling, and trials/smithy_1400.toml / cotton_1850.toml stop draining domestic liquidity.
+### ROI #2: Unify Era Safeguards & Fix the 1850 Port Startup Crunch (packs/*.toml, lib.rs:809)
+ * **Effort:** Tiny (~15 lines across packs + 1 line in lib.rs) | **Speed impact:** Neutral | **Stability:** Eliminates 1850 port Day-18 hunger (roadmap.md issue (a)) and shrinkage death-spiral in tiny villages.
+ * **Changes:**
+   1. **Remove the population.max(20) phantom-headcount floor in money_level() (lib.rs:809):**
+     Use town.population.max(1) (if town.population == 0 { return 1.0; }). A village of 14 model people is no longer priced as if 20 people lived there, stopping artificial deflation as small villages dip below 20 heads (and making money_level scale-invariant between 1:100 packs and 1:1 real_scale).
+   2. **Align 1850 market & port rules with 1400 (packs/steam_1850.toml):**
+     * Set provision.from_people = 300 (was 1500—which locked 600–900-head 1850 great ports like Ackerfeld out of ordering food ahead!), and enable export.quay_prices = true.
+     * Set market.keep_floats = 2.0 and market.sweep = 0.05 in steam_1850.toml (matching northern_1400.toml so 1850 markets retain a two-float cash cushion instead of sweeping 20\%/\text{day} out to owners and borrowing it back as shadow debt).
+     * Prevent merchants from hoarding building timber during Month 1 when town.stock[timber] < town.target[timber] (merchants.rs:46: require town.stock[g] > town.target[g] * 0.8 before warehouse merchants buy up cheap spot stock, fixing Ackerfeld's 22% house upkeep in roadmap.md (a)).
+ * **Expected scorecard effect:** Cures 1850 great-port opening hunger (62% \to >92\%), cuts 1850 negative market_cash debt by >50\%, and leaves zero era-specific rule switches in the way of ages.md.
+### ROI #3: Replace 1400's Backwards price_elasticity = 0.75 Clamp With Physical Barn/Granary Carryover (lib.rs, store.rs, northern_1400.toml)
+ * **Effort:** Small (~25 lines) | **Speed impact:** **Faster!** (1400 joins 1850 on e == 1.0, replacing two sqrts per scarcity_at() with plain division ratio!) | **Stability:** Keeps annual grain swing \le 2.3\times *historically*.
+ * **Why keep_days = 90 failed to steady 1400 grain in v0.30.167 (docs/seeding.md:57):**
+   In northern_1400.toml, a village of 60 people has bakery per_head = 1.2 (72 grain/day workshop input capacity!) plus porridge demand (23 grain/day) \implies daily[grain] = 95/day. Its granary only holds 60 * 60 = 3,600 units (**37.9 days of daily[grain]**—less than stock_days = 40 and far below keep_days = 90!). So granary physically hit 100\% full at 38 days, shutting farms down in late summer and forcing price_elasticity = 0.75 to damp the winter spike!
+ * **Historical Replacement:**
+   1. Size daily_use for processing workshops (bakery, salter, bloomery) in retarget()—or laying_by() (store.rs:36)—against **human meal/good consumption + active site.made** rather than unstaffed per_head * population theoretical capacity (72 loaves/day for 60 eaters!), *or* raise granary space_per_head (60 \to 110) so keep_days = 90 of actual town grain consumption physically fits in the barns!
+   2. While laying_by(s, grain) is active (autumn harvest before winter), treat the town's winter reserve (keep_days of meals, minus current stock) as part of the granary's normal seasonal buffer (held[grain] in retarget, tapering down in winter as winter() rises, or letting [merchants] operate in market towns from from_people = 80 instead of 200).
+   3. Restore **price_elasticity = 1.0** (and stock_days = 25–30) in northern_1400.toml, matching steam_1850.toml!
+ * **Expected scorecard & speed effect:** Both eras share price_elasticity = 1.0; seasonal grain swing stays \sim 1.9\text{--}2.3\times from real physical harvest-to-winter storage rather than an inverted demand curve; and 1400 gains another 5–10% engine speed.
+### ROI #4: Replace the makers_price = 0.35 Boolean Cliff With Smooth Export-Market Discovery (lib.rs:736–791)
+ * **Effort:** Small (~20 lines) | **Speed impact:** Neutral | **Stability:** High (eliminates a 114\times discontinuity when used[g] toggles).
+ * **The Fix:**
+   Why did !used[g] && made_here[g] clamp scarcity at makers_price = 0.35? Only so an isolated village mining iron ore or trapping furs wouldn't bid its *own* local price up to 10\times base when its shelf was empty!
+   * Yet capping a producer town's price at 0.35\times base even when visiting traders have bought every single unit (stock -> 0) means **strong export demand never raises the producer's price above 0.35x**, starving miners, trappers, and village spinners of coin!
+   * **Smooth historical rule:** Track a 30-day EMA of **actual trader export off-take** exported_daily[g] in each settlement (updated in decide() when a trader loads bought units). Add exported_daily[g] into town.daily[g] (so used[g] becomes smoothly continuous with real trade demand, with wealth() kept at 1.0 for the export-driven share of demand so rich ports don't self-inflate re-exports!).
+   * **What happens automatically:**
+     * If *nobody* comes to buy a village's iron ore or pre-1710 coal, exported_daily == 0, so target stays tiny and price stays at makers_price (0.35) / worthless_price.
+     * The moment urban bloomeries, smithies, or weavers send traders to buy iron ore, yarn, or furs, exported_daily[g] rises, lifting the village's target[g] and letting scarcity bid the village's price up to 0.8x–1.5x base when shelves are stripped—**paying rural miners, spinners, and trappers a real living wage without a single clamp tweak!**
+### ROI #5: Fix Per-Good Consign Spoilage so Shadow-Coin Credit Can Be Retired (lib.rs:1020–1034, 1179)
+ * **Effort:** Small (~30 lines) | **Speed impact:** Neutral | **Stability:** Plugs the two leaks that made Unpaid::Consign lose -7% people in v0.30.169.
+ * **Two concrete bugfixes before re-testing unpaid = "consign" vs. credit_floats = 64:**
+   1. **Per-good consignment decay (lib.rs:1020–1034):**
+     Currently spoil() computes lost / held summed across **all** goods in town.stock, so fast-rotting bread (25%/day) and fresh fish (20%/day) destroy site.owed payables belonging to smiths, weavers, woodcutters, and grain farmers!
+     * Fix: Decay each site.owed **only by the spoilage rate of that site's own output good** (let g = self.config.recipes[site.recipe].output_id; site.owed *= 1.0 - (self.config.goods[g].spoil * keeping[g]).min(1.0);), and apply the same per-good stores_lost factor during fires/floods (hazard.rs:152). Durable-craft makers never lose a penny of consigned IOUs to rotting fish.
+   2. **Stop pay_wages() market-loss bailouts from taxing poor workers when owners exist (lib.rs:1174–1182):**
+     Currently, when town.market_cash < market_float, moved is negative (up to -5% of town.household_cash), and if owners.purse < -moved, town.household_cash drops by more than owners.purse—forcing settle() to garnish starving workers' purses to recapitalize the burghers' market! Cap -moved to owners.purse whenever [ownership] is enabled.
+ * **Measurement gate:** Re-run scorecard.rs with unpaid = "consign" after ROI #2 and these two fixes. If population and poorest-tenth food now match credit_floats = 64 within noise, **retire shadow-coin credit (Unpaid::Credit + credit_floats) completely** in both packs!
+### ROI #6: Sub-Day Effective Route Economics (map.rs:367, lib.rs, provision.rs)
+ * **Effort:** Small–Medium (~30 lines) | **Speed impact:** Neutral | **Stability:** Unlocks km_per_tile = 3.0 for steam_1850.toml without .ceil() speed ties.
+ * **The Fix:**
+   Keep Place::Road { left: u32 } at whole ticks (route.days = exact_days.ceil().max(1.0) as u32) so daily movement and arrival hooks stay simple and fast, **while storing pub exact_days: f64 ((km / transport.km_per_day).max(0.15)) on Route (map.rs:285)**:
+   * Use route.exact_days in:
+     1. carriage() (provision.rs:23–28) so river barges, steamers, and trains preserve their exact continuous cost-per-km advantage on 3 km tiles instead of tying at 1.0 day.
+     2. Trader trip_cost and profit / (exact_days + handling_days) in options() and decide() (lib.rs:1254, 1274, 1360)—charging upkeep over the trip equal to exact_days * cost_per_day (e.g., on departure or scaled per step exact_days / f64::from(days)).
+     3. peril survival (1.0 - peril).powf(exact_days) (lib.rs:1253).
+ * **Payoff:** Eliminates the artificial 1-day vs. 2-day step-function cliff across the whole map and lets steam_1850.toml adopt km_per_tile = 3.0 cleanly with trains and steamers beating wagons on every route length.
+### ROI #7: Smooth Household Satiation & Pure-Worker shared_income (lib.rs:1049, labour.rs:232, packs/*.toml)
+ * **Effort:** Tiny (~15 lines) | **Speed impact:** Neutral | **Stability:** Lifts 1400 "other needs met" and reduces dead coin pooling in rich purses.
+ * **Two adjustments:**
+   1. **Lower comfort_plenty (30.0 \to 6.0) and raise comfort_most (2.0 \to 3.0) (packs/*.toml, lib.rs:1049):**
+     Requiring a household's daily budget to exceed **30\times** its daily non-food basket before buying *any* extra cloth, tools, beer, or salted fish means middle-income artisans buy strictly 1.0x forever while rich owners hit 2.0x and hoard the rest. Starting gentle Michaelis-Menten scaling once liquid savings exceed ~6 days of comfort goods (comfort_plenty = 6.0, tapering smoothly toward 3.0x) turns rising real wages into steady demand for urban crafts.
+   2. **Keep shared_income among working households (labour.rs:232–249):**
+     In v0.29.52, excluding 1400 owners (15\% of people, 5\% capital_share) from 100% of shared_income left burghers short of food because guild masters also worked with their hands. Instead of all-or-nothing, weight owners' share of the shared_income pool in settle() by (1.0 - capital_share * 2.0).clamp(0.0, 1.0):
+     * In **1400 (capital_share = 0.05)**: guild burghers still receive 90% of a working head's local circulation share (staying well-fed!) while letting you lower shared_income from 0.75 \to 0.55 now that services, porters, builders, posts, and alms exist.
+     * In **1850 (capital_share = 0.35)**: industrial capitalists live on their 35% profit share + dealer/merchant dividends instead of taking 20% of factory workers' shared wage pool!
+## 4. Summary Priority & Verification Matrix
+Following CLAUDE.md, test and commit **one tier at a time**, running cargo test --release --features sim-core/slow-tests, examples/money, and examples/scorecard -- --maps 8 --lucks 3 on both northern_1400.toml and steam_1850.toml:
+| Priority | Change Set | Clamps Retired / Softened | Key Metrics to Watch (scorecard & money) |
+|---|---|---|---|
+| **1** | **Unify 1850/1400 Protections & Fix .max(20) Floor** *(ROI #2)* | population.max(20), 1850/1400 split on provision, quay_prices, keep_floats | 1850 great-port Month-1 fed % (62% \to >92\%); 1400 village desertion \le 2\%; 1850 market debt \downarrow. |
+| **2** | **Price-Specie Flow: Scaled reserve_price, Live hear_of_abroad & fetch Backhaul** *(ROI #1)* | Unscaled nominal reserve_price floor; blind 2x credit overseas wall | floor towns in money.rs \downarrow; abroad coin stays < 1.8 \times \text{credit}; other needs met \uparrow. |
+| **3** | **Granary Winter Carryover & Unified price_elasticity = 1.0** *(ROI #3)* | Backwards 1400 price_elasticity = 0.75 & stock_days = 40 | 1400 grain seasonal swing stays \le 2.3\times at e = 1.0; examples/speed 1400 pace \uparrow. |
+| **4** | **Continuous Export-Demand Discovery for Rural Makers** *(ROI #4)* | makers_price = 0.35 boolean !used[g] ceiling on ore, furs, yarn | Rural mining/spinning/trapping earns \uparrow; poorest tenth, food \uparrow. |
+| **5** | **Per-Good Consign Decay & Owner-Bounded Market Bailout** *(ROI #5)* | Unpaid::Credit shadow coin & credit_floats = 64.0 taper | Test unpaid = "consign": debts = 0, owed bounded (no upward drift), people within noise of baseline. |
+| **6** | **Route.exact_days Continuous Trip Economics** *(ROI #6)* | .ceil().max(1) 1-day minimum cost/speed tie | 1850 train & steamer adoption holds when steam_1850.toml moves to km_per_tile = 3.0. |
+| **7** | **Gentler Comfort Satiation & Capital-Weighted shared_income** *(ROI #7)* | comfort_plenty = 30 wall; owners taking workers' shared_income in 1850 | 1400 other needs met \uparrow (50% \to 58\%+); 1850 factory worker earns vs. servants \uparrow. |
 
 ===== FILE: docs/engine-performance-design.md =====
 
@@ -2550,7 +2674,7 @@ Aim: towns and villages grow where the land, the haul and the crafts put them, w
 2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
    Graphics first for now: the street zoom (docs/street\_zoom.md) is in, all three stages (v0.30.218). Next: check it over the three eras, the three regions and a phone screen, then whatever the owner sees there. Also done (v0.30.228): turbo and jump-ahead with nothing drawn, and the engine speedups of docs/performance.md (partly: see the research record); houses named by sign, namesakes told apart, longer family lists. Before that, markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
 3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Units shown (v0.30.234, docs/units.md); checking them against records is still to do. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decided Dec 29 and done: both eras now use 2 km squares, a map of 240 by 150 km, about 10 people per km² in 1400 (v0.30.233). Still open: how births, deaths, towns and country should grow over centuries.
-4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works.
+4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works. Done (v0.30.237): 1850 vehicle loads in tonnes and cholera spreading like the plague. Proposed, waiting for the owner’s go-ahead: the clamp audit (docs/clamping\_audit.md), one tier at a time, starting with the same market protections in both eras and no 20-person floor in the price level.
 5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ).
 
 **Later: farms through the centuries.** Drawn now: open fields in blocks of strips (1400), a mix (1690) and hedged enclosures with farmsteads standing apart (1850). Still to do: enclosure as an event in the engine, raising yields and freeing labour, instead of a picture chosen by the year; fields that follow the season and rotation; 20th century consolidation (very large fields, tractors, silos, fewer farms); regional forms (burn-beating and small clearings in Finland; dry farming, olives, vines and terraces in Spain).
