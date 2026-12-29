@@ -82,6 +82,9 @@ struct Country<'a> {
     worked: &'a [bool],
     dry: f32,
     map: &'a Map,
+    /// How many of the three-kilometre tiles that fields are measured in go to
+    /// one tile of this map, so that a field is as large on any map.
+    scale: f32,
     /// How far each tile of sea lies from land, in tiles.
     deep: Vec<f32>,
 }
@@ -89,7 +92,8 @@ struct Country<'a> {
 impl Country<'_> {
     /// Whether the land about a spot is still in open fields.
     fn open_at(&self, x: f32, y: f32) -> bool {
-        hash((x / 0.33).floor() as i64, (y / 0.29).floor() as i64, 25) < self.open
+        let s = self.scale;
+        hash((x * s / 0.33).floor() as i64, (y * s / 0.29).floor() as i64, 25) < self.open
     }
 
     /// Whether a tile is farmed, those off the edge not.
@@ -172,9 +176,10 @@ impl Country<'_> {
             c = if self.river(x, y) < MEADOW {
                 lit([128.0, 170.0, 86.0], 0.95 + 0.12 * noise(u * 40.0, v * 40.0, 24))
             } else if self.open_at(x, y) {
-                open_field((x, y), (u, v), px)
+                let s = self.scale;
+                open_field((x * s, y * s), (u * s, v * s), px * s)
             } else {
-                enclosed((u, v), px)
+                enclosed((u * self.scale, v * self.scale), px * self.scale)
             };
         } else if fertile > 0.55 {
             c = blend(c, [152.0, 176.0, 92.0], 0.7);
@@ -225,15 +230,20 @@ impl Country<'_> {
         let (dx, dy) = bend(u, v);
         let (x, y) = (u + dx, v + dy);
         let sea: f32 = self.around(x, y).iter().filter(|&&(i, j, _)| self.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
-        if sea > 0.34 || self.river(x, y) < 0.36 {
+        let wetted = sea > 0.34 || self.river(x, y) < 0.36;
+        // The land itself is where it was; its grain is measured in metres.
+        let here = self.farmed(x.floor() as i64, y.floor() as i64);
+        let land = self.at(x.floor() as i64, y.floor() as i64);
+        let (u, v, px) = (u * self.scale, v * self.scale, px * self.scale);
+        if wetted {
             // Ripples.
             let ripple = |size: f32| (noise(u / size, v / size * 2.5, 51) - 0.5) * shows(size, px);
             return lit(c, 1.0 + 0.10 * ripple(0.02) + 0.06 * ripple(0.004));
         }
         let speck = |size: f32, salt| (noise(u / size, v / size, salt) - 0.5) * shows(size, px);
         c = lit(c, 1.0 + 0.14 * speck(0.03, 52) + 0.12 * speck(0.006, 53) + 0.10 * speck(0.0015, 54));
-        match self.at(x.floor() as i64, y.floor() as i64) {
-            _ if self.farmed(x.floor() as i64, y.floor() as i64) => {}
+        match land {
+            _ if here => {}
             t @ (Terrain::Forest | Terrain::Hills | Terrain::Plain) => {
                 // Crowns some 20 to 30 metres across, thick in woods. Each
                 // may lean over into the patches next to its own.
@@ -313,8 +323,9 @@ pub enum Use {
 }
 
 /// What the painting of the country shows a spot, in tiles, to be used for.
-pub fn use_of(map: &Map, worked: &[bool], open: f32, u: f32, v: f32) -> Use {
-    let country = Country { map, deep: Vec::new(), dry: 0.0, worked, open };
+pub fn use_of(map: &Map, worked: &[bool], open: f32, km: f32, u: f32, v: f32) -> Use {
+    let scale = km / 3.0;
+    let country = Country { map, deep: Vec::new(), dry: 0.0, worked, open, scale };
     let (dx, dy) = bend(u, v);
     let (x, y) = (u + dx, v + dy);
     let around = country.around(x, y);
@@ -326,7 +337,7 @@ pub fn use_of(map: &Map, worked: &[bool], open: f32, u: f32, v: f32) -> Use {
     } else if river < MEADOW {
         Use::Meadow
     } else if country.open_at(x, y) {
-        let block = open_block((x, y), (u, v));
+        let block = open_block((x * scale, y * scale), (u * scale, v * scale));
         // Strips run across the way they are counted.
         let along = block.turn + std::f32::consts::FRAC_PI_2;
         match block.great {
@@ -335,7 +346,7 @@ pub fn use_of(map: &Map, worked: &[bool], open: f32, u: f32, v: f32) -> Use {
             _ => Use::Fallow(along),
         }
     } else {
-        let field = enclosed_field((u, v));
+        let field = enclosed_field((u * scale, v * scale));
         match field.crop {
             3 | 5 => Use::Pasture,
             _ => Use::Arable(field.turn),
@@ -390,6 +401,11 @@ fn open_field((x, y): (f32, f32), (u, v): (f32, f32), px: f32) -> Rgb {
 const WIDE: f32 = 0.07;
 const DEEP: f32 = 0.052;
 
+/// Which way the parish about a spot, in tiles, was surveyed.
+pub fn parish_angle(km: f32, u: f32, v: f32) -> f32 {
+    enclosed_field((u * km / 3.0, v * km / 3.0)).parish
+}
+
 /// The enclosed field about a spot.
 struct EnclosedField {
     p: f32,
@@ -398,6 +414,8 @@ struct EnclosedField {
     column: i64,
     row: i64,
     wide: f32,
+    /// How its parish was surveyed, in radians off the map's square.
+    parish: f32,
     /// Which of six uses it is under.
     crop: u32,
     /// Which way it is drilled.
@@ -418,7 +436,7 @@ fn enclosed_field((u, v): (f32, f32)) -> EnclosedField {
     let column = along.floor() as i64;
     let crop = (hash(column, row, 36) * 6.0) as u32;
     let turn = angle + if hash(column, row, 37) < 0.5 { std::f32::consts::FRAC_PI_2 } else { 0.0 };
-    EnclosedField { p, q, along, column, row, wide, crop, turn }
+    EnclosedField { p, q, along, column, row, wide, parish: angle, crop, turn }
 }
 
 /// Enclosed farms: straight hedged fields of a few hectares, in turn under
@@ -456,8 +474,8 @@ fn shows(size: f32, px: f32) -> f32 {
 
 /// The country between two corners, given in tiles, painted afresh for looking
 /// at from close by, so that coasts and rivers stay sharp.
-pub fn window(map: &Map, worked: &[bool], open: f32, dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
-    let country = Country { map, deep: depths(map), dry, worked, open };
+pub fn window(map: &Map, worked: &[bool], open: f32, km: f32, dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
+    let country = Country { map, deep: depths(map), dry, worked, open, scale: km / 3.0 };
     let each = ((to.0 - from.0) / size[0] as f32, (to.1 - from.1) / size[1] as f32);
     let pixels = (0..size[0] * size[1])
         .map(|i| {
@@ -465,8 +483,10 @@ pub fn window(map: &Map, worked: &[bool], open: f32, dry: f32, from: (f32, f32),
             let v = from.1 + ((i / size[0]) as f32 + 0.5) * each.1;
             let mut c = country.close(u, v, country.colour(u, v, each.0), each.0);
             // Close enough to see it, the land has tufts and clods.
-            if each.0 < 1.0 / 450.0 && c[2] < c[1] {
-                let near = ((1.0 / 450.0 - each.0) * 1400.0).min(1.0);
+            let fine = each.0 * km / 3.0;
+            if fine < 1.0 / 450.0 && c[2] < c[1] {
+                let near = ((1.0 / 450.0 - fine) * 1400.0).min(1.0);
+                let (u, v) = (u * km / 3.0, v * km / 3.0);
                 let grain = (noise(u * 120.0, v * 120.0, 31) - 0.5) * 0.2 + (noise(u * 31.0, v * 31.0, 32) - 0.5) * 0.14 + (noise(u * 420.0, v * 420.0, 33) - 0.5) * 0.12;
                 c = lit(c, 1.0 + grain * near);
             }
@@ -478,7 +498,7 @@ pub fn window(map: &Map, worked: &[bool], open: f32, dry: f32, from: (f32, f32),
 
 /// Whether the painting of the country shows water at a spot, given in tiles.
 pub fn wet(map: &Map, u: f32, v: f32) -> bool {
-    let country = Country { map, deep: Vec::new(), dry: 0.0, worked: &[], open: 0.0 };
+    let country = Country { map, deep: Vec::new(), dry: 0.0, worked: &[], open: 0.0, scale: 1.0 };
     let (dx, dy) = bend(u, v);
     let (x, y) = (u + dx, v + dy);
     let sea: f32 = country.around(x, y).iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
@@ -550,10 +570,10 @@ fn depths(map: &Map) -> Vec<f32> {
     deep
 }
 
-pub fn paint(map: &Map, worked: &[bool], open: f32, dry: f32) -> ColorImage {
+pub fn paint(map: &Map, worked: &[bool], open: f32, km: f32, dry: f32) -> ColorImage {
     let fine = FINE.min(MOST / map.width.max(map.height)).max(1);
     let size = [map.width * fine, map.height * fine];
-    let country = Country { map, deep: depths(map), dry, worked, open };
+    let country = Country { map, deep: depths(map), dry, worked, open, scale: km / 3.0 };
     let each = 1.0 / fine as f32;
     let pixels = (0..size[0] * size[1])
         .map(|i| {
@@ -613,6 +633,21 @@ mod tests {
     fn fine_detail_shows_only_from_close_by() {
         assert_eq!(shows(0.01, 0.01), 0.0);
         assert_eq!(shows(0.01, 0.001), 1.0);
+    }
+
+    #[test]
+    fn fields_are_as_large_in_metres_on_any_map() {
+        // The same metres north and east of the corner, on 3 km and 8 km tiles.
+        for k in 0..400 {
+            // Away from round numbers, which fall on the parish bounds.
+            let (x, y) = (37.3 * k as f32 + 5.7, 91.7 * k as f32 + 11.3);
+            let [a, b] = [3.0_f32, 8.0].map(|km| {
+                let (u, v) = (x / (km * 1000.0), y / (km * 1000.0));
+                let field = enclosed_field((u * km / 3.0, v * km / 3.0));
+                (field.column, field.row, field.crop)
+            });
+            assert_eq!(a, b, "at {x} m, {y} m");
+        }
     }
 
     #[test]

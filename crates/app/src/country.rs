@@ -36,6 +36,61 @@ const PASTURE: f32 = 16.0;
 /// unit, or they would only be specks.
 const BEASTS_FROM: f32 = 10.0;
 
+/// The middle of a farmstead's hamlet of this number.
+fn middle(w: &World, home: &Farmstead, h: usize) -> Vec2 {
+    let cols = w.map.width;
+    let here = Vec2::new((home.tile % cols) as f32 + 0.5, (home.tile / cols) as f32 + 0.5);
+    let luck = |salt: u32| art::jitter(home.tile * 31 + h, salt) - 0.5;
+    let mut by = Vec2::new(luck(3), luck(41)) * 0.8;
+    // The town's own ground is left to the town.
+    if w.settlements[home.town].tile == home.tile && by.length() < 0.25 {
+        by = if by.length() > 0.01 { by.normalized() * 0.3 } else { Vec2::new(0.3, 0.0) };
+    }
+    here + by
+}
+
+/// The lane from a hamlet to where its tile's track begins: a gentle bend
+/// among open fields, and once they are hedged, along the lie of the hedges and
+/// then across.
+fn spur(w: &World, home: &Farmstead, h: usize) -> Vec<Vec2> {
+    let from = middle(w, home, h);
+    let hub = way_tile(home.tile, w.map.width);
+    let swing = art::jitter(home.tile * 31 + h, 9) - 0.5;
+    let corner = if assets::open_fields(w) < 0.3 {
+        let angle = ground::parish_angle(w.config.map.km_per_tile as f32, from.x, from.y);
+        let axis = Vec2::angled(angle);
+        from + axis * (hub - from).dot(axis)
+    } else {
+        (from + hub) / 2.0 + (hub - from).rot90() * swing * 0.5
+    };
+    // Rounded at the corner.
+    (0..=12)
+        .map(|k| {
+            let t = k as f32 / 12.0;
+            let (a, b) = (from + (corner - from) * t, corner + (hub - corner) * t);
+            a + (b - a) * t
+        })
+        .collect()
+}
+
+/// The way a farm cart takes to market: from the first hamlet down its lane,
+/// then on from tile to tile along the tracks to its town.
+pub fn farm_track(w: &World, home: &Farmstead) -> Vec<Vec2> {
+    let cols = w.map.width;
+    let town = w.settlements[home.town].tile;
+    let far = |i: usize| ((i % cols) as f32 - (town % cols) as f32).hypot((i / cols) as f32 - (town / cols) as f32);
+    let mut way = spur(w, home, 0);
+    let mut at = home.tile;
+    while at != town {
+        let Some(next) = w.map.neighbours(at).min_by(|&a, &b| far(a).total_cmp(&far(b))).filter(|&n| far(n) < far(at)) else {
+            break;
+        };
+        way.extend((1..=8).map(|k| winding(&w.map, at, next, k as f32 / 8.0)));
+        at = next;
+    }
+    way
+}
+
 pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[Farmstead], worked: &[bool], v: &View) {
     let scenery = assets::of(w).1;
     let year = scene::Year::of(w);
@@ -65,7 +120,6 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
         if !v.area.expand(v.tile * 1.5).contains(screen(here)) {
             continue;
         }
-        let hub = way_tile(home.tile, cols);
         let town = w.settlements[home.town].tile;
         let far = |i: usize| ((i % cols) as f32 - (town % cols) as f32).hypot((i / cols) as f32 - (town / cols) as f32);
         let next = w.map.neighbours(home.tile).min_by(|&a, &b| far(a).total_cmp(&far(b))).filter(|&n| far(n) < far(home.tile));
@@ -80,31 +134,33 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
         let apart = assets::open_fields(w) < 0.3;
         let hamlets = roofs.div_ceil(if apart { 3 } else { 10 }).max(3);
         let luck = |n: usize, salt: u32| art::jitter(home.tile * 31 + n, salt) - 0.5;
-        let own = town == home.tile;
-        let middles: Vec<Vec2> = (0..hamlets)
-            .map(|h| {
-                let mut by = Vec2::new(luck(h, 3), luck(h, 41)) * 0.8;
-                // The town's own ground is left to the town.
-                if own && by.length() < 0.25 {
-                    by = if by.length() > 0.01 { by.normalized() * 0.3 } else { Vec2::new(0.3, 0.0) };
-                }
-                here + by
-            })
-            .collect();
+        let middles: Vec<Vec2> = (0..hamlets).map(|h| middle(w, home, h)).collect();
         for (h, &middle) in middles.iter().enumerate() {
             if ground::wet(&w.map, middle.x, middle.y) {
                 continue;
             }
-            let across = (hub - middle).rot90() * luck(h, 9) * 0.5;
-            let way = (0..=12).map(|k| {
-                let t = k as f32 / 12.0;
-                middle + (hub - middle) * t + across * (std::f32::consts::PI * t).sin()
-            });
+            // Its crofts: grass about the houses, where the plough stops.
+            let along = Vec2::new(1.0, luck(h, 11)).normalized();
+            for (much, alpha) in [(1.0, 110), (0.8, 235)] {
+                let edge: Vec<Pos2> = (0..18)
+                    .map(|k| {
+                        let turn = k as f32 / 18.0 * std::f32::consts::TAU;
+                        let rough = 1.0 + luck(h * 32 + k, 43) * 0.3;
+                        screen(middle + (along * turn.cos() * 12.0 + along.rot90() * turn.sin() * 7.0) * much * rough * bu)
+                    })
+                    .collect();
+                pictures.cover(painter, sprites::Ground::Grass, &edge, v.origin, 130.0 * size, Color32::from_white_alpha(alpha));
+            }
             // It stops at the water, should water lie between.
+            let way = spur(w, home, h).into_iter();
             lane(way.take_while(|p| !ground::wet(&w.map, p.x, p.y)).map(screen).collect(), wide * 0.8);
-            // A lane through the hamlet, and trees in its yards.
-            let along = Vec2::new(1.0, luck(h, 11)).normalized() * 9.0 * bu;
-            lane(vec![screen(middle - along), screen(middle), screen(middle + along)], wide * 0.7);
+            // A street through the hamlet, bending a little, and trees about.
+            let street = (0..=8).map(|k| {
+                let t = k as f32 / 4.0 - 1.0;
+                let sway = (t * std::f32::consts::PI).sin() * luck(h, 47) * 3.0;
+                screen(middle + (along * t * 9.0 + along.rot90() * sway) * bu)
+            });
+            lane(street.collect(), wide * 0.7);
             // Pigs rooting and geese about the houses.
             if v.unit >= BEASTS_FROM {
                 for k in 0..7 {
@@ -157,8 +213,9 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                     Terrain::Forest => 0.9,
                     Terrain::Mountain => 0.15,
                     Terrain::Sea => 0.0,
-                    // Single trees are specks from high up.
-                    _ if v.unit >= 6.0 => 0.09,
+                    // Single trees are specks from high up, and none stand in
+                    // the middle of a ploughed field.
+                    _ if v.unit >= 6.0 && !worked.get(at).copied().unwrap_or(false) => 0.09,
                     _ => 0.0,
                 };
                 if art::jitter(n, 73) < share && !ground::wet(&w.map, spot.x, spot.y) {
@@ -183,7 +240,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                 let n = (i * 73_417 + j * 39_119).unsigned_abs() as usize;
                 let at = Vec2::new(i as f32 + art::jitter(n, 81), j as f32 + art::jitter(n, 82)) * step;
                 let chance = art::jitter(n, 83);
-                let (name, count, spread) = match ground::use_of(&w.map, worked, open, at.x, at.y) {
+                let (name, count, spread) = match ground::use_of(&w.map, worked, open, w.config.map.km_per_tile as f32, at.x, at.y) {
                     ground::Use::Meadow if chance < 0.35 => ("cow", 6, 11.0),
                     ground::Use::Pasture if chance < 0.18 => ("cow", 5, 11.0),
                     ground::Use::Pasture if chance < 0.45 => ("sheep", 14, 10.0),

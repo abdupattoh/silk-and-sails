@@ -1,4 +1,4 @@
-Version: v0.30.192
+Version: v0.30.193
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -20857,6 +20857,61 @@ const PASTURE: f32 = 16.0;
 /// unit, or they would only be specks.
 const BEASTS_FROM: f32 = 10.0;
 
+/// The middle of a farmstead's hamlet of this number.
+fn middle(w: &World, home: &Farmstead, h: usize) -> Vec2 {
+    let cols = w.map.width;
+    let here = Vec2::new((home.tile % cols) as f32 + 0.5, (home.tile / cols) as f32 + 0.5);
+    let luck = |salt: u32| art::jitter(home.tile * 31 + h, salt) - 0.5;
+    let mut by = Vec2::new(luck(3), luck(41)) * 0.8;
+    // The town's own ground is left to the town.
+    if w.settlements[home.town].tile == home.tile && by.length() < 0.25 {
+        by = if by.length() > 0.01 { by.normalized() * 0.3 } else { Vec2::new(0.3, 0.0) };
+    }
+    here + by
+}
+
+/// The lane from a hamlet to where its tile's track begins: a gentle bend
+/// among open fields, and once they are hedged, along the lie of the hedges and
+/// then across.
+fn spur(w: &World, home: &Farmstead, h: usize) -> Vec<Vec2> {
+    let from = middle(w, home, h);
+    let hub = way_tile(home.tile, w.map.width);
+    let swing = art::jitter(home.tile * 31 + h, 9) - 0.5;
+    let corner = if assets::open_fields(w) < 0.3 {
+        let angle = ground::parish_angle(w.config.map.km_per_tile as f32, from.x, from.y);
+        let axis = Vec2::angled(angle);
+        from + axis * (hub - from).dot(axis)
+    } else {
+        (from + hub) / 2.0 + (hub - from).rot90() * swing * 0.5
+    };
+    // Rounded at the corner.
+    (0..=12)
+        .map(|k| {
+            let t = k as f32 / 12.0;
+            let (a, b) = (from + (corner - from) * t, corner + (hub - corner) * t);
+            a + (b - a) * t
+        })
+        .collect()
+}
+
+/// The way a farm cart takes to market: from the first hamlet down its lane,
+/// then on from tile to tile along the tracks to its town.
+pub fn farm_track(w: &World, home: &Farmstead) -> Vec<Vec2> {
+    let cols = w.map.width;
+    let town = w.settlements[home.town].tile;
+    let far = |i: usize| ((i % cols) as f32 - (town % cols) as f32).hypot((i / cols) as f32 - (town / cols) as f32);
+    let mut way = spur(w, home, 0);
+    let mut at = home.tile;
+    while at != town {
+        let Some(next) = w.map.neighbours(at).min_by(|&a, &b| far(a).total_cmp(&far(b))).filter(|&n| far(n) < far(at)) else {
+            break;
+        };
+        way.extend((1..=8).map(|k| winding(&w.map, at, next, k as f32 / 8.0)));
+        at = next;
+    }
+    way
+}
+
 pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[Farmstead], worked: &[bool], v: &View) {
     let scenery = assets::of(w).1;
     let year = scene::Year::of(w);
@@ -20886,7 +20941,6 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
         if !v.area.expand(v.tile * 1.5).contains(screen(here)) {
             continue;
         }
-        let hub = way_tile(home.tile, cols);
         let town = w.settlements[home.town].tile;
         let far = |i: usize| ((i % cols) as f32 - (town % cols) as f32).hypot((i / cols) as f32 - (town / cols) as f32);
         let next = w.map.neighbours(home.tile).min_by(|&a, &b| far(a).total_cmp(&far(b))).filter(|&n| far(n) < far(home.tile));
@@ -20901,31 +20955,33 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
         let apart = assets::open_fields(w) < 0.3;
         let hamlets = roofs.div_ceil(if apart { 3 } else { 10 }).max(3);
         let luck = |n: usize, salt: u32| art::jitter(home.tile * 31 + n, salt) - 0.5;
-        let own = town == home.tile;
-        let middles: Vec<Vec2> = (0..hamlets)
-            .map(|h| {
-                let mut by = Vec2::new(luck(h, 3), luck(h, 41)) * 0.8;
-                // The town's own ground is left to the town.
-                if own && by.length() < 0.25 {
-                    by = if by.length() > 0.01 { by.normalized() * 0.3 } else { Vec2::new(0.3, 0.0) };
-                }
-                here + by
-            })
-            .collect();
+        let middles: Vec<Vec2> = (0..hamlets).map(|h| middle(w, home, h)).collect();
         for (h, &middle) in middles.iter().enumerate() {
             if ground::wet(&w.map, middle.x, middle.y) {
                 continue;
             }
-            let across = (hub - middle).rot90() * luck(h, 9) * 0.5;
-            let way = (0..=12).map(|k| {
-                let t = k as f32 / 12.0;
-                middle + (hub - middle) * t + across * (std::f32::consts::PI * t).sin()
-            });
+            // Its crofts: grass about the houses, where the plough stops.
+            let along = Vec2::new(1.0, luck(h, 11)).normalized();
+            for (much, alpha) in [(1.0, 110), (0.8, 235)] {
+                let edge: Vec<Pos2> = (0..18)
+                    .map(|k| {
+                        let turn = k as f32 / 18.0 * std::f32::consts::TAU;
+                        let rough = 1.0 + luck(h * 32 + k, 43) * 0.3;
+                        screen(middle + (along * turn.cos() * 12.0 + along.rot90() * turn.sin() * 7.0) * much * rough * bu)
+                    })
+                    .collect();
+                pictures.cover(painter, sprites::Ground::Grass, &edge, v.origin, 130.0 * size, Color32::from_white_alpha(alpha));
+            }
             // It stops at the water, should water lie between.
+            let way = spur(w, home, h).into_iter();
             lane(way.take_while(|p| !ground::wet(&w.map, p.x, p.y)).map(screen).collect(), wide * 0.8);
-            // A lane through the hamlet, and trees in its yards.
-            let along = Vec2::new(1.0, luck(h, 11)).normalized() * 9.0 * bu;
-            lane(vec![screen(middle - along), screen(middle), screen(middle + along)], wide * 0.7);
+            // A street through the hamlet, bending a little, and trees about.
+            let street = (0..=8).map(|k| {
+                let t = k as f32 / 4.0 - 1.0;
+                let sway = (t * std::f32::consts::PI).sin() * luck(h, 47) * 3.0;
+                screen(middle + (along * t * 9.0 + along.rot90() * sway) * bu)
+            });
+            lane(street.collect(), wide * 0.7);
             // Pigs rooting and geese about the houses.
             if v.unit >= BEASTS_FROM {
                 for k in 0..7 {
@@ -20978,8 +21034,9 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                     Terrain::Forest => 0.9,
                     Terrain::Mountain => 0.15,
                     Terrain::Sea => 0.0,
-                    // Single trees are specks from high up.
-                    _ if v.unit >= 6.0 => 0.09,
+                    // Single trees are specks from high up, and none stand in
+                    // the middle of a ploughed field.
+                    _ if v.unit >= 6.0 && !worked.get(at).copied().unwrap_or(false) => 0.09,
                     _ => 0.0,
                 };
                 if art::jitter(n, 73) < share && !ground::wet(&w.map, spot.x, spot.y) {
@@ -21004,7 +21061,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                 let n = (i * 73_417 + j * 39_119).unsigned_abs() as usize;
                 let at = Vec2::new(i as f32 + art::jitter(n, 81), j as f32 + art::jitter(n, 82)) * step;
                 let chance = art::jitter(n, 83);
-                let (name, count, spread) = match ground::use_of(&w.map, worked, open, at.x, at.y) {
+                let (name, count, spread) = match ground::use_of(&w.map, worked, open, w.config.map.km_per_tile as f32, at.x, at.y) {
                     ground::Use::Meadow if chance < 0.35 => ("cow", 6, 11.0),
                     ground::Use::Pasture if chance < 0.18 => ("cow", 5, 11.0),
                     ground::Use::Pasture if chance < 0.45 => ("sheep", 14, 10.0),
@@ -22143,6 +22200,9 @@ struct Country<'a> {
     worked: &'a [bool],
     dry: f32,
     map: &'a Map,
+    /// How many of the three-kilometre tiles that fields are measured in go to
+    /// one tile of this map, so that a field is as large on any map.
+    scale: f32,
     /// How far each tile of sea lies from land, in tiles.
     deep: Vec<f32>,
 }
@@ -22150,7 +22210,8 @@ struct Country<'a> {
 impl Country<'_> {
     /// Whether the land about a spot is still in open fields.
     fn open_at(&self, x: f32, y: f32) -> bool {
-        hash((x / 0.33).floor() as i64, (y / 0.29).floor() as i64, 25) < self.open
+        let s = self.scale;
+        hash((x * s / 0.33).floor() as i64, (y * s / 0.29).floor() as i64, 25) < self.open
     }
 
     /// Whether a tile is farmed, those off the edge not.
@@ -22233,9 +22294,10 @@ impl Country<'_> {
             c = if self.river(x, y) < MEADOW {
                 lit([128.0, 170.0, 86.0], 0.95 + 0.12 * noise(u * 40.0, v * 40.0, 24))
             } else if self.open_at(x, y) {
-                open_field((x, y), (u, v), px)
+                let s = self.scale;
+                open_field((x * s, y * s), (u * s, v * s), px * s)
             } else {
-                enclosed((u, v), px)
+                enclosed((u * self.scale, v * self.scale), px * self.scale)
             };
         } else if fertile > 0.55 {
             c = blend(c, [152.0, 176.0, 92.0], 0.7);
@@ -22286,15 +22348,20 @@ impl Country<'_> {
         let (dx, dy) = bend(u, v);
         let (x, y) = (u + dx, v + dy);
         let sea: f32 = self.around(x, y).iter().filter(|&&(i, j, _)| self.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
-        if sea > 0.34 || self.river(x, y) < 0.36 {
+        let wetted = sea > 0.34 || self.river(x, y) < 0.36;
+        // The land itself is where it was; its grain is measured in metres.
+        let here = self.farmed(x.floor() as i64, y.floor() as i64);
+        let land = self.at(x.floor() as i64, y.floor() as i64);
+        let (u, v, px) = (u * self.scale, v * self.scale, px * self.scale);
+        if wetted {
             // Ripples.
             let ripple = |size: f32| (noise(u / size, v / size * 2.5, 51) - 0.5) * shows(size, px);
             return lit(c, 1.0 + 0.10 * ripple(0.02) + 0.06 * ripple(0.004));
         }
         let speck = |size: f32, salt| (noise(u / size, v / size, salt) - 0.5) * shows(size, px);
         c = lit(c, 1.0 + 0.14 * speck(0.03, 52) + 0.12 * speck(0.006, 53) + 0.10 * speck(0.0015, 54));
-        match self.at(x.floor() as i64, y.floor() as i64) {
-            _ if self.farmed(x.floor() as i64, y.floor() as i64) => {}
+        match land {
+            _ if here => {}
             t @ (Terrain::Forest | Terrain::Hills | Terrain::Plain) => {
                 // Crowns some 20 to 30 metres across, thick in woods. Each
                 // may lean over into the patches next to its own.
@@ -22374,8 +22441,9 @@ pub enum Use {
 }
 
 /// What the painting of the country shows a spot, in tiles, to be used for.
-pub fn use_of(map: &Map, worked: &[bool], open: f32, u: f32, v: f32) -> Use {
-    let country = Country { map, deep: Vec::new(), dry: 0.0, worked, open };
+pub fn use_of(map: &Map, worked: &[bool], open: f32, km: f32, u: f32, v: f32) -> Use {
+    let scale = km / 3.0;
+    let country = Country { map, deep: Vec::new(), dry: 0.0, worked, open, scale };
     let (dx, dy) = bend(u, v);
     let (x, y) = (u + dx, v + dy);
     let around = country.around(x, y);
@@ -22387,7 +22455,7 @@ pub fn use_of(map: &Map, worked: &[bool], open: f32, u: f32, v: f32) -> Use {
     } else if river < MEADOW {
         Use::Meadow
     } else if country.open_at(x, y) {
-        let block = open_block((x, y), (u, v));
+        let block = open_block((x * scale, y * scale), (u * scale, v * scale));
         // Strips run across the way they are counted.
         let along = block.turn + std::f32::consts::FRAC_PI_2;
         match block.great {
@@ -22396,7 +22464,7 @@ pub fn use_of(map: &Map, worked: &[bool], open: f32, u: f32, v: f32) -> Use {
             _ => Use::Fallow(along),
         }
     } else {
-        let field = enclosed_field((u, v));
+        let field = enclosed_field((u * scale, v * scale));
         match field.crop {
             3 | 5 => Use::Pasture,
             _ => Use::Arable(field.turn),
@@ -22451,6 +22519,11 @@ fn open_field((x, y): (f32, f32), (u, v): (f32, f32), px: f32) -> Rgb {
 const WIDE: f32 = 0.07;
 const DEEP: f32 = 0.052;
 
+/// Which way the parish about a spot, in tiles, was surveyed.
+pub fn parish_angle(km: f32, u: f32, v: f32) -> f32 {
+    enclosed_field((u * km / 3.0, v * km / 3.0)).parish
+}
+
 /// The enclosed field about a spot.
 struct EnclosedField {
     p: f32,
@@ -22459,6 +22532,8 @@ struct EnclosedField {
     column: i64,
     row: i64,
     wide: f32,
+    /// How its parish was surveyed, in radians off the map's square.
+    parish: f32,
     /// Which of six uses it is under.
     crop: u32,
     /// Which way it is drilled.
@@ -22479,7 +22554,7 @@ fn enclosed_field((u, v): (f32, f32)) -> EnclosedField {
     let column = along.floor() as i64;
     let crop = (hash(column, row, 36) * 6.0) as u32;
     let turn = angle + if hash(column, row, 37) < 0.5 { std::f32::consts::FRAC_PI_2 } else { 0.0 };
-    EnclosedField { p, q, along, column, row, wide, crop, turn }
+    EnclosedField { p, q, along, column, row, wide, parish: angle, crop, turn }
 }
 
 /// Enclosed farms: straight hedged fields of a few hectares, in turn under
@@ -22517,8 +22592,8 @@ fn shows(size: f32, px: f32) -> f32 {
 
 /// The country between two corners, given in tiles, painted afresh for looking
 /// at from close by, so that coasts and rivers stay sharp.
-pub fn window(map: &Map, worked: &[bool], open: f32, dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
-    let country = Country { map, deep: depths(map), dry, worked, open };
+pub fn window(map: &Map, worked: &[bool], open: f32, km: f32, dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
+    let country = Country { map, deep: depths(map), dry, worked, open, scale: km / 3.0 };
     let each = ((to.0 - from.0) / size[0] as f32, (to.1 - from.1) / size[1] as f32);
     let pixels = (0..size[0] * size[1])
         .map(|i| {
@@ -22526,8 +22601,10 @@ pub fn window(map: &Map, worked: &[bool], open: f32, dry: f32, from: (f32, f32),
             let v = from.1 + ((i / size[0]) as f32 + 0.5) * each.1;
             let mut c = country.close(u, v, country.colour(u, v, each.0), each.0);
             // Close enough to see it, the land has tufts and clods.
-            if each.0 < 1.0 / 450.0 && c[2] < c[1] {
-                let near = ((1.0 / 450.0 - each.0) * 1400.0).min(1.0);
+            let fine = each.0 * km / 3.0;
+            if fine < 1.0 / 450.0 && c[2] < c[1] {
+                let near = ((1.0 / 450.0 - fine) * 1400.0).min(1.0);
+                let (u, v) = (u * km / 3.0, v * km / 3.0);
                 let grain = (noise(u * 120.0, v * 120.0, 31) - 0.5) * 0.2 + (noise(u * 31.0, v * 31.0, 32) - 0.5) * 0.14 + (noise(u * 420.0, v * 420.0, 33) - 0.5) * 0.12;
                 c = lit(c, 1.0 + grain * near);
             }
@@ -22539,7 +22616,7 @@ pub fn window(map: &Map, worked: &[bool], open: f32, dry: f32, from: (f32, f32),
 
 /// Whether the painting of the country shows water at a spot, given in tiles.
 pub fn wet(map: &Map, u: f32, v: f32) -> bool {
-    let country = Country { map, deep: Vec::new(), dry: 0.0, worked: &[], open: 0.0 };
+    let country = Country { map, deep: Vec::new(), dry: 0.0, worked: &[], open: 0.0, scale: 1.0 };
     let (dx, dy) = bend(u, v);
     let (x, y) = (u + dx, v + dy);
     let sea: f32 = country.around(x, y).iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
@@ -22611,10 +22688,10 @@ fn depths(map: &Map) -> Vec<f32> {
     deep
 }
 
-pub fn paint(map: &Map, worked: &[bool], open: f32, dry: f32) -> ColorImage {
+pub fn paint(map: &Map, worked: &[bool], open: f32, km: f32, dry: f32) -> ColorImage {
     let fine = FINE.min(MOST / map.width.max(map.height)).max(1);
     let size = [map.width * fine, map.height * fine];
-    let country = Country { map, deep: depths(map), dry, worked, open };
+    let country = Country { map, deep: depths(map), dry, worked, open, scale: km / 3.0 };
     let each = 1.0 / fine as f32;
     let pixels = (0..size[0] * size[1])
         .map(|i| {
@@ -22674,6 +22751,21 @@ mod tests {
     fn fine_detail_shows_only_from_close_by() {
         assert_eq!(shows(0.01, 0.01), 0.0);
         assert_eq!(shows(0.01, 0.001), 1.0);
+    }
+
+    #[test]
+    fn fields_are_as_large_in_metres_on_any_map() {
+        // The same metres north and east of the corner, on 3 km and 8 km tiles.
+        for k in 0..400 {
+            // Away from round numbers, which fall on the parish bounds.
+            let (x, y) = (37.3 * k as f32 + 5.7, 91.7 * k as f32 + 11.3);
+            let [a, b] = [3.0_f32, 8.0].map(|km| {
+                let (u, v) = (x / (km * 1000.0), y / (km * 1000.0));
+                let field = enclosed_field((u * km / 3.0, v * km / 3.0));
+                (field.column, field.row, field.crop)
+            });
+            assert_eq!(a, b, "at {x} m, {y} m");
+        }
     }
 
     #[test]
@@ -24256,7 +24348,7 @@ impl App {
             return texture.id();
         }
         let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::open_fields(w), assets::of(w).1.dry), smooth);
+        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::open_fields(w), w.config.map.km_per_tile as f32, assets::of(w).1.dry), smooth);
         let id = texture.id();
         self.ground = Some((key, texture));
         id
@@ -24276,10 +24368,10 @@ impl App {
         }
         // A margin about the view, so that small moves cost nothing.
         let covers = view.expand2(view.size() * 0.2);
-        let points = covers.size() * tile / 2.0;
-        let shrink = (720.0 / points.x).min(480.0 / points.y).min(1.0);
+        let points = covers.size() * tile * 0.75;
+        let shrink = (1080.0 / points.x).min(720.0 / points.y).min(1.0);
         let size = [(points.x * shrink).ceil().max(2.0) as usize, (points.y * shrink).ceil().max(2.0) as usize];
-        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::open_fields(w), assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
+        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::open_fields(w), w.config.map.km_per_tile as f32, assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
         let texture = ctx.load_texture("close ground", picture, egui::TextureOptions::LINEAR);
         let id = texture.id();
         self.close = Some(Close { key, tile, covers, texture });
@@ -24497,14 +24589,36 @@ impl App {
         // Lanes, farmsteads and trees out on the land, and on market day carts.
         if tile >= DETAIL_TILE {
             country::draw(&painter, &pictures, w, &self.towns_on_map.farms, &self.towns_on_map.worked, &country::View { origin, tile, unit, area });
+            // One farmstead in seven has a cart on the road to market: loaded
+            // on the way there and empty on the way home.
+            let bu = unit / tile;
             for home in self.towns_on_map.farms.iter().filter(|f| f.people >= 1.0) {
-                // One day in seven, to market and back.
-                let at = centre(home.tile);
-                if zoom >= ICON_ZOOM && area.expand(tile).contains(at) && (w.day + home.tile as u64) % 7 == 0 {
-                    let there = origin + self.towns_on_map.at(w, home.town) * tile;
-                    let along = ((time * 0.25 + home.tile as f64 * 0.37) % 2.0) as f32;
-                    let cart = at.lerp(there, 1.0 - (1.0 - along).abs());
-                    painter.circle(cart, (unit * 0.45).max(1.5), Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
+                if zoom < ICON_ZOOM || (w.day / 7 + home.tile as u64) % 7 != 0 || !area.expand(tile * 3.0).contains(centre(home.tile)) {
+                    continue;
+                }
+                let track = country::farm_track(w, home);
+                let long: f32 = track.windows(2).map(|p| (p[1] - p[0]).length()).sum();
+                if long <= 0.0 {
+                    continue;
+                }
+                // At a walking cart's pace over the ground, however near.
+                let gone = (time * f64::from(1.1 * bu) + home.tile as f64 * 0.37) % f64::from(2.0 * long);
+                let gone = gone as f32;
+                let (to_market, mut left) = (gone < long, long - (long - gone).abs());
+                for p in track.windows(2) {
+                    let step = (p[1] - p[0]).length();
+                    if left <= step && step > 0.0 {
+                        let pos = origin + (p[0] + (p[1] - p[0]) * (left / step)) * tile;
+                        let way = if to_market { p[1] - p[0] } else { p[0] - p[1] };
+                        if unit >= SPRITE_UNIT {
+                            let long = sprites::length(art::Craft::Cart) * unit;
+                            pictures.vehicle(&painter, art::Craft::Cart, to_market, pos, long, way, time, home.tile, true);
+                        } else {
+                            painter.circle(pos, 1.5, Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
+                        }
+                        break;
+                    }
+                    left -= step;
                 }
             }
         }

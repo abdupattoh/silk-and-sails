@@ -997,7 +997,7 @@ impl App {
             return texture.id();
         }
         let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::open_fields(w), assets::of(w).1.dry), smooth);
+        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::open_fields(w), w.config.map.km_per_tile as f32, assets::of(w).1.dry), smooth);
         let id = texture.id();
         self.ground = Some((key, texture));
         id
@@ -1017,10 +1017,10 @@ impl App {
         }
         // A margin about the view, so that small moves cost nothing.
         let covers = view.expand2(view.size() * 0.2);
-        let points = covers.size() * tile / 2.0;
-        let shrink = (720.0 / points.x).min(480.0 / points.y).min(1.0);
+        let points = covers.size() * tile * 0.75;
+        let shrink = (1080.0 / points.x).min(720.0 / points.y).min(1.0);
         let size = [(points.x * shrink).ceil().max(2.0) as usize, (points.y * shrink).ceil().max(2.0) as usize];
-        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::open_fields(w), assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
+        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::open_fields(w), w.config.map.km_per_tile as f32, assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
         let texture = ctx.load_texture("close ground", picture, egui::TextureOptions::LINEAR);
         let id = texture.id();
         self.close = Some(Close { key, tile, covers, texture });
@@ -1238,14 +1238,36 @@ impl App {
         // Lanes, farmsteads and trees out on the land, and on market day carts.
         if tile >= DETAIL_TILE {
             country::draw(&painter, &pictures, w, &self.towns_on_map.farms, &self.towns_on_map.worked, &country::View { origin, tile, unit, area });
+            // One farmstead in seven has a cart on the road to market: loaded
+            // on the way there and empty on the way home.
+            let bu = unit / tile;
             for home in self.towns_on_map.farms.iter().filter(|f| f.people >= 1.0) {
-                // One day in seven, to market and back.
-                let at = centre(home.tile);
-                if zoom >= ICON_ZOOM && area.expand(tile).contains(at) && (w.day + home.tile as u64) % 7 == 0 {
-                    let there = origin + self.towns_on_map.at(w, home.town) * tile;
-                    let along = ((time * 0.25 + home.tile as f64 * 0.37) % 2.0) as f32;
-                    let cart = at.lerp(there, 1.0 - (1.0 - along).abs());
-                    painter.circle(cart, (unit * 0.45).max(1.5), Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
+                if zoom < ICON_ZOOM || (w.day / 7 + home.tile as u64) % 7 != 0 || !area.expand(tile * 3.0).contains(centre(home.tile)) {
+                    continue;
+                }
+                let track = country::farm_track(w, home);
+                let long: f32 = track.windows(2).map(|p| (p[1] - p[0]).length()).sum();
+                if long <= 0.0 {
+                    continue;
+                }
+                // At a walking cart's pace over the ground, however near.
+                let gone = (time * f64::from(1.1 * bu) + home.tile as f64 * 0.37) % f64::from(2.0 * long);
+                let gone = gone as f32;
+                let (to_market, mut left) = (gone < long, long - (long - gone).abs());
+                for p in track.windows(2) {
+                    let step = (p[1] - p[0]).length();
+                    if left <= step && step > 0.0 {
+                        let pos = origin + (p[0] + (p[1] - p[0]) * (left / step)) * tile;
+                        let way = if to_market { p[1] - p[0] } else { p[0] - p[1] };
+                        if unit >= SPRITE_UNIT {
+                            let long = sprites::length(art::Craft::Cart) * unit;
+                            pictures.vehicle(&painter, art::Craft::Cart, to_market, pos, long, way, time, home.tile, true);
+                        } else {
+                            painter.circle(pos, 1.5, Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
+                        }
+                        break;
+                    }
+                    left -= step;
                 }
             }
         }
