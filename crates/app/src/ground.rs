@@ -199,6 +199,88 @@ impl Country<'_> {
     }
 }
 
+impl Country<'_> {
+    /// What shows only from close by: strips in the fields, the crowns of the
+    /// woods and the grain of the grass. `px` is how many tiles a point of the
+    /// picture covers, and anything too fine for that is left out.
+    fn close(&self, u: f32, v: f32, mut c: Rgb, px: f32) -> Rgb {
+        let (dx, dy) = bend(u, v);
+        let (x, y) = (u + dx, v + dy);
+        let sea: f32 = self.around(x, y).iter().filter(|&&(i, j, _)| self.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
+        if sea > 0.34 || self.river(x, y) < 0.36 {
+            // Ripples.
+            let ripple = |size: f32| (noise(u / size, v / size * 2.5, 51) - 0.5) * shows(size, px);
+            return lit(c, 1.0 + 0.10 * ripple(0.02) + 0.06 * ripple(0.004));
+        }
+        let speck = |size: f32, salt| (noise(u / size, v / size, salt) - 0.5) * shows(size, px);
+        c = lit(c, 1.0 + 0.14 * speck(0.03, 52) + 0.12 * speck(0.006, 53) + 0.10 * speck(0.0015, 54));
+        match self.at(x.floor() as i64, y.floor() as i64) {
+            Terrain::Fertile => {
+                // Parcels of some 200 metres, each ploughed in long strips.
+                let (a, b) = ((x / 0.07).floor() as i64, (y / 0.07).floor() as i64);
+                let along = if hash(a, b, 55) < 0.5 { x } else { y };
+                let strip = if (along / 0.007).fract() < 0.5 { -0.06 } else { 0.05 };
+                c = lit(c, 1.0 + (hash(a, b, 56) - 0.5) * 0.2 * shows(0.07, px) + strip * shows(0.007, px));
+            }
+            t @ (Terrain::Forest | Terrain::Hills | Terrain::Plain) => {
+                // Crowns some 20 to 30 metres across, thick in woods. Each
+                // may lean over into the patches next to its own.
+                let size = 0.008;
+                let full = shows(size, px);
+                let many = match t {
+                    Terrain::Forest => 0.85,
+                    Terrain::Hills => 0.1,
+                    _ => 0.02,
+                };
+                if full > 0.0 {
+                    let (i, j) = ((u / size).floor() as i64, (v / size).floor() as i64);
+                    // The crown lowest in the picture stands before the rest.
+                    let mut top: Option<(f32, Rgb)> = None;
+                    for (i, j) in (i - 1..=i + 1).flat_map(|a| (j - 1..=j + 1).map(move |b| (a, b))) {
+                        if hash(i, j, 57) >= many {
+                            continue;
+                        }
+                        let (cx, cy) = (i as f32 + hash(i, j, 58), j as f32 + hash(i, j, 59));
+                        let (ox, oy) = (u / size - cx, v / size - cy);
+                        let r = 0.5 + 0.35 * hash(i, j, 60);
+                        if ox.hypot(oy) < r && top.is_none_or(|b| cy > b.0) {
+                            let green = blend([52.0, 92.0, 48.0], [100.0, 134.0, 60.0], hash(i, j, 61));
+                            top = Some((cy, lit(green, 1.0 - (ox + oy) / r * 0.22)));
+                        }
+                    }
+                    if let Some((_, crown)) = top {
+                        c = blend(c, crown, full);
+                    }
+                }
+            }
+            _ => {}
+        }
+        c
+    }
+}
+
+/// How clearly something `size` tiles across shows when a point of the picture
+/// covers `px` tiles: not at all under two points, fully from four.
+fn shows(size: f32, px: f32) -> f32 {
+    ((size / px - 2.0) / 2.0).clamp(0.0, 1.0)
+}
+
+/// The country between two corners, given in tiles, painted afresh for looking
+/// at from close by, so that coasts and rivers stay sharp.
+pub fn window(map: &Map, dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
+    let country = Country { map, deep: depths(map), dry };
+    let each = ((to.0 - from.0) / size[0] as f32, (to.1 - from.1) / size[1] as f32);
+    let pixels = (0..size[0] * size[1])
+        .map(|i| {
+            let u = from.0 + ((i % size[0]) as f32 + 0.5) * each.0;
+            let v = from.1 + ((i / size[0]) as f32 + 0.5) * each.1;
+            let c = country.close(u, v, country.colour(u, v), each.0);
+            Color32::from_rgb(c[0] as u8, c[1] as u8, c[2] as u8)
+        })
+        .collect();
+    ColorImage::new(size, pixels)
+}
+
 struct Picture {
     size: [usize; 2],
     pixels: Vec<Color32>,
@@ -316,6 +398,12 @@ pub fn paint(map: &Map, dry: f32) -> ColorImage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fine_detail_shows_only_from_close_by() {
+        assert_eq!(shows(0.01, 0.01), 0.0);
+        assert_eq!(shows(0.01, 0.001), 1.0);
+    }
 
     #[test]
     fn painted_undoes_the_bending() {

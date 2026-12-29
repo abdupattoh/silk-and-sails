@@ -35,6 +35,13 @@ impl App {
         self.inside && self.view == View::Map
     }
 
+    /// Whether the map is drawn so close that people's doings can be made out.
+    fn among_streets(&self) -> bool {
+        let unit = self.tile_points * crate::METRES_PER_UNIT / (self.world.config.map.km_per_tile as f32 * 1000.0);
+        // A little give, so that the edge of it does not flicker.
+        self.view == View::Map && unit >= if self.map_speed.is_some() { 3.5 } else { 4.5 }
+    }
+
     /// Works the days that have come due.
     fn advance(&mut self, ui: &egui::Ui) {
         let now = web_time::Instant::now();
@@ -367,8 +374,9 @@ impl eframe::App for App {
         ui.ctx().all_styles_mut(touch);
         touch(ui.style_mut());
         self.advance(ui);
-        // Inside a town time runs slower, so that the calls can be seen.
-        match (self.watching(), self.map_speed) {
+        // Inside a town, or down among its streets, time runs slower, so that
+        // the calls can be seen.
+        match (self.watching() || self.among_streets(), self.map_speed) {
             (true, None) => {
                 self.map_speed = Some(self.days_per_second);
                 self.days_per_second = self.days_per_second.min(SCENE_SPEED);

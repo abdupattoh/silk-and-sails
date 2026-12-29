@@ -77,7 +77,11 @@ fn new_log(world: &World, every: u64) -> Log {
     log
 }
 
-const MAX_ZOOM: f32 = 12.0;
+const MAX_ZOOM: f32 = 350.0;
+/// Metres in one unit of the pictures: a cottage is about one unit wide.
+const METRES_PER_UNIT: f32 = 15.0;
+/// Past this many points to the tile the country in view is painted afresh.
+const CLOSE_TILE: f32 = 45.0;
 const MAX_SPEED: f32 = 2000.0;
 /// Above this many days a second, traders would only be a blur.
 const FAST: f32 = 40.0;
@@ -161,6 +165,16 @@ fn load(region: usize, era: usize, seed: Option<u64>) -> World {
     World::new(config)
 }
 
+/// A part of the country painted for looking at from close by.
+struct Close {
+    key: (usize, u64),
+    /// Points to the tile it was painted for.
+    tile: f32,
+    /// What it covers, in tiles.
+    covers: Rect,
+    texture: egui::TextureHandle,
+}
+
 struct App {
     /// Looking into the buildings of a town, their roofs lifted off.
     roofless: bool,
@@ -228,6 +242,10 @@ struct App {
     dock: dock::Dock,
     /// The ground as a painted picture, and the map it was made from.
     ground: Option<((usize, u64), egui::TextureHandle)>,
+    /// The country in view painted afresh, when looked at from close by.
+    close: Option<Close>,
+    /// Points to the side of a tile on the map as last drawn.
+    tile_points: f32,
     /// The speed to go back to on leaving a town.
     map_speed: Option<f32>,
     /// The open page of "How it works".
@@ -290,6 +308,8 @@ impl App {
             farms: ((usize::MAX, 0, 0), Vec::new()),
             lanes: Default::default(),
             ground: None,
+            close: None,
+            tile_points: 1.0,
             map_speed: None,
             seen: Seen::default(),
             rules: None,
@@ -784,6 +804,7 @@ impl App {
         centre = Vec2::new(keep(centre.x, half.x, size.x), keep(centre.y, half.y, size.y));
         self.pan = centre - size / 2.0;
         let tile = fit * self.zoom;
+        self.tile_points = tile;
         (tile, area.center() - centre * tile)
     }
 
@@ -805,6 +826,8 @@ impl App {
                 let route = w.routes[t.mode].get(from, to)?;
                 let gone = if self.running { self.due } else { 0.0 };
                 let done = (1.0 - (left as f32 - gone) / route.days as f32).clamp(0.0, 1.0);
+                // Close in, they keep to the way itself.
+                let narrow = (40.0 / self.tile_points.max(1.0)).min(1.0);
                 // A fixed place in the column, so traders do not jitter.
                 let a = (i as f32 * 0.618).fract();
                 let b = (i as f32 * 0.414).fract();
@@ -818,7 +841,7 @@ impl App {
                 let way = point(at + 0.25) - point(at - 0.25);
                 // Ships keep to the middle of their water, and carts to their
                 // track, a little to one side or the other.
-                let aside = on + way.normalized().rot90() * (b - 0.5) * if afloat { 0.22 } else { 0.18 };
+                let aside = on + way.normalized().rot90() * (b - 0.5) * narrow * if afloat { 0.22 } else { 0.18 };
                 // Never off the land; off the edge of the map counts as water.
                 let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
                 (if !afloat && wet(aside) { on } else { aside }, way)
@@ -874,10 +897,10 @@ impl App {
     fn scale_bar(&self, painter: &egui::Painter, area: Rect, tile: f32) {
         let km = self.world.config.map.km_per_tile as f32;
         // The longest round distance that stays short on screen.
-        let length = [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0_f32]
+        let length = [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1_f32]
             .into_iter()
             .find(|d| d / km * tile <= 140.0)
-            .unwrap_or(1.0);
+            .unwrap_or(0.1);
         let wide = length / km * tile;
         let start = area.right_bottom() + Vec2::new(-wide - 14.0, -12.0);
         let end = start + Vec2::new(wide, 0.0);
@@ -887,7 +910,7 @@ impl App {
         for at in [start, end] {
             painter.line_segment([at + Vec2::new(0.0, -4.0), at + Vec2::new(0.0, 4.0)], line);
         }
-        painter.text(start + Vec2::new(wide / 2.0, -4.0), Align2::CENTER_BOTTOM, format!("{length:.0} km"), FontId::proportional(12.0), Color32::WHITE);
+        painter.text(start + Vec2::new(wide / 2.0, -4.0), Align2::CENTER_BOTTOM, if length < 1.0 { format!("{:.0} m", length * 1000.0) } else { format!("{length:.0} km") }, FontId::proportional(12.0), Color32::WHITE);
     }
 
     fn zoom_buttons(&mut self, ui: &mut egui::Ui, area: Rect) {
@@ -921,6 +944,29 @@ impl App {
         id
     }
 
+    /// The part of the country in view, painted sharp. It is kept until the
+    /// view leaves it or draws much nearer or further.
+    fn close_ground(&mut self, ctx: &egui::Context, view: Rect, tile: f32) -> (egui::TextureId, Rect) {
+        let w = &self.world;
+        let key = (self.pack, w.config.seed);
+        if let Some(c) = self.close.as_ref() {
+            let near = tile / c.tile;
+            if c.key == key && c.covers.contains_rect(view) && (0.75..1.34).contains(&near) {
+                return (c.texture.id(), c.covers);
+            }
+        }
+        // A margin about the view, so that small moves cost nothing.
+        let covers = view.expand2(view.size() * 0.2);
+        let points = covers.size() * tile / 2.0;
+        let shrink = (720.0 / points.x).min(480.0 / points.y).min(1.0);
+        let size = [(points.x * shrink).ceil().max(2.0) as usize, (points.y * shrink).ceil().max(2.0) as usize];
+        let picture = ground::window(&w.map, assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
+        let texture = ctx.load_texture("close ground", picture, egui::TextureOptions::LINEAR);
+        let id = texture.id();
+        self.close = Some(Close { key, tile, covers, texture });
+        (id, covers)
+    }
+
     fn map(&mut self, ui: &mut egui::Ui) {
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
@@ -932,13 +978,22 @@ impl App {
             .map(|i| if fast && self.follow != Some(i) { None } else { self.trader_at(i) })
             .collect();
         let zoom = self.zoom;
+        let close = (tile > CLOSE_TILE).then(|| {
+            let cols = self.world.map.width as f32;
+            let rows = self.world.map.height as f32;
+            let view = Rect::from_min_max(((area.min - origin) / tile).to_pos2(), ((area.max - origin) / tile).to_pos2());
+            self.close_ground(ui.ctx(), view.intersect(Rect::from_min_size(Pos2::ZERO, Vec2::new(cols, rows))), tile)
+        });
         let ground = self.ground(ui.ctx());
         let pictures = self.art(ui.ctx());
         let year = scene::Year::of(&self.world);
         pictures.snow.set(year.deep);
         pictures.swap.set(&assets::of(&self.world).1.swap);
-        // Markers grow with the zoom, but more slowly than the ground.
-        let grow = zoom.sqrt();
+        // Markers grow with the zoom, but more slowly than the ground, and
+        // not for ever.
+        let grow = zoom.min(12.0).sqrt();
+        // Points to one unit of the pictures, at true size.
+        let unit = tile * METRES_PER_UNIT / (self.world.config.map.km_per_tile as f32 * 1000.0);
         let w = &self.world;
         let (cols, rows) = (w.map.width, w.map.height);
         let corner = |i: usize| origin + Vec2::new((i % cols) as f32, (i / cols) as f32) * tile;
@@ -947,7 +1002,13 @@ impl App {
         let all = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
         // The countryside takes on the colour of the season.
         painter.image(ground, whole, all, year.wash());
-        if tile >= DETAIL_TILE {
+        if let Some((texture, covers)) = close {
+            // Fades in over the painting of the whole country.
+            let much = ((tile - CLOSE_TILE) / 65.0).clamp(0.0, 1.0);
+            let rect = Rect::from_min_max(origin + covers.min.to_vec2() * tile, origin + covers.max.to_vec2() * tile);
+            painter.image(texture, rect, all, year.wash().gamma_multiply(much));
+        }
+        if (DETAIL_TILE..120.0).contains(&tile) {
             for i in (0..cols * rows).filter(|&i| w.map.at(i) == Terrain::Sea) {
                 let rect = Rect::from_min_size(corner(i), Vec2::splat(tile));
                 if rect.intersects(area) {
@@ -986,7 +1047,8 @@ impl App {
                 let mix = |a: f32, b: f32| (a + (b - a) * paved) as u8;
                 let alpha = much.min(1.0) * (110.0 + 80.0 * paved);
                 let color = Color32::from_rgba_unmultiplied(mix(122.0, 158.0), mix(108.0, 150.0), mix(88.0, 136.0), alpha as u8);
-                let width = tile * (0.11 + 0.09 * paved);
+                // From high up in proportion; close in, as wide as a road is.
+                let width = (tile * (0.11 + 0.09 * paved)).min((unit * (0.6 + 0.4 * paved)).max(2.0 + paved));
                 painter.line_segment([bent(i), bent(j)], Stroke::new(width, color));
             }
         }
@@ -1054,34 +1116,36 @@ impl App {
         for &(i, pos, color, size, craft, way, cargo) in &dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
             let ship = matches!(craft, art::Craft::Sail | art::Craft::Ship | art::Craft::Steam);
-            let barge = matches!(craft, art::Craft::Barge | art::Craft::SteamBarge);
-            if zoom >= ICON_ZOOM {
-                // Close in, the carts, mules and ships themselves.
-                let long = if ship {
-                    (tile * 1.3).clamp(20.0, 150.0)
-                } else if barge {
-                    (tile * 0.85).clamp(14.0, 100.0)
-                } else if matches!(craft, art::Craft::Mule) {
-                    (tile * 0.34).clamp(9.0, 40.0)
-                } else {
-                    (tile * 0.55).clamp(13.0, 66.0)
-                };
+            // Every craft at its true size; from too high to make one out, a
+            // mark in the colour of its load.
+            let long = sprites::length(craft) * unit;
+            let bead = (size * 0.6).clamp(1.5, 3.0);
+            if long >= 4.0 {
                 pictures.vehicle(&painter, craft, cargo.is_some(), pos, long, way, time, i, true);
-                if let Some(g) = cargo.filter(|_| zoom >= ICON_ZOOM * 2.0) {
+                if let Some(g) = cargo.filter(|_| unit >= 12.0) {
                     let at = pos - Vec2::new(0.0, long * if ship { 0.85 } else { 0.7 });
-                    icons::draw(&painter, w.config.goods[g].icon, at, (long * 0.1).clamp(3.0, 9.0), hex(&w.config.goods[g].color));
+                    icons::draw(&painter, w.config.goods[g].icon, at, (long * 0.08).clamp(3.0, 9.0), hex(&w.config.goods[g].color));
                 }
             } else if ship {
-                pictures.vehicle(&painter, craft, cargo.is_some(), pos, 19.0 * grow, way, time, i, true);
-            } else if barge {
-                pictures.vehicle(&painter, craft, cargo.is_some(), pos, 14.0 * grow, way, time, i, true);
-            } else if matches!(craft, art::Craft::Train) {
-                pictures.vehicle(&painter, craft, cargo.is_some(), pos, 18.0 * grow, way, time, i, true);
+                // An arrowhead, pointing the way it sails.
+                let ahead = if way.length_sq() > 0.0 { way.normalized() } else { Vec2::new(1.0, 0.0) };
+                let points = vec![pos + ahead * bead * 2.0, pos - ahead * bead + ahead.rot90() * bead, pos - ahead * bead - ahead.rot90() * bead];
+                painter.add(egui::Shape::convex_polygon(points, color, edge));
             } else {
-                painter.circle(pos, size * 0.7, color, edge);
+                painter.circle(pos, bead, color, edge);
             }
             if self.follow == Some(i) {
-                painter.circle_stroke(pos, size + 14.0, Stroke::new(2.5, PICKED));
+                let ring = (long * 0.7).max(11.0);
+                painter.circle_stroke(pos, ring, Stroke::new(2.0, PICKED));
+                // And where they are bound.
+                if let Some(Place::Road { to, .. }) = w.traders.get(i).map(|t| t.place) {
+                    let there = centre(w.settlements[to].tile);
+                    let away = there - pos;
+                    if away.length() > ring {
+                        let from = pos + away.normalized() * ring;
+                        painter.extend(egui::Shape::dashed_line(&[from, there], Stroke::new(1.5, PICKED), 6.0, 6.0));
+                    }
+                }
             }
         }
 
@@ -1107,14 +1171,14 @@ impl App {
                 let roofs = (home.people / (w.config.people.house_size * 3.0)).ceil().clamp(1.0, 4.0) as usize;
                 for k in 0..roofs {
                     let spot = |n: usize| ((home.tile * 31 + home.town * 17 + k * 57 + n) % 100) as f32 / 100.0 - 0.5;
-                    farmhouse(&painter, at + Vec2::new(spot(3), spot(41)) * tile * 0.7, (tile * 0.15).max(3.5));
+                    farmhouse(&painter, at + Vec2::new(spot(3), spot(41)) * tile * 0.7, (unit * 1.2).max(2.5));
                 }
                 // One day in seven, to market and back.
                 if zoom >= ICON_ZOOM && (w.day + home.tile as u64) % 7 == 0 {
                     let there = centre(w.settlements[home.town].tile);
                     let along = ((time * 0.25 + home.tile as f64 * 0.37) % 2.0) as f32;
                     let cart = at.lerp(there, 1.0 - (1.0 - along).abs());
-                    painter.circle(cart, (tile * 0.04).max(1.5), Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
+                    painter.circle(cart, (unit * 0.45).max(1.5), Color32::from_rgb(120, 84, 46), Stroke::new(0.6, Color32::BLACK));
                 }
             }
         }
@@ -1123,7 +1187,9 @@ impl App {
         for (s, town) in w.settlements.iter().enumerate() {
             let pos = centre(town.tile);
             // A deserted town still shows, small.
-            let radius = ((town.population as f32).sqrt() * 0.55).max(3.0) * grow;
+            let radius = (((town.population as f32).sqrt() * 0.55).max(3.0) * grow).min(16.0);
+            // The ground its houses really cover, from the middle to the edge.
+            let true_radius = unit * 20.0 / METRES_PER_UNIT * (town.houses.max(1.0) as f32).sqrt();
             // Green where the thing shown is well off, red where it is not.
             let fed = shown[s];
             let colour = if town.outside.is_some() {
@@ -1141,9 +1207,10 @@ impl App {
                 let side = 7.0 * grow;
                 painter.rect(Rect::from_center_size(pos, Vec2::splat(side * 2.0)), 2.0, colour, edge, egui::StrokeKind::Outside);
                 side
-            } else if tile >= DETAIL_TILE {
-                let radius = radius.max(tile * 1.4);
-                let houses = (town.houses.ceil() as usize).clamp(1, if tile < 36.0 { 16 } else { 48 });
+            } else if true_radius >= 20.0 {
+                let radius = true_radius;
+                let most = if radius < 60.0 { 48 } else if radius < 150.0 { 160 } else { 500 };
+                let houses = (town.houses.ceil() as usize).clamp(1, most);
                 let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
                 let picked = (s == self.town).then_some(PICKED);
                 art::town(&painter, &pictures, assets::of(w).1, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);

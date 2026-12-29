@@ -43,6 +43,18 @@ pub struct Sprites {
     pub swap: std::cell::Cell<&'static [(String, String)]>,
 }
 
+/// How long a craft's picture is, in units of the model.
+pub fn length(craft: Craft) -> f32 {
+    match craft {
+        Craft::Mule => 0.75,
+        Craft::Cart => 1.35,
+        Craft::Barge | Craft::SteamBarge => 1.85,
+        Craft::Train => 1.6,
+        Craft::Sail => 2.0,
+        Craft::Ship | Craft::Steam => 2.9,
+    }
+}
+
 /// Reads one of our own pictures, packed into the program.
 fn picture(bytes: &[u8]) -> egui::ColorImage {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
@@ -221,16 +233,7 @@ impl Sprites {
             (Craft::Ship, _) => "fullrig",
             (Craft::Steam, _) => "steamer",
         };
-        // Its own length in units of the model.
-        let length = match craft {
-            Craft::Mule => 0.75,
-            Craft::Cart => 1.35,
-            Craft::Barge | Craft::SteamBarge => 1.85,
-            Craft::Train => 1.6,
-            Craft::Sail => 2.0,
-            Craft::Ship => 2.9,
-            Craft::Steam => 2.9,
-        };
+        let length = length(craft);
         use std::f32::consts::{PI, TAU};
         let angle = (-way.y / SQUASH).atan2(way.x);
         let round = 32;
