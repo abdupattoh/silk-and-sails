@@ -828,7 +828,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
             let crowded = frontage.iter().any(|h| h.at.distance(spot) < 0.55 * bu);
             let public = own.is_some_and(|r| r.contains(spot));
-            if frontage.len() < wanted && !crowded && !public && !wet(spot) && !ground.way_near(spot, 0.22 * bu) {
+            if frontage.len() < wanted && !crowded && !public && !wet(spot) && !ground.way_near(spot, 0.42 * bu) {
                 ground.take(Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7));
                 frontage.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + frontage.len(), face });
             }

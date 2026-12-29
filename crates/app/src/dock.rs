@@ -5,9 +5,10 @@
 use crate::art;
 use crate::plan::Plan;
 use sim_core::config::Look;
-use crate::sprites::{SQUASH, Sprites};
-use crate::{hex, icons, street};
-use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Vec2};
+use crate::layer::Layer;
+use crate::sprites::SQUASH;
+use crate::{hex, street};
+use eframe::egui::{Align2, Color32, FontId, Pos2, Vec2};
 use sim_core::{Move, World};
 
 const BAYS: usize = 4;
@@ -154,7 +155,7 @@ impl Dock {
     /// waiting for room. `route` gives where a bay's callers come from, stop
     /// and go to; `bend` holds a land caller to the road.
     #[allow(clippy::too_many_arguments)]
-    pub fn draw(&mut self, painter: &Painter, art: &Sprites, w: &World, now: f64, plan: &Plan, follow: Option<usize>, route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2), bend: &dyn Fn(Pos2) -> Pos2) {
+    pub fn draw<'a>(&mut self, later: &mut Layer<'a>, w: &World, now: f64, plan: &Plan, follow: Option<usize>, route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2), bend: &dyn Fn(Pos2) -> Pos2) {
         self.calls.retain(|c| now < c.leaves() + c.leave);
         let (bu, seaward) = (plan.bu, plan.seaward);
         let mut seen = None;
@@ -237,18 +238,21 @@ impl Dock {
                 None
             };
             let long = bu * if transport.quay { crate::sprites::length(craft) } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
-            art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
+            later.vehicle(craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             if off_beach && !moving {
                 let phase = ((now - start) * 0.25).fract() as f32;
                 let out = 1.0 - (2.0 * phase - 1.0).abs();
                 let alongside = stop - (stop - shore_end).normalized() * long * 0.6;
                 let boat = shore_end.lerp(alongside, out);
                 let run = alongside - shore_end;
-                art.vehicle(painter, sim_core::config::Craft::Barge, phase < 0.5, boat, 0.6 * bu, if phase < 0.5 { run } else { -run }, now, c.trader + 1, true);
+                later.vehicle(sim_core::config::Craft::Barge, phase < 0.5, boat, 0.6 * bu, if phase < 0.5 { run } else { -run }, now, c.trader + 1, true);
             }
             if follow == Some(c.trader) {
                 seen = Some(pos);
-                painter.circle_stroke(pos, long * 0.7, eframe::egui::Stroke::new(2.5, crate::PICKED));
+                let painter = later.painter;
+                later.over(move || {
+                    painter.circle_stroke(pos, long * 0.7, eframe::egui::Stroke::new(2.5, crate::PICKED));
+                });
             }
             for (k, (lot, begin, off)) in [(c.unload, unloading, true), (c.load, loading, false)].into_iter().enumerate() {
                 let Some((g, amount)) = lot else { continue };
@@ -260,27 +264,30 @@ impl Dock {
                 if off {
                     way.reverse();
                 }
-                porters(painter, art, w, g, &way, (now - begin) as f32, bu, c.trader * 4);
+                porters(later, w, g, &way, (now - begin) as f32, bu, c.trader * 4);
                 if now <= begin + c.carry[k] {
                     let good = &w.config.goods[g];
                     let text = format!("{}{} {}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::load(&w.config, amount * good.bulk), good.name);
                     let font = FontId::proportional(12.0);
                     let spot = stop + Vec2::new(0.0, long * 0.75);
-                    let galley = painter.layout_no_wrap(text.clone(), font.clone(), art::INK);
-                    let back = eframe::egui::Rect::from_center_size(spot, galley.size() + Vec2::new(8.0, 2.0));
-                    painter.rect_filled(back, 3.0, Color32::from_white_alpha(220));
-                    painter.text(spot, Align2::CENTER_CENTER, text, font, art::INK);
+                    let painter = later.painter;
+                    later.over(move || {
+                        let galley = painter.layout_no_wrap(text.clone(), font.clone(), art::INK);
+                        let back = eframe::egui::Rect::from_center_size(spot, galley.size() + Vec2::new(8.0, 2.0));
+                        painter.rect_filled(back, 3.0, Color32::from_white_alpha(220));
+                        painter.text(spot, Align2::CENTER_CENTER, text, font, art::INK);
+                    });
                 }
             }
         }
-        self.drays(painter, art, w, now, plan);
-        self.queue(painter, art, w, now, plan);
+        self.drays(later, w, now, plan);
+        self.queue(later, w, now, plan);
         self.seen = seen;
     }
 
     /// Carts of ordered food from the road, or the quay, to their store, and
     /// home empty.
-    fn drays(&mut self, painter: &Painter, art: &Sprites, w: &World, now: f64, plan: &Plan) {
+    fn drays(&mut self, later: &mut Layer, w: &World, now: f64, plan: &Plan) {
         let bu = plan.bu;
         for d in &mut self.drays {
             let from = plan.piers.first().copied().unwrap_or(plan.road[0]);
@@ -299,12 +306,12 @@ impl Dock {
                 run = -run;
             }
             pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
-            art.vehicle(painter, sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, d.good, true);
+            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, d.good, true);
         }
     }
 
     /// Those with no room wait outside: boats at anchor, carts along the road.
-    fn queue(&self, painter: &Painter, art: &Sprites, w: &World, now: f64, plan: &Plan) {
+    fn queue(&self, later: &mut Layer, w: &World, now: f64, plan: &Plan) {
         let bu = plan.bu;
         let (mut boats, mut carts) = (0, 0);
         for &i in &self.queued {
@@ -326,7 +333,7 @@ impl Dock {
                 carts += 1;
                 (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, 1.1 * bu)
             };
-            art.vehicle(painter, transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
+            later.vehicle(transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
         }
     }
 }
@@ -334,7 +341,7 @@ impl Dock {
 /// A file of porters carrying a good along a way, each walking back empty once
 /// theirs is set down, `gone` seconds after the first set out.
 #[allow(clippy::too_many_arguments)]
-fn porters(painter: &Painter, art: &Sprites, w: &World, g: usize, way: &[Pos2], gone: f32, bu: f32, seed: usize) {
+fn porters(later: &mut Layer, w: &World, g: usize, way: &[Pos2], gone: f32, bu: f32, seed: usize) {
     let good = &w.config.goods[g];
     let long = street::length(way);
     for k in 0..PORTERS {
@@ -355,16 +362,16 @@ fn porters(painter: &Painter, art: &Sprites, w: &World, g: usize, way: &[Pos2], 
         let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
         let h = 0.5 * bu;
         let step = ((out / bu) * 4.5).sin();
-        art.person(painter, feet, h, Color32::from_rgb(170, 120, 60), step, run, seed + k);
+        later.person(feet, h, Color32::from_rgb(170, 120, 60), step, run, seed + k);
         if laden {
-            icons::draw(painter, good.icon, feet - Vec2::new(0.0, h * 0.95), 3.0 * bu / 27.0, hex(&good.color));
+            later.icon(good.icon, feet - Vec2::new(0.0, h * 0.95), 3.0 * bu / 27.0, hex(&good.color));
         }
     }
 }
 
 /// Apprentices going between each working shop and the stores: its goods in,
 /// and what it needs back.
-pub fn shuttles(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &Plan, now: f64) {
+pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
     let bu = plan.bu;
     let id = |name: &str| w.config.goods.iter().position(|g| g.name == name);
     let town = &w.settlements[s];
@@ -387,7 +394,7 @@ pub fn shuttles(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &Pl
                 run = -run;
             }
             pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
-            art.vehicle(painter, sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, k + 5, true);
+            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, k + 5, true);
         }
     }
     for (k, site) in town.sites.iter().enumerate().filter(|(_, site)| site.made > 0.1).take(10) {
@@ -413,9 +420,9 @@ pub fn shuttles(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &Pl
         };
         let (spot, run) = street::at(line, far);
         let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
-        art.person(painter, feet, 0.46 * bu, Color32::from_rgb(120, 112, 100), ((far / bu) * 4.5).sin(), run, 900 + k);
+        later.person(feet, 0.46 * bu, Color32::from_rgb(120, 112, 100), ((far / bu) * 4.5).sin(), run, 900 + k);
         if let Some(g) = load {
-            icons::draw(painter, w.config.goods[g].icon, feet - Vec2::new(0.0, 0.44 * bu), 2.6 * bu / 27.0, hex(&w.config.goods[g].color));
+            later.icon(w.config.goods[g].icon, feet - Vec2::new(0.0, 0.44 * bu), 2.6 * bu / 27.0, hex(&w.config.goods[g].color));
         }
     }
 }

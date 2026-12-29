@@ -9,6 +9,7 @@ use sim_core::folk::{self, Register};
 use crate::sprites::{Ground, Sprites};
 use crate::buildings::{self, Light};
 use crate::dock::Dock;
+use crate::layer::Layer;
 use crate::plan::{self, Plan, along, height_at};
 use crate::{hex, icons};
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Vec2};
@@ -613,7 +614,143 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     // Where each trade's name is written, once all is drawn.
     let mut names: Vec<(Pos2, String)> = Vec::new();
     let mut marks: Vec<Pos2> = Vec::new();
-    for (_, thing) in things {
+    // All that moves about, to be drawn in turn with the buildings.
+    let mut later = Layer::new(painter, art);
+    let mut waiting = 0;
+    if close {
+        goods_yard(&mut later, painter, art, w, s, plan);
+        market(ui, &mut later, art, w, s, plan, style_card, time);
+        // Traders in town: carts by the road, boats on the water.
+        let here: Vec<usize> = w
+            .traders
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| !fast && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
+            .map(|(i, _)| i)
+            .collect();
+        // A followed trader is drawn first, so that there is room for them.
+        let mut here = here;
+        here.sort_by_key(|&i| follow != Some(i));
+        let (mut sleepers, mut boats) = (0, 0);
+        for &i in &here {
+            let t = &w.traders[i];
+            let transport = &w.config.transports[t.mode];
+            let craft = transport.craft();
+            let (pos, long, way) = if transport.quay {
+                boats += 1;
+                if boats > 6 || !plan.harbour {
+                    continue;
+                }
+                // Moored off the ends of the piers and out in the roads.
+                let n = boats - 1;
+                let pier = plan.piers[n % plan.piers.len()];
+                let (sea, side) = (plan.seaward, plan.seaward.rot90());
+                let out = sea * (3.6 + 2.0 * (n / plan.piers.len()) as f32) + side * (-0.6 + 1.2 * art::jitter(i, 11));
+                let way = side * if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 };
+                (pier + out * bu, bu * 2.2, way)
+            } else {
+                sleepers += 1;
+                if sleepers > 18 {
+                    continue;
+                }
+                let (row, col) = ((sleepers - 1) / 6, (sleepers - 1) % 6);
+                let spot = plan.yard.min
+                    + Vec2::new((col as f32 + 0.5) / 6.0 * plan.yard.width(), (row as f32 + 0.5) / 3.0 * plan.yard.height());
+                let way = Vec2::new(if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 }, 0.3 * (art::jitter(i, 15) - 0.5));
+                (spot, bu * if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.2 }, way)
+            };
+            later.vehicle(craft, t.cargo.is_some(), pos, long, way, time, i, false);
+            if follow == Some(i) {
+                later.over(move || {
+                    painter.circle_stroke(pos, long * 0.7, Stroke::new(2.5, crate::PICKED));
+                });
+            }
+            let r = long * 0.4;
+            let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
+            let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
+            Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
+                .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
+                .row("Carrying", cargo)
+                .row("Purse", format!("{:.0} coin", t.cash))
+                .note("Click to follow.")
+                .hover(&hit, style_card);
+            if hit.clicked() {
+                *trader = Some(i);
+            }
+        }
+        waiting = here.len();
+
+        // People about on the road and lanes, in the colour of what their trade
+        // makes. A red mark means that they went short of food.
+        let walkers = (f64::from(town.population) * real::each(&w.config) / 200.0) as usize;
+        let walkers = walkers.clamp(usize::from(town.population > 0), 220);
+        let people: f64 = town.groups.iter().map(|g| g.people).sum();
+        for i in 0..walkers {
+            let line = if i % 2 == 0 { &plan.road } else { &plan.lanes[i / 2 % plan.lanes.len()] };
+            let pace = 0.012 + 0.02 * art::jitter(i, 13);
+            // There and back again.
+            let swing = (art::jitter(i, 17) * 2.0 + time as f32 * pace * 1.5) % 2.0;
+            let (spot, way) = along(line, 1.0 - (swing - 1.0).abs());
+            let feet = spot + Vec2::new(-way.y, way.x) * (art::jitter(i, 23) - 0.5) * 9.0 * unit;
+            // Each walker stands for an equal share of the town.
+            let mut mark = (i as f64 + 0.5) / walkers as f64 * people;
+            let Some((k, group)) = town.groups.iter().enumerate().find(|(_, g)| {
+                mark -= g.people;
+                mark <= 0.0
+            }) else {
+                continue;
+            };
+            let (called, color) = w.trade(s, k);
+            let hungry = art::jitter(i, 29) > group.fed as f32;
+            let height = if hungry { 0.46 } else { 0.55 } * bu;
+            let face = if swing < 1.0 { way } else { -way };
+            later.person(feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin(), face, i);
+            if hungry {
+                later.over(move || {
+                    painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
+                });
+            }
+            let body = Rect::from_center_size(feet - Vec2::new(0.0, height * 0.5), Vec2::new(height * 0.6, height));
+            let card = Card::new(format!("One of the {called}"), format!("of {}", town.name))
+                .row("Of this calling here", real::people(&w.config, group.people))
+                .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
+                .row("Coin held", format!("{:.0}{}", real::coin_head(&w.config).0 * group.purse / group.people.max(1.0), if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
+                .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
+            explain(ui, body, ("walker", i), style_card, card);
+        }
+
+        // Those coming and going, with their porters.
+        let bend = |p: Pos2| Pos2::new(p.x, height_at(&plan.road, p.x));
+        let route = |boat: bool, bay: usize| {
+            if boat && plan.harbour {
+                let pier = plan.piers[bay % plan.piers.len()];
+                let (sea, side) = (plan.seaward, plan.seaward.rot90());
+                let stop = pier + (sea * 2.4 + side * if bay < plan.piers.len() { -0.7 } else { 0.7 }) * bu;
+                (pier + (sea * 16.0 + side * 9.0) * bu, stop, pier + (sea * 16.0 - side * 9.0) * bu)
+            } else {
+                let (first, last) = (plan.road[0], plan.road[plan.road.len() - 1]);
+                let stop = first.x + (last.x - first.x) * (0.3 + bay as f32 * 0.12);
+                // Where the road ends at the water, they turn back the way they came.
+                let (from, to) = if plan.harbour && plan.seaward.x > 0.4 {
+                    (first, first)
+                } else if plan.harbour && plan.seaward.x < -0.4 {
+                    (last, last)
+                } else {
+                    (first, last)
+                };
+                (from, bend(Pos2::new(stop, 0.0)), to)
+            }
+        };
+        crate::dock::shuttles(&mut later, w, s, plan, time);
+        dock.draw(&mut later, w, time, plan, follow, &route, &bend);
+    }
+    let mut moving = later.sorted();
+    for (depth, thing) in things {
+        while moving.front().is_some_and(|m| m.0 < depth) {
+            if let Some((_, draw)) = moving.pop_front() {
+                draw();
+            }
+        }
         match thing {
             Thing::Tree(i) => {
                 let (at, size, kind) = plan.trees[i];
@@ -894,11 +1031,13 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         }
     }
 
+    for (_, draw) in moving {
+        draw();
+    }
+
     if !close {
         return;
     }
-    goods_yard(painter, art, w, s, plan);
-    market(ui, painter, art, w, s, plan, style_card, time);
     lamps(painter, art, plan);
     let square = Rect::from_points(&plan.square);
     for at in marks {
@@ -916,130 +1055,12 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     }
     label(painter, style_card, Pos2::new(square.center().x, square.top()), &format!("{} people", real::people(&w.config, town.population.into())), 13.0);
 
-    // Traders in town: carts by the road, boats on the water.
-    let here: Vec<usize> = w
-        .traders
-        .iter()
-        .enumerate()
-        .filter(|(i, t)| !fast && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
-        .map(|(i, _)| i)
-        .collect();
-    // A followed trader is drawn first, so that there is room for them.
-    let mut here = here;
-    here.sort_by_key(|&i| follow != Some(i));
-    let (mut sleepers, mut boats) = (0, 0);
-    for &i in &here {
-        let t = &w.traders[i];
-        let transport = &w.config.transports[t.mode];
-        let craft = transport.craft();
-        let (pos, long, way) = if transport.quay {
-            boats += 1;
-            if boats > 6 || !plan.harbour {
-                continue;
-            }
-            // Moored off the ends of the piers and out in the roads.
-            let n = boats - 1;
-            let pier = plan.piers[n % plan.piers.len()];
-            let (sea, side) = (plan.seaward, plan.seaward.rot90());
-            let out = sea * (3.6 + 2.0 * (n / plan.piers.len()) as f32) + side * (-0.6 + 1.2 * art::jitter(i, 11));
-            let way = side * if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 };
-            (pier + out * bu, bu * 2.2, way)
-        } else {
-            sleepers += 1;
-            if sleepers > 18 {
-                continue;
-            }
-            let (row, col) = ((sleepers - 1) / 6, (sleepers - 1) % 6);
-            let spot = plan.yard.min
-                + Vec2::new((col as f32 + 0.5) / 6.0 * plan.yard.width(), (row as f32 + 0.5) / 3.0 * plan.yard.height());
-            let way = Vec2::new(if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 }, 0.3 * (art::jitter(i, 15) - 0.5));
-            (spot, bu * if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.2 }, way)
-        };
-        art.vehicle(painter, craft, t.cargo.is_some(), pos, long, way, time, i, false);
-        if follow == Some(i) {
-            painter.circle_stroke(pos, long * 0.7, Stroke::new(2.5, crate::PICKED));
-        }
-        let r = long * 0.4;
-        let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
-        let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
-        Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
-            .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
-            .row("Carrying", cargo)
-            .row("Purse", format!("{:.0} coin", t.cash))
-            .note("Click to follow.")
-            .hover(&hit, style_card);
-        if hit.clicked() {
-            *trader = Some(i);
-        }
-    }
     if !fast {
         label(painter, style_card, Pos2::new(view.center().x, view.bottom() - 40.0), &format!(
             "{} waiting; yesterday {} came in and {} set out loaded",
-            here.len(), dock.arrived, dock.left
+            waiting, dock.arrived, dock.left
         ), 12.0);
     }
-
-    // People about on the road and lanes, in the colour of what their trade
-    // makes. A red mark means that they went short of food.
-    let walkers = (f64::from(town.population) * real::each(&w.config) / 200.0) as usize;
-    let walkers = walkers.clamp(usize::from(town.population > 0), 220);
-    let people: f64 = town.groups.iter().map(|g| g.people).sum();
-    for i in 0..walkers {
-        let line = if i % 2 == 0 { &plan.road } else { &plan.lanes[i / 2 % plan.lanes.len()] };
-        let pace = 0.012 + 0.02 * art::jitter(i, 13);
-        // There and back again.
-        let swing = (art::jitter(i, 17) * 2.0 + time as f32 * pace * 1.5) % 2.0;
-        let (spot, way) = along(line, 1.0 - (swing - 1.0).abs());
-        let feet = spot + Vec2::new(-way.y, way.x) * (art::jitter(i, 23) - 0.5) * 9.0 * unit;
-        // Each walker stands for an equal share of the town.
-        let mut mark = (i as f64 + 0.5) / walkers as f64 * people;
-        let Some((k, group)) = town.groups.iter().enumerate().find(|(_, g)| {
-            mark -= g.people;
-            mark <= 0.0
-        }) else {
-            continue;
-        };
-        let (called, color) = w.trade(s, k);
-        let hungry = art::jitter(i, 29) > group.fed as f32;
-        let height = if hungry { 0.46 } else { 0.55 } * bu;
-        let face = if swing < 1.0 { way } else { -way };
-        art.person(painter, feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin(), face, i);
-        if hungry {
-            painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
-        }
-        let body = Rect::from_center_size(feet - Vec2::new(0.0, height * 0.5), Vec2::new(height * 0.6, height));
-        let card = Card::new(format!("One of the {called}"), format!("of {}", town.name))
-            .row("Of this calling here", real::people(&w.config, group.people))
-            .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
-            .row("Coin held", format!("{:.0}{}", real::coin_head(&w.config).0 * group.purse / group.people.max(1.0), if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
-            .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
-        explain(ui, body, ("walker", i), style_card, card);
-    }
-
-    // Those coming and going, with their porters.
-    let bend = |p: Pos2| Pos2::new(p.x, height_at(&plan.road, p.x));
-    let route = |boat: bool, bay: usize| {
-        if boat && plan.harbour {
-            let pier = plan.piers[bay % plan.piers.len()];
-            let (sea, side) = (plan.seaward, plan.seaward.rot90());
-            let stop = pier + (sea * 2.4 + side * if bay < plan.piers.len() { -0.7 } else { 0.7 }) * bu;
-            (pier + (sea * 16.0 + side * 9.0) * bu, stop, pier + (sea * 16.0 - side * 9.0) * bu)
-        } else {
-            let (first, last) = (plan.road[0], plan.road[plan.road.len() - 1]);
-            let stop = first.x + (last.x - first.x) * (0.3 + bay as f32 * 0.12);
-            // Where the road ends at the water, they turn back the way they came.
-            let (from, to) = if plan.harbour && plan.seaward.x > 0.4 {
-                (first, first)
-            } else if plan.harbour && plan.seaward.x < -0.4 {
-                (last, last)
-            } else {
-                (first, last)
-            };
-            (from, bend(Pos2::new(stop, 0.0)), to)
-        }
-    };
-    crate::dock::shuttles(painter, art, w, s, plan, time);
-    dock.draw(painter, art, w, time, plan, follow, &route, &bend);
 
     // A count at each way in, in place of the traders themselves.
     if fast {
@@ -1082,7 +1103,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
 /// wagons selling off their tailboards at the edges and people going about
 /// between. What is sold, and from what, changes with the century.
 #[allow(clippy::too_many_arguments)]
-fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan::Plan, style_card: &assets::Style, time: f64) {
+fn market(ui: &mut egui::Ui, later: &mut Layer, art: &Sprites, w: &World, s: usize, plan: &plan::Plan, style_card: &assets::Style, time: f64) {
     let town = &w.settlements[s];
     let (bu, white) = (plan.bu, Color32::WHITE);
     let custom = &assets::of(w).1.market;
@@ -1112,17 +1133,20 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
             .row("Price", format!("{:.1} coin for {}", w.price(s, g), if w.config.scale.is_some() { real::load(&w.config, good.bulk) } else { "one".into() }))
             .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])))
     };
-    let stall = |painter: &Painter, base: Pos2, i: usize, g: Option<usize>, sign: bool| {
+    let stall = |later: &mut Layer, base: Pos2, i: usize, g: Option<usize>, sign: bool| {
         let seed = s * 131 + i;
         let pick = |n: usize, salt: u32| (art::jitter(seed, salt) * n as f32) as usize % n.max(1);
         let Some(g) = g.filter(|_| open) else {
             // Bare trestles here and there, the rest carried home.
             if i % 3 == 0 {
-                let top = Rect::from_center_size(base - Vec2::new(0.0, 0.14 * bu), Vec2::new(0.42, 0.09) * bu);
-                for x in [top.left() + 0.05 * bu, top.right() - 0.05 * bu] {
-                    painter.line_segment([Pos2::new(x, top.bottom()), Pos2::new(x, base.y)], Stroke::new(0.04 * bu, Color32::from_rgb(78, 56, 36)));
-                }
-                painter.rect_filled(top, 0.0, Color32::from_rgb(142, 108, 70));
+                let painter = later.painter;
+                later.add(base.y, move || {
+                    let top = Rect::from_center_size(base - Vec2::new(0.0, 0.14 * bu), Vec2::new(0.42, 0.09) * bu);
+                    for x in [top.left() + 0.05 * bu, top.right() - 0.05 * bu] {
+                        painter.line_segment([Pos2::new(x, top.bottom()), Pos2::new(x, base.y)], Stroke::new(0.04 * bu, Color32::from_rgb(78, 56, 36)));
+                    }
+                    painter.rect_filled(top, 0.0, Color32::from_rgb(142, 108, 70));
+                });
             }
             return;
         };
@@ -1134,24 +1158,24 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
         match cover {
             "ground" => {
                 for (dx, dy) in [(-0.16, -0.06), (0.17, 0.02)] {
-                    art.draw(painter, "cargo", 0, base + Vec2::new(dx, dy) * bu, 0.36 * bu, 0.0, white);
+                    later.draw("cargo", 0, base + Vec2::new(dx, dy) * bu, 0.36 * bu, 0.0, white);
                 }
             }
-            "booth" => art.draw(painter, "booth", 0, base, size, 0.0, white),
+            "booth" => later.draw("booth", 0, base, size, 0.0, white),
             "awning" => {
-                art.draw(painter, "stall", 0, base, size, 0.0, white);
-                art.draw(painter, "awning", 0, base, size, 0.0, tint);
+                later.draw("stall", 0, base, size, 0.0, white);
+                later.draw("awning", 0, base, size, 0.0, tint);
             }
             _ => {
-                art.draw(painter, "table", 0, base, size, 0.0, white);
-                art.draw(painter, "tilt", 0, base, size, 0.0, tint);
+                later.draw("table", 0, base, size, 0.0, white);
+                later.draw("tilt", 0, base, size, 0.0, tint);
             }
         }
         let seller = base + Vec2::new(if i % 2 == 0 { 0.24 } else { -0.24 } * bu, 0.16 * bu);
-        art.person(painter, seller, 0.42 * bu, hex(&good.color), 0.0, Vec2::new(0.0, 1.0), seed);
+        later.person(seller, 0.42 * bu, hex(&good.color), 0.0, Vec2::new(0.0, 1.0), seed);
         // The sign of what is sold; the price is told on the card.
         if sign {
-            icons::draw(painter, good.icon, base - Vec2::new(0.0, 0.62 * bu), 0.08 * bu, hex(&good.color));
+            later.icon(good.icon, base - Vec2::new(0.0, 0.62 * bu), 0.08 * bu, hex(&good.color));
         }
     };
     // Each trade keeps together: the pitches are taken in order up the square,
@@ -1172,7 +1196,7 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
     for i in order {
         let base = plan.stalls[i];
         let (g, sign) = sold[i];
-        stall(painter, base, i, g, sign);
+        stall(later, base, i, g, sign);
         if let Some(g) = g {
             explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("stall", i), style_card, card_for(g, "A Stall"));
         }
@@ -1181,7 +1205,7 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
     for (k, &g) in at_water.iter().flat_map(|g| [g, g]).enumerate().take(8) {
         let pier = plan.piers[k % plan.piers.len()];
         let base = pier - plan.seaward * (1.2 + 0.6 * (k / plan.piers.len()) as f32) * bu + plan.seaward.rot90() * (if k % 2 == 0 { 0.7 } else { -0.7 }) * bu;
-        stall(painter, base, 200 + k, Some(g), k % 2 == 0);
+        stall(later, base, 200 + k, Some(g), k % 2 == 0);
         explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("fish stall", k), style_card, card_for(g, "A Stall"));
     }
     if !open {
@@ -1195,10 +1219,10 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
         let left = k % 2 == 0;
         let at = Pos2::new(if left { square.left() + 0.75 * bu } else { square.right() - 0.75 * bu }, square.top() + square.height() * (0.28 + 0.2 * (k / 2) as f32));
         let way = Vec2::new(if left { 1.0 } else { -1.0 }, 0.12);
-        art.vehicle(painter, sim_core::config::Craft::Cart, true, at, 1.2 * bu, way, time, s + k, false);
+        later.vehicle(sim_core::config::Craft::Cart, true, at, 1.2 * bu, way, time, s + k, false);
         let good = &w.config.goods[g];
-        art.draw(painter, "cargo", 0, at + Vec2::new(if left { 0.6 } else { -0.6 } * bu, 0.15 * bu), 0.4 * bu, 0.0, white);
-        icons::draw(painter, good.icon, at - Vec2::new(0.0, 0.7 * bu), 0.09 * bu, hex(&good.color));
+        later.draw("cargo", 0, at + Vec2::new(if left { 0.6 } else { -0.6 } * bu, 0.15 * bu), 0.4 * bu, 0.0, white);
+        later.icon(good.icon, at - Vec2::new(0.0, 0.7 * bu), 0.09 * bu, hex(&good.color));
         explain(ui, Rect::from_center_size(at - Vec2::new(0.0, 0.25 * bu), Vec2::new(1.1, 0.7) * bu), ("wagon", k), style_card, card_for(g, "A Wagonload"));
     }
     if busy == 0 {
@@ -1225,13 +1249,13 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
         let feet = from.lerp(to, share);
         let step = if walking { ((time * 7.0) as f32 + i as f32).sin() } else { 0.0 };
         let coat = [Color32::from_rgb(150, 72, 52), Color32::from_rgb(72, 96, 130), Color32::from_rgb(96, 116, 64), Color32::from_rgb(168, 140, 92), Color32::from_rgb(110, 80, 110)][i % 5];
-        art.person(painter, feet, 0.42 * bu, coat, step, if walking { to - from } else { Vec2::new(0.0, -1.0) }, i);
+        later.person(feet, 0.42 * bu, coat, step, if walking { to - from } else { Vec2::new(0.0, -1.0) }, i);
     }
 }
 
 /// What never comes to the square lies heaped in the yard, and a town with a
 /// station has its rails run in beside it.
-fn goods_yard(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan::Plan) {
+fn goods_yard(later: &mut Layer, painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan::Plan) {
     let town = &w.settlements[s];
     let (bu, yard) = (plan.bu, plan.yard);
     let rail = w.config.transports.iter().filter_map(|t| t.needs.as_ref()).any(|need| w.config.works.iter().zip(&town.works).any(|(k, done)| &k.name == need && *done >= 1.0));
@@ -1254,13 +1278,13 @@ fn goods_yard(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan
     }
     if rail {
         // The station stands with its platform to the line.
-        art.draw(painter, "station", 0, Pos2::new(yard.center().x, yard.bottom() + 0.05 * bu), bu, 0.0, Color32::WHITE);
+        later.draw("station", 0, Pos2::new(yard.center().x, yard.bottom() + 0.05 * bu), bu, 0.0, Color32::WHITE);
     }
     for (k, g) in heaped.into_iter().enumerate().take(4) {
         let at = Pos2::new(yard.left() + (0.6 + 1.0 * k as f32) * bu, yard.top() + 0.2 * bu);
         let good = &w.config.goods[g];
         let size = bu * (1.2 + 0.3 * (town.stock[g] * good.bulk / 2000.0).sqrt().min(2.0) as f32);
-        art.draw(painter, "heap", 0, at, size, 0.0, hex(&good.color));
+        later.draw("heap", 0, at, size, 0.0, hex(&good.color));
     }
 }
 

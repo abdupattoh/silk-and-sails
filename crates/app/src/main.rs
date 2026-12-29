@@ -23,6 +23,7 @@ mod scene;
 mod sheets;
 mod sprites;
 mod street;
+mod layer;
 mod tree;
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Slider, Stroke, Vec2};
