@@ -42,9 +42,11 @@ pub struct Tally {
     /// Units traders have delivered since the start, by good. For the whole
     /// world only.
     pub shipped: Vec<f64>,
-    /// Load sold to and bought from over the sea since the start. For the
-    /// whole world only.
-    pub overseas: f64,
+    /// Load sold over the sea, bought from over it, and carried between our
+    /// own towns, since the start. For the whole world only.
+    pub exported: f64,
+    pub imported: f64,
+    pub internal: f64,
     /// Load in the holds of laden traders, and what those holds could take.
     pub hold_used: f64,
     pub hold_room: f64,
@@ -147,7 +149,9 @@ impl Snap {
         self.world.halve();
         // A running total is not averaged.
         self.world.shipped = later.world.shipped;
-        self.world.overseas = later.world.overseas;
+        self.world.exported = later.world.exported;
+        self.world.imported = later.world.imported;
+        self.world.internal = later.world.internal;
         self.day = later.day;
         self
     }
@@ -190,8 +194,11 @@ impl World {
         towns.iter().for_each(|t| world.add(t));
         world.coin[2] += self.treasury;
         world.shipped = self.totals.shipped.clone();
-        let abroad = self.totals.exported.iter().zip(&self.totals.imported);
-        world.overseas = abroad.zip(&self.config.goods).map(|((out, into), g)| (out + into) * g.bulk).sum();
+        let bulk = |units: &[f64]| units.iter().zip(&self.config.goods).map(|(n, g)| n * g.bulk).sum::<f64>();
+        world.exported = bulk(&self.totals.exported);
+        world.imported = bulk(&self.totals.imported) + bulk(&self.totals.ordered_abroad);
+        // What was delivered and neither went abroad nor came from there.
+        world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
         Snap { day: self.day, world, towns }
     }
 

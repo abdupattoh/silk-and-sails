@@ -119,11 +119,12 @@ fn average(tallies: &[&Tally]) -> Tally {
 /// bar before; the first has none before it.
 fn carried_a_day(bars: &mut [(f64, Tally)], days: u64) {
     let mut before: Vec<f64> = Vec::new();
-    let mut abroad = 0.0;
+    let mut abroad = [0.0; 3];
     for bar in bars {
-        let total_abroad = bar.1.overseas;
-        bar.1.overseas = if before.is_empty() { 0.0 } else { (total_abroad - abroad).max(0.0) / days.max(1) as f64 };
-        abroad = total_abroad;
+        let totals = [bar.1.internal, bar.1.exported, bar.1.imported];
+        let [a, b, c] = std::array::from_fn(|i| if before.is_empty() { 0.0 } else { (totals[i] - abroad[i]).max(0.0) / days.max(1) as f64 });
+        (bar.1.internal, bar.1.exported, bar.1.imported) = (a, b, c);
+        abroad = totals;
         let total = std::mem::take(&mut bar.1.shipped);
         bar.1.shipped = if before.is_empty() { vec![0.0; total.len()] } else { total.iter().zip(&before).map(|(a, b)| (a - b).max(0.0) / days.max(1) as f64).collect() };
         before = total;
@@ -624,7 +625,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
     let carried = |t: &Tally, k: usize| t.shipped.iter().zip(&w.config.goods).zip(&kinds).filter(|(_, &kind)| kind == k).map(|((n, g), _)| n * g.bulk * tonnes).sum::<f64>();
     let hold = |t: &Tally, _: usize| 100.0 * t.hold_used / t.hold_room.max(1e-9);
     let turned = |t: &Tally, _: usize| f64::from(t.turned_away);
-    let overseas = |t: &Tally| t.overseas * tonnes;
+    let traded = |t: &Tally, k: usize| [t.internal, t.exported, t.imported][k] * tonnes;
     let stacks = [
         Stack {
             id: "work",
@@ -672,7 +673,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
             title: if w.config.scale.is_some() { "Goods traders delivered (tonnes a day)" } else { "Goods traders delivered a day" },
             parts: CARRIED.iter().zip(SERIES).map(|(n, c)| (n.to_string(), hex(c))).collect(),
             value: &carried,
-            line: (!seen.now.shipped.is_empty()).then_some(("over the sea", &overseas as &dyn Fn(&Tally) -> f64)),
+            line: None,
         },
         Stack {
             id: "holds",
@@ -690,11 +691,19 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
             value: &turned,
             line: None,
         },
+        Stack {
+            id: "trade",
+            unit: "",
+            title: if w.config.scale.is_some() { "Trade at home and over the sea (tonnes a day)" } else { "Trade at home and over the sea, a day" },
+            parts: named(&["between our towns", "sold over the sea", "bought over the sea"], &SERIES[..3]),
+            value: &traded,
+            line: None,
+        },
     ];
     let across = if ui.available_width() < 900.0 { 1 } else { 2 };
     // Which charts stand in which section, by their place in the list above.
     // What traders delivered is not kept town by town.
-    let trade: &[usize] = if seen.now.shipped.is_empty() { &[4, 6, 7] } else { &[5, 6, 7, 4] };
+    let trade: &[usize] = if seen.now.shipped.is_empty() { &[4, 6, 7] } else { &[8, 5, 6, 7, 4] };
     let members: [&[usize]; SECTIONS.len()] = [&[0, 1], trade, &[2], &[3]];
     let style = crate::theme::style(ui.ctx());
     for (k, name) in SECTIONS.iter().enumerate() {

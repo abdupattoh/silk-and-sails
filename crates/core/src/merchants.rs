@@ -146,6 +146,9 @@ impl World {
                 None => self.settlements[x.to].stock[x.good] += x.amount,
             }
             self.totals.shipped[x.good] += x.amount;
+            if self.settlements[x.from].outside.is_some() {
+                self.totals.ordered_abroad[x.good] += x.amount;
+            }
             self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
         }
     }

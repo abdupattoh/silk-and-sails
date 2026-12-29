@@ -510,6 +510,8 @@ pub struct Totals {
     /// Sold to and bought from the markets over the sea.
     pub exported: Vec<f64>,
     pub imported: Vec<f64>,
+    /// Part of `shipped` that was ordered from over the sea.
+    pub ordered_abroad: Vec<f64>,
     /// Taken by bandits or destroyed by misfortune.
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
@@ -965,6 +967,7 @@ impl World {
                 shipped: zero.clone(),
                 exported: zero.clone(),
                 imported: zero.clone(),
+                ordered_abroad: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
                 minted: 0.0,

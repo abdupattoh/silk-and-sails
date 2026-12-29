@@ -1,4 +1,4 @@
-Version: v0.30.250
+Version: v0.30.251
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -16117,6 +16117,8 @@ pub struct Totals {
     /// Sold to and bought from the markets over the sea.
     pub exported: Vec<f64>,
     pub imported: Vec<f64>,
+    /// Part of `shipped` that was ordered from over the sea.
+    pub ordered_abroad: Vec<f64>,
     /// Taken by bandits or destroyed by misfortune.
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
@@ -16572,6 +16574,7 @@ impl World {
                 shipped: zero.clone(),
                 exported: zero.clone(),
                 imported: zero.clone(),
+                ordered_abroad: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
                 minted: 0.0,
@@ -18983,6 +18986,9 @@ impl World {
                 None => self.settlements[x.to].stock[x.good] += x.amount,
             }
             self.totals.shipped[x.good] += x.amount;
+            if self.settlements[x.from].outside.is_some() {
+                self.totals.ordered_abroad[x.good] += x.amount;
+            }
             self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
         }
     }
@@ -19861,9 +19867,11 @@ pub struct Tally {
     /// Units traders have delivered since the start, by good. For the whole
     /// world only.
     pub shipped: Vec<f64>,
-    /// Load sold to and bought from over the sea since the start. For the
-    /// whole world only.
-    pub overseas: f64,
+    /// Load sold over the sea, bought from over it, and carried between our
+    /// own towns, since the start. For the whole world only.
+    pub exported: f64,
+    pub imported: f64,
+    pub internal: f64,
     /// Load in the holds of laden traders, and what those holds could take.
     pub hold_used: f64,
     pub hold_room: f64,
@@ -19966,7 +19974,9 @@ impl Snap {
         self.world.halve();
         // A running total is not averaged.
         self.world.shipped = later.world.shipped;
-        self.world.overseas = later.world.overseas;
+        self.world.exported = later.world.exported;
+        self.world.imported = later.world.imported;
+        self.world.internal = later.world.internal;
         self.day = later.day;
         self
     }
@@ -20009,8 +20019,11 @@ impl World {
         towns.iter().for_each(|t| world.add(t));
         world.coin[2] += self.treasury;
         world.shipped = self.totals.shipped.clone();
-        let abroad = self.totals.exported.iter().zip(&self.totals.imported);
-        world.overseas = abroad.zip(&self.config.goods).map(|((out, into), g)| (out + into) * g.bulk).sum();
+        let bulk = |units: &[f64]| units.iter().zip(&self.config.goods).map(|(n, g)| n * g.bulk).sum::<f64>();
+        world.exported = bulk(&self.totals.exported);
+        world.imported = bulk(&self.totals.imported) + bulk(&self.totals.ordered_abroad);
+        // What was delivered and neither went abroad nor came from there.
+        world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
         Snap { day: self.day, world, towns }
     }
 
@@ -25596,11 +25609,12 @@ fn average(tallies: &[&Tally]) -> Tally {
 /// bar before; the first has none before it.
 fn carried_a_day(bars: &mut [(f64, Tally)], days: u64) {
     let mut before: Vec<f64> = Vec::new();
-    let mut abroad = 0.0;
+    let mut abroad = [0.0; 3];
     for bar in bars {
-        let total_abroad = bar.1.overseas;
-        bar.1.overseas = if before.is_empty() { 0.0 } else { (total_abroad - abroad).max(0.0) / days.max(1) as f64 };
-        abroad = total_abroad;
+        let totals = [bar.1.internal, bar.1.exported, bar.1.imported];
+        let [a, b, c] = std::array::from_fn(|i| if before.is_empty() { 0.0 } else { (totals[i] - abroad[i]).max(0.0) / days.max(1) as f64 });
+        (bar.1.internal, bar.1.exported, bar.1.imported) = (a, b, c);
+        abroad = totals;
         let total = std::mem::take(&mut bar.1.shipped);
         bar.1.shipped = if before.is_empty() { vec![0.0; total.len()] } else { total.iter().zip(&before).map(|(a, b)| (a - b).max(0.0) / days.max(1) as f64).collect() };
         before = total;
@@ -26101,7 +26115,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
     let carried = |t: &Tally, k: usize| t.shipped.iter().zip(&w.config.goods).zip(&kinds).filter(|(_, &kind)| kind == k).map(|((n, g), _)| n * g.bulk * tonnes).sum::<f64>();
     let hold = |t: &Tally, _: usize| 100.0 * t.hold_used / t.hold_room.max(1e-9);
     let turned = |t: &Tally, _: usize| f64::from(t.turned_away);
-    let overseas = |t: &Tally| t.overseas * tonnes;
+    let traded = |t: &Tally, k: usize| [t.internal, t.exported, t.imported][k] * tonnes;
     let stacks = [
         Stack {
             id: "work",
@@ -26149,7 +26163,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
             title: if w.config.scale.is_some() { "Goods traders delivered (tonnes a day)" } else { "Goods traders delivered a day" },
             parts: CARRIED.iter().zip(SERIES).map(|(n, c)| (n.to_string(), hex(c))).collect(),
             value: &carried,
-            line: (!seen.now.shipped.is_empty()).then_some(("over the sea", &overseas as &dyn Fn(&Tally) -> f64)),
+            line: None,
         },
         Stack {
             id: "holds",
@@ -26167,11 +26181,19 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
             value: &turned,
             line: None,
         },
+        Stack {
+            id: "trade",
+            unit: "",
+            title: if w.config.scale.is_some() { "Trade at home and over the sea (tonnes a day)" } else { "Trade at home and over the sea, a day" },
+            parts: named(&["between our towns", "sold over the sea", "bought over the sea"], &SERIES[..3]),
+            value: &traded,
+            line: None,
+        },
     ];
     let across = if ui.available_width() < 900.0 { 1 } else { 2 };
     // Which charts stand in which section, by their place in the list above.
     // What traders delivered is not kept town by town.
-    let trade: &[usize] = if seen.now.shipped.is_empty() { &[4, 6, 7] } else { &[5, 6, 7, 4] };
+    let trade: &[usize] = if seen.now.shipped.is_empty() { &[4, 6, 7] } else { &[8, 5, 6, 7, 4] };
     let members: [&[usize]; SECTIONS.len()] = [&[0, 1], trade, &[2], &[3]];
     let style = crate::theme::style(ui.ctx());
     for (k, name) in SECTIONS.iter().enumerate() {
