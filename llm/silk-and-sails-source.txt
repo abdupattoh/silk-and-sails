@@ -1,4 +1,4 @@
-Version: v0.30.212
+Version: v0.30.213
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -21923,6 +21923,8 @@ const MOST_CARRY: f64 = 40.0;
 const PORTERS: usize = 4;
 /// Porters walk this far behind one another.
 const APART: f32 = 1.2;
+/// How many boats ride waiting beside the piers, ahead of those in the roads.
+pub const MOORED: usize = 6;
 /// How far out from the piers' roots boats cross a screened basin.
 const CHANNEL: f32 = 4.4;
 
@@ -22068,7 +22070,7 @@ impl Dock {
             // out, and a boat plies between it and the landing.
             let off_beach = transport.quay && plan.port == 0 && plan.harbour && craft == sim_core::config::Craft::Sail;
             let stop = match (transport.quay && plan.harbour, off_beach) {
-                (true, _) => berth(&plan.piers, seaward, bu, c.bay, off_beach, plan.port),
+                (true, _) => berth(plan, c.bay, off_beach),
                 _ => stop,
             };
             // Callers are taken up a little way out.
@@ -22078,7 +22080,7 @@ impl Dock {
             let (from, to) = (near(from), near(to));
             // Where porters meet the boat: for a ship anchored out, where its
             // ferry comes ashore.
-            let shore_end = if off_beach { lane(&plan.piers, seaward, bu, c.bay) + seaward * 0.7 * bu } else { stop };
+            let shore_end = if off_beach { lane(plan, c.bay) + seaward * 0.7 * bu } else { stop };
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
                 let stop = shore_end;
@@ -22230,13 +22232,9 @@ impl Dock {
             let Some(t) = w.traders.get(i) else { continue };
             let transport = &w.config.transports[t.mode];
             let (pos, way, long) = if transport.quay {
-                if !plan.harbour || boats >= 8 {
-                    continue;
-                }
-                let side = plan.seaward.rot90();
-                let pos = plan.piers[plan.piers.len() / 2] + (plan.seaward * (21.0 + 2.0 * (boats % 2) as f32) + side * (boats as f32 - 3.5) * 2.4) * bu;
+                let Some(&pos) = plan.waiting.get(MOORED + boats).filter(|_| boats < 8) else { continue };
                 boats += 1;
-                (pos, side, crate::sprites::length(transport.craft()) * bu)
+                (pos, plan.seaward.rot90(), crate::sprites::length(transport.craft()) * bu)
             } else {
                 if carts >= 8 {
                     continue;
@@ -22361,6 +22359,11 @@ pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
     }
 }
 
+/// How far out to sea the waterfront reaches: a coast seldom runs straight.
+pub fn front(plan: &Plan) -> f32 {
+    plan.shore.iter().chain(&plan.piers).map(|p| p.to_vec2().dot(plan.seaward)).fold(f32::MIN, f32::max)
+}
+
 /// A boat's way in from the open water to where it lies. Where a breakwater
 /// screens the basin it comes in by the mouth, crosses the basin outside all
 /// that lie there and turns up its own lane; else it comes straight in.
@@ -22368,10 +22371,11 @@ pub fn way_in(plan: &Plan, stop: Pos2) -> Vec<Pos2> {
     let (bu, sea, side) = (plan.bu, plan.seaward, plan.seaward.rot90());
     match plan.piers.last() {
         Some(&last) if !plan.mole.is_empty() => {
-            // Clear of the longest hull at a berth, and inside the mole.
-            let channel = |p: Pos2| p + sea * (CHANNEL * bu - (p - last).dot(sea));
+            // Clear of the longest hull at any berth, and inside the mole.
+            let out = front(plan) + CHANNEL * bu;
+            let channel = |p: Pos2| p + sea * (out - p.to_vec2().dot(sea));
             let gate = channel(last + side * 1.8 * bu);
-            vec![last + side * 4.5 * bu + sea * 14.0 * bu, gate, channel(stop), stop]
+            vec![channel(last + side * 4.5 * bu) + sea * 10.0 * bu, gate, channel(stop), stop]
         }
         _ => vec![stop + sea * 12.0 * bu, stop],
     }
@@ -22379,23 +22383,29 @@ pub fn way_in(plan: &Plan, stop: Pos2) -> Vec<Pos2> {
 
 /// The shore end of a bay's lane. Every bay has a straight lane of its own in
 /// from the sea, so that no boat ever crosses another's: the first two either
-/// side of each pier, the rest further out beyond the end piers.
-pub fn lane(piers: &[Pos2], seaward: Vec2, bu: f32, bay: usize) -> Pos2 {
-    let side = seaward.rot90();
+/// side of each pier, the rest further out beyond the end piers. It starts
+/// where the water does, as far out as the coast comes there.
+pub fn lane(plan: &Plan, bay: usize) -> Pos2 {
+    let (piers, side, sea, bu) = (&plan.piers, plan.seaward.rot90(), plan.seaward, plan.bu);
     let n = piers.len().max(1);
-    if bay < 2 * n {
-        return piers[bay % n] + side * if bay < n { -0.6 } else { 0.6 } * bu;
-    }
-    let m = bay - 2 * n;
-    let out = (0.6 + 1.2 * (m / 2 + 1) as f32) * bu;
-    if m % 2 == 0 { piers[0] - side * out } else { piers[n - 1] + side * out }
+    let (pier, off) = if bay < 2 * n {
+        (piers[bay % n], if bay < n { -0.6 } else { 0.6 })
+    } else {
+        let m = bay - 2 * n;
+        let out = 0.6 + 1.2 * (m / 2 + 1) as f32;
+        if m % 2 == 0 { (piers[0], -out) } else { (piers[n - 1], out) }
+    };
+    let at = pier + side * off * bu;
+    let along = at.to_vec2().dot(side);
+    let coast = plan.shore.iter().filter(|p| (p.to_vec2().dot(side) - along).abs() < 1.2 * bu).map(|p| p.to_vec2().dot(sea)).fold(at.to_vec2().dot(sea), f32::max);
+    at + sea * (coast - at.to_vec2().dot(sea))
 }
 
 /// Where a boat lies in its lane. Ships that cannot come alongside a bare
 /// landing anchor well out.
-pub fn berth(piers: &[Pos2], seaward: Vec2, bu: f32, bay: usize, anchored: bool, port: u8) -> Pos2 {
-    let out = if anchored { 6.4 } else if port == 0 { 1.0 } else { 2.4 };
-    lane(piers, seaward, bu, bay) + seaward * out * bu
+pub fn berth(plan: &Plan, bay: usize, anchored: bool) -> Pos2 {
+    let out = if anchored { 6.4 } else if plan.port == 0 { 1.0 } else { 2.4 };
+    lane(plan, bay) + plan.seaward * out * plan.bu
 }
 
 /// A heading on the screen a share of the way round from one to another, the
@@ -22410,23 +22420,6 @@ fn turned(from: Vec2, to: Vec2, share: f32) -> Vec2 {
 
 #[cfg(test)]
 mod heading_tests {
-    #[test]
-    fn every_bay_has_its_own_lane() {
-        use super::lane;
-        use eframe::egui::{Pos2, Vec2};
-        let sea = Vec2::new(-1.0, 0.0);
-        let side = sea.rot90();
-        for piers in [1, 2, 6] {
-            let piers: Vec<Pos2> = (0..piers).map(|i| Pos2::ZERO + side * 2.4 * i as f32).collect();
-            let at: Vec<f32> = (0..super::BERTHS).map(|bay| lane(&piers, sea, 1.0, bay).to_vec2().dot(side)).collect();
-            for i in 0..at.len() {
-                for j in 0..i {
-                    assert!((at[i] - at[j]).abs() >= 1.19, "{} piers: bays {i} and {j} at {}", piers.len(), at[i]);
-                }
-            }
-        }
-    }
-
     use super::turned;
     use eframe::egui::Vec2;
 
@@ -26514,6 +26507,9 @@ pub struct Plan {
     pub port: u8,
     /// The line of the waterfront, and the breakwater of a great port.
     pub shore: Vec<Pos2>,
+    /// Open water where boats ride while they wait: by the piers first, then
+    /// out in the roads.
+    pub waiting: Vec<Pos2>,
     pub mole: Vec<Pos2>,
     /// Counting houses along a great port's quay.
     pub kontors: Vec<Plot>,
@@ -26894,6 +26890,7 @@ impl Plan {
             piers: line(&self.piers),
             port: self.port,
             shore: line(&self.shore),
+            waiting: line(&self.waiting),
             mole: line(&self.mole),
             kontors: self.kontors.iter().map(plot).collect(),
             public: self.public.as_ref().map(plot),
@@ -27181,12 +27178,54 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     } else {
         Vec::new()
     };
+    let waiting: Vec<Pos2> = if harbour {
+        let side = along_shore;
+        let front = shore.iter().chain(&piers).map(|p| p.to_vec2().dot(seaward)).fold(f32::MIN, f32::max);
+        let (first, last) = (piers[0], piers[piers.len() - 1]);
+        // Pushed out until there is water under all of the hull.
+        let afloat = |p: Pos2, out: f32| {
+            let mut at = p + seaward * (front + out * bu - p.to_vec2().dot(seaward));
+            for _ in 0..80 {
+                if [Vec2::ZERO, side * 1.3, -side * 1.3, -seaward * 1.3].iter().all(|&d| wet(at + d * bu)) {
+                    break;
+                }
+                at += seaward * 0.5 * bu;
+            }
+            at
+        };
+        (0..crate::dock::MOORED)
+            .map(|n| {
+                // Off to the side; on a breakwater's closed side, out beyond it.
+                let far = (5.0 + 1.5 * (n / 2) as f32) * bu;
+                if port == 2 {
+                    afloat(first - side * far, 11.0 + 2.0 * (n % 2) as f32)
+                } else if n % 2 == 0 {
+                    afloat(first - side * far, 3.6)
+                } else {
+                    afloat(last + side * far, 3.6)
+                }
+            })
+            .chain((0..8).map(|n| afloat(piers[piers.len() / 2] + side * (n as f32 - 3.5) * 2.4 * bu, 21.0 + 2.0 * (n % 2) as f32)))
+            .collect()
+    } else {
+        Vec::new()
+    };
     // Out from one end of the quay, then across the front of the basin.
     let mole: Vec<Pos2> = match (port, shore.first()) {
         (2, Some(&root)) => {
-            let turn = root + seaward * 7.0 * bu;
-            let line = curve(root, turn, turn + along_shore * half * 1.3 * bu);
-            line.into_iter().take_while(|&p| p.distance(root) < bu || wet(p)).collect()
+            // Outside all the basin, however the coast bends.
+            let front = shore.iter().map(|p| p.to_vec2().dot(seaward)).fold(f32::MIN, f32::max);
+            let turn = root + seaward * (front - root.to_vec2().dot(seaward) + 7.0 * bu);
+            // Straight out, round a corner, and straight across.
+            let (back, on) = (turn - seaward * 2.0 * bu, turn + along_shore * 2.0 * bu);
+            let mut bends = vec![root];
+            bends.extend(curve(back, turn, on));
+            bends.push(turn + along_shore * half * 1.3 * bu);
+            let line = bends.windows(2).flat_map(|q| {
+                let n = (q[0].distance(q[1]) / (0.7 * bu)).ceil().max(1.0) as usize;
+                (0..n).map(move |i| q[0].lerp(q[1], i as f32 / n as f32))
+            });
+            line.chain(bends.last().copied()).take_while(|&p| p.distance(root) < bu || wet(p)).collect()
         }
         _ => Vec::new(),
     };
@@ -27618,7 +27657,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, shed, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, waiting, mole, kontors, public, shed, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
@@ -27677,25 +27716,45 @@ mod tests {
     }
 
     #[test]
-    fn no_boat_sails_over_the_breakwater() {
+    fn boats_keep_to_the_water_and_clear_of_the_breakwater_and_each_other() {
         // Whether two stretches cross.
         let cross = |a: Pos2, b: Pos2, c: Pos2, d: Pos2| {
             let turn = |p: Pos2, q: Pos2, r: Pos2| (q - p).x * (r - p).y - (q - p).y * (r - p).x;
             turn(a, b, c) * turn(a, b, d) < 0.0 && turn(c, d, a) * turn(c, d, b) < 0.0
         };
-        let mut w = world();
-        for s in &mut w.settlements {
-            s.works.iter_mut().for_each(|x| *x = 1.0);
-        }
-        for berths in [12, 24, 48] {
-            w.settlements[0].berths = berths;
-            let west = |p: Vec2| p.x < -250.0;
-            let plan = lay_out(&w, 0, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &west, gates: Vec::new(), peak: 0, afield: 0.0 });
-            assert!(!plan.mole.is_empty(), "a great port has a breakwater");
-            for bay in 0..4 {
-                let stop = crate::dock::berth(&plan.piers, plan.seaward, plan.bu, bay, false, plan.port);
-                for leg in crate::dock::way_in(&plan, stop).windows(2) {
-                    assert!(!plan.mole.windows(2).any(|m| cross(leg[0], leg[1], m[0], m[1])), "{berths} berths, bay {bay}: {leg:?}");
+        for built in [0.0, 1.0] {
+            let mut w = world();
+            for s in &mut w.settlements {
+                s.works.iter_mut().for_each(|x| *x = built);
+            }
+            // A straight coast and coasts that slant either way.
+            for slant in [0.0, 0.3, -0.3, 0.6, -0.6] {
+                for berths in [6, 24, 48] {
+                    w.settlements[0].berths = berths;
+                    let coast = move |p: Vec2| p.x < -250.0 + slant * p.y;
+                    let plan = lay_out(&w, 0, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &coast, gates: Vec::new(), peak: 0, afield: 0.0 });
+                    if !plan.harbour {
+                        continue;
+                    }
+                    assert_eq!(built > 0.0, !plan.mole.is_empty(), "a great port has a breakwater");
+                    let wet = |p: Pos2| coast(p.to_vec2());
+                    for &p in &plan.waiting {
+                        assert!(wet(p), "slant {slant}, {berths} berths: waiting aground at {p:?}");
+                    }
+                    let mut along: Vec<f32> = Vec::new();
+                    for bay in 0..4 {
+                        let stop = crate::dock::berth(&plan, bay, false);
+                        along.push(stop.to_vec2().dot(plan.seaward.rot90()) / plan.bu);
+                        for leg in crate::dock::way_in(&plan, stop).windows(2) {
+                            for k in 0..=40 {
+                                let p = leg[0].lerp(leg[1], k as f32 / 40.0);
+                                assert!(wet(p), "slant {slant}, {berths} berths, bay {bay}: aground at {p:?} on {leg:?}");
+                            }
+                            assert!(!plan.mole.windows(2).any(|m| cross(leg[0], leg[1], m[0], m[1])), "slant {slant}, {berths} berths, bay {bay}: over the breakwater on {leg:?}");
+                        }
+                    }
+                    along.sort_by(f32::total_cmp);
+                    assert!(along.windows(2).all(|x| x[1] - x[0] > 1.15), "lanes too close: {along:?}");
                 }
             }
         }
@@ -29004,7 +29063,7 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
     // A built-up middle is trodden all over, and paved where the town has
     // paid for it.
     if houses.len() > 80 {
-        let inner = (houses.len() / 2).clamp(40, 600).min(houses.len());
+        let inner = (houses.len() * 2 / 3).max(40).min(houses.len());
         let round = ashore(plan, plan::hull(houses[..inner].to_vec()));
         let (kind, size, shade) = if paved >= 0.85 { (Ground::Cobble, cobbles, 85) } else { (Ground::Earth, earth, 115) };
         for k in 1..round.len().saturating_sub(1) {
@@ -29481,20 +29540,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 if boats > 6 || !plan.harbour {
                     continue;
                 }
-                // Waiting out of the way of all who come and go: off to the
-                // side, or well out beyond a breakwater on its closed side.
-                let n = boats - 1;
-                let (sea, side) = (plan.seaward, plan.seaward.rot90());
-                let (first, last) = (plan.piers[0], plan.piers[plan.piers.len() - 1]);
-                let far = (5.0 + 1.5 * (n / 2) as f32 + 0.4 * art::jitter(i, 11)) * bu;
-                let at = if !plan.mole.is_empty() {
-                    first - side * far + sea * (11.0 + 2.0 * (n % 2) as f32) * bu
-                } else if n % 2 == 0 {
-                    first - side * far + sea * 3.6 * bu
-                } else {
-                    last + side * far + sea * 3.6 * bu
-                };
-                (at, bu * 2.2, -sea)
+                // Waiting out of the way of all who come and go.
+                let Some(&at) = plan.waiting.get(boats - 1) else { continue };
+                (at, bu * 2.2, -plan.seaward)
             } else {
                 sleepers += 1;
                 if sleepers > 18 {

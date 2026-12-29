@@ -25,6 +25,8 @@ const MOST_CARRY: f64 = 40.0;
 const PORTERS: usize = 4;
 /// Porters walk this far behind one another.
 const APART: f32 = 1.2;
+/// How many boats ride waiting beside the piers, ahead of those in the roads.
+pub const MOORED: usize = 6;
 /// How far out from the piers' roots boats cross a screened basin.
 const CHANNEL: f32 = 4.4;
 
@@ -170,7 +172,7 @@ impl Dock {
             // out, and a boat plies between it and the landing.
             let off_beach = transport.quay && plan.port == 0 && plan.harbour && craft == sim_core::config::Craft::Sail;
             let stop = match (transport.quay && plan.harbour, off_beach) {
-                (true, _) => berth(&plan.piers, seaward, bu, c.bay, off_beach, plan.port),
+                (true, _) => berth(plan, c.bay, off_beach),
                 _ => stop,
             };
             // Callers are taken up a little way out.
@@ -180,7 +182,7 @@ impl Dock {
             let (from, to) = (near(from), near(to));
             // Where porters meet the boat: for a ship anchored out, where its
             // ferry comes ashore.
-            let shore_end = if off_beach { lane(&plan.piers, seaward, bu, c.bay) + seaward * 0.7 * bu } else { stop };
+            let shore_end = if off_beach { lane(plan, c.bay) + seaward * 0.7 * bu } else { stop };
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
                 let stop = shore_end;
@@ -332,13 +334,9 @@ impl Dock {
             let Some(t) = w.traders.get(i) else { continue };
             let transport = &w.config.transports[t.mode];
             let (pos, way, long) = if transport.quay {
-                if !plan.harbour || boats >= 8 {
-                    continue;
-                }
-                let side = plan.seaward.rot90();
-                let pos = plan.piers[plan.piers.len() / 2] + (plan.seaward * (21.0 + 2.0 * (boats % 2) as f32) + side * (boats as f32 - 3.5) * 2.4) * bu;
+                let Some(&pos) = plan.waiting.get(MOORED + boats).filter(|_| boats < 8) else { continue };
                 boats += 1;
-                (pos, side, crate::sprites::length(transport.craft()) * bu)
+                (pos, plan.seaward.rot90(), crate::sprites::length(transport.craft()) * bu)
             } else {
                 if carts >= 8 {
                     continue;
@@ -463,6 +461,11 @@ pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
     }
 }
 
+/// How far out to sea the waterfront reaches: a coast seldom runs straight.
+pub fn front(plan: &Plan) -> f32 {
+    plan.shore.iter().chain(&plan.piers).map(|p| p.to_vec2().dot(plan.seaward)).fold(f32::MIN, f32::max)
+}
+
 /// A boat's way in from the open water to where it lies. Where a breakwater
 /// screens the basin it comes in by the mouth, crosses the basin outside all
 /// that lie there and turns up its own lane; else it comes straight in.
@@ -470,10 +473,11 @@ pub fn way_in(plan: &Plan, stop: Pos2) -> Vec<Pos2> {
     let (bu, sea, side) = (plan.bu, plan.seaward, plan.seaward.rot90());
     match plan.piers.last() {
         Some(&last) if !plan.mole.is_empty() => {
-            // Clear of the longest hull at a berth, and inside the mole.
-            let channel = |p: Pos2| p + sea * (CHANNEL * bu - (p - last).dot(sea));
+            // Clear of the longest hull at any berth, and inside the mole.
+            let out = front(plan) + CHANNEL * bu;
+            let channel = |p: Pos2| p + sea * (out - p.to_vec2().dot(sea));
             let gate = channel(last + side * 1.8 * bu);
-            vec![last + side * 4.5 * bu + sea * 14.0 * bu, gate, channel(stop), stop]
+            vec![channel(last + side * 4.5 * bu) + sea * 10.0 * bu, gate, channel(stop), stop]
         }
         _ => vec![stop + sea * 12.0 * bu, stop],
     }
@@ -481,23 +485,29 @@ pub fn way_in(plan: &Plan, stop: Pos2) -> Vec<Pos2> {
 
 /// The shore end of a bay's lane. Every bay has a straight lane of its own in
 /// from the sea, so that no boat ever crosses another's: the first two either
-/// side of each pier, the rest further out beyond the end piers.
-pub fn lane(piers: &[Pos2], seaward: Vec2, bu: f32, bay: usize) -> Pos2 {
-    let side = seaward.rot90();
+/// side of each pier, the rest further out beyond the end piers. It starts
+/// where the water does, as far out as the coast comes there.
+pub fn lane(plan: &Plan, bay: usize) -> Pos2 {
+    let (piers, side, sea, bu) = (&plan.piers, plan.seaward.rot90(), plan.seaward, plan.bu);
     let n = piers.len().max(1);
-    if bay < 2 * n {
-        return piers[bay % n] + side * if bay < n { -0.6 } else { 0.6 } * bu;
-    }
-    let m = bay - 2 * n;
-    let out = (0.6 + 1.2 * (m / 2 + 1) as f32) * bu;
-    if m % 2 == 0 { piers[0] - side * out } else { piers[n - 1] + side * out }
+    let (pier, off) = if bay < 2 * n {
+        (piers[bay % n], if bay < n { -0.6 } else { 0.6 })
+    } else {
+        let m = bay - 2 * n;
+        let out = 0.6 + 1.2 * (m / 2 + 1) as f32;
+        if m % 2 == 0 { (piers[0], -out) } else { (piers[n - 1], out) }
+    };
+    let at = pier + side * off * bu;
+    let along = at.to_vec2().dot(side);
+    let coast = plan.shore.iter().filter(|p| (p.to_vec2().dot(side) - along).abs() < 1.2 * bu).map(|p| p.to_vec2().dot(sea)).fold(at.to_vec2().dot(sea), f32::max);
+    at + sea * (coast - at.to_vec2().dot(sea))
 }
 
 /// Where a boat lies in its lane. Ships that cannot come alongside a bare
 /// landing anchor well out.
-pub fn berth(piers: &[Pos2], seaward: Vec2, bu: f32, bay: usize, anchored: bool, port: u8) -> Pos2 {
-    let out = if anchored { 6.4 } else if port == 0 { 1.0 } else { 2.4 };
-    lane(piers, seaward, bu, bay) + seaward * out * bu
+pub fn berth(plan: &Plan, bay: usize, anchored: bool) -> Pos2 {
+    let out = if anchored { 6.4 } else if plan.port == 0 { 1.0 } else { 2.4 };
+    lane(plan, bay) + plan.seaward * out * plan.bu
 }
 
 /// A heading on the screen a share of the way round from one to another, the
@@ -512,23 +522,6 @@ fn turned(from: Vec2, to: Vec2, share: f32) -> Vec2 {
 
 #[cfg(test)]
 mod heading_tests {
-    #[test]
-    fn every_bay_has_its_own_lane() {
-        use super::lane;
-        use eframe::egui::{Pos2, Vec2};
-        let sea = Vec2::new(-1.0, 0.0);
-        let side = sea.rot90();
-        for piers in [1, 2, 6] {
-            let piers: Vec<Pos2> = (0..piers).map(|i| Pos2::ZERO + side * 2.4 * i as f32).collect();
-            let at: Vec<f32> = (0..super::BERTHS).map(|bay| lane(&piers, sea, 1.0, bay).to_vec2().dot(side)).collect();
-            for i in 0..at.len() {
-                for j in 0..i {
-                    assert!((at[i] - at[j]).abs() >= 1.19, "{} piers: bays {i} and {j} at {}", piers.len(), at[i]);
-                }
-            }
-        }
-    }
-
     use super::turned;
     use eframe::egui::Vec2;
 

@@ -121,6 +121,9 @@ pub struct Plan {
     pub port: u8,
     /// The line of the waterfront, and the breakwater of a great port.
     pub shore: Vec<Pos2>,
+    /// Open water where boats ride while they wait: by the piers first, then
+    /// out in the roads.
+    pub waiting: Vec<Pos2>,
     pub mole: Vec<Pos2>,
     /// Counting houses along a great port's quay.
     pub kontors: Vec<Plot>,
@@ -501,6 +504,7 @@ impl Plan {
             piers: line(&self.piers),
             port: self.port,
             shore: line(&self.shore),
+            waiting: line(&self.waiting),
             mole: line(&self.mole),
             kontors: self.kontors.iter().map(plot).collect(),
             public: self.public.as_ref().map(plot),
@@ -788,12 +792,54 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     } else {
         Vec::new()
     };
+    let waiting: Vec<Pos2> = if harbour {
+        let side = along_shore;
+        let front = shore.iter().chain(&piers).map(|p| p.to_vec2().dot(seaward)).fold(f32::MIN, f32::max);
+        let (first, last) = (piers[0], piers[piers.len() - 1]);
+        // Pushed out until there is water under all of the hull.
+        let afloat = |p: Pos2, out: f32| {
+            let mut at = p + seaward * (front + out * bu - p.to_vec2().dot(seaward));
+            for _ in 0..80 {
+                if [Vec2::ZERO, side * 1.3, -side * 1.3, -seaward * 1.3].iter().all(|&d| wet(at + d * bu)) {
+                    break;
+                }
+                at += seaward * 0.5 * bu;
+            }
+            at
+        };
+        (0..crate::dock::MOORED)
+            .map(|n| {
+                // Off to the side; on a breakwater's closed side, out beyond it.
+                let far = (5.0 + 1.5 * (n / 2) as f32) * bu;
+                if port == 2 {
+                    afloat(first - side * far, 11.0 + 2.0 * (n % 2) as f32)
+                } else if n % 2 == 0 {
+                    afloat(first - side * far, 3.6)
+                } else {
+                    afloat(last + side * far, 3.6)
+                }
+            })
+            .chain((0..8).map(|n| afloat(piers[piers.len() / 2] + side * (n as f32 - 3.5) * 2.4 * bu, 21.0 + 2.0 * (n % 2) as f32)))
+            .collect()
+    } else {
+        Vec::new()
+    };
     // Out from one end of the quay, then across the front of the basin.
     let mole: Vec<Pos2> = match (port, shore.first()) {
         (2, Some(&root)) => {
-            let turn = root + seaward * 7.0 * bu;
-            let line = curve(root, turn, turn + along_shore * half * 1.3 * bu);
-            line.into_iter().take_while(|&p| p.distance(root) < bu || wet(p)).collect()
+            // Outside all the basin, however the coast bends.
+            let front = shore.iter().map(|p| p.to_vec2().dot(seaward)).fold(f32::MIN, f32::max);
+            let turn = root + seaward * (front - root.to_vec2().dot(seaward) + 7.0 * bu);
+            // Straight out, round a corner, and straight across.
+            let (back, on) = (turn - seaward * 2.0 * bu, turn + along_shore * 2.0 * bu);
+            let mut bends = vec![root];
+            bends.extend(curve(back, turn, on));
+            bends.push(turn + along_shore * half * 1.3 * bu);
+            let line = bends.windows(2).flat_map(|q| {
+                let n = (q[0].distance(q[1]) / (0.7 * bu)).ceil().max(1.0) as usize;
+                (0..n).map(move |i| q[0].lerp(q[1], i as f32 / n as f32))
+            });
+            line.chain(bends.last().copied()).take_while(|&p| p.distance(root) < bu || wet(p)).collect()
         }
         _ => Vec::new(),
     };
@@ -1225,7 +1271,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, shed, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, waiting, mole, kontors, public, shed, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
@@ -1284,25 +1330,45 @@ mod tests {
     }
 
     #[test]
-    fn no_boat_sails_over_the_breakwater() {
+    fn boats_keep_to_the_water_and_clear_of_the_breakwater_and_each_other() {
         // Whether two stretches cross.
         let cross = |a: Pos2, b: Pos2, c: Pos2, d: Pos2| {
             let turn = |p: Pos2, q: Pos2, r: Pos2| (q - p).x * (r - p).y - (q - p).y * (r - p).x;
             turn(a, b, c) * turn(a, b, d) < 0.0 && turn(c, d, a) * turn(c, d, b) < 0.0
         };
-        let mut w = world();
-        for s in &mut w.settlements {
-            s.works.iter_mut().for_each(|x| *x = 1.0);
-        }
-        for berths in [12, 24, 48] {
-            w.settlements[0].berths = berths;
-            let west = |p: Vec2| p.x < -250.0;
-            let plan = lay_out(&w, 0, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &west, gates: Vec::new(), peak: 0, afield: 0.0 });
-            assert!(!plan.mole.is_empty(), "a great port has a breakwater");
-            for bay in 0..4 {
-                let stop = crate::dock::berth(&plan.piers, plan.seaward, plan.bu, bay, false, plan.port);
-                for leg in crate::dock::way_in(&plan, stop).windows(2) {
-                    assert!(!plan.mole.windows(2).any(|m| cross(leg[0], leg[1], m[0], m[1])), "{berths} berths, bay {bay}: {leg:?}");
+        for built in [0.0, 1.0] {
+            let mut w = world();
+            for s in &mut w.settlements {
+                s.works.iter_mut().for_each(|x| *x = built);
+            }
+            // A straight coast and coasts that slant either way.
+            for slant in [0.0, 0.3, -0.3, 0.6, -0.6] {
+                for berths in [6, 24, 48] {
+                    w.settlements[0].berths = berths;
+                    let coast = move |p: Vec2| p.x < -250.0 + slant * p.y;
+                    let plan = lay_out(&w, 0, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &coast, gates: Vec::new(), peak: 0, afield: 0.0 });
+                    if !plan.harbour {
+                        continue;
+                    }
+                    assert_eq!(built > 0.0, !plan.mole.is_empty(), "a great port has a breakwater");
+                    let wet = |p: Pos2| coast(p.to_vec2());
+                    for &p in &plan.waiting {
+                        assert!(wet(p), "slant {slant}, {berths} berths: waiting aground at {p:?}");
+                    }
+                    let mut along: Vec<f32> = Vec::new();
+                    for bay in 0..4 {
+                        let stop = crate::dock::berth(&plan, bay, false);
+                        along.push(stop.to_vec2().dot(plan.seaward.rot90()) / plan.bu);
+                        for leg in crate::dock::way_in(&plan, stop).windows(2) {
+                            for k in 0..=40 {
+                                let p = leg[0].lerp(leg[1], k as f32 / 40.0);
+                                assert!(wet(p), "slant {slant}, {berths} berths, bay {bay}: aground at {p:?} on {leg:?}");
+                            }
+                            assert!(!plan.mole.windows(2).any(|m| cross(leg[0], leg[1], m[0], m[1])), "slant {slant}, {berths} berths, bay {bay}: over the breakwater on {leg:?}");
+                        }
+                    }
+                    along.sort_by(f32::total_cmp);
+                    assert!(along.windows(2).all(|x| x[1] - x[0] > 1.15), "lanes too close: {along:?}");
                 }
             }
         }

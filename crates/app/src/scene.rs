@@ -271,7 +271,7 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
     // A built-up middle is trodden all over, and paved where the town has
     // paid for it.
     if houses.len() > 80 {
-        let inner = (houses.len() / 2).clamp(40, 600).min(houses.len());
+        let inner = (houses.len() * 2 / 3).max(40).min(houses.len());
         let round = ashore(plan, plan::hull(houses[..inner].to_vec()));
         let (kind, size, shade) = if paved >= 0.85 { (Ground::Cobble, cobbles, 85) } else { (Ground::Earth, earth, 115) };
         for k in 1..round.len().saturating_sub(1) {
@@ -748,20 +748,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 if boats > 6 || !plan.harbour {
                     continue;
                 }
-                // Waiting out of the way of all who come and go: off to the
-                // side, or well out beyond a breakwater on its closed side.
-                let n = boats - 1;
-                let (sea, side) = (plan.seaward, plan.seaward.rot90());
-                let (first, last) = (plan.piers[0], plan.piers[plan.piers.len() - 1]);
-                let far = (5.0 + 1.5 * (n / 2) as f32 + 0.4 * art::jitter(i, 11)) * bu;
-                let at = if !plan.mole.is_empty() {
-                    first - side * far + sea * (11.0 + 2.0 * (n % 2) as f32) * bu
-                } else if n % 2 == 0 {
-                    first - side * far + sea * 3.6 * bu
-                } else {
-                    last + side * far + sea * 3.6 * bu
-                };
-                (at, bu * 2.2, -sea)
+                // Waiting out of the way of all who come and go.
+                let Some(&at) = plan.waiting.get(boats - 1) else { continue };
+                (at, bu * 2.2, -plan.seaward)
             } else {
                 sleepers += 1;
                 if sleepers > 18 {
