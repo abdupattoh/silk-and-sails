@@ -1,4 +1,4 @@
-Version: v0.30.270
+Version: v0.30.271
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -116,6 +116,7 @@ Files:
   crates/core/tests/suite/hard.rs
   crates/core/tests/suite/hazards.rs
   crates/core/tests/suite/ledger.rs
+  crates/core/tests/suite/lent_meat.toml
   crates/core/tests/suite/main.rs
   crates/core/tests/suite/region.rs
   crates/app/Cargo.toml
@@ -9175,12 +9176,18 @@ name = "Central Europe, 1400, with meat and Lent"
 [policies]
 lent_days = 46
 
+# A market follows what is eaten, so that a new food does not thin the winter
+# store of the old ones. It must be under one over the number of foods (0.2
+# here) to change anything.
+[market]
+novelty_share = 0.05
+
 [[good]]
 name = "meat"
 measure = { one = "barrel", many = "barrels", kg = 100.0 }
 icon = "barrel"
 base_price = 10.0
-spoil = 0.02
+spoil = 0.08
 bulk = 0.8
 food = 1.0
 meat = true
@@ -9190,24 +9197,28 @@ color = "#b83232"
 [[store]]
 name = "cellar"
 goods = ["bread", "fresh fish", "salted fish", "meat"]
+space_per_head = 14.0
+least = 600.0
 
 [[recipe]]
 name = "sheep pasture"
-byproducts = { meat = 0.5 }
+land = { hills = 2.0, plain = 0.5, forest = 0.4 }
+byproducts = { meat = 0.6 }
 
-# Eaten as salted fish is, when cheaper; the fish takes its place in Lent.
+# Fish and meat share what salted fish alone had, so no more protein is wanted.
 [[tier]]
 name = "burgher"
-goods = { meat = 0.25 }
+goods = { "salted fish" = 0.25, meat = 0.15 }
 instead = { meat = "salted fish" }
 
 [[tier]]
 name = "commoner"
-goods = { meat = 0.1 }
+goods = { "salted fish" = 0.18, meat = 0.07 }
 instead = { meat = "salted fish" }
 
 [elite.goods]
-meat = 3.0
+"salted fish" = 2.5
+meat = 1.5
 
 ===== FILE: trials/real_1400.toml =====
 
@@ -23662,7 +23673,7 @@ fn carriers_grow_from_few_and_the_coin_adds_up() {
 
 #[test]
 fn lent_halts_meat_and_turns_households_to_fish() {
-    let pasture = include_str!("../../../../trials/meat_1400.toml");
+    let pasture = include_str!("lent_meat.toml");
     // Eaten in the second year's Lent, by when the herds, not the opening
     // stocks, decide what there is.
     let eaten = |lent: u64| {
@@ -24104,6 +24115,49 @@ fn what_one_town_sends_another_receives() {
     let (sent, got) = (0..w.settlements.len()).map(|s| year.balance(s)).fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
     assert!((sent - got).abs() < 1e-6 && (sent - year.value()).abs() < 1e-6 * year.value().max(1.0));
 }
+
+===== FILE: crates/core/tests/suite/lent_meat.toml =====
+
+# The meat the Lent test is run with: fixed, so that trials may change.
+# Lay over packs/northern_1400.toml.
+name = "Central Europe, 1400, with meat and Lent"
+
+[policies]
+lent_days = 46
+
+[[good]]
+name = "meat"
+measure = { one = "barrel", many = "barrels", kg = 100.0 }
+icon = "barrel"
+base_price = 10.0
+spoil = 0.02
+bulk = 0.8
+food = 1.0
+meat = true
+color = "#b83232"
+
+# Arrays replace, so the cellar lists all it held before as well.
+[[store]]
+name = "cellar"
+goods = ["bread", "fresh fish", "salted fish", "meat"]
+
+[[recipe]]
+name = "sheep pasture"
+byproducts = { meat = 0.5 }
+
+# Eaten as salted fish is, when cheaper; the fish takes its place in Lent.
+[[tier]]
+name = "burgher"
+goods = { meat = 0.25 }
+instead = { meat = "salted fish" }
+
+[[tier]]
+name = "commoner"
+goods = { meat = 0.1 }
+instead = { meat = "salted fish" }
+
+[elite.goods]
+meat = 3.0
 
 ===== FILE: crates/core/tests/suite/main.rs =====
 

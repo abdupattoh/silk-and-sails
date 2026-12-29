@@ -1864,7 +1864,7 @@ fn carriers_grow_from_few_and_the_coin_adds_up() {
 
 #[test]
 fn lent_halts_meat_and_turns_households_to_fish() {
-    let pasture = include_str!("../../../../trials/meat_1400.toml");
+    let pasture = include_str!("lent_meat.toml");
     // Eaten in the second year's Lent, by when the herds, not the opening
     // stocks, decide what there is.
     let eaten = |lent: u64| {
