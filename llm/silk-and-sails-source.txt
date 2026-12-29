@@ -1,4 +1,4 @@
-Version: v0.30.224
+Version: v0.30.225
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -26848,7 +26848,7 @@ impl App {
         }
         let worn = &self.worn.1;
         let bent = |i: usize| origin + way_tile(i, cols) * tile;
-        for i in (0..cols * rows).filter(|&i| worn[i] > 0.05) {
+        for i in in_view().filter(|&i| worn[i] > 0.05) {
             for j in w.map.neighbours(i).filter(|&j| j > i && worn[j] > 0.05) {
                 let much = worn[i].min(worn[j]);
                 // A faint grey-brown track, widening into a paler metalled road.

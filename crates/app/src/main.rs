@@ -1191,7 +1191,7 @@ impl App {
         }
         let worn = &self.worn.1;
         let bent = |i: usize| origin + way_tile(i, cols) * tile;
-        for i in (0..cols * rows).filter(|&i| worn[i] > 0.05) {
+        for i in in_view().filter(|&i| worn[i] > 0.05) {
             for j in w.map.neighbours(i).filter(|&j| j > i && worn[j] > 0.05) {
                 let much = worn[i].min(worn[j]);
                 // A faint grey-brown track, widening into a paler metalled road.
