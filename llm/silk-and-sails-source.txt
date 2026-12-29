@@ -1,4 +1,4 @@
-Version: v0.30.257
+Version: v0.30.258
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -26225,7 +26225,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         Card {
             title: "Market swings",
             headline: format!("{swing:.0}% a day"),
-            status: format!("{} dearest {:.1}x cheapest", c.goods[good].name, high / low.max(1e-9)),
+            status: format!("{}: {:.1}x spread", c.goods[good].name, high / low.max(1e-9)),
             rows: [row("Mean price", format!("{:.1} a {}", crate::real::price(c, good, mean_price), crate::real::priced(c, good))), row("Towns compared", prices.len().to_string()), row("Scarce", if scarce.is_empty() { "nothing".into() } else { scarce.join(", ") })],
             line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
         },
@@ -26294,15 +26294,18 @@ fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
                             ui.label(crate::theme::title(&style, card.title, 16.0));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(if open[k] { "\u{25b4}" } else { "\u{25be}" }));
                         });
-                        ui.label(RichText::new(&card.headline).size(25.0).strong().color(style.ink));
-                        ui.label(RichText::new(&card.status).size(13.5).color(style.ink));
+                        // Each on one line, cut short if need be: a line that
+                        // wraps as a figure grows pushes all below it about.
+                        let line = |ui: &mut egui::Ui, text: RichText| ui.add(egui::Label::new(text).truncate());
+                        line(ui, RichText::new(&card.headline).size(25.0).strong().color(style.ink));
+                        line(ui, RichText::new(&card.status).size(13.5).color(style.ink));
                         if open[k] {
                             ui.separator();
                             spark(ui, &card.line, hex(SERIES[0]));
                             for (name, value) in &card.rows {
-                                ui.horizontal_wrapped(|ui| {
+                                ui.horizontal(|ui| {
                                     ui.label(RichText::new(name).size(13.5));
-                                    ui.label(RichText::new(value).size(13.5).strong().color(style.ink));
+                                    line(ui, RichText::new(value).size(13.5).strong().color(style.ink));
                                 });
                             }
                         }
