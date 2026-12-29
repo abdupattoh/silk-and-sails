@@ -60,6 +60,24 @@ Tiers 1 and 3a together (`1_and_3a`), 1400: grain swing 1.84 to 1.53 and the
 poorest tenth of towns eats 1.6 points more; nothing else moves beyond noise.
 Recommended: switch both on in the 1400 pack. Not switched on yet.
 
+## Second round (v0.30.260)
+
+Judged for retiring a clamp, no change beyond noise is good enough. 8 maps, 3
+histories each, 30 years; each against the usual game.
+
+| Trial | Result | Verdict |
+|---|---|---|
+| 1400: protections, winter store, elasticity 1.0, trips by true length (`1_3b_6`) | other needs +3.9, poorest tenth +1.4, inequality -0.02; food, hunger, deserted and grain swing within noise (swing +0.12 ± 0.07) | safe; retires three clamps |
+| 1850: no 20-person floor, buy_above_target 0.8, trips by true length (`1850_unbundled`) | every measure within noise | safe |
+| 1400: offtake, counted only where a town has no use of its own | other needs +2.8, but deserted +2.6 | still not safe |
+| 1850: the same | no harm beyond noise; grain swing -0.08, largest town +5.7 times the median | safe |
+| 1400: consignment paid above the float only | food -2.0, other needs -9.5, poorest tenth -15.5 | still worse |
+| 1850: the same | food -3.2, hungry towns +4.8, poorest tenth -16.2 | still worse |
+
+Hoarding was not what empties towns under offtake, and the emptied till was only
+part of what goes wrong under consignment (1400 other needs was -16 to -18
+before).
+
 ## 1. Taxonomy: Which Clamps Belong in a Historical Engine?
 Not every .clamp(), .min(), or .max() in sim_core is bad. Every bound in v0.30.230 falls into one of three categories:
  1. **Category A — Physical & Accounting Invariants *(Keep All)*:**

@@ -231,3 +231,21 @@ Of the clamp switches built in v0.30.239, the shared market protections (tier 1)
 | all together | towns deserted +9 to +10 | food -1.9, other needs -17 | much worse |
 
 Tiers 1 and 3a together in 1400 bring the grain price swing from 1.84 to 1.53 times. The poorest tenth of towns eats 1.6 points more. Nothing else moves beyond noise. Neither is switched on yet.
+
+## Clamp trials, second round (v0.30.260)
+
+Judged for retiring a clamp, no change beyond noise is good enough. 8 maps, 3
+histories each, 30 years; each against the usual game.
+
+| Trial | Result | Verdict |
+|---|---|---|
+| 1400: protections, winter store, elasticity 1.0, trips by true length (`1_3b_6`) | other needs +3.9, poorest tenth +1.4, inequality -0.02; food, hunger, deserted and grain swing within noise (swing +0.12 ± 0.07) | safe; retires three clamps |
+| 1850: no 20-person floor, buy_above_target 0.8, trips by true length (`1850_unbundled`) | every measure within noise | safe |
+| 1400: offtake, counted only where a town has no use of its own | other needs +2.8, but deserted +2.6 | still not safe |
+| 1850: the same | no harm beyond noise; grain swing -0.08, largest town +5.7 times the median | safe |
+| 1400: consignment paid above the float only | food -2.0, other needs -9.5, poorest tenth -15.5 | still worse |
+| 1850: the same | food -3.2, hungry towns +4.8, poorest tenth -16.2 | still worse |
+
+Hoarding was not what empties towns under offtake, and the emptied till was only
+part of what goes wrong under consignment (1400 other needs was -16 to -18
+before).
