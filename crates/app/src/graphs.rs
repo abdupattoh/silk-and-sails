@@ -1,10 +1,12 @@
-//! The graphs page: four headline figures, then charts that march left as the
-//! years pass.
+//! The graphs page: eight headline figures that open for more, then charts in
+//! folding sections that march left as the years pass.
 
 use crate::hex;
 use eframe::egui::{self, Color32, RichText};
 use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
+use crate::real::compact;
 use sim_core::World;
+use sim_core::ledger::Ledger;
 use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, Snap, Tally};
 
 /// Most bars a chart holds; more time shares a bar.
@@ -35,16 +37,33 @@ impl Window {
     }
 }
 
+/// The folding groups of charts.
+const SECTIONS: [&str; 4] = ["Work and living standards", "Trade and what is carried", "Prices and coin", "Building and techniques"];
+const CARDS: usize = 8;
+
 /// What the page is showing, and what it has worked out.
-#[derive(Default)]
 pub struct Graphs {
     pub window: Window,
     /// Only the picked town, not the whole world.
     pub town_only: bool,
+    /// The headline cards are not shown at all.
+    pub no_cards: bool,
+    pub open: [bool; CARDS],
+    pub sections: [bool; SECTIONS.len()],
+    /// The one chart drawn across the whole page.
+    pub wide_chart: Option<&'static str>,
+    /// Built wealth is drawn against the coin.
+    pub built_line: bool,
     seen: Option<(Key, Seen)>,
 }
 
-type Key = (u64, u32, Window, Option<usize>);
+impl Default for Graphs {
+    fn default() -> Graphs {
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, seen: None }
+    }
+}
+
+type Key = (u64, u32, Window, Option<usize>, usize);
 
 struct Seen {
     now: Tally,
@@ -58,6 +77,8 @@ struct Seen {
     stalls: u32,
     berths: u32,
     road_km: f64,
+    /// What the eight cards say.
+    cards: Vec<Card>,
     /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
@@ -87,7 +108,7 @@ fn average(tallies: &[&Tally]) -> Tally {
     out
 }
 
-fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
+fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good: usize) -> Seen {
     let pick = |s: &'_ Snap| -> Option<Tally> {
         match town {
             Some(t) => s.towns.get(t).cloned(),
@@ -115,12 +136,14 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
         let slot = kept[i].0 / wide;
         let end = i + kept[i..].iter().take_while(|k| k.0 / wide == slot).count();
         let group: Vec<&Tally> = kept[i..end].iter().map(|k| &k.1).collect();
-        bars.push(((slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
+        // Dated in calendar years.
+        bars.push((w.config.scenery.year as f64 + (slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
         i = end;
     }
     let inside = |s: usize| town.is_none_or(|t| t == s);
     let tiles = (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) > 0).count();
-    Seen {
+    let mut seen = Seen {
+        cards: Vec::new(),
         now,
         then,
         young: w.day < year,
@@ -132,19 +155,9 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
         road_km: tiles as f64 * w.config.map.km_per_tile,
         wide: wide as f64 / year as f64,
         bars,
-    }
-}
-
-/// 12345 as "12.3k".
-fn short(x: f64) -> String {
-    let size = x.abs();
-    if size >= 1e6 {
-        format!("{:.1}M", x / 1e6)
-    } else if size >= 1e4 {
-        format!("{:.1}k", x / 1e3)
-    } else {
-        format!("{x:.0}")
-    }
+    };
+    seen.cards = cards_of(w, ledger, &seen, town, good);
+    seen
 }
 
 /// The change since `then`, as an arrow and a figure.
@@ -158,12 +171,13 @@ fn since(now: f64, then: f64, young: bool) -> String {
         "\u{2193}"
     };
     let over = if young { "since the start" } else { "in a year" };
-    format!("{arrow} {} {over}", short(change.abs()))
+    format!("{arrow} {} {over}", compact(change.abs()))
 }
 
 impl Graphs {
     /// Returns a town whose name was clicked, to be looked at.
-    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64, fast: bool) -> Option<usize> {
+    #[allow(clippy::too_many_arguments)]
+    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, ledger: &Ledger, town: &mut usize, good: usize, seed: u64, fast: bool) -> Option<usize> {
         let mut picked = None;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.town_only, false, "All towns");
@@ -179,70 +193,210 @@ impl Graphs {
             for (window, label) in Window::ALL {
                 ui.selectable_value(&mut self.window, window, label);
             }
+            ui.separator();
+            ui.label("Cards");
+            if ui.selectable_label(!self.no_cards && self.open == [false; CARDS], "Compact").clicked() {
+                (self.no_cards, self.open) = (false, [false; CARDS]);
+            }
+            if ui.selectable_label(!self.no_cards && self.open == [true; CARDS], "Detailed").clicked() {
+                (self.no_cards, self.open) = (false, [true; CARDS]);
+            }
+            if ui.selectable_label(self.no_cards, "Hide").clicked() {
+                self.no_cards = !self.no_cards;
+            }
+            ui.separator();
+            if ui.button("Expand all charts").clicked() {
+                self.sections = [true; SECTIONS.len()];
+            }
+            if ui.button("Collapse all").clicked() {
+                self.sections = [false; SECTIONS.len()];
+            }
         });
         let town = self.town_only.then_some(*town);
         // A new map is a different world on the same day.
         // Raced through, the figures are gathered again only with each sample.
         let stamp = if fast { w.day / w.snap_days } else { w.day };
-        let key = (stamp, seed as u32, self.window, town);
+        let key = (stamp, seed as u32, self.window, town, good);
         if self.seen.as_ref().is_none_or(|s| s.0 != key) {
-            self.seen = Some((key, gather(w, self.window, town)));
+            self.seen = Some((key, gather(w, ledger, self.window, town, good)));
         }
         let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-            cards(ui, seen, town.is_none(), &w.config);
-            charts(ui, w, seen);
+            if !self.no_cards {
+                cards(ui, &seen.cards, &mut self.open);
+            }
+            charts(ui, w, seen, &mut self.sections, &mut self.wide_chart, &mut self.built_line);
             picked = by_town(ui, w);
         });
         picked
     }
 }
 
-fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool, config: &sim_core::Config) {
+/// One headline card.
+struct Card {
+    title: &'static str,
+    headline: String,
+    status: String,
+    rows: [(String, String); 3],
+    line: Vec<f64>,
+}
+
+/// The figures of the eight cards, for the whole world or one town.
+fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: usize) -> Vec<Card> {
     let (now, then) = (&seen.now, &seen.then);
-    let (each, per) = (crate::real::each(config), crate::real::coin_head(config).1);
-    let head = |t: &Tally, x: f64| x / t.people.max(1.0);
-    let other = head(now, now.capital[1] + now.capital[2] + now.capital[3]);
+    let c = &w.config;
+    let each = crate::real::each(c);
+    let inside = |s: usize| town.is_none_or(|t| t == s);
+    let towns = || w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.outside.is_none() && t.population > 0);
+    let kept = |f: &dyn Fn(&Tally) -> f64| -> Vec<f64> {
+        let pick = |s: &Snap| town.map_or(Some(f(&s.world)), |t| s.towns.get(t).map(f));
+        w.snaps.iter().filter_map(pick).collect()
+    };
+    let row = |name: &str, value: String| (name.to_string(), value);
+    let percent = |x: f64| format!("{x:.0}%");
+
+    let people = now.people * each;
+    let afield: f64 = w.farmsteads().iter().filter(|f| inside(f.town)).map(|f| f.people).sum::<f64>() * each;
+    let founded = w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.outside.is_none()).count();
+
+    let meals: f64 = now.meals.iter().sum::<f64>().max(1.0);
+    let outbreaks: Vec<&str> = w.troubles.iter().filter(|t| inside(t.town) && c.events[t.kind].extra_deaths > 0.0).map(|t| c.events[t.kind].name.as_str()).collect();
+
+    let many: f64 = towns().map(|(_, t)| f64::from(t.population)).sum::<f64>().max(1.0);
+    let by_head = |f: &dyn Fn(usize) -> f64| towns().map(|(s, t)| f(s) * f64::from(t.population)).sum::<f64>() / many;
+    let upkeep = by_head(&|s| w.settlements[s].upkept) * 100.0;
+    let poorest = towns().map(|(_, t)| t.fed).fold(f64::MAX, f64::min);
+
+    let swing = by_head(&|s| w.volatility(s, good, 30)) * 100.0;
+    let prices: Vec<f64> = towns().map(|(s, _)| w.price(s, good)).collect();
+    let (low, high) = (prices.iter().copied().fold(f64::MAX, f64::min), prices.iter().copied().fold(0.0, f64::max));
+    let scarce: Vec<&str> = (0..c.goods.len()).filter(|&g| towns().any(|(s, _)| w.settlements[s].used[g]) && by_head(&|s| w.scarcity(s, g)) > 1.5).map(|g| c.goods[g].name.as_str()).take(3).collect();
+    let mean_price = prices.iter().sum::<f64>() / prices.len().max(1) as f64;
+
+    let (mut held, mut room, mut moving) = (0.0, 0.0, 0.0);
+    for t in w.traders.iter().filter(|t| town.is_none_or(|s| t.home == s)) {
+        if let Some((g, amount)) = t.cargo {
+            held += amount * c.goods[g].bulk;
+            room += c.transports[t.mode].capacity;
+            moving += 1.0;
+        }
+    }
+    let turned: u32 = towns().map(|(_, t)| t.queued).sum();
+
+    let built = now.real_capital();
     let coin: f64 = now.coin.iter().sum::<f64>().max(1.0);
     let share = |k: usize| now.coin[k] / coin * 100.0;
-    let cards: [(&str, String, String, String); 4] = [
-        (
-            "Food needs met",
-            format!("{:.0}%", now.fed() * 100.0),
-            format!("{} of {} towns hungry", seen.hungry_towns, seen.living_towns),
-            format!("{} people, {}; other needs {:.0}%", short(now.people * each), since(now.people * each, then.people * each, seen.young), now.supplied() * 100.0),
-        ),
-        (
-            "Real capital",
-            short(head(now, now.real_capital())),
-            since(head(now, now.real_capital()), head(then, then.real_capital()), seen.young),
-            format!("goods and tools {}; houses, vehicles and works {}, all{per}", short(head(now, now.capital[0])), short(other)),
-        ),
-        (
-            "Coin held",
-            format!("owners {:.0}%", share(1)),
-            if world { format!("unevenness (Gini) {:.2}", seen.gini) } else { format!("{} coin in all", short(coin)) },
-            format!("workers {:.0}%, lords {:.0}%, traders {:.0}%, markets {:.0}%", share(0), share(2), share(3), share(4)),
-        ),
-        (
-            "Upgrades made",
-            format!("{} of {}", now.upgrades, now.upgrades_possible),
-            since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young),
-            format!("+{} stalls, +{} berths; {} km of road and track in all", seen.stalls, seen.berths, short(seen.road_km)),
-        ),
-    ];
+    let works: usize = towns().map(|(_, t)| t.works.iter().filter(|&&done| done >= 1.0).count()).sum();
+
+    vec![
+        Card {
+            title: "Population",
+            headline: compact(people),
+            status: since(people, then.people * each, seen.young),
+            rows: [row("In towns", compact(people - afield)), row("On farmsteads", format!("{} ({:.0}%)", compact(afield), 100.0 * afield / people.max(1.0))), row("Towns living", format!("{} of {founded}", seen.living_towns))],
+            line: kept(&|t| t.people),
+        },
+        Card {
+            title: "Food and health",
+            headline: percent(now.fed() * 100.0),
+            status: format!("{} of {} towns hungry", seen.hungry_towns, seen.living_towns),
+            rows: [row("Well fed", compact(now.meals[0] * each)), row("Pinched or hungry", compact((meals - now.meals[0]).max(0.0) * each)), row("Outbreaks", if outbreaks.is_empty() { "none".into() } else { format!("{} ({})", outbreaks.len(), outbreaks[0]) })],
+            line: kept(&|t| t.fed()),
+        },
+        Card {
+            title: "Everyday goods",
+            headline: percent(now.supplied() * 100.0),
+            status: "of everyday wants met".into(),
+            rows: [row("Food met", percent(now.fed() * 100.0)), row("House upkeep", percent(upkeep)), row("Worst-fed town", if poorest <= 1.0 { percent(poorest * 100.0) } else { "-".into() })],
+            line: kept(&|t| t.supplied()),
+        },
+        Card {
+            title: "Market swings",
+            headline: format!("{swing:.0}% a day"),
+            status: format!("{} dearest {:.1}x cheapest", c.goods[good].name, high / low.max(1e-9)),
+            rows: [row("Mean price", format!("{:.1} a {}", crate::real::price(c, good, mean_price), crate::real::priced(c, good))), row("Towns compared", prices.len().to_string()), row("Scarce", if scarce.is_empty() { "nothing".into() } else { scarce.join(", ") })],
+            line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
+        },
+        Card {
+            title: "Cargo moved",
+            headline: format!("{} a day", if c.scale.is_some() { crate::real::load(c, ledger.bulk_a_day(c)) } else { compact(ledger.units_a_day()) }),
+            status: format!("loaded holds {:.0}% full", 100.0 * held / room.max(1e-9)),
+            rows: [row("Loaded traders", compact(moving)), row("Turned away today", turned.to_string()), row("Value a day", ledger.daily_values().last().map_or("-".into(), compact))],
+            line: ledger.daily_values().collect(),
+        },
+        Card {
+            title: "Built wealth",
+            headline: compact(built),
+            status: since(built, then.real_capital(), seen.young),
+            rows: [row("Goods and tools", compact(now.capital[0])), row("Houses", compact(now.capital[1])), row("Vehicles and works", compact(now.capital[2] + now.capital[3]))],
+            line: kept(&|t| t.real_capital()),
+        },
+        Card {
+            title: "Where coin sits",
+            headline: compact(coin),
+            status: if town.is_none() { format!("owners {:.0}%, Gini {:.2}", share(1), seen.gini) } else { format!("owners {:.0}%", share(1)) },
+            rows: [row("Workers", percent(share(0))), row("Lords and traders", percent(share(2) + share(3))), row("Markets and shops", percent(share(4)))],
+            line: kept(&|t| t.coin.iter().sum()),
+        },
+        Card {
+            title: "Techniques and works",
+            headline: format!("{} of {}", now.upgrades, now.upgrades_possible),
+            status: format!("upgrades taken up, {}", since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young)),
+            rows: [row("Public works built", works.to_string()), row("Stalls and berths added", format!("{}, {}", seen.stalls, seen.berths)), row("Roads and tracks", format!("{} km", compact(seen.road_km)))],
+            line: kept(&|t| f64::from(t.upgrades)),
+        },
+    ]
+}
+
+/// A line without axes.
+fn spark(ui: &mut egui::Ui, line: &[f64], colour: Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::Vec2::new(ui.available_width(), 20.0), egui::Sense::hover());
+    if line.len() < 2 {
+        return;
+    }
+    let low = line.iter().copied().fold(f64::MAX, f64::min);
+    let high = line.iter().copied().fold(f64::MIN, f64::max);
+    let span = (high - low).max(high.abs() * 0.05).max(1e-9);
+    let base = (high + low - span) / 2.0;
+    let step = line.len().div_ceil(120);
+    let shown: Vec<f64> = line.iter().step_by(step).copied().collect();
+    let last = (shown.len() - 1).max(1) as f32;
+    let points = shown.iter().enumerate().map(|(i, &v)| egui::Pos2::new(rect.left() + rect.width() * i as f32 / last, rect.bottom() - rect.height() * ((v - base) / span) as f32)).collect();
+    ui.painter().add(egui::Shape::line(points, egui::Stroke::new(1.5, colour)));
+}
+
+fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) {
+    let style = crate::theme::style(ui.ctx());
     let across = if ui.available_width() < 700.0 { 2 } else { 4 };
-    for row in cards.chunks(across) {
+    for (r, row) in cards.chunks(across).enumerate() {
         ui.columns(across, |cols| {
-            for (col, (title, headline, change, rest)) in cols.iter_mut().zip(row) {
-                egui::Frame::group(col.style()).show(col, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.set_min_height(92.0);
-                    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), title, 16.0));
-                    ui.label(RichText::new(headline).size(24.0).strong());
-                    ui.small(change);
-                    ui.small(rest);
-                });
+            for (i, (col, card)) in cols.iter_mut().zip(row).enumerate() {
+                let k = r * across + i;
+                let response = egui::Frame::group(col.style())
+                    .show(col, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.style_mut().interaction.selectable_labels = false;
+                        ui.horizontal(|ui| {
+                            ui.label(crate::theme::title(&style, card.title, 16.0));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(if open[k] { "\u{25b4}" } else { "\u{25be}" }));
+                        });
+                        ui.label(RichText::new(&card.headline).size(25.0).strong().color(style.ink));
+                        ui.label(RichText::new(&card.status).size(13.5).color(style.ink));
+                        if open[k] {
+                            ui.separator();
+                            spark(ui, &card.line, hex(SERIES[0]));
+                            for (name, value) in &card.rows {
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(RichText::new(name).size(13.5));
+                                    ui.label(RichText::new(value).size(13.5).strong().color(style.ink));
+                                });
+                            }
+                        }
+                    })
+                    .response;
+                if response.interact(egui::Sense::click()).clicked() {
+                    open[k] = !open[k];
+                }
             }
         });
     }
@@ -343,8 +497,16 @@ fn figure(ui: &mut egui::Ui, color: Color32, line: bool, name: &str, value: &str
     ui.painter().text(at, egui::Align2::LEFT_CENTER, format!("{name} {value}"), font, ui.visuals().text_color());
 }
 
-fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
-    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), chart.title, 17.0));
+fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack, wide: &mut Option<&'static str>) {
+    let widened = *wide == Some(chart.id);
+    ui.horizontal(|ui| {
+        ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), chart.title, 17.0));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.small_button(if widened { "Half width" } else { "Full width" }).clicked() {
+                *wide = (!widened).then_some(chart.id);
+            }
+        });
+    });
     let mut drawn: Vec<BarChart> = Vec::new();
     for (k, (name, color)) in chart.parts.iter().enumerate() {
         // Solid, with a thin gap of page between neighbouring parts.
@@ -360,7 +522,8 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
         stacked.max(chart.line.map_or(0.0, |(_, value)| value(t)))
     });
     let top = steady_top(ui, chart.id, max.fold(0.0, f64::max));
-    let drawn_on = plot(chart.id, 210.0).show(ui, |p| {
+    // A share needs no thousands.
+    let drawn_on = plot(chart.id, if widened { 320.0 } else { 210.0 }).y_axis_formatter(|m, _| compact(m.value)).x_axis_formatter(|m, _| if m.value.fract() == 0.0 { format!("{:.0}", m.value) } else { format!("{:.1}", m.value) }).show(ui, |p| {
         p.set_plot_bounds_y(0.0..=top);
         for bars in drawn {
             p.bar_chart(bars);
@@ -376,22 +539,23 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
     // The latest figures in words, so that colour is never the only guide.
     ui.horizontal_wrapped(|ui| {
         for (k, (name, color)) in chart.parts.iter().enumerate() {
-            figure(ui, *color, false, name, &format!("{}{}", short((chart.value)(&seen.now, k)), chart.unit));
+            figure(ui, *color, false, name, &format!("{}{}", compact((chart.value)(&seen.now, k)), chart.unit));
         }
         if let Some((name, value)) = chart.line {
-            figure(ui, ink, true, name, &format!("{}{}", short(value(&seen.now)), chart.unit));
+            figure(ui, ink, true, name, &format!("{}{}", compact(value(&seen.now)), chart.unit));
         }
     });
     ui.add_space(10.0);
 }
 
-fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
+fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTIONS.len()], wide: &mut Option<&'static str>, built_line: &mut bool) {
     let named = |names: &[&str], colors: &[&str]| names.iter().zip(colors).map(|(n, c)| (n.to_string(), hex(c))).collect();
     let workforce = |t: &Tally, k: usize| t.sectors[k] / t.sectors.iter().sum::<f64>().max(1.0) * 100.0;
     let fed = |t: &Tally| t.fed() * 100.0;
     let coin = |t: &Tally, k: usize| t.coin[k];
     let capital = |t: &Tally| t.real_capital();
-    let meals = |t: &Tally, k: usize| t.meals[k];
+    let each = crate::real::each(&w.config);
+    let meals = |t: &Tally, k: usize| t.meals[k] * each;
     let tonnes = w.config.scale.map_or(1.0, |s| s.bulk_kg / 1000.0);
     let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0) * tonnes;
     let built = |t: &Tally, k: usize| t.capital[k];
@@ -399,7 +563,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "work",
             unit: "%",
-            title: "Who works at what, % of workers",
+            title: "Share of workers by trade (%)",
             parts: named(&SECTORS, &SERIES),
             value: &workforce,
             line: Some(("food needs met", &fed)),
@@ -407,7 +571,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "meals",
             unit: "",
-            title: "Who eats, people",
+            title: "How well people are fed",
             parts: named(&MEALS, &STATE),
             value: &meals,
             line: None,
@@ -415,15 +579,15 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "coin",
             unit: "",
-            title: "Who holds the coin, against what has been built",
+            title: "Where the coin sits",
             parts: named(&HOLDERS, &SERIES),
             value: &coin,
-            line: Some(("real capital", &capital)),
+            line: built_line.then_some(("built wealth", &capital as &dyn Fn(&Tally) -> f64)),
         },
         Stack {
             id: "capital",
             unit: "",
-            title: "What has been built, at base prices",
+            title: "Built wealth: stock, houses, ships and works",
             parts: named(&CAPITAL, &SERIES),
             value: &built,
             line: None,
@@ -431,18 +595,45 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "fleet",
             unit: "",
-            title: if w.config.scale.is_some() { "What the vehicles can carry, t" } else { "What the vehicles can carry" },
+            title: if w.config.scale.is_some() { "Total hold room of the fleet (tonnes)" } else { "Total hold room of the fleet" },
             parts: w.config.transports.iter().zip(SERIES).map(|(t, c)| (t.name.clone(), hex(c))).collect(),
             value: &fleet,
             line: None,
         },
     ];
     let across = if ui.available_width() < 900.0 { 1 } else { 2 };
-    for row in stacks.chunks(across) {
-        ui.columns(across, |cols| {
-            for (col, chart) in cols.iter_mut().zip(row) {
-                stack(col, seen, chart);
+    // Which charts stand in which section, by their place in the list above.
+    let members: [&[usize]; SECTIONS.len()] = [&[0, 1], &[4], &[2], &[3]];
+    let style = crate::theme::style(ui.ctx());
+    for (k, name) in SECTIONS.iter().enumerate() {
+        let mark = if sections[k] { "\u{25bc}" } else { "\u{25b6}" };
+        let count = members[k].len();
+        let title = crate::theme::title(&style, &format!("{mark}  {name}"), 18.0);
+        if ui.add(egui::Button::new(title).frame(false)).on_hover_text(format!("{count} chart{}", if count == 1 { "" } else { "s" })).clicked() {
+            sections[k] = !sections[k];
+        }
+        if !sections[k] {
+            continue;
+        }
+        if k == 2 {
+            ui.checkbox(built_line, "draw built wealth against the coin");
+        }
+        // A widened chart takes a row to itself.
+        let mut rows: Vec<Vec<usize>> = Vec::new();
+        for &c in members[k] {
+            let alone = *wide == Some(stacks[c].id);
+            match rows.last_mut() {
+                Some(row) if !alone && row.len() < across && *wide != Some(stacks[row[0]].id) => row.push(c),
+                _ => rows.push(vec![c]),
             }
-        });
+        }
+        for row in rows {
+            let columns = if *wide == Some(stacks[row[0]].id) { 1 } else { across };
+            ui.columns(columns, |cols| {
+                for (col, &c) in cols.iter_mut().zip(&row) {
+                    stack(col, seen, &stacks[c], wide);
+                }
+            });
+        }
     }
 }

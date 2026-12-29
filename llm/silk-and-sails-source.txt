@@ -1,4 +1,4 @@
-Version: v0.30.239
+Version: v0.30.240
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -27,6 +27,7 @@ Files:
   docs/seeding.md
   docs/street_zoom.md
   docs/tools-and-technology.md
+  docs/ui_flows.md
   docs/units.md
   docs/zoom_and_growth.md
   .github/workflows/pages.yml
@@ -2714,7 +2715,7 @@ Aim: towns and villages grow where the land, the haul and the crafts put them, w
 2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
    Graphics first for now: the street zoom (docs/street\_zoom.md) is in, all three stages (v0.30.218). Next: check it over the three eras, the three regions and a phone screen, then whatever the owner sees there. Also done (v0.30.228): turbo and jump-ahead with nothing drawn, and the engine speedups of docs/performance.md (partly: see the research record); houses named by sign, namesakes told apart, longer family lists. Before that, markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
 3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Units shown (v0.30.234, docs/units.md); checking them against records is still to do. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decided Dec 29 and done: both eras now use 2 km squares, a map of 240 by 150 km, about 10 people per km² in 1400 (v0.30.233). Still open: how births, deaths, towns and country should grow over centuries.
-4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works. Done (v0.30.237): 1850 vehicle loads in tonnes and cholera spreading like the plague. Clamp audit (docs/clamping\_audit.md): all seven tiers built behind switches, off (v0.30.239); long trials running. Next: judge each tier from the results and turn on what holds.
+4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works. Done (v0.30.237): 1850 vehicle loads in tonnes and cholera spreading like the plague. Clamp audit (docs/clamping\_audit.md): all seven tiers built behind switches, off (v0.30.239); long trials running. Next: judge each tier from the results and turn on what holds. Now building: the UI and Flows spec (docs/ui\_flows.md), five steps: (1) k and M figures, Families and Controls, eight KPI cards, folding charts; (2) a Flows page and charts of what is carried; (3) price swings and spreads; (4) outbreaks and population change; (5) techniques.
 5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ).
 
 **Later: farms through the centuries.** Drawn now: open fields in blocks of strips (1400), a mix (1690) and hedged enclosures with farmsteads standing apart (1850). Still to do: enclosure as an event in the engine, raising yields and freeing labour, instead of a picture chosen by the year; fields that follow the season and rotation; 20th century consolidation (very large fields, tractors, silos, fewer farms); regional forms (burn-beating and small clearings in Finland; dry farming, olives, vines and terraces in Spain).
@@ -3659,6 +3660,432 @@ Each era setting lists the levels and goods that exist in it.
 3. **Tools in 1400?** (Agreed: later.) That setting has no tools or iron. I suggest proving stage 1 in 1850, then
    adding a small smithy chain to 1400.
 4. **Should mines run out?** Agreed: a setting, off by default.
+
+===== FILE: docs/ui_flows.md =====
+
+# Silk and Sails (v0.30.236): UI Polish, Flows Page & Visual Analysis Spec
+Status: **Approved Direction + SDE-2 Implementation Specification** (audited against v0.30.236). All telemetry additions are strictly observational—zero random draws or economic rules change, so examples/speed.rs fingerprints and scorecard.rs outcomes remain bit-for-bit identical.
+# Part I: Phased UI Design & Wireframes
+## Summary of Core UX Decisions
+ 1. **Universal k / M Compact Numbers (35,123 \to 35k):**
+   * Numbers from 1,000 to 9,949 show one decimal if needed (1.2k, 3k, 9.8k).
+   * Numbers from 10,000 to 999,499 round to whole thousands (35k, 372k).
+   * Numbers from 1,000,000 up use M (1.2M, 14M).
+   * Applied consistently across people, households, goods counts, tonnes, coin purses, map badges, KPI cards, and chart Y-axes.
+ 2. **Clearer Naming Everywhere:**
+   * **Family \to Families** (top bar button and family register window).
+   * **Knobs \to Controls** (desktop sidebar toggle, mobile tab, and internal headings).
+   * Plain-English chart titles everywhere (eliminating ", people", "out / in", and renaming "What the vehicles can carry" to **"Total hold room of the fleet (tonnes)"** alongside new charts of **actual goods carried**).
+ 3. **8 High-Legibility, Expandable KPI Cards:**
+   * Expanded from 4 cramped cards to **8 focused KPIs** covering Population, Food & Health, Everyday Goods & Wages, Price & Volatility, Trade & Cargo, Built Wealth, Coin Distribution, and Techniques & Works.
+   * **No ui.small() text inside KPI cards:** Subtitles use readable 13.5–14 pt period ink (24–26 pt bold headline), and each KPI card clicks open/shut to reveal a 3-row breakdown + sparkline (plus a deck-level [Compact | Detailed | Hide KPIs] toggle).
+ 4. **Dedicated **Flows** Page (Map | Inside town | Flows | Graphs):**
+   * Keeps the living Map visually pure while giving trade routes (roads, rivers, sea lanes, rail) and two-way **farmstead \leftrightarrow town** hauls a dedicated cartographic atlas page with filters and corridor inspection cards.
+## Phase 1: Clean Chrome, k Formatting, 8 Expandable KPIs & Collapsible Charts
+### 1.1 Plain-English Chart Title Replacements
+| Location | Old Title (v0.30.236) | New Plain-English Title |
+|---|---|---|
+| **graphs.rs** | Who eats, people *(unscaled Y-axis bug)* | **How well people are fed** *(Y-axis in real k people: Well fed · Pinched · Hungry)* |
+| **graphs.rs** | What the vehicles can carry, t | **Total hold room of the fleet (tonnes)** |
+| **graphs.rs** | Who works at what, % of workers | **Share of workers by trade (%)** |
+| **graphs.rs** | Who holds the coin, against what has been built | **Where the coin sits (coins)** *(toggleable comparison line: Built wealth)* |
+| **graphs.rs** | What has been built, at base prices | **Built wealth: stock, houses, ships & works** |
+| **main.rs drawer** | People, thousands | **Population** *(shows 51k on axis; clean `[This town |
+| **main.rs drawer** | Food needs met, % / Other needs met, % | **Food needs met (%)** / **Everyday goods met (%)** |
+| **figures.rs strip** | Ackerfeld: out / in | **Ackerfeld exports / imports** |
+### 1.2 The 8 Expandable KPI Cards (Graphs Page)
+In **Compact** state, each card shows only **3 readable lines**: 16 pt title, 25 pt bold figure, and **one** 14 pt change/status line—zero squinting. Clicking any card toggles its **Expanded** drawer (13.5 pt rows + sparkline + "Jump to chart →"), and [Expand all KPIs] / [Collapse KPIs] controls the whole deck:
+| # | KPI Card Title | Big Headline (Compact) | 14 pt Status Line (Compact) | Expanded Drawer Rows (13.5 pt + Sparkline) |
+|---|---|---|---|---|
+| **1** | **Population** | **372k** | ↑ 2.4k this year (+0.6%) | In towns: 210k · On farmsteads: 162k (44%) · 26 of 27 towns living |
+| **2** | **Food & Health** | **96%** | 1 of 26 towns hungry | Well fed: 348k · Pinched/hungry: 24k · Active outbreaks: 1 (plague) |
+| **3** | **Everyday Goods** | **54%** | Day's pay buys 1.8 meals | Services met: 71% · House upkeep: 94% · Poorest town food: 84% |
+| **4** | **Market Swings** | **7% / day** | Grain spread 1.8x across towns | Grain: 13.4 / barrel · Yearly swing: 1.9x · Scarce goods: tools, furs |
+| **5** | **Cargo Moved** | **48 t / day** | 42% of moving holds full | By water: 34 t/d · By land/rail: 14 t/d · Abroad: 9 t/d out, 6 t/d in |
+| **6** | **Built Wealth** | **550k** | ↑ 38k this year (148 / 100 ppl) | Stock & tools: 180k · Houses: 220k · Ships & carts: 95k · Works: 55k |
+| **7** | **Where Coin Sits** | **735k** | Owners hold 19% (Gini 0.34) | Workers: 56% · Lords & crown: 9% · Traders: 11% · Market debt: 42k |
+| **8** | **Techniques & Works** | **14 / 54** | 81% of farms upgraded | Public works built: 38 · Stalls/berths: +24 · Roads & tracks: 310 km |
+### 1.3 Wireframes — Phase 1
+#### Wireframe 1A — Top Bar (Flows, Families, Controls), k Numbers & Read-Only Town Panel
+```text
++--------------------------------------------------------------------------------------------------+
+| [Map] [Inside town] [Flows] [Graphs] | 1402 · Autumn (d 210) | [||][+1d][1][15][120][max][Turbo] |
+|                                |                       | [+1y][+10y] | [Families]          |
+|                                |                       |             | [Controls] [Town]   |
++----------------------+----------------------------------------------------+----------------------+
+| SILK AND SAILS v0.30 |  [+] [-] [all]                               [Key] | ACKERFELD    [✎ Edit]|
+| Region: [N. Europe v]|                                | Great port · Lord    |
+| Era: [1400][1690][..]|                                | [Look inside] [Flows]|
+| Seed 1400 [↺] [New]  |                                |----------------------|
+| [How it works] [Bug] |                   M A P   V I E W                  | People           51k |
+|----------------------|                                |   In town        35k |
+| v Goods              |          (Clean painted landscape; click           |   Farmsteads     16k |
+|   * grain (barrel)   |           [Flows] above for route/farm ribbons)    |   Households     10k |
+|   o bread (t)        |                                |----------------------|
+|   o cloth (piece)    |                                | Food met  [==== ] 97%|
+|   [spoil slider]     |                                | Everyday  [==   ] 54%|
+| > Markets            |                                | Household coin   41k |
+| > Transport          |                                | Building market hall |
+| > Traders            |                                |---|    |   [======    ]   64% |
+| > Tracks & roads     |                                |5km|    |----------------------|
+| > Households         +----------------------------------------------------+ v Workshops          |
+| > Taxes & lords      | [People 372k ~] [Food 96% ~] [Cargo 48t/d ~]       |   Grain farms (4) 88%|
+| > Seasons & troubles | [Grain 13.4 ~*] ...           [Tall] [▼ Hide (C)]  |   Bakeries (2)    74%|
+| > Logging            |----------------------------------------------------| > Households by trade|
+|                      | Span:[3m][1y][3y] Avg:[1d][7d][1m] [Town|All]      | > Stores             |
+|                      |  Price: grain (barrel) | Food met (%) | Population | v Market (click row) |
+|                      |   18 |    /~\          | 100| ~~~~~~~ | 60k|  ~~~  | > *grain  13.4  420b |
+|                      |   12 |~~~/   \~~~      |  50|         | 30k|~~     |   cloth   29.0   85p |
++----------------------+------------------------+--------------+------------+----------------------+
+
+```
+#### Wireframe 1B — 8 Legible, Expandable KPI Cards + Collapsible Chart Sections
+```text
++--------------------------------------------------------------------------------------------------+
+| Scope: [All towns] [One town: Ackerfeld v] | Span: [1y][3y][All] | KPIs: [Compact][Detailed][Hide]|
++--------------------------------------------------------------------------------------------------+
+| +----------------------+ +----------------------+ +----------------------+ +-------------------+ |
+| | Population       [▼] | | Food & Health    [▲] | | Everyday Goods   [▼] | | Market Swings [▼] | |
+| | 372k                 | | 96%     ~~~~\~/~~    | | 54%                  | | 7% / day          | |
+| | ↑ 2.4k this year     | | 1 of 26 towns short  | | Pay buys 1.8 meals   | | Grain spread 1.8x | |
+| +----------------------+ |----------------------| +----------------------+ +-------------------+ |
+|                          | Well fed       348k  |                                |
+|                          | Pinched/hungry  24k  |   <-- Expanded card: 13.5pt rows, easy to read |
+|                          | Outbreaks   1 plague |                                |
+|                          +----------------------+                                |
+| +----------------------+ +----------------------+ +----------------------+ +-------------------+ |
+| | Cargo Moved      [▼] | | Built Wealth     [▼] | | Where Coin Sits  [▼] | | Techniques    [▼] | |
+| | 48 t / day           | | 550k                 | | 735k                 | | 14 of 54          | |
+| | 42% of holds full    | | ↑ 38k this year      | | Owners 19% · G 0.34  | | 81% farms upgraded| |
+| +----------------------+ +----------------------+ +----------------------+ +-------------------+ |
+|                                |
+| [v] WORK & LIVING STANDARDS  (open)                                [Collapse all]  |
+| +----------------------------------------------+ +---------------------------------------------+ |
+| | Share of workers by trade (%)           [⤢]  | | How well people are fed                [⤢]  | |
+| | 100% | [██████] [██████] --- Food met %      | | 400k | [██████] Well fed (348k)             | |
+| |  50% | [▒▒▒▒▒▒] [▒▒▒▒▒▒]                     | | 200k | [▒▒▒▒▒▒] Pinched (19k) · Hungry (5k) | |
+| +----------------------------------------------+ +---------------------------------------------+ |
+| [>] TRADE & WHAT IS CARRIED  (3 charts — click to expand)                                |
+| [>] PRICES, VOLATILITY & COIN (2 charts — click to expand)                                |
+| [>] POPULATION & OUTBREAKS   (2 charts — click to expand)                                |
+| [>] TECHNIQUES & INFRASTRUCTURE (2 charts — click to expand)                                |
++--------------------------------------------------------------------------------------------------+
+
+```
+## Phase 2: Dedicated Flows Page & "What Is Carried" Graphs
+Moving flow maps to their own **Flows** page (View::Flows) lets us fade the background terrain into a warm, low-contrast **vellum trade atlas** (35% terrain saturation) so cargo ribbons and farmstead spokes stand out sharply without cluttering the normal Map.
+### 2.1 The Flows Page (crates/app/src/flows.rs)
+ * **Filter Bar Across the Top of the Flows Canvas:**
+   * **Goods filter:** [All goods] | [Picked: grain v] | [Food] | [Fuel & Ore] | [Cloth & Crafts]
+   * **Layer toggles:** [x] Inter-town routes · [x] Farmstead hauls · [x] Overseas lanes · [x] Ordered shipments
+   * **Measure:** [Tonnes / day] | [Coin value / day]
+ * **Two-Way Inter-Town Ribbons:**
+   * Routed along the actual water_point() river/sea channels and land_point() roads/railways.
+   * Offset slightly to the **right-hand side of travel** so A → B (e.g., grain downriver to Ackerfeld) and B → A (e.g., salt and cloth upriver to Kornmarkt) sit cleanly side-by-side without overlapping!
+   * Width scales smoothly with \sqrt{\text{tonnes/day}} (1.5 px to 14 px), with directional chevrons; dashed casing indicates contract Shipments (provision / merchants) vs. solid independent Trader hauls.
+ * **Two-Way Farmstead \leftrightarrow Market Spokes:**
+   * For every worked tile (farmsteads()), draw the actual country::farm_track path to its parent town:
+     * **Inward harvest stroke** (grain, wool, timber, ore, coal produced on that tile, minus [haulage] loss on the way in).
+     * **Outward supply stroke** (rural households' share of salt, cloth, tools, and beer/wine bought from their town market).
+   * Clicking a town highlights *only* that town's hinterland spokes and trade corridors (click empty sea/land or [All towns] to see the whole realm).
+ * **Right-Hand / Bottom Corridor Summary Panel:**
+   * Lists the top trade corridors and the selected town's **Countryside vs. Inter-Town vs. Overseas** tonnage balance, plus hover cards on every ribbon.
+### 2.2 Wireframe — Dedicated Flows Page
+```text
++--------------------------------------------------------------------------------------------------+
+| [Map] [Inside town] [*Flows*] [Graphs] | 1402 · Autumn | [||][+1d][1][15][120][max][Turbo] ...   |
++--------------------------------------------------------------------------+-----------------------+
+| Filter: [All goods][*Picked: grain v][Food][Fuel & Ore][Crafts]          | FLOWS: ACKERFELD      |
+| Layers: [x] Routes  [x] Farmsteads  [x] Overseas   Unit: [*Tonnes][Coin] | [Show whole realm]    |
+|--------------------------------------------------------------------------|-----------------------|
+|   (Muted parchment-washed terrain — coasts, rivers & roads in sepia ink) | From own countryside  |
+|                                |   Grain     6.4 t/day |
+|         [Bruges]                                |   Timber    1.8 t/day |
+|           ||  ^                                | To own farmsteads     |
+|     12t/d ||  | 4t/d cloth                                |   Salt/tools 0.7 t/d  |
+|     grain v|  |                                |-----------------------|
+|            ( ACKERFELD ) <=========== 18 t/d grain ====== ( KORNMARKT )  | Top routes (30 days)  |
+|             /    ^    \  ---- 2.1 t/d salt & cloth ----->   ^   ^   ^    | 1. Kornmarkt -> here  |
+|   2.4 t/d  /     |     \ 0.3 t/d                            |   |   |    |    18 t/d (barge)     |
+|   grain   /      |      v tools                         [worked hamlets] | 2. Here -> Bruges     |
+|       [hamlet] [hamlet] [hamlet]                                |    12 t/d (cog)       |
+|                                | 3. Bergheim -> here   |
+|  +----------------------------------------------------+                  |    4.2 t/d (wagon)    |
+|  | Hover Card: Kornmarkt -> Ackerfeld (River barge)   |                  |-----------------------|
+|  | -> 180 bbl/d grain, 3.2 t/d timber (35% ordered)   |                  | Fleet holds: 42% full |
+|  | <-  15 bbl/d salt, 18 pcs/d cloth                  |                  | Turned away: 0 today  |
+|  +----------------------------------------------------+                  +-----------------------+
++--------------------------------------------------------------------------------------------------+
+
+```
+## Phases 3, 4 & 5: Volatility, Outbreaks/Demography & Tech Transitions
+*(Wireframes as designed, updated with k formatting and expandable [⤢] cards)*:
+ * **Phase 3 (Market Volatility & Spreads):** Shaded 10th–90th percentile town price band behind the world average price line; dotted Merchant buy / sell thresholds on single-town price charts; diverging blue-to-crimson Cheap vs. Dear map lens; clickable Price Swings & Spreads table.
+ * **Phase 4 (Outbreaks & Population Change):** Dashed crimson contagion arcs (from ⇢ to) when traders spread plague/cholera; Health, Sickness & Immunity map lens showing active outbreaks, 1-year spared immunity rings, and wells/physician protection; diverging **Why population changed (+Births/+Arrivals vs -Deaths by cause/-Departures)** chart and **Where people live (Farmsteads / Villages / Towns / Great ports)** chart.
+ * **Phase 5 (Tech Change):** Per-upgrade and public-work adoption bars (with 🔒 Unlocks in {from_year} rows for future techniques), vertical milestone markers on Graphs time axes, and **Old ways vs. new** stacked output chart whenever multiple recipes produce the same good (bloomery vs. coke furnace iron).
+# Part II: SDE-2 Implementation Instructions (5 Sequential PRs)
+**Workflow Rules (CLAUDE.md):**
+ 1. Ensure git config core.hooksPath tools/hooks is set so every commit regenerates llm/silk-and-sails-source.txt and llm/VERSION.txt.
+ 2. Run cargo run --release -p sim-core --example speed **before and after** any crates/core commit: the world & register fingerprint hex string **must not change** (proving zero simulation divergence).
+ 3. Commit and push as soon as each PR passes cargo check, then run cargo test --release --features sim-core/slow-tests and ./build-web.sh.
+## PR 1 — k/M Formatting, Families/Controls Renames, 8 Expandable KPIs & Collapsible Charts
+**Files touched:**
+ * crates/app/src/real.rs
+ * crates/app/src/layout.rs
+ * crates/app/src/main.rs
+ * crates/app/src/graphs.rs
+ * crates/app/src/figures.rs
+ * crates/app/src/family.rs
+ * crates/app/src/theme.rs
+### Step 1.1 — Implement Universal k / M Formatting in crates/app/src/real.rs
+ 1. Add pub fn compact(x: f64) -> String in real.rs and route round(x) (or callers) through it:
+   ```rust
+   /// Short, readable figures: 35,123 -> "35k", 1,240 -> "1.2k", 3,000 -> "3k".
+   pub fn compact(x: f64) -> String {
+       let sign = if x < 0.0 { "-" } else { "" };
+       let a = x.abs();
+       if a == 0.0 {
+           return "0".to_string();
+       }
+       if a < 10.0 {
+           let s = format!("{a:.1}");
+           return format!("{sign}{}", s.strip_suffix(".0").unwrap_or(&s));
+       }
+       if a < 1_000.0 {
+           // Two significant figures under 1,000 (e.g. 96 -> "96", 342 -> "340").
+           let step = 10f64.powf((a.log10().floor() - 1.0).max(0.0));
+           return format!("{sign}{:.0}", (a / step).round() * step);
+       }
+       if a < 9_950.0 {
+           let s = format!("{:.1}", a / 1_000.0);
+           return format!("{sign}{}k", s.strip_suffix(".0").unwrap_or(&s));
+       }
+       if a < 999_500.0 {
+           return format!("{sign}{:.0}k", (a / 1_000.0).round());
+       }
+       if a < 9_950_000.0 {
+           let s = format!("{:.1}", a / 1_000_000.0);
+           return format!("{sign}{}M", s.strip_suffix(".0").unwrap_or(&s));
+       }
+       format!("{sign}{:.0}M", (a / 1_000_000.0).round())
+   }
+   
+   ```
+ 2. Replace round(x) calls inside real::people, real::load, and real::goods with compact(...), and add pub fn coin(x: f64) -> String { compact(x) } so coin displays in inspector(), towns(), figures.rs, and graphs.rs all share the exact same k/M rule (deleting duplicate fn short in figures.rs:21 and graphs.rs:149).
+ 3. **Update real::tests::figures_are_told_to_two_places (real.rs:167):**
+   * Assert compact(35_123.0) == "35k", compact(51_234.0) == "51k", compact(378_500.0) == "379k", compact(1_234.0) == "1.2k", compact(3_000.0) == "3k", compact(96.0) == "96", compact(2.5) == "2.5", compact(-1_234.0) == "-1.2k", and compact(1_420_000.0) == "1.4M".
+### Step 1.2 — Rename "Family" \to "Families" & "Knobs" \to "Controls" (layout.rs, family.rs, main.rs)
+ 1. In crates/app/src/layout.rs:
+   * Rename View::Knobs \to **View::Controls** (line 29), and fn knobs_page \to fn controls_page.
+   * In top_bar() (line 195): change ui.toggle_value(&mut self.kin, "Family"); \to **"Families"**, and ui.toggle_value(&mut panels[0], "Knobs"); \to **"Controls"**.
+   * In tabs() (line 205): change (View::Knobs, "Knobs") \to **(View::Controls, "Controls")**.
+   * In pages() (line 367): rename panel id "knobs" \to "controls".
+ 2. In crates/app/src/family.rs (line 31):
+   * Update window id/heading "The followed family" \to **"Families"**, and when no family is followed yet (line 42), list up to 8 clickable households from w.settlements[town] ("Pick a family in {town.name}, or click any house inside a town:") so clicking **Families** in the top bar is immediately useful without hunting for a house first!
+### Step 1.3 — Clean Top Bar Calendar Date & Read-Only Town Inspector (layout.rs, main.rs)
+ 1. **Calendar Year & Season in App::when() (layout.rs:146):**
+   * Use assets::year(&self.world) + scene::Year::of(&self.world).name() so the top bar reads **"1402 · autumn (day 210)"** (appending ", morning" etc. when hour() is active), and add a compact **+1d** step button right after Pause in speeds().
+   * In App::knobs() (rename to App::controls() in main.rs:328): remove the duplicate Day {}, Pause / Step, and days/s logarithmic slider (lines 355–385), keeping Region, Era, Seed + **Restart / New map**, How it works, and Report a bug or idea cleanly at the top.
+ 2. **Read-Only Town Inspector With [✎ Edit] Toggle (main.rs:521):**
+   * Add edit_town: bool (default false) on App.
+   * Place ui.toggle_value(&mut self.edit_town, "✎ Edit").on_hover_text("Adjust stalls, berths and workshop capacities by hand."); right beside ui.heading(&town.name).
+   * When !self.edit_town:
+     * Show compact read-only lines instead of sliders: Stalls: 24 / 180 in use · Berths: 3 / 34 in use (0 turned away).
+     * Group town.sites by site.recipe into clean summary rows ("Grain farms (4): 88% busy · beans in the fallow").
+   * When self.edit_town is true, reveal the existing logarithmic stalls, berths, and per-workshop capacity sliders.
+   * Make rows in the town's Market grid (main.rs:648) clickable (ui.selectable_label(self.good == g, real::unit(&w.config, g))) to select self.good.
+### Step 1.4 — Effortless Chart Drawer Expand/Collapse (layout.rs, figures.rs, main.rs)
+ 1. Add drawer_tall: bool and active_chart: usize (0..4) on App.
+ 2. In figures::strip() (figures.rs:68):
+   * Return Option<StripClick> (enum StripClick { Chart(usize), Trade, Flows }) instead of bool.
+   * Clicking People \to Chart(3), Food needs met \to Chart(1), Household coin / Capital \to Chart(2), Price \to Chart(0), Goods traded \to Flows (Phase 2), Exports / imports \to Trade.
+   * In layout.rs::figure_strip(): if Chart(c) is clicked while self.folded, set self.folded = false; self.active_chart = c;. If !self.folded && self.active_chart == c, fold it (self.folded = true).
+   * Add right-aligned drawer controls on the strip bar: **[Tall]** (toggles default height 230.0 \leftrightarrow 430.0) and **[▲ Show charts] / [▼ Hide charts]**, plus keyboard shortcut **C** in escape() (when !ctx.wants_keyboard_input()).
+ 3. Update the 4 bottom chart titles in main.rs:977–1005 to the plain-English titles in Table 1.1, and format the Population chart in real headcounts (real::each(&w.config)) with a .y_axis_formatter(|m, _| real::compact(m.value)).
+### Step 1.5 — 8 Expandable High-Legibility KPI Cards & Collapsible Graphs Sections (graphs.rs)
+ 1. **State on Graphs (graphs.rs:36):**
+   ```rust
+   #[derive(Clone, Copy, PartialEq, Eq, Default)]
+   pub enum KpiMode { #[default] Compact, Detailed, Hidden }
+   
+   pub struct Graphs {
+       pub window: Window,
+       pub town_only: bool,
+       pub kpi_mode: KpiMode,
+       pub kpi_open: [bool; 8],
+       pub section_open: [bool; 5], // defaults: [true, true, false, false, false]
+       pub expanded_chart: Option<&'static str>,
+       seen: Option<(Key, Seen)>,
+   }
+   
+   ```
+ 2. **Fix the unscaled Y-axis bug in "How well people are fed" (graphs.rs:381):**
+   * Multiply t.meals[k] by crate::real::each(&w.config) so the stacked bars match real population (372k instead of 3,720), and add .y_axis_formatter(|m, _| crate::real::compact(m.value)) to plot() (graphs.rs:301) so every chart Y-axis uses k/M!
+   * Format the X-axis of Graphs in **calendar years** (w.config.scenery.year as f64 + year_offset, e.g., 1400, 1410, 1420 or 1850, 1860).
+ 3. **Render the 8 KPI cards (graphs.rs::cards):**
+   * Top toolbar controls: KPIs: [Compact] [Detailed] [Hide] (selecting Detailed sets all kpi_open = [true; 8]; Compact sets [false; 8]; individual card clicks toggle kpi_open[i]).
+   * **Typography rule:** Never call ui.small() inside KPI cards. Use:
+     * Card title: theme::title(&style, title, 16.0) + right-aligned ▾ / ▴ chevron.
+     * Big figure: RichText::new(headline).size(25.0).strong().color(style.ink).
+     * Status line: RichText::new(status).size(13.5).color(style.ink).
+     * When kpi_open[i] is true: draw a thin 1 px style.edge rule, a 64 × 18 sparkline, and 3 two-column rows in 13.5 pt text (style.edge label on the left, style.ink strong value on the right).
+ 4. **Collapsible Chart Sections & [⤢] Single-Chart Expand (graphs.rs::charts):**
+   * Group charts into collapsible sections (Work & Living Standards, Trade & What Is Carried, Prices, Volatility & Coin, Population & Outbreaks, Techniques & Infrastructure), with [Expand all] / [Collapse all] in the Graphs header.
+   * On each chart header row, place a right-aligned ui.small_button(if expanded { "⤡ Half width" } else { "⤢ Full width" }) toggling self.expanded_chart = Some(chart.id) (rendering that chart across 1 full column at height = 320.0 instead of 2 columns at 210.0).
+ 5. **Soft Vellum Plot Tint (theme.rs):**
+   * Set v.extreme_bg_color = mix(paper, Color32::WHITE, 0.22); so plot canvases blend warmly into the period paper.
+## PR 2 — Dedicated Flows Page & "What Is Carried" Graphs
+**Files touched:**
+ * crates/core/src/ledger.rs
+ * crates/core/src/snap.rs
+ * crates/app/src/flows.rs *(new file)*
+ * crates/app/src/layout.rs
+ * crates/app/src/main.rs
+ * crates/app/src/graphs.rs
+### Step 2.1 — Enrich Read-Only Ledger & Tally Cargo Breakdowns (ledger.rs, snap.rs)
+*(Zero World::step logic or RNG touched!)*
+ 1. **Per-corridor good & mode breakdown in crates/core/src/ledger.rs:**
+   * Add a struct pub struct Corridor { pub by_good: Vec<f64>, pub ordered_bulk: f64, pub trader_bulk: f64, pub value: f64, pub mode: usize } on Trade (pub corridors: BTreeMap<(usize, usize), Corridor>), keeping pub flows: BTreeMap<(usize, usize), f64> (or deriving balance() from corridors) so existing ledger.rs tests pass unchanged.
+   * Also add pub by_mode: Vec<f64> (bulk delivered per transport mode 0..w.config.transports.len()) on Trade.
+   * When recording Move::Unloaded { town, trader, good, amount }: credit corridor.by_good[good] += amount, bulk = amount * w.config.goods[good].bulk, corridor.trader_bulk += bulk, corridor.mode = w.traders[trader].mode, spell.by_mode[mode] += bulk.
+   * When recording Move::Delivered { town, from, good, amount }: pick the cheapest open mode connecting (from, town) (preferring quay == true water routes, matching provision.rs), credit corridor.by_good[good] += amount, corridor.ordered_bulk += bulk, spell.by_mode[mode] += bulk.
+ 2. **Cargo & hold-use telemetry in crates/core/src/snap.rs (Tally):**
+   * Add to Tally:
+     * pub shipped_goods: Vec<f64> (snapshot of w.totals.shipped on world, so delta / days between two Snaps gives exact units/day carried per good over any century!).
+     * pub exported_total: f64, pub imported_total: f64 (total bulk w.totals.exported / imported).
+     * pub hold_used_bulk: f64, pub hold_active_bulk: f64 (for traders currently on Place::Road or handling > 0.0, sum cargo_bulk and transport.capacity—so hold_used_bulk / hold_active_bulk.max(1.0) gives exact **Fleet hold use %**!).
+   * Update Tally::add and Tally::halve for the new fields.
+### Step 2.2 — Build the Dedicated Flows Page (crates/app/src/flows.rs)
+ 1. Add View::Flows to layout.rs::View:
+   * Desktop top bar: **Map | Inside town | Flows | Graphs**.
+   * Narrow mobile bottom bar (5 tabs): **Graphs | Flows | Towns | Map | Controls**.
+   * Clicking Cargo Moved KPI or Goods traded a day in the bottom strip switches straight to View::Flows!
+ 2. Create crates/app/src/flows.rs with pub struct FlowsState:
+   ```rust
+   #[derive(Clone, Copy, PartialEq, Eq, Default)]
+   pub enum FlowFilter { #[default] All, PickedGood, Food, FuelAndOre, Crafts }
+   
+   pub struct FlowsState {
+       pub filter: FlowFilter,
+       pub show_routes: bool,      // default true
+       pub show_farms: bool,       // default true
+       pub show_overseas: bool,    // default true
+       pub town_focus: bool,       // false = whole realm, true = self.town only
+       pub by_value: bool,         // false = tonnes/day, true = coin/day
+   }
+   
+   ```
+ 3. **Rendering the Flows Atlas Canvas (FlowsState::show):**
+   * Reuse App::steer() (self.zoom, self.pan) so pan/zoom coordinates match Map seamlessly when switching between Map and Flows!
+   * **Calm Parchment Base Map:** Draw the cached ground texture tinted with Color32::from_rgba_unmultiplied(242, 232, 208, 110) over style.paper fill (fading terrain contrast to ~40% so coloured flow ribbons are 100% legible), plus subtle sepia worn roads and river lines.
+   * **Two-Way Inter-Town Ribbons (trade = ledger.year()):**
+     * For each (&(from, to), corr) in &trade.corridors matching filter (and town_focus):
+       * Compute filtered tonnes_per_day (or coin_per_day). Skip if < 0.01.
+       * Sample the actual route polyline (water_point if w.config.transports[corr.mode].quay, else land_point along w.routes[corr.mode].get(from, to)).
+       * **Right-hand lane offset:** Shift each point by +normal * (width * 0.65 + 1.5) so A -> B and B -> A never collide!
+       * Width: (1.5 + (tonnes_per_day * 1.8).sqrt() * 2.2).clamp(1.5, 14.0).
+       * Colour: hex(&w.config.goods[dominant_good].color) (or self.good when FlowFilter::PickedGood).
+       * Draw directional chevrons every 48 px along the ribbon; if corr.ordered_bulk > corr.trader_bulk, draw crisp dashed outer borders.
+       * Hit-test pointer distance to polyline (<= width * 0.8 + 4.0) to show a period Card listing both from -> to and to -> from goods in historical measures (real::named), transport mode, travel days, and % ordered ahead.
+   * **Two-Way Farmstead \leftrightarrow Market Spokes (show_farms):**
+     * For each home in &towns_on_map.farms (home.people >= 1.0, filtered to home.town == self.town when town_focus is on, or all visible towns when tile >= 14.0):
+       * Estimate daily tile harvest bulk from home.town's land sites (site.made * bulk weighted by home.people share of that land recipe) and daily rural household goods bought (home.people share of town non-food daily[g] * supplied).
+       * Trace country::farm_track(w, home): draw the inward harvest stroke in the crop/resource colour (1.2–5.0 px) on the right-hand side, and a thinner outward supply stroke (1.0–2.5 px, warm slate/russet) returning to the hamlet, with a hover Card on the farmstead showing people, daily harvest sent to town, haulage loss %, and town goods bought back.
+   * **Right Sidebar (Desktop) / Collapsible Bottom Card (Narrow):**
+     * Ranked clickable list of top corridors + selected town's **From own countryside / Brought in / Sent out** tonnage summary.
+### Step 2.3 — Add the "What Is Carried" Charts to Graphs (graphs.rs)
+Under the **Trade & What Is Carried** section in graphs.rs, render 3 charts alongside **Total hold room of the fleet (tonnes)**:
+ 1. **Goods carried between towns (tonnes/day):** Stacked bars computed from delta(shipped_goods) * bulk * bulk_kg / 1000.0 / delta_days grouped into Grain & Fish, Timber & Coal, Ore & Iron, Wool, Yarn & Cloth, and Salt, Tools & Luxuries, with an overlaid line for Overseas trade (t/day).
+ 2. **Fleet hold use (%):** Line/bar chart of hold_used_bulk / hold_active_bulk * 100.0 + Traders turned away bars, directly diagnosing under-filled ships vs. port congestion.
+ 3. *(When town_only is active)* **{Town} goods balance (tonnes/day):** Comparing From own farmsteads & mines, Brought in from other towns, and Sent out.
+## PR 3 — Market Volatility, Spatial Price Envelopes & Spreads Lens
+**Files touched:**
+ * crates/core/src/snap.rs
+ * crates/app/src/main.rs
+ * crates/app/src/graphs.rs
+ * crates/app/src/figures.rs
+### Step 3.1 — Shaded Cheapest-to-Dearest Town Price Envelope (main.rs, graphs.rs, snap.rs)
+ 1. **Bottom Drawer Price Chart (main.rs::chart_lines & App::charts):**
+   * For each Day in w.history, collect living domestic town prices d.price for g, sort the ~27 floats, and extract **p10 (prices[len / 10])** and **p90 (prices[len * 9 / 10])** scaled by real::price(&w.config, g, ...).
+   * Inside plot("price").show(...), draw a closed egui_plot::Polygon tracing p90 forward and p10 backward with fill Color32::from_rgba_unmultiplied(130, 118, 98, 42) and thin dotted top/bottom bounds ("10%–90% town spread").
+   * When the selected town t has active merchants (!w.settlements[t].merchants.usual.is_empty()), overlay two horizontal/rolling dotted lines for **Merchant buy (< 90% usual)** and **Merchant sell (> 115% usual)**.
+ 2. **Long-Horizon Price Envelope on Graphs (snap.rs + graphs.rs):**
+   * Store pub price_bands: Vec<[f64; 3]> ([p10, mean, p90] per good across living domestic towns) on Snap (averaged in Snap::merged).
+   * Add a **Price & town spread of {picked good}** chart under Prices, Volatility & Coin on Graphs so players can inspect 30- to 300-year seasonal and secular price swings!
+### Step 3.2 — Lens::Price Map Colouring & Volatility Diagnostic Table (main.rs, figures.rs)
+ 1. Add **Lens::Price** ("price of the picked good (cheap to dear)") to Lens in main.rs:1022:
+   * Compute world living-town weighted mean price \bar{P}_g. Map \log_2(P_{s,g} / \bar{P}_g) \in [-1, +1] through a diverging **blue (#2b6cb0, cheap surplus) \to warm parchment (#dfd3b8, average) \to crimson (#c53030, scarce/dear)** ramp (updating key.rs gradient bar labels to "cheap" \leftrightarrow "dear" when Lens::Price is active).
+ 2. Add the **Price Swings & Spreads** table to figures::trade_window (and Prices, Volatility & Coin on Graphs): columns Good, Mean price, Day-to-day move %, Dearest / cheapest town (x), and Yearly high / low (x). Clicking any good selects self.good and switches the map lens to Lens::Price.
+## PR 4 — Disease Outbreaks, Contagion Arrows & Population Growth/Collapse Charts
+**Files touched:**
+ * crates/core/src/hazard.rs
+ * crates/core/src/people.rs
+ * crates/core/src/lib.rs
+ * crates/core/src/snap.rs
+ * crates/app/src/main.rs
+ * crates/app/src/graphs.rs
+### Step 4.1 — Observational Outbreak Provenance & Death-by-Cause Counters (crates/core)
+*(Zero RNG draws or simulation branches altered!)*
+ 1. **Contagion source on Trouble (crates/core/src/hazard.rs:10):**
+   * Add pub carried_from: Option<usize> to Trouble (None in misfortunes() line 139; Some(from) in contagion() line 195).
+   * Add a read-only getter on World:
+     ```rust
+     /// Until which day a town is immune to a catching event, if lately spared.
+     pub fn spared_until(&self, town: usize, kind: usize) -> Option<u64> {
+         self.spared.get(&(town, kind)).copied().filter(|&u| u > self.day)
+     }
+     
+     ```
+ 2. **Cumulative deaths by cause on Settlement (lib.rs, people.rs, hazard.rs):**
+   * Add pub died_by_cause: [u32; 3] ([ordinary, hunger, sickness_and_calamity]) to Settlement (initialized to [0; 3], preserved across resettle()).
+   * In hazard.rs::strike() (line 173), add dead to town.died_by_cause[2].
+   * In people.rs::live() (line 22), when died > 0, partition the integer died across [base_rate, hunger_rate, sick_rate] proportionally (assigning any rounding remainder to the largest rate so died_by_cause.iter().sum::<u32>() == town.died always holds!).
+ 3. **Store cumulative demographic & rank counts in Tally (snap.rs):**
+   * Add pub vital: [f64; 6] ([born, died_ordinary, died_hunger, died_sickness, moved_in, moved_out]) and pub where_living: [f64; 4] ([on_farmsteads, villages, market_towns, great_ports], using w.farmsteads() for farmsteads and config.map.ranks population thresholds for town tiers).
+### Step 4.2 — Map Outbreak Contagion Arcs & Lens::Health (crates/app/src/main.rs)
+ 1. **Contagion Arcs & Distinct Trouble Halos (main.rs:942):**
+   * Style trouble rings by kind: pulsing crimson ring (extra_deaths > 0), dashed ochre ring (output harvest/flood trouble), double iron ring (muster > 0 war).
+   * For every active trouble with Some(from) = trouble.carried_from, draw a curved dashed crimson arc with an arrowhead from towns_on_map.at(w, from) to towns_on_map.at(w, trouble.town) so the player sees the exact trade hop that spread the epidemic!
+ 2. **Lens::Health ("health, sickness & immunity"):**
+   * Active epidemic (extra_deaths(s) > 0): bright crimson.
+   * Immune town (spared_until active): slate-blue immunity ring around the town dot.
+   * Healthy towns: shaded from amber to deep green by combined mortality protection (wells base_deaths + unguarded(s, |p| p.extra_deaths)).
+### Step 4.3 — "Why Population Changed" & "Where People Live" Charts (graphs.rs)
+Under **Population & Outbreaks** on Graphs:
+ 1. **Why population changed (people / year):** Compute annualized differences between adjacent bar buckets of vital: positive stacked bars for **+Births** and **+Moved in**; negative stacked bars (Bar::new(x, -val)) for **-Ordinary deaths**, **-Hunger deaths**, **-Sickness & fire**, and **-Moved out**, overlaid with a bold **Net change / yr** line!
+ 2. **Where people live:** Stacked bars of **Out on farmsteads**, **Villages**, **Market towns**, and **Great ports** (scaled by real::each, with deserted town count in the legend).
+## PR 5 — Technological Change, Milestones & "Old Ways vs. New" Charts
+**Files touched:**
+ * crates/core/src/snap.rs
+ * crates/app/src/graphs.rs
+### Step 5.1 — Per-Recipe Output History in Tally (crates/core/src/snap.rs)
+ * Add pub dug_by_recipe: Vec<f64> to Tally (recording town.dug.clone(), which lib.rs:1109 increments by units made on every recipe every day!).
+ * Differencing dug_by_recipe[r] across adjacent Graphs bars gives exact daily output per recipe over any multi-century run with zero extra simulation cost.
+### Step 5.2 — Adoption Bars, Milestone Pins & Competing-Technique Charts (crates/app/src/graphs.rs)
+Under **Techniques & Infrastructure** on Graphs:
+ 1. **Adoption across the realm Card:**
+   * For every (recipe, upgrade) in w.config.recipes and key infrastructure [[work]] (station, quay, harbour works, market hall, warehouses, paving, wells):
+     * If from_year > assets::year(w), render a muted row: 🔒 {name} — unlocks in {from_year}.
+     * Otherwise render a period-styled progress bar of **upgraded capacity share** (sum(capacity where tech > u) / sum(capacity), e.g., Beans in the fallow: 81% of farms) or **towns built** (Stations: 9 of 24 towns).
+ 2. **Milestone Vertical Lines on Time Charts:**
+   * Collect every from_year (> config.scenery.year) from recipes and upgrades that falls within the visible X-axis span (e.g., 1420, 1500, 1710, 1855) and draw a subtle vertical dashed egui_plot::VLine labeled at the top edge ("1710: coal & coke").
+ 3. **Old ways vs. new Competing-Technique Chart:**
+   * Automatically detect any output good produced by \ge 2 recipes in w.config.recipes (e.g., **iron** made by **bloomery** and **coke furnace** in northern_1400.toml / 1690!).
+   * Render a stacked bar chart **{Good} made by technique ({measure}/day)** stacking each competing recipe's daily output so starting in 1690 and fast-forwarding past 1710 visibly shows coke furnaces overtaking charcoal bloomeries!
+## Verification & Pre-Handoff Test Suite
+ 1. **Zero-Divergence Engine Check (Mandatory after PRs 2, 3, 4, 5):**
+   * Run cargo run --release -p sim-core --example speed and verify the printed 64-bit fingerprint for 1400 and 1850 matches the pre-PR baseline **bit-for-bit**.
+ 2. **Unit Tests to Add / Update:**
+   * crates/app/src/real.rs: Update figures_are_told_to_two_places for compact() (35_123.0 -> "35k", 1_234.0 -> "1.2k", 3_000.0 -> "3k", 1_420_000.0 -> "1.4M").
+   * crates/core/tests/suite/economy.rs:
+     * Assert town.died_by_cause.iter().sum::<u32>() == town.died across a 400-day run with fires and plague enabled.
+     * Assert ledger.year().corridors total value and units match ledger.year().value() and units().
+   * crates/core/tests/suite/hazards.rs:
+     * In plague_travels_with_traders, assert at least one Trouble has carried_from.is_some() and w.spared_until(town, kind).is_some().
+ 3. **Full Build & Visual Smoke Check:**
+   * cargo test --release --features sim-core/slow-tests
+   * ./build-web.sh (zero warnings)
+   * Smoke-test desktop (1400 × 900) and narrow mobile (375 × 812) across 1400, 1690 (+30y Turbo jump to watch 1710 coke), and 1850: verify k numbers everywhere, Families and Controls labels, 8 expandable 13.5 pt KPI cards, [⤢] chart expansion, and the dedicated Flows atlas page.
 
 ===== FILE: docs/units.md =====
 
@@ -24528,10 +24955,12 @@ pub enum Tab {
 pub enum Go {
     Town(usize),
     Trader(usize),
+    /// Take up this household.
+    Follow(u32),
 }
 
 /// Draws the window.
-pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, tab: &mut Tab) -> Option<Go> {
+pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, town: usize, tab: &mut Tab) -> Option<Go> {
     if !*open {
         return None;
     }
@@ -24539,7 +24968,7 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
     let mut go = None;
     let mut closed = false;
     let frame = Frame::new().fill(style.paper).stroke(Stroke::new(2.0, style.edge)).inner_margin(Margin::same(10));
-    egui::Window::new("The followed family")
+    egui::Window::new("Families")
         .frame(frame)
         .title_bar(false)
         .default_pos([270.0, 60.0])
@@ -24552,9 +24981,17 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                 RichText::new(t).font(cards::font(lettering, heading, size)).color(style.ink)
             };
             let Some(&first) = folk.founders().first() else {
-                closed |= close(ui);
-                ui.label(text("No family is followed yet.".into(), false, 14.0));
-                ui.label(text("Look inside a town and click a house.".into(), false, 14.0));
+                ui.horizontal(|ui| {
+                    ui.label(text("Families".into(), true, 22.0));
+                    closed |= close(ui);
+                });
+                let name = &w.settlements[town].name;
+                ui.label(text(format!("Pick a family in {name} to follow, or click any house inside a town."), false, 14.0));
+                for (plot, &household) in folk.households_of(town).iter().enumerate().take(8) {
+                    if ui.button(folk.house_name(town, plot)).clicked() {
+                        go = Some(Go::Follow(household));
+                    }
+                }
                 return;
             };
             let surname = folk.name(first);
@@ -24643,16 +25080,6 @@ pub struct Figure {
     help: &'static str,
 }
 
-/// Short enough to sit in the strip.
-fn short(x: f64) -> String {
-    match x.abs() {
-        a if a >= 1e6 => format!("{:.2}M", x / 1e6),
-        a if a >= 1e4 => format!("{:.1}k", x / 1e3),
-        a if a >= 100.0 => format!("{x:.0}"),
-        _ => format!("{x:.1}"),
-    }
-}
-
 /// Every so many of a series, so that it fits a small line.
 fn thinned(all: Vec<f64>) -> Vec<f64> {
     let step = all.len().div_ceil(POINTS).max(1);
@@ -24675,17 +25102,17 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
     let capital: Vec<f64> = w.snaps.iter().map(|s| s.world.real_capital()).collect();
     let name = &w.settlements[town].name;
     let mut out = vec![
-        Figure { name: "People".into(), value: if w.config.scale.is_some() { crate::real::people(&w.config, people) } else { short(people) }, line: daily(&|d| d.population.iter().map(|&p| f64::from(p)).sum()), help: "Everyone living, in all towns." },
+        Figure { name: "People".into(), value: if w.config.scale.is_some() { crate::real::people(&w.config, people) } else { crate::real::compact(people) }, line: daily(&|d| d.population.iter().map(|&p| f64::from(p)).sum()), help: "Everyone living, in all towns." },
         Figure { name: "Food needs met".into(), value: format!("{:.0}%", days.back().map_or(100.0, fed)), line: daily(&fed), help: "Share of all meals wanted that were eaten." },
-        Figure { name: "Household coin".into(), value: short(w.settlements.iter().map(|t| t.household_cash).sum()), line: daily(&|d| d.household_cash.iter().sum()), help: "Coin in the purses of all households." },
+        Figure { name: "Household coin".into(), value: crate::real::compact(w.settlements.iter().map(|t| t.household_cash).sum()), line: daily(&|d| d.household_cash.iter().sum()), help: "Coin in the purses of all households." },
     ];
     if let Some(&now) = capital.last() {
-        out.push(Figure { name: "Capital".into(), value: short(now), line: thinned(capital), help: "Goods, tools, houses, vehicles and improvements, at base prices." });
+        out.push(Figure { name: "Capital".into(), value: crate::real::compact(now), line: thinned(capital), help: "Goods, tools, houses, vehicles and improvements, at base prices." });
     }
     out.extend([
-        Figure { name: "Goods traded a day".into(), value: if w.config.scale.is_some() { crate::real::load(&w.config, ledger.bulk_a_day(&w.config)) } else { short(ledger.units_a_day()) }, line: ledger.daily_values().collect(), help: "Goods delivered from one town to another a day, lately. The line is their value." },
+        Figure { name: "Goods traded a day".into(), value: if w.config.scale.is_some() { crate::real::load(&w.config, ledger.bulk_a_day(&w.config)) } else { crate::real::compact(ledger.units_a_day()) }, line: ledger.daily_values().collect(), help: "Goods delivered from one town to another a day, lately. The line is their value." },
         Figure {
-            name: format!("{name}: out / in"),
+            name: format!("{name} exports / imports"),
             value: if got > 0.0 { format!("{:.2}", sent / got) } else { "-".into() },
             line: Vec::new(),
             help: "Value of what this town sent to others against what it brought in, over the past year. Above 1 it sells more than it buys.",
@@ -24700,10 +25127,17 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
     out
 }
 
-/// Draws the strip. Returns true when a figure of trade was clicked.
-pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: &World, ledger: &Ledger) -> bool {
+/// What a click on the strip asks for.
+pub enum Click {
+    /// The chart of that number under the map.
+    Chart(usize),
+    Trade,
+}
+
+/// Draws the strip.
+pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: &World, ledger: &Ledger) -> Option<Click> {
     let (_, town, good) = key;
-    let mut trade = false;
+    let mut asked = None;
     let colour = hex("#257de0");
     egui::ScrollArea::horizontal().id_salt("figures").show(ui, |ui| {
         ui.horizontal(|ui| {
@@ -24715,7 +25149,15 @@ pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: 
                 *cache = Some((key, figures(w, ledger, town, good)));
             }
             for f in cache.iter().flat_map(|c| &c.1) {
-                let of_trade = f.name.contains("traded") || f.name.ends_with("out / in");
+                let of_trade = f.name.contains("traded") || f.name.ends_with("exports / imports");
+                // The charts under the map, in the order they stand there.
+                let chart = match f.name.as_str() {
+                    "Food needs met" => Some(1),
+                    "Household coin" | "Capital" => Some(2),
+                    "People" => Some(3),
+                    _ if f.help.starts_with("Price of") => Some(0),
+                    _ => None,
+                };
                 let response = ui
                     .allocate_ui(Vec2::new(132.0, 36.0), |ui| {
                         ui.vertical(|ui| {
@@ -24729,13 +25171,15 @@ pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: 
                     })
                     .response
                     .interact(Sense::click())
-                    .on_hover_text(if of_trade { format!("{}\nClick for who trades what.", f.help) } else { f.help.to_string() });
-                trade |= of_trade && response.clicked();
+                    .on_hover_text(if of_trade { format!("{}\nClick for who trades what.", f.help) } else if chart.is_some() { format!("{}\nClick for its chart.", f.help) } else { f.help.to_string() });
+                if response.clicked() {
+                    asked = if of_trade { Some(Click::Trade) } else { chart.map(Click::Chart) };
+                }
                 ui.separator();
             }
         });
     });
-    trade
+    asked
 }
 
 /// A line without axes: its shape over the time kept.
@@ -24769,10 +25213,10 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
             ui.label("Nothing has been delivered yet.");
             return;
         }
-        let delivered = |g: usize, units: f64| if w.config.scale.is_some() { crate::real::goods(&w.config, g, units) } else { short(units) };
+        let delivered = |g: usize, units: f64| if w.config.scale.is_some() { crate::real::goods(&w.config, g, units) } else { crate::real::compact(units) };
         let all = year.goods.iter().zip(&w.config.goods).map(|(x, g)| x.0 * g.bulk).sum::<f64>();
-        let all = if w.config.scale.is_some() { crate::real::load(&w.config, all) } else { format!("{} units", short(year.units())) };
-        ui.label(format!("{all} delivered, worth {} coin.", short(year.value())));
+        let all = if w.config.scale.is_some() { crate::real::load(&w.config, all) } else { format!("{} units", crate::real::compact(year.units())) };
+        ui.label(format!("{all} delivered, worth {} coin.", crate::real::compact(year.value())));
         ui.add_space(6.0);
         ui.strong("Goods");
         let mut goods: Vec<usize> = (0..year.goods.len()).filter(|&g| year.goods[g].0 > 0.0).collect();
@@ -24787,7 +25231,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
                     *good = g;
                 }
                 ui.label(delivered(g, year.goods[g].0));
-                ui.label(short(year.goods[g].1));
+                ui.label(crate::real::compact(year.goods[g].1));
                 ui.end_row();
             }
         });
@@ -24805,8 +25249,8 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
                 if ui.selectable_label(*town == s, &w.settlements[s].name).clicked() {
                     *town = s;
                 }
-                ui.label(short(sent));
-                ui.label(short(got));
+                ui.label(crate::real::compact(sent));
+                ui.label(crate::real::compact(got));
                 ui.label(if got > 0.0 { format!("{:.2}", sent / got) } else { "all sales".into() });
                 ui.end_row();
             }
@@ -24818,7 +25262,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
         egui::Grid::new("flows").num_columns(2).striped(true).show(ui, |ui| {
             for (&(from, to), &value) in flows.into_iter().take(12) {
                 ui.label(format!("{} to {}", w.settlements[from].name, w.settlements[to].name));
-                ui.label(short(value));
+                ui.label(crate::real::compact(value));
                 ui.end_row();
             }
         });
@@ -24827,13 +25271,15 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
 
 ===== FILE: crates/app/src/graphs.rs =====
 
-//! The graphs page: four headline figures, then charts that march left as the
-//! years pass.
+//! The graphs page: eight headline figures that open for more, then charts in
+//! folding sections that march left as the years pass.
 
 use crate::hex;
 use eframe::egui::{self, Color32, RichText};
 use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
+use crate::real::compact;
 use sim_core::World;
+use sim_core::ledger::Ledger;
 use sim_core::snap::{CAPITAL, HOLDERS, MEALS, SECTORS, Snap, Tally};
 
 /// Most bars a chart holds; more time shares a bar.
@@ -24864,16 +25310,33 @@ impl Window {
     }
 }
 
+/// The folding groups of charts.
+const SECTIONS: [&str; 4] = ["Work and living standards", "Trade and what is carried", "Prices and coin", "Building and techniques"];
+const CARDS: usize = 8;
+
 /// What the page is showing, and what it has worked out.
-#[derive(Default)]
 pub struct Graphs {
     pub window: Window,
     /// Only the picked town, not the whole world.
     pub town_only: bool,
+    /// The headline cards are not shown at all.
+    pub no_cards: bool,
+    pub open: [bool; CARDS],
+    pub sections: [bool; SECTIONS.len()],
+    /// The one chart drawn across the whole page.
+    pub wide_chart: Option<&'static str>,
+    /// Built wealth is drawn against the coin.
+    pub built_line: bool,
     seen: Option<(Key, Seen)>,
 }
 
-type Key = (u64, u32, Window, Option<usize>);
+impl Default for Graphs {
+    fn default() -> Graphs {
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, seen: None }
+    }
+}
+
+type Key = (u64, u32, Window, Option<usize>, usize);
 
 struct Seen {
     now: Tally,
@@ -24887,6 +25350,8 @@ struct Seen {
     stalls: u32,
     berths: u32,
     road_km: f64,
+    /// What the eight cards say.
+    cards: Vec<Card>,
     /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
@@ -24916,7 +25381,7 @@ fn average(tallies: &[&Tally]) -> Tally {
     out
 }
 
-fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
+fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good: usize) -> Seen {
     let pick = |s: &'_ Snap| -> Option<Tally> {
         match town {
             Some(t) => s.towns.get(t).cloned(),
@@ -24944,12 +25409,14 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
         let slot = kept[i].0 / wide;
         let end = i + kept[i..].iter().take_while(|k| k.0 / wide == slot).count();
         let group: Vec<&Tally> = kept[i..end].iter().map(|k| &k.1).collect();
-        bars.push(((slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
+        // Dated in calendar years.
+        bars.push((w.config.scenery.year as f64 + (slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
         i = end;
     }
     let inside = |s: usize| town.is_none_or(|t| t == s);
     let tiles = (0..w.map.width * w.map.height).filter(|&i| w.map.road(i) > 0).count();
-    Seen {
+    let mut seen = Seen {
+        cards: Vec::new(),
         now,
         then,
         young: w.day < year,
@@ -24961,19 +25428,9 @@ fn gather(w: &World, window: Window, town: Option<usize>) -> Seen {
         road_km: tiles as f64 * w.config.map.km_per_tile,
         wide: wide as f64 / year as f64,
         bars,
-    }
-}
-
-/// 12345 as "12.3k".
-fn short(x: f64) -> String {
-    let size = x.abs();
-    if size >= 1e6 {
-        format!("{:.1}M", x / 1e6)
-    } else if size >= 1e4 {
-        format!("{:.1}k", x / 1e3)
-    } else {
-        format!("{x:.0}")
-    }
+    };
+    seen.cards = cards_of(w, ledger, &seen, town, good);
+    seen
 }
 
 /// The change since `then`, as an arrow and a figure.
@@ -24987,12 +25444,13 @@ fn since(now: f64, then: f64, young: bool) -> String {
         "\u{2193}"
     };
     let over = if young { "since the start" } else { "in a year" };
-    format!("{arrow} {} {over}", short(change.abs()))
+    format!("{arrow} {} {over}", compact(change.abs()))
 }
 
 impl Graphs {
     /// Returns a town whose name was clicked, to be looked at.
-    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64, fast: bool) -> Option<usize> {
+    #[allow(clippy::too_many_arguments)]
+    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, ledger: &Ledger, town: &mut usize, good: usize, seed: u64, fast: bool) -> Option<usize> {
         let mut picked = None;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.town_only, false, "All towns");
@@ -25008,70 +25466,210 @@ impl Graphs {
             for (window, label) in Window::ALL {
                 ui.selectable_value(&mut self.window, window, label);
             }
+            ui.separator();
+            ui.label("Cards");
+            if ui.selectable_label(!self.no_cards && self.open == [false; CARDS], "Compact").clicked() {
+                (self.no_cards, self.open) = (false, [false; CARDS]);
+            }
+            if ui.selectable_label(!self.no_cards && self.open == [true; CARDS], "Detailed").clicked() {
+                (self.no_cards, self.open) = (false, [true; CARDS]);
+            }
+            if ui.selectable_label(self.no_cards, "Hide").clicked() {
+                self.no_cards = !self.no_cards;
+            }
+            ui.separator();
+            if ui.button("Expand all charts").clicked() {
+                self.sections = [true; SECTIONS.len()];
+            }
+            if ui.button("Collapse all").clicked() {
+                self.sections = [false; SECTIONS.len()];
+            }
         });
         let town = self.town_only.then_some(*town);
         // A new map is a different world on the same day.
         // Raced through, the figures are gathered again only with each sample.
         let stamp = if fast { w.day / w.snap_days } else { w.day };
-        let key = (stamp, seed as u32, self.window, town);
+        let key = (stamp, seed as u32, self.window, town, good);
         if self.seen.as_ref().is_none_or(|s| s.0 != key) {
-            self.seen = Some((key, gather(w, self.window, town)));
+            self.seen = Some((key, gather(w, ledger, self.window, town, good)));
         }
         let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-            cards(ui, seen, town.is_none(), &w.config);
-            charts(ui, w, seen);
+            if !self.no_cards {
+                cards(ui, &seen.cards, &mut self.open);
+            }
+            charts(ui, w, seen, &mut self.sections, &mut self.wide_chart, &mut self.built_line);
             picked = by_town(ui, w);
         });
         picked
     }
 }
 
-fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool, config: &sim_core::Config) {
+/// One headline card.
+struct Card {
+    title: &'static str,
+    headline: String,
+    status: String,
+    rows: [(String, String); 3],
+    line: Vec<f64>,
+}
+
+/// The figures of the eight cards, for the whole world or one town.
+fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: usize) -> Vec<Card> {
     let (now, then) = (&seen.now, &seen.then);
-    let (each, per) = (crate::real::each(config), crate::real::coin_head(config).1);
-    let head = |t: &Tally, x: f64| x / t.people.max(1.0);
-    let other = head(now, now.capital[1] + now.capital[2] + now.capital[3]);
+    let c = &w.config;
+    let each = crate::real::each(c);
+    let inside = |s: usize| town.is_none_or(|t| t == s);
+    let towns = || w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.outside.is_none() && t.population > 0);
+    let kept = |f: &dyn Fn(&Tally) -> f64| -> Vec<f64> {
+        let pick = |s: &Snap| town.map_or(Some(f(&s.world)), |t| s.towns.get(t).map(f));
+        w.snaps.iter().filter_map(pick).collect()
+    };
+    let row = |name: &str, value: String| (name.to_string(), value);
+    let percent = |x: f64| format!("{x:.0}%");
+
+    let people = now.people * each;
+    let afield: f64 = w.farmsteads().iter().filter(|f| inside(f.town)).map(|f| f.people).sum::<f64>() * each;
+    let founded = w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.outside.is_none()).count();
+
+    let meals: f64 = now.meals.iter().sum::<f64>().max(1.0);
+    let outbreaks: Vec<&str> = w.troubles.iter().filter(|t| inside(t.town) && c.events[t.kind].extra_deaths > 0.0).map(|t| c.events[t.kind].name.as_str()).collect();
+
+    let many: f64 = towns().map(|(_, t)| f64::from(t.population)).sum::<f64>().max(1.0);
+    let by_head = |f: &dyn Fn(usize) -> f64| towns().map(|(s, t)| f(s) * f64::from(t.population)).sum::<f64>() / many;
+    let upkeep = by_head(&|s| w.settlements[s].upkept) * 100.0;
+    let poorest = towns().map(|(_, t)| t.fed).fold(f64::MAX, f64::min);
+
+    let swing = by_head(&|s| w.volatility(s, good, 30)) * 100.0;
+    let prices: Vec<f64> = towns().map(|(s, _)| w.price(s, good)).collect();
+    let (low, high) = (prices.iter().copied().fold(f64::MAX, f64::min), prices.iter().copied().fold(0.0, f64::max));
+    let scarce: Vec<&str> = (0..c.goods.len()).filter(|&g| towns().any(|(s, _)| w.settlements[s].used[g]) && by_head(&|s| w.scarcity(s, g)) > 1.5).map(|g| c.goods[g].name.as_str()).take(3).collect();
+    let mean_price = prices.iter().sum::<f64>() / prices.len().max(1) as f64;
+
+    let (mut held, mut room, mut moving) = (0.0, 0.0, 0.0);
+    for t in w.traders.iter().filter(|t| town.is_none_or(|s| t.home == s)) {
+        if let Some((g, amount)) = t.cargo {
+            held += amount * c.goods[g].bulk;
+            room += c.transports[t.mode].capacity;
+            moving += 1.0;
+        }
+    }
+    let turned: u32 = towns().map(|(_, t)| t.queued).sum();
+
+    let built = now.real_capital();
     let coin: f64 = now.coin.iter().sum::<f64>().max(1.0);
     let share = |k: usize| now.coin[k] / coin * 100.0;
-    let cards: [(&str, String, String, String); 4] = [
-        (
-            "Food needs met",
-            format!("{:.0}%", now.fed() * 100.0),
-            format!("{} of {} towns hungry", seen.hungry_towns, seen.living_towns),
-            format!("{} people, {}; other needs {:.0}%", short(now.people * each), since(now.people * each, then.people * each, seen.young), now.supplied() * 100.0),
-        ),
-        (
-            "Real capital",
-            short(head(now, now.real_capital())),
-            since(head(now, now.real_capital()), head(then, then.real_capital()), seen.young),
-            format!("goods and tools {}; houses, vehicles and works {}, all{per}", short(head(now, now.capital[0])), short(other)),
-        ),
-        (
-            "Coin held",
-            format!("owners {:.0}%", share(1)),
-            if world { format!("unevenness (Gini) {:.2}", seen.gini) } else { format!("{} coin in all", short(coin)) },
-            format!("workers {:.0}%, lords {:.0}%, traders {:.0}%, markets {:.0}%", share(0), share(2), share(3), share(4)),
-        ),
-        (
-            "Upgrades made",
-            format!("{} of {}", now.upgrades, now.upgrades_possible),
-            since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young),
-            format!("+{} stalls, +{} berths; {} km of road and track in all", seen.stalls, seen.berths, short(seen.road_km)),
-        ),
-    ];
+    let works: usize = towns().map(|(_, t)| t.works.iter().filter(|&&done| done >= 1.0).count()).sum();
+
+    vec![
+        Card {
+            title: "Population",
+            headline: compact(people),
+            status: since(people, then.people * each, seen.young),
+            rows: [row("In towns", compact(people - afield)), row("On farmsteads", format!("{} ({:.0}%)", compact(afield), 100.0 * afield / people.max(1.0))), row("Towns living", format!("{} of {founded}", seen.living_towns))],
+            line: kept(&|t| t.people),
+        },
+        Card {
+            title: "Food and health",
+            headline: percent(now.fed() * 100.0),
+            status: format!("{} of {} towns hungry", seen.hungry_towns, seen.living_towns),
+            rows: [row("Well fed", compact(now.meals[0] * each)), row("Pinched or hungry", compact((meals - now.meals[0]).max(0.0) * each)), row("Outbreaks", if outbreaks.is_empty() { "none".into() } else { format!("{} ({})", outbreaks.len(), outbreaks[0]) })],
+            line: kept(&|t| t.fed()),
+        },
+        Card {
+            title: "Everyday goods",
+            headline: percent(now.supplied() * 100.0),
+            status: "of everyday wants met".into(),
+            rows: [row("Food met", percent(now.fed() * 100.0)), row("House upkeep", percent(upkeep)), row("Worst-fed town", if poorest <= 1.0 { percent(poorest * 100.0) } else { "-".into() })],
+            line: kept(&|t| t.supplied()),
+        },
+        Card {
+            title: "Market swings",
+            headline: format!("{swing:.0}% a day"),
+            status: format!("{} dearest {:.1}x cheapest", c.goods[good].name, high / low.max(1e-9)),
+            rows: [row("Mean price", format!("{:.1} a {}", crate::real::price(c, good, mean_price), crate::real::priced(c, good))), row("Towns compared", prices.len().to_string()), row("Scarce", if scarce.is_empty() { "nothing".into() } else { scarce.join(", ") })],
+            line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
+        },
+        Card {
+            title: "Cargo moved",
+            headline: format!("{} a day", if c.scale.is_some() { crate::real::load(c, ledger.bulk_a_day(c)) } else { compact(ledger.units_a_day()) }),
+            status: format!("loaded holds {:.0}% full", 100.0 * held / room.max(1e-9)),
+            rows: [row("Loaded traders", compact(moving)), row("Turned away today", turned.to_string()), row("Value a day", ledger.daily_values().last().map_or("-".into(), compact))],
+            line: ledger.daily_values().collect(),
+        },
+        Card {
+            title: "Built wealth",
+            headline: compact(built),
+            status: since(built, then.real_capital(), seen.young),
+            rows: [row("Goods and tools", compact(now.capital[0])), row("Houses", compact(now.capital[1])), row("Vehicles and works", compact(now.capital[2] + now.capital[3]))],
+            line: kept(&|t| t.real_capital()),
+        },
+        Card {
+            title: "Where coin sits",
+            headline: compact(coin),
+            status: if town.is_none() { format!("owners {:.0}%, Gini {:.2}", share(1), seen.gini) } else { format!("owners {:.0}%", share(1)) },
+            rows: [row("Workers", percent(share(0))), row("Lords and traders", percent(share(2) + share(3))), row("Markets and shops", percent(share(4)))],
+            line: kept(&|t| t.coin.iter().sum()),
+        },
+        Card {
+            title: "Techniques and works",
+            headline: format!("{} of {}", now.upgrades, now.upgrades_possible),
+            status: format!("upgrades taken up, {}", since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young)),
+            rows: [row("Public works built", works.to_string()), row("Stalls and berths added", format!("{}, {}", seen.stalls, seen.berths)), row("Roads and tracks", format!("{} km", compact(seen.road_km)))],
+            line: kept(&|t| f64::from(t.upgrades)),
+        },
+    ]
+}
+
+/// A line without axes.
+fn spark(ui: &mut egui::Ui, line: &[f64], colour: Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::Vec2::new(ui.available_width(), 20.0), egui::Sense::hover());
+    if line.len() < 2 {
+        return;
+    }
+    let low = line.iter().copied().fold(f64::MAX, f64::min);
+    let high = line.iter().copied().fold(f64::MIN, f64::max);
+    let span = (high - low).max(high.abs() * 0.05).max(1e-9);
+    let base = (high + low - span) / 2.0;
+    let step = line.len().div_ceil(120);
+    let shown: Vec<f64> = line.iter().step_by(step).copied().collect();
+    let last = (shown.len() - 1).max(1) as f32;
+    let points = shown.iter().enumerate().map(|(i, &v)| egui::Pos2::new(rect.left() + rect.width() * i as f32 / last, rect.bottom() - rect.height() * ((v - base) / span) as f32)).collect();
+    ui.painter().add(egui::Shape::line(points, egui::Stroke::new(1.5, colour)));
+}
+
+fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) {
+    let style = crate::theme::style(ui.ctx());
     let across = if ui.available_width() < 700.0 { 2 } else { 4 };
-    for row in cards.chunks(across) {
+    for (r, row) in cards.chunks(across).enumerate() {
         ui.columns(across, |cols| {
-            for (col, (title, headline, change, rest)) in cols.iter_mut().zip(row) {
-                egui::Frame::group(col.style()).show(col, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.set_min_height(92.0);
-                    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), title, 16.0));
-                    ui.label(RichText::new(headline).size(24.0).strong());
-                    ui.small(change);
-                    ui.small(rest);
-                });
+            for (i, (col, card)) in cols.iter_mut().zip(row).enumerate() {
+                let k = r * across + i;
+                let response = egui::Frame::group(col.style())
+                    .show(col, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.style_mut().interaction.selectable_labels = false;
+                        ui.horizontal(|ui| {
+                            ui.label(crate::theme::title(&style, card.title, 16.0));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(if open[k] { "\u{25b4}" } else { "\u{25be}" }));
+                        });
+                        ui.label(RichText::new(&card.headline).size(25.0).strong().color(style.ink));
+                        ui.label(RichText::new(&card.status).size(13.5).color(style.ink));
+                        if open[k] {
+                            ui.separator();
+                            spark(ui, &card.line, hex(SERIES[0]));
+                            for (name, value) in &card.rows {
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(RichText::new(name).size(13.5));
+                                    ui.label(RichText::new(value).size(13.5).strong().color(style.ink));
+                                });
+                            }
+                        }
+                    })
+                    .response;
+                if response.interact(egui::Sense::click()).clicked() {
+                    open[k] = !open[k];
+                }
             }
         });
     }
@@ -25172,8 +25770,16 @@ fn figure(ui: &mut egui::Ui, color: Color32, line: bool, name: &str, value: &str
     ui.painter().text(at, egui::Align2::LEFT_CENTER, format!("{name} {value}"), font, ui.visuals().text_color());
 }
 
-fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
-    ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), chart.title, 17.0));
+fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack, wide: &mut Option<&'static str>) {
+    let widened = *wide == Some(chart.id);
+    ui.horizontal(|ui| {
+        ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), chart.title, 17.0));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.small_button(if widened { "Half width" } else { "Full width" }).clicked() {
+                *wide = (!widened).then_some(chart.id);
+            }
+        });
+    });
     let mut drawn: Vec<BarChart> = Vec::new();
     for (k, (name, color)) in chart.parts.iter().enumerate() {
         // Solid, with a thin gap of page between neighbouring parts.
@@ -25189,7 +25795,8 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
         stacked.max(chart.line.map_or(0.0, |(_, value)| value(t)))
     });
     let top = steady_top(ui, chart.id, max.fold(0.0, f64::max));
-    let drawn_on = plot(chart.id, 210.0).show(ui, |p| {
+    // A share needs no thousands.
+    let drawn_on = plot(chart.id, if widened { 320.0 } else { 210.0 }).y_axis_formatter(|m, _| compact(m.value)).x_axis_formatter(|m, _| if m.value.fract() == 0.0 { format!("{:.0}", m.value) } else { format!("{:.1}", m.value) }).show(ui, |p| {
         p.set_plot_bounds_y(0.0..=top);
         for bars in drawn {
             p.bar_chart(bars);
@@ -25205,22 +25812,23 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack) {
     // The latest figures in words, so that colour is never the only guide.
     ui.horizontal_wrapped(|ui| {
         for (k, (name, color)) in chart.parts.iter().enumerate() {
-            figure(ui, *color, false, name, &format!("{}{}", short((chart.value)(&seen.now, k)), chart.unit));
+            figure(ui, *color, false, name, &format!("{}{}", compact((chart.value)(&seen.now, k)), chart.unit));
         }
         if let Some((name, value)) = chart.line {
-            figure(ui, ink, true, name, &format!("{}{}", short(value(&seen.now)), chart.unit));
+            figure(ui, ink, true, name, &format!("{}{}", compact(value(&seen.now)), chart.unit));
         }
     });
     ui.add_space(10.0);
 }
 
-fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
+fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTIONS.len()], wide: &mut Option<&'static str>, built_line: &mut bool) {
     let named = |names: &[&str], colors: &[&str]| names.iter().zip(colors).map(|(n, c)| (n.to_string(), hex(c))).collect();
     let workforce = |t: &Tally, k: usize| t.sectors[k] / t.sectors.iter().sum::<f64>().max(1.0) * 100.0;
     let fed = |t: &Tally| t.fed() * 100.0;
     let coin = |t: &Tally, k: usize| t.coin[k];
     let capital = |t: &Tally| t.real_capital();
-    let meals = |t: &Tally, k: usize| t.meals[k];
+    let each = crate::real::each(&w.config);
+    let meals = |t: &Tally, k: usize| t.meals[k] * each;
     let tonnes = w.config.scale.map_or(1.0, |s| s.bulk_kg / 1000.0);
     let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0) * tonnes;
     let built = |t: &Tally, k: usize| t.capital[k];
@@ -25228,7 +25836,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "work",
             unit: "%",
-            title: "Who works at what, % of workers",
+            title: "Share of workers by trade (%)",
             parts: named(&SECTORS, &SERIES),
             value: &workforce,
             line: Some(("food needs met", &fed)),
@@ -25236,7 +25844,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "meals",
             unit: "",
-            title: "Who eats, people",
+            title: "How well people are fed",
             parts: named(&MEALS, &STATE),
             value: &meals,
             line: None,
@@ -25244,15 +25852,15 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "coin",
             unit: "",
-            title: "Who holds the coin, against what has been built",
+            title: "Where the coin sits",
             parts: named(&HOLDERS, &SERIES),
             value: &coin,
-            line: Some(("real capital", &capital)),
+            line: built_line.then_some(("built wealth", &capital as &dyn Fn(&Tally) -> f64)),
         },
         Stack {
             id: "capital",
             unit: "",
-            title: "What has been built, at base prices",
+            title: "Built wealth: stock, houses, ships and works",
             parts: named(&CAPITAL, &SERIES),
             value: &built,
             line: None,
@@ -25260,19 +25868,46 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen) {
         Stack {
             id: "fleet",
             unit: "",
-            title: if w.config.scale.is_some() { "What the vehicles can carry, t" } else { "What the vehicles can carry" },
+            title: if w.config.scale.is_some() { "Total hold room of the fleet (tonnes)" } else { "Total hold room of the fleet" },
             parts: w.config.transports.iter().zip(SERIES).map(|(t, c)| (t.name.clone(), hex(c))).collect(),
             value: &fleet,
             line: None,
         },
     ];
     let across = if ui.available_width() < 900.0 { 1 } else { 2 };
-    for row in stacks.chunks(across) {
-        ui.columns(across, |cols| {
-            for (col, chart) in cols.iter_mut().zip(row) {
-                stack(col, seen, chart);
+    // Which charts stand in which section, by their place in the list above.
+    let members: [&[usize]; SECTIONS.len()] = [&[0, 1], &[4], &[2], &[3]];
+    let style = crate::theme::style(ui.ctx());
+    for (k, name) in SECTIONS.iter().enumerate() {
+        let mark = if sections[k] { "\u{25bc}" } else { "\u{25b6}" };
+        let count = members[k].len();
+        let title = crate::theme::title(&style, &format!("{mark}  {name}"), 18.0);
+        if ui.add(egui::Button::new(title).frame(false)).on_hover_text(format!("{count} chart{}", if count == 1 { "" } else { "s" })).clicked() {
+            sections[k] = !sections[k];
+        }
+        if !sections[k] {
+            continue;
+        }
+        if k == 2 {
+            ui.checkbox(built_line, "draw built wealth against the coin");
+        }
+        // A widened chart takes a row to itself.
+        let mut rows: Vec<Vec<usize>> = Vec::new();
+        for &c in members[k] {
+            let alone = *wide == Some(stacks[c].id);
+            match rows.last_mut() {
+                Some(row) if !alone && row.len() < across && *wide != Some(stacks[row[0]].id) => row.push(c),
+                _ => rows.push(vec![c]),
             }
-        });
+        }
+        for row in rows {
+            let columns = if *wide == Some(stacks[row[0]].id) { 1 } else { across };
+            ui.columns(columns, |cols| {
+                for (col, &c) in cols.iter_mut().zip(&row) {
+                    stack(col, seen, &stacks[c], wide);
+                }
+            });
+        }
     }
 }
 
@@ -26274,7 +26909,7 @@ pub enum View {
     /// The list of towns, on a narrow screen.
     Towns,
     /// The sliders, on a narrow screen.
-    Knobs,
+    Controls,
 }
 
 impl App {
@@ -26366,6 +27001,11 @@ impl App {
                 self.running = !self.running;
             }
         }
+        if ui.button("+1d").on_hover_text("One day on.").clicked() {
+            self.exit_turbo(false);
+            self.running = false;
+            self.day_passes();
+        }
         // Among the streets there is a slower one to choose.
         let slow = (!self.turbo && self.map_speed.is_some()).then_some((0.1, "0.1"));
         for (speed, label) in slow.into_iter().chain(SPEEDS) {
@@ -26425,7 +27065,7 @@ impl App {
                 };
                 ui.label(theme::title(&style, &heading, 22.0));
                 ui.add_space(6.0);
-                ui.label(egui::RichText::new(format!("{} ({})", self.when(), assets::year(w))).size(17.0).strong());
+                ui.label(egui::RichText::new(self.when()).size(17.0).strong());
                 ui.label(format!("{:.0} days a second, {:.1} years; nothing is drawn", self.pace, self.pace / self.year_days() as f32));
                 ui.separator();
                 ui.label(format!("People: {}", crate::real::people(&w.config, people)));
@@ -26464,9 +27104,14 @@ impl App {
             Some(2) => ", evening",
             Some(_) => ", night",
         };
-        match self.world.day.checked_div(year) {
-            Some(years) => format!("Year {}, day {}{hour}", years + 1, self.world.day % year),
-            None => format!("Day {}{hour}", self.world.day),
+        let now = assets::year(&self.world);
+        match self.world.day.checked_rem(year) {
+            // Day 0 is early spring.
+            Some(day) => {
+                let season = ["spring", "summer", "autumn", "winter"][(day * 4 / year) as usize % 4];
+                format!("{now}, {season} (day {day}{hour})")
+            }
+            None => format!("{now}, day {}{hour}", self.world.day),
         }
     }
 
@@ -26474,6 +27119,9 @@ impl App {
     fn escape(&mut self, ctx: &egui::Context) {
         if ctx.memory(|m| m.focused().is_some()) {
             return;
+        }
+        if !self.turbo && !self.narrow && self.view == View::Map && ctx.input(|i| i.key_pressed(egui::Key::C) && i.modifiers.is_none()) {
+            self.folded = !self.folded;
         }
         if self.turbo && ctx.input(|i| i.key_pressed(egui::Key::Escape) || i.key_pressed(egui::Key::Space)) {
             self.exit_turbo(false);
@@ -26512,10 +27160,10 @@ impl App {
                 ui.separator();
                 self.speeds(ui);
                 ui.separator();
-                ui.toggle_value(&mut self.kin, "Family");
+                ui.toggle_value(&mut self.kin, "Families");
                 if let Some(panels) = self.panels.as_mut().filter(|_| !self.narrow && self.view == View::Map) {
                     ui.separator();
-                    ui.toggle_value(&mut panels[0], "Knobs");
+                    ui.toggle_value(&mut panels[0], "Controls");
                     ui.toggle_value(&mut panels[1], "Town");
                 }
             });
@@ -26525,7 +27173,7 @@ impl App {
     fn tabs(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("tabs").show(ui, |ui| {
             ui.columns(4, |cols| {
-                let tabs = [(View::Graphs, "Graphs"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Knobs, "Knobs")];
+                let tabs = [(View::Graphs, "Graphs"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
                 for (col, (view, label)) in cols.iter_mut().zip(tabs) {
                     let size = Vec2::new(col.available_width(), 44.0);
                     if col.add_sized(size, Button::selectable(self.view == view, label)).clicked() {
@@ -26625,22 +27273,34 @@ impl App {
     fn figure_strip(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             if !self.narrow {
-                let (mark, tip) = if self.folded { ("\u{25b2}", "Unfold the charts") } else { ("\u{25bc}", "Fold the charts away") };
+                let (mark, tip) = if self.folded { ("\u{25b2} Charts", "Show the charts (C)") } else { ("\u{25bc} Charts", "Hide the charts (C)") };
                 if ui.button(mark).on_hover_text(tip).clicked() {
                     self.folded = !self.folded;
+                }
+                if !self.folded && ui.selectable_label(self.drawer_tall, "Tall").clicked() {
+                    self.drawer_tall = !self.drawer_tall;
                 }
             }
             // Running fast, the figures are worked out every tenth day.
             let stride = if self.fast() { 10 } else { 1 };
             let key = (self.world.day / stride, self.town, self.good);
-            self.trading |= figures::strip(ui, &mut self.seen.figures, key, &self.world, &self.ledger);
+            match figures::strip(ui, &mut self.seen.figures, key, &self.world, &self.ledger) {
+                Some(figures::Click::Trade) => self.trading = true,
+                // Asked again for the chart it last opened, the drawer shuts.
+                Some(figures::Click::Chart(chart)) if !self.narrow => {
+                    let shut = !self.folded && self.active_chart == Some(chart);
+                    self.folded = shut;
+                    self.active_chart = (!shut).then_some(chart);
+                }
+                _ => {}
+            }
         });
     }
 
-    fn knobs_page(&mut self, ui: &mut egui::Ui) {
+    fn controls_page(&mut self, ui: &mut egui::Ui) {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().slider_width = (ui.available_width() - 160.0).clamp(120.0, 320.0);
-            self.knobs(ui);
+            self.controls(ui);
         });
     }
 
@@ -26661,8 +27321,8 @@ impl App {
         } else if self.view == View::Map {
             let panels = self.panels.unwrap_or([true, true]);
             if panels[0] {
-                egui::Panel::left("knobs").default_size(250.0).show(ui, |ui| {
-                    egui::ScrollArea::vertical().show(ui, |ui| self.knobs(ui));
+                egui::Panel::left("controls").default_size(250.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.controls(ui));
                 });
             }
             if panels[1] {
@@ -26675,7 +27335,9 @@ impl App {
             if self.folded {
                 egui::Panel::bottom("strip").show(ui, |ui| self.figure_strip(ui));
             } else {
-                egui::Panel::bottom("charts").resizable(true).default_size(280.0).size_range(190.0..=600.0).show(ui, |ui| {
+                // Two panels, so that each keeps the height it was drawn out to.
+                let (id, tall) = if self.drawer_tall { ("tall charts", 430.0) } else { ("charts", 250.0) };
+                egui::Panel::bottom(id).resizable(true).default_size(tall).size_range(190.0..=600.0).show(ui, |ui| {
                     self.figure_strip(ui);
                     ui.separator();
                     let mut open = self.rules;
@@ -26689,18 +27351,18 @@ impl App {
             View::Graphs => {
                 let seed = self.world.config.seed ^ (self.pack as u64) << 24;
                 let fast = self.fast();
-                if let Some(town) = self.graphs.show(ui, &self.world, &mut self.town, seed, fast) {
+                if let Some(town) = self.graphs.show(ui, &self.world, &self.ledger, &mut self.town, self.good, seed, fast) {
                     self.town = town;
                     self.follow = None;
                     self.view = View::Map;
                 }
             }
             View::Towns => self.towns(ui),
-            View::Knobs => self.knobs_page(ui),
+            View::Controls => self.controls_page(ui),
             View::Map => self.map(ui),
         });
         figures::trade_window(ui.ctx(), &mut self.trading, &self.world, &self.ledger, &mut self.town, &mut self.good);
-        match family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk, &mut self.kin_tab) {
+        match family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk, self.town, &mut self.kin_tab) {
             Some(family::Go::Town(town)) => {
                 self.town = town;
                 (self.view, self.fly, self.follow, self.kin) = (View::Map, Some(town), None, false);
@@ -26710,6 +27372,7 @@ impl App {
                 self.zoom = self.zoom.max(crate::FOLLOW_ZOOM);
                 (self.view, self.fly, self.kin) = (View::Map, None, false);
             }
+            Some(family::Go::Follow(household)) => self.folk.follow_family(household),
             None => {}
         }
     }
@@ -26729,7 +27392,7 @@ impl eframe::App for App {
             }
         }
         // Pages of a narrow screen have no place on a wide one.
-        if !self.narrow && matches!(self.view, View::Towns | View::Knobs) {
+        if !self.narrow && matches!(self.view, View::Towns | View::Controls) {
             self.view = View::Map;
         }
         // Room for a thumb, in the floating windows as much as in the panels.
@@ -27020,6 +27683,11 @@ struct App {
     ledger: Ledger,
     /// The charts under the map are folded down to the strip of figures.
     folded: bool,
+    /// The drawer of charts is drawn out tall, and the chart last asked for.
+    drawer_tall: bool,
+    active_chart: Option<usize>,
+    /// The town's stalls, berths and workshops can be set by hand.
+    edit_town: bool,
     /// The window on who trades what is open.
     trading: bool,
     /// The window on the followed family is open.
@@ -27117,6 +27785,9 @@ impl App {
             folk: enroll(&world),
             ledger: Ledger::default(),
             folded: false,
+            drawer_tall: false,
+            active_chart: None,
+            edit_town: false,
             trading: false,
             kin: false,
             kin_tab: Default::default(),
@@ -27208,7 +27879,7 @@ impl App {
         self.vehicle = 0;
     }
 
-    fn knobs(&mut self, ui: &mut egui::Ui) {
+    fn controls(&mut self, ui: &mut egui::Ui) {
         ui.heading("Silk and Sails");
         ui.small(VERSION);
         if ui.button("Report a bug or idea").clicked() {
@@ -27238,15 +27909,8 @@ impl App {
             self.region = region;
             self.switch(era, None);
         }
-        ui.label(format!("Day {}", self.world.day));
+        ui.label(format!("Seed {}", self.world.config.seed));
         ui.horizontal(|ui| {
-            if ui.button(if self.running { "Pause" } else { "Run" }).clicked() {
-                self.running = !self.running;
-            }
-            if ui.button("Step").clicked() {
-                self.running = false;
-                self.day_passes();
-            }
             if ui.button("Restart").clicked() {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
@@ -27266,14 +27930,6 @@ impl App {
                 let seed = self.world.config.seed + 1;
                 self.switch(self.pack, Some(seed));
             }
-        });
-        ui.label(format!("Seed {}", self.world.config.seed));
-        ui.add(Slider::new(&mut self.days_per_second, 0.05..=MAX_SPEED).logarithmic(true).text("days/s"));
-        // At a few days a second most frames pass none, so the pace means little.
-        ui.small(if self.running && self.days_per_second >= 5.0 && self.pace < self.days_per_second * 0.8 {
-            format!("This computer manages about {:.0} days/s", self.pace)
-        } else {
-            " ".to_string()
         });
         ui.small(if self.fast() { "Running fast: traders are shown as counts." } else { " " });
 
@@ -27494,7 +28150,10 @@ impl App {
         let out = self.towns_on_map.afield(self.town);
         let w = &mut self.world;
         let town = &mut w.settlements[self.town];
-        ui.heading(&town.name);
+        ui.horizontal(|ui| {
+            ui.heading(&town.name);
+            ui.toggle_value(&mut self.edit_town, "Edit").on_hover_text("Set stalls, berths and workshop capacities by hand.");
+        });
         if ui.button("Look inside").on_hover_text("Or double-click the town on the map.").clicked() {
             self.fly = Some(self.town);
         }
@@ -27541,7 +28200,7 @@ impl App {
         if !warehoused.is_empty() {
             ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
         }
-        ui.label(format!("Household coin {:.0}", town.household_cash));
+        ui.label(format!("Household coin {}", real::coin(town.household_cash)));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
         let building = (0..w.config.works.len()).find(|&k| town.works[k] < 1.0 && town.population >= w.config.works[k].min_people).map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
         if !built.is_empty() {
@@ -27565,15 +28224,24 @@ impl App {
         }
         ui.separator();
         heading(ui, &mut self.rules, "Room", Topic::Crowding);
+        if self.edit_town {
         ui.add(Slider::new(&mut town.stalls, 0..=500).logarithmic(true).text("market stalls"));
         ui.small(format!("{} in use", town.stalls_used));
         if town.harbour {
             ui.add(Slider::new(&mut town.berths, 0..=200).logarithmic(true).text("harbour berths"));
             ui.small(format!("{} in use", town.berths_used));
         }
-        ui.small(format!("{} turned away today", town.queued));
+            ui.small(format!("{} turned away today", town.queued));
+        } else {
+            ui.small(format!("Stalls: {} of {} in use", town.stalls_used, town.stalls));
+            if town.harbour {
+                ui.small(format!("Berths: {} of {} in use", town.berths_used, town.berths));
+            }
+            ui.small(format!("{} turned away today", town.queued));
+        }
         ui.separator();
         heading(ui, &mut self.rules, "Industries (daily capacity)", Topic::Industries);
+        if self.edit_town {
         let shops = w.settlements[self.town].sites.len();
         let names: Vec<String> = (0..shops).map(|k| w.shop_name(self.town, k)).collect();
         let left: Vec<Option<f64>> = (0..shops).map(|k| w.deposit_left(self.town, w.settlements[self.town].sites[k].recipe)).collect();
@@ -27588,6 +28256,24 @@ impl App {
                 None => with,
             };
             ui.small(format!("working at {:.0}%{with}", site.level * 100.0));
+        }
+        } else {
+            let town = &w.settlements[self.town];
+            // The workshops of one kind in a line.
+            let mut kinds: Vec<usize> = town.sites.iter().map(|x| x.recipe).collect();
+            kinds.sort_unstable();
+            kinds.dedup();
+            for kind in kinds {
+                let alike = || town.sites.iter().filter(move |x| x.recipe == kind);
+                let count = alike().count();
+                let capacity: f64 = alike().map(|x| x.capacity).sum();
+                let busy = alike().map(|x| x.level * x.capacity).sum::<f64>() / capacity.max(1e-9);
+                let recipe = &w.config.recipes[kind];
+                let had: Vec<&str> = recipe.upgrades.iter().take(alike().map(|x| x.tech).max().unwrap_or(0)).map(|u| u.name.as_str()).collect();
+                let with = if had.is_empty() { String::new() } else { format!(", {}", had.join(", ")) };
+                let many = if count > 1 { format!(" ({count})") } else { String::new() };
+                ui.small(format!("{}{many}: {:.0}% busy{with}", recipe.name, busy * 100.0));
+            }
         }
         ui.separator();
         heading(ui, &mut self.rules, "Households by trade", Topic::Households);
@@ -27636,7 +28322,7 @@ impl App {
             }
             ui.end_row();
             for (g, _) in w.config.goods.iter().enumerate() {
-                ui.label(real::unit(&w.config, g));
+                ui.selectable_value(&mut self.good, g, real::unit(&w.config, g));
                 ui.label(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
                 ui.label(real::goods(&w.config, g, w.settlements[self.town].stock[g]));
                 ui.label(format!("{:.0}%", w.volatility(self.town, g, 30) * 100.0))
@@ -28374,7 +29060,7 @@ impl App {
         };
         let name = w.settlements[t].name.clone();
         ui.horizontal(|ui| {
-            for (colour, what) in [(PICKED, name.as_str()), (AVERAGE, "all towns (people: the average town)")] {
+            for (colour, what) in [(PICKED, name.as_str()), (AVERAGE, "all towns (population: the average town)")] {
                 let (mark, _) = ui.allocate_exact_size(egui::Vec2::new(16.0, 10.0), Sense::hover());
                 ui.painter().hline(mark.x_range(), mark.center().y, egui::Stroke::new(2.5, colour));
                 ui.small(what);
@@ -28390,24 +29076,23 @@ impl App {
                 p.line(line("all towns", 0).color(AVERAGE));
                 p.line(line(&name, 1).color(PICKED));
             });
-            heading(&mut cols[1], open, "Food needs met, %", Topic::Households);
+            heading(&mut cols[1], open, "Food needs met (%)", Topic::Households);
             plot("meals").show(&mut cols[1], |p| {
                 p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=105.0);
                 p.line(line("all towns", 2).color(AVERAGE));
                 p.line(line(&name, 3).color(PICKED));
             });
-            heading(&mut cols[2], open, "Other needs met, %", Topic::Households);
+            heading(&mut cols[2], open, "Everyday goods met (%)", Topic::Households);
             plot("needs").show(&mut cols[2], |p| {
                 p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=105.0);
                 p.line(line("all towns", 4).color(AVERAGE));
                 p.line(line(&name, 5).color(PICKED));
             });
-            let title = if real::each(&w.config) > 1.0 { "People, thousands" } else { "People" };
-            heading(&mut cols[3], open, title, Topic::Moving);
+            heading(&mut cols[3], open, "Population", Topic::Moving);
             let high = top(&cols[3], "people", 6, 7);
-            plot("people").show(&mut cols[3], |p| {
+            plot("people").y_axis_formatter(|m, _| real::compact(m.value)).show(&mut cols[3], |p| {
                 p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=high);
                 p.line(line("average town", 6).color(AVERAGE));
@@ -28505,8 +29190,7 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
             .filter_map(|(i, d)| f(d).map(|v| [first + i as f64, v]))
             .collect()
     };
-    // Real headcounts are charted in thousands.
-    let thousands = if real::each(&w.config) > 1.0 { real::each(&w.config) / 1000.0 } else { 1.0 };
+    let each = real::each(&w.config);
     // Markets over the sea are not towns of this land.
     let home = |i: usize| w.settlements[i].outside.is_none();
     // Shares across the world count people, so a deserted town adds nothing.
@@ -28527,9 +29211,9 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
         series(&|d| d.supplied.get(t).map(|x| x * 100.0)),
         series(&|d| {
             let towns = (0..d.population.len()).filter(|&i| home(i)).count();
-            Some(f64::from(d.population.iter().sum::<u32>()) / towns as f64 * thousands)
+            Some(f64::from(d.population.iter().sum::<u32>()) / towns as f64 * each)
         }),
-        series(&|d| d.population.get(t).map(|&n| f64::from(n) * thousands)),
+        series(&|d| d.population.get(t).map(|&n| f64::from(n) * each)),
     ]
 }
 
@@ -30216,27 +30900,35 @@ mod tests {
 
 use sim_core::Config;
 
-/// Two figures, so as not to claim more than the model knows, with commas.
-fn round(x: f64) -> String {
-    if x != 0.0 && x.abs() < 10.0 {
-        let text = format!("{x:.1}");
-        return text.strip_suffix(".0").unwrap_or(&text).to_string();
-    }
-    let step = 10f64.powf((x.abs().max(1.0).log10().floor() - 1.0).max(0.0));
-    let whole = ((x / step).round() * step) as i64;
-    let digits = whole.abs().to_string();
-    let mut out = String::new();
-    for (i, d) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(d);
-    }
-    if whole < 0 {
-        format!("-{out}")
+/// Short, readable figures: 35,123 is "35k", 1,240 "1.2k", 3,000 "3k". Under a
+/// thousand two figures are kept.
+pub fn compact(x: f64) -> String {
+    let sign = if x < 0.0 { "-" } else { "" };
+    let a = x.abs();
+    let trimmed = |v: f64| {
+        let s = format!("{v:.1}");
+        s.strip_suffix(".0").map(str::to_string).unwrap_or(s)
+    };
+    let text = if a < 10.0 {
+        trimmed(a)
+    } else if a < 999.5 {
+        let step = 10f64.powf((a.log10().floor() - 1.0).max(0.0));
+        format!("{:.0}", (a / step).round() * step)
+    } else if a < 9_950.0 {
+        format!("{}k", trimmed(a / 1e3))
+    } else if a < 999_500.0 {
+        format!("{:.0}k", (a / 1e3).round())
+    } else if a < 9_950_000.0 {
+        format!("{}M", trimmed(a / 1e6))
     } else {
-        out
-    }
+        format!("{:.0}M", (a / 1e6).round())
+    };
+    if text == "0" { text } else { format!("{sign}{text}") }
+}
+
+/// Coin, told as every other figure is.
+pub fn coin(x: f64) -> String {
+    compact(x)
 }
 
 /// Real people for each one in the model.
@@ -30246,13 +30938,13 @@ pub fn each(c: &Config) -> f64 {
 
 /// How many one stands for, in words fit for a note.
 pub fn round_each(c: &Config) -> String {
-    round(each(c))
+    compact(each(c))
 }
 
 /// A number of people, or of things that grow with them.
 pub fn people(c: &Config, n: f64) -> String {
     if c.scale.is_some() {
-        round(n * each(c))
+        compact(n * each(c))
     } else {
         format!("{n:.0}")
     }
@@ -30274,9 +30966,9 @@ pub fn load(c: &Config, bulk: f64) -> String {
     };
     let kg = bulk * s.bulk_kg;
     if kg.abs() >= 1000.0 {
-        format!("{} t", round(kg / 1000.0))
+        format!("{} t", compact(kg / 1000.0))
     } else {
-        format!("{} kg", round(kg))
+        format!("{} kg", compact(kg))
     }
 }
 
@@ -30289,7 +30981,7 @@ pub fn goods(c: &Config, g: usize, units: f64) -> String {
     };
     match &good.measure {
         Some(m) if units * good.bulk * s.bulk_kg >= m.kg => {
-            let count = round(units * good.bulk * s.bulk_kg / m.kg);
+            let count = compact(units * good.bulk * s.bulk_kg / m.kg);
             let word = if count == "1" { &m.one } else { &m.many };
             format!("{count} {word}")
         }
@@ -30393,13 +31085,10 @@ mod tests {
     }
 
     #[test]
-    fn figures_are_told_to_two_places() {
-        assert_eq!(super::round(51_234.0), "51,000");
-        assert_eq!(super::round(378_500.0), "380,000");
-        assert_eq!(super::round(96.0), "96");
-        assert_eq!(super::round(2.5), "2.5");
-        assert_eq!(super::round(3.0), "3");
-        assert_eq!(super::round(-1234.0), "-1,200");
+    fn large_figures_are_told_in_thousands_and_millions() {
+        for (x, told) in [(35_123.0, "35k"), (51_234.0, "51k"), (378_500.0, "379k"), (1_234.0, "1.2k"), (3_000.0, "3k"), (96.0, "96"), (2.5, "2.5"), (3.0, "3"), (-1_234.0, "-1.2k"), (1_420_000.0, "1.4M")] {
+            assert_eq!(super::compact(x), told, "{x}");
+        }
     }
 }
 
@@ -33519,7 +34208,7 @@ pub fn apply(ctx: &egui::Context, style: &Style) {
     let mut v = egui::Visuals::light();
     v.panel_fill = paper;
     v.window_fill = paper;
-    v.extreme_bg_color = mix(paper, Color32::WHITE, 0.45);
+    v.extreme_bg_color = mix(paper, Color32::WHITE, 0.22);
     v.faint_bg_color = mix(paper, edge, 0.08);
     v.window_stroke = Stroke::new(2.0, edge);
     v.hyperlink_color = mix(edge, ink, 0.25);

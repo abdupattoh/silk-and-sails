@@ -20,16 +20,6 @@ pub struct Figure {
     help: &'static str,
 }
 
-/// Short enough to sit in the strip.
-fn short(x: f64) -> String {
-    match x.abs() {
-        a if a >= 1e6 => format!("{:.2}M", x / 1e6),
-        a if a >= 1e4 => format!("{:.1}k", x / 1e3),
-        a if a >= 100.0 => format!("{x:.0}"),
-        _ => format!("{x:.1}"),
-    }
-}
-
 /// Every so many of a series, so that it fits a small line.
 fn thinned(all: Vec<f64>) -> Vec<f64> {
     let step = all.len().div_ceil(POINTS).max(1);
@@ -52,17 +42,17 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
     let capital: Vec<f64> = w.snaps.iter().map(|s| s.world.real_capital()).collect();
     let name = &w.settlements[town].name;
     let mut out = vec![
-        Figure { name: "People".into(), value: if w.config.scale.is_some() { crate::real::people(&w.config, people) } else { short(people) }, line: daily(&|d| d.population.iter().map(|&p| f64::from(p)).sum()), help: "Everyone living, in all towns." },
+        Figure { name: "People".into(), value: if w.config.scale.is_some() { crate::real::people(&w.config, people) } else { crate::real::compact(people) }, line: daily(&|d| d.population.iter().map(|&p| f64::from(p)).sum()), help: "Everyone living, in all towns." },
         Figure { name: "Food needs met".into(), value: format!("{:.0}%", days.back().map_or(100.0, fed)), line: daily(&fed), help: "Share of all meals wanted that were eaten." },
-        Figure { name: "Household coin".into(), value: short(w.settlements.iter().map(|t| t.household_cash).sum()), line: daily(&|d| d.household_cash.iter().sum()), help: "Coin in the purses of all households." },
+        Figure { name: "Household coin".into(), value: crate::real::compact(w.settlements.iter().map(|t| t.household_cash).sum()), line: daily(&|d| d.household_cash.iter().sum()), help: "Coin in the purses of all households." },
     ];
     if let Some(&now) = capital.last() {
-        out.push(Figure { name: "Capital".into(), value: short(now), line: thinned(capital), help: "Goods, tools, houses, vehicles and improvements, at base prices." });
+        out.push(Figure { name: "Capital".into(), value: crate::real::compact(now), line: thinned(capital), help: "Goods, tools, houses, vehicles and improvements, at base prices." });
     }
     out.extend([
-        Figure { name: "Goods traded a day".into(), value: if w.config.scale.is_some() { crate::real::load(&w.config, ledger.bulk_a_day(&w.config)) } else { short(ledger.units_a_day()) }, line: ledger.daily_values().collect(), help: "Goods delivered from one town to another a day, lately. The line is their value." },
+        Figure { name: "Goods traded a day".into(), value: if w.config.scale.is_some() { crate::real::load(&w.config, ledger.bulk_a_day(&w.config)) } else { crate::real::compact(ledger.units_a_day()) }, line: ledger.daily_values().collect(), help: "Goods delivered from one town to another a day, lately. The line is their value." },
         Figure {
-            name: format!("{name}: out / in"),
+            name: format!("{name} exports / imports"),
             value: if got > 0.0 { format!("{:.2}", sent / got) } else { "-".into() },
             line: Vec::new(),
             help: "Value of what this town sent to others against what it brought in, over the past year. Above 1 it sells more than it buys.",
@@ -77,10 +67,17 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
     out
 }
 
-/// Draws the strip. Returns true when a figure of trade was clicked.
-pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: &World, ledger: &Ledger) -> bool {
+/// What a click on the strip asks for.
+pub enum Click {
+    /// The chart of that number under the map.
+    Chart(usize),
+    Trade,
+}
+
+/// Draws the strip.
+pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: &World, ledger: &Ledger) -> Option<Click> {
     let (_, town, good) = key;
-    let mut trade = false;
+    let mut asked = None;
     let colour = hex("#257de0");
     egui::ScrollArea::horizontal().id_salt("figures").show(ui, |ui| {
         ui.horizontal(|ui| {
@@ -92,7 +89,15 @@ pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: 
                 *cache = Some((key, figures(w, ledger, town, good)));
             }
             for f in cache.iter().flat_map(|c| &c.1) {
-                let of_trade = f.name.contains("traded") || f.name.ends_with("out / in");
+                let of_trade = f.name.contains("traded") || f.name.ends_with("exports / imports");
+                // The charts under the map, in the order they stand there.
+                let chart = match f.name.as_str() {
+                    "Food needs met" => Some(1),
+                    "Household coin" | "Capital" => Some(2),
+                    "People" => Some(3),
+                    _ if f.help.starts_with("Price of") => Some(0),
+                    _ => None,
+                };
                 let response = ui
                     .allocate_ui(Vec2::new(132.0, 36.0), |ui| {
                         ui.vertical(|ui| {
@@ -106,13 +111,15 @@ pub fn strip(ui: &mut egui::Ui, cache: &mut Cache, key: (u64, usize, usize), w: 
                     })
                     .response
                     .interact(Sense::click())
-                    .on_hover_text(if of_trade { format!("{}\nClick for who trades what.", f.help) } else { f.help.to_string() });
-                trade |= of_trade && response.clicked();
+                    .on_hover_text(if of_trade { format!("{}\nClick for who trades what.", f.help) } else if chart.is_some() { format!("{}\nClick for its chart.", f.help) } else { f.help.to_string() });
+                if response.clicked() {
+                    asked = if of_trade { Some(Click::Trade) } else { chart.map(Click::Chart) };
+                }
                 ui.separator();
             }
         });
     });
-    trade
+    asked
 }
 
 /// A line without axes: its shape over the time kept.
@@ -146,10 +153,10 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
             ui.label("Nothing has been delivered yet.");
             return;
         }
-        let delivered = |g: usize, units: f64| if w.config.scale.is_some() { crate::real::goods(&w.config, g, units) } else { short(units) };
+        let delivered = |g: usize, units: f64| if w.config.scale.is_some() { crate::real::goods(&w.config, g, units) } else { crate::real::compact(units) };
         let all = year.goods.iter().zip(&w.config.goods).map(|(x, g)| x.0 * g.bulk).sum::<f64>();
-        let all = if w.config.scale.is_some() { crate::real::load(&w.config, all) } else { format!("{} units", short(year.units())) };
-        ui.label(format!("{all} delivered, worth {} coin.", short(year.value())));
+        let all = if w.config.scale.is_some() { crate::real::load(&w.config, all) } else { format!("{} units", crate::real::compact(year.units())) };
+        ui.label(format!("{all} delivered, worth {} coin.", crate::real::compact(year.value())));
         ui.add_space(6.0);
         ui.strong("Goods");
         let mut goods: Vec<usize> = (0..year.goods.len()).filter(|&g| year.goods[g].0 > 0.0).collect();
@@ -164,7 +171,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
                     *good = g;
                 }
                 ui.label(delivered(g, year.goods[g].0));
-                ui.label(short(year.goods[g].1));
+                ui.label(crate::real::compact(year.goods[g].1));
                 ui.end_row();
             }
         });
@@ -182,8 +189,8 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
                 if ui.selectable_label(*town == s, &w.settlements[s].name).clicked() {
                     *town = s;
                 }
-                ui.label(short(sent));
-                ui.label(short(got));
+                ui.label(crate::real::compact(sent));
+                ui.label(crate::real::compact(got));
                 ui.label(if got > 0.0 { format!("{:.2}", sent / got) } else { "all sales".into() });
                 ui.end_row();
             }
@@ -195,7 +202,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
         egui::Grid::new("flows").num_columns(2).striped(true).show(ui, |ui| {
             for (&(from, to), &value) in flows.into_iter().take(12) {
                 ui.label(format!("{} to {}", w.settlements[from].name, w.settlements[to].name));
-                ui.label(short(value));
+                ui.label(crate::real::compact(value));
                 ui.end_row();
             }
         });

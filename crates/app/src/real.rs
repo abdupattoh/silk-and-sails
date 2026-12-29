@@ -4,27 +4,35 @@
 
 use sim_core::Config;
 
-/// Two figures, so as not to claim more than the model knows, with commas.
-fn round(x: f64) -> String {
-    if x != 0.0 && x.abs() < 10.0 {
-        let text = format!("{x:.1}");
-        return text.strip_suffix(".0").unwrap_or(&text).to_string();
-    }
-    let step = 10f64.powf((x.abs().max(1.0).log10().floor() - 1.0).max(0.0));
-    let whole = ((x / step).round() * step) as i64;
-    let digits = whole.abs().to_string();
-    let mut out = String::new();
-    for (i, d) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(d);
-    }
-    if whole < 0 {
-        format!("-{out}")
+/// Short, readable figures: 35,123 is "35k", 1,240 "1.2k", 3,000 "3k". Under a
+/// thousand two figures are kept.
+pub fn compact(x: f64) -> String {
+    let sign = if x < 0.0 { "-" } else { "" };
+    let a = x.abs();
+    let trimmed = |v: f64| {
+        let s = format!("{v:.1}");
+        s.strip_suffix(".0").map(str::to_string).unwrap_or(s)
+    };
+    let text = if a < 10.0 {
+        trimmed(a)
+    } else if a < 999.5 {
+        let step = 10f64.powf((a.log10().floor() - 1.0).max(0.0));
+        format!("{:.0}", (a / step).round() * step)
+    } else if a < 9_950.0 {
+        format!("{}k", trimmed(a / 1e3))
+    } else if a < 999_500.0 {
+        format!("{:.0}k", (a / 1e3).round())
+    } else if a < 9_950_000.0 {
+        format!("{}M", trimmed(a / 1e6))
     } else {
-        out
-    }
+        format!("{:.0}M", (a / 1e6).round())
+    };
+    if text == "0" { text } else { format!("{sign}{text}") }
+}
+
+/// Coin, told as every other figure is.
+pub fn coin(x: f64) -> String {
+    compact(x)
 }
 
 /// Real people for each one in the model.
@@ -34,13 +42,13 @@ pub fn each(c: &Config) -> f64 {
 
 /// How many one stands for, in words fit for a note.
 pub fn round_each(c: &Config) -> String {
-    round(each(c))
+    compact(each(c))
 }
 
 /// A number of people, or of things that grow with them.
 pub fn people(c: &Config, n: f64) -> String {
     if c.scale.is_some() {
-        round(n * each(c))
+        compact(n * each(c))
     } else {
         format!("{n:.0}")
     }
@@ -62,9 +70,9 @@ pub fn load(c: &Config, bulk: f64) -> String {
     };
     let kg = bulk * s.bulk_kg;
     if kg.abs() >= 1000.0 {
-        format!("{} t", round(kg / 1000.0))
+        format!("{} t", compact(kg / 1000.0))
     } else {
-        format!("{} kg", round(kg))
+        format!("{} kg", compact(kg))
     }
 }
 
@@ -77,7 +85,7 @@ pub fn goods(c: &Config, g: usize, units: f64) -> String {
     };
     match &good.measure {
         Some(m) if units * good.bulk * s.bulk_kg >= m.kg => {
-            let count = round(units * good.bulk * s.bulk_kg / m.kg);
+            let count = compact(units * good.bulk * s.bulk_kg / m.kg);
             let word = if count == "1" { &m.one } else { &m.many };
             format!("{count} {word}")
         }
@@ -181,12 +189,9 @@ mod tests {
     }
 
     #[test]
-    fn figures_are_told_to_two_places() {
-        assert_eq!(super::round(51_234.0), "51,000");
-        assert_eq!(super::round(378_500.0), "380,000");
-        assert_eq!(super::round(96.0), "96");
-        assert_eq!(super::round(2.5), "2.5");
-        assert_eq!(super::round(3.0), "3");
-        assert_eq!(super::round(-1234.0), "-1,200");
+    fn large_figures_are_told_in_thousands_and_millions() {
+        for (x, told) in [(35_123.0, "35k"), (51_234.0, "51k"), (378_500.0, "379k"), (1_234.0, "1.2k"), (3_000.0, "3k"), (96.0, "96"), (2.5, "2.5"), (3.0, "3"), (-1_234.0, "-1.2k"), (1_420_000.0, "1.4M")] {
+            assert_eq!(super::compact(x), told, "{x}");
+        }
     }
 }

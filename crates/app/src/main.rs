@@ -237,6 +237,11 @@ struct App {
     ledger: Ledger,
     /// The charts under the map are folded down to the strip of figures.
     folded: bool,
+    /// The drawer of charts is drawn out tall, and the chart last asked for.
+    drawer_tall: bool,
+    active_chart: Option<usize>,
+    /// The town's stalls, berths and workshops can be set by hand.
+    edit_town: bool,
     /// The window on who trades what is open.
     trading: bool,
     /// The window on the followed family is open.
@@ -334,6 +339,9 @@ impl App {
             folk: enroll(&world),
             ledger: Ledger::default(),
             folded: false,
+            drawer_tall: false,
+            active_chart: None,
+            edit_town: false,
             trading: false,
             kin: false,
             kin_tab: Default::default(),
@@ -425,7 +433,7 @@ impl App {
         self.vehicle = 0;
     }
 
-    fn knobs(&mut self, ui: &mut egui::Ui) {
+    fn controls(&mut self, ui: &mut egui::Ui) {
         ui.heading("Silk and Sails");
         ui.small(VERSION);
         if ui.button("Report a bug or idea").clicked() {
@@ -455,15 +463,8 @@ impl App {
             self.region = region;
             self.switch(era, None);
         }
-        ui.label(format!("Day {}", self.world.day));
+        ui.label(format!("Seed {}", self.world.config.seed));
         ui.horizontal(|ui| {
-            if ui.button(if self.running { "Pause" } else { "Run" }).clicked() {
-                self.running = !self.running;
-            }
-            if ui.button("Step").clicked() {
-                self.running = false;
-                self.day_passes();
-            }
             if ui.button("Restart").clicked() {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
@@ -483,14 +484,6 @@ impl App {
                 let seed = self.world.config.seed + 1;
                 self.switch(self.pack, Some(seed));
             }
-        });
-        ui.label(format!("Seed {}", self.world.config.seed));
-        ui.add(Slider::new(&mut self.days_per_second, 0.05..=MAX_SPEED).logarithmic(true).text("days/s"));
-        // At a few days a second most frames pass none, so the pace means little.
-        ui.small(if self.running && self.days_per_second >= 5.0 && self.pace < self.days_per_second * 0.8 {
-            format!("This computer manages about {:.0} days/s", self.pace)
-        } else {
-            " ".to_string()
         });
         ui.small(if self.fast() { "Running fast: traders are shown as counts." } else { " " });
 
@@ -711,7 +704,10 @@ impl App {
         let out = self.towns_on_map.afield(self.town);
         let w = &mut self.world;
         let town = &mut w.settlements[self.town];
-        ui.heading(&town.name);
+        ui.horizontal(|ui| {
+            ui.heading(&town.name);
+            ui.toggle_value(&mut self.edit_town, "Edit").on_hover_text("Set stalls, berths and workshop capacities by hand.");
+        });
         if ui.button("Look inside").on_hover_text("Or double-click the town on the map.").clicked() {
             self.fly = Some(self.town);
         }
@@ -758,7 +754,7 @@ impl App {
         if !warehoused.is_empty() {
             ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
         }
-        ui.label(format!("Household coin {:.0}", town.household_cash));
+        ui.label(format!("Household coin {}", real::coin(town.household_cash)));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
         let building = (0..w.config.works.len()).find(|&k| town.works[k] < 1.0 && town.population >= w.config.works[k].min_people).map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
         if !built.is_empty() {
@@ -782,15 +778,24 @@ impl App {
         }
         ui.separator();
         heading(ui, &mut self.rules, "Room", Topic::Crowding);
+        if self.edit_town {
         ui.add(Slider::new(&mut town.stalls, 0..=500).logarithmic(true).text("market stalls"));
         ui.small(format!("{} in use", town.stalls_used));
         if town.harbour {
             ui.add(Slider::new(&mut town.berths, 0..=200).logarithmic(true).text("harbour berths"));
             ui.small(format!("{} in use", town.berths_used));
         }
-        ui.small(format!("{} turned away today", town.queued));
+            ui.small(format!("{} turned away today", town.queued));
+        } else {
+            ui.small(format!("Stalls: {} of {} in use", town.stalls_used, town.stalls));
+            if town.harbour {
+                ui.small(format!("Berths: {} of {} in use", town.berths_used, town.berths));
+            }
+            ui.small(format!("{} turned away today", town.queued));
+        }
         ui.separator();
         heading(ui, &mut self.rules, "Industries (daily capacity)", Topic::Industries);
+        if self.edit_town {
         let shops = w.settlements[self.town].sites.len();
         let names: Vec<String> = (0..shops).map(|k| w.shop_name(self.town, k)).collect();
         let left: Vec<Option<f64>> = (0..shops).map(|k| w.deposit_left(self.town, w.settlements[self.town].sites[k].recipe)).collect();
@@ -805,6 +810,24 @@ impl App {
                 None => with,
             };
             ui.small(format!("working at {:.0}%{with}", site.level * 100.0));
+        }
+        } else {
+            let town = &w.settlements[self.town];
+            // The workshops of one kind in a line.
+            let mut kinds: Vec<usize> = town.sites.iter().map(|x| x.recipe).collect();
+            kinds.sort_unstable();
+            kinds.dedup();
+            for kind in kinds {
+                let alike = || town.sites.iter().filter(move |x| x.recipe == kind);
+                let count = alike().count();
+                let capacity: f64 = alike().map(|x| x.capacity).sum();
+                let busy = alike().map(|x| x.level * x.capacity).sum::<f64>() / capacity.max(1e-9);
+                let recipe = &w.config.recipes[kind];
+                let had: Vec<&str> = recipe.upgrades.iter().take(alike().map(|x| x.tech).max().unwrap_or(0)).map(|u| u.name.as_str()).collect();
+                let with = if had.is_empty() { String::new() } else { format!(", {}", had.join(", ")) };
+                let many = if count > 1 { format!(" ({count})") } else { String::new() };
+                ui.small(format!("{}{many}: {:.0}% busy{with}", recipe.name, busy * 100.0));
+            }
         }
         ui.separator();
         heading(ui, &mut self.rules, "Households by trade", Topic::Households);
@@ -853,7 +876,7 @@ impl App {
             }
             ui.end_row();
             for (g, _) in w.config.goods.iter().enumerate() {
-                ui.label(real::unit(&w.config, g));
+                ui.selectable_value(&mut self.good, g, real::unit(&w.config, g));
                 ui.label(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
                 ui.label(real::goods(&w.config, g, w.settlements[self.town].stock[g]));
                 ui.label(format!("{:.0}%", w.volatility(self.town, g, 30) * 100.0))
@@ -1591,7 +1614,7 @@ impl App {
         };
         let name = w.settlements[t].name.clone();
         ui.horizontal(|ui| {
-            for (colour, what) in [(PICKED, name.as_str()), (AVERAGE, "all towns (people: the average town)")] {
+            for (colour, what) in [(PICKED, name.as_str()), (AVERAGE, "all towns (population: the average town)")] {
                 let (mark, _) = ui.allocate_exact_size(egui::Vec2::new(16.0, 10.0), Sense::hover());
                 ui.painter().hline(mark.x_range(), mark.center().y, egui::Stroke::new(2.5, colour));
                 ui.small(what);
@@ -1607,24 +1630,23 @@ impl App {
                 p.line(line("all towns", 0).color(AVERAGE));
                 p.line(line(&name, 1).color(PICKED));
             });
-            heading(&mut cols[1], open, "Food needs met, %", Topic::Households);
+            heading(&mut cols[1], open, "Food needs met (%)", Topic::Households);
             plot("meals").show(&mut cols[1], |p| {
                 p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=105.0);
                 p.line(line("all towns", 2).color(AVERAGE));
                 p.line(line(&name, 3).color(PICKED));
             });
-            heading(&mut cols[2], open, "Other needs met, %", Topic::Households);
+            heading(&mut cols[2], open, "Everyday goods met (%)", Topic::Households);
             plot("needs").show(&mut cols[2], |p| {
                 p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=105.0);
                 p.line(line("all towns", 4).color(AVERAGE));
                 p.line(line(&name, 5).color(PICKED));
             });
-            let title = if real::each(&w.config) > 1.0 { "People, thousands" } else { "People" };
-            heading(&mut cols[3], open, title, Topic::Moving);
+            heading(&mut cols[3], open, "Population", Topic::Moving);
             let high = top(&cols[3], "people", 6, 7);
-            plot("people").show(&mut cols[3], |p| {
+            plot("people").y_axis_formatter(|m, _| real::compact(m.value)).show(&mut cols[3], |p| {
                 p.set_auto_bounds([true, false]);
                 p.set_plot_bounds_y(0.0..=high);
                 p.line(line("average town", 6).color(AVERAGE));
@@ -1722,8 +1744,7 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
             .filter_map(|(i, d)| f(d).map(|v| [first + i as f64, v]))
             .collect()
     };
-    // Real headcounts are charted in thousands.
-    let thousands = if real::each(&w.config) > 1.0 { real::each(&w.config) / 1000.0 } else { 1.0 };
+    let each = real::each(&w.config);
     // Markets over the sea are not towns of this land.
     let home = |i: usize| w.settlements[i].outside.is_none();
     // Shares across the world count people, so a deserted town adds nothing.
@@ -1744,9 +1765,9 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
         series(&|d| d.supplied.get(t).map(|x| x * 100.0)),
         series(&|d| {
             let towns = (0..d.population.len()).filter(|&i| home(i)).count();
-            Some(f64::from(d.population.iter().sum::<u32>()) / towns as f64 * thousands)
+            Some(f64::from(d.population.iter().sum::<u32>()) / towns as f64 * each)
         }),
-        series(&|d| d.population.get(t).map(|&n| f64::from(n) * thousands)),
+        series(&|d| d.population.get(t).map(|&n| f64::from(n) * each)),
     ]
 }
 

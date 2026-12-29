@@ -29,7 +29,7 @@ pub enum View {
     /// The list of towns, on a narrow screen.
     Towns,
     /// The sliders, on a narrow screen.
-    Knobs,
+    Controls,
 }
 
 impl App {
@@ -121,6 +121,11 @@ impl App {
                 self.running = !self.running;
             }
         }
+        if ui.button("+1d").on_hover_text("One day on.").clicked() {
+            self.exit_turbo(false);
+            self.running = false;
+            self.day_passes();
+        }
         // Among the streets there is a slower one to choose.
         let slow = (!self.turbo && self.map_speed.is_some()).then_some((0.1, "0.1"));
         for (speed, label) in slow.into_iter().chain(SPEEDS) {
@@ -180,7 +185,7 @@ impl App {
                 };
                 ui.label(theme::title(&style, &heading, 22.0));
                 ui.add_space(6.0);
-                ui.label(egui::RichText::new(format!("{} ({})", self.when(), assets::year(w))).size(17.0).strong());
+                ui.label(egui::RichText::new(self.when()).size(17.0).strong());
                 ui.label(format!("{:.0} days a second, {:.1} years; nothing is drawn", self.pace, self.pace / self.year_days() as f32));
                 ui.separator();
                 ui.label(format!("People: {}", crate::real::people(&w.config, people)));
@@ -219,9 +224,14 @@ impl App {
             Some(2) => ", evening",
             Some(_) => ", night",
         };
-        match self.world.day.checked_div(year) {
-            Some(years) => format!("Year {}, day {}{hour}", years + 1, self.world.day % year),
-            None => format!("Day {}{hour}", self.world.day),
+        let now = assets::year(&self.world);
+        match self.world.day.checked_rem(year) {
+            // Day 0 is early spring.
+            Some(day) => {
+                let season = ["spring", "summer", "autumn", "winter"][(day * 4 / year) as usize % 4];
+                format!("{now}, {season} (day {day}{hour})")
+            }
+            None => format!("{now}, day {}{hour}", self.world.day),
         }
     }
 
@@ -229,6 +239,9 @@ impl App {
     fn escape(&mut self, ctx: &egui::Context) {
         if ctx.memory(|m| m.focused().is_some()) {
             return;
+        }
+        if !self.turbo && !self.narrow && self.view == View::Map && ctx.input(|i| i.key_pressed(egui::Key::C) && i.modifiers.is_none()) {
+            self.folded = !self.folded;
         }
         if self.turbo && ctx.input(|i| i.key_pressed(egui::Key::Escape) || i.key_pressed(egui::Key::Space)) {
             self.exit_turbo(false);
@@ -267,10 +280,10 @@ impl App {
                 ui.separator();
                 self.speeds(ui);
                 ui.separator();
-                ui.toggle_value(&mut self.kin, "Family");
+                ui.toggle_value(&mut self.kin, "Families");
                 if let Some(panels) = self.panels.as_mut().filter(|_| !self.narrow && self.view == View::Map) {
                     ui.separator();
-                    ui.toggle_value(&mut panels[0], "Knobs");
+                    ui.toggle_value(&mut panels[0], "Controls");
                     ui.toggle_value(&mut panels[1], "Town");
                 }
             });
@@ -280,7 +293,7 @@ impl App {
     fn tabs(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("tabs").show(ui, |ui| {
             ui.columns(4, |cols| {
-                let tabs = [(View::Graphs, "Graphs"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Knobs, "Knobs")];
+                let tabs = [(View::Graphs, "Graphs"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
                 for (col, (view, label)) in cols.iter_mut().zip(tabs) {
                     let size = Vec2::new(col.available_width(), 44.0);
                     if col.add_sized(size, Button::selectable(self.view == view, label)).clicked() {
@@ -380,22 +393,34 @@ impl App {
     fn figure_strip(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             if !self.narrow {
-                let (mark, tip) = if self.folded { ("\u{25b2}", "Unfold the charts") } else { ("\u{25bc}", "Fold the charts away") };
+                let (mark, tip) = if self.folded { ("\u{25b2} Charts", "Show the charts (C)") } else { ("\u{25bc} Charts", "Hide the charts (C)") };
                 if ui.button(mark).on_hover_text(tip).clicked() {
                     self.folded = !self.folded;
+                }
+                if !self.folded && ui.selectable_label(self.drawer_tall, "Tall").clicked() {
+                    self.drawer_tall = !self.drawer_tall;
                 }
             }
             // Running fast, the figures are worked out every tenth day.
             let stride = if self.fast() { 10 } else { 1 };
             let key = (self.world.day / stride, self.town, self.good);
-            self.trading |= figures::strip(ui, &mut self.seen.figures, key, &self.world, &self.ledger);
+            match figures::strip(ui, &mut self.seen.figures, key, &self.world, &self.ledger) {
+                Some(figures::Click::Trade) => self.trading = true,
+                // Asked again for the chart it last opened, the drawer shuts.
+                Some(figures::Click::Chart(chart)) if !self.narrow => {
+                    let shut = !self.folded && self.active_chart == Some(chart);
+                    self.folded = shut;
+                    self.active_chart = (!shut).then_some(chart);
+                }
+                _ => {}
+            }
         });
     }
 
-    fn knobs_page(&mut self, ui: &mut egui::Ui) {
+    fn controls_page(&mut self, ui: &mut egui::Ui) {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().slider_width = (ui.available_width() - 160.0).clamp(120.0, 320.0);
-            self.knobs(ui);
+            self.controls(ui);
         });
     }
 
@@ -416,8 +441,8 @@ impl App {
         } else if self.view == View::Map {
             let panels = self.panels.unwrap_or([true, true]);
             if panels[0] {
-                egui::Panel::left("knobs").default_size(250.0).show(ui, |ui| {
-                    egui::ScrollArea::vertical().show(ui, |ui| self.knobs(ui));
+                egui::Panel::left("controls").default_size(250.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.controls(ui));
                 });
             }
             if panels[1] {
@@ -430,7 +455,9 @@ impl App {
             if self.folded {
                 egui::Panel::bottom("strip").show(ui, |ui| self.figure_strip(ui));
             } else {
-                egui::Panel::bottom("charts").resizable(true).default_size(280.0).size_range(190.0..=600.0).show(ui, |ui| {
+                // Two panels, so that each keeps the height it was drawn out to.
+                let (id, tall) = if self.drawer_tall { ("tall charts", 430.0) } else { ("charts", 250.0) };
+                egui::Panel::bottom(id).resizable(true).default_size(tall).size_range(190.0..=600.0).show(ui, |ui| {
                     self.figure_strip(ui);
                     ui.separator();
                     let mut open = self.rules;
@@ -444,18 +471,18 @@ impl App {
             View::Graphs => {
                 let seed = self.world.config.seed ^ (self.pack as u64) << 24;
                 let fast = self.fast();
-                if let Some(town) = self.graphs.show(ui, &self.world, &mut self.town, seed, fast) {
+                if let Some(town) = self.graphs.show(ui, &self.world, &self.ledger, &mut self.town, self.good, seed, fast) {
                     self.town = town;
                     self.follow = None;
                     self.view = View::Map;
                 }
             }
             View::Towns => self.towns(ui),
-            View::Knobs => self.knobs_page(ui),
+            View::Controls => self.controls_page(ui),
             View::Map => self.map(ui),
         });
         figures::trade_window(ui.ctx(), &mut self.trading, &self.world, &self.ledger, &mut self.town, &mut self.good);
-        match family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk, &mut self.kin_tab) {
+        match family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk, self.town, &mut self.kin_tab) {
             Some(family::Go::Town(town)) => {
                 self.town = town;
                 (self.view, self.fly, self.follow, self.kin) = (View::Map, Some(town), None, false);
@@ -465,6 +492,7 @@ impl App {
                 self.zoom = self.zoom.max(crate::FOLLOW_ZOOM);
                 (self.view, self.fly, self.kin) = (View::Map, None, false);
             }
+            Some(family::Go::Follow(household)) => self.folk.follow_family(household),
             None => {}
         }
     }
@@ -484,7 +512,7 @@ impl eframe::App for App {
             }
         }
         // Pages of a narrow screen have no place on a wide one.
-        if !self.narrow && matches!(self.view, View::Towns | View::Knobs) {
+        if !self.narrow && matches!(self.view, View::Towns | View::Controls) {
             self.view = View::Map;
         }
         // Room for a thumb, in the floating windows as much as in the panels.

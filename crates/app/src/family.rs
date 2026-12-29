@@ -19,10 +19,12 @@ pub enum Tab {
 pub enum Go {
     Town(usize),
     Trader(usize),
+    /// Take up this household.
+    Follow(u32),
 }
 
 /// Draws the window.
-pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, tab: &mut Tab) -> Option<Go> {
+pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, town: usize, tab: &mut Tab) -> Option<Go> {
     if !*open {
         return None;
     }
@@ -30,7 +32,7 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
     let mut go = None;
     let mut closed = false;
     let frame = Frame::new().fill(style.paper).stroke(Stroke::new(2.0, style.edge)).inner_margin(Margin::same(10));
-    egui::Window::new("The followed family")
+    egui::Window::new("Families")
         .frame(frame)
         .title_bar(false)
         .default_pos([270.0, 60.0])
@@ -43,9 +45,17 @@ pub fn window(ctx: &egui::Context, open: &mut bool, w: &World, folk: &Register, 
                 RichText::new(t).font(cards::font(lettering, heading, size)).color(style.ink)
             };
             let Some(&first) = folk.founders().first() else {
-                closed |= close(ui);
-                ui.label(text("No family is followed yet.".into(), false, 14.0));
-                ui.label(text("Look inside a town and click a house.".into(), false, 14.0));
+                ui.horizontal(|ui| {
+                    ui.label(text("Families".into(), true, 22.0));
+                    closed |= close(ui);
+                });
+                let name = &w.settlements[town].name;
+                ui.label(text(format!("Pick a family in {name} to follow, or click any house inside a town."), false, 14.0));
+                for (plot, &household) in folk.households_of(town).iter().enumerate().take(8) {
+                    if ui.button(folk.house_name(town, plot)).clicked() {
+                        go = Some(Go::Follow(household));
+                    }
+                }
                 return;
             };
             let surname = folk.name(first);

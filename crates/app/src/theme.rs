@@ -36,7 +36,7 @@ pub fn apply(ctx: &egui::Context, style: &Style) {
     let mut v = egui::Visuals::light();
     v.panel_fill = paper;
     v.window_fill = paper;
-    v.extreme_bg_color = mix(paper, Color32::WHITE, 0.45);
+    v.extreme_bg_color = mix(paper, Color32::WHITE, 0.22);
     v.faint_bg_color = mix(paper, edge, 0.08);
     v.window_stroke = Stroke::new(2.0, edge);
     v.hyperlink_color = mix(edge, ink, 0.25);
