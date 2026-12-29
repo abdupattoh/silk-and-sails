@@ -233,7 +233,7 @@ impl Dock {
             } else {
                 None
             };
-            let long = bu * if transport.quay { 2.2 } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
+            let long = bu * if transport.quay { crate::sprites::length(craft) } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
             art.vehicle(painter, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             if off_beach && !moving {
                 let phase = ((now - start) * 0.25).fract() as f32;
@@ -312,7 +312,7 @@ impl Dock {
                 let side = plan.seaward.rot90();
                 let pos = plan.piers[plan.piers.len() / 2] + (plan.seaward * (10.0 + 2.0 * (boats % 2) as f32) + side * (boats as f32 - 3.5) * 2.4) * bu;
                 boats += 1;
-                (pos, side, 2.2 * bu)
+                (pos, side, crate::sprites::length(transport.craft()) * bu)
             } else {
                 if carts >= 8 {
                     continue;

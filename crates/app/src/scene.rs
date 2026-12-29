@@ -174,7 +174,7 @@ fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
 }
 
 /// Ground, water, ways and the square.
-fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, paved: f32, flagged: bool, houses: &[Pos2]) {
+fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, paved: f32, flagged: bool, houses: &[Pos2], time: f64) {
     let (area, unit) = (plan.area, plan.unit);
     let white = Color32::WHITE;
     // Parched country takes the green out of the grass.
@@ -188,7 +188,7 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
             .iter()
             .flat_map(|&p| [Vec2::new(wide, 0.0), Vec2::new(-wide, 0.0), Vec2::new(0.0, wide), Vec2::new(0.0, -wide)].map(|by| p + by))
             .collect();
-        let round = plan::hull(about);
+        let round = ashore(plan, plan::hull(about));
         for k in 1..round.len().saturating_sub(1) {
             let corner = [round[0], round[k], round[k + 1]];
             art.cover(painter, Ground::Grass, &corner, area.min, 190.0 * unit, grass);
@@ -200,7 +200,7 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
     // Trodden earth about each house.
     let w = plan.bu;
     if w < 14.0 && houses.len() > 300 {
-        let round = plan::hull(houses.to_vec());
+        let round = ashore(plan, plan::hull(houses.to_vec()));
         for k in 1..round.len().saturating_sub(1) {
             art.cover(painter, Ground::Earth, &[round[0], round[k], round[k + 1]], area.min, 130.0 * unit, Color32::from_white_alpha(90));
         }
@@ -244,7 +244,7 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
         art.way(painter, Ground::Snow, &plan.road, 10.0 * unit, 9.0 * unit, area.min, earth, lying(110.0));
     }
 
-    waterfront(painter, art, plan, area_of(plan), earth, white);
+    waterfront(painter, art, plan, area_of(plan), earth, white, time);
 
     // Stones and reeds at the water by the piers.
     for (i, &pier) in plan.piers.iter().enumerate() {
@@ -264,44 +264,217 @@ fn area_of(plan: &plan::Plan) -> Pos2 {
     plan.area.min
 }
 
+/// The part of a shape that lies landward of the waterfront, so that no lawn
+/// is laid out over the sea.
+fn ashore(plan: &plan::Plan, shape: Vec<Pos2>) -> Vec<Pos2> {
+    let (Some(&a), Some(&b)) = (plan.shore.first(), plan.shore.last()) else { return shape };
+    let mut out = (b - a).normalized().rot90();
+    if out.dot(plan.seaward) < 0.0 {
+        out = -out;
+    }
+    let past = |p: Pos2| (p - a).dot(out) - 0.3 * plan.bu;
+    let mut kept = Vec::new();
+    for k in 0..shape.len() {
+        let (p, q) = (shape[k], shape[(k + 1) % shape.len()]);
+        let (x, y) = (past(p), past(q));
+        if x <= 0.0 {
+            kept.push(p);
+        }
+        if (x <= 0.0) != (y <= 0.0) {
+            kept.push(p.lerp(q, x / (x - y)));
+        }
+    }
+    kept
+}
+
 /// The edge of the town at the water: sand where boats are drawn up, then a
-/// walled quay, and for a great port a breakwater.
-fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2, earth: f32, white: Color32) {
+/// stone quay with its steps, and for a great port a breakwater of rubble.
+fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2, earth: f32, white: Color32, time: f64) {
     if plan.shore.len() < 2 {
         return;
     }
     let (bu, sea) = (plan.bu, plan.seaward);
+    let side = sea.rot90();
     let back: Vec<Pos2> = plan.shore.iter().map(|&p| p - sea * 0.8 * bu).collect();
+    let luck = |i: usize, salt: u32| art::jitter(i * 17 + 5, salt);
+    // Foam that comes and goes along the edge.
+    let foam = |painter: &Painter, out: f32| {
+        for (i, pair) in plan.shore.windows(2).enumerate() {
+            let swell = ((time * 1.3) as f32 + i as f32 * 0.9).sin();
+            let by = sea * (out + 0.12 * swell) * bu;
+            let (a, b) = (pair[0].lerp(pair[1], 0.15) + by, pair[0].lerp(pair[1], 0.55 + 0.3 * luck(i, 3)) + by);
+            painter.line_segment([a, b], Stroke::new((0.07 * bu).max(1.0), Color32::from_white_alpha((70.0 + 60.0 * swell) as u8)));
+        }
+    };
     if plan.port == 0 {
         art.way(painter, Ground::Sand, &back, 1.6 * bu, 0.6 * bu, origin, earth, white);
+        foam(painter, 0.45);
+        // Boats drawn up on the sand, and nets hung to dry between poles.
+        for (i, &p) in plan.shore.iter().enumerate().skip(1).step_by(4) {
+            if luck(i, 4) < 0.5 {
+                art.vehicle(painter, sim_core::config::Craft::Barge, false, p - sea * 0.45 * bu, 0.6 * bu, sea + side * (luck(i, 5) - 0.5), 0.0, i, false);
+            } else {
+                let (a, b) = (p - sea * 1.1 * bu - side * 0.4 * bu, p - sea * 1.1 * bu + side * 0.4 * bu);
+                let up = Vec2::new(0.0, -0.45 * bu);
+                for end in [a, b] {
+                    painter.line_segment([end, end + up], Stroke::new((0.06 * bu).max(1.0), Color32::from_rgb(74, 52, 32)));
+                }
+                for k in 0..=6 {
+                    let t = k as f32 / 6.0;
+                    let sag = Vec2::new(0.0, 0.1 * bu * (t * std::f32::consts::PI).sin());
+                    painter.line_segment([a.lerp(b, t) + up + sag, a.lerp(b, t) + up * 0.3 + sag], Stroke::new(1.0, Color32::from_rgba_unmultiplied(60, 58, 52, 150)));
+                }
+                painter.line_segment([a + up, b + up], Stroke::new(1.0, Color32::from_rgb(90, 80, 60)));
+            }
+        }
         return;
     }
     art.way(painter, Ground::Cobble, &back, 2.0 * bu, 0.15 * bu, origin, 80.0 * plan.unit, white);
     let edge: Vec<Pos2> = plan.shore.iter().map(|&p| p + sea * 0.2 * bu).collect();
-    painter.add(Shape::line(edge.clone(), Stroke::new(0.34 * bu, Color32::from_rgb(92, 82, 70))));
-    painter.add(Shape::line(edge.clone(), Stroke::new(0.18 * bu, Color32::from_rgb(178, 168, 148))));
-    // Bollards to make fast to.
-    for p in edge.iter().step_by(3) {
-        painter.circle_filled(*p - sea * 0.25 * bu, (0.09 * bu).max(1.0), Color32::from_rgb(60, 44, 30));
-    }
-    if plan.mole.len() > 1 {
-        painter.add(Shape::line(plan.mole.clone(), Stroke::new(1.1 * bu, Color32::from_rgb(86, 80, 72))));
-        painter.add(Shape::line(plan.mole.clone(), Stroke::new(0.7 * bu, Color32::from_rgb(160, 152, 136))));
-        if let Some(&tip) = plan.mole.last() {
-            art.draw(painter, "tower", 0, tip, bu * 0.8, 0.0, white);
+    // The wall falls to the water, seen where the water lies below it on the
+    // screen, and throws its shade there.
+    let drop = Vec2::new(0.0, 0.42 * bu);
+    for (i, pair) in edge.windows(2).enumerate() {
+        let (a, b) = (pair[0], pair[1]);
+        painter.add(Shape::convex_polygon(vec![a, b, b + drop * 1.5 + sea * 0.2 * bu, a + drop * 1.5 + sea * 0.2 * bu], Color32::from_black_alpha(45), Stroke::NONE));
+        painter.add(Shape::convex_polygon(vec![a, b, b + drop, a + drop], Color32::from_rgb(92, 82, 70), Stroke::NONE));
+        // Courses of blocks, breaking joint, weed along the foot.
+        for row in 0..2 {
+            let n = 3;
+            for k in 0..n {
+                let t = (k as f32 + 0.15 + 0.5 * row as f32) / n as f32;
+                let at = a.lerp(b, t) + drop * (0.5 * row as f32);
+                let tone = (112.0 + 36.0 * luck(i * 7 + k + row * 3, 6)) as u8;
+                let w = (b - a) / n as f32 * 0.82;
+                painter.add(Shape::convex_polygon(vec![at, at + w, at + w + drop * 0.42, at + drop * 0.42], Color32::from_rgb(tone, tone - 10, tone - 24), Stroke::NONE));
+            }
         }
+        painter.line_segment([a + drop, b + drop], Stroke::new((0.09 * bu).max(1.0), Color32::from_rgb(62, 78, 52)));
+    }
+    // Coping stones, each its own size and shade.
+    for (i, pair) in edge.windows(2).enumerate() {
+        for k in 0..2 {
+            let a = pair[0].lerp(pair[1], k as f32 * 0.5 + 0.02);
+            let b = pair[0].lerp(pair[1], k as f32 * 0.5 + 0.40 + 0.06 * luck(i * 2 + k, 7));
+            let tone = (168.0 + 40.0 * luck(i * 2 + k, 8)) as u8;
+            painter.line_segment([a, b], Stroke::new(0.22 * bu, Color32::from_rgb(tone, tone - 8, tone - 26)));
+        }
+    }
+    foam(painter, 0.62);
+    // Steps down to the water, iron rings and bollards.
+    for (i, &p) in edge.iter().enumerate() {
+        if i % 9 == 4 {
+            for step in 0..4 {
+                let down = drop * (step as f32 / 4.0) + sea * (0.1 * step as f32) * bu;
+                let half = side * 0.3 * bu;
+                let tone = 176 - 20 * step as u8;
+                painter.line_segment([p - half + down, p + half + down], Stroke::new(0.11 * bu, Color32::from_rgb(tone, tone - 8, tone - 24)));
+            }
+        } else if i % 3 == 1 {
+            let at = p - sea * 0.28 * bu;
+            painter.circle_filled(at + Vec2::new(0.05, 0.04) * bu, (0.1 * bu).max(1.0), Color32::from_black_alpha(70));
+            painter.line_segment([at, at - Vec2::new(0.0, 0.16 * bu)], Stroke::new((0.12 * bu).max(1.0), Color32::from_rgb(52, 46, 42)));
+            painter.circle_filled(at - Vec2::new(0.0, 0.17 * bu), (0.085 * bu).max(1.0), Color32::from_rgb(88, 80, 72));
+        }
+    }
+    // The breakwater: great stones tumbled along both sides of a paved walk,
+    // and a light at its head.
+    if plan.mole.len() > 1 {
+        let line = &plan.mole;
+        painter.add(Shape::line(line.iter().map(|&p| p + drop).collect(), Stroke::new(1.3 * bu, Color32::from_black_alpha(50))));
+        let long = crate::street::length(line);
+        let stones = (long / (0.26 * bu)) as usize;
+        for i in 0..stones {
+            let (p, run) = crate::street::at(line, i as f32 * 0.26 * bu);
+            let out = run.rot90() * (if i % 2 == 0 { 1.0 } else { -1.0 }) * (0.36 + 0.3 * luck(i, 9)) * bu;
+            art.draw(painter, if i % 3 == 0 { "rocks1" } else { "rocks0" }, 0, p + out, bu * (1.1 + 0.8 * luck(i, 10)), 0.0, white);
+        }
+        painter.add(Shape::line(line.clone(), Stroke::new(0.6 * bu, Color32::from_rgb(112, 102, 88))));
+        painter.add(Shape::line(line.clone(), Stroke::new(0.46 * bu, Color32::from_rgb(168, 158, 136))));
+        for i in 0..(long / (0.4 * bu)) as usize {
+            let (p, run) = crate::street::at(line, i as f32 * 0.4 * bu);
+            let across = run.rot90() * (0.16 * (luck(i, 11) - 0.5) + 0.04) * bu;
+            painter.circle_filled(p + across, (0.07 * bu).max(1.0), Color32::from_black_alpha(40));
+        }
+        if let Some(&tip) = line.last() {
+            art.draw(painter, "tower", 0, tip, bu * 1.1, 0.0, white);
+            let flame = tip - Vec2::new(0.0, 1.25 * bu);
+            painter.circle_filled(flame, (0.22 + 0.03 * (time * 7.0).sin() as f32) * bu, Color32::from_rgba_unmultiplied(255, 170, 60, 70));
+            painter.circle_filled(flame, 0.09 * bu, Color32::from_rgb(255, 216, 120));
+        }
+    }
+    // Skiffs riding between the piers, and gulls about them.
+    for (i, pair) in plan.piers.windows(2).enumerate() {
+        if luck(i, 14) < 0.35 {
+            continue;
+        }
+        let at = pair[0].lerp(pair[1], 0.3 + 0.4 * luck(i, 12)) + sea * (1.5 + 1.0 * luck(i, 13)) * bu;
+        let bob = Vec2::new(0.0, 0.04 * bu * ((time * 1.7) as f32 + i as f32).sin());
+        art.vehicle(painter, sim_core::config::Craft::Barge, luck(i, 15) < 0.4, at + bob, crate::sprites::length(sim_core::config::Craft::Barge) * bu * 0.85, -sea + side * 0.15 * (luck(i, 16) - 0.5), 0.0, i, false);
+    }
+    for i in 0..plan.piers.len() * 2 {
+        let home = plan.piers[i / 2] + sea * (2.0 + 2.5 * luck(i, 17)) * bu;
+        let turn = (time * (0.4 + 0.4 * f64::from(luck(i, 18)))) as f32 + 6.3 * luck(i, 19);
+        let at = home + Vec2::new(turn.cos() * 1.4, turn.sin() * 0.6 - 1.2) * bu;
+        let flap = 0.06 + 0.07 * ((time * 6.0) as f32 + i as f32).sin();
+        let wing = |x: f32| at + Vec2::new(x, -flap) * bu;
+        let ink = Stroke::new((0.04 * bu).max(1.0), Color32::from_rgb(244, 244, 240));
+        painter.line_segment([wing(-0.14), at], ink);
+        painter.line_segment([at, wing(0.14)], ink);
     }
 }
 
-/// A plank pier from the shore out into the water, whichever way that lies.
-fn pier(painter: &Painter, root: Pos2, way: Vec2, bu: f32, port: u8) {
-    let across = way.rot90() * if port == 0 { 0.16 } else { 0.34 } * bu;
-    let end = root + way * if port == 0 { 1.6 } else { 3.0 } * bu;
-    let planks = Color32::from_rgb(132, 100, 66);
-    painter.add(Shape::convex_polygon(vec![root + across, end + across, end - across, root - across], planks, Stroke::new(1.0, Color32::from_rgb(70, 50, 32))));
-    for k in 1..9 {
-        let at = root.lerp(end, k as f32 / 9.0);
-        painter.line_segment([at + across, at - across], Stroke::new(0.8, Color32::from_rgb(92, 68, 44)));
+/// A pier from the shore out into the water: planks laid across on piles,
+/// each a little different, a head to lie against on every other one, and
+/// goods waiting.
+fn pier(painter: &Painter, art: &Sprites, root: Pos2, way: Vec2, bu: f32, port: u8, seed: usize) {
+    let side = way.rot90();
+    let luck = |i: usize, salt: u32| art::jitter(seed * 101 + i, salt);
+    let (half, long) = if port == 0 { (0.16, 1.6) } else { (0.22, 2.7 + 0.7 * luck(0, 21)) };
+    let drop = Vec2::new(0.0, 0.3 * bu);
+    let at = |along: f32, across: f32| root + way * along * bu + side * across * bu;
+    let quad = |painter: &Painter, a: f32, b: f32, h: f32, by: Vec2, colour: Color32| {
+        painter.add(Shape::convex_polygon(vec![at(a, -h) + by, at(b, -h) + by, at(b, h) + by, at(a, h) + by], colour, Stroke::NONE));
+    };
+    let head = port > 0 && seed % 2 == 0;
+    quad(painter, 0.0, long, half, drop * 1.3, Color32::from_black_alpha(55));
+    // Piles stand out on either side and run down into the water.
+    let piles = |painter: &Painter, along: f32, across: f32| {
+        let top = at(along, across);
+        painter.line_segment([top, top + drop], Stroke::new((0.11 * bu).max(1.0), Color32::from_rgb(66, 46, 28)));
+        painter.circle_filled(top + drop, (0.08 * bu).max(1.0), Color32::from_white_alpha(60));
+        painter.circle_filled(top - Vec2::new(0.0, 0.05 * bu), (0.07 * bu).max(1.0), Color32::from_rgb(126, 96, 60));
+    };
+    let n = (long / 0.55) as usize;
+    for i in 0..=n {
+        let along = long * i as f32 / n.max(1) as f32;
+        piles(painter, along, -half - 0.03);
+        piles(painter, along, half + 0.03);
+    }
+    let plank = |painter: &Painter, a: f32, b: f32, h: f32, i: usize| {
+        let tone = luck(i, 22);
+        let colour = Color32::from_rgb((134.0 + 40.0 * tone) as u8, (100.0 + 32.0 * tone) as u8, (64.0 + 22.0 * tone) as u8);
+        quad(painter, a, b, h + 0.05 * (luck(i, 23) - 0.5), Vec2::ZERO, colour);
+    };
+    let step = 0.1;
+    for i in 0..(long / step) as usize {
+        plank(painter, i as f32 * step + 0.015, (i + 1) as f32 * step - 0.012, half, i);
+    }
+    if head {
+        for h in [-0.5, 0.5] {
+            piles(painter, long + 0.35, h);
+        }
+        for i in 0..5 {
+            plank(painter, long + i as f32 * step, long + (i + 1) as f32 * step - 0.012, 0.5, 40 + i);
+        }
+    }
+    painter.line_segment([at(0.0, -half), at(long, -half)], Stroke::new((0.05 * bu).max(1.0), Color32::from_rgb(82, 58, 36)));
+    painter.line_segment([at(0.0, half), at(long, half)], Stroke::new((0.05 * bu).max(1.0), Color32::from_rgb(82, 58, 36)));
+    if port > 0 {
+        for k in 0..2 + (luck(1, 24) * 3.0) as usize {
+            let spot = at(0.4 + (long - 0.7) * luck(k, 25), if k % 2 == 0 { -0.13 } else { 0.13 });
+            art.draw(painter, "cargo", 0, spot, bu * (0.22 + 0.08 * luck(k, 26)), 0.0, Color32::WHITE);
+        }
     }
 }
 
@@ -353,7 +526,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     let paved = (0..w.config.works.len()).find(|&k| w.config.works[k].paves).map_or(0.0, |k| town.works[k] as f32);
     // From the Renaissance no town of any size leaves its square to the mud.
     let flagged = assets::year(w) >= 1550 && town.population >= 150;
-    land(painter, art, plan, year, scenery.dry, paved, flagged, &footings);
+    land(painter, art, plan, year, scenery.dry, paved, flagged, &footings, ui.input(|i| i.time));
     let bu = plan.bu;
     let white = Color32::WHITE;
 
@@ -659,7 +832,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             Thing::Fountain => {
                 art.draw(painter, "fountain", 0, plan::fountain_at(&plan.square, bu), bu * 0.8, 0.0, white);
             }
-            Thing::Pier(i) => pier(painter, plan.piers[i], plan.seaward, bu, plan.port),
+            Thing::Pier(i) => pier(painter, art, plan.piers[i], plan.seaward, bu, plan.port, i),
             Thing::Kontor(i) => {
                 let at = plan.kontors[i].at;
                 art.draw(painter, "countinghouse", 0, at, bu, 0.0, white);
