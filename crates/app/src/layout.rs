@@ -156,7 +156,7 @@ impl App {
             Pace::Turbo => (self.turbo && self.turbo_until.is_none(), "Turbo", "Race ahead with nothing drawn (Esc or Space to stop).".into()),
             Pace::Years(years, label) => (false, label, format!("Go {years} year{} on and pause.", if years == 1 { "" } else { "s" })),
         };
-        let button = theme::choice(chosen, label);
+        let button = if filling { egui::Button::selectable(chosen, egui::RichText::new(label).size(12.5)).frame_when_inactive(true) } else { theme::choice(chosen, label) };
         let response = if filling { ui.add_sized(Vec2::new(ui.available_width(), ui.spacing().interact_size.y), button) } else { ui.add(button) };
         let response = if tip.is_empty() { response } else { response.on_hover_text(tip) };
         if !response.clicked() {
@@ -306,15 +306,8 @@ impl App {
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::top("top").show(ui, |ui| {
             if self.narrow {
-                // The date and the families, then the controls of time.
-                ui.horizontal(|ui| {
-                    ui.add(egui::Label::new(egui::RichText::new(self.when()).strong()).truncate());
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.add(theme::choice(self.kin, "Families")).clicked() {
-                            self.kin = !self.kin;
-                        }
-                    });
-                });
+                // The date, then the controls of time.
+                ui.add(egui::Label::new(egui::RichText::new(self.when()).strong()).truncate());
                 self.speeds(ui);
                 return;
             }
@@ -330,6 +323,9 @@ impl App {
                         self.view = view;
                     }
                 }
+                if ui.add(theme::choice(self.kin, "Families")).clicked() {
+                    self.kin = !self.kin;
+                }
                 ui.separator();
                 // A set width, so that what follows does not jump as the hours pass.
                 let wide = 230.0;
@@ -339,10 +335,6 @@ impl App {
                 });
                 ui.separator();
                 self.speeds(ui);
-                ui.separator();
-                if ui.add(theme::choice(self.kin, "Families")).clicked() {
-                    self.kin = !self.kin;
-                }
                 if let Some(panels) = self.panels.as_mut().filter(|_| self.view == View::Map) {
                     ui.separator();
                     for (shown, label) in panels.iter_mut().zip(["Controls", "Town"]) {
@@ -357,15 +349,25 @@ impl App {
 
     fn tabs(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("tabs").show(ui, |ui| {
-            // Five across a phone leave little room for padding.
-            ui.spacing_mut().button_padding.x = 2.0;
-            ui.columns(5, |cols| {
-                let tabs = [(View::Graphs, "Graphs"), (View::Flows, "Flows"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
+            // Six across a phone leave little room for padding or letters.
+            ui.spacing_mut().button_padding.x = 1.0;
+            ui.spacing_mut().item_spacing.x = 3.0;
+            ui.columns(6, |cols| {
+                // The families open in a window over whatever is shown.
+                let tabs = [(Some(View::Graphs), "Graphs"), (Some(View::Flows), "Flows"), (Some(View::Towns), "Towns"), (Some(View::Map), "Map"), (None, "Families"), (Some(View::Controls), "Controls")];
                 for (col, (view, label)) in cols.iter_mut().zip(tabs) {
                     let size = Vec2::new(col.available_width(), 44.0);
-                    if col.add_sized(size, theme::choice(self.view == view, label)).clicked() {
-                        self.view = view;
-                        self.detail = false;
+                    let chosen = view.map_or(self.kin, |v| !self.kin && self.view == v);
+                    let button = egui::Button::selectable(chosen, egui::RichText::new(label).size(12.5)).frame_when_inactive(true);
+                    if col.add_sized(size, button).clicked() {
+                        match view {
+                            Some(view) => {
+                                self.view = view;
+                                self.detail = false;
+                                self.kin = false;
+                            }
+                            None => self.kin = !self.kin,
+                        }
                     }
                 }
             });

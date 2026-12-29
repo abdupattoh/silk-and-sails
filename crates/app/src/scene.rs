@@ -711,6 +711,11 @@ fn pier(painter: &Painter, art: &Sprites, root: Pos2, way: Vec2, bu: f32, port: 
         let colour = Color32::from_rgb((134.0 + 40.0 * tone) as u8, (100.0 + 32.0 * tone) as u8, (64.0 + 22.0 * tone) as u8);
         quad(painter, a, b, h + 0.05 * (luck(i, 23) - 0.5), Vec2::ZERO, colour);
     };
+    let under = Color32::from_rgb(92, 68, 44);
+    quad(painter, 0.0, long, half, Vec2::ZERO, under);
+    if head {
+        quad(painter, long, long + 0.5, 0.5, Vec2::ZERO, under);
+    }
     let step = 0.1;
     for i in 0..(long / step) as usize {
         plank(painter, i as f32 * step + 0.015, (i + 1) as f32 * step - 0.012, half, i);

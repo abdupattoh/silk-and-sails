@@ -61,7 +61,12 @@ struct Helm {
 /// `most`.
 fn come_round(was: f32, want: f32, most: f32) -> f32 {
     use std::f32::consts::{PI, TAU};
-    was + ((want - was + PI).rem_euclid(TAU) - PI).clamp(-most, most)
+    let mut round = (want - was + PI).rem_euclid(TAU) - PI;
+    // Right about: the same way every time, or it dithers between the two.
+    if round.abs() > PI - 0.3 {
+        round = round.abs();
+    }
+    was + round.clamp(-most, most)
 }
 
 /// How long a craft's picture is, in units of the model.
@@ -350,5 +355,6 @@ mod helm_tests {
         near(super::come_round(0.0, 1.0, 0.25), 0.25);
         near(super::come_round(0.0, 0.1, 0.25), 0.1);
         near(super::come_round(3.0, -3.0, 0.1), 3.1);
+        near(super::come_round(0.0, -3.1, 0.1), 0.1);
     }
 }

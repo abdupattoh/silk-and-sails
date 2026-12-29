@@ -170,9 +170,13 @@ impl Dock {
             let craft = transport.craft();
             // In along the road or up the water, and on again.
             let (from, stop, to) = route(transport.quay, c.bay);
-            // Off a bare beach a great ship cannot lie alongside: it anchors
-            // out, and a boat plies between it and the landing.
-            let off_beach = transport.quay && plan.port == 0 && plan.harbour && craft == sim_core::config::Craft::Sail;
+            // With no pier free to lie against, or too great for a bare
+            // landing, a ship anchors out and a boat plies between.
+            let piers = plan.piers.len().max(1);
+            let great = !matches!(craft, sim_core::config::Craft::Barge | sim_core::config::Craft::SteamBarge);
+            let off_beach = transport.quay && plan.harbour && (c.bay >= 2 * piers || (plan.port == 0 && great));
+            // The lane beside a pier that serves this bay.
+            let served = if c.bay < 2 * piers { c.bay } else if (c.bay - 2 * piers) % 2 == 0 { 0 } else { 2 * piers - 1 };
             let stop = match (transport.quay && plan.harbour, off_beach) {
                 (true, _) => berth(plan, c.bay, off_beach),
                 _ => stop,
@@ -184,13 +188,13 @@ impl Dock {
             let (from, to) = (near(from), near(to));
             // Where porters meet the boat: for a ship anchored out, where its
             // ferry comes ashore.
-            let shore_end = if off_beach { lane(plan, c.bay) + seaward * 0.7 * bu } else { stop };
+            let shore_end = if off_beach { lane(plan, served) + seaward * 0.9 * bu } else { stop };
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
                 let stop = shore_end;
                 if let (true, Some(shed)) = (transport.quay && plan.harbour, &plan.shed) {
                     let mut way = vec![shed.at];
-                    way.extend(gangway(plan.piers[c.bay % plan.piers.len()], seaward, bu, plan.port, stop));
+                    way.extend(gangway(plan.piers[served % plan.piers.len()], seaward, bu, plan.port, stop));
                     return way;
                 }
                 let mut way = plan.net.path(w.store_of(g), stop).unwrap_or_else(|| vec![plan.stores[w.store_of(g)].at]);
@@ -264,7 +268,7 @@ impl Dock {
             let long = bu * crate::sprites::length(craft);
             // Alongside a quay: made fast to the pier beside, with a plank across
             // while goods are handled.
-            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && c.bay < 2 * plan.piers.len() && bu >= 18.0 && pos.distance(berth(plan, c.bay, false)) < 0.5 * bu);
+            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && !off_beach && bu >= 18.0 && pos.distance(berth(plan, c.bay, false)) < 0.5 * bu);
             if let Some(&root) = beside {
                 let side = seaward.rot90();
                 let toward = side * ((root - pos).dot(side) * 0.6);
@@ -311,7 +315,7 @@ impl Dock {
                 if off {
                     way.reverse();
                 }
-                let deck = (transport.quay && plan.harbour).then(|| (plan.piers[c.bay % plan.piers.len()], seaward));
+                let deck = (transport.quay && plan.harbour).then(|| (plan.piers[served % plan.piers.len()], seaward));
                 porters(later, w, g, &way, (now - begin) as f32, bu, c.trader * 4, deck);
                 // Between the shed and the store it goes by cart.
                 if let (true, Some(shed)) = (transport.quay && plan.harbour, &plan.shed) {
@@ -595,7 +599,12 @@ fn turned(from: Vec2, to: Vec2, share: f32) -> Vec2 {
     use std::f32::consts::{PI, TAU};
     let angle = |v: Vec2| (-v.y / SQUASH).atan2(v.x);
     let (a, b) = (angle(from), angle(to));
-    let a = a + ((b - a + PI).rem_euclid(TAU) - PI) * share;
+    let mut round = (b - a + PI).rem_euclid(TAU) - PI;
+    // Right about: the same way every time, or it dithers between the two.
+    if round.abs() > PI - 0.3 {
+        round = round.abs();
+    }
+    let a = a + round * share;
     Vec2::new(a.cos(), -a.sin() * SQUASH)
 }
 
