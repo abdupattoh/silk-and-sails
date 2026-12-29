@@ -74,9 +74,9 @@ fn new_log(world: &World, every: u64) -> Log {
 }
 
 /// The closest the map comes: screen points to one unit of the pictures.
-const MOST_UNIT: f32 = 60.0;
+const MOST_UNIT: f32 = 90.0;
 /// Where looking inside a town comes to rest.
-const LOOK_UNIT: f32 = 17.0;
+const LOOK_UNIT: f32 = 22.0;
 /// From how close a town is drawn as its plan, then with its buildings, then
 /// with its people.
 const PLAN_UNIT: f32 = 0.25;
@@ -989,11 +989,7 @@ impl App {
     /// A bar in the corner of the map that says how far it is.
     fn scale_bar(&self, painter: &egui::Painter, area: Rect, tile: f32) {
         let km = self.world.config.map.km_per_tile as f32;
-        // The longest round distance that stays short on screen.
-        let length = [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1_f32]
-            .into_iter()
-            .find(|d| d / km * tile <= 140.0)
-            .unwrap_or(0.1);
+        let length = bar_km(km, tile);
         let wide = length / km * tile;
         let start = area.right_bottom() + Vec2::new(-wide - 14.0, -12.0);
         let end = start + Vec2::new(wide, 0.0);
@@ -1105,11 +1101,22 @@ impl App {
             let rect = Rect::from_min_max(origin + covers.min.to_vec2() * tile, origin + covers.max.to_vec2() * tile);
             painter.image(texture, rect, all, year.wash().gamma_multiply(much));
         }
-        if (DETAIL_TILE..120.0).contains(&tile) {
-            for i in (0..cols * rows).filter(|&i| w.map.at(i) == Terrain::Sea) {
+        if tile >= DETAIL_TILE {
+            let unit = tile * METRES_PER_UNIT / (w.config.map.km_per_tile as f32 * 1000.0);
+            let drift = origin + Vec2::new((time * 0.14) as f32, (time * 0.06) as f32) * unit;
+            for i in (0..cols * rows).filter(|&i| matches!(w.map.at(i), Terrain::Sea | Terrain::River)) {
                 let rect = Rect::from_min_size(corner(i), Vec2::splat(tile));
-                if rect.intersects(area) {
-                    art::waves(&painter, rect, i, time);
+                if !rect.intersects(area) {
+                    continue;
+                }
+                if tile < 120.0 {
+                    if w.map.at(i) == Terrain::Sea {
+                        art::waves(&painter, rect, i, time);
+                    }
+                } else {
+                    // Close to, the water itself slides by.
+                    let corners = [rect.left_top(), rect.right_top(), rect.right_bottom(), rect.left_bottom()];
+                    pictures.cover(&painter, sprites::Ground::Water, &corners, drift, 12.0 * unit, Color32::from_white_alpha(32));
                 }
             }
         }
@@ -1759,9 +1766,26 @@ fn main() {
     });
 }
 
+/// The longest round distance that stays short on screen, in kilometres, for
+/// a map of `km` to a tile drawn `tile` points wide.
+fn bar_km(km: f32, tile: f32) -> f32 {
+    [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05, 0.02_f32]
+        .into_iter()
+        .find(|d| d / km * tile <= 140.0)
+        .unwrap_or(0.02)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_scale_bar_reaches_street_distances() {
+        // On a 3 km tile, fifty metres at a middling zoom and twenty at the closest.
+        let tile = |unit: f32| unit * 3000.0 / METRES_PER_UNIT;
+        assert_eq!(bar_km(3.0, tile(30.0)), 0.05);
+        assert_eq!(bar_km(3.0, tile(MOST_UNIT)), 0.02);
+    }
 
     #[test]
     fn travellers_start_and_stop_gently_without_leaping() {

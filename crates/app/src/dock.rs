@@ -247,7 +247,7 @@ impl Dock {
             } else {
                 None
             };
-            let long = bu * if transport.quay { crate::sprites::length(craft) } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
+            let long = bu * crate::sprites::length(craft);
             later.vehicle(craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             if off_beach && !moving {
                 let phase = ((now - start) * 0.25).fract() as f32;
@@ -320,7 +320,7 @@ impl Dock {
                 run = -run;
             }
             pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
-            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, d.good, true);
+            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, crate::sprites::length(sim_core::config::Craft::Cart) * bu, run, now, d.good, true);
         }
     }
 
@@ -347,7 +347,7 @@ impl Dock {
                 let inland = plan.road.first().is_some_and(|&p| !plan.by_water(p));
                 let (pos, run) = street::at(&plan.road, if inland { back } else { street::length(&plan.road) - back });
                 carts += 1;
-                (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, 1.1 * bu)
+                (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, crate::sprites::length(transport.craft()) * bu)
             };
             later.vehicle(transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
         }
@@ -373,7 +373,7 @@ fn cart_run(later: &mut Layer, plan: &Plan, store: usize, shed: Pos2, gone: f32,
         run = -run;
     }
     pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
-    later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, f64::from(gone), seed, true);
+    later.vehicle(sim_core::config::Craft::Cart, loaded, pos, crate::sprites::length(sim_core::config::Craft::Cart) * bu, run, f64::from(gone), seed, true);
 }
 
 /// A file of porters carrying a good along a way, each walking back empty once
@@ -398,12 +398,11 @@ fn porters(later: &mut Layer, w: &World, g: usize, way: &[Pos2], gone: f32, bu: 
         }
         // Keeping to the right, so that the two streams pass.
         let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
-        let h = 0.5 * bu;
+        let h = crate::scene::PERSON * bu;
         let step = ((out / bu) * 4.5).sin();
-        later.person(feet, h, Color32::from_rgb(170, 120, 60), step, run, seed + k);
-        if laden {
-            later.icon(good.icon, feet - Vec2::new(0.0, h * 0.95), 3.0 * bu / 27.0, hex(&good.color));
-        }
+        // Laden, they carry a sack the colour of the good; empty-handed, none.
+        let coat = if laden { hex(&good.color) } else { Color32::from_rgb(140, 118, 88) };
+        later.person_as(feet, h, coat, step, run, seed + k, Some(if laden { 2 } else { 0 }));
     }
 }
 
@@ -433,7 +432,7 @@ pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
                 run = -run;
             }
             pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
-            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, k + 5, true);
+            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, crate::sprites::length(sim_core::config::Craft::Cart) * bu, run, now, k + 5, true);
         }
     }
     for (k, site) in town.sites.iter().enumerate().filter(|(_, site)| site.made > 0.1).take(10) {
@@ -459,10 +458,8 @@ pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
         };
         let (spot, run) = street::at(line, far);
         let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
-        later.person(feet, 0.46 * bu, Color32::from_rgb(120, 112, 100), ((far / bu) * 4.5).sin(), run, 900 + k);
-        if let Some(g) = load {
-            later.icon(w.config.goods[g].icon, feet - Vec2::new(0.0, 0.44 * bu), 2.6 * bu / 27.0, hex(&w.config.goods[g].color));
-        }
+        let coat = load.map_or(Color32::from_rgb(120, 112, 100), |g| hex(&w.config.goods[g].color));
+        later.person_as(feet, 0.23 * bu, coat, ((far / bu) * 4.5).sin(), run, 900 + k, load.map(|_| 2));
     }
 }
 

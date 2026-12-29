@@ -3,8 +3,15 @@
 use eframe::egui::{self, Color32, Pos2, Stroke, Vec2};
 use sim_core::config::Icon;
 
-/// Draws `icon` centred on `at`, `r` being half its width.
+/// Draws `icon` centred on `at`, `r` being half its width, on a pale disc that
+/// keeps it clear of the ground under it.
 pub fn draw(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color32) {
+    painter.circle_filled(at, r * 1.25, Color32::from_white_alpha(225));
+    draw_bare(painter, icon, at, r, color);
+}
+
+/// The drawing alone.
+pub fn draw_bare(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color32) {
     let p = |x: f32, y: f32| at + Vec2::new(x, y) * r;
     let edge = Stroke::new((r * 0.12).max(0.8), Color32::BLACK);
     let shape = |points: &[(f32, f32)]| {
@@ -14,8 +21,6 @@ pub fn draw(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color3
     let line = |a: (f32, f32), b: (f32, f32), stroke: Stroke| {
         painter.line_segment([p(a.0, a.1), p(b.0, b.1)], stroke);
     };
-    // A pale disc keeps the drawing clear of the ground under it.
-    painter.circle_filled(at, r * 1.25, Color32::from_white_alpha(225));
     match icon {
         Icon::Log => {
             for y in [-0.35, 0.35] {

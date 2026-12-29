@@ -3,7 +3,7 @@
 
 use crate::icons;
 use crate::sprites::Sprites;
-use eframe::egui::{Color32, Painter, Pos2, Vec2};
+use eframe::egui::{Color32, Painter, Pos2, Rect, Vec2};
 use sim_core::config::Craft;
 
 pub struct Layer<'a> {
@@ -13,11 +13,20 @@ pub struct Layer<'a> {
     /// How far down the screen the last thing stands: what it carries or wears
     /// goes with it.
     last: f32,
+    /// What stands outside this is not worth drawing.
+    clip: Rect,
+    /// Whether the last thing was left out, and what it carries with it.
+    out: bool,
 }
 
 impl<'a> Layer<'a> {
-    pub fn new(painter: &'a Painter, art: &'a Sprites) -> Self {
-        Layer { painter, art, items: Vec::new(), last: 0.0 }
+    pub fn new(painter: &'a Painter, art: &'a Sprites, clip: Rect) -> Self {
+        Layer { painter, art, items: Vec::new(), last: 0.0, clip, out: false }
+    }
+
+    fn left_out(&mut self, at: Pos2) -> bool {
+        self.out = !self.clip.contains(at);
+        self.out
     }
 
     /// Something standing at `depth` down the screen.
@@ -31,25 +40,42 @@ impl<'a> Layer<'a> {
     }
 
     pub fn person(&mut self, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize) {
+        self.person_as(feet, high, coat, step, way, seed, None);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn person_as(&mut self, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize, kind: Option<usize>) {
+        if self.left_out(feet) {
+            return;
+        }
         let (art, painter) = (self.art, self.painter);
         self.last = feet.y;
-        self.add(feet.y, move || art.person(painter, feet, high, coat, step, way, seed));
+        self.add(feet.y, move || art.person_as(painter, feet, high, coat, step, way, seed, kind));
     }
 
     #[allow(clippy::too_many_arguments)]
     pub fn vehicle(&mut self, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
+        if self.left_out(at) {
+            return;
+        }
         let (art, painter) = (self.art, self.painter);
         self.last = at.y;
         self.add(at.y, move || art.vehicle(painter, craft, loaded, at, long, way, time, seed, moving));
     }
 
     pub fn draw(&mut self, name: &'a str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
+        if self.left_out(at) {
+            return;
+        }
         let (art, painter) = (self.art, self.painter);
         self.last = at.y;
         self.add(at.y, move || art.draw(painter, name, heading, at, unit, roll, tint));
     }
 
     pub fn icon(&mut self, icon: sim_core::config::Icon, at: Pos2, size: f32, color: Color32) {
+        if self.out {
+            return;
+        }
         let painter = self.painter;
         self.add(self.last, move || icons::draw(painter, icon, at, size, color));
     }

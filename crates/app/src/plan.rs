@@ -744,15 +744,20 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         ground.keep_clear(lane, 5.5 * unit);
     }
     ground.take(Rect::from_points(&square).shrink(6.0 * unit));
-    let yard = ground.place(heart + Vec2::new(rx + 3.5 * bu, 2.0 * bu), 4.5 * bu, 1.8 * bu, base + 6);
-    let yard = Rect::from_center_size(yard.at - Vec2::new(0.0, yard.d * 0.1), Vec2::new(yard.w, yard.d));
+    let yard_plot = ground.place(heart + Vec2::new(rx + 3.5 * bu, 2.0 * bu), 4.8 * bu, 2.2 * bu, base + 6);
+    let yard = Rect::from_center_size(yard_plot.at - Vec2::new(0.0, 0.25 * bu), Vec2::new(4.5, 1.7) * bu);
+    // Room for the heaps at its head and the station and platform at its foot.
+    ground.take(Rect::from_min_max(yard.min - Vec2::new(0.35, 0.45) * bu, yard.max + Vec2::new(0.35, 0.85) * bu));
     // The line is kept clear of building, out past the yard and away from
     // the water.
     let rail: Vec<Pos2> = if w.config.transports.iter().any(|t| t.needs.is_some()) {
         let (from, to) = if seaward.x > 0.4 && harbour { (yard.right(), area.left()) } else { (yard.left(), area.right()) };
-        let y = yard.bottom() + 0.45 * bu;
+        let y = yard.bottom() + 0.55 * bu;
         let line: Vec<Pos2> = (0..=60).map(|i| Pos2::new(from + (to - from) * i as f32 / 60.0, y)).take_while(|&p| !wet(p)).collect();
-        ground.keep_clear(&line, 0.4 * bu);
+        ground.keep_clear(&line, 0.45 * bu);
+        // Roofs to the south of the line reach up over it: keep them back.
+        let guard: Vec<Pos2> = line.iter().map(|&p| p + Vec2::new(0.0, 0.7 * bu)).collect();
+        ground.keep_clear(&guard, 0.55 * bu);
         line
     } else {
         Vec::new()
@@ -839,7 +844,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
             let crowded = frontage.iter().any(|h| h.at.distance(spot) < 0.55 * bu);
             let public = own.is_some_and(|r| r.contains(spot));
-            if frontage.len() < wanted && !crowded && !public && !wet(spot) && !ground.way_near(spot, 0.42 * bu) {
+            let railway = !rail.is_empty() && yard.expand2(Vec2::new(0.3, 0.4) * bu).contains(spot) || rail.iter().any(|r| (r.x - spot.x).abs() < 0.6 * bu && (r.y - 0.4 * bu..r.y + 1.15 * bu).contains(&spot.y));
+            if frontage.len() < wanted && !crowded && !public && !railway && !wet(spot) && !ground.way_near(spot, 0.42 * bu) {
                 ground.take(Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7));
                 frontage.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + frontage.len(), face });
             }
@@ -979,7 +985,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     let (face, size) = facing(to);
                     let size = size * bu;
                     let clear = half + 1.5 * unit + size.x * 0.5 * normal.x.abs() + size.y * 0.5 * normal.y.abs();
-                    let spot = p - to * (clear + back * (size.y + 0.25 * bu));
+                    let spot = p - to * (clear + back * (size.y + 0.65 * bu));
                     let far = far_out(spot);
                     fronts.push(((far + back * 2.0 * bu) / busy, spot, face, size));
                 }
@@ -1242,6 +1248,22 @@ mod tests {
 
     fn inland<'a>(wet: &'a dyn Fn(Vec2) -> bool) -> Site<'a> {
         Site { water: None, wet, gates: Vec::new(), peak: 0, afield: 0.0 }
+    }
+
+    #[test]
+    fn no_house_stands_in_the_goods_yard_or_roofs_the_railway() {
+        let mut w = World::new(Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap());
+        for t in 0..w.settlements.len() {
+            peopled(&mut w, t, 900);
+            let plan = lay_out(&w, t, &inland(&dry));
+            let bu = plan.bu;
+            let station = Rect::from_center_size(Pos2::new(plan.yard.center().x, plan.yard.bottom() + 0.35 * bu), Vec2::new(2.3, 0.85) * bu);
+            for h in &plan.houses {
+                assert!(!plan.yard.expand2(Vec2::new(0.3, 0.4) * bu).contains(h.at) && !station.contains(h.at), "town {t}: a house in the yard at {:?}", h.at);
+                let roofs = plan.rail.iter().any(|r| (h.at.x - r.x).abs() < 0.6 * bu && (r.y - 0.4 * bu..r.y + 1.15 * bu).contains(&h.at.y));
+                assert!(!roofs, "town {t}: a roof over the line at {:?}", h.at);
+            }
+        }
     }
 
     #[test]

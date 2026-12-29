@@ -23,10 +23,9 @@ struct Sprite {
 }
 
 #[derive(Clone, Copy)]
-// Sand and water are for shores, which the map now paints.
-#[allow(dead_code)]
 pub enum Ground {
     Grass,
+    #[allow(dead_code)]
     Meadow,
     Cobble,
     Earth,
@@ -110,6 +109,14 @@ impl Sprites {
         Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default(), hour: Default::default() }
     }
 
+    /// The part of the screen a thing's picture covers.
+    pub fn bounds(&self, name: &str, heading: u8, at: Pos2, unit: f32) -> Option<Rect> {
+        let name = self.swap.get().iter().find(|s| s.0 == name).map_or(name, |s| s.1.as_str());
+        let s = self.found.get(&(name, heading)).or_else(|| self.found.get(&(name, 0)))?;
+        let scale = unit / s.fine;
+        Some(Rect::from_min_size(at - s.anchor * scale, s.at.size() * scale))
+    }
+
     /// Draws a thing standing at `at`, `unit` points to a unit of its model,
     /// leaning by `roll` radians.
     #[allow(clippy::too_many_arguments)]
@@ -187,6 +194,12 @@ impl Sprites {
     /// facing the way `way` points on the screen. `step` swings from -1 to 1.
     #[allow(clippy::too_many_arguments)]
     pub fn person(&self, painter: &Painter, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize) {
+        self.person_as(painter, feet, high, coat, step, way, seed, None);
+    }
+
+    /// The same in a chosen build: kind 2 goes with a sack on the shoulder.
+    #[allow(clippy::too_many_arguments)]
+    pub fn person_as(&self, painter: &Painter, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize, kind: Option<usize>) {
         const NAMES: [[(&str, &str); 2]; 4] = [
             [("man0a", "man0a_coat"), ("man0b", "man0b_coat")],
             [("man1a", "man1a_coat"), ("man1b", "man1b_coat")],
@@ -194,7 +207,7 @@ impl Sprites {
             [("man3a", "man3a_coat"), ("man3b", "man3b_coat")],
         ];
         // Men and women mostly; a few labourers, fewer merchants.
-        let kind = [0, 1, 0, 1, 2, 1, 2, 3][(crate::art::jitter(seed, 85) * 8.0) as usize % 8];
+        let kind = kind.unwrap_or_else(|| [0, 1, 0, 1, 2, 1, 2, 3][(crate::art::jitter(seed, 85) * 8.0) as usize % 8]) % 4;
         let (body, clothes) = NAMES[kind][usize::from(step > 0.0)];
         let angle = (-way.y / SQUASH).atan2(way.x);
         let heading = ((angle / std::f32::consts::TAU * 8.0).round() as i32).rem_euclid(8) as u8;
@@ -228,8 +241,8 @@ impl Sprites {
         // them, not to the bold size of their pictures.
         let long = long
             * match craft {
-                Craft::Mule => 0.6,
-                Craft::Cart => 0.65,
+                Craft::Mule => 0.72,
+                Craft::Cart => 0.8,
                 _ => 1.0,
             };
         let length = length(craft);

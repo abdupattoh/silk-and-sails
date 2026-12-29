@@ -1,4 +1,4 @@
-Version: v0.30.211
+Version: v0.30.212
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -22,6 +22,7 @@ Files:
   docs/real-scale.md
   docs/roadmap.md
   docs/seeding.md
+  docs/street_zoom.md
   docs/tools-and-technology.md
   docs/units.md
   docs/zoom_and_growth.md
@@ -1730,7 +1731,7 @@ Aim: towns and villages grow where the land, the haul and the crafts put them, w
 
 1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
 2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
-   Graphics first for now: markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
+   Graphics first for now: next, the street zoom (spec in docs/street\_zoom.md) in three stages: (1) people at door scale, closer zoom, finer ground, one card at a time with named townsfolk; (2) back yards, shop signs, moored ships and market aisles; (3) new pictures for furled sails, table goods and yard things. Before that, markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
 3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decide whether to shrink the map’s kilometres or raise the people (more settlements, or each village standing for a district), and how births, deaths, towns and country should grow over centuries.
 4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works.
 5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ).
@@ -2254,6 +2255,356 @@ Eight 1400 maps, 30 years, against today:
 Today 5% of first towns are deserted. See what each does to the coin with
 `cargo run --release -p sim-core --example money -- change.toml`.
 
+===== FILE: docs/street_zoom.md =====
+
+# Getting to an Attractive $50\text{ m}$ Zoom: Visual Audit, ROI & SDE-2 Implementation Guide
+
+Status: audited and specified against **`v0.30.211`** (`layer.rs` depth-sorting, `[period.market]`, `waterfront`, and `goods_yard` are now in). Evaluates every visual layer—camera & texel budget, ground & streets, people & scale, **ships' sails & harbours**, **markets**, **house decorations & yards**, and **cards & labels**—ranked by **Visual Payoff per Engineering Hour & WASM Kilobyte**, followed by a 3-PR implementation specification for a Dev Engineer 2 (SDE-2).
+
+---
+
+## 1. First, the Pixel & Texel Reality Check at $50\text{ m}$ Zoom
+
+In `v0.30.211` (`crates/app/src/main.rs`), $1$ model unit (`bu`, one cottage width) is **$15\text{ m}$** (`METRES_PER_UNIT = 15.0`), and `MOST_UNIT` is **`60.0` screen points per `bu`**.
+
+Look at what that already means on screen:
+* At `unit = 60.0`, **$1\text{ m} = 4.0\text{ pt}$**, so **$50\text{ m}$ is already `200 pt` wide** ($3.33$ house widths, or $\sim 7$ houses across a `1400 pt` desktop screen and $1.8$ houses across a `375 pt` phone). The only reason the corner bar still says `100 m` (`400 pt` wide!) is that `App::scale_bar()` (`main.rs:682`) stops its candidate list at `0.1` km ($100\text{ m}$).
+* Pushing `MOST_UNIT` from `60.0` to **`90.0`** makes $50\text{ m}$ span `300 pt` (and unlocks `50 m` and `25 m` scale bars), filling the screen with an intimate `3–4`-house street corner or harbour slip.
+
+### The Hidden Retina / WASM Cliff Above `unit = 95`
+In `tools/art/render.py`, sprites are rendered at:
+* **Buildings & stalls:** `120 ppu` (pixels per `bu`)
+* **Ships, carts & walls:** `100–110 ppu`
+* **Trees & crops:** `90 ppu`
+* **People:** `220 ppu`
+
+All sprite sheets are quantized to `255` colours with **Floyd-Steinberg dithering** (`render.py:254`).
+* On a `1x` desktop monitor, `unit = 120` is $1:1$ texel-to-pixel.
+* On a **`2x` Retina laptop or phone**, `unit = 60` is **already `120` physical device pixels per `bu`** ($1:1$!), and `unit = 120` stretches each dithered sprite pixel to $2 \times 2$ physical pixels, making dither dots visible on smooth slate roofs and ship sails.
+* **ROI Lesson:** Raising `MOST_UNIT` to **`90.0`** (with `0.05` and `0.025` km in `scale_bar`) hits the sweet spot with **`+0 KB` WASM growth**. Doubling all building `ppu` from `120` $\to$ `240` would quadruple sheet area ($+3\text{--}5\text{ MB}$ unpacked WASM) for marginal gain—**low ROI**.
+
+---
+
+## 2. What Still Breaks the $50\text{ m}$ Illusion in `v0.30.211`
+
+`v0.30.207–211` solved the biggest structural issue by introducing **`Layer`** (`crates/app/src/layer.rs`), so walkers, carts, ships, market stalls, stations, and bulk heaps now Y-sort cleanly behind buildings.
+
+At $50\text{ m}$ zoom, **four glaring scale & ground mismatches** still immediately catch the eye before any extra decoration is added:
+
+1. **$3.5\text{ m}$ Giant Pedestrians Next to $1.7\text{ m}$ Doors & Cart Drivers:**
+   * `sprites.rs:194` scaled `Mule` (`0.6x`) and `Cart` (`0.65x`) down to realistic size, putting a cart's sculpted driver at $\sim 0.20\,\text{bu}$.
+   * Street walkers (`0.55 bu` in `scene.rs:532`), dock porters (`0.50 bu` in `dock.rs:328`), workshop hands (`0.50 bu` in `scene.rs:607`), and market strollers (`0.42 bu` in `scene.rs:823`) were never scaled down! They stand **$2\times$ taller than front doors (`0.27 bu`)**, taller than ground-floor walls (`0.43 bu`), and poke their heads *through* market tilts (`0.34 bu` eave).
+2. **$2.2\text{ m}$ "Boulder" Cobblestones & Vanishing Urban Ground:**
+   * `Ground::Cobble` (`20` Voronoi stones across `512 px` in `textures.py`) is tiled at `80.0 * unit` ($2.96\,\text{bu} = 44.4\text{ m}$), making every single cobblestone **$2.2\text{ m}$ wide**—wider than a horse cart!
+   * `scene.rs:163` (`if w < 14.0 && houses.len() > 300`) **turns off** the urban `Ground::Earth` courtyard fill right as you zoom in past `bu = 14.0`, dropping 1850 brick tenements onto bright green pasture with a sharp polygon seam at the town edge.
+3. **South-of-Rail Roof Occlusion (`plan.rs:487–495`):**
+   * `goods_yard` cobbles and rails now draw before buildings (`v0.30.211`), *but* `plan.yard` does not reserve the `station` footprint below `yard.bottom()` and `plan.rail` only clears `0.4 * bu` around the track centerline. Houses placed $0.7\,\text{bu}$ south (`+y`) of the rail project their 2–3 storey roofs $\sim 1.15\,\text{bu}$ upward (`-y`), visually burying the tracks under slate roofs.
+4. **Floating White Sticker Circles (`icons::draw`):**
+   * `icons.rs:19` paints an opaque white circle (`alpha = 225`) behind every good icon. At overview/mid zoom that reads as a helpful map pin; at $50\text{ m}$ street zoom, white plastic discs hovering over porters' heads, warehouse ridges, workshop roofs, and market tilts break the painterly 3D Cycles aesthetic.
+
+---
+
+## 3. Area-by-Area Breakdown: What It Takes & What It Costs
+
+### A. Ships' Sails, Rigging & Harbour Life
+* **Problem at $50\text{ m}$:** `cog` (`models.py:739`) and `fullrig` (`models.py:761`) have **only one baked model—with $100\%$ billowing square sails (`belly = 0.22`)**. Moored ships (`!moving` in `dock.rs:215`) sit against timber cranes with full wind-blown canvas, zero waterline ripple (`sprites.rs:221` gates foam on `moving`), no hawsers, no gangplank, and no funnel smoke on `steamer` / `steambarge` / `train`.
+* **High-ROI Fix:**
+  1. **Zero-Asset Harbour Life (`+0 KB` WASM):** Moored breathing waterline ring, catenary bow/stern hawsers to pier bollards, wooden gangplank while working cargo, live `art::smoke` puffs from `steamer`/`steambarge`/`train` funnels, and a fluttering masthead pennant.
+  2. **Furled-Sail Moored Variants (`cog_moored`, `fullrig_moored` via `render.py --add`, `~200 KB` PNG):** Swap billowing `sail(...)` for furled canvas lashed under the yardarms when `!moving`, revealing the masts, stays, and already-sculpted deck barrels/crates (`models.py:754`), plus a small `slipway` boatyard prop (`~6 KB`) beside Stage 1/2 quays.
+
+### B. The Market Precinct at $50\text{ m}$
+* **Problem at $50\text{ m}$:** Every stall (`models.py:521`) has identical coloured spheres, market buyers (`scene.rs:857`) walk diagonally *through* wooden tables (`from.lerp(to)`), heads clip through `0.34 bu` eaves, and evening trestles (`scene.rs:789`) are unshaded 2D rectangles.
+* **High-ROI Fix:**
+  1. **Aisle-Routed `0.24 bu` Townsfolk & Conversing Pairs (`+0 KB` WASM):** Route buyers along row aisles (`y + 0.28 bu`) so they never walk through tables, scale to `0.24 bu`, and place `2–3` conversing pairs near the fountain and weighhouse.
+  2. **4 Table-Wares Sprites + Bare Trestle (`table_cloth`, `table_bread`, `table_fish`, `table_iron`, `trestle_bare` — `+25 KB` PNG):** Distinct 3D bolts of cloth, bread loaves/sacks, herring barrels, and ironware on the tables—eliminating floating roof stickers!
+
+### C. House Decorations, Burgage Yards, Fences & Streetscape
+* **Problem at $50\text{ m}$:** `kind_of_yard(wall, roof)` (`models.py:194`) hashes the house's static colour string, so *every* `"cottage"` or `"terrace"` has identical props, sitting on unenclosed green grass.
+* **High-ROI Fix (Avoid baking $16 \times 4 \times 8 = 512$ house variants at `+1.5 MB`!):**
+  1. **Procedural Burgage Plots, Fences, `"greens"` Gardens, Sidewalks & Hanging Shop Signs (`+0 KB` WASM):** Behind non-square houses, draw fenced backyard crofts (`Ground::Earth` + paling fence or low brick wall) planted with rows of `"greens"` *(already rendered in `sheets.rs` and currently unused!)* and yard geese/pigs; add flagstone sidewalk kerbs and wrought-iron hanging trade signs (`icons::draw_bare`) on paved inner streets.
+  2. **6 Composable Micro-Props (`laundry`, `handcart`, `well_pump`, `woodstack`, `bench_pots`, `slipway` — `+22 KB` PNG):** Scattered by `plot.seed` so neighbouring houses never look cloned.
+
+### D. Cards, Nameplates & UI Chrome at $50\text{ m}$
+* **Problem at $50\text{ m}$:** Permanent building text pills and white icon discs clutter roofs; overlapping `explain()` rectangles compete when a walker stands in front of a house; and walkers/stallholders are anonymous (`"One of the weavers"`) even though `folk.rs` tracks named citizens!
+* **High-ROI Fix (`+0 KB` WASM):** Fade out permanent building tags and roof discs above `bu = 24.0` (unless `Look in` is active), resolve **only the single front-most (`max y`) hovered target** using exact sprite bounds, link walkers and stallholders deterministically to living `folk.rs` adults (clickable to follow their family!), and draw a clean trade/good emblem in the top-right corner of `Card`.
+
+---
+
+## 4. Master ROI Ranking Table
+
+| Rank | Upgrade | Effort | WASM Cost | Visual Impact at $50\text{ m}$ | ROI Verdict |
+| :-: | :--- | :---: | :---: | :--- | :---: |
+| **1** | **True Door-Scale People (`0.25 bu`), `MOST_UNIT = 90` (`50 m` / `25 m` bar) & `Layer` Viewport Culling** | **2–3 hrs** | **`+0 KB`** | Fixes the #1 uncanny-valley scale bug; unlocks smooth 60 FPS $50\text{ m}$ zoom. | **Must-Do (10/10)** |
+| **2** | **$3\times$ Finer Cobbles (`26 * unit`), Always-On Urban Courtyard Earth, Feathered Grass Skirt & Rail Roof Guard** | **3–4 hrs** | **`+0 KB`** | Eliminates $2.2\text{ m}$ boulder cobbles, neon grass under brick tenements, and roofs over rails. | **Must-Do (10/10)** |
+| **3** | **Decluttered $50\text{ m}$ Cards: Hide Roof Stickers/Tags Above `bu = 24`, Front-Most Hit-Pick, `folk.rs` Named Walkers/Sellers & Card Crest** | **4–5 hrs** | **`+0 KB`** | Removes 2D badge soup; turns every person and stall at $50\text{ m}$ into a named story you can click. | **Massive (9.5/10)** |
+| **4** | **Procedural Burgage Yards: Fences, `"greens"` Kitchen Gardens, Sidewalk Kerbs & Hanging Iron Shop Signs** | **5–6 hrs** | **`+0 KB`** *(reuses `"greens"`!)* | Transforms detached suburban houses on grass into enclosed, historically authentic streets and plots. | **Very High (9/10)** |
+| **5** | **Zero-Asset Ship & Harbour Life: Moored Waterlines, Pier Hawsers, Gangplanks, Mast Pennants & Steamer/Train Funnel Smoke** | **3–4 hrs** | **`+0 KB`** | Anchors ships into the water and pier; brings 1850 steamships and locomotives to life. | **Very High (9/10)** |
+| **6** | **Market Table Wares (`4` sprites) + Bare Trestle + Aisle-Routed Buyers & Conversing Pairs** | **4–5 hrs** | **`+25 KB`** | Makes bread, cloth, fish, and tools visually distinct on the tables without floating icon circles. | **High (8.5/10)** |
+| **7** | **Furled-Sail Moored Ships (`cog_moored`, `fullrig_moored`, 32 turns)** | **4–5 hrs** | **`+200 KB`** | Stops moored ships from billowing full canvas against the dock; reveals deck cargo and rigging. | **High (8/10)** |
+| **8** | **6 Micro Yard Props (`laundry`, `handcart`, `well_pump`, `woodstack`, `bench_pots`, `slipway`)** | **3–4 hrs** | **`+22 KB`** | Breaks repetition across rows of identical cottages and terraces cheaply. | **Good (7.5/10)** |
+| **9** | **Close-Up Animated Water Overlay (`Ground::Water` UV drift + shore glints above `tile = 120`)** | **2 hrs** | **`+0 KB`** *(already bundled!)* | Keeps harbour and river water subtly moving at $50\text{ m}$ zoom. | **Good (7.5/10)** |
+| **10** | **Baking 4–5 Decorated Variants of All 16 Houses ($\times 8$ turns) or Doubling Global `ppu` to `240`** | **15+ hrs** | **`+1.5–4.5 MB`** | Marginal over Ranks 4 + 8, while bloating web download time $2\text{--}3\times$. | **Skip (2/10)** |
+
+---
+
+## 5. SDE-2 Implementation Guide (3 Sequential PRs Against `v0.30.211`)
+
+**Repository Rules (`CLAUDE.md`):**
+* Run `git config core.hooksPath tools/hooks` once before committing so `llm/silk-and-sails-source.txt` and `llm/VERSION.txt` stay in sync.
+* **Do not touch `crates/core` or `packs/*.toml`.** All three PRs are 100% visual (`crates/app` and, in PR 3 only, `tools/art`).
+
+---
+
+### PR 1 — True Scale (`0.25 bu` People, `50 m` Zoom), Physical Ground & Decluttered `folk.rs` Cards (`+0 KB` WASM)
+
+*Covers Ranks 1, 2, 3, and 9. Pure Rust in `crates/app/src/{main.rs, sprites.rs, layer.rs, icons.rs, cards.rs, plan.rs, dock.rs, scene.rs}`.*
+
+#### Step 1.1 — Unlock `MOST_UNIT = 90.0`, `50 m` / `25 m` Scale Bar & Close-Up Water (`crates/app/src/main.rs`)
+1. **Zoom constants (`main.rs:75–77`):**
+   ```rust
+   const MOST_UNIT: f32 = 90.0; // was 60.0 (~300 pt per 50 m; 1:1 crisp on Retina)
+   const LOOK_UNIT: f32 = 22.0; // was 17.0
+   ```
+2. **Scale bar (`App::scale_bar`, `main.rs:682`):** Append `0.05, 0.025_f32` to the candidate km array and update `.unwrap_or(0.025)`:
+   ```rust
+   let length = [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05, 0.025_f32]
+       .into_iter()
+       .find(|d| d / km * tile <= 140.0)
+       .unwrap_or(0.025);
+   ```
+3. **Close-up water motion (`App::map`, `main.rs:790`):**
+   * Remove the `120.0` upper cutoff on `waves` (`if tile >= DETAIL_TILE`): when `tile < 120.0`, call `art::waves(&painter, rect, i, time)` as today; when `tile >= 120.0`, overlay a subtle drifting `Ground::Water` quad over visible `Terrain::Sea` and `Terrain::River` tiles (`Rect::from_min_size(corner(i), Vec2::splat(tile)).intersects(area)`):
+     ```rust
+     let drift = origin + Vec2::new((time * 0.14) as f32, (time * 0.06) as f32) * unit;
+     let q = Rect::from_min_size(corner(i), Vec2::splat(tile));
+     pictures.cover(
+         &painter,
+         sprites::Ground::Water,
+         &[q.left_top(), q.right_top(), q.right_bottom(), q.left_bottom()],
+         drift,
+         12.0 * unit,
+         Color32::from_white_alpha(32),
+     );
+     ```
+   * Remove `#[allow(dead_code)]` above `pub enum Ground` in `sprites.rs:21`.
+
+#### Step 1.2 — Exact Sprite Hit-Rects, `person_as`, & Cart/Mule Scale (`crates/app/src/sprites.rs` & `layer.rs`)
+1. **Exact screen bounding box (`sprites.rs`, inside `impl Sprites`):**
+   Add a helper so hover hit-testing uses the actual rendered Cycles sprite bounds instead of rough `plot.w * 0.8` boxes:
+   ```rust
+   pub fn bounds(&self, name: &str, heading: u8, at: Pos2, unit: f32) -> Option<Rect> {
+       let name = self.swap.get().iter().find(|s| s.0 == name).map_or(name, |s| s.1.as_str());
+       let s = self.found.get(&(name, heading)).or_else(|| self.found.get(&(name, 0)))?;
+       let scale = unit / s.fine;
+       Some(Rect::from_min_size(at - s.anchor * scale, s.at.size() * scale))
+   }
+   ```
+2. **Forced porter/sack costume (`Sprites::person_as`, `sprites.rs:156`):**
+   * Rename the implementation to `pub fn person_as(&self, painter: &Painter, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize, kind: Option<usize>)` and keep `pub fn person(...)` forwarding `kind: None`.
+   * Replace `let kind = ...;` with:
+     ```rust
+     let kind = kind.unwrap_or_else(|| [0, 1, 0, 1, 2, 1, 2, 3][(crate::art::jitter(seed, 85) * 8.0) as usize % 8]) % 4;
+     ```
+     *(Note: `kind == 2` is `man2a`/`man2b`, who already carries a sculpted 3D burlap sack on his shoulder in `models.py:625`!)*
+3. **Cart & Mule driver-to-pedestrian match (`Sprites::vehicle`, `sprites.rs:194`):**
+   Update `Craft::Mule => 0.72` (was `0.6`) and `Craft::Cart => 0.80` (was `0.65`). At `0.80`, a `1.35 bu` cart renders at `1.08 bu` total length and its sculpted driver (`0.29` model units) stands `0.23 bu` tall—matching a `0.25 bu` walker!
+4. **Viewport culling & `person_as` on `Layer` (`crates/app/src/layer.rs`):**
+   * Add `clip: Rect` to `Layer<'a>` (initialized from `painter.clip_rect().expand(2.5 * bu)` in `Layer::new(painter, art, clip)`).
+   * In `Layer::person`, `Layer::person_as`, `Layer::vehicle`, and `Layer::draw`, skip pushing the closure if `!self.clip.contains(at)` (`!self.clip.contains(feet)`), cutting off-screen closures by $>80\%$ at $50\text{ m}$ zoom.
+
+#### Step 1.3 — Bare Good Icons & Card Header Emblems (`crates/app/src/icons.rs` & `cards.rs`)
+1. **Split `icons::draw_bare` (`icons.rs:8`):**
+   * Move the icon geometry switch (`match icon { ... }`) into `pub fn draw_bare(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color32)` (no white background disc).
+   * Keep `pub fn draw(...)` calling `painter.circle_filled(at, r * 1.25, Color32::from_white_alpha(225)); draw_bare(painter, icon, at, r, color);` so world-map cargo pins are unchanged.
+2. **Add optional crest to `Card` (`cards.rs:28`):**
+   * Add `pub badge: Option<(sim_core::config::Icon, Color32)>` to `Card` and builder `pub fn badge(mut self, icon: sim_core::config::Icon, color: Color32) -> Card`.
+   * Inside `Card::hover` (`cards.rs:68`), render the title row with `ui.horizontal(|ui| { ui.label(text(&self.title, true, 20.0, ink)); if let Some((icon, col)) = self.badge { let (r, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover()); crate::icons::draw_bare(ui.painter(), icon, r.center(), 8.0, col); } });`.
+
+#### Step 1.4 — Goods-Yard Station Reserve, South-of-Rail Roof Guard & Yard Depth (`crates/app/src/plan.rs`)
+1. **`yard` & `rail` clearance (`plan.rs:486–498`):**
+   ```rust
+   let yard_plot = ground.place(heart + Vec2::new(rx + 3.5 * bu, 2.0 * bu), 4.8 * bu, 2.2 * bu, base + 6);
+   let yard = Rect::from_center_size(yard_plot.at - Vec2::new(0.0, 0.25 * bu), Vec2::new(4.5 * bu, 1.7 * bu));
+   // Reserve room for heaps at the top edge and the station building + platform below yard.bottom().
+   ground.take(Rect::from_min_max(
+       yard.min - Vec2::new(0.35 * bu, 0.45 * bu),
+       yard.max + Vec2::new(0.35 * bu, 0.85 * bu),
+   ));
+   let rail: Vec<Pos2> = if w.config.transports.iter().any(|t| t.needs.is_some()) {
+       let (from, to) = if seaward.x > 0.4 && harbour { (yard.right(), area.left()) } else { (yard.left(), area.right()) };
+       let y = yard.bottom() + 0.55 * bu;
+       let line: Vec<Pos2> = (0..=60).map(|i| Pos2::new(from + (to - from) * i as f32 / 60.0, y)).take_while(|&p| !wet(p)).collect();
+       ground.keep_clear(&line, 0.45 * bu);
+       // 2-3 storey houses south (+y) of the line project roofs ~1.15 bu upward (-y); keep them back.
+       let roof_guard: Vec<Pos2> = line.iter().map(|&p| p + Vec2::new(0.0, 0.70 * bu)).collect();
+       ground.keep_clear(&roof_guard, 0.55 * bu);
+       line
+   } else {
+       Vec::new()
+   };
+   ```
+2. **Back-row garden room (`plan.rs:656`):** Increase `back` row offset from `size.y + 0.25 * bu` to **`size.y + 0.65 * bu`** so houses in the second row have space for fenced burgage yards (PR 2) instead of clipping into front roofs.
+
+#### Step 1.5 — Door-Scale People (`0.25 bu`), Ground UVs, Feathered Lawn & Named Front-Most Cards (`scene.rs` & `dock.rs`)
+1. **Scale every person to `0.23–0.25 bu` & use `man2` shoulder sacks for porters:**
+   * `dock.rs:325` (`porters`): `let h = 0.25 * bu;` (was `0.5 * bu`), call `later.person_as(feet, h, if laden { hex(&good.color) } else { Color32::from_rgb(140, 118, 88) }, step, run, seed + k, Some(if laden { 2 } else { 0 }));` and **delete** `later.icon(...)` on line 329!
+   * `dock.rs:378` (`shuttles`): `0.23 * bu` (was `0.46 * bu`), `person_as(..., load.map(|_| 2))`, and **delete** `later.icon(...)` on line 380!
+   * `dock.rs` (`lines 213, 255, 297, 360`) & `scene.rs` (`lines 493, 848`): use `crate::sprites::length(Craft::Cart) * bu` (`1.35 * bu`) consistently for all carts.
+   * `scene.rs:532` (street `walkers`): `let height = if hungry { 0.22 } else { 0.25 } * bu;` (was `0.46 / 0.55`), and offset `feet` onto the left/right sidewalks (`let side = if i % 2 == 0 { 1.0 } else { -1.0 }; let half = if i % 2 == 0 { 6.5 } else { 3.8 } * unit; let feet = spot + Vec2::new(-way.y, way.x) * side * half * (0.65 + 0.35 * art::jitter(i, 23));`).
+   * `scene.rs:607` (workshop hands): `bu * 0.24` (was `bu * 0.5`).
+   * `scene.rs:823, 872` (market sellers & strollers): `0.24 * bu` (was `0.42 * bu`).
+2. **Ground UV scale, feathered grass rim & always-on inner courtyard earth (`scene.rs::land`, `lines 142–205`):**
+   * Set `let grass_uv = 72.0 * unit;`, `let earth = 48.0 * unit;`, `let cobbles = 26.0 * unit;` (and replace `80.0 * plan.unit` with `26.0 * plan.unit` in `waterfront` lines 263, 278 and `goods_yard` line 886).
+   * Shrink the solid grass hull expansion from `2.2 * plan.bu` to `1.2 * plan.bu`, then feather its outer perimeter with `let mut rim = round.clone(); rim.push(round[0]); art.way(painter, Ground::Grass, &rim, 0.2 * plan.bu, 2.2 * plan.bu, area.min, grass_uv, grass);`.
+   * Replace `if w < 14.0 && houses.len() > 300` (`line 163`) with `if houses.len() > 80` over the inner `(houses.len() / 2).clamp(40, 600)` houses (`Ground::Cobble` alpha `85` when `paved >= 0.85`, else `Ground::Earth` alpha `115`, feathered with `art.way`), so dense city blocks keep trodden urban ground at $50\text{ m}$ zoom!
+3. **Clean $50\text{ m}$ Street Mode (`bu >= 24.0`), Front-Most Hover & `folk.rs` Named Citizens (`scene.rs`):**
+   * Define `let street_clean = bu >= 24.0 && !open;`.
+   * When `street_clean` is true:
+     * Skip roof-top `icons::draw` on `Thing::Site` (`line 610`) and `Thing::Store` (`line 646`), and skip `later.icon` on `market` stalls (`line 826`) and wagons (`line 851`).
+     * Do **not** draw all `names` pills permanently (`line 728`); instead, draw a single crisp `label(...)` nameplate **only for the currently hovered building/stall**!
+   * **Single front-most hover picker:** Collect hover candidates into a `struct Hit { depth: f32, rect: Rect, label: Option<(Pos2, String)>, card: Box<dyn FnOnce() -> Card>, click: Option<ClickAction> }`. After determining `pointer = ui.input(|i| i.pointer.latest_pos()).filter(|p| close && view.contains(*p))`, pick the candidate containing `pointer` with the **maximum `depth`** (`y`). Only call `ui.interact` + `.hover(..., style_card)` on that single winner!
+   * **Named `folk.rs` walkers & stallholders:** Add a helper `fn citizen_of(w: &World, folk: &Register, s: usize, calling: folk::Calling, seed: usize) -> Option<(u32, u32)>` returning `(person_id, household_id)` by indexing deterministically (`seed % matching.len()`) into `folk.households_of(s)` whose `home.calling == calling` and picking an adult (`folk.age(p) >= 15`).
+     * On street `walkers` (`Calling` from `folk::calling_of(w, s, k)`) and `market` stallholders: when `citizen_of` returns `Some((pid, hid))`, title the `Card` **`folk.name(pid)`** (`sub = format!("aged {}, {} of {}", folk.age(pid), called, town.name)`), add a `"Household"` row (`spouse` / member count), add `.badge(good.icon, hex(&good.color))`, and set `.note("Click to follow this family.")` (clicking sets `*hearth = Some(hid)`!).
+
+---
+
+### PR 2 — Procedural Burgage Yards, Sidewalks, Shop Signs & Live Harbour Details (`+0 KB` WASM)
+
+*Covers Ranks 4 and 5, plus market aisle routing. Pure Rust in `crates/app/src/{scene.rs, dock.rs, sprites.rs}`.*
+
+#### Step 2.1 — Fenced Burgage Backyards With `"greens"` Gardens (`crates/app/src/scene.rs`)
+1. Add a helper `burgage_yard(painter: &Painter, art: &Sprites, later: &mut Layer, plot: &plan::Plot, inner: bool, brick: bool, winter: f32, bu: f32)` called for lived-in houses outside the tight square wall (`!square_rect.expand(1.1 * bu).contains(plot.at)` and `bu >= 16.0`):
+   * Compute the house's local "behind" direction from `plot.face`:
+     ```rust
+     let a = ((i32::from(plot.face) - 3) as f32 * 22.5).to_radians();
+     let along = Vec2::new(a.cos(), a.sin() * crate::sprites::SQUASH);
+     let back = Vec2::new(-a.sin(), -a.cos() * crate::sprites::SQUASH); // behind the house
+     ```
+   * Project the 4 corners of a `0.86 * bu` wide $\times$ `0.62 * bu` deep backyard starting `0.28 * bu` behind `plot.at`.
+   * Paint cultivated garden soil in the ground pass (`art.cover(painter, Ground::Earth, &corners, plot.at, 36.0 * bu / 27.0, Color32::from_rgba_unmultiplied(128, 104, 78, 175))`).
+   * Draw a low enclosure around the 3 back edges (`corners[1..4]`):
+     * In `Style::Brick` (`brick == true`): a `0.07 * bu` brick garden wall line (`Color32::from_rgb(136, 78, 60)`) with dark coping.
+     * In `Style::Timber`: vertical wooden fence posts every `0.18 * bu` + two thin rail lines (`Color32::from_rgb(112, 86, 56)`).
+   * When `winter < 0.65`, populate the yard by `plot.seed % 4` via `later`:
+     * `0 | 1` (Kitchen garden): `2` rows of **`"greens"`** (`later.draw("greens", 0, spot, 0.34 * bu, 0.0, Color32::WHITE)` — reuses the already-baked `"greens"` sprite in `sheets.rs`!).
+     * `2` (Orchard & poultry): `1` small tree (`"oak2_blossom"` in spring / `"oak2"` in summer at `0.52 * bu`) + `2` `"goose"` sprites (`bu * art::beast_size("goose")`).
+     * `3` (Work yard): `"cargo"` crate/barrel stack (`0.32 * bu`) + `1` `"pig"` (`bu * art::beast_size("pig")`).
+
+#### Step 2.2 — Flagstone Sidewalk Kerbs & Wrought-Iron Hanging Shop Signs (`crates/app/src/scene.rs`)
+1. **Sidewalk kerbs (`scene::land`):** When `(flagged || paved > 0.2) && bu >= 16.0`:
+   * Trace the 4 edges of `plan.square` with a `0.24 * bu` pale stone sidewalk band (`Color32::from_rgba_unmultiplied(198, 190, 174, 150)`) and a `1.2 px` dark stone kerb shadow line (`Color32::from_black_alpha(65)`).
+2. **Hanging shop signs (`Thing::House(i)` in `scene.rs`):**
+   * On lived-in `inner` houses (`i < plan.houses.len() / 4`) where `bu >= 22.0` and `art::jitter(plot.seed, 77) < 0.38`:
+     * Pick a local stocked craft/retail good `g` (`bread`, `cloth`, `tools`, `salted fish`, `beer`/`wine`) from `plot.seed`.
+     * Draw a thin wrought-iron bracket arm extending `0.22 * bu` from the facade at height `0.48 * bu` (`Stroke::new((0.025 * bu).max(1.0), Color32::from_rgb(48, 44, 42))`), a tiny swinging wooden board (`0.15 * bu` square, `style_card.paper` fill + `style_card.edge` border), and **`icons::draw_bare(painter, good.icon, board_center, 0.055 * bu, hex(&good.color))`**!
+
+#### Step 2.3 — Moored Ship Waterlines, Hawsers, Gangplanks, Pennants & Steam Smoke (`sprites.rs` & `dock.rs`)
+1. **Moored waterline, mast pennants & live steam smoke (`Sprites::vehicle`, `sprites.rs:212–233`):**
+   * **Moored waterline (`afloat && !moving`):** Draw a subtle breathing foam ellipse around the hull (`let pulse = 0.96 + 0.04 * (t * 1.6 + phase).sin();` using `painter.add(Shape::ellipse_stroke(at + Vec2::new(0.0, long * 0.04), Vec2::new(long * 0.46, long * 0.16) * pulse, Stroke::new((long * 0.012).max(0.8), Color32::from_white_alpha(65))))`).
+   * **Live funnel smoke:** When `matches!(craft, Craft::Steam | Craft::SteamBarge | Craft::Train)` and `(moving || (t + phase).sin() > -1.0)`:
+     * Compute the funnel top offset along `way.normalized()` (`Steam`: `-0.13 * long` along, `-0.38 * long` up; `SteamBarge`: `-0.36 * long` along, `-0.42 * long` up; `Train`: `+0.26 * long` along, `-0.36 * long` up) and emit `crate::art::smoke(painter, funnel_pos, long * if moving { 0.16 } else { 0.08 }, time, seed)`!
+   * **Waving masthead pennant:** When `matches!(craft, Craft::Sail | Craft::Ship)` and `long >= 36.0`, draw a 3-point cloth pennant at the mainmast tip (`at - Vec2::new(0.0, long * 0.77)`) fluttering with `(t * 4.5 + phase).sin()`, tinted in a deterministic Hanseatic port colour (`[red, blue, gold, green][seed % 4]`).
+2. **Mooring hawsers & wooden gangplank (`Dock::draw`, `dock.rs:215`):**
+   * When `transport.quay && plan.harbour && !off_beach && !moving && plan.port > 0 && bu >= 18.0`:
+     * Let `pier_edge = stop - seaward * (if plan.port == 0 { 0.6 } else { 1.1 }) * bu;` and `hull_axis = way.normalized() * (long * 0.34);`.
+     * Enqueue on `later` (at `pos.y - 0.05 * bu`) two sagging rope lines (`Color32::from_rgb(96, 78, 52)`) from `pos + hull_axis` and `pos - hull_axis` to bollard points on `pier_edge`, plus—while cargo is actively transferring (`now >= start + arrive && now <= leaves`)—a `0.14 * bu`-wide wooden **gangplank** bridging `pier_edge` to `pos - seaward * 0.18 * bu`!
+
+#### Step 2.4 — Market Aisle Routing & Conversing Pairs (`crates/app/src/scene.rs::market`)
+1. **Stop strollers from walking through tables (`scene.rs:854–874`):**
+   * Instead of `let feet = from.lerp(to, share);`, route each buyer along an **L-shaped aisle path** `[from, Pos2::new(to.x, from.y), to]` using `crate::street::at(&aisle, dist)` where `from` and `to` sit in the pedestrian aisle `0.26 * bu` in front of each stall (`+ Vec2::new(0.0, 0.26 * bu)`).
+   * When `!walking` (paused at a stall), face the stall (`Vec2::new(0.0, -1.0)`).
+2. **Conversing townsfolk (`scene.rs::market`):**
+   * When `open && busy >= 4`, place `2` stationary conversing pairs (`2` people `0.18 * bu` apart facing each other, `step = 0.0`) near `plan::fountain_at(&plan.square, bu) + Vec2::new(0.45 * bu, 0.15 * bu)` and in front of `plan.public` / the market hall.
+
+---
+
+### PR 3 — Targeted Blender Sheet Append: Furled-Sail Moored Ships, Market Wares & Yard Micro-Props (`~245 KB` WASM)
+
+*Covers Ranks 6, 7, and 8. Uses `python3 tools/art/render.py --add` so existing `sheet0..N` PNGs are untouched and render time is under ~2 minutes.*
+
+#### Step 3.1 — Add New Models in `tools/art/models.py`
+1. **Furled sails for moored ships (`furled_sail`, `cog(furled=False)`, `fullrig(furled=False)`):**
+   * Add `furled_sail(x, z_top, half_top, material, turn=0.0)`: draws the wooden yardarm `rod` at `z_top` plus a bundled, rope-lashed canvas cylinder (`3–4` slightly sagging `ball`/`rod` segments of radius `0.038` slung just under the yardarm) instead of the bellying `sail(...)` quad mesh, and omits the triangular staysails on `fullrig` when `furled=True`.
+   * Update `def cog(furled=False):` (`models.py:739`) and `def fullrig(furled=False):` (`models.py:761`) to call `furled_sail(...)` when `furled` is `True` (also lowering the bow/stern deck cargo visibility—note `cog` already has barrels & crates on deck at `models.py:754` that become clearly visible once the sail is furled!).
+2. **4 Market Table-Wares Variants + Bare Trestle (`models.py:521`):**
+   * `table_cloth()`: wooden trestle (`roofed=False`) stacked with folded bolts of wool/linen cloth (`box`es in madder red `a8383b`, woad blue `3b5e8c`, ochre `c8963e`, unbleached `e6dec8`).
+   * `table_bread()`: wooden trestle with crusty round loaves, braided loaves, and two open flour `sacks` beside the legs.
+   * `table_fish()`: wooden trestle with tilted herring `barrel`s, glistening silver-blue fish rows, and wicker `basket`s.
+   * `table_iron()`: wooden trestle with anvils/hammers, iron pots, coiled wire, and folded `furs` pelts.
+   * `trestle_bare()`: two wooden A-frame trestle legs and bare plank top (`0.72 × 0.28 × 0.20`, zero wares) for closed evening / unlet pitches.
+3. **6 Composable Yard & Quay Micro-Props (`models.py`):**
+   * `laundry()`: two wooden posts (`0.65 bu` apart) with a sagging cord and `4` hanging white/ecru shirts & sheets (`cloth` material).
+   * `handcart()`: small two-wheeled wooden push-barrow (`0.48 bu` long) with a sack.
+   * `well_pump()`: circular stone wellhead / cast-iron hand-pump with a wooden bucket.
+   * `woodstack()`: neat split-log rick (`0.45 bu` wide) under a bark roof board.
+   * `bench_pots()`: low wooden doorstep bench with two terracotta flower/herb pots.
+   * `slipway()`: timber keel & curved hull ribs on wooden stocks (`1.3 bu` long) for waterfront boatyards.
+
+#### Step 3.2 — Register Jobs in `tools/art/render.py` & Run `--add`
+1. In `render.py::jobs()` (`lines 42–95`):
+   * Under market sprites (`line 56`), add:
+     ```python
+     ("table_cloth", 120, 0.85, m.table_cloth, [0.0]),
+     ("table_bread", 120, 0.85, m.table_bread, [0.0]),
+     ("table_fish", 120, 0.85, m.table_fish, [0.0]),
+     ("table_iron", 120, 0.85, m.table_iron, [0.0]),
+     ("trestle_bare", 120, 0.85, m.trestle_bare, [0.0]),
+     ("laundry", 120, 0.65, m.laundry, [0.0]),
+     ("handcart", 120, 0.5, m.handcart, [18.0]),
+     ("well_pump", 120, 0.45, m.well_pump, [18.0]),
+     ("woodstack", 120, 0.5, m.woodstack, [12.0]),
+     ("bench_pots", 120, 0.45, m.bench_pots, [0.0]),
+     ("slipway", 110, 1.3, m.slipway, [18.0]),
+     ```
+   * Under ships (`line 92`), add:
+     ```python
+     ("cog_moored", 110, 2.0, lambda: m.cog(True), around),
+     ("fullrig_moored", 110, 2.9, lambda: m.fullrig(True), around),
+     ```
+   * Ensure `"laundry"` is included in `moving` (`line 94`) if you don't want a `_snow` duplicate, while letting `trestle_bare`, `handcart`, `well_pump`, `woodstack`, `bench_pots`, and `slipway` automatically get `_snow` overlays; and include `"cog_moored"`, `"fullrig_moored"` in `AFLOAT` (`line 125`, already matched via `name.split("_")[0] in AFLOAT`!).
+2. Render **only** the new sheet:
+   ```sh
+   python3 tools/art/render.py --add table_cloth table_bread table_fish table_iron trestle_bare laundry handcart well_pump woodstack bench_pots slipway cog_moored fullrig_moored
+   ```
+
+#### Step 3.3 — Wire the New Sprites Into `sprites.rs` & `scene.rs`
+1. **Furled sails when moored (`Sprites::vehicle`, `sprites.rs:186`):**
+   ```rust
+   (Craft::Sail, _) if !moving && self.found.contains_key(&("cog_moored", 0)) => "cog_moored",
+   (Craft::Ship, _) if !moving && self.found.contains_key(&("fullrig_moored", 0)) => "fullrig_moored",
+   ```
+   *(Gracefully falls back to `"cog"` / `"fullrig"` if the sheet hasn't been rendered yet!)*
+2. **Good-specific market tables & evening trestles (`scene.rs::market`, `lines 786–818`):**
+   * For bare/closed pitches (`None`), replace the 2D `painter.rect_filled` block (`lines 789–795`) with `later.draw("trestle_bare", 0, base, size, 0.0, white);`.
+   * For open `"tilt"` and `"awning"` stalls, pick the table sprite from `good.icon` (`Icon::Bolt | Icon::Fleece | Icon::Pelt => "table_cloth"`, `Icon::Loaf | Icon::Sheaf => "table_bread"`, `Icon::Fish | Icon::Barrel | Icon::Crystal => "table_fish"`, `Icon::Tool | Icon::Lump | Icon::Log => "table_iron"`), drawing `"tilt"` or `"awning"` on top!
+3. **Scatter yard micro-props & harbour slipway (`scene.rs`):**
+   * In `burgage_yard` (from PR 2), pick `1` micro-prop (`["laundry", "handcart", "well_pump", "woodstack", "bench_pots"][plot.seed % 5]`) for ~60% of lived-in houses at `0.55–0.75 * bu`.
+   * When `plan.harbour && plan.port >= 1`, place one `"slipway"` (`1.1 * bu`) on the shore just past `plan.piers.last()` (`pier + along_shore * 2.2 * bu - seaward * 0.4 * bu`) with a hover card `"The Boatyard"`.
+
+---
+
+## 6. Automated Tests & Verification Checklist for SDE-2
+
+### 6.1 Unit Tests to Add (`crates/app`)
+1. **`no_house_overlaps_goods_yard_station_or_rail_roof_zone` (`crates/app/src/plan.rs`, `mod tests`):**
+   * Load `packs/steam_1850.toml`, lay out all 24 settlements at `people = 900`, and assert:
+     * Zero `plan.houses` lie inside `plan.yard.expand2(Vec2::new(0.3 * plan.bu, 0.4 * plan.bu))` or the station rect `Rect::from_center_size(Pos2::new(plan.yard.center().x, plan.yard.bottom() + 0.35 * plan.bu), Vec2::new(2.3 * plan.bu, 0.85 * plan.bu))`.
+     * For every `r` in `&plan.rail` and `h` in `&plan.houses` with `(h.at.x - r.x).abs() < 0.6 * plan.bu`, assert `!(r.y - 0.4 * plan.bu..r.y + 1.15 * plan.bu).contains(&h.at.y)` (proving no south-side roof can cross the tracks).
+2. **`people_fit_under_doors_and_stalls_and_scale_bar_reaches_50m` (`crates/app/src/main.rs`, `mod tests`):**
+   * Assert adult walker height `0.25 < 0.27` (door height in `models.py:139`) and `0.24 < 0.34` (stall eave `0.52 * 0.66`).
+   * Assert that at `unit = MOST_UNIT` (`90.0`), `tile = MOST_UNIT * 3000.0 / 15.0` (`18,000 pt/tile`), `scale_bar`'s candidate finder picks `0.025` km (`"25 m"`, $150 \le 140$ false $\implies$ `0.01` or `0.02` if needed: check `0.02 / 3.0 * 18000.0 = 120.0 pt <= 140.0`! Add `0.02` ($20\text{ m}$) to the list so `unit = 60` shows **`50 m`** (`0.05 / 3.0 * 12000 = 200` $\to$ at `unit = 42`–`84` shows `50 m`, and at `unit = 90` shows **`20 m`**!)).
+   *(SDE-2 note: include `[..., 0.2, 0.1, 0.05, 0.02_f32]` in `scale_bar` so `50 m` appears throughout `unit = 21..42` on `3 km` tiles and `20 m` appears at `MOST_UNIT = 90`!)*
+3. **`every_new_sprite_is_in_sheets` (`crates/app/src/assets.rs`, `mod tests`, PR 3):**
+   * Assert `SPRITES` contains `"cog_moored"`, `"fullrig_moored"`, `"table_cloth"`, `"table_bread"`, `"table_fish"`, `"table_iron"`, `"trestle_bare"`, `"laundry"`, `"handcart"`, `"well_pump"`, `"woodstack"`, `"bench_pots"`, and `"slipway"`.
+
+### 6.2 Pre-Handoff Checklist (`CLAUDE.md`)
+- [ ] `cargo check` passes; commit & update `llm/silk-and-sails-source.txt` + `llm/VERSION.txt` via the pre-commit hook.
+- [ ] `cargo test --release` passes all unit & suite tests.
+- [ ] `./build-web.sh` builds cleanly with zero warnings; check `web/pkg/build.json` (`+0 KB` in PR 1 & PR 2; `< +300 KB` unpacked in PR 3).
+- [ ] Visual smoke check at the **`50 m`** and **`20 m`** scale bars across **1400**, **1690**, and **1850** (`Northern Europe`, `Finland`, `Spain`) on desktop (`1400 × 900`) and mobile (`375 × 812`):
+  - Pedestrians fit through doors, walk on sidewalks/aisles, and show real `folk.rs` names & family links on hover.
+  - Moored cogs & full-rigged ships furl their sails, ride with waterline ripples, hawsers, and gangplanks, and 1850 steamers/trains puff smoke.
+  - Cobbles match doorway stone setts, burgage yards show fences + `"greens"` gardens + varied props, and no house roofs cover 1850 railway tracks.
 ===== FILE: docs/tools-and-technology.md =====
 
 # Tools, technology and mines: design sketch
@@ -21188,6 +21539,8 @@ pub struct Card {
     pub sub: String,
     pub rows: Vec<(String, String)>,
     pub note: String,
+    /// A small drawing beside the title.
+    pub badge: Option<(sim_core::config::Icon, Color32)>,
 }
 
 impl Card {
@@ -21202,6 +21555,11 @@ impl Card {
 
     pub fn note(mut self, note: impl Into<String>) -> Card {
         self.note = note.into();
+        self
+    }
+
+    pub fn badge(mut self, icon: sim_core::config::Icon, color: Color32) -> Card {
+        self.badge = Some((icon, color));
         self
     }
 
@@ -21220,7 +21578,13 @@ impl Card {
         tip.show(|ui| {
             ui.set_max_width(280.0);
             let text = |t: &str, heading: bool, size: f32, colour: Color32| RichText::new(t).font(font(lettering, heading, size)).color(colour);
-            ui.label(text(&self.title, true, 20.0, ink));
+            ui.horizontal(|ui| {
+                ui.label(text(&self.title, true, 20.0, ink));
+                if let Some((icon, colour)) = self.badge {
+                    let (r, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());
+                    crate::icons::draw_bare(ui.painter(), icon, r.center(), 8.0, colour);
+                }
+            });
             if !self.sub.is_empty() {
                 ui.label(text(&self.sub, false, 13.0, edge));
             }
@@ -21781,7 +22145,7 @@ impl Dock {
             } else {
                 None
             };
-            let long = bu * if transport.quay { crate::sprites::length(craft) } else if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.25 };
+            let long = bu * crate::sprites::length(craft);
             later.vehicle(craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             if off_beach && !moving {
                 let phase = ((now - start) * 0.25).fract() as f32;
@@ -21854,7 +22218,7 @@ impl Dock {
                 run = -run;
             }
             pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
-            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, d.good, true);
+            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, crate::sprites::length(sim_core::config::Craft::Cart) * bu, run, now, d.good, true);
         }
     }
 
@@ -21881,7 +22245,7 @@ impl Dock {
                 let inland = plan.road.first().is_some_and(|&p| !plan.by_water(p));
                 let (pos, run) = street::at(&plan.road, if inland { back } else { street::length(&plan.road) - back });
                 carts += 1;
-                (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, 1.1 * bu)
+                (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, crate::sprites::length(transport.craft()) * bu)
             };
             later.vehicle(transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
         }
@@ -21907,7 +22271,7 @@ fn cart_run(later: &mut Layer, plan: &Plan, store: usize, shed: Pos2, gone: f32,
         run = -run;
     }
     pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
-    later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, f64::from(gone), seed, true);
+    later.vehicle(sim_core::config::Craft::Cart, loaded, pos, crate::sprites::length(sim_core::config::Craft::Cart) * bu, run, f64::from(gone), seed, true);
 }
 
 /// A file of porters carrying a good along a way, each walking back empty once
@@ -21932,12 +22296,11 @@ fn porters(later: &mut Layer, w: &World, g: usize, way: &[Pos2], gone: f32, bu: 
         }
         // Keeping to the right, so that the two streams pass.
         let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
-        let h = 0.5 * bu;
+        let h = crate::scene::PERSON * bu;
         let step = ((out / bu) * 4.5).sin();
-        later.person(feet, h, Color32::from_rgb(170, 120, 60), step, run, seed + k);
-        if laden {
-            later.icon(good.icon, feet - Vec2::new(0.0, h * 0.95), 3.0 * bu / 27.0, hex(&good.color));
-        }
+        // Laden, they carry a sack the colour of the good; empty-handed, none.
+        let coat = if laden { hex(&good.color) } else { Color32::from_rgb(140, 118, 88) };
+        later.person_as(feet, h, coat, step, run, seed + k, Some(if laden { 2 } else { 0 }));
     }
 }
 
@@ -21967,7 +22330,7 @@ pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
                 run = -run;
             }
             pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
-            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, k + 5, true);
+            later.vehicle(sim_core::config::Craft::Cart, loaded, pos, crate::sprites::length(sim_core::config::Craft::Cart) * bu, run, now, k + 5, true);
         }
     }
     for (k, site) in town.sites.iter().enumerate().filter(|(_, site)| site.made > 0.1).take(10) {
@@ -21993,10 +22356,8 @@ pub fn shuttles(later: &mut Layer, w: &World, s: usize, plan: &Plan, now: f64) {
         };
         let (spot, run) = street::at(line, far);
         let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
-        later.person(feet, 0.46 * bu, Color32::from_rgb(120, 112, 100), ((far / bu) * 4.5).sin(), run, 900 + k);
-        if let Some(g) = load {
-            later.icon(w.config.goods[g].icon, feet - Vec2::new(0.0, 0.44 * bu), 2.6 * bu / 27.0, hex(&w.config.goods[g].color));
-        }
+        let coat = load.map_or(Color32::from_rgb(120, 112, 100), |g| hex(&w.config.goods[g].color));
+        later.person_as(feet, 0.23 * bu, coat, ((far / bu) * 4.5).sin(), run, 900 + k, load.map(|_| 2));
     }
 }
 
@@ -23522,8 +23883,15 @@ mod tests {
 use eframe::egui::{self, Color32, Pos2, Stroke, Vec2};
 use sim_core::config::Icon;
 
-/// Draws `icon` centred on `at`, `r` being half its width.
+/// Draws `icon` centred on `at`, `r` being half its width, on a pale disc that
+/// keeps it clear of the ground under it.
 pub fn draw(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color32) {
+    painter.circle_filled(at, r * 1.25, Color32::from_white_alpha(225));
+    draw_bare(painter, icon, at, r, color);
+}
+
+/// The drawing alone.
+pub fn draw_bare(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color32) {
     let p = |x: f32, y: f32| at + Vec2::new(x, y) * r;
     let edge = Stroke::new((r * 0.12).max(0.8), Color32::BLACK);
     let shape = |points: &[(f32, f32)]| {
@@ -23533,8 +23901,6 @@ pub fn draw(painter: &egui::Painter, icon: Icon, at: Pos2, r: f32, color: Color3
     let line = |a: (f32, f32), b: (f32, f32), stroke: Stroke| {
         painter.line_segment([p(a.0, a.1), p(b.0, b.1)], stroke);
     };
-    // A pale disc keeps the drawing clear of the ground under it.
-    painter.circle_filled(at, r * 1.25, Color32::from_white_alpha(225));
     match icon {
         Icon::Log => {
             for y in [-0.35, 0.35] {
@@ -23691,7 +24057,7 @@ pub fn show(ui: &mut egui::Ui, area: Rect, lens: &mut Lens, open: &mut Option<bo
 
 use crate::icons;
 use crate::sprites::Sprites;
-use eframe::egui::{Color32, Painter, Pos2, Vec2};
+use eframe::egui::{Color32, Painter, Pos2, Rect, Vec2};
 use sim_core::config::Craft;
 
 pub struct Layer<'a> {
@@ -23701,11 +24067,20 @@ pub struct Layer<'a> {
     /// How far down the screen the last thing stands: what it carries or wears
     /// goes with it.
     last: f32,
+    /// What stands outside this is not worth drawing.
+    clip: Rect,
+    /// Whether the last thing was left out, and what it carries with it.
+    out: bool,
 }
 
 impl<'a> Layer<'a> {
-    pub fn new(painter: &'a Painter, art: &'a Sprites) -> Self {
-        Layer { painter, art, items: Vec::new(), last: 0.0 }
+    pub fn new(painter: &'a Painter, art: &'a Sprites, clip: Rect) -> Self {
+        Layer { painter, art, items: Vec::new(), last: 0.0, clip, out: false }
+    }
+
+    fn left_out(&mut self, at: Pos2) -> bool {
+        self.out = !self.clip.contains(at);
+        self.out
     }
 
     /// Something standing at `depth` down the screen.
@@ -23719,25 +24094,42 @@ impl<'a> Layer<'a> {
     }
 
     pub fn person(&mut self, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize) {
+        self.person_as(feet, high, coat, step, way, seed, None);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn person_as(&mut self, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize, kind: Option<usize>) {
+        if self.left_out(feet) {
+            return;
+        }
         let (art, painter) = (self.art, self.painter);
         self.last = feet.y;
-        self.add(feet.y, move || art.person(painter, feet, high, coat, step, way, seed));
+        self.add(feet.y, move || art.person_as(painter, feet, high, coat, step, way, seed, kind));
     }
 
     #[allow(clippy::too_many_arguments)]
     pub fn vehicle(&mut self, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
+        if self.left_out(at) {
+            return;
+        }
         let (art, painter) = (self.art, self.painter);
         self.last = at.y;
         self.add(at.y, move || art.vehicle(painter, craft, loaded, at, long, way, time, seed, moving));
     }
 
     pub fn draw(&mut self, name: &'a str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
+        if self.left_out(at) {
+            return;
+        }
         let (art, painter) = (self.art, self.painter);
         self.last = at.y;
         self.add(at.y, move || art.draw(painter, name, heading, at, unit, roll, tint));
     }
 
     pub fn icon(&mut self, icon: sim_core::config::Icon, at: Pos2, size: f32, color: Color32) {
+        if self.out {
+            return;
+        }
         let painter = self.painter;
         self.add(self.last, move || icons::draw(painter, icon, at, size, color));
     }
@@ -24254,9 +24646,9 @@ fn new_log(world: &World, every: u64) -> Log {
 }
 
 /// The closest the map comes: screen points to one unit of the pictures.
-const MOST_UNIT: f32 = 60.0;
+const MOST_UNIT: f32 = 90.0;
 /// Where looking inside a town comes to rest.
-const LOOK_UNIT: f32 = 17.0;
+const LOOK_UNIT: f32 = 22.0;
 /// From how close a town is drawn as its plan, then with its buildings, then
 /// with its people.
 const PLAN_UNIT: f32 = 0.25;
@@ -25169,11 +25561,7 @@ impl App {
     /// A bar in the corner of the map that says how far it is.
     fn scale_bar(&self, painter: &egui::Painter, area: Rect, tile: f32) {
         let km = self.world.config.map.km_per_tile as f32;
-        // The longest round distance that stays short on screen.
-        let length = [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1_f32]
-            .into_iter()
-            .find(|d| d / km * tile <= 140.0)
-            .unwrap_or(0.1);
+        let length = bar_km(km, tile);
         let wide = length / km * tile;
         let start = area.right_bottom() + Vec2::new(-wide - 14.0, -12.0);
         let end = start + Vec2::new(wide, 0.0);
@@ -25285,11 +25673,22 @@ impl App {
             let rect = Rect::from_min_max(origin + covers.min.to_vec2() * tile, origin + covers.max.to_vec2() * tile);
             painter.image(texture, rect, all, year.wash().gamma_multiply(much));
         }
-        if (DETAIL_TILE..120.0).contains(&tile) {
-            for i in (0..cols * rows).filter(|&i| w.map.at(i) == Terrain::Sea) {
+        if tile >= DETAIL_TILE {
+            let unit = tile * METRES_PER_UNIT / (w.config.map.km_per_tile as f32 * 1000.0);
+            let drift = origin + Vec2::new((time * 0.14) as f32, (time * 0.06) as f32) * unit;
+            for i in (0..cols * rows).filter(|&i| matches!(w.map.at(i), Terrain::Sea | Terrain::River)) {
                 let rect = Rect::from_min_size(corner(i), Vec2::splat(tile));
-                if rect.intersects(area) {
-                    art::waves(&painter, rect, i, time);
+                if !rect.intersects(area) {
+                    continue;
+                }
+                if tile < 120.0 {
+                    if w.map.at(i) == Terrain::Sea {
+                        art::waves(&painter, rect, i, time);
+                    }
+                } else {
+                    // Close to, the water itself slides by.
+                    let corners = [rect.left_top(), rect.right_top(), rect.right_bottom(), rect.left_bottom()];
+                    pictures.cover(&painter, sprites::Ground::Water, &corners, drift, 12.0 * unit, Color32::from_white_alpha(32));
                 }
             }
         }
@@ -25939,9 +26338,26 @@ fn main() {
     });
 }
 
+/// The longest round distance that stays short on screen, in kilometres, for
+/// a map of `km` to a tile drawn `tile` points wide.
+fn bar_km(km: f32, tile: f32) -> f32 {
+    [1000.0, 500.0, 200.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05, 0.02_f32]
+        .into_iter()
+        .find(|d| d / km * tile <= 140.0)
+        .unwrap_or(0.02)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_scale_bar_reaches_street_distances() {
+        // On a 3 km tile, fifty metres at a middling zoom and twenty at the closest.
+        let tile = |unit: f32| unit * 3000.0 / METRES_PER_UNIT;
+        assert_eq!(bar_km(3.0, tile(30.0)), 0.05);
+        assert_eq!(bar_km(3.0, tile(MOST_UNIT)), 0.02);
+    }
 
     #[test]
     fn travellers_start_and_stop_gently_without_leaping() {
@@ -26721,15 +27137,20 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         ground.keep_clear(lane, 5.5 * unit);
     }
     ground.take(Rect::from_points(&square).shrink(6.0 * unit));
-    let yard = ground.place(heart + Vec2::new(rx + 3.5 * bu, 2.0 * bu), 4.5 * bu, 1.8 * bu, base + 6);
-    let yard = Rect::from_center_size(yard.at - Vec2::new(0.0, yard.d * 0.1), Vec2::new(yard.w, yard.d));
+    let yard_plot = ground.place(heart + Vec2::new(rx + 3.5 * bu, 2.0 * bu), 4.8 * bu, 2.2 * bu, base + 6);
+    let yard = Rect::from_center_size(yard_plot.at - Vec2::new(0.0, 0.25 * bu), Vec2::new(4.5, 1.7) * bu);
+    // Room for the heaps at its head and the station and platform at its foot.
+    ground.take(Rect::from_min_max(yard.min - Vec2::new(0.35, 0.45) * bu, yard.max + Vec2::new(0.35, 0.85) * bu));
     // The line is kept clear of building, out past the yard and away from
     // the water.
     let rail: Vec<Pos2> = if w.config.transports.iter().any(|t| t.needs.is_some()) {
         let (from, to) = if seaward.x > 0.4 && harbour { (yard.right(), area.left()) } else { (yard.left(), area.right()) };
-        let y = yard.bottom() + 0.45 * bu;
+        let y = yard.bottom() + 0.55 * bu;
         let line: Vec<Pos2> = (0..=60).map(|i| Pos2::new(from + (to - from) * i as f32 / 60.0, y)).take_while(|&p| !wet(p)).collect();
-        ground.keep_clear(&line, 0.4 * bu);
+        ground.keep_clear(&line, 0.45 * bu);
+        // Roofs to the south of the line reach up over it: keep them back.
+        let guard: Vec<Pos2> = line.iter().map(|&p| p + Vec2::new(0.0, 0.7 * bu)).collect();
+        ground.keep_clear(&guard, 0.55 * bu);
         line
     } else {
         Vec::new()
@@ -26816,7 +27237,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
             let crowded = frontage.iter().any(|h| h.at.distance(spot) < 0.55 * bu);
             let public = own.is_some_and(|r| r.contains(spot));
-            if frontage.len() < wanted && !crowded && !public && !wet(spot) && !ground.way_near(spot, 0.42 * bu) {
+            let railway = !rail.is_empty() && yard.expand2(Vec2::new(0.3, 0.4) * bu).contains(spot) || rail.iter().any(|r| (r.x - spot.x).abs() < 0.6 * bu && (r.y - 0.4 * bu..r.y + 1.15 * bu).contains(&spot.y));
+            if frontage.len() < wanted && !crowded && !public && !railway && !wet(spot) && !ground.way_near(spot, 0.42 * bu) {
                 ground.take(Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7));
                 frontage.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + frontage.len(), face });
             }
@@ -26956,7 +27378,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     let (face, size) = facing(to);
                     let size = size * bu;
                     let clear = half + 1.5 * unit + size.x * 0.5 * normal.x.abs() + size.y * 0.5 * normal.y.abs();
-                    let spot = p - to * (clear + back * (size.y + 0.25 * bu));
+                    let spot = p - to * (clear + back * (size.y + 0.65 * bu));
                     let far = far_out(spot);
                     fronts.push(((far + back * 2.0 * bu) / busy, spot, face, size));
                 }
@@ -27219,6 +27641,22 @@ mod tests {
 
     fn inland<'a>(wet: &'a dyn Fn(Vec2) -> bool) -> Site<'a> {
         Site { water: None, wet, gates: Vec::new(), peak: 0, afield: 0.0 }
+    }
+
+    #[test]
+    fn no_house_stands_in_the_goods_yard_or_roofs_the_railway() {
+        let mut w = World::new(Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap());
+        for t in 0..w.settlements.len() {
+            peopled(&mut w, t, 900);
+            let plan = lay_out(&w, t, &inland(&dry));
+            let bu = plan.bu;
+            let station = Rect::from_center_size(Pos2::new(plan.yard.center().x, plan.yard.bottom() + 0.35 * bu), Vec2::new(2.3, 0.85) * bu);
+            for h in &plan.houses {
+                assert!(!plan.yard.expand2(Vec2::new(0.3, 0.4) * bu).contains(h.at) && !station.contains(h.at), "town {t}: a house in the yard at {:?}", h.at);
+                let roofs = plan.rail.iter().any(|r| (h.at.x - r.x).abs() < 0.6 * bu && (r.y - 0.4 * bu..r.y + 1.15 * bu).contains(&h.at.y));
+                assert!(!roofs, "town {t}: a roof over the line at {:?}", h.at);
+            }
+        }
     }
 
     #[test]
@@ -28311,9 +28749,71 @@ use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Sh
 use sim_core::config::Look;
 use sim_core::{Place, World};
 
-/// Gives a part of the picture a card to show on hover.
-fn explain(ui: &egui::Ui, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, style: &assets::Style, card: Card) {
-    card.hover(&ui.interact(rect, ui.scope_id().with(key), Sense::hover()), style);
+/// How high a grown person is drawn, in units of the model: they pass under a
+/// cottage door.
+pub const PERSON: f32 = 0.25;
+
+/// What a click on something does.
+#[derive(Clone, Copy)]
+enum Click {
+    Trader(usize),
+    Family(u32),
+}
+
+/// Something under the pointer.
+struct Hit {
+    rect: Rect,
+    key: egui::Id,
+    card: Card,
+    click: Option<Click>,
+    name: Option<(Pos2, String)>,
+}
+
+/// All that lies under the pointer. Only the front-most, the one standing
+/// lowest on the screen, is named and has its card shown.
+struct Hits {
+    pointer: Option<Pos2>,
+    base: egui::Id,
+    front: Option<Hit>,
+}
+
+impl Hits {
+    fn over(&self, rect: Rect) -> bool {
+        self.pointer.is_some_and(|p| rect.contains(p)) && self.front.as_ref().is_none_or(|h| rect.bottom() >= h.rect.bottom())
+    }
+
+    fn add(&mut self, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, card: Card, click: Option<Click>, name: Option<(Pos2, String)>) {
+        if self.over(rect) {
+            self.front = Some(Hit { rect, key: self.base.with(key), card, click, name });
+        }
+    }
+}
+
+/// Puts a card on whatever `rect` covers.
+fn explain(hits: &mut Hits, rect: Rect, key: impl std::hash::Hash + std::fmt::Debug, card: Card) {
+    hits.add(rect, key, card, None, None);
+}
+
+/// A grown member of one of the households of a calling, the same one each time
+/// for a `seed`.
+fn citizen_of(folk: &Register, s: usize, calling: folk::Calling, seed: usize) -> Option<(u32, u32)> {
+    let homes: Vec<u32> = folk.households_of(s).iter().copied().filter(|&h| folk.households[h as usize].calling == calling).collect();
+    let &home = homes.get(seed % homes.len().max(1))?;
+    let grown: Vec<u32> = folk.households[home as usize].members.iter().copied().filter(|&p| folk.age(p) >= 15).collect();
+    grown.get(seed / homes.len() % grown.len().max(1)).map(|&p| (p, home))
+}
+
+/// The card of a named townsman or townswoman.
+fn citizen_card(folk: &Register, person: u32, household: u32, called: &str, town: &str) -> Card {
+    let members = &folk.households[household as usize].members;
+    let others = members.len().saturating_sub(1);
+    let kin = match folk.people[person as usize].spouse.filter(|p| members.contains(p)) {
+        Some(p) if others > 1 => format!("with {} and {} more", folk.given(p), others - 1),
+        Some(p) => format!("with {}", folk.given(p)),
+        None if others == 0 => "alone".to_string(),
+        None => format!("{others} more under one roof"),
+    };
+    Card::new(folk.name(person), format!("aged {}, {called} of {town}", folk.age(person))).row("Household", kin)
 }
 
 /// What is written of the families under one drawn roof.
@@ -28477,9 +28977,12 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
     let grass = year.grass() * mix(white, Color32::from_rgb(255, 208, 140), dry);
     let deep = art.snow.get();
     let lying = |much: f32| Color32::from_white_alpha((deep * much) as u8);
+    // One repeat of each ground, small enough that stones and blades are of a
+    // size with the doors.
+    let (grass_uv, earth, cobbles) = (72.0 * unit, 48.0 * unit, 26.0 * unit);
     // Cleared ground about the houses, over whatever the country is there.
     if houses.len() > 2 {
-        let wide = 2.2 * plan.bu;
+        let wide = 1.2 * plan.bu;
         let about: Vec<Pos2> = houses
             .iter()
             .flat_map(|&p| [Vec2::new(wide, 0.0), Vec2::new(-wide, 0.0), Vec2::new(0.0, wide), Vec2::new(0.0, -wide)].map(|by| p + by))
@@ -28487,33 +28990,41 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
         let round = ashore(plan, plan::hull(about));
         for k in 1..round.len().saturating_sub(1) {
             let corner = [round[0], round[k], round[k + 1]];
-            art.cover(painter, Ground::Grass, &corner, area.min, 190.0 * unit, grass);
+            art.cover(painter, Ground::Grass, &corner, area.min, grass_uv, grass);
             if deep > 0.0 {
-                art.cover(painter, Ground::Snow, &corner, area.min, 190.0 * unit, lying(228.0));
+                art.cover(painter, Ground::Snow, &corner, area.min, grass_uv, lying(228.0));
             }
+        }
+        for run in inland(plan, &round, 2.5 * plan.bu) {
+            art.way(painter, Ground::Grass, &run, 0.2 * plan.bu, 2.2 * plan.bu, area.min, grass_uv, grass);
         }
     }
     // Trodden earth about each house.
     let w = plan.bu;
-    if w < 14.0 && houses.len() > 300 {
-        let round = ashore(plan, plan::hull(houses.to_vec()));
+    // A built-up middle is trodden all over, and paved where the town has
+    // paid for it.
+    if houses.len() > 80 {
+        let inner = (houses.len() / 2).clamp(40, 600).min(houses.len());
+        let round = ashore(plan, plan::hull(houses[..inner].to_vec()));
+        let (kind, size, shade) = if paved >= 0.85 { (Ground::Cobble, cobbles, 85) } else { (Ground::Earth, earth, 115) };
         for k in 1..round.len().saturating_sub(1) {
-            art.cover(painter, Ground::Earth, &[round[0], round[k], round[k + 1]], area.min, 130.0 * unit, Color32::from_white_alpha(90));
+            art.cover(painter, kind, &[round[0], round[k], round[k + 1]], area.min, size, Color32::from_white_alpha(shade));
+        }
+        for run in inland(plan, &round, 1.5 * plan.bu) {
+            art.way(painter, kind, &run, 0.0, plan.bu, area.min, size, Color32::from_white_alpha(shade / 2));
         }
     }
     let seen = painter.clip_rect().expand(w);
     for &at in houses.iter().filter(|&&at| (w >= 14.0 || houses.len() <= 300) && seen.contains(at)) {
-        art.way(painter, Ground::Earth, &[at - Vec2::new(w * 0.25, -w * 0.04), at + Vec2::new(w * 0.25, w * 0.04)], w * 0.25, w * 0.4, area.min, 130.0 * unit, Color32::from_white_alpha(150));
+        art.way(painter, Ground::Earth, &[at - Vec2::new(w * 0.25, -w * 0.04), at + Vec2::new(w * 0.25, w * 0.04)], w * 0.25, w * 0.4, area.min, earth, Color32::from_white_alpha(150));
     }
     // Earth streets, cobbled from the middle outwards as far as the town has
     // paid for: the square first, then the main road, then the ring.
-    let earth = 110.0 * unit;
     for lane in &plan.lanes {
         art.way(painter, Ground::Earth, lane, 9.0 * unit, 5.0 * unit, area.min, earth, white);
     }
     art.way(painter, Ground::Earth, &plan.road, 16.0 * unit, 7.0 * unit, area.min, earth, white);
     let middle = Rect::from_points(&plan.square).center();
-    let cobbles = 80.0 * unit;
     let gone = ((paved - 0.2) / 0.5).clamp(0.0, 1.0);
     if gone > 0.0 {
         let n = plan.road.len();
@@ -28558,6 +29069,22 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
 
 fn area_of(plan: &plan::Plan) -> Pos2 {
     plan.area.min
+}
+
+/// The stretches of a shape's outline that stand at least `clear` back from the
+/// water, over which its edge may be softened.
+fn inland(plan: &plan::Plan, shape: &[Pos2], clear: f32) -> Vec<Vec<Pos2>> {
+    let mut runs: Vec<Vec<Pos2>> = vec![Vec::new()];
+    for k in 0..=shape.len() {
+        let Some(&p) = shape.get(k % shape.len().max(1)) else { break };
+        let near = plan.shore.iter().any(|q| q.distance(p) < clear);
+        match runs.last_mut() {
+            Some(run) if !near => run.push(p),
+            _ => runs.push(Vec::new()),
+        }
+    }
+    runs.retain(|r| r.len() > 1);
+    runs
 }
 
 /// The part of a shape that lies landward of the waterfront, so that no lawn
@@ -28642,7 +29169,7 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
             // Carts would sink in dry sand: a hard of gravel and timber is laid
             // from the store to the landing.
             for &pier in &plan.piers {
-                art.way(painter, Ground::Cobble, &[shed.at, pier + sea * 0.2 * bu], 0.9 * bu, 0.2 * bu, origin, 80.0 * plan.unit, Color32::from_rgb(186, 170, 146));
+                art.way(painter, Ground::Cobble, &[shed.at, pier + sea * 0.2 * bu], 0.9 * bu, 0.2 * bu, origin, 26.0 * plan.unit, Color32::from_rgb(186, 170, 146));
                 let along = (pier - shed.at).normalized();
                 let across = along.rot90() * 0.4 * bu;
                 for k in 0..(shed.at.distance(pier) / (0.22 * bu)) as usize {
@@ -28661,7 +29188,7 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
         }
         return;
     }
-    art.way(painter, Ground::Cobble, &back, 2.0 * bu, 0.15 * bu, origin, 80.0 * plan.unit, white);
+    art.way(painter, Ground::Cobble, &back, 2.0 * bu, 0.15 * bu, origin, 26.0 * plan.unit, white);
     let edge: Vec<Pos2> = plan.shore.iter().map(|&p| p + sea * 0.2 * bu).collect();
     // The wall falls to the water, seen where the water lies below it on the
     // screen, and throws its shade there.
@@ -28878,13 +29405,16 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         let from = i * standing / n;
         from..((i + 1) * standing / n).max(from + 1).min(standing)
     };
-    // Only what can be seen is drawn, and only the house pointed at is asked
-    // about: a great town has thousands.
+    // Only what can be seen is drawn, and only what is pointed at asked about:
+    // a great town has thousands of houses.
     let seen = view.expand(2.5 * bu);
-    let pointed = ui
-        .input(|i| i.pointer.latest_pos())
-        .filter(|p| close && view.contains(*p))
-        .and_then(|p| (0..plan.houses.len()).filter(|&i| around(&plan.houses[i]).contains(p)).max_by(|&a, &b| plan.houses[a].at.y.total_cmp(&plan.houses[b].at.y)));
+    let mut hits = Hits {
+        pointer: ui.input(|i| i.pointer.latest_pos().or(i.pointer.interact_pos())).filter(|p| close && view.contains(*p)),
+        base: ui.scope_id(),
+        front: None,
+    };
+    // Close to, the streets are left clear of signs and names.
+    let street = plan.bu >= 24.0 && !open;
     // Seen from far off, small things are left out.
     let far = bu < 14.0;
     let style = w.config.style;
@@ -28925,11 +29455,11 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     let mut names: Vec<(Pos2, String)> = Vec::new();
     let mut marks: Vec<Pos2> = Vec::new();
     // All that moves about, to be drawn in turn with the buildings.
-    let mut later = Layer::new(painter, art);
+    let mut later = Layer::new(painter, art, view.expand(2.5 * bu));
     let mut waiting = 0;
     if close {
         goods_yard(&mut later, painter, art, w, s, plan);
-        market(ui, &mut later, art, w, s, plan, style_card, time);
+        market(&mut hits, &mut later, art, w, folk, s, plan, street, time);
         // Traders in town: carts by the road, boats on the water.
         let here: Vec<usize> = w
             .traders
@@ -28974,7 +29504,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let spot = plan.yard.min
                     + Vec2::new((col as f32 + 0.5) / 6.0 * plan.yard.width(), (row as f32 + 0.5) / 3.0 * plan.yard.height());
                 let way = Vec2::new(if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 }, 0.3 * (art::jitter(i, 15) - 0.5));
-                (spot, bu * if craft == sim_core::config::Craft::Mule { 0.75 } else { 1.2 }, way)
+                (spot, bu * crate::sprites::length(craft), way)
             };
             later.vehicle(craft, t.cargo.is_some(), pos, long, way, time, i, false);
             if follow == Some(i) {
@@ -28983,16 +29513,15 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 });
             }
             let r = long * 0.4;
-            let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
-            let hit = ui.interact(Rect::from_center_size(pos, Vec2::splat(r * 2.2)), ui.scope_id().with(("trader", i)), Sense::click());
-            Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
-                .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
-                .row("Carrying", cargo)
-                .row("Purse", format!("{:.0} coin", t.cash))
-                .note("Click to follow.")
-                .hover(&hit, style_card);
-            if hit.clicked() {
-                *trader = Some(i);
+            let body = Rect::from_center_size(pos, Vec2::splat(r * 2.2));
+            if hits.over(body) {
+                let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
+                let card = Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
+                    .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
+                    .row("Carrying", cargo)
+                    .row("Purse", format!("{:.0} coin", t.cash))
+                    .note("Click to follow.");
+                hits.add(body, ("trader", i), card, Some(Click::Trader(i)), None);
             }
         }
         waiting = here.len();
@@ -29008,7 +29537,10 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             // There and back again.
             let swing = (art::jitter(i, 17) * 2.0 + time as f32 * pace * 1.5) % 2.0;
             let (spot, way) = along(line, 1.0 - (swing - 1.0).abs());
-            let feet = spot + Vec2::new(-way.y, way.x) * (art::jitter(i, 23) - 0.5) * 9.0 * unit;
+            // Along either side of the way, leaving the middle to the carts.
+            let aside = if i % 4 < 2 { 1.0 } else { -1.0 };
+            let half = if i % 2 == 0 { 6.5 } else { 3.8 } * unit;
+            let feet = spot + Vec2::new(-way.y, way.x) * aside * half * (0.65 + 0.35 * art::jitter(i, 23));
             // Each walker stands for an equal share of the town.
             let mut mark = (i as f64 + 0.5) / walkers as f64 * people;
             let Some((k, group)) = town.groups.iter().enumerate().find(|(_, g)| {
@@ -29019,21 +29551,34 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             };
             let (called, color) = w.trade(s, k);
             let hungry = art::jitter(i, 29) > group.fed as f32;
-            let height = if hungry { 0.46 } else { 0.55 } * bu;
+            let height = if hungry { 0.88 * PERSON } else { PERSON } * bu;
             let face = if swing < 1.0 { way } else { -way };
             later.person(feet, height, hex(color), ((time * 7.0) as f32 + i as f32).sin(), face, i);
             if hungry {
                 later.over(move || {
-                    painter.text(feet - Vec2::new(0.0, height * 1.25), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
+                    painter.text(feet - Vec2::new(0.0, height + 8.0), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), Color32::from_rgb(190, 20, 20));
                 });
             }
-            let body = Rect::from_center_size(feet - Vec2::new(0.0, height * 0.5), Vec2::new(height * 0.6, height));
-            let card = Card::new(format!("One of the {called}"), format!("of {}", town.name))
+            // Never too small to point at.
+            let body = Rect::from_center_size(feet - Vec2::new(0.0, height * 0.5), Vec2::new(height * 0.6, height).max(Vec2::new(10.0, 14.0)));
+            if !hits.over(body) {
+                continue;
+            }
+            let calling = folk::calling_of(w, s, k);
+            let named = citizen_of(folk, s, calling, i);
+            let card = match named {
+                Some((p, home)) => citizen_card(folk, p, home, called, &town.name).note("Click to follow this family."),
+                None => Card::new(format!("One of the {called}"), format!("of {}", town.name)),
+            };
+            let mut card = card
                 .row("Of this calling here", real::people(&w.config, group.people))
                 .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
                 .row("Coin held", format!("{:.0}{}", real::coin_head(&w.config).0 * group.purse / group.people.max(1.0), if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
                 .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
-            explain(ui, body, ("walker", i), style_card, card);
+            if let Some(g) = town.sites.get(k).and_then(|x| w.config.good_index(&w.config.recipes[x.recipe].output)) {
+                card = card.badge(w.config.goods[g].icon, hex(&w.config.goods[g].color));
+            }
+            hits.add(body, ("walker", i), card, named.map(|(_, home)| Click::Family(home)), None);
         }
 
         // Those coming and going, with their porters.
@@ -29108,7 +29653,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                         art::smoke(painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
                     }
                 }
-                if pointed == Some(i) {
+                let body = if open { around(plot) } else { art.bounds("cottage", plot.face, plot.at, bu).unwrap_or_else(|| around(plot)).shrink(0.12 * bu) };
+                if hits.over(body) {
                     let card = if home && kin.is_empty() {
                         Card::new("A Household", format!("in {}", town.name)).note("In so great a town not every family is written down.")
                     } else if home {
@@ -29116,11 +29662,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     } else {
                         Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", real::people(&w.config, (standing - lived) as f64)))
                     };
-                    let response = ui.interact(around(plot), ui.scope_id().with(("house", i)), Sense::click());
-                    card.hover(&response, style_card);
-                    if response.clicked() {
-                        *hearth = kin.first().copied();
-                    }
+                    hits.add(body, ("house", i), card, kin.first().map(|&h| Click::Family(h)), None);
                 }
                 // A mark over the houses of the followed family.
                 if kin.iter().any(|&h| folk.households[h as usize].members.iter().any(|&p| folk.follows(p))) {
@@ -29151,9 +29693,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                         let step = ((light.time * 5.0) as f32 + h as f32).sin() * busy;
                         let spread = (art::jitter(plot.seed + h, 62) - 0.5) * plot.w * 0.9;
                         let feet = plot.at + Vec2::new(spread, bu * (0.15 + 0.2 * art::jitter(plot.seed + h, 63)));
-                        art.person(painter, feet, bu * 0.5, coat, step, Vec2::new(spread, bu), plot.seed + h);
+                        art.person(painter, feet, bu * 0.24, coat, step, Vec2::new(spread, bu), plot.seed + h);
                     }
-                    if i == 0 {
+                    if i == 0 && !street {
                         icons::draw(painter, good.icon, plot.at - Vec2::new(plot.w * 0.45, bu * 1.0), bu * 0.16, hex(&good.color));
                     }
                 }
@@ -29174,7 +29716,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 if !had.is_empty() {
                     card = card.note(format!("Improved with {}.", had.join(", ")));
                 }
-                explain(ui, around(plot), ("site", k, i), style_card, card);
+                hits.add(around(plot), ("site", k, i), card, None, Some((plot.at + Vec2::new(0.0, 0.5 * bu), r.name.clone())));
                 if i == 0 && town.sites[..k].iter().all(|x| x.recipe != site.recipe) {
                     names.push((plot.at + Vec2::new(0.0, 0.5 * bu), r.name.clone()));
                 }
@@ -29199,7 +29741,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     let bulk = |g: usize| town.stock[g] * w.config.goods[g].bulk;
                     bulk(b).total_cmp(&bulk(a))
                 });
-                for (i, &g) in inside.iter().take(3).enumerate() {
+                for (i, &g) in inside.iter().take(if street { 0 } else { 3 }).enumerate() {
                     let pos = plot.at + Vec2::new((i as f32 - 1.0) * bu * 0.45, -bu * 1.45);
                     icons::draw(painter, w.config.goods[g].icon, pos, bu * 0.16, hex(&w.config.goods[g].color));
                 }
@@ -29211,7 +29753,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 if inside.is_empty() {
                     card = card.note("The shelves are bare.");
                 }
-                explain(ui, around(plot), ("store", kind), style_card, card);
+                hits.add(around(plot), ("store", kind), card, None, names.last().cloned());
             }
             Thing::Civic(i) => {
                 let (k, plot) = &plan.civic[i];
@@ -29233,8 +29775,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                         card = card.row(what, format!("{gift:.0}"));
                     }
                 }
-                explain(ui, around(plot), ("work", *k), style_card, card);
                 names.push((plot.at + Vec2::new(0.0, 0.45 * bu), work.name.clone()));
+                let body = art.bounds(picture, 0, plot.at, bu * work.drawn_size.unwrap_or(1.0)).unwrap_or_else(|| around(plot));
+                hits.add(body, ("work", *k), card, None, names.last().cloned());
             }
             Thing::Church => {
                 if open {
@@ -29249,8 +29792,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     .row("Came to live here", real::people(&w.config, town.moved_in.into()))
                     .row("Went away", real::people(&w.config, town.moved_out.into()))
                     .note("Since the reckoning began.");
-                explain(ui, around(&plan.church), "church", style_card, card);
                 names.push((plan.church.at + Vec2::new(0.0, 0.45 * bu), "church".into()));
+                let body = art.bounds("church", 0, plan.church.at, bu).unwrap_or_else(|| around(&plan.church));
+                hits.add(body, "church", card, None, names.last().cloned());
             }
             Thing::Graves => {
                 let plot = &plan.yard_of_graves;
@@ -29290,8 +29834,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 if town.died == 0 {
                     card = card.note("No one has been laid here since.");
                 }
-                explain(ui, r, "graves", style_card, card);
                 names.push((Pos2::new(r.center().x, r.bottom() + 0.12 * bu), "churchyard".into()));
+                hits.add(r, "graves", card, None, names.last().cloned());
             }
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
@@ -29305,8 +29849,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                         .row("Purse", format!("{:.0} coin", lord.purse))
                         .row("Fond of", w.config.goods[lord.favourite].name.clone())
                         .row("Paid by this town", format!("{:.0} coin", town.levies[1]));
-                    explain(ui, around(plot), "hall", style_card, card);
                     names.push((plot.at + Vec2::new(0.0, 0.5 * bu), "lord's hall".into()));
+                    hits.add(around(plot), "hall", card, None, names.last().cloned());
                 }
             }
             Thing::Fountain => {
@@ -29317,13 +29861,13 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let at = plan.kontors[i].at;
                 art.draw(painter, "countinghouse", 0, at, bu, 0.0, white);
                 let card = Card::new("A Counting House", format!("on the quay of {}", town.name));
-                explain(ui, Rect::from_center_size(at - Vec2::new(0.0, 0.7 * bu), Vec2::new(1.0, 1.4) * bu), ("kontor", i), style_card, card);
+                explain(&mut hits, Rect::from_center_size(at - Vec2::new(0.0, 0.7 * bu), Vec2::new(1.0, 1.4) * bu), ("kontor", i), card);
             }
             Thing::Shed => {
                 let Some(plot) = &plan.shed else { continue };
                 art.draw(painter, "warehouse", 0, plot.at, bu * 0.9, 0.0, white);
                 let card = Card::new("The Landing Store", format!("of {}", town.name)).row("Goods wait here for cart or boat", "");
-                explain(ui, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "shed", style_card, card);
+                explain(&mut hits, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "shed", card);
             }
             Thing::Public => {
                 let Some(plot) = &plan.public else { continue };
@@ -29331,7 +29875,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 art.draw(painter, if exchange { "cornexchange" } else { "weighhouse" }, 0, plot.at, bu, 0.0, white);
                 let (name, what) = if exchange { ("The Corn Exchange", "Grain is sold here by sample") } else { ("The Weigh House", "Lots are weighed and taxed here") };
                 let card = Card::new(name, format!("of {}", town.name)).row(what, "");
-                explain(ui, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.7 * bu), Vec2::new(1.5, 1.4) * bu), "public", style_card, card);
+                explain(&mut hits, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.7 * bu), Vec2::new(1.5, 1.4) * bu), "public", card);
             }
             Thing::Inn => {
                 let Some(plot) = &plan.inn else { continue };
@@ -29342,10 +29886,10 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 painter.line_segment([arm - Vec2::new(0.18 * bu, 0.0), arm + Vec2::new(0.12 * bu, 0.0)], Stroke::new(0.04 * bu, Color32::from_rgb(58, 40, 26)));
                 painter.circle_filled(arm + Vec2::new(0.06 * bu, 0.14 * bu), 0.11 * bu, Color32::from_rgb(196, 148, 52));
                 for (k, x) in [-0.75_f32, 0.35].into_iter().enumerate() {
-                    art.vehicle(painter, sim_core::config::Craft::Cart, false, plot.at + Vec2::new(x, 0.42) * bu, 1.1 * bu, Vec2::new(1.0 - 2.0 * k as f32, 0.1), time, k, false);
+                    art.vehicle(painter, sim_core::config::Craft::Cart, false, plot.at + Vec2::new(x, 0.42) * bu, crate::sprites::length(sim_core::config::Craft::Cart) * bu, Vec2::new(1.0 - 2.0 * k as f32, 0.1), time, k, false);
                 }
                 let card = Card::new("The Inn", format!("where the road comes into {}", town.name));
-                explain(ui, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "inn", style_card, card);
+                explain(&mut hits, Rect::from_center_size(plot.at - Vec2::new(0.0, 0.5 * bu), Vec2::new(1.4, 1.0) * bu), "inn", card);
             }
             Thing::Stack(i) => art.draw(painter, "cargo", 0, plan.shore[i] - plan.seaward * 0.55 * bu, bu * 0.7, 0.0, white),
             Thing::Crane(i) => art.draw(painter, "crane", 0, plan.piers[i] - plan.seaward * 0.7 * bu + plan.seaward.rot90() * 0.6 * bu, bu, 0.0, white),
@@ -29373,8 +29917,22 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             Stroke::new(1.0, Color32::from_rgb(110, 80, 20)),
         ));
     }
+    let front = hits.front.take();
+    if street {
+        names.clear();
+        names.extend(front.as_ref().and_then(|h| h.name.clone()));
+    }
     for (at, name) in names {
         label(painter, style_card, at, &name, (12.0 * unit).clamp(9.0, 12.0));
+    }
+    if let Some(hit) = front {
+        let response = ui.interact(hit.rect, hit.key, if hit.click.is_some() { Sense::click() } else { Sense::hover() });
+        hit.card.hover(&response, style_card);
+        match hit.click.filter(|_| response.clicked()) {
+            Some(Click::Trader(i)) => *trader = Some(i),
+            Some(Click::Family(h)) => *hearth = Some(h),
+            None => {}
+        }
     }
     label(painter, style_card, Pos2::new(square.center().x, square.top()), &format!("{} people", real::people(&w.config, town.population.into())), 13.0);
 
@@ -29426,7 +29984,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
 /// wagons selling off their tailboards at the edges and people going about
 /// between. What is sold, and from what, changes with the century.
 #[allow(clippy::too_many_arguments)]
-fn market(ui: &mut egui::Ui, later: &mut Layer, art: &Sprites, w: &World, s: usize, plan: &plan::Plan, style_card: &assets::Style, time: f64) {
+fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &Register, s: usize, plan: &plan::Plan, street: bool, time: f64) {
     let town = &w.settlements[s];
     let (bu, white) = (plan.bu, Color32::WHITE);
     let custom = &assets::of(w).1.market;
@@ -29456,7 +30014,7 @@ fn market(ui: &mut egui::Ui, later: &mut Layer, art: &Sprites, w: &World, s: usi
             .row("Price", format!("{:.1} coin for {}", w.price(s, g), if w.config.scale.is_some() { real::load(&w.config, good.bulk) } else { "one".into() }))
             .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])))
     };
-    let stall = |later: &mut Layer, base: Pos2, i: usize, g: Option<usize>, sign: bool| {
+    let stall = |hits: &mut Hits, later: &mut Layer, base: Pos2, i: usize, g: Option<usize>, sign: bool| {
         let seed = s * 131 + i;
         let pick = |n: usize, salt: u32| (art::jitter(seed, salt) * n as f32) as usize % n.max(1);
         let Some(g) = g.filter(|_| open) else {
@@ -29495,9 +30053,21 @@ fn market(ui: &mut egui::Ui, later: &mut Layer, art: &Sprites, w: &World, s: usi
             }
         }
         let seller = base + Vec2::new(if i % 2 == 0 { 0.24 } else { -0.24 } * bu, 0.16 * bu);
-        later.person(seller, 0.42 * bu, hex(&good.color), 0.0, Vec2::new(0.0, 1.0), seed);
+        // Who minds it, where a family here makes what is sold.
+        let body = Rect::from_center_size(seller - Vec2::new(0.0, PERSON * 0.5 * bu), Vec2::new(0.6, 1.0) * PERSON * bu);
+        if hits.over(body) {
+            let made = w.settlements[s].sites.iter().position(|x| w.config.good_index(&w.config.recipes[x.recipe].output) == Some(g));
+            if let Some((k, (p, home))) = made.and_then(|k| citizen_of(folk, s, folk::calling_of(w, s, k), seed).map(|c| (k, c))) {
+                let card = citizen_card(folk, p, home, w.trade(s, k).0, &town.name)
+                    .row("Selling", good.name.clone())
+                    .badge(good.icon, hex(&good.color))
+                    .note("Click to follow this family.");
+                hits.add(body, ("seller", i), card, Some(Click::Family(home)), None);
+            }
+        }
+        later.person(seller, PERSON * 0.96 * bu, hex(&good.color), 0.0, Vec2::new(0.0, 1.0), seed);
         // The sign of what is sold; the price is told on the card.
-        if sign {
+        if sign && !street {
             later.icon(good.icon, base - Vec2::new(0.0, 0.62 * bu), 0.08 * bu, hex(&good.color));
         }
     };
@@ -29519,17 +30089,17 @@ fn market(ui: &mut egui::Ui, later: &mut Layer, art: &Sprites, w: &World, s: usi
     for i in order {
         let base = plan.stalls[i];
         let (g, sign) = sold[i];
-        stall(later, base, i, g, sign);
+        stall(hits, later, base, i, g, sign);
         if let Some(g) = g {
-            explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("stall", i), style_card, card_for(g, "A Stall"));
+            explain(hits, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("stall", i), card_for(g, "A Stall"));
         }
     }
     // The fish market, on the landing.
     for (k, &g) in at_water.iter().flat_map(|g| [g, g]).enumerate().take(8) {
         let pier = plan.piers[k % plan.piers.len()];
         let base = pier - plan.seaward * (1.2 + 0.6 * (k / plan.piers.len()) as f32) * bu + plan.seaward.rot90() * (if k % 2 == 0 { 0.7 } else { -0.7 }) * bu;
-        stall(later, base, 200 + k, Some(g), k % 2 == 0);
-        explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("fish stall", k), style_card, card_for(g, "A Stall"));
+        stall(hits, later, base, 200 + k, Some(g), k % 2 == 0);
+        explain(hits, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("fish stall", k), card_for(g, "A Stall"));
     }
     if !open {
         return;
@@ -29542,11 +30112,13 @@ fn market(ui: &mut egui::Ui, later: &mut Layer, art: &Sprites, w: &World, s: usi
         let left = k % 2 == 0;
         let at = Pos2::new(if left { square.left() + 0.75 * bu } else { square.right() - 0.75 * bu }, square.top() + square.height() * (0.28 + 0.2 * (k / 2) as f32));
         let way = Vec2::new(if left { 1.0 } else { -1.0 }, 0.12);
-        later.vehicle(sim_core::config::Craft::Cart, true, at, 1.2 * bu, way, time, s + k, false);
+        later.vehicle(sim_core::config::Craft::Cart, true, at, crate::sprites::length(sim_core::config::Craft::Cart) * bu, way, time, s + k, false);
         let good = &w.config.goods[g];
         later.draw("cargo", 0, at + Vec2::new(if left { 0.6 } else { -0.6 } * bu, 0.15 * bu), 0.4 * bu, 0.0, white);
-        later.icon(good.icon, at - Vec2::new(0.0, 0.7 * bu), 0.09 * bu, hex(&good.color));
-        explain(ui, Rect::from_center_size(at - Vec2::new(0.0, 0.25 * bu), Vec2::new(1.1, 0.7) * bu), ("wagon", k), style_card, card_for(g, "A Wagonload"));
+        if !street {
+            later.icon(good.icon, at - Vec2::new(0.0, 0.7 * bu), 0.09 * bu, hex(&good.color));
+        }
+        explain(hits, Rect::from_center_size(at - Vec2::new(0.0, 0.25 * bu), Vec2::new(1.1, 0.7) * bu), ("wagon", k), card_for(g, "A Wagonload"));
     }
     if busy == 0 {
         return;
@@ -29572,7 +30144,7 @@ fn market(ui: &mut egui::Ui, later: &mut Layer, art: &Sprites, w: &World, s: usi
         let feet = from.lerp(to, share);
         let step = if walking { ((time * 7.0) as f32 + i as f32).sin() } else { 0.0 };
         let coat = [Color32::from_rgb(150, 72, 52), Color32::from_rgb(72, 96, 130), Color32::from_rgb(96, 116, 64), Color32::from_rgb(168, 140, 92), Color32::from_rgb(110, 80, 110)][i % 5];
-        later.person(feet, 0.42 * bu, coat, step, if walking { to - from } else { Vec2::new(0.0, -1.0) }, i);
+        later.person(feet, PERSON * 0.96 * bu, coat, step, if walking { to - from } else { Vec2::new(0.0, -1.0) }, i);
     }
 }
 
@@ -29587,7 +30159,7 @@ fn goods_yard(later: &mut Layer, painter: &Painter, art: &Sprites, w: &World, s:
     if rail || !heaped.is_empty() {
         // Beaten hard by carts.
         let line = [Pos2::new(yard.left(), yard.center().y), Pos2::new(yard.right(), yard.center().y)];
-        art.way(painter, Ground::Cobble, &line, yard.height(), 0.4 * bu, plan.area.min, 80.0 * plan.unit, Color32::from_rgb(190, 180, 164));
+        art.way(painter, Ground::Cobble, &line, yard.height(), 0.4 * bu, plan.area.min, 26.0 * plan.unit, Color32::from_rgb(190, 180, 164));
     }
     if let (true, Some(&start), Some(&end)) = (rail, plan.rail.first(), plan.rail.last()) {
         let along = (end - start).normalized();
@@ -29739,10 +30311,9 @@ struct Sprite {
 }
 
 #[derive(Clone, Copy)]
-// Sand and water are for shores, which the map now paints.
-#[allow(dead_code)]
 pub enum Ground {
     Grass,
+    #[allow(dead_code)]
     Meadow,
     Cobble,
     Earth,
@@ -29826,6 +30397,14 @@ impl Sprites {
         Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default(), hour: Default::default() }
     }
 
+    /// The part of the screen a thing's picture covers.
+    pub fn bounds(&self, name: &str, heading: u8, at: Pos2, unit: f32) -> Option<Rect> {
+        let name = self.swap.get().iter().find(|s| s.0 == name).map_or(name, |s| s.1.as_str());
+        let s = self.found.get(&(name, heading)).or_else(|| self.found.get(&(name, 0)))?;
+        let scale = unit / s.fine;
+        Some(Rect::from_min_size(at - s.anchor * scale, s.at.size() * scale))
+    }
+
     /// Draws a thing standing at `at`, `unit` points to a unit of its model,
     /// leaning by `roll` radians.
     #[allow(clippy::too_many_arguments)]
@@ -29903,6 +30482,12 @@ impl Sprites {
     /// facing the way `way` points on the screen. `step` swings from -1 to 1.
     #[allow(clippy::too_many_arguments)]
     pub fn person(&self, painter: &Painter, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize) {
+        self.person_as(painter, feet, high, coat, step, way, seed, None);
+    }
+
+    /// The same in a chosen build: kind 2 goes with a sack on the shoulder.
+    #[allow(clippy::too_many_arguments)]
+    pub fn person_as(&self, painter: &Painter, feet: Pos2, high: f32, coat: Color32, step: f32, way: Vec2, seed: usize, kind: Option<usize>) {
         const NAMES: [[(&str, &str); 2]; 4] = [
             [("man0a", "man0a_coat"), ("man0b", "man0b_coat")],
             [("man1a", "man1a_coat"), ("man1b", "man1b_coat")],
@@ -29910,7 +30495,7 @@ impl Sprites {
             [("man3a", "man3a_coat"), ("man3b", "man3b_coat")],
         ];
         // Men and women mostly; a few labourers, fewer merchants.
-        let kind = [0, 1, 0, 1, 2, 1, 2, 3][(crate::art::jitter(seed, 85) * 8.0) as usize % 8];
+        let kind = kind.unwrap_or_else(|| [0, 1, 0, 1, 2, 1, 2, 3][(crate::art::jitter(seed, 85) * 8.0) as usize % 8]) % 4;
         let (body, clothes) = NAMES[kind][usize::from(step > 0.0)];
         let angle = (-way.y / SQUASH).atan2(way.x);
         let heading = ((angle / std::f32::consts::TAU * 8.0).round() as i32).rem_euclid(8) as u8;
@@ -29944,8 +30529,8 @@ impl Sprites {
         // them, not to the bold size of their pictures.
         let long = long
             * match craft {
-                Craft::Mule => 0.6,
-                Craft::Cart => 0.65,
+                Craft::Mule => 0.72,
+                Craft::Cart => 0.8,
                 _ => 1.0,
             };
         let length = length(craft);

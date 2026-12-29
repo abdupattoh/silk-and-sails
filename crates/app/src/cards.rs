@@ -37,6 +37,8 @@ pub struct Card {
     pub sub: String,
     pub rows: Vec<(String, String)>,
     pub note: String,
+    /// A small drawing beside the title.
+    pub badge: Option<(sim_core::config::Icon, Color32)>,
 }
 
 impl Card {
@@ -51,6 +53,11 @@ impl Card {
 
     pub fn note(mut self, note: impl Into<String>) -> Card {
         self.note = note.into();
+        self
+    }
+
+    pub fn badge(mut self, icon: sim_core::config::Icon, color: Color32) -> Card {
+        self.badge = Some((icon, color));
         self
     }
 
@@ -69,7 +76,13 @@ impl Card {
         tip.show(|ui| {
             ui.set_max_width(280.0);
             let text = |t: &str, heading: bool, size: f32, colour: Color32| RichText::new(t).font(font(lettering, heading, size)).color(colour);
-            ui.label(text(&self.title, true, 20.0, ink));
+            ui.horizontal(|ui| {
+                ui.label(text(&self.title, true, 20.0, ink));
+                if let Some((icon, colour)) = self.badge {
+                    let (r, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());
+                    crate::icons::draw_bare(ui.painter(), icon, r.center(), 8.0, colour);
+                }
+            });
             if !self.sub.is_empty() {
                 ui.label(text(&self.sub, false, 13.0, edge));
             }
