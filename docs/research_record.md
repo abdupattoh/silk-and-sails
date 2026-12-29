@@ -380,3 +380,20 @@ from-year lines on the charts.
 - PR E: `market.wage_sweep`. With 0.15 and `shared_income` 0.45, food needs met
   fall from about 96% to 92% on every seed within 5 years. Do not adopt.
 - PR F (archipelago maps, silver trial): not started.
+
+The 30-year runs (8 maps, 3 histories):
+
+| Trial | Result |
+|---|---|
+| Stock workshops for ready hands, 1400 | grain swing 1.91x to 2.31x; the rest noise |
+| Same, 1850 | no effect: 1850 does not let demand follow use |
+| Ships load from merchants' stores, 1400 | all noise |
+| Same, 1850 | hungry towns a year 0.89 to 1.09, poorest tenth -0.8 points |
+| Forests that regrow (deposit 400, regrow 0.35), 1400 | all noise |
+| River current (0.65 down, 1.45 up), 1400 | all noise |
+| Canals and canal barges, 1400 | other needs +1.8 points, poorest tenth +0.4, grain swing +0.10x |
+| Town air (crowding and no roof), 1400 | people 1.10 to 0.88 times the start; the survivors eat better (other needs +7.7, hungry towns -0.5); first towns deserted +1.5 points |
+
+Canals are the only one that helps without a clear cost, and they are dated too
+early in the trial. Town air needs births set against it before it can be used:
+as it stands the country shrinks. None is switched on.

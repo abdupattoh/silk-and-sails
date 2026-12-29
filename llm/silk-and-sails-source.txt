@@ -1,4 +1,4 @@
-Version: v0.30.278
+Version: v0.30.279
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3150,6 +3150,23 @@ from-year lines on the charts.
   fall from about 96% to 92% on every seed within 5 years. Do not adopt.
 - PR F (archipelago maps, silver trial): not started.
 
+The 30-year runs (8 maps, 3 histories):
+
+| Trial | Result |
+|---|---|
+| Stock workshops for ready hands, 1400 | grain swing 1.91x to 2.31x; the rest noise |
+| Same, 1850 | no effect: 1850 does not let demand follow use |
+| Ships load from merchants' stores, 1400 | all noise |
+| Same, 1850 | hungry towns a year 0.89 to 1.09, poorest tenth -0.8 points |
+| Forests that regrow (deposit 400, regrow 0.35), 1400 | all noise |
+| River current (0.65 down, 1.45 up), 1400 | all noise |
+| Canals and canal barges, 1400 | other needs +1.8 points, poorest tenth +0.4, grain swing +0.10x |
+| Town air (crowding and no roof), 1400 | people 1.10 to 0.88 times the start; the survivors eat better (other needs +7.7, hungry towns -0.5); first towns deserted +1.5 points |
+
+Canals are the only one that helps without a clear cost, and they are dated too
+early in the trial. Town air needs births set against it before it can be used:
+as it stands the country shrinks. None is switched on.
+
 ===== FILE: docs/roadmap.md =====
 
 <!-- A copy of the roadmap doc (https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N). Change both together. -->
@@ -3183,7 +3200,7 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 
 **Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
 
-**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out.
+**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Waiting on you: whether to go on to PR F and the single 1400 to 1870 world, or first to find why ships sail 13 to 21 percent full.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
