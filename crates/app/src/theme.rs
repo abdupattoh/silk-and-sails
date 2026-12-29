@@ -40,13 +40,14 @@ pub fn apply(ctx: &egui::Context, style: &Style) {
     v.faint_bg_color = mix(paper, edge, 0.08);
     v.window_stroke = Stroke::new(2.0, edge);
     v.hyperlink_color = mix(edge, ink, 0.25);
-    v.selection.bg_fill = mix(paper, edge, 0.38);
-    v.selection.stroke = Stroke::new(1.0, ink);
+    // What is chosen is dark with light lettering, to be told at a glance.
+    v.selection.bg_fill = mix(edge, ink, 0.45);
+    v.selection.stroke = Stroke::new(1.0, mix(paper, Color32::WHITE, 0.5));
     let rounded = CornerRadius::same(3);
     let w = &mut v.widgets;
     for (set, shade, line) in [
         (&mut w.noninteractive, 0.0, 0.35),
-        (&mut w.inactive, 0.12, 0.3),
+        (&mut w.inactive, 0.14, 0.6),
         (&mut w.hovered, 0.22, 0.8),
         (&mut w.active, 0.34, 1.0),
         (&mut w.open, 0.18, 0.6),
@@ -63,6 +64,12 @@ pub fn apply(ctx: &egui::Context, style: &Style) {
         s.visuals = v;
         s.text_styles.insert(TextStyle::Heading, heading);
     });
+}
+
+/// One of a row of choices: outlined whether chosen or not, so that it is
+/// seen to be a button.
+pub fn choice(selected: bool, label: &str) -> egui::Button<'_> {
+    egui::Button::selectable(selected, label).frame_when_inactive(true)
 }
 
 /// A title in the period's script.

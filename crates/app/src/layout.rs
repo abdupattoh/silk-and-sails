@@ -36,6 +36,16 @@ pub enum View {
     Controls,
 }
 
+/// One of the controls of time.
+#[derive(Clone, Copy)]
+enum Pace {
+    Pause,
+    Day,
+    Speed(f32, &'static str),
+    Turbo,
+    Years(u64, &'static str),
+}
+
 impl App {
     /// Points on the screen to a model unit.
     fn map_unit(&self) -> f32 {
@@ -117,44 +127,70 @@ impl App {
         ui.ctx().request_repaint();
     }
 
+    /// The controls of time, in a row, or on a phone spread evenly across it.
     fn speeds(&mut self, ui: &mut egui::Ui) {
-        if ui.selectable_label(!self.running, "Pause").clicked() {
-            if self.turbo {
-                self.exit_turbo(true);
-            } else {
-                self.running = !self.running;
-            }
-        }
-        if ui.button("+1d").on_hover_text("One day on.").clicked() {
-            self.exit_turbo(false);
-            self.running = false;
-            self.day_passes();
-        }
         // Among the streets there is a slower one to choose.
         let slow = (!self.turbo && self.map_speed.is_some()).then_some((0.1, "0.1"));
-        for (speed, label) in slow.into_iter().chain(SPEEDS) {
-            if ui.selectable_label(self.running && !self.turbo && self.days_per_second == speed, label).clicked() {
+        let paces: Vec<Pace> = [Pace::Pause, Pace::Day].into_iter().chain(slow.into_iter().chain(SPEEDS).map(|(speed, label)| Pace::Speed(speed, label))).chain([Pace::Turbo, Pace::Years(1, "+1y"), Pace::Years(10, "+10y")]).collect();
+        if self.narrow {
+            ui.spacing_mut().button_padding.x = 1.0;
+            ui.spacing_mut().item_spacing.x = 3.0;
+            ui.columns(paces.len(), |cols| {
+                for (col, pace) in cols.iter_mut().zip(paces) {
+                    self.pace_button(col, pace, true);
+                }
+            });
+        } else {
+            for pace in paces {
+                self.pace_button(ui, pace, false);
+            }
+            ui.small("days/s");
+        }
+    }
+
+    fn pace_button(&mut self, ui: &mut egui::Ui, pace: Pace, filling: bool) {
+        let (chosen, label, tip) = match pace {
+            Pace::Pause => (!self.running, "Pause", String::new()),
+            Pace::Day => (false, "+1d", "One day on.".into()),
+            Pace::Speed(speed, label) => (self.running && !self.turbo && self.days_per_second == speed, label, String::new()),
+            Pace::Turbo => (self.turbo && self.turbo_until.is_none(), "Turbo", "Race ahead with nothing drawn (Esc or Space to stop).".into()),
+            Pace::Years(years, label) => (false, label, format!("Go {years} year{} on and pause.", if years == 1 { "" } else { "s" })),
+        };
+        let button = theme::choice(chosen, label);
+        let response = if filling { ui.add_sized(Vec2::new(ui.available_width(), ui.spacing().interact_size.y), button) } else { ui.add(button) };
+        let response = if tip.is_empty() { response } else { response.on_hover_text(tip) };
+        if !response.clicked() {
+            return;
+        }
+        match pace {
+            Pace::Pause => {
+                if self.turbo {
+                    self.exit_turbo(true);
+                } else {
+                    self.running = !self.running;
+                }
+            }
+            Pace::Day => {
+                self.exit_turbo(false);
+                self.running = false;
+                self.day_passes();
+            }
+            Pace::Speed(speed, _) => {
                 self.exit_turbo(false);
                 self.running = true;
                 self.days_per_second = speed;
             }
-        }
-        let racing = self.turbo && self.turbo_until.is_none();
-        if ui.selectable_label(racing, "Turbo").on_hover_text("Race ahead with nothing drawn (Esc or Space to stop).").clicked() {
-            if racing {
-                self.exit_turbo(false);
-            } else {
-                self.enter_turbo(None);
+            Pace::Turbo => {
+                if self.turbo && self.turbo_until.is_none() {
+                    self.exit_turbo(false);
+                } else {
+                    self.enter_turbo(None);
+                }
             }
-        }
-        for (years, label) in [(1, "+1y"), (10, "+10y")] {
-            if ui.button(label).on_hover_text(format!("Go {years} year{} on and pause.", if years == 1 { "" } else { "s" })).clicked() {
+            Pace::Years(years, _) => {
                 let from = self.turbo_until.unwrap_or(self.world.day);
                 self.enter_turbo(Some(from + years * self.year_days()));
             }
-        }
-        if !self.narrow {
-            ui.small("days/s");
         }
     }
 
@@ -269,20 +305,34 @@ impl App {
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::top("top").show(ui, |ui| {
+            if self.narrow {
+                // The date and the families, then the controls of time.
+                ui.horizontal(|ui| {
+                    ui.add(egui::Label::new(egui::RichText::new(self.when()).strong()).truncate());
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.add(theme::choice(self.kin, "Families")).clicked() {
+                            self.kin = !self.kin;
+                        }
+                    });
+                });
+                self.speeds(ui);
+                return;
+            }
             ui.horizontal_wrapped(|ui| {
-                if !self.narrow {
-                    if ui.selectable_label(self.view == View::Map && self.near.is_none(), "Map").clicked() {
-                        (self.view, self.fly, self.follow, self.zoom) = (View::Map, None, None, 1.0);
-                    }
-                    if ui.selectable_label(self.view == View::Map && self.near.is_some(), "Inside town").clicked() {
-                        (self.view, self.fly, self.follow) = (View::Map, Some(self.town), None);
-                    }
-                    ui.selectable_value(&mut self.view, View::Flows, "Flows");
-                    ui.selectable_value(&mut self.view, View::Graphs, "Graphs");
-                    ui.separator();
+                if ui.add(theme::choice(self.view == View::Map && self.near.is_none(), "Map")).clicked() {
+                    (self.view, self.fly, self.follow, self.zoom) = (View::Map, None, None, 1.0);
                 }
+                if ui.add(theme::choice(self.view == View::Map && self.near.is_some(), "Inside town")).clicked() {
+                    (self.view, self.fly, self.follow) = (View::Map, Some(self.town), None);
+                }
+                for (view, label) in [(View::Flows, "Flows"), (View::Graphs, "Graphs")] {
+                    if ui.add(theme::choice(self.view == view, label)).clicked() {
+                        self.view = view;
+                    }
+                }
+                ui.separator();
                 // A set width, so that what follows does not jump as the hours pass.
-                let wide = if self.narrow { 170.0 } else { 230.0 };
+                let wide = 230.0;
                 ui.allocate_ui_with_layout(egui::Vec2::new(wide, ui.spacing().interact_size.y), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.set_min_width(wide);
                     ui.add(egui::Label::new(self.when()).truncate());
@@ -290,11 +340,16 @@ impl App {
                 ui.separator();
                 self.speeds(ui);
                 ui.separator();
-                ui.toggle_value(&mut self.kin, "Families");
-                if let Some(panels) = self.panels.as_mut().filter(|_| !self.narrow && self.view == View::Map) {
+                if ui.add(theme::choice(self.kin, "Families")).clicked() {
+                    self.kin = !self.kin;
+                }
+                if let Some(panels) = self.panels.as_mut().filter(|_| self.view == View::Map) {
                     ui.separator();
-                    ui.toggle_value(&mut panels[0], "Controls");
-                    ui.toggle_value(&mut panels[1], "Town");
+                    for (shown, label) in panels.iter_mut().zip(["Controls", "Town"]) {
+                        if ui.add(theme::choice(*shown, label)).clicked() {
+                            *shown = !*shown;
+                        }
+                    }
                 }
             });
         });
@@ -308,7 +363,7 @@ impl App {
                 let tabs = [(View::Graphs, "Graphs"), (View::Flows, "Flows"), (View::Towns, "Towns"), (View::Map, "Map"), (View::Controls, "Controls")];
                 for (col, (view, label)) in cols.iter_mut().zip(tabs) {
                     let size = Vec2::new(col.available_width(), 44.0);
-                    if col.add_sized(size, Button::selectable(self.view == view, label)).clicked() {
+                    if col.add_sized(size, theme::choice(self.view == view, label)).clicked() {
                         self.view = view;
                         self.detail = false;
                     }
