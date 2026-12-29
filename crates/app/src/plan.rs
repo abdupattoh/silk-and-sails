@@ -1400,7 +1400,7 @@ mod tests {
                         }
                     }
                     along.sort_by(f32::total_cmp);
-                    assert!(along.windows(2).all(|x| x[1] - x[0] > 1.15), "lanes too close: {along:?}");
+                    assert!(along.windows(2).all(|x| x[1] - x[0] > 0.75), "lanes too close: {along:?}");
                 }
             }
         }

@@ -187,8 +187,9 @@ impl Dock {
             let way_for = |g: usize| {
                 let stop = shore_end;
                 if let (true, Some(shed)) = (transport.quay && plan.harbour, &plan.shed) {
-                    let root = plan.piers[c.bay % plan.piers.len()];
-                    return vec![shed.at, root, stop];
+                    let mut way = vec![shed.at];
+                    way.extend(gangway(plan.piers[c.bay % plan.piers.len()], seaward, bu, plan.port, stop));
+                    return way;
                 }
                 let mut way = plan.net.path(w.store_of(g), stop).unwrap_or_else(|| vec![plan.stores[w.store_of(g)].at]);
                 way.push(stop);
@@ -299,7 +300,8 @@ impl Dock {
                 if off {
                     way.reverse();
                 }
-                porters(later, w, g, &way, (now - begin) as f32, bu, c.trader * 4);
+                let deck = (transport.quay && plan.harbour).then(|| (plan.piers[c.bay % plan.piers.len()], seaward));
+                porters(later, w, g, &way, (now - begin) as f32, bu, c.trader * 4, deck);
                 // Between the shed and the store it goes by cart.
                 if let (true, Some(shed)) = (transport.quay && plan.harbour, &plan.shed) {
                     cart_run(later, plan, w.store_of(g), shed.at, (now - begin) as f32, off, g);
@@ -397,10 +399,26 @@ fn cart_run(later: &mut Layer, plan: &Plan, store: usize, shed: Pos2, gone: f32,
     later.vehicle(sim_core::config::Craft::Cart, loaded, pos, crate::sprites::length(sim_core::config::Craft::Cart) * bu, run, f64::from(gone), seed, true);
 }
 
+/// The way from a pier's root to a boat: out along the planks until abreast
+/// of it, then over the gangway. A boat with no pier beside it is loaded from
+/// the pier's root, so that no one walks on the water.
+fn gangway(root: Pos2, seaward: Vec2, bu: f32, port: u8, boat: Pos2) -> Vec<Pos2> {
+    let side = seaward.rot90();
+    let across = (boat - root).dot(side);
+    if across.abs() > bu {
+        return vec![root];
+    }
+    // The shortest pier drawn for a port of this size, less a plank.
+    let long = if port == 0 { 1.45 } else { 2.55 };
+    let on = root + seaward * ((boat - root).dot(seaward) / bu).clamp(0.0, long) * bu;
+    // Part way over: between the edge of the deck and the middle of the boat.
+    vec![root, on, on + side * across * 0.6]
+}
+
 /// A file of porters carrying a good along a way, each walking back empty once
 /// theirs is set down, `gone` seconds after the first set out.
 #[allow(clippy::too_many_arguments)]
-fn porters(later: &mut Layer, w: &World, g: usize, way: &[Pos2], gone: f32, bu: f32, seed: usize) {
+fn porters(later: &mut Layer, w: &World, g: usize, way: &[Pos2], gone: f32, bu: f32, seed: usize, deck: Option<(Pos2, Vec2)>) {
     let good = &w.config.goods[g];
     let long = street::length(way);
     for k in 0..PORTERS {
@@ -418,7 +436,13 @@ fn porters(later: &mut Layer, w: &World, g: usize, way: &[Pos2], gone: f32, bu: 
             run = -run;
         }
         // Keeping to the right, so that the two streams pass.
-        let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
+        let mut feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
+        // Out on the planks there is less room to pass, and they stay drawn
+        // over the pier.
+        if let Some((root, _)) = deck.filter(|&(root, sea)| (spot - root).dot(sea) > 0.01 * bu) {
+            feet = spot + Vec2::new(0.0, if laden { 0.1 } else { 0.03 } * bu);
+            feet.y = feet.y.max(root.y + 0.02 * bu);
+        }
         let h = crate::scene::PERSON * bu;
         let step = ((out / bu) * 4.5).sin();
         // Laden, they carry a sack the colour of the good; empty-handed, none.
@@ -506,6 +530,14 @@ pub fn way_in(plan: &Plan, stop: Pos2) -> Vec<Pos2> {
     }
 }
 
+/// How far from a pier's middle a boat lies to be made fast beside it, in
+/// units of the models on the screen. `side` points across the pier.
+fn beside(side: Vec2) -> f32 {
+    // Half the deck, then half a hull, which the tilted view squeezes when it
+    // lies up or down the screen from the pier.
+    0.24 + 0.3 * Vec2::new(side.x, side.y * SQUASH).length()
+}
+
 /// The shore end of a bay's lane. Every bay has a straight lane of its own in
 /// from the sea, so that no boat ever crosses another's: the first two either
 /// side of each pier, the rest further out beyond the end piers. It starts
@@ -514,7 +546,8 @@ pub fn lane(plan: &Plan, bay: usize) -> Pos2 {
     let (piers, side, sea, bu) = (&plan.piers, plan.seaward.rot90(), plan.seaward, plan.bu);
     let n = piers.len().max(1);
     let (pier, off) = if bay < 2 * n {
-        (piers[bay % n], if bay < n { -0.6 } else { 0.6 })
+        let off = beside(side);
+        (piers[bay % n], if bay < n { -off } else { off })
     } else {
         let m = bay - 2 * n;
         let out = 0.6 + 1.2 * (m / 2 + 1) as f32;
@@ -545,8 +578,20 @@ fn turned(from: Vec2, to: Vec2, share: f32) -> Vec2 {
 
 #[cfg(test)]
 mod heading_tests {
-    use super::turned;
-    use eframe::egui::Vec2;
+    use super::{gangway, turned};
+    use eframe::egui::{pos2, Vec2};
+
+    #[test]
+    fn porters_keep_to_the_planks() {
+        let (root, sea, bu) = (pos2(100.0, 100.0), Vec2::new(-1.0, 0.0), 10.0);
+        let way = gangway(root, sea, bu, 1, pos2(76.0, 106.0));
+        // Straight out to sea first, and only then across to the boat.
+        assert_eq!(way[1], pos2(76.0, 100.0));
+        assert!((way[2].x - 76.0).abs() < 1e-3 && (way[2].y - 100.0).abs() < 0.5 * bu);
+        // Never past the end of the pier, and not out to a boat with none.
+        assert!(gangway(root, sea, bu, 0, pos2(30.0, 106.0))[1].x >= 100.0 - 1.5 * bu);
+        assert_eq!(gangway(root, sea, bu, 1, pos2(76.0, 130.0)), vec![root]);
+    }
 
     #[test]
     fn turns_go_the_short_way() {
