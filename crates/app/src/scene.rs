@@ -914,7 +914,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
                     .row("Carrying", cargo)
                     .row("Can carry", real::load(&w.config, transport.capacity))
-                    .row("Purse", format!("{:.0} coin", t.cash))
+                    .row("Purse", format!("{} coin", real::coin(t.cash)))
                     .note("Click to follow.");
                 hits.add(body, ("trader", i), card, Some(Click::Trader(i)), None);
             }
@@ -1146,7 +1146,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     .row("Working at", format!("{:.0}%", busy * 100.0))
                     .row("Tools", format!("{:.0}%", w.equipped(s, k) * 100.0))
                     .row("Price at market", format!("{:.1} coin a {}", real::price(&w.config, output, w.price(s, output)), real::priced(&w.config, output)))
-                    .row("Coin in the till", format!("{:.0}", site.cash));
+                    .row("Coin in the till", real::coin(site.cash));
                 if let Some(group) = town.groups.get(k) {
                     card = card
                         .row("Households", real::people(&w.config, group.people / size))
@@ -1209,7 +1209,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     ("Draws settlers, % more", work.draw * 100.0),
                 ] {
                     if gift > 0.0 {
-                        card = card.row(what, format!("{gift:.0}"));
+                        card = card.row(what, real::coin(gift));
                     }
                 }
                 names.push((plot.at + Vec2::new(0.0, 0.45 * bu), work.name.clone()));
@@ -1255,9 +1255,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 art.draw(painter, "hall", 0, plot.at, bu, 0.0, white);
                 if let Some(lord) = w.lords.iter().find(|l| l.seat == s) {
                     let card = Card::new("The Lord's Hall", format!("seated at {}", town.name))
-                        .row("Purse", format!("{:.0} coin", lord.purse))
+                        .row("Purse", format!("{} coin", real::coin(lord.purse)))
                         .row("Fond of", w.config.goods[lord.favourite].name.clone())
-                        .row("Paid by this town", format!("{:.0} coin", town.levies[1]));
+                        .row("Paid by this town", format!("{} coin", real::coin(town.levies[1])));
                     names.push((plot.at + Vec2::new(0.0, 0.5 * bu), "lord's hall".into()));
                     hits.add(around(plot), "hall", card, None, names.last().cloned());
                 }

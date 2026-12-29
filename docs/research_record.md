@@ -249,3 +249,22 @@ histories each, 30 years; each against the usual game.
 Hoarding was not what empties towns under offtake, and the emptied till was only
 part of what goes wrong under consignment (1400 other needs was -16 to -18
 before).
+
+## Stalls and berths stand nearly empty (v0.30.262, owner's question)
+
+Average share in use over a year, all towns, one map of each pack:
+
+| Year | 1400 stalls | 1400 berths | Turned away a day, 1400 | 1850 stalls | 1850 berths |
+|---|---|---|---|---|---|
+| 1 | 10% | 0.9% | 26 | 4% | 4% |
+| 10 | 8% | 0.5% | 5 | 4% | 2% |
+| 30 | 8% | 1.6% | 0.5 | 3% | 2% |
+
+Why: room is laid out by population (a stall for every 2 model people, a berth
+for every 15) and public works add more, while the carriers who fill it are a
+fixed number (700 in 1400, 500 in 1850) that does not grow with the towns or
+their trade. Only visiting carriers take a place. Turning away, the signal for
+owners to build more, comes from a few crowded towns early on.
+
+To investigate (not changed): carriers that grow with trade, and room sized by
+the carriers that call rather than by people.

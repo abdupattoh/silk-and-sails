@@ -74,7 +74,9 @@ pub fn row(ui: &mut egui::Ui, text: String, small: bool, values: &[f64]) {
         let text = if small { text.small() } else { text };
         ui.allocate_ui_with_layout(Vec2::new(room, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
             ui.set_width(room);
-            ui.add(egui::Label::new(text).wrap());
+            // One line always: a figure that grows by a digit would else wrap and
+            // push the page about. Hover or hold shows a cut line in full.
+            ui.add(egui::Label::new(text).truncate());
         });
         line(ui, WIDE, values);
         });

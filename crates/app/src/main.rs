@@ -596,7 +596,7 @@ impl App {
     fn crown(&mut self, ui: &mut egui::Ui) {
         let w = &mut self.world;
         let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
-        ui.small(format!("lords hold {purses:.0} coin"));
+        ui.small(format!("lords hold {} coin", real::coin(purses)));
         ui.add(Slider::new(&mut w.config.tax.town_rate, 0.0..=0.05).text("town rate, at most"));
         ui.add(Slider::new(&mut w.config.tax.lord_rate, 0.0..=0.02).text("lord's levy"));
         ui.add(Slider::new(&mut w.config.tax.realm_rate, 0.0..=0.02).text("realm's tax"));
@@ -687,7 +687,7 @@ impl App {
         let market = &w.config.outside[k];
         ui.heading(&town.name);
         ui.label("A market over the sea, which only ships reach.");
-        ui.label(format!("{:.0} coin left to buy with", town.market_cash.max(0.0)));
+        ui.label(format!("{} coin left to buy with", real::coin(town.market_cash.max(0.0))));
         ui.separator();
         egui::Grid::new("offers").striped(true).show(ui, |ui| {
             for heading in ["good", "price", "held", "a day"] {
@@ -762,14 +762,15 @@ impl App {
         } else {
             spark::row(ui, format!("Food needs met {:.0}%", town.fed * 100.0), false, &past.line(|t| t.fed() * 100.0));
             let meals: f64 = w.shipments.iter().filter(|x| x.to == self.town).map(|x| x.amount * w.config.goods[x.good].food).sum();
-            if meals > 0.0 {
+            if w.config.provision.is_some() {
                 ui.label(format!("Food ordered and on its way: {} meals", many(meals)));
             }
             spark::row(ui, format!("Other needs {:.0}%", town.supplied * 100.0), false, &past.line(|t| t.supplied() * 100.0));
         }
         let warehoused: Vec<String> = town.merchants.stock.iter().enumerate().filter(|x| *x.1 >= 1.0).map(|(g, &n)| real::named(&w.config, g, n)).collect();
-        if !warehoused.is_empty() {
-            ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
+        if w.config.merchants.is_some() {
+            let held = if warehoused.is_empty() { "empty".to_string() } else { warehoused.join(", ") };
+            ui.add(egui::Label::new(egui::RichText::new(format!("merchants warehouse: {held}")).small()).truncate());
         }
         spark::row(ui, format!("Household coin {}", real::coin(town.household_cash)), false, &past.seen(Kept::Coin as usize));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
@@ -781,10 +782,13 @@ impl App {
             ui.small(text);
         }
         let [to_town, to_lord, to_realm] = town.levies;
-        spark::row(ui, format!("tax paid: town {to_town:.0}, lord {to_lord:.0}, realm {to_realm:.0}; relief received {:.0}", town.relief_got), true, &past.rate(Kept::Tax));
+        spark::row(ui, format!("tax paid: town {}, lord {}, realm {}", real::coin(to_town), real::coin(to_lord), real::coin(to_realm)), true, &past.rate(Kept::Tax));
+        if town.relief_got >= 0.5 {
+            ui.small(format!("relief received {}", real::coin(town.relief_got)));
+        }
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {
             let craves = &w.config.goods[lord.favourite].name;
-            ui.label(format!("A lord sits here, with {:.0} coin, keen on {craves}", lord.purse.max(0.0)));
+            ui.label(format!("A lord sits here, with {} coin, keen on {craves}", real::coin(lord.purse.max(0.0))));
         }
         for trouble in &w.troubles {
             // The heart of it; neighbours may suffer too.
@@ -841,9 +845,11 @@ impl App {
                 let busy = alike().map(|x| x.level * x.capacity).sum::<f64>() / capacity.max(1e-9);
                 let recipe = &w.config.recipes[kind];
                 let had: Vec<&str> = recipe.upgrades.iter().take(alike().map(|x| x.tech).max().unwrap_or(0)).map(|u| u.name.as_str()).collect();
-                let with = if had.is_empty() { String::new() } else { format!(", {}", had.join(", ")) };
                 let many = if count > 1 { format!(" ({count})") } else { String::new() };
-                spark::row(ui, format!("{}{many}: {:.0}% busy{with}", recipe.name, busy * 100.0), true, &past.seen(KEPT + kind));
+                spark::row(ui, format!("{}{many}: {:.0}% busy", recipe.name, busy * 100.0), true, &past.seen(KEPT + kind));
+                if !had.is_empty() {
+                    ui.small(format!("    with {}", had.join(", ")));
+                }
             }
         }
         ui.separator();
@@ -1071,7 +1077,7 @@ impl App {
                 ui.set_max_width((area.width() - 32.0).min(300.0));
                 ui.strong(format!("A {} trader from {}", transport.name, name(t.home)));
                 ui.label(doing);
-                ui.label(format!("{cargo}; {:.0} coin", t.cash));
+                ui.label(format!("{cargo}; {} coin", real::coin(t.cash)));
                 if let Some((g, _)) = t.cargo {
                     ui.label(format!("paid {:.1} a {} for the load", real::price(&w.config, g, t.paid()), real::priced(&w.config, g)));
                 }
