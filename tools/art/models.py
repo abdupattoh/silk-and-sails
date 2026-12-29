@@ -760,7 +760,7 @@ def fisher():
         rod((x, -0.5, 0.01), (x + 0.5, -0.4, 0.03), 0.009, mat("8a6438", "planks"), 5)
 
 
-def stall(awning_only=False):
+def stall(awning_only=False, roofed=True):
     wood = mat("9a7446", "planks")
     if not awning_only:
         box(0, -0.12, 0, 0.72, 0.28, 0.2, wood)
@@ -775,12 +775,59 @@ def stall(awning_only=False):
     # back of the stall only, so that the goods show.
     n = 6
     for i in range(n):
-        if awning_only != (i % 2 == 0):
+        if not roofed or awning_only != (i % 2 == 0):
             continue
         x0, x1 = -0.42 + i * 0.84 / n, -0.42 + (i + 1) * 0.84 / n
         m = mat("f4f0e6", "cloth")
         mesh([(x0, -0.04, 0.56), (x1, -0.04, 0.56), (x1, 0.24, 0.7), (x0, 0.24, 0.7)], [(0, 1, 2, 3)], m)
         mesh([(x0, -0.04, 0.56), (x1, -0.04, 0.56), (x1, -0.05, 0.5), (x0, -0.05, 0.5)], [(0, 1, 2, 3)], m)
+
+
+def table():
+    """A bare trestle with its wares."""
+    stall(roofed=False)
+
+
+def tilt():
+    """A plain cloth over a stall, to be tinted: hemp or waxed linen."""
+    cloth = mat("eeeae0", "cloth")
+    wood = mat("8a6a44", "planks")
+    mesh([(-0.43, -0.03, 0.55), (0, -0.04, 0.52), (0.43, -0.03, 0.55), (0.4, 0.24, 0.7), (0, 0.25, 0.68), (-0.4, 0.24, 0.7)],
+         [(0, 1, 4, 5), (1, 2, 3, 4)], cloth)
+    rod((-0.43, -0.03, 0.55), (0.43, -0.03, 0.55), 0.012, wood)
+
+
+def booth():
+    """A lock-up wooden booth with a roof of planks, its shutter down to sell
+    from."""
+    wall, roof = mat("8a6a46", "planks"), mat("6e5a44", "tiles")
+    box(0, 0.12, 0, 0.74, 0.06, 0.6, wall)
+    for x in (-0.37, 0.37):
+        box(x, -0.05, 0, 0.05, 0.34, 0.5, wall)
+    box(0, -0.2, 0, 0.74, 0.05, 0.22, wall)
+    box(0, -0.27, 0.22, 0.74, 0.14, 0.025, mat("a88456", "planks"))
+    mesh([(-0.45, -0.3, 0.52), (0.45, -0.3, 0.52), (0.45, 0.2, 0.74), (-0.45, 0.2, 0.74)], [(0, 1, 2, 3)], roof)
+    for i in range(6):
+        ball(-0.25 + i * 0.1, -0.27, 0.27, 0.04, mat(["c89040", "a84830", "d8c060"][i % 3]), rough=0.2, seed=i, detail=1)
+
+
+def markethall():
+    """A covered market of brick and iron: arched all along, lit from a raised
+    roof."""
+    wm, rm, dark = mat("9a5038", "brick"), mat("4a5260", "tiles"), mat("2c2622")
+    trim = mat("d8ccb0", "stone")
+    box(0, 0, 0, 1.8, 0.85, 0.5, wm)
+    for i in range(7):
+        x = -0.75 + i * 0.25
+        box(x, -0.43, 0, 0.14, 0.02, 0.3, dark)
+        rod((x, -0.44, 0.3), (x, -0.42, 0.3), 0.07, dark, 12)
+        box(x + 0.125, -0.44, 0, 0.03, 0.02, 0.5, trim)
+    box(0, 0, 0.5, 1.86, 0.91, 0.04, trim)
+    gable(0, 0, 0.54, 1.8, 0.85, 0.22, rm, wm)
+    box(0, 0, 0.66, 1.3, 0.3, 0.2, mat("8fa8b8", "plain", 0.3))
+    for i in range(9):
+        box(-0.64 + i * 0.16, -0.155, 0.66, 0.025, 0.02, 0.2, trim)
+    gable(0, 0, 0.86, 1.36, 0.36, 0.13, rm, wm)
 
 
 def oak(seed, season="summer"):

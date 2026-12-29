@@ -43,6 +43,9 @@ pub struct Sprites {
     pub snow: std::cell::Cell<f32>,
     /// Pictures the current asset set draws in place of others.
     pub swap: std::cell::Cell<&'static [(String, String)]>,
+    /// The time of day where things are being drawn: morning, noon, evening or
+    /// night, from 0.
+    pub hour: std::cell::Cell<u8>,
 }
 
 /// How long a craft's picture is, in units of the model.
@@ -104,7 +107,7 @@ impl Sprites {
                 thing.snow = Some((lies.sheet, lies.at, lies.anchor));
             }
         }
-        Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default() }
+        Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default(), hour: Default::default() }
     }
 
     /// Draws a thing standing at `at`, `unit` points to a unit of its model,

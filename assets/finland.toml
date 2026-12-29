@@ -31,6 +31,12 @@ lettering = "blackletter"
 paper = "#eee0bd"
 ink = "#34220f"
 edge = "#7a5526"
+[period.market]
+covers = ["tilt", "tilt", "tilt", "ground", "ground"]
+tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt"]
+elsewhere = ["iron ore", "coal"]
 
 [[period]]
 from = 1550
@@ -46,6 +52,13 @@ ink = "#2b2118"
 edge = "#6d5a40"
 
 # Enclosure, and brick.
+[period.market]
+covers = ["booth", "booth", "tilt", "tilt", "ground"]
+tints = ["#e6dbc4", "#d8cbab", "#b9a07a"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt", "timber", "grain"]
+elsewhere = ["iron ore", "coal", "iron"]
+
 [[period]]
 from = 1750
 inner = ["redhouse", "redcottage", "redhouse", "loghouse"]
@@ -59,6 +72,12 @@ uneven = 0.1
 [period.swap]
 church = "church_brick"
 warehouse = "warehouse_brick"
+[period.market]
+covers = ["awning", "awning", "awning", "booth", "ground"]
+tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
+wagons = []
+quay = ["fresh fish"]
+elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
 
 [[period]]
 from = 1900

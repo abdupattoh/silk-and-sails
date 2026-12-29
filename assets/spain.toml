@@ -23,6 +23,12 @@ lettering = "roman"
 paper = "#f2e3c2"
 ink = "#3a2410"
 edge = "#9a5a28"
+[period.market]
+covers = ["tilt", "tilt", "tilt", "ground", "ground"]
+tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt"]
+elsewhere = ["iron ore", "coal"]
 
 [[period]]
 from = 1750
@@ -31,6 +37,12 @@ length = 3.0
 width = 1.2
 bend = 0.15
 uneven = 0.2
+[period.market]
+covers = ["awning", "awning", "awning", "booth", "ground"]
+tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
+wagons = []
+quay = ["fresh fish"]
+elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
 
 [[period]]
 from = 1900

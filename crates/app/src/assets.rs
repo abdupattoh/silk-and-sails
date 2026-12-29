@@ -79,6 +79,7 @@ struct Written {
     card: Option<Paper>,
     #[serde(default)]
     swap: BTreeMap<String, String>,
+    market: Option<Market>,
 }
 
 #[derive(Deserialize)]
@@ -103,6 +104,23 @@ pub struct Scenery {
     pub card: Style,
     /// Pictures drawn in place of others.
     pub swap: Vec<(String, String)>,
+    pub market: Market,
+}
+
+/// How a market is held.
+#[derive(Clone, Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Market {
+    /// What stands over a pitch, each as often as it is named: "tilt" (plain
+    /// cloth), "awning" (striped), "booth" (timber) or "ground" (nothing).
+    pub covers: Vec<String>,
+    /// Colours of the cloth.
+    pub tints: Vec<String>,
+    /// Goods sold off wagons at the edge of the square, goods sold at the water
+    /// where there is any, and goods that never come to the square.
+    pub wagons: Vec<String>,
+    pub quay: Vec<String>,
+    pub elsewhere: Vec<String>,
 }
 
 fn read(text: &str) -> Result<Vec<Scenery>, String> {
@@ -110,6 +128,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
     let (mut inner, mut edge, mut broadleaf, mut flowering, mut conifer) = (vec![], vec![], vec![], vec![], vec![]);
     let (mut fields, mut swap) = (None, BTreeMap::new());
     let mut card = None;
+    let mut market = None;
     let mut dry = 0.0;
     let mut out: Vec<Scenery> = Vec::new();
     for p in file.periods {
@@ -124,6 +143,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
         fields = p.fields.or(fields);
         dry = p.dry.unwrap_or(dry);
         swap.extend(p.swap);
+        market = p.market.or(market);
         if let Some(p) = p.card {
             let colour = |hex: &str| Color32::from_hex(hex).map_err(|_| format!("{hex} is not a colour"));
             card = Some(Style { lettering: p.lettering, paper: colour(&p.paper)?, ink: colour(&p.ink)?, edge: colour(&p.edge)? });
@@ -140,6 +160,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             let spring = if flowering.contains(tree) { format!("{tree}_blossom") } else { tree.clone() };
             [spring, tree.clone(), format!("{tree}_fall"), format!("{tree}_bare")]
         };
+        let Some(market) = market.clone() else { return Err("the first period must give a market".into()) };
         out.push(Scenery {
             from: p.from,
             inner: inner.clone(),
@@ -150,6 +171,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             dry,
             card,
             swap: swap.clone().into_iter().collect(),
+            market,
         });
     }
     if out.is_empty() {
@@ -174,6 +196,12 @@ pub fn open_fields(w: &World) -> f32 {
         1600..1760 => 0.5,
         _ => 0.08,
     }
+}
+
+/// The calendar year a world has reached.
+pub fn year(w: &World) -> i64 {
+    let days = w.config.seasons.year_days;
+    w.config.scenery.year + if days == 0 { 0 } else { (w.day / days) as i64 }
 }
 
 pub fn of(w: &World) -> (usize, &'static Scenery) {

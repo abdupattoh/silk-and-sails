@@ -1084,6 +1084,7 @@ impl App {
         let year = scene::Year::of(&self.world);
         pictures.snow.set(year.deep);
         pictures.swap.set(&assets::of(&self.world).1.swap);
+        pictures.hour.set(self.hour().unwrap_or(0));
         // Markers grow with the zoom, but more slowly than the ground, and
         // not for ever.
         let grow = zoom.min(12.0).sqrt();

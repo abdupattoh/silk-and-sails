@@ -1,6 +1,6 @@
 // Written by tools/art/render.py. Do not edit by hand.
 
-pub const SHEETS: [&[u8]; 7] = [include_bytes!("../art/sheet0.png"), include_bytes!("../art/sheet1.png"), include_bytes!("../art/sheet2.png"), include_bytes!("../art/sheet3.png"), include_bytes!("../art/sheet4.png"), include_bytes!("../art/sheet5.png"), include_bytes!("../art/sheet6.png")];
+pub const SHEETS: [&[u8]; 9] = [include_bytes!("../art/sheet0.png"), include_bytes!("../art/sheet1.png"), include_bytes!("../art/sheet2.png"), include_bytes!("../art/sheet3.png"), include_bytes!("../art/sheet4.png"), include_bytes!("../art/sheet5.png"), include_bytes!("../art/sheet6.png"), include_bytes!("../art/sheet7.png"), include_bytes!("../art/sheet8.png")];
 
 /// Name, heading, sheet, x, y, width, height, the ground point within it, and
 /// its pixels to one unit of the models.
@@ -947,4 +947,12 @@ pub const SPRITES: &[(&str, u8, u8, u16, u16, u16, u16, f32, f32, f32)] = &[
     ("plough_horse", 5, 6, 742, 0, 114, 85, 56.1, 54.7, 110.0),
     ("plough_horse", 6, 6, 670, 0, 70, 93, 25.2, 62.7, 110.0),
     ("plough_horse", 7, 6, 1087, 0, 116, 84, 39.8, 54.2, 110.0),
+    ("booth", 0, 7, 522, 0, 154, 105, 57.3, 84.7, 120.0),
+    ("booth_snow", 0, 7, 678, 0, 111, 91, 55.3, 84.7, 120.0),
+    ("markethall", 0, 7, 0, 0, 283, 152, 123.5, 106.6, 120.0),
+    ("markethall_snow", 0, 7, 285, 0, 235, 123, 121.5, 106.6, 120.0),
+    ("tilt", 0, 7, 791, 0, 141, 72, 52.6, 83.9, 120.0),
+    ("tilt_snow", 0, 7, 934, 0, 106, 41, 52.6, 83.9, 120.0),
+    ("table", 0, 8, 0, 0, 155, 105, 70.0, 80.9, 120.0),
+    ("table_snow", 0, 8, 157, 0, 140, 87, 69.0, 80.9, 120.0),
 ];

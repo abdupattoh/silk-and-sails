@@ -109,15 +109,21 @@ impl App {
         }
     }
 
+    /// The time of day, from morning to night, where time runs slowly enough to
+    /// live through one.
+    pub(crate) fn hour(&self) -> Option<u8> {
+        (self.map_speed.is_some() && self.days_per_second < 0.5).then(|| ((self.due * 4.0) as u8).min(3))
+    }
+
     fn when(&self) -> String {
         let year = self.world.config.seasons.year_days;
         // Slow enough to live through a day, its hours are told.
-        let hour = match (self.map_speed.is_some() && self.days_per_second < 0.5, (self.due * 4.0) as u32) {
-            (false, _) => "",
-            (_, 0) => ", morning",
-            (_, 1) => ", noon",
-            (_, 2) => ", evening",
-            _ => ", night",
+        let hour = match self.hour() {
+            None => "",
+            Some(0) => ", morning",
+            Some(1) => ", noon",
+            Some(2) => ", evening",
+            Some(_) => ", night",
         };
         match self.world.day.checked_div(year) {
             Some(years) => format!("Year {}, day {}{hour}", years + 1, self.world.day % year),

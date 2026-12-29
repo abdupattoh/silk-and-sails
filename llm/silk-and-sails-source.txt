@@ -1,4 +1,4 @@
-Version: v0.30.200
+Version: v0.30.201
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -15,6 +15,7 @@ Files:
   docs/jobs-design.md
   docs/local-transport.md
   docs/local_logistics.md
+  docs/markets.md
   docs/merchants.md
   docs/ownership.md
   docs/public-posts-and-taxes.md
@@ -1418,6 +1419,65 @@ At the end of plan::lay(), weld road, lanes, square perimeter, quay_apron, gates
  4. **boats_never_cross_shoreline_and_shuttles_return_empty (crates/app/src/main.rs & dock.rs):** Assert trader_at(i) for quay == true boats never enters dry town interiors, followed land traders have C^0-continuous gate-to-square paths (no > 0.15-tile jumps), and every porter/farm-cart shuttle returns empty (carrying == false).
  5. **Monte Carlo scorecard.rs Gate (8 maps, 30 years, 1400 & 1850):** Confirm multi-day ship laytime holds or improves food needs met, other needs met, and poorest tenth before merging PR 2.
 
+===== FILE: docs/markets.md =====
+
+# Would a City Market Look Like This in 1400, 1600, or 1800?
+Status: historical and visual audit of v0.30.198 (Ackerfeld, 38,000 townsfolk, 100 m scale bar) against Northern and Central European urban markets in **1400**, **1600**, and **1800–1850**, with concrete rules for plan.rs, scene.rs, and assets/*.toml.
+## 1. Short Verdict on the Screenshot
+**Not quite for any of the three centuries—mainly because of scale, enclosure, and what is being sold on trestle tables:**
+ * **For 1400:** The open dirt square is **3\times too wide** (\sim 240\text{ m} \times 190\text{ m} \approx 4.5\text{ ha} of bare mud against the 100 m scale bar), the surrounding burgher houses stand **detached in green grass** like modern suburban villas rather than forming a tight gable-to-gable street wall, a **coastal salt pan evaporation pond** sits right on the central plaza, and **bright primary red/blue/green candy-striped awnings** are a 19th-century synthetic-dye and machine-loom invention.
+ * **For 1600:** A city of 38,000 people (the size of 1600 Lübeck, Augsburg, or Brussels) would **never** have an unpaved mud square, nor would it lack a monumental **Weigh House (*Waag*) / Cloth Hall (*Gewandhaus*)** at the center; luxury goods (cloth, furs, tools) had largely moved into ground-floor arcaded shops around the square.
+ * **For 1800–1850:** The striped awnings finally fit the century, **but** an industrializing city of 38,000\text{--}84,000 people did not trade bulk coal, iron ore, timber, or wholesale grain on open-air wooden tables—bulk freight stayed at dockside/rail yards, grain traded by sample inside a **Corn Exchange**, and urban food stalls were moving inside **roofed brick-and-iron Market Halls (*Markthallen*)**.
+## 2. Six Specific Anomalies Visible in the v0.30.198 Screenshot
+ 1. **A 240 m Mud Expanse (100 m Scale Bar Check):**
+   * Even the greatest market squares in Northern Europe were compact, tightly framed outdoor rooms: **Lübeck's *Markt*** was \sim 85\text{ m} \times 65\text{ m}, **Bremen's *Marktplatz*** \sim 90\text{ m} \times 50\text{ m}, **Nuremberg's *Hauptmarkt*** \sim 85\text{ m} \times 75\text{ m}, and **Bruges's *Grote Markt*** \sim 100\text{ m} \times 95\text{ m}. (Only Kraków's 200 m × 200 m *Rynek* approached this size, and its middle was filled with a 100\text{ m}-long Cloth Hall, town hall tower, church, and permanent masonry shop rows.)
+   * Because Ackerfeld's cleared dirt zone spans >200\text{ m} while the 28 stalls occupy a 55\text{ m} island in the middle, **85\% of the plaza is empty brown mud**, making a 38,000-person metropolis look like a sparse frontier camp.
+ 2. **Suburban Grass Gaps Instead of a Burgher Street Wall (*Geschlossene Bauweise*):**
+   * Market frontage was the most valuable real estate in any pre-modern city. Narrow burgage plots (5\text{--}9\text{ m} wide, 2\text{--}4 storeys tall) pressed **wall-to-wall** around all four edges of the square with zero grass between them, unbroken except where narrow streets entered at the corners.
+ 3. **A salt pan Inside the Market Square:**
+   * At the bottom-center of the square sits a salt pan (6 brine evaporation ponds!) flanked by townhouses. Historically, salt pans and boiling houses (*Salinen*) were smoky, briny foreshore industrial works far out on the tidal flats—never downtown. (Ground::place() spiraled inward when the shore was crowded and dropped the salt pan onto the first free plot near heart.)
+ 4. **Beach Sand & a Lone Watchtower Bleeding Into the Plaza (Top-Left):**
+   * The top-left corner of the square opens straight onto raw beach sand with a single wall tower standing alone without a curtain wall or quay embankment separating the harbour from the civic center.
+ 5. **19th-Century Candy-Striped Awnings & Bulk Goods on Trestle Tables:**
+   * Vivid red-white, royal-blue-white, and green-white striped awnings read as **c. 1860–2020**, not 1400.
+   * Bulk **timber, iron ore, coal, and wholesale grain** were never stacked on waist-high market tables—grain and timber were sold **off the backs of parked wagons** (*Kornmarkt* / *Holzmarkt*) or on the wharf, while smelly **fresh fish** was kept by the water (*Fischmarkt*) away from the cloth and bread benches.
+ 6. **Cluttered 0.0 Price Badges & Evening Trading (Year 1, day 31, evening):**
+   * Several stalls display overlapping price tags (including 0.0), and the market is in full swing in the **evening**. Historically, the market bell (*Marktglocke*) closed open-air trading by early-to-mid afternoon before dusk; after hours, trestles were stacked away and awnings taken down.
+## 3. How the Same City Market Should Evolve: 1400 \to 1600 \to 1800
+Because silk-and-sails already supports dated asset periods (assets/central_europe.toml: from = 0, 1550, 1750, 1900) and the 1400, 1690, and 1850 starts, the market square can visibly transform across the centuries:
+| Feature | **c. 1400 (Late Medieval Guild Town)** | **c. 1600 (Renaissance / Early Modern)** | **c. 1800–1850 (Industrial & Iron Era)** |
+|---|---|---|---|
+| **Square Dimensions** | **45\text{--}80\text{ m}** (3\text{--}5.5\,\text{bu}) across; irregular trapezoid/rectangle widened from the main high street. | **60\text{--}95\text{ m}** (4\text{--}6.5\,\text{bu}); regularized edges, framed by tall stepped-gable merchant facades. | **70\text{--}100\text{ m}** civic square + separate **dock / rail goods yards** handling heavy freight. |
+| **Ground Surface** | Trodden gravel/earth in villages; **rough river-cobble apron** around the well/fountain and main axis once paving starts. | **Full patterned cobbles** (*Kopfsteinpflaster*) with stone kerbs; mud banished from major squares. | **Dressed stone setts & flagstone sidewalks** around the perimeter; rail spurs at the station/quays. |
+| **Centerpiece Building** | **Timber/Stone Cloth Hall (*Gewandhaus*)** or open ground-floor arcaded *Rathaus* + **Market Fountain / Market Cross**. | **Monumental Weigh House (*Waag*) & Guildhall** with public scales where all wholesale lots are weighed and taxed. | **Covered Brick & Cast-Iron Market Hall (*Markthalle*)** + Corn Exchange; open square becomes a civic promenade with smaller flower/produce stalls. |
+| **Stall Structure & Awnings** | **Bare oak trestles (*Schragen*)**, weathered **wooden shingle/plank pentice roofs** (*Buden*), and **unbleached ecru/ochre/russet hemp or waxed-linen tilts**. *No bright stripes.* | Semi-permanent **wooden lock-up booths (*Krämerbuden*)** backed against the church and hall walls + natural canvas parasols/tilts and basket rows. | **Two-tone striped cotton/canvas awnings** (cream + indigo, rust, or dark green) on light iron/wood frames, plus glass-fronted perimeter shops. |
+| **Where Goods Trade** | **Square:** bread benches, salted fish barrels, cloth hall, tools/mercers.
+**Gate edge / Granary:** grain & timber sold **straight off parked ox/horse carts**.
+**Quay:** fresh fish & salt. | **Perimeter ground-floor shops & *Bourse*:** cloth, furs, ironware.
+**Square:** food, dairy, country carts, weigh-house scales.
+**Quay:** Baltic grain, timber, tar, herring. | **Market Hall & Square:** bread, fish, household retail.
+**Wharf & Railway Station Yard:** coal, iron ore, pig iron, bulk timber (zero downtown coal/ore stalls!). |
+## 4. Five Concrete Code & Art Adjustments to Nail All Three Eras
+### 1. Shrink plan.square to 50–85 m (3.5–5.5 bu) (crates/app/src/plan.rs)
+ * Right now rx = 0.095 * area.width() * core, which scales up with suburb area (area.width() grows up to 6\times) and leaves a 160\text{--}240\text{ m} void in large cities.
+ * **Fix:** Size the central market square in **fixed model units (bu)**, not as a fraction of the whole suburban map:
+   * Village (< 60 roofs): rx = 1.8 bu, ry = 1.4 bu (\sim 50\text{ m} \times 40\text{ m}).
+   * Market town / city: rx = 2.8 bu, ry = 2.1 bu (\sim 84\text{ m} \times 63\text{ m}).
+ * Immediately, 25–40 stalls fill the square with lively, shoulder-to-shoulder market aisles instead of sitting stranded in an empty field.
+### 2. Build a Continuous Burgher Perimeter ("Zero-Gap Street Wall") (plan.rs)
+ * Walk the polygon edges of plan.square at **0.92 bu spacing** (one townhouse width, leaving 1.1 bu gaps only where radial streets enter) and place church, hall (*Rathaus*), and scenery.inner (stepgable, townhouse, halftimber, terrace) **facing inward toward heart** *before* placing any outer ring houses.
+ * That creates the unmistakable enclosed European *Marktplatz* silhouette at every zoom level.
+### 3. Ban Foreshore/Heavy Extractive Works From Downtown (plan.rs)
+ * In Ground::place(), give Look::Saltpan and Look::Fishery a **shore-only** constraint (must sit within 2.5 bu of wet(p)), and give Look::Mine, Look::Furnace, Look::Woodcutter, and Look::Pasture a **minimum radius outside the burgher core / wall** (distance(heart) >= outer_ring). A salt pan or bloomery will never again land on the market square.
+### 4. Period-Driven Stall Models & Tailgate Wagons (models.py, assets/*.toml, scene.rs)
+ * Add [period.market] (or swap entries in assets/*.toml):
+   * **from = 0 (1400):** Swap "awning" to **"awning_linen"** (solid/patched unbleached ecru #e6dbc4, warm ochre #c99a4e, or madder russet #9c4a35 tilt, or rough plank pentice roof—no candy stripes!). Render bulk grain and timber slots at the edge of the square as **parked cart_full wagons with sacks/logs** beside them rather than table stalls.
+   * **from = 1550 (1600):** Auto-cobble plan.square in towns \ge 150 model people, place the "market hall" / *Waag* (hall / timber-arcade hall) at the head of the square, and tuck lock-up timber booths in neat rows flanking it.
+   * **from = 1750 (1800–1850):** Keep the striped "awning" sprite (tinted in muted historical ticking colours rather than neon), swap "market hall" to a **brick-and-clerestory covered *Markthalle***, and move coal, iron ore, iron, and timber displays off the central square onto the **quay apron / station goods yard**.
+### 5. Clean Up Stall Labels & Respect Time-of-Day (scene.rs)
+ * **Hide 0.0 price badges** and show price tags **only on hover** (or at extreme close-up bu >= 32 px for active stocked goods), keeping the wood, cloth, and townsfolk uncluttered.
+ * **Daily market rhythm from due (morning / noon / evening / night):** Bustling stalls and awnings from morning through afternoon; in evening / night, fold the awnings (stall trestles bare, fewer walkers, warm lit windows on the surrounding stepgable houses!).
+
 ===== FILE: docs/merchants.md =====
 
 # Merchants and the grain price
@@ -1669,6 +1729,7 @@ Aim: towns and villages grow where the land, the haul and the crafts put them, w
 
 1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
 2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
+   Graphics first for now: markets reworked to docs/markets.md. Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
 3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decide whether to shrink the map’s kilometres or raise the people (more settlements, or each village standing for a district), and how births, deaths, towns and country should grow over centuries.
 4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works.
 5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ).
@@ -2807,6 +2868,12 @@ lettering = "blackletter"
 paper = "#eee0bd"
 ink = "#34220f"
 edge = "#7a5526"
+[period.market]
+covers = ["tilt", "tilt", "tilt", "ground", "ground"]
+tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt"]
+elsewhere = ["iron ore", "coal"]
 
 [[period]]
 from = 1550
@@ -2822,6 +2889,13 @@ ink = "#2b2118"
 edge = "#6d5a40"
 
 # Enclosure, and brick.
+[period.market]
+covers = ["booth", "booth", "tilt", "tilt", "ground"]
+tints = ["#e6dbc4", "#d8cbab", "#b9a07a"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt", "timber", "grain"]
+elsewhere = ["iron ore", "coal", "iron"]
+
 [[period]]
 from = 1750
 inner = ["terrace", "tenement", "villa", "terrace"]
@@ -2835,6 +2909,12 @@ uneven = 0.1
 [period.swap]
 church = "church_brick"
 warehouse = "warehouse_brick"
+[period.market]
+covers = ["awning", "awning", "awning", "booth", "ground"]
+tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
+wagons = []
+quay = ["fresh fish"]
+elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
 
 [[period]]
 from = 1900
@@ -2884,6 +2964,12 @@ lettering = "blackletter"
 paper = "#eee0bd"
 ink = "#34220f"
 edge = "#7a5526"
+[period.market]
+covers = ["tilt", "tilt", "tilt", "ground", "ground"]
+tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt"]
+elsewhere = ["iron ore", "coal"]
 
 [[period]]
 from = 1550
@@ -2899,6 +2985,13 @@ ink = "#2b2118"
 edge = "#6d5a40"
 
 # Enclosure, and brick.
+[period.market]
+covers = ["booth", "booth", "tilt", "tilt", "ground"]
+tints = ["#e6dbc4", "#d8cbab", "#b9a07a"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt", "timber", "grain"]
+elsewhere = ["iron ore", "coal", "iron"]
+
 [[period]]
 from = 1750
 inner = ["redhouse", "redcottage", "redhouse", "loghouse"]
@@ -2912,6 +3005,12 @@ uneven = 0.1
 [period.swap]
 church = "church_brick"
 warehouse = "warehouse_brick"
+[period.market]
+covers = ["awning", "awning", "awning", "booth", "ground"]
+tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
+wagons = []
+quay = ["fresh fish"]
+elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
 
 [[period]]
 from = 1900
@@ -3114,6 +3213,12 @@ lettering = "roman"
 paper = "#f2e3c2"
 ink = "#3a2410"
 edge = "#9a5a28"
+[period.market]
+covers = ["tilt", "tilt", "tilt", "ground", "ground"]
+tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt"]
+elsewhere = ["iron ore", "coal"]
 
 [[period]]
 from = 1750
@@ -3122,6 +3227,12 @@ length = 3.0
 width = 1.2
 bend = 0.15
 uneven = 0.2
+[period.market]
+covers = ["awning", "awning", "awning", "booth", "ground"]
+tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
+wagons = []
+quay = ["fresh fish"]
+elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
 
 [[period]]
 from = 1900
@@ -4377,7 +4488,7 @@ def fisher():
         rod((x, -0.5, 0.01), (x + 0.5, -0.4, 0.03), 0.009, mat("8a6438", "planks"), 5)
 
 
-def stall(awning_only=False):
+def stall(awning_only=False, roofed=True):
     wood = mat("9a7446", "planks")
     if not awning_only:
         box(0, -0.12, 0, 0.72, 0.28, 0.2, wood)
@@ -4392,12 +4503,59 @@ def stall(awning_only=False):
     # back of the stall only, so that the goods show.
     n = 6
     for i in range(n):
-        if awning_only != (i % 2 == 0):
+        if not roofed or awning_only != (i % 2 == 0):
             continue
         x0, x1 = -0.42 + i * 0.84 / n, -0.42 + (i + 1) * 0.84 / n
         m = mat("f4f0e6", "cloth")
         mesh([(x0, -0.04, 0.56), (x1, -0.04, 0.56), (x1, 0.24, 0.7), (x0, 0.24, 0.7)], [(0, 1, 2, 3)], m)
         mesh([(x0, -0.04, 0.56), (x1, -0.04, 0.56), (x1, -0.05, 0.5), (x0, -0.05, 0.5)], [(0, 1, 2, 3)], m)
+
+
+def table():
+    """A bare trestle with its wares."""
+    stall(roofed=False)
+
+
+def tilt():
+    """A plain cloth over a stall, to be tinted: hemp or waxed linen."""
+    cloth = mat("eeeae0", "cloth")
+    wood = mat("8a6a44", "planks")
+    mesh([(-0.43, -0.03, 0.55), (0, -0.04, 0.52), (0.43, -0.03, 0.55), (0.4, 0.24, 0.7), (0, 0.25, 0.68), (-0.4, 0.24, 0.7)],
+         [(0, 1, 4, 5), (1, 2, 3, 4)], cloth)
+    rod((-0.43, -0.03, 0.55), (0.43, -0.03, 0.55), 0.012, wood)
+
+
+def booth():
+    """A lock-up wooden booth with a roof of planks, its shutter down to sell
+    from."""
+    wall, roof = mat("8a6a46", "planks"), mat("6e5a44", "tiles")
+    box(0, 0.12, 0, 0.74, 0.06, 0.6, wall)
+    for x in (-0.37, 0.37):
+        box(x, -0.05, 0, 0.05, 0.34, 0.5, wall)
+    box(0, -0.2, 0, 0.74, 0.05, 0.22, wall)
+    box(0, -0.27, 0.22, 0.74, 0.14, 0.025, mat("a88456", "planks"))
+    mesh([(-0.45, -0.3, 0.52), (0.45, -0.3, 0.52), (0.45, 0.2, 0.74), (-0.45, 0.2, 0.74)], [(0, 1, 2, 3)], roof)
+    for i in range(6):
+        ball(-0.25 + i * 0.1, -0.27, 0.27, 0.04, mat(["c89040", "a84830", "d8c060"][i % 3]), rough=0.2, seed=i, detail=1)
+
+
+def markethall():
+    """A covered market of brick and iron: arched all along, lit from a raised
+    roof."""
+    wm, rm, dark = mat("9a5038", "brick"), mat("4a5260", "tiles"), mat("2c2622")
+    trim = mat("d8ccb0", "stone")
+    box(0, 0, 0, 1.8, 0.85, 0.5, wm)
+    for i in range(7):
+        x = -0.75 + i * 0.25
+        box(x, -0.43, 0, 0.14, 0.02, 0.3, dark)
+        rod((x, -0.44, 0.3), (x, -0.42, 0.3), 0.07, dark, 12)
+        box(x + 0.125, -0.44, 0, 0.03, 0.02, 0.5, trim)
+    box(0, 0, 0.5, 1.86, 0.91, 0.04, trim)
+    gable(0, 0, 0.54, 1.8, 0.85, 0.22, rm, wm)
+    box(0, 0, 0.66, 1.3, 0.3, 0.2, mat("8fa8b8", "plain", 0.3))
+    for i in range(9):
+        box(-0.64 + i * 0.16, -0.155, 0.66, 0.025, 0.02, 0.2, trim)
+    gable(0, 0, 0.86, 1.36, 0.36, 0.13, rm, wm)
 
 
 def oak(seed, season="summer"):
@@ -5110,6 +5268,8 @@ def jobs():
         ("woodcutter", 120, 1.5, m.woodcutter, [12.0]), ("trapper", 120, 1.4, m.trapper, [12.0]),
         ("fisher", 120, 1.4, m.fisher, [12.0]), ("pens", 90, 1.6, m.pens, [0.0]), ("sheep", 120, 0.3, m.sheep, [0.0, 180.0]),
         ("stall", 120, 0.85, m.stall, [0.0]), ("awning", 120, 0.85, lambda: m.stall(True), [0.0]),
+        ("tilt", 120, 0.85, m.tilt, [0.0]), ("table", 120, 0.85, m.table, [0.0]), ("booth", 120, 0.85, m.booth, [0.0]),
+        ("markethall", 120, 2.0, m.markethall, [8.0]),
         ("tower", 100, 0.7, m.tower, [0.0]), ("fountain", 100, 0.75, m.fountain, [0.0]),
         ("pier", 100, 2.0, m.pier, [0.0]), ("crane", 100, 0.6, m.crane, [0.0]),
         ("cargo", 100, 0.5, m.cargo_pile, [20.0]),
@@ -20188,6 +20348,7 @@ struct Written {
     card: Option<Paper>,
     #[serde(default)]
     swap: BTreeMap<String, String>,
+    market: Option<Market>,
 }
 
 #[derive(Deserialize)]
@@ -20212,6 +20373,23 @@ pub struct Scenery {
     pub card: Style,
     /// Pictures drawn in place of others.
     pub swap: Vec<(String, String)>,
+    pub market: Market,
+}
+
+/// How a market is held.
+#[derive(Clone, Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Market {
+    /// What stands over a pitch, each as often as it is named: "tilt" (plain
+    /// cloth), "awning" (striped), "booth" (timber) or "ground" (nothing).
+    pub covers: Vec<String>,
+    /// Colours of the cloth.
+    pub tints: Vec<String>,
+    /// Goods sold off wagons at the edge of the square, goods sold at the water
+    /// where there is any, and goods that never come to the square.
+    pub wagons: Vec<String>,
+    pub quay: Vec<String>,
+    pub elsewhere: Vec<String>,
 }
 
 fn read(text: &str) -> Result<Vec<Scenery>, String> {
@@ -20219,6 +20397,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
     let (mut inner, mut edge, mut broadleaf, mut flowering, mut conifer) = (vec![], vec![], vec![], vec![], vec![]);
     let (mut fields, mut swap) = (None, BTreeMap::new());
     let mut card = None;
+    let mut market = None;
     let mut dry = 0.0;
     let mut out: Vec<Scenery> = Vec::new();
     for p in file.periods {
@@ -20233,6 +20412,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
         fields = p.fields.or(fields);
         dry = p.dry.unwrap_or(dry);
         swap.extend(p.swap);
+        market = p.market.or(market);
         if let Some(p) = p.card {
             let colour = |hex: &str| Color32::from_hex(hex).map_err(|_| format!("{hex} is not a colour"));
             card = Some(Style { lettering: p.lettering, paper: colour(&p.paper)?, ink: colour(&p.ink)?, edge: colour(&p.edge)? });
@@ -20249,6 +20429,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             let spring = if flowering.contains(tree) { format!("{tree}_blossom") } else { tree.clone() };
             [spring, tree.clone(), format!("{tree}_fall"), format!("{tree}_bare")]
         };
+        let Some(market) = market.clone() else { return Err("the first period must give a market".into()) };
         out.push(Scenery {
             from: p.from,
             inner: inner.clone(),
@@ -20259,6 +20440,7 @@ fn read(text: &str) -> Result<Vec<Scenery>, String> {
             dry,
             card,
             swap: swap.clone().into_iter().collect(),
+            market,
         });
     }
     if out.is_empty() {
@@ -20283,6 +20465,12 @@ pub fn open_fields(w: &World) -> f32 {
         1600..1760 => 0.5,
         _ => 0.08,
     }
+}
+
+/// The calendar year a world has reached.
+pub fn year(w: &World) -> i64 {
+    let days = w.config.seasons.year_days;
+    w.config.scenery.year + if days == 0 { 0 } else { (w.day / days) as i64 }
 }
 
 pub fn of(w: &World) -> (usize, &'static Scenery) {
@@ -23373,15 +23561,21 @@ impl App {
         }
     }
 
+    /// The time of day, from morning to night, where time runs slowly enough to
+    /// live through one.
+    pub(crate) fn hour(&self) -> Option<u8> {
+        (self.map_speed.is_some() && self.days_per_second < 0.5).then(|| ((self.due * 4.0) as u8).min(3))
+    }
+
     fn when(&self) -> String {
         let year = self.world.config.seasons.year_days;
         // Slow enough to live through a day, its hours are told.
-        let hour = match (self.map_speed.is_some() && self.days_per_second < 0.5, (self.due * 4.0) as u32) {
-            (false, _) => "",
-            (_, 0) => ", morning",
-            (_, 1) => ", noon",
-            (_, 2) => ", evening",
-            _ => ", night",
+        let hour = match self.hour() {
+            None => "",
+            Some(0) => ", morning",
+            Some(1) => ", noon",
+            Some(2) => ", evening",
+            Some(_) => ", night",
         };
         match self.world.day.checked_div(year) {
             Some(years) => format!("Year {}, day {}{hour}", years + 1, self.world.day % year),
@@ -24768,6 +24962,7 @@ impl App {
         let year = scene::Year::of(&self.world);
         pictures.snow.set(year.deep);
         pictures.swap.set(&assets::of(&self.world).1.swap);
+        pictures.hour.set(self.hour().unwrap_or(0));
         // Markers grow with the zoom, but more slowly than the ground, and
         // not for ever.
         let grow = zoom.min(12.0).sqrt();
@@ -25884,6 +26079,11 @@ impl<'a> Ground<'a> {
     /// The free spot nearest to `near`, searching outward. Where the town is
     /// too full, smaller and then crowded in.
     fn place(&mut self, near: Pos2, w: f32, d: f32, seed: usize) -> Plot {
+        self.place_where(near, w, d, seed, &|_| true)
+    }
+
+    /// The same, but only where `fits` allows, unless there is no such spot.
+    fn place_where(&mut self, near: Pos2, w: f32, d: f32, seed: usize, fits: &dyn Fn(Pos2) -> bool) -> Plot {
         // A favoured spot that lies in the water is brought back towards the
         // town until there is ground under it.
         let near = self.ashore(near, w);
@@ -25894,12 +26094,13 @@ impl<'a> Ground<'a> {
                 let out = (i as f32).sqrt() * 9.0 * w.max(30.0) / 60.0;
                 let at = near + Vec2::new(turn.cos() * out, turn.sin() * out * 0.75);
                 let r = Ground::footprint(at, w, d);
-                if self.free(r) {
+                if fits(at) && self.free(r) {
                     self.take(r);
                     return Plot { at, w, d, seed, face: 3 };
                 }
             }
         }
+        // Nowhere that fits: crowd in wherever there is ground.
         let at = self.ashore(self.bounds.clamp(near), w);
         Plot { at, w: w * 0.66, d: d * 0.66, seed, face: 3 }
     }
@@ -25971,6 +26172,21 @@ impl Plan {
             towers: line(&self.towers),
         }
     }
+}
+
+/// The market square: four uneven sides, widened out of the main street.
+fn square_of_town(heart: Pos2, rx: f32, ry: f32, luck: &dyn Fn(usize, u32) -> f32) -> Vec<Pos2> {
+    [(-1.0, -1.0), (1.0, -0.88), (0.92, 1.0), (-0.96, 0.9)]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (x, y))| heart + Vec2::new(x * rx, y * ry) * (0.92 + 0.16 * luck(i, 7)))
+        .collect()
+}
+
+/// Where the fountain stands, in a corner of the square.
+pub fn fountain_at(square: &[Pos2], bu: f32) -> Pos2 {
+    let r = Rect::from_points(square);
+    Pos2::new(r.left() + 0.9 * bu, r.max.y - 0.45 * bu)
 }
 
 /// The heading of a house whose street lies the way `to` points from it on the
@@ -26071,10 +26287,15 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         far * (1.2 - 0.55 * along * along)
     };
 
+    // The square is a market's size, however far the suburbs run: some 85 m
+    // across in a town, 55 m in a village.
+    let (rx, ry) = if wanted < 60 { (1.8 * bu, 1.1 * bu) } else { (2.8 * bu, 1.65 * bu) };
+
     // The main street winds across, through the square.
     let (phase, other) = (luck(1, 3) * 6.3, luck(2, 3) * 6.3);
     let bent = move |x: f32| (x * 4.6 + phase).sin() * 0.055 + (x * 11.0 + other).sin() * 0.016;
-    let road_y = move |x: f32| 0.5 - 0.115 * core + bent(x) - bent(0.5);
+    let low = 0.4 * ry / area.height();
+    let road_y = move |x: f32| 0.5 + low + bent(x) - bent(0.5);
     let across: Vec<Pos2> = (0..=48)
         .map(|i| {
             let x = -0.03 + 1.06 * i as f32 / 48.0;
@@ -26086,13 +26307,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
 
     // An irregular square below the road, a ring street about the middle and
     // lanes running out from the square.
-    let (rx, ry) = (0.115 * area.width() * core, 0.092 * area.height() * core);
-    let square: Vec<Pos2> = (0..11)
-        .map(|i| {
-            let turn = i as f32 / 11.0 * std::f32::consts::TAU;
-            heart + Vec2::new(turn.cos() * rx, turn.sin() * ry) * (0.82 + 0.34 * luck(i, 7))
-        })
-        .collect();
+    let square = square_of_town(heart, rx, ry, &luck);
     let middle = heart + Vec2::new(0.01 * area.width(), -0.01 * area.height());
     let ring = |big: f32, from: f32, to: f32| -> Vec<Pos2> {
         (0..=56)
@@ -26108,10 +26323,10 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         lanes.push(ring(1.45, 0.6, 2.6));
         lanes.push(ring(1.45, 3.4, 5.9));
     }
-    for (k, angle) in [-2.55_f32, -1.75, -0.8, 0.45, 1.65, 2.7].into_iter().enumerate() {
-        let a = angle + (luck(k, 4) - 0.5) * 0.35;
+    for (k, &from) in square.iter().enumerate() {
+        let by = from - heart;
+        let a = (by.y / ry).atan2(by.x / rx) + (luck(k, 4) - 0.5) * 0.35;
         let dir = Vec2::new(a.cos() * area.width(), a.sin() * area.height());
-        let from = heart + Vec2::new(a.cos() * rx, a.sin() * ry) * 0.9;
         let to = from + dir * (0.27 + 0.14 * luck(k, 5));
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 6) - 0.5) * 0.45;
         lanes.push(wander(curve(from, bend, to), 0.5 * bu, luck(k, 8) * 6.3));
@@ -26161,7 +26376,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let ordinary = lanes.len();
     let reach = 0.5 * area.width().hypot(area.height());
     for (k, &(way, busy)) in site.gates.iter().enumerate() {
-        let from = heart + Vec2::new(way.x * rx, way.y * ry) * 0.9;
+        let by = |p: &Pos2| (*p - heart).normalized().dot(way);
+        let from = square.iter().copied().max_by(|a, b| by(a).total_cmp(&by(b))).unwrap_or(heart);
         let to = area.shrink(2.0 * unit).clamp(heart + way * reach);
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 43) - 0.5) * 0.18;
         let way = wander(curve(from, bend, to), 1.6 * bu, luck(k, 45) * 6.3);
@@ -26225,6 +26441,28 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         Vec::new()
     };
 
+    // Burghers' houses close the square wall to wall, facing in, broken only
+    // where a street comes in.
+    let mut frontage: Vec<Plot> = Vec::new();
+    for k in 0..square.len() {
+        let (a, b) = (square[k], square[(k + 1) % square.len()]);
+        let along = (b - a).normalized();
+        let out = -along.rot90();
+        let out = if out.dot(a.lerp(b, 0.5) - heart) < 0.0 { -out } else { out };
+        let (face, size) = facing(-out);
+        let size = size * bu;
+        let step = (size.x * along.x.abs() + size.y * along.y.abs()).max(0.4 * bu) * 0.92;
+        let n = (a.distance(b) / step).floor().max(1.0) as usize;
+        for i in 0..n {
+            let p = a.lerp(b, (i as f32 + 0.5) / n as f32);
+            let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
+            let r = Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7);
+            if frontage.len() < wanted && ground.free(r) {
+                ground.take(r);
+                frontage.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + frontage.len(), face });
+            }
+        }
+    }
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
     let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
     let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2));
@@ -26248,7 +26486,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let step = n as f32;
             // A market hall stands in the square itself, at its head.
             if work.stalls > 0 {
-                let at = heart + Vec2::new(0.0, -0.45 * ry);
+                let at = heart + Vec2::new(0.0, -0.3 * ry);
                 return (k, Plot { at, w: 1.6 * big * bu, d: 0.95 * big * bu, seed: base + 40 + k, face: 3 });
             }
             let near = match work.drawn.as_deref() {
@@ -26261,22 +26499,21 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         })
         .collect();
 
-    // Stalls stand in rows with aisles between, out from the middle of the
-    // square, clear of the hall.
+    // Stalls stand shoulder to shoulder in rows that bow round the square,
+    // clear of the hall, the fountain and the cart way through.
     let mut stalls: Vec<Pos2> = Vec::new();
-    for row in -5..=5 {
-        for col in -8..=8 {
+    for row in -4..=4 {
+        for col in -7..=7 {
             // Not ruled: each is set down a little off its mark.
             let n = ((row + 6) * 31 + col + 9) as usize;
-            // Rows bow round the square and break joint, as pitches taken up
-            // one by one do.
-            let x = col as f32 * 0.82 + if row % 2 == 0 { 0.0 } else { 0.35 };
-            let y = row as f32 * 0.98 + 0.028 * x * x * if row < 0 { -1.0 } else { 1.0 };
-            let p = heart + Vec2::new(x + (luck(n, 51) - 0.5) * 0.36, y + (luck(n, 52) - 0.5) * 0.3) * bu;
-            let inside = ((p.x - heart.x) / (rx * 0.86)).powi(2) + ((p.y - heart.y) / (ry * 0.86)).powi(2) <= 1.0;
+            let x = col as f32 * 0.68 + if row % 2 == 0 { 0.0 } else { 0.3 };
+            let y = row as f32 * 0.6 + 0.02 * x * x * if row < 0 { -1.0 } else { 1.0 };
+            let p = heart + Vec2::new(x + (luck(n, 51) - 0.5) * 0.18, y + (luck(n, 52) - 0.5) * 0.12) * bu;
+            let inside = inside_hull(&hull(square.clone()), heart + (p - heart) * 1.12);
             let hall = civic.iter().any(|(k, plot)| w.config.works[*k].stalls > 0 && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
-            // A cross aisle through the middle.
-            if inside && !hall && col != 0 {
+            let fountain = p.distance(fountain_at(&square, bu)) < 0.6 * bu;
+            let street = road.iter().any(|q| (q.y - p.y).abs() < 0.28 * bu && (q.x - p.x).abs() < 0.8 * bu);
+            if inside && !hall && !fountain && !street {
                 stalls.push(p);
             }
         }
@@ -26312,6 +26549,14 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     let waterside = matches!(look, Look::Fishery | Look::Saltpan);
                     let shore = if waterside && harbour { quay(if pick % 2 == 0 { 1.0 } else { -1.0 } * (4.0 + pick as f32), 1.0) } else { None };
                     let near = shore.unwrap_or_else(|| at(x, y));
+                    // Brine pans and fishers stay on the foreshore, and smoke,
+                    // pits and beasts stay out of the middle of the town.
+                    let shore_only = waterside && harbour;
+                    let outside = matches!(look, Look::Mine | Look::Furnace | Look::Woodcutter | Look::Pasture | Look::Saltpan);
+                    let fits = |p: Pos2| {
+                        let by_water = (1..=5).any(|k| wet(p + seaward * (k as f32 * 0.5 * bu)));
+                        (!shore_only || by_water) && (!outside || p.distance(heart) > rx + 3.5 * bu)
+                    };
                     let (bw, bd) = match look {
                         Look::Farm => (1.5, 0.9),
                         Look::Saltpan | Look::Pasture => (2.3, 1.45),
@@ -26324,7 +26569,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     } else {
                         1.0
                     };
-                    ground.place(near, bw * big * bu, bd * big * bu, base + 100 + site.recipe * 10 + nth * 3 + i)
+                    ground.place_where(near, bw * big * bu, bd * big * bu, base + 100 + site.recipe * 10 + nth * 3 + i, &fits)
                 })
                 .collect()
         })
@@ -26353,21 +26598,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             }
         }
     }
-    // The best houses close the square, facing in.
-    for k in 0..square.len() {
-        let (a, b) = (square[k], square[(k + 1) % square.len()]);
-        let n = (a.distance(b) / (1.15 * bu)).floor().max(1.0) as usize;
-        for i in 0..n {
-            let p = a.lerp(b, (i as f32 + 0.5) / n as f32);
-            let out = (p - heart).normalized();
-            let (face, size) = facing(-out);
-            let size = size * bu;
-            let spot = p + out * (6.0 * unit + size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
-            fronts.push((-1.0, spot, face, size));
-        }
-    }
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut homes: Vec<Plot> = Vec::new();
+    let mut homes: Vec<Plot> = frontage;
     let mut next = fronts.iter();
     // The old town first, the wall round it, and the rest outside.
     let old = if walled(w, s, site.peak) { wanted.min(WITHIN_WALLS) } else { wanted };
@@ -26406,14 +26638,16 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let mut was_open = false;
             for i in 0..n {
                 let mid = a.lerp(b, (i as f32 + 0.5) / n as f32);
-                let open = gate(mid, &ground) || ground.built_on(mid) || wet(mid);
+                // The waterfront is left open to the ships.
+                let front = |p: Pos2| harbour && wet(p + seaward * 1.8 * bu);
+                let open = gate(mid, &ground) || ground.built_on(mid) || wet(mid) || front(mid);
                 if !open {
                     walls.push((mid, heading));
                 }
                 // Towers at the corners and either side of a gate.
                 let here = a.lerp(b, i as f32 / n as f32);
                 let wanted = i == 0 || open != was_open || i % 7 == 0;
-                if wanted && !gate(here, &ground) && !wet(here) && towers.iter().all(|t| t.distance(here) > 1.4 * bu) {
+                if wanted && !gate(here, &ground) && !wet(here) && !front(here) && towers.iter().all(|t| t.distance(here) > 1.4 * bu) {
                     towers.push(here);
                 }
                 was_open = open;
@@ -26712,6 +26946,21 @@ mod tests {
                     assert!(end.distance(door) < plan.bu, "town {t}: stops {} short of {door:?}", end.distance(door) / plan.bu);
                     assert!(way.iter().all(|p| !west(p.to_vec2())), "town {t}: through the water");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn the_square_is_a_markets_size_and_no_works_stand_on_it() {
+        let mut w = world();
+        let west = |p: Vec2| p.x < -420.0;
+        for t in 0..w.settlements.len() {
+            peopled(&mut w, t, 2000);
+            let plan = lay_out(&w, t, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &west, gates: Vec::new(), peak: 0, afield: 0.0 });
+            let square = Rect::from_points(&plan.square);
+            assert!(square.width() < 6.8 * plan.bu, "town {t}: {} across", square.width() / plan.bu);
+            for plot in plan.sites.iter().flatten() {
+                assert!(!square.contains(plot.at), "town {t}: works on the square");
             }
         }
     }
@@ -27805,7 +28054,7 @@ fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
 }
 
 /// Ground, water, ways and the square.
-fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, paved: f32, houses: &[Pos2]) {
+fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, paved: f32, flagged: bool, houses: &[Pos2]) {
     let (area, unit) = (plan.area, plan.unit);
     let white = Color32::WHITE;
     // Parched country takes the green out of the grass.
@@ -27863,7 +28112,7 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
     let mut fan = plan.square.clone();
     fan.push(plan.square[0]);
     art.way(painter, Ground::Earth, &fan, 8.0 * unit, 8.0 * unit, area.min, earth, white);
-    let surface = if paved > 0.2 { (Ground::Cobble, cobbles) } else { (Ground::Earth, earth) };
+    let surface = if flagged || paved > 0.2 { (Ground::Cobble, cobbles) } else { (Ground::Earth, earth) };
     for pair in fan.windows(2) {
         art.cover(painter, surface.0, &[middle, pair[0], pair[1]], area.min, surface.1, white);
     }
@@ -27980,7 +28229,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         .collect();
     let footings: Vec<Pos2> = plan.houses.iter().map(|h| h.at).collect();
     let paved = (0..w.config.works.len()).find(|&k| w.config.works[k].paves).map_or(0.0, |k| town.works[k] as f32);
-    land(painter, art, plan, year, scenery.dry, paved, &footings);
+    // From the Renaissance no town of any size leaves its square to the mud.
+    let flagged = assets::year(w) >= 1550 && town.population >= 150;
+    land(painter, art, plan, year, scenery.dry, paved, flagged, &footings);
     let bu = plan.bu;
     let white = Color32::WHITE;
 
@@ -28189,6 +28440,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let (k, plot) = &plan.civic[i];
                 let work = &w.config.works[*k];
                 let Some(picture) = &work.drawn else { continue };
+                // From the age of iron a market is held under a roof of its own.
+                let picture = if work.stalls > 0 && assets::year(w) >= 1750 { "markethall" } else { picture.as_str() };
                 art.draw(painter, picture, 0, plot.at, bu * work.drawn_size.unwrap_or(1.0), 0.0, white);
                 let mut card = Card::new(format!("The {}", title_case(&work.name)), format!("of {}", town.name));
                 for (what, gift) in [
@@ -28280,8 +28533,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 }
             }
             Thing::Fountain => {
-                let paved = Rect::from_points(&plan.square);
-                art.draw(painter, "fountain", 0, Pos2::new(paved.left() + 0.7 * bu, paved.max.y - 0.4 * bu), bu * 0.8, 0.0, white);
+                art.draw(painter, "fountain", 0, plan::fountain_at(&plan.square, bu), bu * 0.8, 0.0, white);
             }
             Thing::Pier(i) => pier(painter, plan.piers[i], plan.seaward, bu, plan.port),
             Thing::Kontor(i) => art.draw(painter, "warehouse", 0, plan.kontors[i].at, bu, 0.0, white),
@@ -28296,6 +28548,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         return;
     }
     market(ui, painter, art, w, s, plan, style_card, time);
+    lamps(painter, art, plan);
     let square = Rect::from_points(&plan.square);
     for at in marks {
         // A pennant in gold.
@@ -28472,28 +28725,45 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     ui.ctx().request_repaint();
 }
 
-/// Market day in the square: stalls in rows with their wares piled by them and
-/// sellers behind, carts drawn up at the edge and people going about between.
+/// Market day in the square: pitches in rows with their wares and sellers,
+/// wagons selling off their tailboards at the edges and people going about
+/// between. What is sold, and from what, changes with the century.
 #[allow(clippy::too_many_arguments)]
 fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan::Plan, style_card: &assets::Style, time: f64) {
     let town = &w.settlements[s];
     let (bu, white) = (plan.bu, Color32::WHITE);
-    let unit = plan.unit;
+    let custom = &assets::of(w).1.market;
+    let named = |list: &[String], g: usize| list.contains(&w.config.goods[g].name);
+    let hour = art.hour.get();
+    // The market bell rings in the afternoon: after it the trestles stand bare.
+    let open = hour < 2;
     let on_sale: Vec<usize> = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0).collect();
+    // Bulk goods are sold off wagons at the edge, fish down at the water, and
+    // the heaviest never come into the middle of the town.
+    let by_water = |g: usize| plan.harbour && plan.piers.len() > 0 && named(&custom.quay, g);
+    let from_wagons: Vec<usize> = on_sale.iter().copied().filter(|&g| named(&custom.wagons, g)).collect();
+    let at_water: Vec<usize> = on_sale.iter().copied().filter(|&g| by_water(g)).collect();
+    let on_tables: Vec<usize> = on_sale.iter().copied().filter(|&g| !named(&custom.wagons, g) && !named(&custom.elsewhere, g) && !by_water(g)).collect();
     let places = plan.stalls.len().min(town.stalls as usize);
     let let_out = (places as f64 * f64::from(town.stalls_used) / f64::from(town.stalls.max(1))).round() as usize;
-    // Every good on sale has a stall, and the town's own sellers some more.
-    let busy = let_out.max(on_sale.len() * 2).max(places / 3).min(places);
-    let busy = if on_sale.is_empty() { 0 } else { busy };
+    let busy = let_out.max(on_tables.len() * 3).max(places * 2 / 3).min(places);
+    let busy = if on_tables.is_empty() { 0 } else { busy };
     // Back to front, so that each row stands before the one behind.
     let mut order: Vec<usize> = (0..places).collect();
     order.sort_by(|&a, &b| plan.stalls[a].y.total_cmp(&plan.stalls[b].y));
     let size = 0.66 * bu;
-    for i in order {
-        let base = plan.stalls[i];
+    let card_for = |g: usize, what: &str| {
+        let good = &w.config.goods[g];
+        Card::new(format!("{what} of {}", title_case(&good.name)), format!("in the market of {}", town.name))
+            .row("In stock", real::goods(&w.config, g, town.stock[g]))
+            .row("Price", format!("{:.1} coin for {}", w.price(s, g), if w.config.scale.is_some() { real::load(&w.config, good.bulk) } else { "one".into() }))
+            .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])))
+    };
+    let stall = |painter: &Painter, base: Pos2, i: usize, g: Option<usize>, sign: bool| {
         let seed = s * 131 + i;
-        if i >= busy {
-            // A bare trestle here and there, waiting to be let.
+        let pick = |n: usize, salt: u32| (art::jitter(seed, salt) * n as f32) as usize % n.max(1);
+        let Some(g) = g.filter(|_| open) else {
+            // Bare trestles here and there, the rest carried home.
             if i % 3 == 0 {
                 let top = Rect::from_center_size(base - Vec2::new(0.0, 0.14 * bu), Vec2::new(0.42, 0.09) * bu);
                 for x in [top.left() + 0.05 * bu, top.right() - 0.05 * bu] {
@@ -28501,50 +28771,76 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
                 }
                 painter.rect_filled(top, 0.0, Color32::from_rgb(142, 108, 70));
             }
-            continue;
-        }
-        let g = on_sale[i % on_sale.len()];
+            return;
+        };
         let good = &w.config.goods[g];
-        // Some spread their goods on the ground, the rest set up under cloth.
-        if art::jitter(seed, 57) < 0.3 {
-            for (dx, dy) in [(-0.16, -0.06), (0.17, 0.02)] {
-                art.draw(painter, "cargo", 0, base + Vec2::new(dx, dy) * bu, 0.36 * bu, 0.0, white);
+        let cover = custom.covers.get(pick(custom.covers.len(), 57)).map_or("tilt", String::as_str);
+        let tint = custom.tints.get(pick(custom.tints.len(), 58)).map_or(Color32::WHITE, |t| hex(t));
+        // Some spread their goods on the ground; a booth or an awning stands
+        // over the rest.
+        match cover {
+            "ground" => {
+                for (dx, dy) in [(-0.16, -0.06), (0.17, 0.02)] {
+                    art.draw(painter, "cargo", 0, base + Vec2::new(dx, dy) * bu, 0.36 * bu, 0.0, white);
+                }
             }
-        } else {
-            art.draw(painter, "stall", 0, base, size, 0.0, white);
-            art.draw(painter, "awning", 0, base, size, 0.0, hex(&good.color));
+            "booth" => art.draw(painter, "booth", 0, base, size, 0.0, white),
+            "awning" => {
+                art.draw(painter, "stall", 0, base, size, 0.0, white);
+                art.draw(painter, "awning", 0, base, size, 0.0, tint);
+            }
+            _ => {
+                art.draw(painter, "table", 0, base, size, 0.0, white);
+                art.draw(painter, "tilt", 0, base, size, 0.0, tint);
+            }
         }
-        let wares = base + Vec2::new(if i % 2 == 0 { 0.34 } else { -0.34 } * bu, 0.1 * bu);
-        art.draw(painter, "cargo", 0, wares, 0.42 * bu, 0.0, white);
-        let seller = base + Vec2::new(0.0, 0.2 * bu);
+        let seller = base + Vec2::new(if i % 2 == 0 { 0.24 } else { -0.24 } * bu, 0.16 * bu);
         art.person(painter, seller, 0.42 * bu, hex(&good.color), 0.0, Vec2::new(0.0, 1.0), seed);
-        if i < on_sale.len() {
-            icons::draw(painter, good.icon, base - Vec2::new(0.0, 0.7 * bu), 0.1 * bu, hex(&good.color));
-            if 0.66 * bu > 48.0 {
-                label(painter, style_card, base + Vec2::new(0.0, 0.34 * bu), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
-            }
+        // The sign of what is sold; the price is told on the card.
+        if sign {
+            icons::draw(painter, good.icon, base - Vec2::new(0.0, 0.62 * bu), 0.08 * bu, hex(&good.color));
         }
-        let card = Card::new(format!("A Stall of {}", title_case(&good.name)), format!("in the market of {}", town.name))
-            .row("In stock", real::goods(&w.config, g, town.stock[g]))
-            .row("Price", format!("{:.1} coin for {}", w.price(s, g), if w.config.scale.is_some() { real::load(&w.config, w.config.goods[g].bulk) } else { "one".into() }))
-            .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])));
-        explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("stall", i), style_card, card);
+    };
+    for i in order {
+        let base = plan.stalls[i];
+        let g = (i < busy).then(|| on_tables[i % on_tables.len()]);
+        stall(painter, base, i, g, i < on_tables.len());
+        if let Some(g) = g {
+            explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("stall", i), style_card, card_for(g, "A Stall"));
+        }
+    }
+    // The fish market, on the landing.
+    for (k, &g) in at_water.iter().flat_map(|g| [g, g]).enumerate().take(8) {
+        let pier = plan.piers[k % plan.piers.len()];
+        let base = pier - plan.seaward * (1.2 + 0.6 * (k / plan.piers.len()) as f32) * bu + plan.seaward.rot90() * (if k % 2 == 0 { 0.7 } else { -0.7 }) * bu;
+        stall(painter, base, 200 + k, Some(g), k % 2 == 0);
+        explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("fish stall", k), style_card, card_for(g, "A Stall"));
+    }
+    if !open {
+        return;
+    }
+    // Wagons drawn up along the sides, selling off the tail.
+    let square = Rect::from_points(&plan.square);
+    let wagons = (from_wagons.len() * 2).min(6);
+    for k in 0..wagons {
+        let g = from_wagons[k % from_wagons.len()];
+        let left = k % 2 == 0;
+        let at = Pos2::new(if left { square.left() + 0.75 * bu } else { square.right() - 0.75 * bu }, square.top() + square.height() * (0.28 + 0.2 * (k / 2) as f32));
+        let way = Vec2::new(if left { 1.0 } else { -1.0 }, 0.12);
+        art.vehicle(painter, sim_core::config::Craft::Cart, true, at, 1.2 * bu, way, time, s + k, false);
+        let good = &w.config.goods[g];
+        art.draw(painter, "cargo", 0, at + Vec2::new(if left { 0.6 } else { -0.6 } * bu, 0.15 * bu), 0.4 * bu, 0.0, white);
+        icons::draw(painter, good.icon, at - Vec2::new(0.0, 0.7 * bu), 0.09 * bu, hex(&good.color));
+        explain(ui, Rect::from_center_size(at - Vec2::new(0.0, 0.25 * bu), Vec2::new(1.1, 0.7) * bu), ("wagon", k), style_card, card_for(g, "A Wagonload"));
     }
     if busy == 0 {
         return;
     }
-    // Country carts drawn up along the foot of the square.
-    let square = Rect::from_points(&plan.square);
-    for k in 0..(busy / 8).clamp(1, 6) {
-        let at = Pos2::new(square.left() + square.width() * (0.18 + 0.13 * k as f32), square.bottom() - 0.35 * bu);
-        let way = Vec2::new(if k % 2 == 0 { 1.0 } else { -1.0 }, 0.15);
-        art.vehicle(painter, sim_core::config::Craft::Cart, k % 3 != 0, at, 1.25 * bu, way, time, s + k, false);
-    }
     // Buyers strolling the aisles and stopping to look.
-    for i in 0..(busy * 2).min(110) {
+    for i in 0..(busy * 5 / 4).min(70) {
         let from = plan.stalls[(art::jitter(i, 41) * places as f32) as usize % places];
         let to = plan.stalls[(art::jitter(i, 43) * places as f32) as usize % places];
-        let (from, to) = (from + Vec2::new(0.2 * bu, 0.42 * bu), to + Vec2::new(-0.2 * bu, 0.42 * bu));
+        let (from, to) = (from + Vec2::new(0.2 * bu, 0.3 * bu), to + Vec2::new(-0.2 * bu, 0.3 * bu));
         let far = from.distance(to).max(0.5 * bu);
         // There, a pause, and back, at a stroller's pace.
         let turn = f64::from(2.0 * far / (0.35 * bu)) + 6.0;
@@ -28562,6 +28858,25 @@ fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usi
         let step = if walking { ((time * 7.0) as f32 + i as f32).sin() } else { 0.0 };
         let coat = [Color32::from_rgb(150, 72, 52), Color32::from_rgb(72, 96, 130), Color32::from_rgb(96, 116, 64), Color32::from_rgb(168, 140, 92), Color32::from_rgb(110, 80, 110)][i % 5];
         art.person(painter, feet, 0.42 * bu, coat, step, if walking { to - from } else { Vec2::new(0.0, -1.0) }, i);
+    }
+}
+
+/// Lamps in the windows about the square, of an evening.
+fn lamps(painter: &Painter, art: &Sprites, plan: &plan::Plan) {
+    let hour = art.hour.get();
+    if hour < 2 {
+        return;
+    }
+    let bu = plan.bu;
+    let square = Rect::from_points(&plan.square).expand(1.2 * bu);
+    for (i, house) in plan.houses.iter().enumerate().filter(|(_, h)| square.contains(h.at)) {
+        // More are lit as the night comes on.
+        if art::jitter(i, 71) > if hour == 2 { 0.45 } else { 0.75 } {
+            continue;
+        }
+        let at = house.at - Vec2::new((art::jitter(i, 72) - 0.5) * 0.4 * bu, 0.26 * bu);
+        painter.circle_filled(at, 0.2 * bu, Color32::from_rgba_unmultiplied(255, 180, 70, 45));
+        painter.rect_filled(Rect::from_center_size(at, Vec2::new(0.08, 0.11) * bu), 0.0, Color32::from_rgb(255, 214, 120));
     }
 }
 
@@ -28694,6 +29009,9 @@ pub struct Sprites {
     pub snow: std::cell::Cell<f32>,
     /// Pictures the current asset set draws in place of others.
     pub swap: std::cell::Cell<&'static [(String, String)]>,
+    /// The time of day where things are being drawn: morning, noon, evening or
+    /// night, from 0.
+    pub hour: std::cell::Cell<u8>,
 }
 
 /// How long a craft's picture is, in units of the model.
@@ -28755,7 +29073,7 @@ impl Sprites {
                 thing.snow = Some((lies.sheet, lies.at, lies.anchor));
             }
         }
-        Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default() }
+        Sprites { sheets, ground, found, snow: Default::default(), swap: Default::default(), hour: Default::default() }
     }
 
     /// Draws a thing standing at `at`, `unit` points to a unit of its model,

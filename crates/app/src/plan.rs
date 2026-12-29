@@ -412,6 +412,11 @@ impl<'a> Ground<'a> {
     /// The free spot nearest to `near`, searching outward. Where the town is
     /// too full, smaller and then crowded in.
     fn place(&mut self, near: Pos2, w: f32, d: f32, seed: usize) -> Plot {
+        self.place_where(near, w, d, seed, &|_| true)
+    }
+
+    /// The same, but only where `fits` allows, unless there is no such spot.
+    fn place_where(&mut self, near: Pos2, w: f32, d: f32, seed: usize, fits: &dyn Fn(Pos2) -> bool) -> Plot {
         // A favoured spot that lies in the water is brought back towards the
         // town until there is ground under it.
         let near = self.ashore(near, w);
@@ -422,12 +427,13 @@ impl<'a> Ground<'a> {
                 let out = (i as f32).sqrt() * 9.0 * w.max(30.0) / 60.0;
                 let at = near + Vec2::new(turn.cos() * out, turn.sin() * out * 0.75);
                 let r = Ground::footprint(at, w, d);
-                if self.free(r) {
+                if fits(at) && self.free(r) {
                     self.take(r);
                     return Plot { at, w, d, seed, face: 3 };
                 }
             }
         }
+        // Nowhere that fits: crowd in wherever there is ground.
         let at = self.ashore(self.bounds.clamp(near), w);
         Plot { at, w: w * 0.66, d: d * 0.66, seed, face: 3 }
     }
@@ -499,6 +505,21 @@ impl Plan {
             towers: line(&self.towers),
         }
     }
+}
+
+/// The market square: four uneven sides, widened out of the main street.
+fn square_of_town(heart: Pos2, rx: f32, ry: f32, luck: &dyn Fn(usize, u32) -> f32) -> Vec<Pos2> {
+    [(-1.0, -1.0), (1.0, -0.88), (0.92, 1.0), (-0.96, 0.9)]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (x, y))| heart + Vec2::new(x * rx, y * ry) * (0.92 + 0.16 * luck(i, 7)))
+        .collect()
+}
+
+/// Where the fountain stands, in a corner of the square.
+pub fn fountain_at(square: &[Pos2], bu: f32) -> Pos2 {
+    let r = Rect::from_points(square);
+    Pos2::new(r.left() + 0.9 * bu, r.max.y - 0.45 * bu)
 }
 
 /// The heading of a house whose street lies the way `to` points from it on the
@@ -599,10 +620,15 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         far * (1.2 - 0.55 * along * along)
     };
 
+    // The square is a market's size, however far the suburbs run: some 85 m
+    // across in a town, 55 m in a village.
+    let (rx, ry) = if wanted < 60 { (1.8 * bu, 1.1 * bu) } else { (2.8 * bu, 1.65 * bu) };
+
     // The main street winds across, through the square.
     let (phase, other) = (luck(1, 3) * 6.3, luck(2, 3) * 6.3);
     let bent = move |x: f32| (x * 4.6 + phase).sin() * 0.055 + (x * 11.0 + other).sin() * 0.016;
-    let road_y = move |x: f32| 0.5 - 0.115 * core + bent(x) - bent(0.5);
+    let low = 0.4 * ry / area.height();
+    let road_y = move |x: f32| 0.5 + low + bent(x) - bent(0.5);
     let across: Vec<Pos2> = (0..=48)
         .map(|i| {
             let x = -0.03 + 1.06 * i as f32 / 48.0;
@@ -614,13 +640,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
 
     // An irregular square below the road, a ring street about the middle and
     // lanes running out from the square.
-    let (rx, ry) = (0.115 * area.width() * core, 0.092 * area.height() * core);
-    let square: Vec<Pos2> = (0..11)
-        .map(|i| {
-            let turn = i as f32 / 11.0 * std::f32::consts::TAU;
-            heart + Vec2::new(turn.cos() * rx, turn.sin() * ry) * (0.82 + 0.34 * luck(i, 7))
-        })
-        .collect();
+    let square = square_of_town(heart, rx, ry, &luck);
     let middle = heart + Vec2::new(0.01 * area.width(), -0.01 * area.height());
     let ring = |big: f32, from: f32, to: f32| -> Vec<Pos2> {
         (0..=56)
@@ -636,10 +656,10 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         lanes.push(ring(1.45, 0.6, 2.6));
         lanes.push(ring(1.45, 3.4, 5.9));
     }
-    for (k, angle) in [-2.55_f32, -1.75, -0.8, 0.45, 1.65, 2.7].into_iter().enumerate() {
-        let a = angle + (luck(k, 4) - 0.5) * 0.35;
+    for (k, &from) in square.iter().enumerate() {
+        let by = from - heart;
+        let a = (by.y / ry).atan2(by.x / rx) + (luck(k, 4) - 0.5) * 0.35;
         let dir = Vec2::new(a.cos() * area.width(), a.sin() * area.height());
-        let from = heart + Vec2::new(a.cos() * rx, a.sin() * ry) * 0.9;
         let to = from + dir * (0.27 + 0.14 * luck(k, 5));
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 6) - 0.5) * 0.45;
         lanes.push(wander(curve(from, bend, to), 0.5 * bu, luck(k, 8) * 6.3));
@@ -689,7 +709,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let ordinary = lanes.len();
     let reach = 0.5 * area.width().hypot(area.height());
     for (k, &(way, busy)) in site.gates.iter().enumerate() {
-        let from = heart + Vec2::new(way.x * rx, way.y * ry) * 0.9;
+        let by = |p: &Pos2| (*p - heart).normalized().dot(way);
+        let from = square.iter().copied().max_by(|a, b| by(a).total_cmp(&by(b))).unwrap_or(heart);
         let to = area.shrink(2.0 * unit).clamp(heart + way * reach);
         let bend = from.lerp(to, 0.5) + (to - from).rot90() * (luck(k, 43) - 0.5) * 0.18;
         let way = wander(curve(from, bend, to), 1.6 * bu, luck(k, 45) * 6.3);
@@ -753,6 +774,28 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         Vec::new()
     };
 
+    // Burghers' houses close the square wall to wall, facing in, broken only
+    // where a street comes in.
+    let mut frontage: Vec<Plot> = Vec::new();
+    for k in 0..square.len() {
+        let (a, b) = (square[k], square[(k + 1) % square.len()]);
+        let along = (b - a).normalized();
+        let out = -along.rot90();
+        let out = if out.dot(a.lerp(b, 0.5) - heart) < 0.0 { -out } else { out };
+        let (face, size) = facing(-out);
+        let size = size * bu;
+        let step = (size.x * along.x.abs() + size.y * along.y.abs()).max(0.4 * bu) * 0.92;
+        let n = (a.distance(b) / step).floor().max(1.0) as usize;
+        for i in 0..n {
+            let p = a.lerp(b, (i as f32 + 0.5) / n as f32);
+            let spot = p + out * (size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
+            let r = Rect::from_center_size(spot - Vec2::new(0.0, size.y * 0.1), size * 0.7);
+            if frontage.len() < wanted && ground.free(r) {
+                ground.take(r);
+                frontage.push(Plot { at: spot, w: bu, d: 0.72 * bu, seed: base + 1000 + frontage.len(), face });
+            }
+        }
+    }
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
     let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
     let hall = w.lords.iter().any(|l| l.seat == s).then(|| ground.place(Pos2::new(heart.x + 2.2 * bu, heart.y - ry - 1.8 * bu), 2.1 * bu, 0.9 * bu, base + 2));
@@ -776,7 +819,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let step = n as f32;
             // A market hall stands in the square itself, at its head.
             if work.stalls > 0 {
-                let at = heart + Vec2::new(0.0, -0.45 * ry);
+                let at = heart + Vec2::new(0.0, -0.3 * ry);
                 return (k, Plot { at, w: 1.6 * big * bu, d: 0.95 * big * bu, seed: base + 40 + k, face: 3 });
             }
             let near = match work.drawn.as_deref() {
@@ -789,22 +832,21 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         })
         .collect();
 
-    // Stalls stand in rows with aisles between, out from the middle of the
-    // square, clear of the hall.
+    // Stalls stand shoulder to shoulder in rows that bow round the square,
+    // clear of the hall, the fountain and the cart way through.
     let mut stalls: Vec<Pos2> = Vec::new();
-    for row in -5..=5 {
-        for col in -8..=8 {
+    for row in -4..=4 {
+        for col in -7..=7 {
             // Not ruled: each is set down a little off its mark.
             let n = ((row + 6) * 31 + col + 9) as usize;
-            // Rows bow round the square and break joint, as pitches taken up
-            // one by one do.
-            let x = col as f32 * 0.82 + if row % 2 == 0 { 0.0 } else { 0.35 };
-            let y = row as f32 * 0.98 + 0.028 * x * x * if row < 0 { -1.0 } else { 1.0 };
-            let p = heart + Vec2::new(x + (luck(n, 51) - 0.5) * 0.36, y + (luck(n, 52) - 0.5) * 0.3) * bu;
-            let inside = ((p.x - heart.x) / (rx * 0.86)).powi(2) + ((p.y - heart.y) / (ry * 0.86)).powi(2) <= 1.0;
+            let x = col as f32 * 0.68 + if row % 2 == 0 { 0.0 } else { 0.3 };
+            let y = row as f32 * 0.6 + 0.02 * x * x * if row < 0 { -1.0 } else { 1.0 };
+            let p = heart + Vec2::new(x + (luck(n, 51) - 0.5) * 0.18, y + (luck(n, 52) - 0.5) * 0.12) * bu;
+            let inside = inside_hull(&hull(square.clone()), heart + (p - heart) * 1.12);
             let hall = civic.iter().any(|(k, plot)| w.config.works[*k].stalls > 0 && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
-            // A cross aisle through the middle.
-            if inside && !hall && col != 0 {
+            let fountain = p.distance(fountain_at(&square, bu)) < 0.6 * bu;
+            let street = road.iter().any(|q| (q.y - p.y).abs() < 0.28 * bu && (q.x - p.x).abs() < 0.8 * bu);
+            if inside && !hall && !fountain && !street {
                 stalls.push(p);
             }
         }
@@ -840,6 +882,14 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     let waterside = matches!(look, Look::Fishery | Look::Saltpan);
                     let shore = if waterside && harbour { quay(if pick % 2 == 0 { 1.0 } else { -1.0 } * (4.0 + pick as f32), 1.0) } else { None };
                     let near = shore.unwrap_or_else(|| at(x, y));
+                    // Brine pans and fishers stay on the foreshore, and smoke,
+                    // pits and beasts stay out of the middle of the town.
+                    let shore_only = waterside && harbour;
+                    let outside = matches!(look, Look::Mine | Look::Furnace | Look::Woodcutter | Look::Pasture | Look::Saltpan);
+                    let fits = |p: Pos2| {
+                        let by_water = (1..=5).any(|k| wet(p + seaward * (k as f32 * 0.5 * bu)));
+                        (!shore_only || by_water) && (!outside || p.distance(heart) > rx + 3.5 * bu)
+                    };
                     let (bw, bd) = match look {
                         Look::Farm => (1.5, 0.9),
                         Look::Saltpan | Look::Pasture => (2.3, 1.45),
@@ -852,7 +902,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     } else {
                         1.0
                     };
-                    ground.place(near, bw * big * bu, bd * big * bu, base + 100 + site.recipe * 10 + nth * 3 + i)
+                    ground.place_where(near, bw * big * bu, bd * big * bu, base + 100 + site.recipe * 10 + nth * 3 + i, &fits)
                 })
                 .collect()
         })
@@ -881,21 +931,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             }
         }
     }
-    // The best houses close the square, facing in.
-    for k in 0..square.len() {
-        let (a, b) = (square[k], square[(k + 1) % square.len()]);
-        let n = (a.distance(b) / (1.15 * bu)).floor().max(1.0) as usize;
-        for i in 0..n {
-            let p = a.lerp(b, (i as f32 + 0.5) / n as f32);
-            let out = (p - heart).normalized();
-            let (face, size) = facing(-out);
-            let size = size * bu;
-            let spot = p + out * (6.0 * unit + size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
-            fronts.push((-1.0, spot, face, size));
-        }
-    }
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut homes: Vec<Plot> = Vec::new();
+    let mut homes: Vec<Plot> = frontage;
     let mut next = fronts.iter();
     // The old town first, the wall round it, and the rest outside.
     let old = if walled(w, s, site.peak) { wanted.min(WITHIN_WALLS) } else { wanted };
@@ -934,14 +971,16 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let mut was_open = false;
             for i in 0..n {
                 let mid = a.lerp(b, (i as f32 + 0.5) / n as f32);
-                let open = gate(mid, &ground) || ground.built_on(mid) || wet(mid);
+                // The waterfront is left open to the ships.
+                let front = |p: Pos2| harbour && wet(p + seaward * 1.8 * bu);
+                let open = gate(mid, &ground) || ground.built_on(mid) || wet(mid) || front(mid);
                 if !open {
                     walls.push((mid, heading));
                 }
                 // Towers at the corners and either side of a gate.
                 let here = a.lerp(b, i as f32 / n as f32);
                 let wanted = i == 0 || open != was_open || i % 7 == 0;
-                if wanted && !gate(here, &ground) && !wet(here) && towers.iter().all(|t| t.distance(here) > 1.4 * bu) {
+                if wanted && !gate(here, &ground) && !wet(here) && !front(here) && towers.iter().all(|t| t.distance(here) > 1.4 * bu) {
                     towers.push(here);
                 }
                 was_open = open;
@@ -1240,6 +1279,21 @@ mod tests {
                     assert!(end.distance(door) < plan.bu, "town {t}: stops {} short of {door:?}", end.distance(door) / plan.bu);
                     assert!(way.iter().all(|p| !west(p.to_vec2())), "town {t}: through the water");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn the_square_is_a_markets_size_and_no_works_stand_on_it() {
+        let mut w = world();
+        let west = |p: Vec2| p.x < -420.0;
+        for t in 0..w.settlements.len() {
+            peopled(&mut w, t, 2000);
+            let plan = lay_out(&w, t, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &west, gates: Vec::new(), peak: 0, afield: 0.0 });
+            let square = Rect::from_points(&plan.square);
+            assert!(square.width() < 6.8 * plan.bu, "town {t}: {} across", square.width() / plan.bu);
+            for plot in plan.sites.iter().flatten() {
+                assert!(!square.contains(plot.at), "town {t}: works on the square");
             }
         }
     }
