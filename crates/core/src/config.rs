@@ -590,6 +590,9 @@ pub struct Work {
     pub stalls: u32,
     #[serde(default)]
     pub berths: u32,
+    /// How many times as fast ships are loaded and unloaded once it stands.
+    #[serde(default)]
+    pub handling: f64,
     #[serde(default)]
     pub stores_lost: f64,
     #[serde(default)]
@@ -1050,6 +1053,13 @@ pub enum Unpaid {
 pub struct Market {
     pub price_elasticity: f64,
     pub toll: f64,
+    /// Bulk a day that is loaded or unloaded for one vehicle at a market
+    /// stall, and for one ship at a berth. A larger load keeps it there, taking
+    /// up its place, for further days. Zero: all is done in no time.
+    #[serde(default)]
+    pub stall_bulk_per_day: f64,
+    #[serde(default)]
+    pub berth_bulk_per_day: f64,
     /// The dealer's margin: the gap between what a market asks and pays, as a
     /// share of the going price.
     pub margin: f64,

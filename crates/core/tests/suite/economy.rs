@@ -76,6 +76,34 @@ fn money_is_closed_and_goods_are_accounted_for() {
 }
 
 #[test]
+fn a_large_load_keeps_a_ship_at_its_berth_and_nothing_goes_missing() {
+    let mut c = pack(0);
+    c.market.berth_bulk_per_day = 100.0;
+    let mut w = World::new(c);
+    let goods = w.config.goods.len();
+    let money = w.total_money() - w.totals.minted;
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    // How long each trader has been working a load without a break.
+    let mut lain = vec![0u32; w.traders.len()];
+    let mut longest = 0;
+    for _ in 0..400 {
+        w.step();
+        for (i, t) in w.traders.iter().enumerate() {
+            let ship = w.config.transports[t.mode].quay;
+            lain[i] = if ship && t.handling > 0.0 { lain[i] + 1 } else { 0 };
+            longest = longest.max(lain[i]);
+        }
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
+        for g in 0..goods {
+            let t = &w.totals;
+            let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+            assert!((w.goods_in_world(g) - expected).abs() < 1e-4, "good {g} on day {}", w.day);
+        }
+    }
+    assert!(longest >= 2, "no ship lay more than a day: {longest}");
+}
+
+#[test]
 fn same_seed_same_world_and_history() {
     let a = run(pack(0), 300);
     let b = run(pack(0), 300);

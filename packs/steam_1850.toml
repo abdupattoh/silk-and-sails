@@ -272,6 +272,11 @@ freight_by_vehicle = true
 credit_floats = 64.0
 price_elasticity = 1.0
 toll = 0.5
+# Bulk loaded or unloaded in a day for one vehicle at a stall and one ship at a
+# berth (a quay and harbour works speed the latter). A larger load keeps it
+# there, holding its place, for further days.
+stall_bulk_per_day = 40.0
+berth_bulk_per_day = 500.0
 # The dealer's margin between asking and paying, apart from the toll.
 margin = 0.04
 # A town stocks food as it has lately eaten it, over demand_days, but never
@@ -490,6 +495,7 @@ drawn_size = 0.6
 
 [[work]]
 name = "quay"
+handling = 1.5
 min_people = 100
 coin_per_head = 4.0
 materials = { timber = 0.2 }
@@ -539,6 +545,7 @@ stores_lost = 0.3
 
 [[work]]
 name = "harbour works"
+handling = 2.2
 min_people = 250
 coin_per_head = 8.0
 materials = { timber = 0.4 }

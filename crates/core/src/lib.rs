@@ -345,6 +345,10 @@ pub struct Trader {
     pub cargo: Option<(usize, f64)>,
     /// What a unit of the load cost.
     pub(crate) paid: f64,
+    /// Bulk still to be loaded or unloaded, while they wait where they are.
+    pub handling: f64,
+    /// Where they will set out for once loaded.
+    pub(crate) bound: Option<usize>,
     /// The towns this trader works among, and what they last heard of each.
     /// A short list keeps the cost per trader flat as the world grows.
     pub known: Vec<(usize, Report)>,
@@ -410,12 +414,21 @@ pub enum Move {
     /// Food a town had ordered has landed.
     Delivered { town: usize, from: usize, good: usize, amount: f64 },
     Loaded { town: usize, trader: usize, good: usize, amount: f64 },
+    /// No stall or berth was free for them today.
+    Queued { town: usize, trader: usize },
+    /// A trader has set out, loaded or not.
+    Departed { town: usize, trader: usize },
 }
 
 impl Move {
     pub fn town(&self) -> usize {
         match *self {
-            Move::Arrived { town, .. } | Move::Unloaded { town, .. } | Move::Loaded { town, .. } | Move::Delivered { town, .. } => town,
+            Move::Arrived { town, .. }
+            | Move::Unloaded { town, .. }
+            | Move::Loaded { town, .. }
+            | Move::Delivered { town, .. }
+            | Move::Queued { town, .. }
+            | Move::Departed { town, .. } => town,
         }
     }
 }
@@ -846,6 +859,8 @@ impl World {
                     cash: config.traders.starting_cash.max(capital),
                     cargo: None,
                     paid: 0.0,
+                    handling: 0.0,
+                    bound: None,
                     busy: 0,
                     known: beats[mode][home].iter().map(|&t| (t, base.clone())).collect(),
                 }
@@ -1088,6 +1103,17 @@ impl World {
             town.stalls_used = 0;
             town.berths_used = 0;
             town.queued = 0;
+        }
+        // Those still working a load keep their places.
+        for t in &self.traders {
+            if let (Place::At(s), true) = (t.place, t.handling > 0.0) {
+                let town = &mut self.settlements[s];
+                if self.config.transports[t.mode].quay {
+                    town.berths_used += 1;
+                } else {
+                    town.stalls_used += 1;
+                }
+            }
         }
         self.trade_abroad();
         self.land_cargoes();
@@ -1563,6 +1589,15 @@ impl World {
                     self.arrive(i, to);
                 }
             }
+            Place::At(here) if self.traders[i].handling > 0.0 => {
+                self.pay(i, here, self.upkeep(i));
+                self.work_cargo(i, here);
+                if self.traders[i].handling <= 0.0 {
+                    if let Some(to) = self.traders[i].bound.take() {
+                        self.set_out(i, here, to);
+                    }
+                }
+            }
             Place::At(here) => {
                 // Traders live off their savings too, and spend them locally.
                 let own = &self.config.transports[self.traders[i].mode];
@@ -1652,6 +1687,7 @@ impl World {
             true
         } else {
             town.queued += 1;
+            self.moves.push(Move::Queued { town: here, trader: i });
             if quay {
                 town.turned_from_berths += 1;
             } else {
@@ -1715,6 +1751,41 @@ impl World {
         }
         if self.traders[i].cargo.is_some() {
             self.sell(i, here);
+            // The day of arrival is a day's work.
+            self.work_cargo(i, here);
+        }
+    }
+
+    /// Bulk that can be loaded or unloaded in a day for one of this vehicle's
+    /// kind here, or nothing if it takes no time.
+    fn handled_in_a_day(&self, i: usize, here: usize) -> f64 {
+        let m = &self.config.market;
+        if !self.config.transports[self.traders[i].mode].quay {
+            return m.stall_bulk_per_day;
+        }
+        let town = &self.settlements[here];
+        let speed = self
+            .config
+            .works
+            .iter()
+            .zip(&town.works)
+            .filter(|(_, done)| **done >= 1.0)
+            .map(|(work, _)| work.handling)
+            .fold(1.0, f64::max);
+        m.berth_bulk_per_day * speed
+    }
+
+    fn work_cargo(&mut self, i: usize, here: usize) {
+        let day = self.handled_in_a_day(i, here);
+        let left = &mut self.traders[i].handling;
+        *left = if day > 0.0 { (*left - day).max(0.0) } else { 0.0 };
+    }
+
+    /// Leaves for another town, telling whoever watches.
+    fn set_out(&mut self, i: usize, from: usize, to: usize) {
+        self.depart(i, from, to);
+        if matches!(self.traders[i].place, Place::Road { .. }) {
+            self.moves.push(Move::Departed { town: from, trader: i });
         }
     }
 
@@ -1754,6 +1825,9 @@ impl World {
             self.pay_porters(here, toll);
         }
         self.settlements[here].loads += taken * self.config.goods[g].bulk;
+        if self.handled_in_a_day(i, here) > 0.0 {
+            self.traders[i].handling += taken * self.config.goods[g].bulk;
+        }
         self.totals.shipped[g] += taken;
         if taken > 0.0 {
             self.moves.push(Move::Unloaded { town: here, trader: i, good: g, amount: taken });
@@ -1841,7 +1915,7 @@ impl World {
             .max_by(|a, b| a.1.prices[g].total_cmp(&b.1.prices[g]))
             .map(|k| k.0);
         if let Some(to) = best {
-            self.depart(i, here, to);
+            self.set_out(i, here, to);
         }
     }
 
@@ -1977,7 +2051,18 @@ impl World {
                 if self.settlements[here].outside.is_some() {
                     self.totals.imported[g] += bought;
                 }
-                self.depart(i, here, to);
+                // A load too large for the day keeps them here until it is in.
+                let day = self.handled_in_a_day(i, here);
+                if day > 0.0 {
+                    self.traders[i].handling += bought * self.config.goods[g].bulk;
+                    if self.traders[i].handling > day {
+                        self.traders[i].handling -= day;
+                        self.traders[i].bound = Some(to);
+                        return;
+                    }
+                    self.traders[i].handling = 0.0;
+                }
+                self.set_out(i, here, to);
                 return;
             }
             // Not worth it after all: hand the goods back.
@@ -2029,7 +2114,7 @@ impl World {
             None => None,
         };
         if let Some(to) = go {
-            self.depart(i, here, to);
+            self.set_out(i, here, to);
         }
     }
 

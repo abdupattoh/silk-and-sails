@@ -1,4 +1,4 @@
-Version: v0.30.194
+Version: v0.30.195
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1667,7 +1667,7 @@ Dec 26, 2026 · by the owner
 Aim: towns and villages grow where the land, the haul and the crafts put them, with no rule saying what goes where. Stages are described below.
 
 1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
-2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
+2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. PR 1 is done (v0.30.194); PR 2 is under way. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
 3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decide whether to shrink the map’s kilometres or raise the people (more settlements, or each village standing for a district), and how births, deaths, towns and country should grow over centuries.
 4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works.
 5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ).
@@ -6676,6 +6676,11 @@ sweep = 0.05
 # Below 1, so that the harvest year does not swing grain prices fourfold.
 price_elasticity = 0.75
 toll = 0.5
+# Bulk loaded or unloaded in a day for one vehicle at a stall and one ship at a
+# berth (a quay and harbour works speed the latter). A larger load keeps it
+# there, holding its place, for further days.
+stall_bulk_per_day = 40.0
+berth_bulk_per_day = 500.0
 # The dealer's margin between asking and paying, apart from the toll.
 margin = 0.04
 # A town stocks food as it has lately eaten it, over demand_days, but never
@@ -6887,6 +6892,7 @@ drawn_size = 0.6
 
 [[work]]
 name = "quay"
+handling = 1.5
 min_people = 100
 coin_per_head = 4.0
 materials = { timber = 0.2 }
@@ -6936,6 +6942,7 @@ stores_lost = 0.3
 
 [[work]]
 name = "harbour works"
+handling = 2.2
 min_people = 250
 coin_per_head = 8.0
 materials = { timber = 0.4 }
@@ -7473,6 +7480,11 @@ freight_by_vehicle = true
 credit_floats = 64.0
 price_elasticity = 1.0
 toll = 0.5
+# Bulk loaded or unloaded in a day for one vehicle at a stall and one ship at a
+# berth (a quay and harbour works speed the latter). A larger load keeps it
+# there, holding its place, for further days.
+stall_bulk_per_day = 40.0
+berth_bulk_per_day = 500.0
 # The dealer's margin between asking and paying, apart from the toll.
 margin = 0.04
 # A town stocks food as it has lately eaten it, over demand_days, but never
@@ -7691,6 +7703,7 @@ drawn_size = 0.6
 
 [[work]]
 name = "quay"
+handling = 1.5
 min_people = 100
 coin_per_head = 4.0
 materials = { timber = 0.2 }
@@ -7740,6 +7753,7 @@ stores_lost = 0.3
 
 [[work]]
 name = "harbour works"
+handling = 2.2
 min_people = 250
 coin_per_head = 8.0
 materials = { timber = 0.4 }
@@ -8577,6 +8591,9 @@ pub struct Work {
     pub stalls: u32,
     #[serde(default)]
     pub berths: u32,
+    /// How many times as fast ships are loaded and unloaded once it stands.
+    #[serde(default)]
+    pub handling: f64,
     #[serde(default)]
     pub stores_lost: f64,
     #[serde(default)]
@@ -9037,6 +9054,13 @@ pub enum Unpaid {
 pub struct Market {
     pub price_elasticity: f64,
     pub toll: f64,
+    /// Bulk a day that is loaded or unloaded for one vehicle at a market
+    /// stall, and for one ship at a berth. A larger load keeps it there, taking
+    /// up its place, for further days. Zero: all is done in no time.
+    #[serde(default)]
+    pub stall_bulk_per_day: f64,
+    #[serde(default)]
+    pub berth_bulk_per_day: f64,
     /// The dealer's margin: the gap between what a market asks and pays, as a
     /// share of the going price.
     pub margin: f64,
@@ -12752,7 +12776,7 @@ impl Ledger {
                     spell.goods[good].1 += value;
                     *spell.flows.entry((from, town)).or_insert(0.0) += value;
                 }
-                Move::Arrived { .. } => {}
+                Move::Arrived { .. } | Move::Queued { .. } | Move::Departed { .. } => {}
             }
         }
     }
@@ -13135,6 +13159,10 @@ pub struct Trader {
     pub cargo: Option<(usize, f64)>,
     /// What a unit of the load cost.
     pub(crate) paid: f64,
+    /// Bulk still to be loaded or unloaded, while they wait where they are.
+    pub handling: f64,
+    /// Where they will set out for once loaded.
+    pub(crate) bound: Option<usize>,
     /// The towns this trader works among, and what they last heard of each.
     /// A short list keeps the cost per trader flat as the world grows.
     pub known: Vec<(usize, Report)>,
@@ -13200,12 +13228,21 @@ pub enum Move {
     /// Food a town had ordered has landed.
     Delivered { town: usize, from: usize, good: usize, amount: f64 },
     Loaded { town: usize, trader: usize, good: usize, amount: f64 },
+    /// No stall or berth was free for them today.
+    Queued { town: usize, trader: usize },
+    /// A trader has set out, loaded or not.
+    Departed { town: usize, trader: usize },
 }
 
 impl Move {
     pub fn town(&self) -> usize {
         match *self {
-            Move::Arrived { town, .. } | Move::Unloaded { town, .. } | Move::Loaded { town, .. } | Move::Delivered { town, .. } => town,
+            Move::Arrived { town, .. }
+            | Move::Unloaded { town, .. }
+            | Move::Loaded { town, .. }
+            | Move::Delivered { town, .. }
+            | Move::Queued { town, .. }
+            | Move::Departed { town, .. } => town,
         }
     }
 }
@@ -13636,6 +13673,8 @@ impl World {
                     cash: config.traders.starting_cash.max(capital),
                     cargo: None,
                     paid: 0.0,
+                    handling: 0.0,
+                    bound: None,
                     busy: 0,
                     known: beats[mode][home].iter().map(|&t| (t, base.clone())).collect(),
                 }
@@ -13878,6 +13917,17 @@ impl World {
             town.stalls_used = 0;
             town.berths_used = 0;
             town.queued = 0;
+        }
+        // Those still working a load keep their places.
+        for t in &self.traders {
+            if let (Place::At(s), true) = (t.place, t.handling > 0.0) {
+                let town = &mut self.settlements[s];
+                if self.config.transports[t.mode].quay {
+                    town.berths_used += 1;
+                } else {
+                    town.stalls_used += 1;
+                }
+            }
         }
         self.trade_abroad();
         self.land_cargoes();
@@ -14353,6 +14403,15 @@ impl World {
                     self.arrive(i, to);
                 }
             }
+            Place::At(here) if self.traders[i].handling > 0.0 => {
+                self.pay(i, here, self.upkeep(i));
+                self.work_cargo(i, here);
+                if self.traders[i].handling <= 0.0 {
+                    if let Some(to) = self.traders[i].bound.take() {
+                        self.set_out(i, here, to);
+                    }
+                }
+            }
             Place::At(here) => {
                 // Traders live off their savings too, and spend them locally.
                 let own = &self.config.transports[self.traders[i].mode];
@@ -14442,6 +14501,7 @@ impl World {
             true
         } else {
             town.queued += 1;
+            self.moves.push(Move::Queued { town: here, trader: i });
             if quay {
                 town.turned_from_berths += 1;
             } else {
@@ -14505,6 +14565,41 @@ impl World {
         }
         if self.traders[i].cargo.is_some() {
             self.sell(i, here);
+            // The day of arrival is a day's work.
+            self.work_cargo(i, here);
+        }
+    }
+
+    /// Bulk that can be loaded or unloaded in a day for one of this vehicle's
+    /// kind here, or nothing if it takes no time.
+    fn handled_in_a_day(&self, i: usize, here: usize) -> f64 {
+        let m = &self.config.market;
+        if !self.config.transports[self.traders[i].mode].quay {
+            return m.stall_bulk_per_day;
+        }
+        let town = &self.settlements[here];
+        let speed = self
+            .config
+            .works
+            .iter()
+            .zip(&town.works)
+            .filter(|(_, done)| **done >= 1.0)
+            .map(|(work, _)| work.handling)
+            .fold(1.0, f64::max);
+        m.berth_bulk_per_day * speed
+    }
+
+    fn work_cargo(&mut self, i: usize, here: usize) {
+        let day = self.handled_in_a_day(i, here);
+        let left = &mut self.traders[i].handling;
+        *left = if day > 0.0 { (*left - day).max(0.0) } else { 0.0 };
+    }
+
+    /// Leaves for another town, telling whoever watches.
+    fn set_out(&mut self, i: usize, from: usize, to: usize) {
+        self.depart(i, from, to);
+        if matches!(self.traders[i].place, Place::Road { .. }) {
+            self.moves.push(Move::Departed { town: from, trader: i });
         }
     }
 
@@ -14544,6 +14639,9 @@ impl World {
             self.pay_porters(here, toll);
         }
         self.settlements[here].loads += taken * self.config.goods[g].bulk;
+        if self.handled_in_a_day(i, here) > 0.0 {
+            self.traders[i].handling += taken * self.config.goods[g].bulk;
+        }
         self.totals.shipped[g] += taken;
         if taken > 0.0 {
             self.moves.push(Move::Unloaded { town: here, trader: i, good: g, amount: taken });
@@ -14631,7 +14729,7 @@ impl World {
             .max_by(|a, b| a.1.prices[g].total_cmp(&b.1.prices[g]))
             .map(|k| k.0);
         if let Some(to) = best {
-            self.depart(i, here, to);
+            self.set_out(i, here, to);
         }
     }
 
@@ -14767,7 +14865,18 @@ impl World {
                 if self.settlements[here].outside.is_some() {
                     self.totals.imported[g] += bought;
                 }
-                self.depart(i, here, to);
+                // A load too large for the day keeps them here until it is in.
+                let day = self.handled_in_a_day(i, here);
+                if day > 0.0 {
+                    self.traders[i].handling += bought * self.config.goods[g].bulk;
+                    if self.traders[i].handling > day {
+                        self.traders[i].handling -= day;
+                        self.traders[i].bound = Some(to);
+                        return;
+                    }
+                    self.traders[i].handling = 0.0;
+                }
+                self.set_out(i, here, to);
                 return;
             }
             // Not worth it after all: hand the goods back.
@@ -14819,7 +14928,7 @@ impl World {
             None => None,
         };
         if let Some(to) = go {
-            self.depart(i, here, to);
+            self.set_out(i, here, to);
         }
     }
 
@@ -17309,6 +17418,34 @@ fn money_is_closed_and_goods_are_accounted_for() {
                 && s.stock.iter().all(|&x| x >= -1e-6)));
         }
     }
+}
+
+#[test]
+fn a_large_load_keeps_a_ship_at_its_berth_and_nothing_goes_missing() {
+    let mut c = pack(0);
+    c.market.berth_bulk_per_day = 100.0;
+    let mut w = World::new(c);
+    let goods = w.config.goods.len();
+    let money = w.total_money() - w.totals.minted;
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    // How long each trader has been working a load without a break.
+    let mut lain = vec![0u32; w.traders.len()];
+    let mut longest = 0;
+    for _ in 0..400 {
+        w.step();
+        for (i, t) in w.traders.iter().enumerate() {
+            let ship = w.config.transports[t.mode].quay;
+            lain[i] = if ship && t.handling > 0.0 { lain[i] + 1 } else { 0 };
+            longest = longest.max(lain[i]);
+        }
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
+        for g in 0..goods {
+            let t = &w.totals;
+            let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+            assert!((w.goods_in_world(g) - expected).abs() < 1e-4, "good {g} on day {}", w.day);
+        }
+    }
+    assert!(longest >= 2, "no ship lay more than a day: {longest}");
 }
 
 #[test]
@@ -21192,7 +21329,7 @@ impl Dock {
                     }
                 }
                 // Ordered food comes in the town's own wagons, not a trader's.
-                Move::Delivered { .. } => {}
+                Move::Delivered { .. } | Move::Queued { .. } | Move::Departed { .. } => {}
             }
         }
     }

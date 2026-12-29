@@ -85,7 +85,7 @@ impl Ledger {
                     spell.goods[good].1 += value;
                     *spell.flows.entry((from, town)).or_insert(0.0) += value;
                 }
-                Move::Arrived { .. } => {}
+                Move::Arrived { .. } | Move::Queued { .. } | Move::Departed { .. } => {}
             }
         }
     }
