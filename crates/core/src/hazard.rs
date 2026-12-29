@@ -335,9 +335,12 @@ impl World {
         }
         let loot = self.traders[i].cash * self.config.bandits.coin_taken;
         self.pay(i, to, loot);
-        if let Some((g, amount)) = self.traders[i].cargo.take() {
+        let lots: Vec<_> = self.traders[i].lots().collect();
+        for (g, amount, _) in lots {
             self.totals.lost[g] += amount;
         }
+        self.traders[i].cargo = None;
+        self.traders[i].extra.clear();
         self.robberies += 1;
     }
 }

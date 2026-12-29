@@ -190,9 +190,11 @@ impl World {
             let transport = &self.config.transports[t.mode];
             town.fleet[t.mode] += transport.capacity;
             town.capital[2] += transport.price;
-            if let Some((g, amount)) = t.cargo {
-                town.hold_used += amount * self.config.goods[g].bulk;
+            if t.cargo.is_some() {
                 town.hold_room += transport.capacity;
+            }
+            for (g, amount, _) in t.lots() {
+                town.hold_used += amount * self.config.goods[g].bulk;
                 town.capital[0] += amount * self.config.goods[g].base_price;
             }
         }

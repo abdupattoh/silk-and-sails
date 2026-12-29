@@ -1273,6 +1273,10 @@ pub struct Market {
     /// A trader going to fetch a load takes what pays its own handling there.
     #[serde(default)]
     pub fetch_backhaul: bool,
+    /// A boat takes further goods for the same port, filling its hold until
+    /// none pays.
+    #[serde(default)]
+    pub mixed_cargo: bool,
     /// What traders take out of a town counts as demand there, averaged over
     /// this many days. 0 leaves it out.
     #[serde(default)]

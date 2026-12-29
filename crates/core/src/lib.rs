@@ -414,6 +414,9 @@ pub struct Trader {
     pub cargo: Option<(usize, f64)>,
     /// What a unit of the load cost.
     pub(crate) paid: f64,
+    /// Further goods in a mixed cargo: good, amount and what a unit cost.
+    /// Empty whenever `cargo` is.
+    pub(crate) extra: Vec<(usize, f64, f64)>,
     /// Bulk still to be loaded or unloaded, while they wait where they are.
     pub handling: f64,
     /// Where they will set out for once loaded.
@@ -435,6 +438,11 @@ impl Trader {
     /// What a unit of the load cost.
     pub fn paid(&self) -> f64 {
         self.paid
+    }
+
+    /// Every good carried: which, how much and what a unit cost.
+    pub fn lots(&self) -> impl Iterator<Item = (usize, f64, f64)> + '_ {
+        self.cargo.into_iter().map(|(g, n)| (g, n, self.paid)).chain(self.extra.iter().copied())
     }
 
 
@@ -941,6 +949,7 @@ impl World {
                     cash: config.traders.starting_cash.max(capital),
                     cargo: None,
                     paid: 0.0,
+                    extra: Vec::new(),
                     handling: 0.0,
                     bound: None,
                     busy: 0,
@@ -1124,9 +1133,9 @@ made_by: vec![0.0; config.recipes.len()],
         let carried: f64 = self
             .traders
             .iter()
-            .filter_map(|t| t.cargo)
-            .filter(|&(good, _)| good == g)
-            .map(|(_, amount)| amount)
+            .flat_map(Trader::lots)
+            .filter(|&(good, ..)| good == g)
+            .map(|(_, amount, _)| amount)
             .sum();
         let ordered: f64 = self.shipments.iter().filter(|x| x.good == g).map(|x| x.amount).sum();
         let held: f64 = self
@@ -1380,8 +1389,9 @@ made_by: vec![0.0; config.recipes.len()],
                 self.totals.spoiled[g] += lost;
             }
             for t in &mut self.traders {
-                if let Some((carried, amount)) = &mut t.cargo {
-                    if *carried == g {
+                let main = t.cargo.iter_mut().map(|(c, n)| (*c, n));
+                for (carried, amount) in main.chain(t.extra.iter_mut().map(|(c, n, _)| (*c, n))) {
+                    if carried == g {
                         let lost = *amount * good.spoil;
                         *amount -= lost;
                         self.totals.spoiled[g] += lost;
@@ -1867,7 +1877,7 @@ made_by: vec![0.0; config.recipes.len()],
     /// Coin, load at what it cost, and vehicle.
     fn worth(&self, i: usize) -> f64 {
         let t = &self.traders[i];
-        t.cash + t.cargo.map_or(0.0, |c| c.1 * t.paid) + self.config.transports[t.mode].price
+        t.cash + t.lots().map(|(_, amount, paid)| amount * paid).sum::<f64>() + self.config.transports[t.mode].price
     }
 
     /// Coin a day that keeps a carrier at home here.
@@ -1962,7 +1972,7 @@ made_by: vec![0.0; config.recipes.len()],
     /// A new carrier of this town, with this coin in hand.
     fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
         let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
-        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
         match self.traders.iter().position(|t| t.retired) {
             Some(i) => self.traders[i] = new,
             None => self.traders.push(new),
@@ -2120,6 +2130,31 @@ made_by: vec![0.0; config.recipes.len()],
     /// Unloads and sells, if there is room. Returns false if the trader must
     /// wait.
     fn sell(&mut self, i: usize, here: usize) -> bool {
+        let mut claimed = false;
+        if self.traders[i].extra.is_empty() {
+            return self.sell_lot(i, here, &mut claimed);
+        }
+        let lots: Vec<_> = self.traders[i].lots().collect();
+        self.traders[i].extra.clear();
+        let mut kept = Vec::new();
+        for (g, amount, paid) in lots {
+            (self.traders[i].cargo, self.traders[i].paid) = (Some((g, amount)), paid);
+            self.sell_lot(i, here, &mut claimed);
+            kept.extend(self.traders[i].cargo.map(|(g, amount)| (g, amount, paid)));
+        }
+        let t = &mut self.traders[i];
+        let mut kept = kept.into_iter();
+        t.cargo = None;
+        if let Some((g, amount, paid)) = kept.next() {
+            (t.cargo, t.paid) = (Some((g, amount)), paid);
+        }
+        t.extra = kept.collect();
+        t.cargo.is_none()
+    }
+
+    /// Sells what the market will take of one good, taking a stall or berth if
+    /// the trader has none yet.
+    fn sell_lot(&mut self, i: usize, here: usize, claimed: &mut bool) -> bool {
         let Some((g, amount)) = self.traders[i].cargo else { return true };
         // The market takes what it has room for; the rest stays in the pack.
         let taken = amount.min(self.room_for(here, g));
@@ -2127,9 +2162,13 @@ made_by: vec![0.0; config.recipes.len()],
         let pays_for = self.can_pay_for(here, g);
         let taken = taken.min(pays_for);
         // One with nothing to unload takes up no stall or berth.
-        if (taken <= 0.0 && amount > 1e-6) || !self.claim(i, here) {
+        if taken <= 0.0 && amount > 1e-6 {
             return false;
         }
+        if !*claimed && !self.claim(i, here) {
+            return false;
+        }
+        *claimed = true;
         let left = amount - taken;
         self.traders[i].cargo = (left > 1e-6).then_some((g, left));
         // A crumb too small to carry on goes in too.
@@ -2243,7 +2282,14 @@ made_by: vec![0.0; config.recipes.len()],
             .known
             .iter()
             .filter(|k| k.0 != here && self.routes[mode].get(here, k.0).is_some())
-            .max_by(|a, b| a.1.prices[g].total_cmp(&b.1.prices[g]))
+            .max_by(|a, b| {
+                let extra = &self.traders[i].extra;
+                if extra.is_empty() {
+                    return a.1.prices[g].total_cmp(&b.1.prices[g]);
+                }
+                let fetches = |r: &Report| self.traders[i].lots().map(|(g, n, _)| n * r.prices[g]).sum::<f64>();
+                fetches(&a.1).total_cmp(&fetches(&b.1))
+            })
             .map(|k| k.0);
         if let Some(to) = best {
             self.set_out(i, here, to);
@@ -2526,10 +2572,14 @@ made_by: vec![0.0; config.recipes.len()],
             if self.settlements[here].outside.is_some() {
                 self.totals.imported[g] += bought;
             }
+            let mut laden = bought * self.config.goods[g].bulk;
+            if self.config.market.mixed_cargo && self.config.transports[self.traders[i].mode].quay {
+                laden += self.fill_hold(i, here, to, g, laden, keep);
+            }
             // A load too large for the day keeps them here until it is in.
             let day = self.handled_in_a_day(i, here);
             if day > 0.0 {
-                self.traders[i].handling += bought * self.config.goods[g].bulk;
+                self.traders[i].handling += laden;
                 if self.traders[i].handling > day {
                     self.traders[i].handling -= day;
                     self.traders[i].bound = Some(to);
@@ -2545,6 +2595,66 @@ made_by: vec![0.0; config.recipes.len()],
         self.settlements[here].market_cash -= spent - owed;
         self.settlements[here].merchants.stock.get_mut(g).map(|held| *held += stored);
         false
+    }
+
+    /// Adds other goods for the same port to a load already aboard, the most
+    /// gainful first, while the hold and the coin last. Returns the bulk added.
+    fn fill_hold(&mut self, i: usize, here: usize, to: usize, first: usize, used: f64, keep: f64) -> f64 {
+        let mode = self.traders[i].mode;
+        let Some((days, span)) = self.routes[mode].get(here, to).map(|r| (r.days, self.span(r))) else { return 0.0 };
+        let Some(there) = self.traders[i].recall(to).cloned() else { return 0.0 };
+        let safe = self.safe_over(self.peril(mode, here, to), days, span);
+        let toll = self.config.market.toll;
+        let capacity = self.config.transports[mode].capacity;
+        let mut tried = vec![false; self.config.goods.len()];
+        tried[first] = true;
+        let mut free = capacity - used;
+        while free > 1e-6 {
+            let mut best: Option<(f64, usize, f64)> = None;
+            for (g, good) in self.config.goods.iter().enumerate().filter(|x| !tried[x.0]) {
+                let price = self.asking(here, g);
+                let units = (free / good.bulk).min((self.traders[i].cash - keep).max(0.0) / price).min(self.for_sale(here, g)).min(self.to_spare(here, to, g));
+                if units <= 1e-9 {
+                    continue;
+                }
+                let survive = (1.0 - good.spoil).powi(days as i32);
+                let worth = (there.prices[g] * self.bid() * CAUTION * self.glut(to, g, &there, units * survive) - toll) * survive * safe;
+                let gain = (worth - price) * units;
+                if gain > best.map_or(0.0, |b| b.0) {
+                    best = Some((gain, g, worth));
+                }
+            }
+            let Some((_, g, worth)) = best else { break };
+            tried[g] = true;
+            let bulk = self.config.goods[g].bulk;
+            let room = (free / bulk).min(self.to_spare(here, to, g));
+            let (mut bought, mut spent) = (0.0, 0.0);
+            while room - bought > 1e-9 && self.asking(here, g) < worth {
+                let budget = self.traders[i].cash - keep - spent - toll / 2.0 * (bought + 1.0);
+                let (got, cost) = self.draw(here, g, (room - bought).min((room * 0.01).max(1.0)), budget, true);
+                if got <= 1e-9 {
+                    break;
+                }
+                bought += got;
+                spent += cost;
+            }
+            if bought <= 1e-9 {
+                continue;
+            }
+            self.traders[i].cash -= spent;
+            if self.settlements[here].outside.is_none() {
+                let out = self.pay(i, here, toll / 2.0 * bought);
+                self.pay_porters(here, out);
+            } else {
+                self.totals.imported[g] += bought;
+            }
+            self.traders[i].extra.push((g, bought, spent / bought));
+            free -= bought * bulk;
+            self.settlements[here].loads += bought * bulk;
+            self.note_taken(here, g, bought);
+            self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });
+        }
+        capacity - used - free
     }
 
     /// What a town's merchants would sell a ship or train from store, beyond a
@@ -2636,7 +2746,7 @@ made_by: vec![0.0; config.recipes.len()],
         for t in &self.traders {
             fleet[t.mode] += 1;
         }
-        for (g, amount) in self.traders.iter().filter_map(|t| t.cargo) {
+        for (g, amount, _) in self.traders.iter().flat_map(Trader::lots) {
             carried[g] += amount;
         }
         let day = Day {

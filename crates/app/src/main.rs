@@ -1078,9 +1078,8 @@ impl App {
             Place::At(s) => format!("In {}", name(s)),
             Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
         };
-        let cargo = t.cargo.map_or("carrying nothing".to_string(), |(g, n)| {
-            format!("carrying {}", real::named(&w.config, g, n))
-        });
+        let lots: Vec<String> = t.lots().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
+        let cargo = if lots.is_empty() { "carrying nothing".to_string() } else { format!("carrying {}", lots.join(", ")) };
         let mut stop = false;
         egui::Window::new("following")
             .title_bar(false)
@@ -1093,8 +1092,8 @@ impl App {
                 ui.strong(format!("A {} trader from {}", transport.name, name(t.home)));
                 ui.label(doing);
                 ui.label(format!("{cargo}; {} coin", real::coin(t.cash)));
-                if let Some((g, _)) = t.cargo {
-                    ui.label(format!("paid {:.1} a {} for the load", real::price(&w.config, g, t.paid()), real::priced(&w.config, g)));
+                for (g, _, paid) in t.lots() {
+                    ui.label(format!("paid {:.1} a {}", real::price(&w.config, g, paid), real::priced(&w.config, g)));
                 }
                 let round: Vec<&str> = t.known.iter().map(|k| name(k.0)).collect();
                 ui.label(format!("works among {}", round.join(", ")));
