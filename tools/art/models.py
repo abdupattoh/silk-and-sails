@@ -846,6 +846,28 @@ def heap():
         ball(math.cos(a) * r, math.sin(a) * r * 0.8, 0.02, 0.03 + rnd.random() * 0.03, stuff, rough=0.4, seed=i, detail=1)
 
 
+def station():
+    """A country town's railway station: a brick house with a clock and a long
+    canopy over the platform."""
+    wm, rm = mat("a0563a", "brick"), mat("46505e", "tiles")
+    trim, iron = mat("e0d4b4", "stone"), mat("2e3a34", "plain", 0.5)
+    box(0, 0.15, 0, 1.9, 0.6, 0.55, wm)
+    gable(0, 0.15, 0.55, 1.9, 0.6, 0.28, rm, wm)
+    box(0, 0.12, 0, 0.55, 0.68, 0.8, wm)
+    gable(0, 0.12, 0.8, 0.55, 0.68, 0.34, rm, wm, along="y")
+    rod((0, -0.23, 0.86), (0, -0.21, 0.86), 0.09, mat("f4f0e6"), 14)
+    for x in (-0.75, -0.5, 0.5, 0.75):
+        window(x, -0.15, 0.2, 0.12, 0.22)
+    door(0, -0.22, w=0.2, h=0.34)
+    box(0, -0.55, 0, 2.2, 0.42, 0.05, trim)
+    for i in range(7):
+        x = -0.96 + i * 0.32
+        rod((x, -0.68, 0.05), (x, -0.68, 0.42), 0.016, iron)
+    mesh([(-1.06, -0.76, 0.4), (1.06, -0.76, 0.4), (1.06, -0.16, 0.5), (-1.06, -0.16, 0.5)], [(0, 1, 2, 3)], rm)
+    for i in range(22):
+        box(-1.01 + i * 0.096, -0.76, 0.34, 0.06, 0.012, 0.07, trim)
+
+
 def tilt():
     """A plain cloth over a stall, to be tinted: hemp or waxed linen."""
     cloth = mat("eeeae0", "cloth")

@@ -50,7 +50,7 @@ def jobs():
         ("stall", 120, 0.85, m.stall, [0.0]), ("awning", 120, 0.85, lambda: m.stall(True), [0.0]),
         ("countinghouse", 120, 1.1, m.countinghouse, [8.0]), ("weighhouse", 120, 1.5, m.weighhouse, [8.0]),
         ("cornexchange", 120, 1.8, m.cornexchange, [8.0]), ("heap", 120, 0.6, m.heap, [0.0]),
-        ("tilt", 120, 0.85, m.tilt, [0.0]), ("table", 120, 0.85, m.table, [0.0]), ("booth", 120, 0.85, m.booth, [0.0]),
+        ("station", 120, 2.3, m.station, [6.0]), ("tilt", 120, 0.85, m.tilt, [0.0]), ("table", 120, 0.85, m.table, [0.0]), ("booth", 120, 0.85, m.booth, [0.0]),
         ("markethall", 120, 2.0, m.markethall, [8.0]),
         ("tower", 100, 0.7, m.tower, [0.0]), ("fountain", 100, 0.75, m.fountain, [0.0]),
         ("pier", 100, 2.0, m.pier, [0.0]), ("crane", 100, 0.6, m.crane, [0.0]),

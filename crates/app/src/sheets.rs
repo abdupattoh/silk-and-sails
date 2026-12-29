@@ -1,6 +1,6 @@
 // Written by tools/art/render.py. Do not edit by hand.
 
-pub const SHEETS: [&[u8]; 10] = [include_bytes!("../art/sheet0.png"), include_bytes!("../art/sheet1.png"), include_bytes!("../art/sheet2.png"), include_bytes!("../art/sheet3.png"), include_bytes!("../art/sheet4.png"), include_bytes!("../art/sheet5.png"), include_bytes!("../art/sheet6.png"), include_bytes!("../art/sheet7.png"), include_bytes!("../art/sheet8.png"), include_bytes!("../art/sheet9.png")];
+pub const SHEETS: [&[u8]; 11] = [include_bytes!("../art/sheet0.png"), include_bytes!("../art/sheet1.png"), include_bytes!("../art/sheet2.png"), include_bytes!("../art/sheet3.png"), include_bytes!("../art/sheet4.png"), include_bytes!("../art/sheet5.png"), include_bytes!("../art/sheet6.png"), include_bytes!("../art/sheet7.png"), include_bytes!("../art/sheet8.png"), include_bytes!("../art/sheet9.png"), include_bytes!("../art/sheet10.png")];
 
 /// Name, heading, sheet, x, y, width, height, the ground point within it, and
 /// its pixels to one unit of the models.
@@ -963,4 +963,6 @@ pub const SPRITES: &[(&str, u8, u8, u16, u16, u16, u16, f32, f32, f32)] = &[
     ("heap_snow", 0, 9, 1361, 0, 69, 43, 33.1, 25.6, 120.0),
     ("weighhouse", 0, 9, 373, 0, 266, 219, 94.0, 157.9, 120.0),
     ("weighhouse_snow", 0, 9, 641, 0, 175, 210, 86.0, 157.9, 120.0),
+    ("station", 0, 10, 0, 0, 298, 221, 130.2, 150.8, 120.0),
+    ("station_snow", 0, 10, 300, 0, 270, 216, 128.2, 150.8, 120.0),
 ];

@@ -738,7 +738,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let work = &w.config.works[*k];
                 let Some(picture) = &work.drawn else { continue };
                 // From the age of iron a market is held under a roof of its own.
-                let picture = if work.stalls > 0 && assets::year(w) >= 1750 { "markethall" } else { picture.as_str() };
+                let picture = if picture == "hall" && assets::year(w) >= 1750 { "markethall" } else { picture.as_str() };
                 art.draw(painter, picture, 0, plot.at, bu * work.drawn_size.unwrap_or(1.0), 0.0, white);
                 let mut card = Card::new(format!("The {}", title_case(&work.name)), format!("of {}", town.name));
                 for (what, gift) in [
@@ -1209,25 +1209,31 @@ fn goods_yard(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan
     let town = &w.settlements[s];
     let (bu, yard) = (plan.bu, plan.yard);
     let rail = w.config.transports.iter().filter_map(|t| t.needs.as_ref()).any(|need| w.config.works.iter().zip(&town.works).any(|(k, done)| &k.name == need && *done >= 1.0));
-    if rail {
-        let start = Pos2::new(yard.left(), yard.bottom() + 0.3 * bu);
-        let end = if plan.road.last().is_some_and(|p| p.x > yard.right()) { plan.road[plan.road.len() - 1] } else { start + Vec2::new(14.0 * bu, 0.0) };
-        let end = Pos2::new(end.x.max(yard.right() + 4.0 * bu), start.y);
-        let mut x = start.x;
-        while x < end.x {
-            painter.line_segment([Pos2::new(x, start.y - 0.2 * bu), Pos2::new(x, start.y + 0.2 * bu)], Stroke::new(0.1 * bu, Color32::from_rgb(86, 62, 42)));
-            x += 0.35 * bu;
+    let custom = &assets::of(w).1.market;
+    let heaped: Vec<usize> = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0 && custom.elsewhere.contains(&w.config.goods[g].name)).collect();
+    if rail || !heaped.is_empty() {
+        // Beaten hard by carts.
+        let line = [Pos2::new(yard.left(), yard.center().y), Pos2::new(yard.right(), yard.center().y)];
+        art.way(painter, Ground::Cobble, &line, yard.height(), 0.4 * bu, plan.area.min, 80.0 * plan.unit, Color32::from_rgb(190, 180, 164));
+    }
+    if let (true, Some(&start), Some(&end)) = (rail, plan.rail.first(), plan.rail.last()) {
+        let along = (end - start).normalized();
+        for i in 0..(start.distance(end) / (0.3 * bu)) as usize {
+            let at = start + along * i as f32 * 0.3 * bu;
+            painter.line_segment([at - Vec2::new(0.0, 0.17 * bu), at + Vec2::new(0.0, 0.17 * bu)], Stroke::new(0.09 * bu, Color32::from_rgb(98, 74, 52)));
         }
-        for dy in [-0.12, 0.12] {
-            painter.line_segment([start + Vec2::new(0.0, dy * bu), end + Vec2::new(0.0, dy * bu)], Stroke::new(0.05 * bu, Color32::from_rgb(70, 68, 74)));
+        for dy in [-0.1, 0.1] {
+            painter.line_segment([start + Vec2::new(0.0, dy * bu), end + Vec2::new(0.0, dy * bu)], Stroke::new(0.045 * bu, Color32::from_rgb(160, 158, 164)));
         }
     }
-    let custom = &assets::of(w).1.market;
-    let heaped = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0 && custom.elsewhere.contains(&w.config.goods[g].name));
-    for (k, g) in heaped.enumerate().take(4) {
-        let at = Pos2::new(yard.left() + (0.6 + 1.0 * k as f32) * bu, yard.center().y);
+    if rail {
+        // The station stands with its platform to the line.
+        art.draw(painter, "station", 0, Pos2::new(yard.center().x, yard.bottom() + 0.05 * bu), bu, 0.0, Color32::WHITE);
+    }
+    for (k, g) in heaped.into_iter().enumerate().take(4) {
+        let at = Pos2::new(yard.left() + (0.6 + 1.0 * k as f32) * bu, yard.top() + 0.2 * bu);
         let good = &w.config.goods[g];
-        let size = bu * (0.7 + 0.2 * (town.stock[g] * good.bulk / 2000.0).sqrt().min(2.0) as f32);
+        let size = bu * (1.2 + 0.3 * (town.stock[g] * good.bulk / 2000.0).sqrt().min(2.0) as f32);
         art.draw(painter, "heap", 0, at, size, 0.0, hex(&good.color));
     }
 }

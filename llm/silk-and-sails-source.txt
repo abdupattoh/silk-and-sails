@@ -1,4 +1,4 @@
-Version: v0.30.204
+Version: v0.30.205
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -4582,6 +4582,28 @@ def heap():
         ball(math.cos(a) * r, math.sin(a) * r * 0.8, 0.02, 0.03 + rnd.random() * 0.03, stuff, rough=0.4, seed=i, detail=1)
 
 
+def station():
+    """A country town's railway station: a brick house with a clock and a long
+    canopy over the platform."""
+    wm, rm = mat("a0563a", "brick"), mat("46505e", "tiles")
+    trim, iron = mat("e0d4b4", "stone"), mat("2e3a34", "plain", 0.5)
+    box(0, 0.15, 0, 1.9, 0.6, 0.55, wm)
+    gable(0, 0.15, 0.55, 1.9, 0.6, 0.28, rm, wm)
+    box(0, 0.12, 0, 0.55, 0.68, 0.8, wm)
+    gable(0, 0.12, 0.8, 0.55, 0.68, 0.34, rm, wm, along="y")
+    rod((0, -0.23, 0.86), (0, -0.21, 0.86), 0.09, mat("f4f0e6"), 14)
+    for x in (-0.75, -0.5, 0.5, 0.75):
+        window(x, -0.15, 0.2, 0.12, 0.22)
+    door(0, -0.22, w=0.2, h=0.34)
+    box(0, -0.55, 0, 2.2, 0.42, 0.05, trim)
+    for i in range(7):
+        x = -0.96 + i * 0.32
+        rod((x, -0.68, 0.05), (x, -0.68, 0.42), 0.016, iron)
+    mesh([(-1.06, -0.76, 0.4), (1.06, -0.76, 0.4), (1.06, -0.16, 0.5), (-1.06, -0.16, 0.5)], [(0, 1, 2, 3)], rm)
+    for i in range(22):
+        box(-1.01 + i * 0.096, -0.76, 0.34, 0.06, 0.012, 0.07, trim)
+
+
 def tilt():
     """A plain cloth over a stall, to be tinted: hemp or waxed linen."""
     cloth = mat("eeeae0", "cloth")
@@ -5336,7 +5358,7 @@ def jobs():
         ("stall", 120, 0.85, m.stall, [0.0]), ("awning", 120, 0.85, lambda: m.stall(True), [0.0]),
         ("countinghouse", 120, 1.1, m.countinghouse, [8.0]), ("weighhouse", 120, 1.5, m.weighhouse, [8.0]),
         ("cornexchange", 120, 1.8, m.cornexchange, [8.0]), ("heap", 120, 0.6, m.heap, [0.0]),
-        ("tilt", 120, 0.85, m.tilt, [0.0]), ("table", 120, 0.85, m.table, [0.0]), ("booth", 120, 0.85, m.booth, [0.0]),
+        ("station", 120, 2.3, m.station, [6.0]), ("tilt", 120, 0.85, m.tilt, [0.0]), ("table", 120, 0.85, m.table, [0.0]), ("booth", 120, 0.85, m.booth, [0.0]),
         ("markethall", 120, 2.0, m.markethall, [8.0]),
         ("tower", 100, 0.7, m.tower, [0.0]), ("fountain", 100, 0.75, m.fountain, [0.0]),
         ("pier", 100, 2.0, m.pier, [0.0]), ("crane", 100, 0.6, m.crane, [0.0]),
@@ -25908,6 +25930,8 @@ pub struct Plan {
     /// and the inn where the busiest road comes into it.
     pub public: Option<Plot>,
     pub inn: Option<Plot>,
+    /// Where the railway runs in, in a country that has one.
+    pub rail: Vec<Pos2>,
     /// Where stalls may stand in the market, the best places first.
     pub stalls: Vec<Pos2>,
     pub net: Net,
@@ -26275,6 +26299,7 @@ impl Plan {
             kontors: self.kontors.iter().map(plot).collect(),
             public: self.public.as_ref().map(plot),
             inn: self.inn.as_ref().map(plot),
+            rail: line(&self.rail),
             stalls: line(&self.stalls),
             net: self.net.moved(move_to),
             church: plot(&self.church),
@@ -26514,6 +26539,17 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     ground.take(Rect::from_points(&square).shrink(6.0 * unit));
     let yard = ground.place(heart + Vec2::new(rx + 3.5 * bu, 2.0 * bu), 4.5 * bu, 1.8 * bu, base + 6);
     let yard = Rect::from_center_size(yard.at - Vec2::new(0.0, yard.d * 0.1), Vec2::new(yard.w, yard.d));
+    // The line is kept clear of building, out past the yard and away from
+    // the water.
+    let rail: Vec<Pos2> = if w.config.transports.iter().any(|t| t.needs.is_some()) {
+        let (from, to) = if seaward.x > 0.4 && harbour { (yard.right(), area.left()) } else { (yard.left(), area.right()) };
+        let y = yard.bottom() + 0.45 * bu;
+        let line: Vec<Pos2> = (0..=60).map(|i| Pos2::new(from + (to - from) * i as f32 / 60.0, y)).take_while(|&p| !wet(p)).collect();
+        ground.keep_clear(&line, 0.4 * bu);
+        line
+    } else {
+        Vec::new()
+    };
 
     // The waterfront where the shore lies nearest: piers a way apart along it,
     // more and longer as the town builds its port.
@@ -26628,7 +26664,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let big = work.drawn_size.unwrap_or(1.0);
             let step = n as f32;
             // A market hall stands in the square itself, at its head.
-            if work.stalls > 0 {
+            if work.drawn.as_deref() == Some("hall") {
                 let at = heart + Vec2::new(0.0, -0.3 * ry);
                 return (k, Plot { at, w: 1.6 * big * bu, d: 0.95 * big * bu, seed: base + 40 + k, face: 3 });
             }
@@ -26653,7 +26689,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let y = row as f32 * 0.6 + 0.02 * x * x * if row < 0 { -1.0 } else { 1.0 };
             let p = heart + Vec2::new(x + (luck(n, 51) - 0.5) * 0.18, y + (luck(n, 52) - 0.5) * 0.12) * bu;
             let inside = inside_hull(&hull(square.clone()), heart + (p - heart) * 1.12);
-            let hall = civic.iter().any(|(k, plot)| w.config.works[*k].stalls > 0 && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
+            let hall = civic.iter().any(|(k, plot)| w.config.works[*k].drawn.as_deref() == Some("hall") && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
             let fountain = p.distance(fountain_at(&square, bu)) < 0.6 * bu;
             let street = road.iter().any(|q| (q.y - p.y).abs() < 0.28 * bu && (q.x - p.x).abs() < 0.8 * bu);
             if inside && !hall && !fountain && !street {
@@ -26962,6 +26998,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         }
     }
 
+    let inn = inn.filter(|_| !civic.iter().any(|(k, _)| w.config.works[*k].drawn.as_deref() == Some("townhouse")));
+
     // The ways as one network, with a door to it from all that send or take
     // goods. Journeys run from each store, and from the square.
     let mut ring = square.clone();
@@ -26972,7 +27010,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, inn, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
@@ -28784,7 +28822,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let work = &w.config.works[*k];
                 let Some(picture) = &work.drawn else { continue };
                 // From the age of iron a market is held under a roof of its own.
-                let picture = if work.stalls > 0 && assets::year(w) >= 1750 { "markethall" } else { picture.as_str() };
+                let picture = if picture == "hall" && assets::year(w) >= 1750 { "markethall" } else { picture.as_str() };
                 art.draw(painter, picture, 0, plot.at, bu * work.drawn_size.unwrap_or(1.0), 0.0, white);
                 let mut card = Card::new(format!("The {}", title_case(&work.name)), format!("of {}", town.name));
                 for (what, gift) in [
@@ -29255,25 +29293,31 @@ fn goods_yard(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan
     let town = &w.settlements[s];
     let (bu, yard) = (plan.bu, plan.yard);
     let rail = w.config.transports.iter().filter_map(|t| t.needs.as_ref()).any(|need| w.config.works.iter().zip(&town.works).any(|(k, done)| &k.name == need && *done >= 1.0));
-    if rail {
-        let start = Pos2::new(yard.left(), yard.bottom() + 0.3 * bu);
-        let end = if plan.road.last().is_some_and(|p| p.x > yard.right()) { plan.road[plan.road.len() - 1] } else { start + Vec2::new(14.0 * bu, 0.0) };
-        let end = Pos2::new(end.x.max(yard.right() + 4.0 * bu), start.y);
-        let mut x = start.x;
-        while x < end.x {
-            painter.line_segment([Pos2::new(x, start.y - 0.2 * bu), Pos2::new(x, start.y + 0.2 * bu)], Stroke::new(0.1 * bu, Color32::from_rgb(86, 62, 42)));
-            x += 0.35 * bu;
+    let custom = &assets::of(w).1.market;
+    let heaped: Vec<usize> = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0 && custom.elsewhere.contains(&w.config.goods[g].name)).collect();
+    if rail || !heaped.is_empty() {
+        // Beaten hard by carts.
+        let line = [Pos2::new(yard.left(), yard.center().y), Pos2::new(yard.right(), yard.center().y)];
+        art.way(painter, Ground::Cobble, &line, yard.height(), 0.4 * bu, plan.area.min, 80.0 * plan.unit, Color32::from_rgb(190, 180, 164));
+    }
+    if let (true, Some(&start), Some(&end)) = (rail, plan.rail.first(), plan.rail.last()) {
+        let along = (end - start).normalized();
+        for i in 0..(start.distance(end) / (0.3 * bu)) as usize {
+            let at = start + along * i as f32 * 0.3 * bu;
+            painter.line_segment([at - Vec2::new(0.0, 0.17 * bu), at + Vec2::new(0.0, 0.17 * bu)], Stroke::new(0.09 * bu, Color32::from_rgb(98, 74, 52)));
         }
-        for dy in [-0.12, 0.12] {
-            painter.line_segment([start + Vec2::new(0.0, dy * bu), end + Vec2::new(0.0, dy * bu)], Stroke::new(0.05 * bu, Color32::from_rgb(70, 68, 74)));
+        for dy in [-0.1, 0.1] {
+            painter.line_segment([start + Vec2::new(0.0, dy * bu), end + Vec2::new(0.0, dy * bu)], Stroke::new(0.045 * bu, Color32::from_rgb(160, 158, 164)));
         }
     }
-    let custom = &assets::of(w).1.market;
-    let heaped = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0 && custom.elsewhere.contains(&w.config.goods[g].name));
-    for (k, g) in heaped.enumerate().take(4) {
-        let at = Pos2::new(yard.left() + (0.6 + 1.0 * k as f32) * bu, yard.center().y);
+    if rail {
+        // The station stands with its platform to the line.
+        art.draw(painter, "station", 0, Pos2::new(yard.center().x, yard.bottom() + 0.05 * bu), bu, 0.0, Color32::WHITE);
+    }
+    for (k, g) in heaped.into_iter().enumerate().take(4) {
+        let at = Pos2::new(yard.left() + (0.6 + 1.0 * k as f32) * bu, yard.top() + 0.2 * bu);
         let good = &w.config.goods[g];
-        let size = bu * (0.7 + 0.2 * (town.stock[g] * good.bulk / 2000.0).sqrt().min(2.0) as f32);
+        let size = bu * (1.2 + 0.3 * (town.stock[g] * good.bulk / 2000.0).sqrt().min(2.0) as f32);
         art.draw(painter, "heap", 0, at, size, 0.0, hex(&good.color));
     }
 }

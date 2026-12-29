@@ -128,6 +128,8 @@ pub struct Plan {
     /// and the inn where the busiest road comes into it.
     pub public: Option<Plot>,
     pub inn: Option<Plot>,
+    /// Where the railway runs in, in a country that has one.
+    pub rail: Vec<Pos2>,
     /// Where stalls may stand in the market, the best places first.
     pub stalls: Vec<Pos2>,
     pub net: Net,
@@ -495,6 +497,7 @@ impl Plan {
             kontors: self.kontors.iter().map(plot).collect(),
             public: self.public.as_ref().map(plot),
             inn: self.inn.as_ref().map(plot),
+            rail: line(&self.rail),
             stalls: line(&self.stalls),
             net: self.net.moved(move_to),
             church: plot(&self.church),
@@ -734,6 +737,17 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     ground.take(Rect::from_points(&square).shrink(6.0 * unit));
     let yard = ground.place(heart + Vec2::new(rx + 3.5 * bu, 2.0 * bu), 4.5 * bu, 1.8 * bu, base + 6);
     let yard = Rect::from_center_size(yard.at - Vec2::new(0.0, yard.d * 0.1), Vec2::new(yard.w, yard.d));
+    // The line is kept clear of building, out past the yard and away from
+    // the water.
+    let rail: Vec<Pos2> = if w.config.transports.iter().any(|t| t.needs.is_some()) {
+        let (from, to) = if seaward.x > 0.4 && harbour { (yard.right(), area.left()) } else { (yard.left(), area.right()) };
+        let y = yard.bottom() + 0.45 * bu;
+        let line: Vec<Pos2> = (0..=60).map(|i| Pos2::new(from + (to - from) * i as f32 / 60.0, y)).take_while(|&p| !wet(p)).collect();
+        ground.keep_clear(&line, 0.4 * bu);
+        line
+    } else {
+        Vec::new()
+    };
 
     // The waterfront where the shore lies nearest: piers a way apart along it,
     // more and longer as the town builds its port.
@@ -848,7 +862,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let big = work.drawn_size.unwrap_or(1.0);
             let step = n as f32;
             // A market hall stands in the square itself, at its head.
-            if work.stalls > 0 {
+            if work.drawn.as_deref() == Some("hall") {
                 let at = heart + Vec2::new(0.0, -0.3 * ry);
                 return (k, Plot { at, w: 1.6 * big * bu, d: 0.95 * big * bu, seed: base + 40 + k, face: 3 });
             }
@@ -873,7 +887,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let y = row as f32 * 0.6 + 0.02 * x * x * if row < 0 { -1.0 } else { 1.0 };
             let p = heart + Vec2::new(x + (luck(n, 51) - 0.5) * 0.18, y + (luck(n, 52) - 0.5) * 0.12) * bu;
             let inside = inside_hull(&hull(square.clone()), heart + (p - heart) * 1.12);
-            let hall = civic.iter().any(|(k, plot)| w.config.works[*k].stalls > 0 && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
+            let hall = civic.iter().any(|(k, plot)| w.config.works[*k].drawn.as_deref() == Some("hall") && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
             let fountain = p.distance(fountain_at(&square, bu)) < 0.6 * bu;
             let street = road.iter().any(|q| (q.y - p.y).abs() < 0.28 * bu && (q.x - p.x).abs() < 0.8 * bu);
             if inside && !hall && !fountain && !street {
@@ -1182,6 +1196,8 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         }
     }
 
+    let inn = inn.filter(|_| !civic.iter().any(|(k, _)| w.config.works[*k].drawn.as_deref() == Some("townhouse")));
+
     // The ways as one network, with a door to it from all that send or take
     // goods. Journeys run from each store, and from the square.
     let mut ring = square.clone();
@@ -1192,7 +1208,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, inn, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, public, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
