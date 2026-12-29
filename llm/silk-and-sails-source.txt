@@ -1,4 +1,4 @@
-Version: v0.30.267
+Version: v0.30.268
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -79,7 +79,9 @@ Files:
   trials/clamps/all.toml
   trials/clamps/all_1400.toml
   trials/cotton_1850.toml
+  trials/decrees_1618.toml
   trials/farm_tools.toml
+  trials/meat_1400.toml
   trials/real_1400.toml
   trials/smithy_1400.toml
   web/index.html
@@ -9044,6 +9046,71 @@ name = "Hamburg"
 [outside.goods]
 cloth = { price = 1.35, daily = 30.0 }
 
+===== FILE: trials/decrees_1618.toml =====
+
+# Under test: a great war from 1618 with all the decrees of the age, and meat.
+# Starts in 1615. Lay over packs/northern_1400.toml.
+name = "Central Europe, 1615 (decrees and the great war)"
+
+[policies]
+lent_days = 46
+bannmeile_people = 150
+great_war = [1618, 1648]
+
+[[good]]
+name = "meat"
+measure = { one = "barrel", many = "barrels", kg = 100.0 }
+icon = "barrel"
+base_price = 10.0
+spoil = 0.02
+bulk = 0.8
+food = 1.0
+meat = true
+color = "#b83232"
+
+# Arrays replace, so the cellar lists all it held before as well.
+[[store]]
+name = "cellar"
+goods = ["bread", "fresh fish", "salted fish", "meat"]
+
+[[recipe]]
+name = "sheep pasture"
+byproducts = { meat = 0.5 }
+
+# Eaten as salted fish is, when cheaper; the fish takes its place in Lent.
+[[tier]]
+name = "burgher"
+goods = { meat = 0.25 }
+instead = { meat = "salted fish" }
+
+[[tier]]
+name = "commoner"
+goods = { meat = 0.1 }
+instead = { meat = "salted fish" }
+
+[elite.goods]
+meat = 3.0
+
+[scenery]
+year = 1615
+
+[labour]
+craft_intake = 0.08
+
+[tax]
+duty = 0.05
+
+[[event]]
+name = "war"
+per_year = 0.12
+muster = 0.18
+levy = 0.006
+treasury_levy = 0.1
+stores_lost = 0.12
+killed = 0.012
+peril_times = 2.5
+male_deaths = true
+
 ===== FILE: trials/farm_tools.toml =====
 
 # Under test: farms and woodcutters wearing out tools. Lay over packs/northern_1400.toml.
@@ -9057,6 +9124,49 @@ kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
 name = "woodcutter"
 kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
 
+
+===== FILE: trials/meat_1400.toml =====
+
+# Under test: meat from the sheep pastures, left alone for 46 days of Lent.
+# Lay over packs/northern_1400.toml.
+name = "Central Europe, 1400, with meat and Lent"
+
+[policies]
+lent_days = 46
+
+[[good]]
+name = "meat"
+measure = { one = "barrel", many = "barrels", kg = 100.0 }
+icon = "barrel"
+base_price = 10.0
+spoil = 0.02
+bulk = 0.8
+food = 1.0
+meat = true
+color = "#b83232"
+
+# Arrays replace, so the cellar lists all it held before as well.
+[[store]]
+name = "cellar"
+goods = ["bread", "fresh fish", "salted fish", "meat"]
+
+[[recipe]]
+name = "sheep pasture"
+byproducts = { meat = 0.5 }
+
+# Eaten as salted fish is, when cheaper; the fish takes its place in Lent.
+[[tier]]
+name = "burgher"
+goods = { meat = 0.25 }
+instead = { meat = "salted fish" }
+
+[[tier]]
+name = "commoner"
+goods = { meat = 0.1 }
+instead = { meat = "salted fish" }
+
+[elite.goods]
+meat = 3.0
 
 ===== FILE: trials/real_1400.toml =====
 
@@ -13511,6 +13621,10 @@ impl Customs {
     }
 }
 
+/// How likely a man of fighting age is to be among a war's dead on the day of
+/// battle, against an infant's 22 and most people's 1.
+const UNDER_ARMS: f64 = 30.0;
+
 pub type Id = u32;
 
 /// Something that happened in a life.
@@ -13843,6 +13957,8 @@ impl Register {
     pub fn follow(&mut self, w: &World) {
         self.day = w.day;
         self.make_room(w);
+        // Called up before any of them can fall.
+        self.muster(w);
         for s in 0..w.settlements.len() {
             let town = &w.settlements[s];
             let born = town.born - self.towns[s].born;
@@ -13868,7 +13984,6 @@ impl Register {
             }
         }
         self.moves(w);
-        self.muster(w);
         self.man_the_traders(w);
         if self.day.is_multiple_of(MONTH) {
             for s in 0..w.settlements.len() {
@@ -14121,7 +14236,7 @@ impl Register {
                     _ => 12.0,
                 };
                 let under_arms = battle && !self.people[p as usize].female && (16..45).contains(&self.age(p));
-                (p, weight * if under_arms { 15.0 } else { 1.0 })
+                (p, if under_arms { UNDER_ARMS } else { weight })
             })
             .collect();
         let total: f64 = living.iter().map(|p| p.1).sum();
@@ -14968,7 +15083,7 @@ impl World {
             if Rng::keyed(self.luck, &[day, kind as u64, STRIKES]).unit() >= chance {
                 continue;
             }
-            self.unleash(kind, great);
+            self.unleash(kind, great, day);
         }
         self.contagion();
     }
@@ -14994,41 +15109,41 @@ impl World {
     pub fn start_war(&mut self) -> bool {
         let Some(kind) = self.config.events.iter().position(|e| e.name == "war") else { return false };
         let great = self.config.policies.great_war.is_some_and(|[from, to]| (from..=to).contains(&self.year()));
-        self.unleash(kind, great);
+        // Dated to tomorrow, so that the register reads it on the next step.
+        self.unleash(kind, great, self.day + 1);
         true
     }
 
     /// Sets a trouble going.
-    fn unleash(&mut self, kind: usize, great: bool) {
-            let day = self.day;
-            let event = self.terms(&Trouble { kind, town: 0, until: 0, great }).into_owned();
-            let open: Vec<usize> = (0..self.settlements.len())
-                .filter(|&s| self.settlements[s].outside.is_none())
-                .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
-                .collect();
-            // Each place draws its own lot, so that a town founded elsewhere
-            // does not move the blow.
-            let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
-            let Some(town) = open.iter().copied().min_by_key(lot) else { return };
-            self.tell(format!("{} at {}", event.name, self.settlements[town].name));
-            let trouble = Trouble { kind, town, until: day + event.days, great };
-            if event.spreads > 0.0 {
-                self.spared.insert((town, kind), trouble.until + 365);
-            }
-            if event.stores_lost > 0.0 {
-                for s in 0..self.settlements.len() {
-                    if self.reaches(&trouble, s) {
-                        let share = event.stores_lost * self.unguarded(s, |p| p.stores_lost);
-                        for g in 0..self.config.goods.len() {
-                            let lost = self.settlements[s].stock[g] * share;
-                            self.settlements[s].stock[g] -= lost;
-                            self.totals.lost[g] += lost;
-                        }
+    fn unleash(&mut self, kind: usize, great: bool, day: u64) {
+        let event = self.terms(&Trouble { kind, town: 0, until: 0, great }).into_owned();
+        let open: Vec<usize> = (0..self.settlements.len())
+            .filter(|&s| self.settlements[s].outside.is_none())
+            .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
+            .collect();
+        // Each place draws its own lot, so that a town founded elsewhere
+        // does not move the blow.
+        let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
+        let Some(town) = open.iter().copied().min_by_key(lot) else { return };
+        self.tell(format!("{} at {}", event.name, self.settlements[town].name));
+        let trouble = Trouble { kind, town, until: day + event.days, great };
+        if event.spreads > 0.0 {
+            self.spared.insert((town, kind), trouble.until + 365);
+        }
+        if event.stores_lost > 0.0 {
+            for s in 0..self.settlements.len() {
+                if self.reaches(&trouble, s) {
+                    let share = event.stores_lost * self.unguarded(s, |p| p.stores_lost);
+                    for g in 0..self.config.goods.len() {
+                        let lost = self.settlements[s].stock[g] * share;
+                        self.settlements[s].stock[g] -= lost;
+                        self.totals.lost[g] += lost;
                     }
                 }
             }
-            self.strike(&trouble);
-            self.troubles.push(trouble);
+        }
+        self.strike(&trouble);
+        self.troubles.push(trouble);
     }
 
     /// The harm done on the first day: lives and roofs.
@@ -21985,6 +22100,9 @@ fn winter_and_harvest_failure_cut_the_crop() {
     blight.market.price_elasticity = 1.0;
     let mut healthy = World::new(blight.clone());
     blight.events = vec![sim_core::config::Event {
+        male_deaths: false,
+        peril_times: 0.0,
+        treasury_levy: 0.0,
         name: "blight".into(),
         per_year: 1e6,
         days: 10_000,
@@ -23501,12 +23619,57 @@ fn carriers_grow_from_few_and_the_coin_adds_up() {
     assert!(w.carriers() > 60 && w.carriers() < 1500, "{} carriers from 40", w.carriers());
 }
 
+#[test]
+fn lent_halts_meat_and_turns_households_to_fish() {
+    let pasture = include_str!("../../../../trials/meat_1400.toml");
+    // Eaten in the second year's Lent, by when the herds, not the opening
+    // stocks, decide what there is.
+    let eaten = |lent: u64| {
+        let mut c = Config::parse_layers(PACKS[0], &[pasture]).unwrap();
+        c.labour.settle_days = 0;
+        c.policies.lent_days = lent;
+        let year = c.seasons.year_days as u32;
+        let mut w = run(c, year);
+        let of = |w: &World, name: &str| w.totals.eaten[w.config.goods.iter().position(|g| g.name == name).unwrap()];
+        let before = (of(&w, "meat"), of(&w, "salted fish"), of(&w, "fresh fish"));
+        for _ in 0..45 {
+            w.step();
+        }
+        (of(&w, "meat") - before.0, of(&w, "salted fish") - before.1 + of(&w, "fresh fish") - before.2)
+    };
+    let (kept, broken) = (eaten(46), eaten(0));
+    assert_eq!(kept.0, 0.0, "meat was eaten in Lent");
+    assert!(broken.0 > 0.0, "no meat is eaten even out of Lent");
+    assert!(kept.1 > broken.1, "fish: {} in Lent, {} without", kept.1, broken.1);
+}
+
+#[test]
+fn an_embargo_stops_all_trade_with_a_port() {
+    let mut c = pack(0);
+    c.policies.embargoed = vec!["London".into()];
+    let mut w = World::new(c);
+    let port = |name: &str| w.settlements.iter().position(|t| t.name == name).unwrap();
+    let (shut, open) = (port("London"), port("Bruges"));
+    let mut traded = [0u32; 2];
+    for _ in 0..300 {
+        w.step();
+        for m in &w.moves {
+            if matches!(m, Move::Loaded { .. } | Move::Unloaded { .. } | Move::Delivered { .. }) {
+                traded[0] += u32::from(m.town() == shut);
+                traded[1] += u32::from(m.town() == open);
+            }
+        }
+    }
+    assert_eq!(traded[0], 0, "cargo moved at the port under embargo");
+    assert!(traded[1] > 0, "nothing moved at the open port");
+}
+
 ===== FILE: crates/core/tests/suite/folk.rs =====
 
 //! The register of people keeps step with the economy's head counts.
 
 use sim_core::config::Config;
-use sim_core::folk::{most_named, Customs, Register};
+use sim_core::folk::{most_named, Customs, Register, What};
 use sim_core::World;
 
 fn world() -> World {
@@ -23646,6 +23809,28 @@ fn houses_of_a_town_have_names_of_their_own_and_common_names_lead() {
         let bearing = |n: &str| (0..folk.people.len() as u32).filter(|&p| folk.family_name(p) == n).count();
         assert!(bearing(&customs.byname[0]) > 3 * bearing(customs.byname.last().unwrap()).max(1));
     }
+}
+
+#[test]
+fn war_takes_the_town_chest_and_the_young_men() {
+    let mut w = world();
+    let war = w.config.events.iter().position(|e| e.name == "war").unwrap();
+    {
+        let e = &mut w.config.events[war];
+        (e.killed, e.treasury_levy, e.male_deaths, e.radius_tiles) = (0.3, 0.2, true, 100.0);
+    }
+    let mut people = register(&w);
+    assert!(w.start_war());
+    for _ in 0..10 {
+        w.step();
+        people.follow(&w);
+    }
+    let fallen: Vec<_> = people.people.iter().filter(|p| p.cause == "in the war").collect();
+    assert!(!fallen.is_empty(), "no one fell in the war");
+    let men = fallen.iter().filter(|p| !p.female).count();
+    assert!(men * 2 > fallen.len(), "{men} men of {} fallen", fallen.len());
+    assert!(people.people.iter().any(|p| p.events.iter().any(|e| e.what == What::Mustered)), "no one was called up");
+    check(&w, &people);
 }
 
 ===== FILE: crates/core/tests/suite/hard.rs =====

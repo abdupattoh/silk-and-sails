@@ -1,0 +1,62 @@
+# Under test: a great war from 1618 with all the decrees of the age, and meat.
+# Starts in 1615. Lay over packs/northern_1400.toml.
+name = "Central Europe, 1615 (decrees and the great war)"
+
+[policies]
+lent_days = 46
+bannmeile_people = 150
+great_war = [1618, 1648]
+
+[[good]]
+name = "meat"
+measure = { one = "barrel", many = "barrels", kg = 100.0 }
+icon = "barrel"
+base_price = 10.0
+spoil = 0.02
+bulk = 0.8
+food = 1.0
+meat = true
+color = "#b83232"
+
+# Arrays replace, so the cellar lists all it held before as well.
+[[store]]
+name = "cellar"
+goods = ["bread", "fresh fish", "salted fish", "meat"]
+
+[[recipe]]
+name = "sheep pasture"
+byproducts = { meat = 0.5 }
+
+# Eaten as salted fish is, when cheaper; the fish takes its place in Lent.
+[[tier]]
+name = "burgher"
+goods = { meat = 0.25 }
+instead = { meat = "salted fish" }
+
+[[tier]]
+name = "commoner"
+goods = { meat = 0.1 }
+instead = { meat = "salted fish" }
+
+[elite.goods]
+meat = 3.0
+
+[scenery]
+year = 1615
+
+[labour]
+craft_intake = 0.08
+
+[tax]
+duty = 0.05
+
+[[event]]
+name = "war"
+per_year = 0.12
+muster = 0.18
+levy = 0.006
+treasury_levy = 0.1
+stores_lost = 0.12
+killed = 0.012
+peril_times = 2.5
+male_deaths = true

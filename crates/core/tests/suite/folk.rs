@@ -1,7 +1,7 @@
 //! The register of people keeps step with the economy's head counts.
 
 use sim_core::config::Config;
-use sim_core::folk::{most_named, Customs, Register};
+use sim_core::folk::{most_named, Customs, Register, What};
 use sim_core::World;
 
 fn world() -> World {
@@ -141,4 +141,26 @@ fn houses_of_a_town_have_names_of_their_own_and_common_names_lead() {
         let bearing = |n: &str| (0..folk.people.len() as u32).filter(|&p| folk.family_name(p) == n).count();
         assert!(bearing(&customs.byname[0]) > 3 * bearing(customs.byname.last().unwrap()).max(1));
     }
+}
+
+#[test]
+fn war_takes_the_town_chest_and_the_young_men() {
+    let mut w = world();
+    let war = w.config.events.iter().position(|e| e.name == "war").unwrap();
+    {
+        let e = &mut w.config.events[war];
+        (e.killed, e.treasury_levy, e.male_deaths, e.radius_tiles) = (0.3, 0.2, true, 100.0);
+    }
+    let mut people = register(&w);
+    assert!(w.start_war());
+    for _ in 0..10 {
+        w.step();
+        people.follow(&w);
+    }
+    let fallen: Vec<_> = people.people.iter().filter(|p| p.cause == "in the war").collect();
+    assert!(!fallen.is_empty(), "no one fell in the war");
+    let men = fallen.iter().filter(|p| !p.female).count();
+    assert!(men * 2 > fallen.len(), "{men} men of {} fallen", fallen.len());
+    assert!(people.people.iter().any(|p| p.events.iter().any(|e| e.what == What::Mustered)), "no one was called up");
+    check(&w, &people);
 }

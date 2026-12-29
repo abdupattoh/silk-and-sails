@@ -176,7 +176,7 @@ impl World {
             if Rng::keyed(self.luck, &[day, kind as u64, STRIKES]).unit() >= chance {
                 continue;
             }
-            self.unleash(kind, great);
+            self.unleash(kind, great, day);
         }
         self.contagion();
     }
@@ -202,41 +202,41 @@ impl World {
     pub fn start_war(&mut self) -> bool {
         let Some(kind) = self.config.events.iter().position(|e| e.name == "war") else { return false };
         let great = self.config.policies.great_war.is_some_and(|[from, to]| (from..=to).contains(&self.year()));
-        self.unleash(kind, great);
+        // Dated to tomorrow, so that the register reads it on the next step.
+        self.unleash(kind, great, self.day + 1);
         true
     }
 
     /// Sets a trouble going.
-    fn unleash(&mut self, kind: usize, great: bool) {
-            let day = self.day;
-            let event = self.terms(&Trouble { kind, town: 0, until: 0, great }).into_owned();
-            let open: Vec<usize> = (0..self.settlements.len())
-                .filter(|&s| self.settlements[s].outside.is_none())
-                .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
-                .collect();
-            // Each place draws its own lot, so that a town founded elsewhere
-            // does not move the blow.
-            let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
-            let Some(town) = open.iter().copied().min_by_key(lot) else { return };
-            self.tell(format!("{} at {}", event.name, self.settlements[town].name));
-            let trouble = Trouble { kind, town, until: day + event.days, great };
-            if event.spreads > 0.0 {
-                self.spared.insert((town, kind), trouble.until + 365);
-            }
-            if event.stores_lost > 0.0 {
-                for s in 0..self.settlements.len() {
-                    if self.reaches(&trouble, s) {
-                        let share = event.stores_lost * self.unguarded(s, |p| p.stores_lost);
-                        for g in 0..self.config.goods.len() {
-                            let lost = self.settlements[s].stock[g] * share;
-                            self.settlements[s].stock[g] -= lost;
-                            self.totals.lost[g] += lost;
-                        }
+    fn unleash(&mut self, kind: usize, great: bool, day: u64) {
+        let event = self.terms(&Trouble { kind, town: 0, until: 0, great }).into_owned();
+        let open: Vec<usize> = (0..self.settlements.len())
+            .filter(|&s| self.settlements[s].outside.is_none())
+            .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
+            .collect();
+        // Each place draws its own lot, so that a town founded elsewhere
+        // does not move the blow.
+        let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
+        let Some(town) = open.iter().copied().min_by_key(lot) else { return };
+        self.tell(format!("{} at {}", event.name, self.settlements[town].name));
+        let trouble = Trouble { kind, town, until: day + event.days, great };
+        if event.spreads > 0.0 {
+            self.spared.insert((town, kind), trouble.until + 365);
+        }
+        if event.stores_lost > 0.0 {
+            for s in 0..self.settlements.len() {
+                if self.reaches(&trouble, s) {
+                    let share = event.stores_lost * self.unguarded(s, |p| p.stores_lost);
+                    for g in 0..self.config.goods.len() {
+                        let lost = self.settlements[s].stock[g] * share;
+                        self.settlements[s].stock[g] -= lost;
+                        self.totals.lost[g] += lost;
                     }
                 }
             }
-            self.strike(&trouble);
-            self.troubles.push(trouble);
+        }
+        self.strike(&trouble);
+        self.troubles.push(trouble);
     }
 
     /// The harm done on the first day: lives and roofs.

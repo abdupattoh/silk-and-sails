@@ -65,6 +65,10 @@ impl Customs {
     }
 }
 
+/// How likely a man of fighting age is to be among a war's dead on the day of
+/// battle, against an infant's 22 and most people's 1.
+const UNDER_ARMS: f64 = 30.0;
+
 pub type Id = u32;
 
 /// Something that happened in a life.
@@ -397,6 +401,8 @@ impl Register {
     pub fn follow(&mut self, w: &World) {
         self.day = w.day;
         self.make_room(w);
+        // Called up before any of them can fall.
+        self.muster(w);
         for s in 0..w.settlements.len() {
             let town = &w.settlements[s];
             let born = town.born - self.towns[s].born;
@@ -422,7 +428,6 @@ impl Register {
             }
         }
         self.moves(w);
-        self.muster(w);
         self.man_the_traders(w);
         if self.day.is_multiple_of(MONTH) {
             for s in 0..w.settlements.len() {
@@ -675,7 +680,7 @@ impl Register {
                     _ => 12.0,
                 };
                 let under_arms = battle && !self.people[p as usize].female && (16..45).contains(&self.age(p));
-                (p, weight * if under_arms { 15.0 } else { 1.0 })
+                (p, if under_arms { UNDER_ARMS } else { weight })
             })
             .collect();
         let total: f64 = living.iter().map(|p| p.1).sum();

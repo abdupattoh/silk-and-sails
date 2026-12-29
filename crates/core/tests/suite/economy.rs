@@ -343,6 +343,9 @@ fn winter_and_harvest_failure_cut_the_crop() {
     blight.market.price_elasticity = 1.0;
     let mut healthy = World::new(blight.clone());
     blight.events = vec![sim_core::config::Event {
+        male_deaths: false,
+        peril_times: 0.0,
+        treasury_levy: 0.0,
         name: "blight".into(),
         per_year: 1e6,
         days: 10_000,
@@ -1857,4 +1860,49 @@ fn carriers_grow_from_few_and_the_coin_adds_up() {
     }
     assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted");
     assert!(w.carriers() > 60 && w.carriers() < 1500, "{} carriers from 40", w.carriers());
+}
+
+#[test]
+fn lent_halts_meat_and_turns_households_to_fish() {
+    let pasture = include_str!("../../../../trials/meat_1400.toml");
+    // Eaten in the second year's Lent, by when the herds, not the opening
+    // stocks, decide what there is.
+    let eaten = |lent: u64| {
+        let mut c = Config::parse_layers(PACKS[0], &[pasture]).unwrap();
+        c.labour.settle_days = 0;
+        c.policies.lent_days = lent;
+        let year = c.seasons.year_days as u32;
+        let mut w = run(c, year);
+        let of = |w: &World, name: &str| w.totals.eaten[w.config.goods.iter().position(|g| g.name == name).unwrap()];
+        let before = (of(&w, "meat"), of(&w, "salted fish"), of(&w, "fresh fish"));
+        for _ in 0..45 {
+            w.step();
+        }
+        (of(&w, "meat") - before.0, of(&w, "salted fish") - before.1 + of(&w, "fresh fish") - before.2)
+    };
+    let (kept, broken) = (eaten(46), eaten(0));
+    assert_eq!(kept.0, 0.0, "meat was eaten in Lent");
+    assert!(broken.0 > 0.0, "no meat is eaten even out of Lent");
+    assert!(kept.1 > broken.1, "fish: {} in Lent, {} without", kept.1, broken.1);
+}
+
+#[test]
+fn an_embargo_stops_all_trade_with_a_port() {
+    let mut c = pack(0);
+    c.policies.embargoed = vec!["London".into()];
+    let mut w = World::new(c);
+    let port = |name: &str| w.settlements.iter().position(|t| t.name == name).unwrap();
+    let (shut, open) = (port("London"), port("Bruges"));
+    let mut traded = [0u32; 2];
+    for _ in 0..300 {
+        w.step();
+        for m in &w.moves {
+            if matches!(m, Move::Loaded { .. } | Move::Unloaded { .. } | Move::Delivered { .. }) {
+                traded[0] += u32::from(m.town() == shut);
+                traded[1] += u32::from(m.town() == open);
+            }
+        }
+    }
+    assert_eq!(traded[0], 0, "cargo moved at the port under embargo");
+    assert!(traded[1] > 0, "nothing moved at the open port");
 }

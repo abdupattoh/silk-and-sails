@@ -1,0 +1,40 @@
+# Under test: meat from the sheep pastures, left alone for 46 days of Lent.
+# Lay over packs/northern_1400.toml.
+name = "Central Europe, 1400, with meat and Lent"
+
+[policies]
+lent_days = 46
+
+[[good]]
+name = "meat"
+measure = { one = "barrel", many = "barrels", kg = 100.0 }
+icon = "barrel"
+base_price = 10.0
+spoil = 0.02
+bulk = 0.8
+food = 1.0
+meat = true
+color = "#b83232"
+
+# Arrays replace, so the cellar lists all it held before as well.
+[[store]]
+name = "cellar"
+goods = ["bread", "fresh fish", "salted fish", "meat"]
+
+[[recipe]]
+name = "sheep pasture"
+byproducts = { meat = 0.5 }
+
+# Eaten as salted fish is, when cheaper; the fish takes its place in Lent.
+[[tier]]
+name = "burgher"
+goods = { meat = 0.25 }
+instead = { meat = "salted fish" }
+
+[[tier]]
+name = "commoner"
+goods = { meat = 0.1 }
+instead = { meat = "salted fish" }
+
+[elite.goods]
+meat = 3.0
