@@ -6,6 +6,7 @@ mod buildings;
 mod cards;
 mod dock;
 mod townmap;
+mod ways;
 mod family;
 mod figures;
 mod flows;
@@ -1006,7 +1007,14 @@ impl App {
                 // Ships make for the piers and carts for the gates, not for
                 // the middle of the town.
                 let end = |s: usize, other: usize| {
-                    let door = if afloat { self.towns_on_map.quay(w, s) } else { self.towns_on_map.gate(w, s, centre(w.settlements[other].tile)) };
+                    let there = centre(w.settlements[other].tile);
+                    let door = if afloat {
+                        self.towns_on_map.quay(w, s)
+                    } else if rail {
+                        Some(self.towns_on_map.station(w, s, there).0)
+                    } else {
+                        self.towns_on_map.gate(w, s, there)
+                    };
                     door.map_or_else(|| off(s), |d| d - centre(w.settlements[s].tile))
                 };
                 let leaving = end(from, to) * (1.0 - at).clamp(0.0, 1.0);
@@ -1160,6 +1168,11 @@ impl App {
         // Points to one unit of the pictures, at true size.
         let unit = tile * METRES_PER_UNIT / (self.world.config.map.km_per_tile as f32 * 1000.0);
         let w = &self.world;
+        let a_metre = tile / (w.config.map.km_per_tile as f32 * 1000.0);
+        let wet = |p: Pos2| {
+            let at = (p - origin) / tile;
+            ground::wet(&w.map, at.x, at.y)
+        };
         let (cols, rows) = (w.map.width, w.map.height);
         let corner = |i: usize| origin + Vec2::new((i % cols) as f32, (i / cols) as f32) * tile;
         let centre = |i: usize| corner(i) + Vec2::splat(tile / 2.0);
@@ -1234,6 +1247,10 @@ impl App {
                 let width = (tile * (0.11 + 0.09 * paved)).min((unit * (0.6 + 0.4 * paved)).max(2.0 + paved));
                 let line: Vec<Pos2> = (0..=10).map(|k| origin + winding(&w.map, i, j, k as f32 / 10.0) * tile).collect();
                 if area.expand(tile).contains(line[5]) {
+                    ways::bridges(&painter, &line, width, false, area, |p| {
+                        let at = (p - origin) / tile;
+                        ground::wet(&w.map, at.x, at.y)
+                    });
                     painter.add(egui::Shape::line(line, Stroke::new(width, color)));
                 }
             }
@@ -1291,26 +1308,35 @@ impl App {
         });
         for (&(mode, a, b), &shown) in &self.lanes {
             let Some(route) = w.routes[mode].get(a, b) else { continue };
-            let points = if w.config.transports[mode].quay {
-                let n = (route.path.len() - 1) * 3;
-                (0..=n).map(|k| origin + water_point(&route.path, cols, k as f32 / 3.0) * tile).collect()
-            } else {
-                let n = (route.path.len() - 1) * 3;
-                (0..=n).map(|k| origin + land_point(&w.map, &route.path, true, k as f32 / 3.0) * tile).collect()
-            };
+            let n = (route.path.len() - 1) * 3;
             if w.config.transports[mode].quay {
+                let points: Vec<Pos2> = (0..=n).map(|k| origin + water_point(&route.path, cols, k as f32 / 3.0) * tile).collect();
                 let color = Color32::from_white_alpha((shown.min(1.0) * 38.0) as u8);
                 painter.line(points, Stroke::new((0.3 + shown * 0.15) * grow, color));
-            } else {
-                // Railway lines: dark, with sleepers across.
-                let iron = Color32::from_rgba_unmultiplied(56, 54, 58, (shown.min(1.0) * 220.0) as u8);
-                for leg in points.windows(2) {
-                    painter.line_segment([leg[0], leg[1]], Stroke::new(1.2 * grow, iron));
-                    let across = (leg[1] - leg[0]).normalized().rot90() * 2.5 * grow;
-                    for k in [0.25, 0.75] {
-                        let at = leg[0] + (leg[1] - leg[0]) * k;
-                        painter.line_segment([at - across, at + across], Stroke::new(1.0, iron));
+                continue;
+            }
+            let mut points: Vec<Pos2> = (0..=n).map(|k| origin + land_point(&w.map, &route.path, true, k as f32 / 3.0) * tile).collect();
+            let wide = (ways::RAIL_METRES * a_metre).clamp(1.2, 40.0);
+            // Each end comes to a station at the edge of its town.
+            let mut halts = Vec::new();
+            for town in [b, a] {
+                let middle = origin + self.towns_on_map.at(w, town) * tile;
+                if unit >= PLAN_UNIT {
+                    let from = points.len().checked_sub(4).map_or(points[0], |k| points[k]);
+                    let (halt, own) = self.towns_on_map.station(w, town, (from - origin) / tile);
+                    let halt = origin + halt * tile;
+                    ways::end_at(&mut points, middle, halt.distance(middle) + wide, halt);
+                    if !own {
+                        halts.push((halt, halt - points[points.len().saturating_sub(2)]));
                     }
+                }
+                points.reverse();
+            }
+            ways::bridges(&painter, &points, wide, true, area, wet);
+            ways::railway(&painter, &points, wide, shown.min(1.0), area);
+            if wide >= 3.0 {
+                for (at, way) in halts {
+                    ways::halt(&painter, at, way, wide);
                 }
             }
         }

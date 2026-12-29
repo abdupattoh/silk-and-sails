@@ -134,6 +134,23 @@ impl Towns {
         Some(self.places[s].0 + end.to_vec2() / plan::points_a_tile(w))
     }
 
+    /// Where a railway coming from `toward` (in tiles) stops at a town, and
+    /// whether that is the town's own line, which runs on into its goods yard.
+    /// From another side it stops short, at the edge of the houses.
+    pub fn station(&self, w: &World, s: usize, toward: Vec2) -> (Vec2, bool) {
+        let middle = self.at(w, s);
+        let way = (toward - middle).normalized();
+        let Some(plan) = self.plans.get(s).and_then(|p| p.as_ref()).map(|p| &p.1) else { return (middle, true) };
+        let a_tile = plan::points_a_tile(w);
+        if let Some(end) = plan.rail.last() {
+            if end.to_vec2().normalized().dot(way) > 0.4 {
+                return (middle + end.to_vec2() / a_tile, true);
+            }
+        }
+        let reach = plan.houses.iter().map(|h| h.at.to_vec2()).filter(|at| at.normalized().dot(way) > 0.8).map(|at| at.length()).fold(plan.bu * 6.0, f32::max);
+        (middle + way * (reach + plan.bu * 3.0) / a_tile, false)
+    }
+
     /// The town's plan, about its own middle. Laying one out takes a while, so
     /// only as many are begun in a frame as `spare` allows; until then a town
     /// has none, or the one it had.
@@ -181,6 +198,9 @@ pub fn silhouette(painter: &Painter, plan: &Plan) {
     let wide = (plan.bu * 0.5).max(1.0);
     for line in plan.lanes.iter().chain([&plan.road]) {
         painter.add(Shape::line(line.clone(), Stroke::new(wide, street)));
+    }
+    if let (Some(&from), Some(&to)) = (plan.rail.first(), plan.rail.last()) {
+        painter.line_segment([from, to], Stroke::new((plan.bu * 0.3).max(1.0), Color32::from_rgb(56, 54, 58)));
     }
     let clip = painter.clip_rect();
     let roofs = [Color32::from_rgb(150, 76, 58), Color32::from_rgb(172, 130, 74), Color32::from_rgb(104, 98, 104)];

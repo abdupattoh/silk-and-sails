@@ -856,7 +856,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     let mut later = Layer::new(painter, art, view.expand(2.5 * bu));
     let mut waiting = 0;
     if close {
-        goods_yard(&mut later, painter, art, w, s, plan);
+        goods_yard(&mut later, painter, art, w, s, plan, time);
         market(&mut hits, &mut later, art, w, folk, s, plan, street, time);
         // Traders in town: carts by the road, boats on the water.
         let here: Vec<usize> = w
@@ -1571,7 +1571,7 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
 
 /// What never comes to the square lies heaped in the yard, and a town with a
 /// station has its rails run in beside it.
-fn goods_yard(later: &mut Layer, painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan::Plan) {
+fn goods_yard(later: &mut Layer, painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan::Plan, time: f64) {
     let town = &w.settlements[s];
     let (bu, yard) = (plan.bu, plan.yard);
     let rail = w.config.transports.iter().filter_map(|t| t.needs.as_ref()).any(|need| w.config.works.iter().zip(&town.works).any(|(k, done)| &k.name == need && *done >= 1.0));
@@ -1595,6 +1595,17 @@ fn goods_yard(later: &mut Layer, painter: &Painter, art: &Sprites, w: &World, s:
     if rail {
         // The station stands with its platform to the line.
         later.draw("station", 0, Pos2::new(yard.center().x, yard.bottom() + 0.05 * bu), bu, 0.0, Color32::WHITE);
+        // Drays drawn up to be loaded, and porters between them and the line.
+        for k in 0..3 {
+            let at = Pos2::new(yard.left() + (0.9 + 1.3 * k as f32) * bu, yard.center().y - 0.1 * bu);
+            art.vehicle(painter, sim_core::config::Craft::Cart, k != 1, at, crate::sprites::length(sim_core::config::Craft::Cart) * bu, Vec2::new(if k == 2 { -1.0 } else { 1.0 }, 0.05), 0.0, k, false);
+        }
+        for k in 0..6 {
+            let share = (time as f32 * 0.12 + art::jitter(s + k, 91)).fract();
+            let there = 1.0 - (2.0 * share - 1.0).abs();
+            let at = Pos2::new(yard.left() + (0.5 + 0.7 * k as f32) * bu, yard.center().y + there * (yard.height() * 0.5 + 0.35 * bu));
+            art::person(painter, at, 0.28 * bu, Color32::from_rgb(92, 74, 58), (time as f32 * 6.0 + k as f32).sin(), s + k);
+        }
     }
     for (k, g) in heaped.into_iter().enumerate().take(4) {
         let at = Pos2::new(yard.left() + (0.6 + 1.0 * k as f32) * bu, yard.top() + 0.2 * bu);
