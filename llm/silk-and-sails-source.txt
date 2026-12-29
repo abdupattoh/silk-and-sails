@@ -1,4 +1,4 @@
-Version: v0.30.179
+Version: v0.30.180
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -25907,9 +25907,9 @@ pub fn show(ui: &mut egui::Ui, art: &Sprites, w: &World, folk: &Register, s: usi
         }
         let body = Rect::from_center_size(feet - Vec2::new(0.0, height * 0.5), Vec2::new(height * 0.6, height));
         let card = Card::new(format!("One of the {called}"), format!("of {}", town.name))
-            .row("Of this calling here", format!("{:.0}", group.people))
-            .row("Earnings", format!("{:.2} coin a head a day", group.earns))
-            .row("Coin held", format!("{:.0} a head", group.purse / group.people.max(1.0)))
+            .row("Of this calling here", real::people(&w.config, group.people))
+            .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
+            .row("Coin held", format!("{:.0}{}", real::coin_head(&w.config).0 * group.purse / group.people.max(1.0), if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
             .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
         explain(ui, body, ("walker", i), style_card, card);
     }
