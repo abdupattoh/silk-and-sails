@@ -1,4 +1,4 @@
-Version: v0.30.210
+Version: v0.30.211
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -2742,6 +2742,7 @@ the code is, before the slow steps.
    `llm/silk-and-sails-source.txt`.
 3. Then do the slow work: tests, measurements, `./build-web.sh`, screenshots. Commit fixes the
    same way.
+4. Say in your replies, regularly, which version has been reached (`llm/VERSION.txt`).
 
 ## Roadmap
 

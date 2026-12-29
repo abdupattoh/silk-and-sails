@@ -9,6 +9,7 @@ the code is, before the slow steps.
    `llm/silk-and-sails-source.txt`.
 3. Then do the slow work: tests, measurements, `./build-web.sh`, screenshots. Commit fixes the
    same way.
+4. Say in your replies, regularly, which version has been reached (`llm/VERSION.txt`).
 
 ## Roadmap
 
