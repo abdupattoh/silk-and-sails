@@ -489,7 +489,16 @@ impl Register {
     fn person(&mut self, female: bool, age_days: i64, byname: u16, town: usize, home: u32) -> Id {
         let names = if female { self.customs.female.len() } else { self.customs.male.len() };
         let id = self.people.len() as Id;
-        let given = self.rng.below(names) as u16;
+        let mut given = self.rng.below(names) as u16;
+        // No two living under one roof answer to the same name: the next on
+        // the list is taken, for as long as the list lasts.
+        let taken = |n: u16| {
+            self.households[home as usize].members.iter().any(|&m| {
+                let p = &self.people[m as usize];
+                p.died.is_none() && p.female == female && p.given == n
+            })
+        };
+        given = (0..names as u16).map(|k| (given + k) % names as u16).find(|&n| !taken(n)).unwrap_or(given);
         self.people.push(Person {
             given,
             byname,

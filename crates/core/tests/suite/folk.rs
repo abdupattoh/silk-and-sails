@@ -129,6 +129,11 @@ fn houses_of_a_town_have_names_of_their_own_and_common_names_lead() {
         let names: std::collections::BTreeSet<String> = (0..all).map(|i| folk.house_name(3, i)).collect();
         assert_eq!(names.len(), all);
         assert!(names.iter().all(|n| !n.contains('{')));
+        for home in &folk.households {
+            let given: std::collections::BTreeSet<(bool, &str)> =
+                home.members.iter().map(|&m| (folk.people[m as usize].female, folk.given(m))).collect();
+            assert_eq!(given.len(), home.members.len(), "namesakes under one roof");
+        }
         let bearing = |n: &str| (0..folk.people.len() as u32).filter(|&p| folk.family_name(p) == n).count();
         assert!(bearing(&customs.byname[0]) > 3 * bearing(customs.byname.last().unwrap()).max(1));
     }
