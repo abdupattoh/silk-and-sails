@@ -335,3 +335,8 @@ dangerous and call up men. All off: speed-example fingerprints are unchanged.
   1.4%), poorest tenth of towns -1.2 points of food, people in the country +1.4
   points. Food and other needs within noise. The two briefs expected meat to
   feed the hill villages; it does not, as set up here. Not put in the pack.
+
+The same trial with meat and no Lent does nearly the same harm: hungry towns a
+year +0.30, first towns deserted +2.0 points, poorest tenth -1.1, people -0.03.
+So the meat is the cause, not the fast. Untested guess: meat shares the cellar
+with bread and fish, and the trial did not enlarge it.

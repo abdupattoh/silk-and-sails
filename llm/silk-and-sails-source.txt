@@ -1,4 +1,4 @@
-Version: v0.30.269
+Version: v0.30.270
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3097,6 +3097,11 @@ dangerous and call up men. All off: speed-example fingerprints are unchanged.
   points. Food and other needs within noise. The two briefs expected meat to
   feed the hill villages; it does not, as set up here. Not put in the pack.
 
+The same trial with meat and no Lent does nearly the same harm: hungry towns a
+year +0.30, first towns deserted +2.0 points, poorest tenth -1.1, people -0.03.
+So the meat is the cause, not the fast. Untested guess: meat shares the cellar
+with bread and fish, and the trial did not enlarge it.
+
 ===== FILE: docs/roadmap.md =====
 
 <!-- A copy of the roadmap doc (https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N). Change both together. -->
@@ -3128,7 +3133,7 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 
 **Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
 
-**Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Next: find why meat hurts.
+**Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
