@@ -440,13 +440,28 @@ fn area_of(plan: &plan::Plan) -> Pos2 {
 /// The stretches of a shape's outline that stand at least `clear` back from the
 /// water, over which its edge may be softened.
 fn inland(plan: &plan::Plan, shape: &[Pos2], clear: f32) -> Vec<Vec<Pos2>> {
+    // Seaward of the line the shape was cut off along, or near any of the shore.
+    let out = match (plan.shore.first(), plan.shore.last()) {
+        (Some(&a), Some(&b)) => {
+            let out = (b - a).normalized().rot90();
+            Some((a, if out.dot(plan.seaward) < 0.0 { -out } else { out }))
+        }
+        _ => None,
+    };
+    let wetside = |p: Pos2| out.is_some_and(|(a, out)| (p - a).dot(out) > -clear) || plan.shore.iter().any(|q| q.distance(p) < clear);
     let mut runs: Vec<Vec<Pos2>> = vec![Vec::new()];
-    for k in 0..=shape.len() {
-        let Some(&p) = shape.get(k % shape.len().max(1)) else { break };
-        let near = plan.shore.iter().any(|q| q.distance(p) < clear);
-        match runs.last_mut() {
-            Some(run) if !near => run.push(p),
-            _ => runs.push(Vec::new()),
+    for k in 0..shape.len() {
+        // Along the edges as well as at the corners: an edge may run the length
+        // of the shore.
+        let (a, b) = (shape[k], shape[(k + 1) % shape.len()]);
+        let steps = (a.distance(b) / plan.bu).ceil().max(1.0) as usize;
+        for i in 0..=steps {
+            let p = a.lerp(b, i as f32 / steps as f32);
+            match runs.last_mut() {
+                Some(run) if !wetside(p) => run.push(p),
+                Some(run) if !run.is_empty() => runs.push(Vec::new()),
+                _ => {}
+            }
         }
     }
     runs.retain(|r| r.len() > 1);
