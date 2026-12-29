@@ -300,6 +300,14 @@ struct App {
     rules: Option<Topic>,
     /// Figures that only change when a day passes, kept from frame to frame.
     seen: Seen,
+    /// Racing ahead with nothing drawn, so that all the time goes to the days.
+    turbo: bool,
+    /// The day at which a jump ahead stops by itself.
+    turbo_until: Option<u64>,
+    /// The family register was left behind and is to be drawn up afresh.
+    folk_behind: bool,
+    /// The screen width the style was last set up for, narrow or not.
+    styled_narrow: Option<bool>,
 }
 
 #[derive(Default)]
@@ -364,13 +372,41 @@ impl App {
             street_cap: 1.0,
             seen: Seen::default(),
             rules: None,
+            turbo: false,
+            turbo_until: None,
+            folk_behind: false,
+            styled_narrow: None,
         }
     }
 
     fn day_passes(&mut self) {
         self.world.step();
-        self.folk.follow(&self.world);
+        // A followed family's story must miss nothing; otherwise the register
+        // is drawn up again once the race is over.
+        if self.turbo && self.folk.founders().is_empty() {
+            self.folk_behind = true;
+        } else {
+            self.folk.follow(&self.world);
+        }
         self.ledger.follow(&self.world);
+    }
+
+    /// Races ahead with nothing drawn, to a day if one is given.
+    fn enter_turbo(&mut self, until: Option<u64>) {
+        (self.turbo, self.turbo_until, self.running) = (true, until, true);
+        self.due = 0.0;
+        self.dock = dock::Dock::default();
+    }
+
+    fn exit_turbo(&mut self, pause: bool) {
+        if !self.turbo {
+            return;
+        }
+        (self.turbo, self.turbo_until) = (false, None);
+        self.running &= !pause;
+        if std::mem::take(&mut self.folk_behind) {
+            self.folk = enroll(&self.world);
+        }
     }
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
@@ -383,6 +419,7 @@ impl App {
         self.dock = dock::Dock::default();
         self.graphs = graphs::Graphs::default();
         self.pack = pack;
+        (self.turbo, self.turbo_until, self.folk_behind) = (false, None, false);
         self.good = 0;
         self.town = 0;
         self.vehicle = 0;
@@ -431,6 +468,7 @@ impl App {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
+                (self.turbo, self.turbo_until, self.folk_behind) = (false, None, false);
                 self.folk = enroll(&self.world);
         self.ledger = Ledger::default();
                 self.seen = Seen::default();
@@ -666,8 +704,11 @@ impl App {
             self.outside_panel(ui, k);
             return;
         }
+        // As counted for the map, once a month: counting afresh each frame is
+        // dear.
+        self.towns_on_map.follow(&self.world, self.pack);
+        let out = self.towns_on_map.afield(self.town);
         let w = &mut self.world;
-        let out: f64 = w.farmsteads().iter().filter(|f| f.town == self.town).map(|f| f.people).sum();
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
         if ui.button("Look inside").on_hover_text("Or double-click the town on the map.").clicked() {
@@ -1101,10 +1142,17 @@ impl App {
             let rect = Rect::from_min_max(origin + covers.min.to_vec2() * tile, origin + covers.max.to_vec2() * tile);
             painter.image(texture, rect, all, year.wash().gamma_multiply(much));
         }
+        // The tiles in view, and one beyond.
+        let span = |from: f32, to: f32, start: f32, many: usize| {
+            let at = |p: f32| (((p - start) / tile).floor() as isize).clamp(0, many as isize - 1) as usize;
+            at(from - tile)..=at(to + tile)
+        };
+        let (across, down) = (span(area.left(), area.right(), origin.x, cols), span(area.top(), area.bottom(), origin.y, rows));
+        let in_view = || down.clone().flat_map(|y| across.clone().map(move |x| y * cols + x));
         if tile >= DETAIL_TILE {
             let unit = tile * METRES_PER_UNIT / (w.config.map.km_per_tile as f32 * 1000.0);
             let drift = origin + Vec2::new((time * 0.14) as f32, (time * 0.06) as f32) * unit;
-            for i in (0..cols * rows).filter(|&i| matches!(w.map.at(i), Terrain::Sea | Terrain::River)) {
+            for i in in_view().filter(|&i| matches!(w.map.at(i), Terrain::Sea | Terrain::River)) {
                 let rect = Rect::from_min_size(corner(i), Vec2::splat(tile));
                 if !rect.intersects(area) {
                     continue;
@@ -1123,7 +1171,7 @@ impl App {
         if self.show_traffic {
             // Warmer where more have passed lately.
             let full = w.config.roads.road_traffic;
-            for (i, &heat) in w.map.traffic.iter().enumerate().filter(|(_, &h)| h >= 1.0) {
+            for (i, heat) in in_view().map(|i| (i, w.map.traffic[i])).filter(|&(_, h)| h >= 1.0) {
                 let share = (heat / full).min(1.0).sqrt() as f32;
                 let color = Color32::from_rgba_unmultiplied(200, 40, 20, (30.0 + 190.0 * share) as u8);
                 painter.rect_filled(Rect::from_min_size(corner(i), Vec2::splat(tile)), 0.0, color);
@@ -1778,6 +1826,21 @@ fn bar_km(km: f32, tile: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn racing_ahead_changes_nothing_but_the_drawing() {
+        let (mut plain, mut raced) = (App::new(), App::new());
+        raced.enter_turbo(Some(120));
+        for _ in 0..120 {
+            plain.day_passes();
+            raced.day_passes();
+        }
+        raced.exit_turbo(true);
+        let price = |a: &App| a.world.history.back().map(|d| d.price.clone());
+        assert_eq!(price(&plain), price(&raced));
+        assert_eq!(plain.world.total_money(), raced.world.total_money());
+        assert!(!raced.running && raced.folk.living_in(0) > 0);
+    }
 
     #[test]
     fn people_fit_under_doors_and_stall_eaves() {

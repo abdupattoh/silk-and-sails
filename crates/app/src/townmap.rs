@@ -112,6 +112,11 @@ impl Towns {
         self.places.get(s).map_or_else(|| tile_at(w, w.settlements[s].tile), |p| p.0)
     }
 
+    /// People of a town living out on farmsteads, as last counted.
+    pub fn afield(&self, s: usize) -> f64 {
+        self.afield.get(s).copied().unwrap_or(0.0)
+    }
+
     /// Where ships lie at a town whose plan has been laid out, in tiles.
     pub fn quay(&self, w: &World, s: usize) -> Option<Vec2> {
         let plan = &self.plans.get(s)?.as_ref()?.1;

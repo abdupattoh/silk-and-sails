@@ -1,4 +1,4 @@
-Version: v0.30.223
+Version: v0.30.224
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -23867,7 +23867,7 @@ fn since(now: f64, then: f64, young: bool) -> String {
 
 impl Graphs {
     /// Returns a town whose name was clicked, to be looked at.
-    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64) -> Option<usize> {
+    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64, fast: bool) -> Option<usize> {
         let mut picked = None;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.town_only, false, "All towns");
@@ -23886,7 +23886,9 @@ impl Graphs {
         });
         let town = self.town_only.then_some(*town);
         // A new map is a different world on the same day.
-        let key = (w.day, seed as u32, self.window, town);
+        // Raced through, the figures are gathered again only with each sample.
+        let stamp = if fast { w.day / SNAP_DAYS } else { w.day };
+        let key = (stamp, seed as u32, self.window, town);
         if self.seen.as_ref().is_none_or(|s| s.0 != key) {
             self.seen = Some((key, gather(w, self.window, town)));
         }
@@ -25130,10 +25132,13 @@ const ROOMY: f32 = 1100.0;
 /// Time a frame gives to the simulation, on wide and narrow screens.
 const STEP_BUDGET: Duration = Duration::from_millis(30);
 const STEP_BUDGET_NARROW: Duration = Duration::from_millis(12);
-/// Running fast, the graphs are redrawn this seldom and the rest goes to the
-/// simulation.
-const GRAPH_FRAME: Duration = Duration::from_millis(66);
-const GRAPH_BUDGET: Duration = Duration::from_millis(45);
+/// Running fast, the graphs and a raced map are redrawn about nine times a
+/// second and the rest goes to the simulation.
+const GRAPH_BUDGET: Duration = Duration::from_millis(110);
+const GRAPH_BUDGET_NARROW: Duration = Duration::from_millis(55);
+/// With nothing drawn, days get all but a sliver, and Stop still answers at once.
+const TURBO_BUDGET: Duration = Duration::from_millis(140);
+const TURBO_BUDGET_NARROW: Duration = Duration::from_millis(80);
 const SPEEDS: [(f32, &str); 4] = [(1.0, "1"), (15.0, "15"), (120.0, "120"), (crate::MAX_SPEED, "max")];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -25154,6 +25159,9 @@ impl App {
 
     /// Whether the map is drawn so close that people's doings can be made out.
     fn among_streets(&self) -> bool {
+        if self.turbo {
+            return false;
+        }
         let unit = self.map_unit();
         // A little give, so that the edge of it does not flicker.
         self.view == View::Map && unit >= crate::PEOPLE_UNIT * if self.map_speed.is_some() { 0.8 } else { 1.0 }
@@ -25163,9 +25171,28 @@ impl App {
     fn advance(&mut self, ui: &egui::Ui) {
         let now = web_time::Instant::now();
         // Cap the frame time so a background tab does not leap ahead.
-        let dt = self.last.map_or(0.0, |l| (now - l).as_secs_f32()).min(0.1);
+        let frame = self.last.map_or(0.0, |l| (now - l).as_secs_f32());
+        let dt = frame.min(0.1);
         self.last = Some(now);
         if !self.running {
+            return;
+        }
+        if self.turbo {
+            let budget = if self.narrow { TURBO_BUDGET_NARROW } else { TURBO_BUDGET };
+            let mut stepped = 0;
+            while stepped == 0 || now.elapsed() < budget {
+                if self.turbo_until.is_some_and(|goal| self.world.day >= goal) {
+                    self.exit_turbo(true);
+                    break;
+                }
+                self.day_passes();
+                stepped += 1;
+            }
+            // The whole time since the last frame counts, not the capped step.
+            if frame > 0.0 && stepped > 0 {
+                self.pace += (stepped as f32 / frame - self.pace) * 0.15;
+            }
+            ui.ctx().request_repaint();
             return;
         }
         // The graphs, and a map raced through, need few frames: the rest of the
@@ -25174,7 +25201,7 @@ impl App {
         let racing = self.view == View::Map && self.near.is_none() && self.follow.is_none() && self.days_per_second > 40.0;
         let throttle = !busy && (self.view == View::Graphs && self.days_per_second > 10.0 || racing);
         let budget = if throttle {
-            GRAPH_BUDGET
+            if self.narrow { GRAPH_BUDGET_NARROW } else { GRAPH_BUDGET }
         } else if self.narrow {
             STEP_BUDGET_NARROW
         } else {
@@ -25199,30 +25226,99 @@ impl App {
             }
             self.due -= 1.0;
         }
-        if dt > 0.0 {
-            self.pace += (stepped as f32 / dt - self.pace) * 0.05;
+        if frame > 0.0 {
+            self.pace += (stepped as f32 / frame - self.pace) * 0.05;
         }
-        if throttle {
-            ui.ctx().request_repaint_after(GRAPH_FRAME);
-        } else {
-            ui.ctx().request_repaint();
-        }
+        ui.ctx().request_repaint();
     }
 
     fn speeds(&mut self, ui: &mut egui::Ui) {
         if ui.selectable_label(!self.running, "Pause").clicked() {
-            self.running = !self.running;
+            if self.turbo {
+                self.exit_turbo(true);
+            } else {
+                self.running = !self.running;
+            }
         }
         // Among the streets there is a slower one to choose.
-        let slow = self.map_speed.is_some().then_some((0.1, "0.1"));
+        let slow = (!self.turbo && self.map_speed.is_some()).then_some((0.1, "0.1"));
         for (speed, label) in slow.into_iter().chain(SPEEDS) {
-            if ui.selectable_label(self.running && self.days_per_second == speed, label).clicked() {
+            if ui.selectable_label(self.running && !self.turbo && self.days_per_second == speed, label).clicked() {
+                self.exit_turbo(false);
                 self.running = true;
                 self.days_per_second = speed;
             }
         }
+        let racing = self.turbo && self.turbo_until.is_none();
+        if ui.selectable_label(racing, "Turbo").on_hover_text("Race ahead with nothing drawn (Esc or Space to stop).").clicked() {
+            if racing {
+                self.exit_turbo(false);
+            } else {
+                self.enter_turbo(None);
+            }
+        }
+        for (years, label) in [(1, "+1y"), (10, "+10y")] {
+            if ui.button(label).on_hover_text(format!("Go {years} year{} on and pause.", if years == 1 { "" } else { "s" })).clicked() {
+                let from = self.turbo_until.unwrap_or(self.world.day);
+                self.enter_turbo(Some(from + years * self.year_days()));
+            }
+        }
         if !self.narrow {
             ui.small("days/s");
+        }
+    }
+
+    fn year_days(&self) -> u64 {
+        match self.world.config.seasons.year_days {
+            0 => 365,
+            days => days,
+        }
+    }
+
+    /// All that is shown while racing ahead.
+    fn turbo_page(&mut self, ui: &mut egui::Ui) {
+        let w = &self.world;
+        let style = assets::of(w).1.card;
+        let (mut people, mut fed, mut towns, mut hungry) = (0.0, 0.0, 0, 0);
+        for t in w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0) {
+            let many = f64::from(t.population);
+            people += many;
+            fed += many * t.fed;
+            towns += 1;
+            hungry += usize::from(t.fed < 0.9);
+        }
+        let fed = if people > 0.0 { fed / people * 100.0 } else { 0.0 };
+        let (mut resume, mut stop, mut further) = (false, false, false);
+        ui.vertical_centered(|ui| {
+            ui.add_space((ui.available_height() * 0.22).max(24.0));
+            egui::Frame::group(ui.style()).fill(style.paper).stroke(egui::Stroke::new(2.0, style.edge)).inner_margin(egui::Margin::same(20)).show(ui, |ui| {
+                ui.set_max_width(380.0);
+                let heading = match self.turbo_until {
+                    Some(goal) => format!("{} days to go", goal.saturating_sub(w.day)),
+                    None => "Racing ahead".to_string(),
+                };
+                ui.label(theme::title(&style, &heading, 22.0));
+                ui.add_space(6.0);
+                ui.label(egui::RichText::new(format!("{} ({})", self.when(), assets::year(w))).size(17.0).strong());
+                ui.label(format!("{:.0} days a second, {:.1} years; nothing is drawn", self.pace, self.pace / self.year_days() as f32));
+                ui.separator();
+                ui.label(format!("People: {}", crate::real::people(&w.config, people)));
+                ui.label(format!("Food needs met: {fed:.0}% ({hungry} of {towns} towns short)"));
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    resume = ui.button("Resume drawing").clicked();
+                    stop = ui.button("Pause here").clicked();
+                    further = ui.button("10 years more").clicked();
+                });
+                ui.small("Space or Esc brings the map back.");
+            });
+        });
+        if further {
+            let from = self.turbo_until.unwrap_or(self.world.day);
+            self.turbo_until = Some(from + 10 * self.year_days());
+        }
+        if resume || stop {
+            self.exit_turbo(stop);
         }
     }
 
@@ -25250,7 +25346,14 @@ impl App {
 
     /// Esc closes a pop-up, one at a time. A field being typed in keeps it.
     fn escape(&mut self, ctx: &egui::Context) {
-        if ctx.memory(|m| m.focused().is_some()) || !ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        if ctx.memory(|m| m.focused().is_some()) {
+            return;
+        }
+        if self.turbo && ctx.input(|i| i.key_pressed(egui::Key::Escape) || i.key_pressed(egui::Key::Space)) {
+            self.exit_turbo(false);
+            return;
+        }
+        if !ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             return;
         }
         if self.report.open {
@@ -25416,6 +25519,13 @@ impl App {
     }
 
     fn pages(&mut self, ui: &mut egui::Ui) {
+        if self.turbo {
+            if self.narrow {
+                self.tabs(ui);
+            }
+            egui::CentralPanel::default().show(ui, |ui| self.turbo_page(ui));
+            return;
+        }
         if self.narrow {
             self.tabs(ui);
             if self.view == View::Map && self.near.is_none() {
@@ -25452,7 +25562,8 @@ impl App {
         egui::CentralPanel::default().show(ui, |ui| match self.view {
             View::Graphs => {
                 let seed = self.world.config.seed ^ (self.pack as u64) << 24;
-                if let Some(town) = self.graphs.show(ui, &self.world, &mut self.town, seed) {
+                let fast = self.fast();
+                if let Some(town) = self.graphs.show(ui, &self.world, &mut self.town, seed, fast) {
                     self.town = town;
                     self.follow = None;
                     self.view = View::Map;
@@ -25503,7 +25614,10 @@ impl eframe::App for App {
             style.spacing.button_padding = if narrow { Vec2::new(10.0, 6.0) } else { Vec2::new(4.0, 1.0) };
             style.interaction.selectable_labels = !narrow;
         };
-        ui.ctx().all_styles_mut(touch);
+        if self.styled_narrow != Some(narrow) {
+            self.styled_narrow = Some(narrow);
+            ui.ctx().all_styles_mut(touch);
+        }
         touch(ui.style_mut());
         self.advance(ui);
         // Inside a town, or down among its streets, time runs slower, so that
@@ -25843,6 +25957,14 @@ struct App {
     rules: Option<Topic>,
     /// Figures that only change when a day passes, kept from frame to frame.
     seen: Seen,
+    /// Racing ahead with nothing drawn, so that all the time goes to the days.
+    turbo: bool,
+    /// The day at which a jump ahead stops by itself.
+    turbo_until: Option<u64>,
+    /// The family register was left behind and is to be drawn up afresh.
+    folk_behind: bool,
+    /// The screen width the style was last set up for, narrow or not.
+    styled_narrow: Option<bool>,
 }
 
 #[derive(Default)]
@@ -25907,13 +26029,41 @@ impl App {
             street_cap: 1.0,
             seen: Seen::default(),
             rules: None,
+            turbo: false,
+            turbo_until: None,
+            folk_behind: false,
+            styled_narrow: None,
         }
     }
 
     fn day_passes(&mut self) {
         self.world.step();
-        self.folk.follow(&self.world);
+        // A followed family's story must miss nothing; otherwise the register
+        // is drawn up again once the race is over.
+        if self.turbo && self.folk.founders().is_empty() {
+            self.folk_behind = true;
+        } else {
+            self.folk.follow(&self.world);
+        }
         self.ledger.follow(&self.world);
+    }
+
+    /// Races ahead with nothing drawn, to a day if one is given.
+    fn enter_turbo(&mut self, until: Option<u64>) {
+        (self.turbo, self.turbo_until, self.running) = (true, until, true);
+        self.due = 0.0;
+        self.dock = dock::Dock::default();
+    }
+
+    fn exit_turbo(&mut self, pause: bool) {
+        if !self.turbo {
+            return;
+        }
+        (self.turbo, self.turbo_until) = (false, None);
+        self.running &= !pause;
+        if std::mem::take(&mut self.folk_behind) {
+            self.folk = enroll(&self.world);
+        }
     }
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
@@ -25926,6 +26076,7 @@ impl App {
         self.dock = dock::Dock::default();
         self.graphs = graphs::Graphs::default();
         self.pack = pack;
+        (self.turbo, self.turbo_until, self.folk_behind) = (false, None, false);
         self.good = 0;
         self.town = 0;
         self.vehicle = 0;
@@ -25974,6 +26125,7 @@ impl App {
                 // Keeps the knobs as they are and replays from day 0.
                 let logging = self.world.log.is_some();
                 self.world = World::new(self.world.config.clone());
+                (self.turbo, self.turbo_until, self.folk_behind) = (false, None, false);
                 self.folk = enroll(&self.world);
         self.ledger = Ledger::default();
                 self.seen = Seen::default();
@@ -26209,8 +26361,11 @@ impl App {
             self.outside_panel(ui, k);
             return;
         }
+        // As counted for the map, once a month: counting afresh each frame is
+        // dear.
+        self.towns_on_map.follow(&self.world, self.pack);
+        let out = self.towns_on_map.afield(self.town);
         let w = &mut self.world;
-        let out: f64 = w.farmsteads().iter().filter(|f| f.town == self.town).map(|f| f.people).sum();
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
         if ui.button("Look inside").on_hover_text("Or double-click the town on the map.").clicked() {
@@ -26644,10 +26799,17 @@ impl App {
             let rect = Rect::from_min_max(origin + covers.min.to_vec2() * tile, origin + covers.max.to_vec2() * tile);
             painter.image(texture, rect, all, year.wash().gamma_multiply(much));
         }
+        // The tiles in view, and one beyond.
+        let span = |from: f32, to: f32, start: f32, many: usize| {
+            let at = |p: f32| (((p - start) / tile).floor() as isize).clamp(0, many as isize - 1) as usize;
+            at(from - tile)..=at(to + tile)
+        };
+        let (across, down) = (span(area.left(), area.right(), origin.x, cols), span(area.top(), area.bottom(), origin.y, rows));
+        let in_view = || down.clone().flat_map(|y| across.clone().map(move |x| y * cols + x));
         if tile >= DETAIL_TILE {
             let unit = tile * METRES_PER_UNIT / (w.config.map.km_per_tile as f32 * 1000.0);
             let drift = origin + Vec2::new((time * 0.14) as f32, (time * 0.06) as f32) * unit;
-            for i in (0..cols * rows).filter(|&i| matches!(w.map.at(i), Terrain::Sea | Terrain::River)) {
+            for i in in_view().filter(|&i| matches!(w.map.at(i), Terrain::Sea | Terrain::River)) {
                 let rect = Rect::from_min_size(corner(i), Vec2::splat(tile));
                 if !rect.intersects(area) {
                     continue;
@@ -26666,7 +26828,7 @@ impl App {
         if self.show_traffic {
             // Warmer where more have passed lately.
             let full = w.config.roads.road_traffic;
-            for (i, &heat) in w.map.traffic.iter().enumerate().filter(|(_, &h)| h >= 1.0) {
+            for (i, heat) in in_view().map(|i| (i, w.map.traffic[i])).filter(|&(_, h)| h >= 1.0) {
                 let share = (heat / full).min(1.0).sqrt() as f32;
                 let color = Color32::from_rgba_unmultiplied(200, 40, 20, (30.0 + 190.0 * share) as u8);
                 painter.rect_filled(Rect::from_min_size(corner(i), Vec2::splat(tile)), 0.0, color);
@@ -27321,6 +27483,21 @@ fn bar_km(km: f32, tile: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn racing_ahead_changes_nothing_but_the_drawing() {
+        let (mut plain, mut raced) = (App::new(), App::new());
+        raced.enter_turbo(Some(120));
+        for _ in 0..120 {
+            plain.day_passes();
+            raced.day_passes();
+        }
+        raced.exit_turbo(true);
+        let price = |a: &App| a.world.history.back().map(|d| d.price.clone());
+        assert_eq!(price(&plain), price(&raced));
+        assert_eq!(plain.world.total_money(), raced.world.total_money());
+        assert!(!raced.running && raced.folk.living_in(0) > 0);
+    }
 
     #[test]
     fn people_fit_under_doors_and_stall_eaves() {
@@ -32267,6 +32444,11 @@ impl Towns {
     /// The middle of a town, in tiles.
     pub fn at(&self, w: &World, s: usize) -> Vec2 {
         self.places.get(s).map_or_else(|| tile_at(w, w.settlements[s].tile), |p| p.0)
+    }
+
+    /// People of a town living out on farmsteads, as last counted.
+    pub fn afield(&self, s: usize) -> f64 {
+        self.afield.get(s).copied().unwrap_or(0.0)
     }
 
     /// Where ships lie at a town whose plan has been laid out, in tiles.

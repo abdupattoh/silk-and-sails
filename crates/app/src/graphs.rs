@@ -163,7 +163,7 @@ fn since(now: f64, then: f64, young: bool) -> String {
 
 impl Graphs {
     /// Returns a town whose name was clicked, to be looked at.
-    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64) -> Option<usize> {
+    pub fn show(&mut self, ui: &mut egui::Ui, w: &World, town: &mut usize, seed: u64, fast: bool) -> Option<usize> {
         let mut picked = None;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.town_only, false, "All towns");
@@ -182,7 +182,9 @@ impl Graphs {
         });
         let town = self.town_only.then_some(*town);
         // A new map is a different world on the same day.
-        let key = (w.day, seed as u32, self.window, town);
+        // Raced through, the figures are gathered again only with each sample.
+        let stamp = if fast { w.day / SNAP_DAYS } else { w.day };
+        let key = (stamp, seed as u32, self.window, town);
         if self.seen.as_ref().is_none_or(|s| s.0 != key) {
             self.seen = Some((key, gather(w, self.window, town)));
         }
