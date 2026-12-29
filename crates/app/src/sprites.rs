@@ -23,6 +23,8 @@ struct Sprite {
 }
 
 #[derive(Clone, Copy)]
+// Sand and water are for shores, which the map now paints.
+#[allow(dead_code)]
 pub enum Ground {
     Grass,
     Meadow,

@@ -48,12 +48,6 @@ pub struct Dock {
     /// Arrivals and departures on the last day.
     pub arrived: usize,
     pub left: usize,
-    /// How the town is laid out, kept from frame to frame.
-    pub plan: Option<(crate::plan::Key, crate::plan::Plan)>,
-    /// How much closer than the whole town the view is, and how far it has
-    /// been dragged.
-    pub zoom: f32,
-    pub pan: Vec2,
 }
 
 impl Dock {
@@ -129,6 +123,7 @@ impl Dock {
         w: &World,
         now: f64,
         bu: f32,
+        seaward: Vec2,
         route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2),
         bend: &dyn Fn(Pos2) -> Pos2,
         store: &dyn Fn(usize) -> Pos2,
@@ -146,7 +141,7 @@ impl Dock {
             };
             // Ships swing in from seaward to lie along the pier, and swing
             // out again; carts go straight along, held to the road.
-            let bow = if transport.quay { Vec2::new(5.0 * bu, 0.0) } else { Vec2::ZERO };
+            let bow = if transport.quay { seaward * 5.0 * bu } else { Vec2::ZERO };
             let arc = |a: Pos2, m: Pos2, b: Pos2, t: f32| a.lerp(m, t).lerp(m.lerp(b, t), t);
             let at = |time: f64| -> Pos2 {
                 if time < c.start + ARRIVE {
@@ -164,7 +159,7 @@ impl Dock {
             // The way it moves over the next instant; a road turns its carts.
             let ahead = at(now + 0.06) - pos;
             let ahead = if ahead.length() > 0.01 { ahead } else { pos - at(now - 0.06) };
-            let moored = Vec2::new(-1.0, 0.0);
+            let moored = -seaward;
             let way = if !moving {
                 if transport.quay { moored } else { at(c.leaves() + 0.2) - pos }
             } else if transport.quay && now >= c.leaves() {

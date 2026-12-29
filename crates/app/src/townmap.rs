@@ -1,0 +1,144 @@
+//! Towns as they stand on the map: where on its tile each one sits, so that a
+//! town by the water stands at the water, and its plan, kept until the town
+//! changes.
+
+use crate::ground;
+use crate::plan::{self, Plan, Site};
+use eframe::egui::{Color32, Painter, Pos2, Shape, Stroke, Vec2};
+use sim_core::map::Terrain;
+use sim_core::World;
+
+/// How far a town's middle stands back from the water, in tiles.
+const BACK: f32 = 0.06;
+
+#[derive(Default)]
+pub struct Towns {
+    stamp: (usize, u64),
+    /// The middle of each town, in tiles, and the way to its water.
+    places: Vec<(Vec2, Option<Vec2>)>,
+    /// The most people each has been seen to hold.
+    peaks: Vec<u32>,
+    plans: Vec<Option<(plan::Key, Plan)>>,
+}
+
+fn tile_at(w: &World, tile: usize) -> Vec2 {
+    let cols = w.map.width;
+    Vec2::new((tile % cols) as f32 + 0.5, (tile / cols) as f32 + 0.5)
+}
+
+/// Where a town stands: at the edge of the sea or river its tile touches, or
+/// else in the middle of its tile.
+fn place(w: &World, s: usize) -> (Vec2, Option<Vec2>) {
+    let tile = w.settlements[s].tile;
+    let centre = tile_at(w, tile);
+    let (cols, rows) = (w.map.width as i64, w.map.height as i64);
+    let (x, y) = (tile as i64 % cols, tile as i64 / cols);
+    let toward = |kind: Terrain| -> Vec2 {
+        let mut sum = Vec2::ZERO;
+        for (dx, dy) in (-1..=1).flat_map(|dx| (-1..=1).map(move |dy| (dx, dy))) {
+            let (a, b) = (x + dx, y + dy);
+            if (dx, dy) != (0, 0) && a >= 0 && b >= 0 && a < cols && b < rows && w.map.at((b * cols + a) as usize) == kind {
+                sum += Vec2::new(dx as f32, dy as f32).normalized();
+            }
+        }
+        sum
+    };
+    // The sea before a river.
+    for kind in [Terrain::Sea, Terrain::River] {
+        let sum = toward(kind);
+        if sum.length() < 0.3 {
+            continue;
+        }
+        let way = sum.normalized();
+        let shore = (1..100).map(|k| k as f32 * 0.02).find(|&d| {
+            let p = centre + way * d;
+            ground::wet(&w.map, p.x, p.y)
+        });
+        if let Some(d) = shore {
+            return (centre + way * (d - BACK), Some(way));
+        }
+    }
+    (centre, None)
+}
+
+impl Towns {
+    /// Keeps up with the world: new towns, and how large each has been.
+    pub fn follow(&mut self, w: &World, pack: usize) {
+        let stamp = (pack, w.config.seed);
+        if self.stamp != stamp || self.places.len() > w.settlements.len() {
+            *self = Towns { stamp, ..Towns::default() };
+        }
+        for s in self.places.len()..w.settlements.len() {
+            self.places.push(place(w, s));
+            self.peaks.push(0);
+            self.plans.push(None);
+        }
+        for (peak, town) in self.peaks.iter_mut().zip(&w.settlements) {
+            *peak = (*peak).max(town.population);
+        }
+    }
+
+    /// The middle of a town, in tiles.
+    pub fn at(&self, w: &World, s: usize) -> Vec2 {
+        self.places.get(s).map_or_else(|| tile_at(w, w.settlements[s].tile), |p| p.0)
+    }
+
+    /// The town's plan, about its own middle.
+    pub fn plan(&mut self, w: &World, s: usize) -> &Plan {
+        let (anchor, water) = self.places[s];
+        let a_tile = plan::points_a_tile(w);
+        let wet = move |p: Vec2| {
+            let at = anchor + p / a_tile;
+            ground::wet(&w.map, at.x, at.y)
+        };
+        let tile = w.settlements[s].tile;
+        let here = tile_at(w, tile);
+        let way_to = |there: Vec2| (there - here).normalized();
+        let mut gates: Vec<(Vec2, f32)> = w
+            .map
+            .neighbours(tile)
+            .filter(|&j| w.map.road(j) > 0)
+            .map(|j| (way_to(tile_at(w, j)), f32::from(w.map.road(j)) / 2.0))
+            .collect();
+        if gates.is_empty() {
+            // No road is worn yet: head for the nearest neighbours.
+            let mut near: Vec<usize> = (0..w.settlements.len()).filter(|&j| j != s && w.settlements[j].outside.is_none()).collect();
+            near.sort_by(|&a, &b| {
+                let d = |j: usize| (tile_at(w, w.settlements[j].tile) - here).length_sq();
+                d(a).total_cmp(&d(b))
+            });
+            gates = near.into_iter().take(3).map(|j| (way_to(tile_at(w, w.settlements[j].tile)), 0.0)).collect();
+        }
+        // No street runs out into the water.
+        gates.retain(|g| water.is_none_or(|way| g.0.dot(way) < 0.7));
+        let site = Site { water, wet: &wet, gates, peak: self.peaks[s] };
+        let key = plan::key(w, s, &site);
+        if self.plans[s].as_ref().is_none_or(|p| p.0 != key) {
+            self.plans[s] = Some((key, plan::lay_out(w, s, &site)));
+        }
+        // Just filled, if it was not already.
+        &self.plans[s].as_ref().expect("laid out").1
+    }
+}
+
+/// A town seen from too high to make out its buildings: its streets, roofs and
+/// wall.
+pub fn silhouette(painter: &Painter, plan: &Plan) {
+    let street = Color32::from_rgb(196, 172, 128);
+    let wide = (plan.bu * 0.5).max(1.0);
+    for line in plan.lanes.iter().chain([&plan.road]) {
+        painter.add(Shape::line(line.clone(), Stroke::new(wide, street)));
+    }
+    let clip = painter.clip_rect();
+    let roofs = [Color32::from_rgb(150, 76, 58), Color32::from_rgb(172, 130, 74), Color32::from_rgb(104, 98, 104)];
+    let size = Vec2::new(plan.bu * 0.95, plan.bu * 0.7).max(Vec2::splat(1.2));
+    for (i, house) in plan.houses.iter().enumerate().filter(|(_, h)| clip.contains(h.at)) {
+        painter.rect_filled(eframe::egui::Rect::from_center_size(house.at, size), 0.0, roofs[i % 7 % 3]);
+    }
+    let stone = Color32::from_rgb(214, 208, 192);
+    for &(at, _) in &plan.walls {
+        painter.circle_filled(at, (plan.bu * 0.5).max(1.0), stone);
+    }
+    let church: Pos2 = plan.church.at;
+    painter.rect_filled(eframe::egui::Rect::from_center_size(church, size * 1.8), 0.0, Color32::from_rgb(230, 224, 208));
+}

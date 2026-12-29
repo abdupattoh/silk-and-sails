@@ -5,6 +5,7 @@ mod assets;
 mod buildings;
 mod cards;
 mod dock;
+mod townmap;
 mod family;
 mod figures;
 mod ground;
@@ -77,7 +78,15 @@ fn new_log(world: &World, every: u64) -> Log {
     log
 }
 
-const MAX_ZOOM: f32 = 350.0;
+/// The closest the map comes: screen points to one unit of the pictures.
+const MOST_UNIT: f32 = 60.0;
+/// Where looking inside a town comes to rest.
+const LOOK_UNIT: f32 = 17.0;
+/// From how close a town is drawn as its plan, then with its buildings, then
+/// with its people.
+const PLAN_UNIT: f32 = 0.25;
+const SPRITE_UNIT: f32 = 1.2;
+const PEOPLE_UNIT: f32 = 7.0;
 /// Metres in one unit of the pictures: a cottage is about one unit wide.
 const METRES_PER_UNIT: f32 = 15.0;
 /// Past this many points to the tile the country in view is painted afresh.
@@ -235,8 +244,11 @@ struct App {
     /// the middle.
     zoom: f32,
     pan: Vec2,
-    /// Looking inside the picked town instead of at the map.
-    inside: bool,
+    /// A town the view is on its way down to.
+    fly: Option<usize>,
+    /// The town in the middle of the view, when close enough to see its people.
+    near: Option<usize>,
+    towns_on_map: townmap::Towns,
     /// A trader being watched, whom the map stays on.
     follow: Option<usize>,
     dock: dock::Dock,
@@ -298,7 +310,9 @@ impl App {
             smooth: 0,
             zoom: 1.0,
             pan: Vec2::ZERO,
-            inside: false,
+            fly: None,
+            near: None,
+            towns_on_map: townmap::Towns::default(),
             follow: None,
             dock: dock::Dock::default(),
             key_open: None,
@@ -620,7 +634,7 @@ impl App {
         let town = &mut w.settlements[self.town];
         ui.heading(&town.name);
         if ui.button("Look inside").on_hover_text("Or double-click the town on the map.").clicked() {
-            self.inside = true;
+            self.fly = Some(self.town);
         }
         heading(ui, &mut self.rules, "People", Topic::Households);
         heading(ui, &mut self.rules, "Moving and founding", Topic::Moving);
@@ -776,9 +790,14 @@ impl App {
         let fit = (area.width() / size.x).min(area.height() / size.y);
         let before = self.zoom;
         let mut about = area.center();
+        // As close as a person fills a good part of the picture.
+        let most = (MOST_UNIT * self.world.config.map.km_per_tile as f32 * 1000.0 / METRES_PER_UNIT / fit).max(2.0);
         if let Some(pointer) = response.hover_pos() {
             let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta.y, i.zoom_delta()));
-            self.zoom = (self.zoom * (scroll * 0.0018).exp() * pinch).clamp(1.0, MAX_ZOOM);
+            if scroll != 0.0 || pinch != 1.0 {
+                self.fly = None;
+            }
+            self.zoom = (self.zoom * (scroll * 0.0018).exp() * pinch).clamp(1.0, most);
             about = pointer;
         }
         let mut centre = size / 2.0 + self.pan;
@@ -788,6 +807,20 @@ impl App {
         if response.dragged() {
             centre -= response.drag_delta() / (fit * self.zoom);
             self.follow = None;
+            self.fly = None;
+        }
+        if let Some(s) = self.fly.filter(|&s| s < self.world.settlements.len()) {
+            // Down towards the town, most of the way there in half a second.
+            let unit = LOOK_UNIT.min(area.width() / 40.0);
+            let want = (unit * self.world.config.map.km_per_tile as f32 * 1000.0 / METRES_PER_UNIT / fit).clamp(1.0, most);
+            let there = self.towns_on_map.at(&self.world, s);
+            let step = (ui.input(|i| i.stable_dt).min(0.1) * 7.0).min(1.0);
+            self.zoom *= (want / self.zoom).powf(step);
+            centre += (there - centre) * (step * 2.0).min(1.0);
+            if (want / self.zoom).ln().abs() < 0.02 {
+                (self.zoom, centre, self.fly) = (want, there, None);
+            }
+            ui.ctx().request_repaint();
         }
         if let Some((at, _)) = self.follow.and_then(|i| self.trader_at(i)) {
             centre = at;
@@ -820,8 +853,10 @@ impl App {
         let t = w.traders.get(i)?;
         let cols = w.map.width;
         let centre = |tile: usize| Vec2::new((tile % cols) as f32 + 0.5, (tile / cols) as f32 + 0.5);
+        // Towns stand a little off the middle of their tiles.
+        let off = |s: usize| self.towns_on_map.at(w, s) - centre(w.settlements[s].tile);
         Some(match t.place {
-            Place::At(s) => (centre(w.settlements[s].tile), Vec2::new(1.0, 0.0)),
+            Place::At(s) => (self.towns_on_map.at(w, s), Vec2::new(1.0, 0.0)),
             Place::Road { from, to, left } => {
                 let route = w.routes[t.mode].get(from, to)?;
                 let gone = if self.running { self.due } else { 0.0 };
@@ -844,7 +879,11 @@ impl App {
                 let aside = on + way.normalized().rot90() * (b - 0.5) * narrow * if afloat { 0.22 } else { 0.18 };
                 // Never off the land; off the edge of the map counts as water.
                 let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
-                (if !afloat && wet(aside) { on } else { aside }, way)
+                // In and out of each town at the place it really stands.
+                let ends = (route.path.len() - 1) as f32;
+                let leaving = off(from) * (1.0 - at).clamp(0.0, 1.0);
+                let coming = off(to) * (1.0 - (ends - at)).clamp(0.0, 1.0);
+                (if !afloat && wet(aside) { on } else { aside } + leaving + coming, way)
             }
         })
     }
@@ -920,7 +959,7 @@ impl App {
             let rect = Rect::from_min_size(area.left_top() + Vec2::new(x * grow, 6.0), Vec2::new(width, 22.0) * grow);
             let hint = "Zoom. The wheel or a pinch does too; drag to move.";
             if ui.put(rect, egui::Button::new(label)).on_hover_text(hint).clicked() {
-                self.zoom = step.map_or(1.0, |s| (self.zoom * s).clamp(1.0, MAX_ZOOM));
+                self.zoom = step.map_or(1.0, |s| (self.zoom * s).clamp(1.0, 4000.0));
             }
         }
     }
@@ -970,6 +1009,7 @@ impl App {
     fn map(&mut self, ui: &mut egui::Ui) {
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
+        self.towns_on_map.follow(&self.world, self.pack);
         let (tile, origin) = self.steer(ui, area, &response);
         let time = ui.input(|i| i.time);
         // Run fast, only a followed trader is drawn, so only they are placed.
@@ -1050,6 +1090,15 @@ impl App {
                 // From high up in proportion; close in, as wide as a road is.
                 let width = (tile * (0.11 + 0.09 * paved)).min((unit * (0.6 + 0.4 * paved)).max(2.0 + paved));
                 painter.line_segment([bent(i), bent(j)], Stroke::new(width, color));
+            }
+        }
+
+        for (s, town) in w.settlements.iter().enumerate() {
+            let much = worn[town.tile];
+            if much > 0.05 && town.outside.is_none() && unit >= PLAN_UNIT {
+                let width = (tile * 0.11).min((unit * 0.8).max(2.0));
+                let color = Color32::from_rgba_unmultiplied(140, 128, 108, 170);
+                painter.line_segment([bent(town.tile), origin + self.towns_on_map.at(w, s) * tile], Stroke::new(width, color));
             }
         }
 
@@ -1183,9 +1232,27 @@ impl App {
             }
         }
 
+        // The town in the middle of the view, once near enough to see people.
+        let near = (unit >= SPRITE_UNIT)
+            .then(|| {
+                let from = |s: usize| (origin + self.towns_on_map.at(w, s) * tile).distance(area.center());
+                (0..w.settlements.len())
+                    .filter(|&s| w.settlements[s].outside.is_none() && from(s) < area.size().length() * 0.7)
+                    .min_by(|&a, &b| from(a).total_cmp(&from(b)))
+            })
+            .flatten();
+        self.near = near.filter(|_| unit >= PEOPLE_UNIT);
+        if let Some(s) = self.near {
+            self.dock.watch(w, s);
+        }
+        if fast {
+            self.dock.forget();
+        }
+        // Where the town view asks for a trader or a family to be followed.
+        let (mut picked, mut hearth) = (None, None);
         let shown = self.lens.values(w, self.good);
         for (s, town) in w.settlements.iter().enumerate() {
-            let pos = centre(town.tile);
+            let pos = origin + self.towns_on_map.at(w, s) * tile;
             // A deserted town still shows, small.
             let radius = (((town.population as f32).sqrt() * 0.55).max(3.0) * grow).min(16.0);
             // The ground its houses really cover, from the middle to the edge.
@@ -1201,28 +1268,32 @@ impl App {
             };
             let ring = if s == self.town { PICKED } else { Color32::BLACK };
             let edge = Stroke::new(if s == self.town { 3.0 } else { 1.0 }, ring);
-            // Close in, a town is its houses, on ground showing how it fares.
             let radius = if town.outside.is_some() {
                 // A market over the sea is a marker, not a place with houses.
                 let side = 7.0 * grow;
                 painter.rect(Rect::from_center_size(pos, Vec2::splat(side * 2.0)), 2.0, colour, edge, egui::StrokeKind::Outside);
                 side
-            } else if true_radius >= 20.0 {
-                let radius = true_radius;
-                let most = if radius < 60.0 { 48 } else if radius < 150.0 { 160 } else { 500 };
-                let houses = (town.houses.ceil() as usize).clamp(1, most);
-                let lived = (f64::from(town.population) / w.config.people.house_size).ceil() as usize;
-                let picked = (s == self.town).then_some(PICKED);
-                art::town(&painter, &pictures, assets::of(w).1, pos, radius, houses, lived, plan::walled(w, s), colour, picked, time, s * 97);
-                if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
-                    art::flames(&painter, pos, radius * 0.5, time);
+            } else if unit >= PLAN_UNIT {
+                // Its own plan, if any of it could be in view.
+                if area.expand(unit * 70.0).contains(pos) {
+                    let zoomed = self.towns_on_map.plan(w, s);
+                    let size = unit / zoomed.bu;
+                    let plan = zoomed.viewed(size, pos - Pos2::ZERO - zoomed.area.min.to_vec2() * (1.0 - size));
+                    if near == Some(s) {
+                        scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.roofless, fast, unit >= PEOPLE_UNIT);
+                    } else {
+                        townmap::silhouette(&painter, &plan);
+                    }
+                    if w.troubles.iter().any(|t| t.town == s && w.config.events[t.kind].name.contains("fire")) {
+                        art::flames(&painter, pos, true_radius.max(6.0) * 0.5, time);
+                    }
                 }
-                radius
+                true_radius
             } else {
                 painter.circle(pos, radius, colour, edge);
                 radius
             };
-            if w.lords.iter().any(|l| l.seat == s) {
+            if unit < SPRITE_UNIT && w.lords.iter().any(|l| l.seat == s) {
                 let tip = pos - Vec2::new(0.0, radius + 9.0);
                 let diamond = [(0.0, -5.0), (5.0, 0.0), (0.0, 5.0), (-5.0, 0.0)]
                     .iter()
@@ -1230,6 +1301,10 @@ impl App {
                     .collect();
                 let gold = Color32::from_rgb(230, 180, 30);
                 painter.add(egui::Shape::convex_polygon(diamond, gold, Stroke::new(1.0, Color32::BLACK)));
+            }
+            // Close in, the town is named by its own square.
+            if unit >= PEOPLE_UNIT && town.outside.is_none() {
+                continue;
             }
             // On a small overview the counts crowd the names out.
             let shown_waiting = if tile >= 6.0 { waiting[s] } else { 0 };
@@ -1247,8 +1322,9 @@ impl App {
             }
         }
         if let Some(click) = response.interact_pointer_pos().filter(|_| response.clicked()) {
+            let stands = |s: usize| origin + self.towns_on_map.at(w, s) * tile;
             let nearest = (0..w.settlements.len()).min_by(|&a, &b| {
-                let d = |s: usize| centre(w.settlements[s].tile).distance(click);
+                let d = |s: usize| stands(s).distance(click);
                 d(a).total_cmp(&d(b))
             });
             let nearest = nearest.unwrap_or(0);
@@ -1259,7 +1335,7 @@ impl App {
                 .min_by(|a, b| a.1.total_cmp(&b.1));
             // A town's own marker comes before the traders passing it.
             match trader {
-                Some((i, _)) if centre(w.settlements[nearest].tile).distance(click) > 14.0 => {
+                Some((i, _)) if stands(nearest).distance(click) > 14.0 => {
                     self.follow = Some(i);
                     self.zoom = self.zoom.max(FOLLOW_ZOOM);
                 }
@@ -1267,56 +1343,33 @@ impl App {
                     self.town = nearest;
                     self.follow = None;
                     if response.double_clicked() {
-                        self.inside = true;
+                        self.fly = Some(nearest);
                     }
                 }
             }
         }
         self.scale_bar(&painter, area, tile);
-        self.zoom_buttons(ui, area);
-        key::show(ui, area, &mut self.lens, &mut self.key_open);
-        self.trader_card(ui, area);
-    }
-
-    /// Back to the map, and through the towns without going back.
-    fn scene_buttons(&mut self, ui: &mut egui::Ui) {
-        if ui.button("Back to map").clicked() {
-            self.inside = false;
+        if let Some(i) = picked {
+            self.follow = Some(i);
         }
-        ui.selectable_value(&mut self.roofless, false, "Roofs");
-        ui.selectable_value(&mut self.roofless, true, "Look in");
-        let towns = self.world.settlements.len();
-        for (label, step) in [(" < ", towns - 1), (" > ", 1)] {
-            if ui.button(label).on_hover_text("Another town").clicked() {
-                self.town = (self.town + step) % towns;
-            }
-        }
-    }
-
-    fn town_scene(&mut self, ui: &mut egui::Ui) {
-        let top = ui.cursor().min;
-        // A narrow screen keeps the buttons clear of the picture's title.
-        if self.narrow {
-            ui.horizontal(|ui| self.scene_buttons(ui));
-        }
-        let mut picked = None;
-        let fast = self.fast();
-        let art = self.art(ui.ctx());
-        let mut hearth = None;
-        scene::show(ui, &art, &self.world, &self.folk, self.town, &mut self.dock, &mut picked, &mut hearth, self.roofless, fast);
         if let Some(h) = hearth {
             self.folk.follow_family(h);
             self.kin = true;
         }
-        if !self.narrow {
-            let rect = Rect::from_min_size(top + Vec2::new(6.0, 6.0), Vec2::new(360.0, 24.0));
-            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| ui.horizontal(|ui| self.scene_buttons(ui)));
+        self.zoom_buttons(ui, area);
+        if self.near.is_some() {
+            // In place of the key, which is for the map seen whole.
+            let rect = Rect::from_min_size(area.right_top() + Vec2::new(-112.0, 6.0), Vec2::new(106.0, 24.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut self.roofless, false, "Roofs");
+                    ui.selectable_value(&mut self.roofless, true, "Look in");
+                })
+            });
+        } else {
+            key::show(ui, area, &mut self.lens, &mut self.key_open);
         }
-        if let Some(i) = picked {
-            self.follow = Some(i);
-            self.zoom = self.zoom.max(FOLLOW_ZOOM);
-            self.inside = false;
-        }
+        self.trader_card(ui, area);
     }
 
     fn charts(&mut self, ui: &mut egui::Ui, open: &mut Option<Topic>) {

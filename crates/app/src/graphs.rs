@@ -188,7 +188,7 @@ impl Graphs {
         }
         let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-            cards(ui, seen, town.is_none());
+            cards(ui, seen, town.is_none(), &w.config);
             charts(ui, w, seen);
             picked = by_town(ui, w);
         });
@@ -196,8 +196,9 @@ impl Graphs {
     }
 }
 
-fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
+fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool, config: &sim_core::Config) {
     let (now, then) = (&seen.now, &seen.then);
+    let (each, per) = (crate::real::each(config), crate::real::coin_head(config).1);
     let head = |t: &Tally, x: f64| x / t.people.max(1.0);
     let other = head(now, now.capital[1] + now.capital[2] + now.capital[3]);
     let coin: f64 = now.coin.iter().sum::<f64>().max(1.0);
@@ -207,13 +208,13 @@ fn cards(ui: &mut egui::Ui, seen: &Seen, world: bool) {
             "Food needs met",
             format!("{:.0}%", now.fed() * 100.0),
             format!("{} of {} towns hungry", seen.hungry_towns, seen.living_towns),
-            format!("{} people, {}; other needs {:.0}%", short(now.people), since(now.people, then.people, seen.young), now.supplied() * 100.0),
+            format!("{} people, {}; other needs {:.0}%", short(now.people * each), since(now.people * each, then.people * each, seen.young), now.supplied() * 100.0),
         ),
         (
-            "Real capital a head",
+            "Real capital",
             short(head(now, now.real_capital())),
             since(head(now, now.real_capital()), head(then, then.real_capital()), seen.young),
-            format!("goods and tools {}; houses, vehicles and works {} a head", short(head(now, now.capital[0])), short(other)),
+            format!("goods and tools {}; houses, vehicles and works {}, all{per}", short(head(now, now.capital[0])), short(other)),
         ),
         (
             "Coin held",

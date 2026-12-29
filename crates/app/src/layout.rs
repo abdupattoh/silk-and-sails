@@ -30,16 +30,11 @@ pub enum View {
 }
 
 impl App {
-    /// Whether a town is being looked inside.
-    fn watching(&self) -> bool {
-        self.inside && self.view == View::Map
-    }
-
     /// Whether the map is drawn so close that people's doings can be made out.
     fn among_streets(&self) -> bool {
         let unit = self.tile_points * crate::METRES_PER_UNIT / (self.world.config.map.km_per_tile as f32 * 1000.0);
         // A little give, so that the edge of it does not flicker.
-        self.view == View::Map && unit >= if self.map_speed.is_some() { 3.5 } else { 4.5 }
+        self.view == View::Map && unit >= crate::PEOPLE_UNIT * if self.map_speed.is_some() { 0.8 } else { 1.0 }
     }
 
     /// Works the days that have come due.
@@ -54,7 +49,7 @@ impl App {
         // The graphs, and a map raced through, need few frames: the rest of the
         // time goes to the days. Not while the pointer is at work.
         let busy = ui.input(|i| i.pointer.any_down() || i.smooth_scroll_delta != egui::Vec2::ZERO);
-        let racing = self.view == View::Map && !self.inside && self.follow.is_none() && self.days_per_second > 40.0;
+        let racing = self.view == View::Map && self.near.is_none() && self.follow.is_none() && self.days_per_second > 40.0;
         let throttle = !busy && (self.view == View::Graphs && self.days_per_second > 10.0 || racing);
         let budget = if throttle {
             GRAPH_BUDGET
@@ -76,8 +71,8 @@ impl App {
             }
             stepped += 1;
             self.day_passes();
-            if self.watching() {
-                self.dock.watch(&self.world, self.town);
+            if let Some(near) = self.near {
+                self.dock.watch(&self.world, near);
                 self.dock.observe(&self.world, clock);
             }
             self.due -= 1.0;
@@ -137,11 +132,11 @@ impl App {
         egui::Panel::top("top").show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 if !self.narrow {
-                    if ui.selectable_label(self.view == View::Map && !self.inside, "Map").clicked() {
-                        (self.view, self.inside) = (View::Map, false);
+                    if ui.selectable_label(self.view == View::Map && self.near.is_none(), "Map").clicked() {
+                        (self.view, self.fly, self.follow, self.zoom) = (View::Map, None, None, 1.0);
                     }
-                    if ui.selectable_label(self.watching(), "Inside town").clicked() {
-                        (self.view, self.inside) = (View::Map, true);
+                    if ui.selectable_label(self.view == View::Map && self.near.is_some(), "Inside town").clicked() {
+                        (self.view, self.fly, self.follow) = (View::Map, Some(self.town), None);
                     }
                     ui.selectable_value(&mut self.view, View::Graphs, "Graphs");
                     ui.separator();
@@ -168,7 +163,7 @@ impl App {
                     let size = Vec2::new(col.available_width(), 44.0);
                     if col.add_sized(size, Button::selectable(self.view == view, label)).clicked() {
                         self.view = view;
-                        (self.inside, self.detail) = (false, false);
+                        self.detail = false;
                     }
                 }
             });
@@ -189,7 +184,7 @@ impl App {
             });
             egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.inspector(ui));
             // The inspector's own button asks to look inside.
-            if self.inside {
+            if self.fly.is_some() {
                 self.view = View::Map;
             }
             return;
@@ -207,7 +202,8 @@ impl App {
                     format!("{}\ndeserted", t.name)
                 } else {
                     let coin = t.household_cash / f64::from(t.population);
-                    format!("{}\n{} people, food {:.0}%, {coin:.0} coin a head", t.name, t.population, t.fed * 100.0)
+                    let (times, per) = crate::real::coin_head(&w.config);
+                    format!("{}\n{} people, food {:.0}%, {:.0} coin{per}", t.name, crate::real::people(&w.config, t.population.into()), t.fed * 100.0, coin * times)
                 };
                 let fed = t.fed.clamp(0.0, 1.0) as f32;
                 let health = if t.outside.is_some() {
@@ -245,14 +241,14 @@ impl App {
             if t.outside.is_some() {
                 ui.label(format!("{}: a market over the sea", t.name));
             } else {
-                ui.label(format!("{}: {} people, food {:.0}%", t.name, t.population, t.fed * 100.0));
+                ui.label(format!("{}: {} people, food {:.0}%", t.name, crate::real::people(&self.world.config, t.population.into()), t.fed * 100.0));
             }
             ui.horizontal(|ui| {
                 if ui.button("Details").clicked() {
                     (self.view, self.detail) = (View::Towns, true);
                 }
                 if t.outside.is_none() && ui.button("Look inside").clicked() {
-                    self.inside = true;
+                    self.fly = Some(self.town);
                 }
             });
         });
@@ -284,7 +280,7 @@ impl App {
     fn pages(&mut self, ui: &mut egui::Ui) {
         if self.narrow {
             self.tabs(ui);
-            if self.view == View::Map && !self.inside {
+            if self.view == View::Map && self.near.is_none() {
                 self.town_card(ui);
                 egui::Panel::bottom("strip").show(ui, |ui| self.figure_strip(ui));
             }
@@ -322,24 +318,22 @@ impl App {
                     self.town = town;
                     self.follow = None;
                     self.view = View::Map;
-                    self.inside = false;
                 }
             }
             View::Towns => self.towns(ui),
             View::Knobs => self.knobs_page(ui),
-            View::Map if self.inside => self.town_scene(ui),
             View::Map => self.map(ui),
         });
         figures::trade_window(ui.ctx(), &mut self.trading, &self.world, &self.ledger, &mut self.town, &mut self.good);
         match family::window(ui.ctx(), &mut self.kin, &self.world, &self.folk, &mut self.kin_tab) {
             Some(family::Go::Town(town)) => {
                 self.town = town;
-                (self.view, self.inside, self.kin) = (View::Map, true, false);
+                (self.view, self.fly, self.follow, self.kin) = (View::Map, Some(town), None, false);
             }
             Some(family::Go::Trader(i)) => {
                 self.follow = Some(i);
                 self.zoom = self.zoom.max(crate::FOLLOW_ZOOM);
-                (self.view, self.inside, self.kin) = (View::Map, false, false);
+                (self.view, self.fly, self.kin) = (View::Map, None, false);
             }
             None => {}
         }
@@ -376,7 +370,7 @@ impl eframe::App for App {
         self.advance(ui);
         // Inside a town, or down among its streets, time runs slower, so that
         // the calls can be seen.
-        match (self.watching() || self.among_streets(), self.map_speed) {
+        match (self.among_streets(), self.map_speed) {
             (true, None) => {
                 self.map_speed = Some(self.days_per_second);
                 self.days_per_second = self.days_per_second.min(SCENE_SPEED);

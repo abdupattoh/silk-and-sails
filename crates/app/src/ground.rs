@@ -281,6 +281,15 @@ pub fn window(map: &Map, dry: f32, from: (f32, f32), to: (f32, f32), size: [usiz
     ColorImage::new(size, pixels)
 }
 
+/// Whether the painting of the country shows water at a spot, given in tiles.
+pub fn wet(map: &Map, u: f32, v: f32) -> bool {
+    let country = Country { map, deep: Vec::new(), dry: 0.0 };
+    let (dx, dy) = bend(u, v);
+    let (x, y) = (u + dx, v + dy);
+    let sea: f32 = country.around(x, y).iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
+    sea > 0.51 || country.river(x, y) < 0.33
+}
+
 struct Picture {
     size: [usize; 2],
     pixels: Vec<Color32>,
