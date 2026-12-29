@@ -1,4 +1,4 @@
-Version: v0.30.254
+Version: v0.30.255
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -25807,7 +25807,8 @@ pub fn show(ui: &mut egui::Ui, goods: &[Traded]) {
     let wide = ui.available_width().min(520.0);
     for t in goods {
         ui.add_space(4.0);
-        ui.label(format!("{}: {} t a day, {:.0}% of all", t.name, real::compact(t.a_day), t.share * 100.0));
+        let share = if t.share < 0.01 { "under 1%".to_string() } else { format!("{:.0}%", t.share * 100.0) };
+        ui.label(format!("{}: {} t a day, {share} of all", t.name, real::compact(t.a_day)));
         let (rect, _) = ui.allocate_exact_size(Vec2::new(wide, 8.0), egui::Sense::hover());
         let bar = egui::Rect::from_min_size(rect.min, Vec2::new((wide * (t.a_day / first.a_day) as f32).max(2.0), 8.0));
         ui.painter().rect_filled(bar, 2.0, t.colour);
