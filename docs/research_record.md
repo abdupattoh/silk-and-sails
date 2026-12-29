@@ -397,3 +397,37 @@ The 30-year runs (8 maps, 3 histories):
 Canals are the only one that helps without a clear cost, and they are dated too
 early in the trial. Town air needs births set against it before it can be used:
 as it stands the country shrinks. None is switched on.
+
+## Why ships sail so empty (v0.30.279, measured)
+
+Every loading by ships and trains was counted, years 5 to 10, 2 maps of each
+era, with a temporary counter.
+
+| | 1400 | 1850 |
+|---|---|---|
+| Hold filled at loading | 25% | 27% |
+| Stopped: buying raised the price to what the load would fetch | 59% | 51% |
+| Stopped: out of coin | 27% | 39% |
+| Stopped: hold full | 5% | 4% |
+| Stopped: stall empty, or the reserve kept for home | 9% | 6% |
+| Ship-days under way laden / empty / in port | 45 / 8 / 47% | 23 / 6 / 72% |
+| Water-borne bulk that goes as ordered shipments, not in traders' ships | 62% | 38% |
+
+The root is size against market. One good to a voyage, and a full hold is this
+many days of a port town's use (median port):
+
+| | grain | salted fish | salt | cloth | tools |
+|---|---|---|---|---|---|
+| 1400 cog (1600 bulk) | 8 | 19 | 65 | 333 | 2500 |
+| 1850 steamer (3000 bulk) | 12 | | | | 2608 |
+
+Coin is second. With capital_per_load 8 instead of 2, loads stopped for coin
+fall to 6% and 1%, fill rises only to 30% and 37% (cogs 16 to 25%, steamers 16
+to 25%), and the fleet is smaller, so less is carried in all.
+
+Against the earlier guesses: leftover tails are a small part (holds under way
+read 17% and 25%, at loading 25% and 27%); shipments are a large flow of their
+own but would not by themselves stop a ship filling up.
+
+Proposed: let a ship take several goods for the same port, filling the hold
+until none pays. Real cogs carried mixed cargoes. Not built.

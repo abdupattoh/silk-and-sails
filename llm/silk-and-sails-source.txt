@@ -1,4 +1,4 @@
-Version: v0.30.279
+Version: v0.30.280
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3167,6 +3167,40 @@ Canals are the only one that helps without a clear cost, and they are dated too
 early in the trial. Town air needs births set against it before it can be used:
 as it stands the country shrinks. None is switched on.
 
+## Why ships sail so empty (v0.30.279, measured)
+
+Every loading by ships and trains was counted, years 5 to 10, 2 maps of each
+era, with a temporary counter.
+
+| | 1400 | 1850 |
+|---|---|---|
+| Hold filled at loading | 25% | 27% |
+| Stopped: buying raised the price to what the load would fetch | 59% | 51% |
+| Stopped: out of coin | 27% | 39% |
+| Stopped: hold full | 5% | 4% |
+| Stopped: stall empty, or the reserve kept for home | 9% | 6% |
+| Ship-days under way laden / empty / in port | 45 / 8 / 47% | 23 / 6 / 72% |
+| Water-borne bulk that goes as ordered shipments, not in traders' ships | 62% | 38% |
+
+The root is size against market. One good to a voyage, and a full hold is this
+many days of a port town's use (median port):
+
+| | grain | salted fish | salt | cloth | tools |
+|---|---|---|---|---|---|
+| 1400 cog (1600 bulk) | 8 | 19 | 65 | 333 | 2500 |
+| 1850 steamer (3000 bulk) | 12 | | | | 2608 |
+
+Coin is second. With capital_per_load 8 instead of 2, loads stopped for coin
+fall to 6% and 1%, fill rises only to 30% and 37% (cogs 16 to 25%, steamers 16
+to 25%), and the fleet is smaller, so less is carried in all.
+
+Against the earlier guesses: leftover tails are a small part (holds under way
+read 17% and 25%, at loading 25% and 27%); shipments are a large flow of their
+own but would not by themselves stop a ship filling up.
+
+Proposed: let a ship take several goods for the same port, filling the hold
+until none pays. Real cogs carried mixed cargoes. Not built.
+
 ===== FILE: docs/roadmap.md =====
 
 <!-- A copy of the roadmap doc (https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N). Change both together. -->
@@ -3200,7 +3234,7 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 
 **Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
 
-**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Waiting on you: whether to go on to PR F and the single 1400 to 1870 world, or first to find why ships sail 13 to 21 percent full.
+**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Why ships sail empty (measured, v0.30.280): they carry one good, and a full hold is far more than a port can absorb; coin is a second limit. Proposed next: mixed cargoes, then dated canals, the 1400 to 1870 world and PR F. Waiting on you: whether to build mixed cargoes.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
