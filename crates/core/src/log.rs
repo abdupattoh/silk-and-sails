@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 /// Stop sampling once the tables reach this size.
 pub const MAX_BYTES: usize = 4_000_000;
 
+#[derive(Clone)]
 pub struct Log {
     /// Days between samples.
     pub every: u64,

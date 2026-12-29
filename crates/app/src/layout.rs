@@ -550,6 +550,9 @@ impl App {
                     self.follow = None;
                     self.view = View::Map;
                 }
+                if self.graphs.pin(&mut self.world, &mut self.ledger, &mut self.pinned) {
+                    self.rewound();
+                }
                 if std::mem::take(&mut self.graphs.go_flows) {
                     self.view = View::Flows;
                 }

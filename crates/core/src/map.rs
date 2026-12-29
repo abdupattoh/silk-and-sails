@@ -21,6 +21,7 @@ pub enum Terrain {
     Mountain,
 }
 
+#[derive(Clone)]
 pub struct Map {
     pub width: usize,
     pub height: usize,
@@ -376,6 +377,7 @@ pub struct Route {
 const TILE_BITS: u32 = 22;
 
 /// Routes between every pair of towns, worked out once and looked up after.
+#[derive(Clone)]
 pub struct Routes {
     towns: usize,
     routes: Vec<Option<Route>>,

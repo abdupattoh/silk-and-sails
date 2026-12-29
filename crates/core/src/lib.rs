@@ -528,6 +528,7 @@ pub struct Totals {
     pub minted: f64,
 }
 
+#[derive(Clone)]
 pub struct World {
     pub config: Config,
     pub map: Map,

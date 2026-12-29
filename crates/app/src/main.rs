@@ -230,6 +230,8 @@ struct Close {
 }
 
 struct App {
+    /// A moment kept to come back to, with the trade figures as they were.
+    pinned: Option<Box<(World, Ledger)>>,
     view: layout::View,
     graphs: graphs::Graphs,
     /// A screen too narrow for side panels, as on a phone.
@@ -344,6 +346,7 @@ impl App {
     fn with(world: World) -> App {
         App {
             view: layout::View::Map,
+            pinned: None,
             graphs: graphs::Graphs::default(),
             narrow: false,
             panels: None,
@@ -431,7 +434,17 @@ impl App {
         }
     }
 
+    /// Forgets what was worked out from the world before it was rewound.
+    fn rewound(&mut self) {
+        self.follow = None;
+        self.folk = enroll(&self.world);
+        self.seen = Seen::default();
+        self.ground = None;
+        self.dock = dock::Dock::default();
+    }
+
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
+        self.pinned = None;
         self.follow = None;
         self.world = load(self.region, pack, seed);
         self.folk = enroll(&self.world);

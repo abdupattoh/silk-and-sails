@@ -37,6 +37,14 @@ impl Window {
     }
 }
 
+/// What was asked of the kept moment.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Pin {
+    Keep,
+    Return,
+    Drop,
+}
+
 /// The folding groups of charts.
 const SECTIONS: [&str; 4] = ["Work and living standards", "Trade and what is carried", "Prices and coin", "Building and techniques"];
 const CARDS: usize = 8;
@@ -57,12 +65,18 @@ pub struct Graphs {
     pub built_line: bool,
     /// The Flows page has been asked for.
     pub go_flows: bool,
+    /// A moment has been kept to come back to.
+    pub pinned: bool,
+    /// Keep this moment, go back to it, or let it go, as asked.
+    pub asked: Option<Pin>,
+    /// The figures of the run left behind on going back, and the day kept.
+    pub other: Option<(u64, std::collections::VecDeque<Snap>)>,
     seen: Option<(Key, Seen)>,
 }
 
 impl Default for Graphs {
     fn default() -> Graphs {
-        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, seen: None }
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, pinned: false, asked: None, other: None, seen: None }
     }
 }
 
@@ -220,7 +234,65 @@ fn since(now: f64, then: f64, young: bool) -> String {
     format!("{arrow} {} {over}", compact(change.abs()))
 }
 
+/// This run against the one left behind, from the day both set out.
+fn compare(ui: &mut egui::Ui, w: &World, from: u64, other: &std::collections::VecDeque<Snap>) {
+    let style = crate::theme::style(ui.ctx());
+    ui.label(crate::theme::title(&style, "Since the pin: this run and the other", 17.0));
+    let year = w.config.seasons.year_days.max(360) as f64;
+    let each = crate::real::each(&w.config);
+    type Of = fn(&Tally) -> f64;
+    let figures: [(&'static str, Of, f64); 4] = [
+        ("people", |t| t.people, each),
+        ("food needs met (%)", |t| t.fed() * 100.0, 1.0),
+        ("other needs met (%)", |t| t.supplied() * 100.0, 1.0),
+        ("built wealth", |t| t.real_capital(), 1.0),
+    ];
+    let ink = ui.visuals().strong_text_color();
+    for (name, of, scale) in figures {
+        let line = |snaps: &std::collections::VecDeque<Snap>| -> Vec<[f64; 2]> {
+            snaps.iter().filter(|s| s.day >= from).map(|s| [(s.day - from) as f64 / year, of(&s.world) * scale]).collect()
+        };
+        let (now, then) = (line(&w.snaps), line(other));
+        ui.label(name);
+        plot(name, 110.0).x_axis_label("years since the pin").include_y(0.0).y_axis_formatter(|m, _| compact(m.value)).show(ui, |p| {
+            p.line(Line::new("the other run", PlotPoints::from(then)).color(hex(SERIES[1])).width(2.0).style(egui_plot::LineStyle::dashed_loose()));
+            p.line(Line::new("this run", PlotPoints::from(now)).color(ink).width(2.0));
+        });
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.colored_label(ink, "solid: this run");
+        ui.colored_label(hex(SERIES[1]), "dashed: the run left behind");
+    });
+    ui.add_space(10.0);
+}
+
 impl Graphs {
+    /// Keeps, returns to or drops a moment, as the page asked.
+    pub fn pin(&mut self, w: &mut World, ledger: &mut Ledger, pinned: &mut Option<Box<(World, Ledger)>>) -> bool {
+        let mut returned = false;
+        match self.asked.take() {
+            Some(Pin::Keep) => {
+                *pinned = Some(Box::new((w.clone(), ledger.clone())));
+                self.other = None;
+            }
+            Some(Pin::Return) => {
+                if let Some(kept) = pinned {
+                    self.other = Some((kept.0.day, std::mem::take(&mut w.snaps)));
+                    (*w, *ledger) = (kept.0.clone(), kept.1.clone());
+                    self.seen = None;
+                    returned = true;
+                }
+            }
+            Some(Pin::Drop) => {
+                *pinned = None;
+                self.other = None;
+            }
+            None => {}
+        }
+        self.pinned = pinned.is_some();
+        returned
+    }
+
     /// Returns a town whose name was clicked, to be looked at.
     #[allow(clippy::too_many_arguments)]
     pub fn show(&mut self, ui: &mut egui::Ui, w: &World, ledger: &Ledger, town: &mut usize, good: usize, seed: u64, fast: bool) -> Option<usize> {
@@ -251,6 +323,18 @@ impl Graphs {
                 self.no_cards = !self.no_cards;
             }
             ui.separator();
+            if ui.button("Pin here").on_hover_text("Keep this moment. Change a decree or a setting, run on, then rewind to see what it did.").clicked() {
+                self.asked = Some(Pin::Keep);
+            }
+            if self.pinned {
+                if ui.button("Rewind to pin").clicked() {
+                    self.asked = Some(Pin::Return);
+                }
+                if ui.button("Clear pin").clicked() {
+                    self.asked = Some(Pin::Drop);
+                }
+            }
+            ui.separator();
             if ui.button("Expand all charts").clicked() {
                 self.sections = [true; SECTIONS.len()];
             }
@@ -270,6 +354,9 @@ impl Graphs {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             if !self.no_cards {
                 self.go_flows |= cards(ui, &seen.cards, &mut self.open);
+            }
+            if let Some((from, other)) = &self.other {
+                compare(ui, w, *from, other);
             }
             charts(ui, w, seen, &mut self.sections, &mut self.wide_chart, &mut self.built_line);
             picked = by_town(ui, w);

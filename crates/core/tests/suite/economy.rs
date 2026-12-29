@@ -1906,3 +1906,15 @@ fn an_embargo_stops_all_trade_with_a_port() {
     assert_eq!(traded[0], 0, "cargo moved at the port under embargo");
     assert!(traded[1] > 0, "nothing moved at the open port");
 }
+
+#[test]
+fn a_copied_world_has_the_same_future() {
+    let mut w = run(pack(0), 100);
+    let mut branch = w.clone();
+    for _ in 0..100 {
+        w.step();
+        branch.step();
+    }
+    assert_eq!(w.history.back().unwrap().price, branch.history.back().unwrap().price);
+    assert_eq!(w.history.back().unwrap().population, branch.history.back().unwrap().population);
+}
