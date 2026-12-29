@@ -365,3 +365,18 @@ PR A is in: pin and rewind with a two-run comparison, deaths by cause, price
 spread across towns, ways of making a good, a price map lens and sickness
 routes. Speed-example fingerprints unchanged. Not done: war shading and
 from-year lines on the charts.
+
+## PR B to E of the audit (v0.30.275-277), all switched off
+
+- PR B: `market.stock_for_hands` (a market still calls for materials where
+  workers stand ready) lets the city-income test hold with demand following use,
+  without its old workaround. `merchants.sell_to_ships` lets ships and trains
+  load from merchants' stores. The audit expected holds to go from about 15% full
+  to 50-80%. Measured over 5 years: 1400 ships and trains 13% to 15%, 1850
+  unchanged at 21%. Something other than where the cargo sits keeps holds empty.
+- PR C: `regrow` on a recipe and `downstream`/`upstream` on a transport.
+- PR D: `crowding_from`, `crowding_deaths`, `unhoused_deaths`, and a canal barge
+  trial. The continuous 1400-1870 pack is not built.
+- PR E: `market.wage_sweep`. With 0.15 and `shared_income` 0.45, food needs met
+  fall from about 96% to 92% on every seed within 5 years. Do not adopt.
+- PR F (archipelago maps, silver trial): not started.
