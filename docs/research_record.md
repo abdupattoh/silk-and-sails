@@ -482,3 +482,26 @@ history: people grow about 3.5 times where Europe grew more, other needs fall
 steadily, and one seed dips to 84% food around 1850. Not in it: coal on the
 hearth (`trials/hearth_fuel.toml`, only checked to run), sewers and crowding,
 and 1850's machines and goods.
+
+## Why other needs sink over 1400–1870 (v0.30.285)
+
+One world of the continuous trial (seed 2), one year counted at each date.
+Each figure is share of what is wanted that was had.
+
+| Year | People | Salt | Salted fish | Cloth | Tools |
+|---|---|---|---|---|---|
+| 1402 | 3,879 | 54% | 47% | 81% | 42% |
+| 1600 | 6,983 | 53% | 41% | 61% | 42% |
+| 1800 | 10,985 | 56% | 40% | 56% | 33% |
+| 1850 | 11,855 | 52% | 40% | 42% | 37% |
+| 1870 | 12,689 | 54% | 40% | 45% | 39% |
+
+The fall is mostly cloth: output goes from 0.82 to 0.45 times what is wanted
+while people treble, and bare cloth markets rise from 0 to 18. Salt and salted
+fish are short from the start and slip a little. Each good is had about as fully
+as it is made, so this is output, not carriage, except for tools: they are short
+yet sell at 0.3 times their usual price by 1870, which is not yet explained.
+
+Likely but not tested: wool comes only from sheep on hill tiles, so it cannot
+grow with the people. To test: raise hill pasture, or let cloth use a second
+fibre (cotton, flax), and see whether cloth holds.
