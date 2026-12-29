@@ -576,6 +576,12 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
     let drop = Vec2::new(0.0, 0.42 * bu);
     for (i, pair) in edge.windows(2).enumerate() {
         let (a, b) = (pair[0], pair[1]);
+        // A face seen edge-on shows nothing, and a sliver of a shape throws
+        // spikes across the whole view.
+        let along = (b - a).normalized();
+        if along.x.abs() < 0.25 {
+            continue;
+        }
         painter.add(Shape::convex_polygon(vec![a, b, b + drop * 1.5 + sea * 0.2 * bu, a + drop * 1.5 + sea * 0.2 * bu], Color32::from_black_alpha(45), Stroke::NONE));
         painter.add(Shape::convex_polygon(vec![a, b, b + drop, a + drop], Color32::from_rgb(92, 82, 70), Stroke::NONE));
         // Courses of blocks, breaking joint, weed along the foot.
