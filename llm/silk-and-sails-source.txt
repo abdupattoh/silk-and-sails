@@ -1,4 +1,4 @@
-Version: v0.30.186
+Version: v0.30.187
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -19907,6 +19907,18 @@ static READ: LazyLock<Vec<(&str, Vec<Scenery>)>> = LazyLock::new(|| {
 
 /// The look of a world's towns in the year it has reached, and which of its
 /// set's periods that is.
+/// The share of farmland still in open fields in the year a world has reached:
+/// all of it in the middle ages, about half at the end of the seventeenth
+/// century and hardly any after the great enclosures.
+pub fn open_fields(w: &World) -> f32 {
+    let days = w.config.seasons.year_days;
+    match w.config.scenery.year + if days == 0 { 0 } else { (w.day / days) as i64 } {
+        ..1600 => 1.0,
+        1600..1760 => 0.5,
+        _ => 0.08,
+    }
+}
+
 pub fn of(w: &World) -> (usize, &'static Scenery) {
     let wanted = &w.config.scenery;
     let (_, periods) = READ.iter().find(|(name, _)| *name == wanted.assets).unwrap_or(&READ[0]);
@@ -20652,7 +20664,10 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
         let households = (home.people * crate::real::each(&w.config) / w.config.people.house_size).round() as usize;
         // From high up a roof stands for several.
         let roofs = households.clamp(1, if v.unit < LEAST { 18 } else { 80 });
-        let hamlets = roofs.div_ceil(10).max(3);
+        // Where the fields lie open people live side by side; once enclosed,
+        // each farm stands on its own land with its barns about it.
+        let apart = assets::open_fields(w) < 0.3;
+        let hamlets = roofs.div_ceil(if apart { 3 } else { 10 }).max(3);
         let luck = |n: usize, salt: u32| art::jitter(home.tile * 31 + n, salt) - 0.5;
         let own = town == home.tile;
         let middles: Vec<Vec2> = (0..hamlets)
@@ -20680,7 +20695,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
             let along = Vec2::new(1.0, luck(h, 11)).normalized() * 9.0 * bu;
             lane(vec![screen(middle - along), screen(middle), screen(middle + along)], wide * 0.7);
             // Stock on the grass beside it.
-            if v.unit >= 6.0 {
+            if v.unit >= 6.0 && (!apart || h % 3 == 0) {
                 for k in 0..6 {
                     let n = h * 16 + k;
                     let spot = middle + Vec2::new(8.0 + luck(n, 19) * 7.0, 7.0 + luck(n, 23) * 4.0) * bu;
@@ -20689,7 +20704,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                     }
                 }
             }
-            for k in 0..16 {
+            for k in 0..if apart { 5 } else { 16 } {
                 let n = h * 16 + k;
                 let spot = middle + Vec2::new(luck(n, 13), luck(n, 17)) * 17.0 * bu;
                 if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
@@ -20705,7 +20720,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
             let side = if (k / hamlets) % 2 == 0 { 1.0 } else { -1.0 };
             let spot = middle + along * ((step / 2.0).floor() - 2.0 + luck(k, 5) * 0.5) * 3.2 * bu + along.rot90() * side * (2.0 + luck(k, 7)) * bu;
             if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
-                let barn = k % 5 == 4;
+                let barn = if apart { (k / hamlets) % 3 != 0 } else { k % 5 == 4 };
                 things.push((screen(spot), Thing::House(if barn { "barn" } else { "cottage" }, size * if barn { 1.0 } else { 0.85 })));
             }
         }
@@ -20730,7 +20745,9 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                     Terrain::Forest => 0.9,
                     Terrain::Mountain => 0.15,
                     Terrain::Sea => 0.0,
-                    _ => 0.09,
+                    // Single trees are specks from high up.
+                    _ if v.unit >= 6.0 => 0.09,
+                    _ => 0.0,
                 };
                 if art::jitter(n, 73) < share && !ground::wet(&w.map, spot.x, spot.y) {
                     things.push((screen(spot), Thing::Tree(tree(n), size * (0.8 + 0.4 * art::jitter(n, 74)))));
@@ -21837,6 +21854,8 @@ pub fn painted(x: f32, y: f32) -> (f32, f32) {
 }
 
 struct Country<'a> {
+    /// The share of the farmed land still in open fields.
+    open: f32,
     /// The tiles that are farmed. Elsewhere good soil lies to meadow.
     worked: &'a [bool],
     dry: f32,
@@ -21891,7 +21910,7 @@ impl Country<'_> {
         near
     }
 
-    fn colour(&self, u: f32, v: f32) -> Rgb {
+    fn colour(&self, u: f32, v: f32, px: f32) -> Rgb {
         let (dx, dy) = bend(u, v);
         let (x, y) = (u + dx, v + dy);
         let corners = self.around(x, y);
@@ -21914,26 +21933,22 @@ impl Country<'_> {
             }
         }
         let mut c = if dry > 0.0 { ground.map(|g| g / dry) } else { land(Terrain::Plain) };
-        // A patchwork of crops on the land that is farmed, ploughed one way or
-        // the other; good soil that no one works is paler meadow.
+        // The land that is farmed is laid out as its century had it; good soil
+        // that no one works is paler meadow.
         let farmed: f32 = corners
             .iter()
             .filter(|&&(i, j, _)| self.farmed(i, j))
             .map(|c| c.2)
             .sum();
         if farmed > 0.55 {
-            let (px, py) = ((x * 1.7).floor() as i64, (y * 2.3).floor() as i64);
-            let pick = hash(px, py, 21);
-            let crop = match (pick * 4.0) as u32 {
-                0 => [206.0, 178.0, 82.0],
-                1 => [134.0, 164.0, 66.0],
-                2 => [172.0, 134.0, 86.0],
-                _ => [184.0, 184.0, 90.0],
+            // Wet ground along a river is mown for hay, not ploughed.
+            c = if self.river(x, y) < 0.48 {
+                lit([128.0, 170.0, 86.0], 0.95 + 0.12 * noise(u * 40.0, v * 40.0, 24))
+            } else if hash((x / 0.33).floor() as i64, (y / 0.29).floor() as i64, 25) < self.open {
+                open_field((x, y), (u, v), px)
+            } else {
+                enclosed((u, v), px)
             };
-            let furrow = if hash(px, py, 22) < 0.5 { x } else { y };
-            let hedge = (x * 1.7).fract() < 0.035 || (y * 2.3).fract() < 0.045;
-            let ridge = if (furrow * 11.0).fract() < 0.4 { 0.87 } else { 1.04 };
-            c = if hedge { [92.0, 116.0, 58.0] } else { lit(crop, ridge) };
         } else if fertile > 0.55 {
             c = blend(c, [152.0, 176.0, 92.0], 0.7);
         }
@@ -21991,13 +22006,7 @@ impl Country<'_> {
         let speck = |size: f32, salt| (noise(u / size, v / size, salt) - 0.5) * shows(size, px);
         c = lit(c, 1.0 + 0.14 * speck(0.03, 52) + 0.12 * speck(0.006, 53) + 0.10 * speck(0.0015, 54));
         match self.at(x.floor() as i64, y.floor() as i64) {
-            _ if self.farmed(x.floor() as i64, y.floor() as i64) => {
-                // Parcels of some 200 metres, each ploughed in long strips.
-                let (a, b) = ((x / 0.07).floor() as i64, (y / 0.07).floor() as i64);
-                let along = if hash(a, b, 55) < 0.5 { x } else { y };
-                let strip = if (along / 0.007).fract() < 0.5 { -0.06 } else { 0.05 };
-                c = lit(c, 1.0 + (hash(a, b, 56) - 0.5) * 0.2 * shows(0.07, px) + strip * shows(0.007, px));
-            }
+            _ if self.farmed(x.floor() as i64, y.floor() as i64) => {}
             t @ (Terrain::Forest | Terrain::Hills | Terrain::Plain) => {
                 // Crowns some 20 to 30 metres across, thick in woods. Each
                 // may lean over into the patches next to its own.
@@ -22035,6 +22044,92 @@ impl Country<'_> {
     }
 }
 
+/// The open fields of the middle ages. A village's land lies in a few great
+/// fields, each under one crop or left fallow for the year. Each is made of
+/// blocks, ploughed this way or that, and each block of long narrow strips held
+/// by different households, ridged by the plough, with no hedge between.
+fn open_field((x, y): (f32, f32), (u, v): (f32, f32), px: f32) -> Rgb {
+    // Blocks of some 250 metres, skewed as they follow the lie of the land.
+    const BLOCK: f32 = 0.085;
+    let (p, q) = (x + 0.025 * noise(u * 9.0, v * 9.0, 26), y + 0.025 * noise(u * 9.0, v * 9.0, 27));
+    let (a, b) = ((p / BLOCK).floor() as i64, (q / BLOCK).floor() as i64);
+    // The great field the block is part of: winter corn, spring corn, fallow.
+    let great = hash((a as f32 / 4.0 + 0.3 * hash(a, b, 28)).floor() as i64, (b as f32 / 4.0).floor() as i64, 29);
+    let pick = hash(a, b, 30);
+    let turn = (hash(a, b, 31) - 0.5) * 1.2 + if hash(a, b, 32) < 0.5 { 0.0 } else { std::f32::consts::FRAC_PI_2 };
+    let across = p * turn.cos() + q * turn.sin();
+    // Strips of some 18 metres.
+    const STRIP: f32 = 0.006;
+    let strip = (across / STRIP).floor() as i64;
+    let own = hash(strip, a * 131 + b, 33);
+    let fine = shows(STRIP, px);
+    let crop: Rgb = if great < 0.34 {
+        // Wheat and rye, sown last autumn.
+        blend([160.0, 152.0, 58.0], [224.0, 188.0, 80.0], pick * 0.7 + (own - 0.5) * 0.7 * fine)
+    } else if great < 0.67 {
+        // Barley, oats, peas and beans.
+        let kinds: [Rgb; 4] = [[200.0, 204.0, 108.0], [222.0, 204.0, 132.0], [112.0, 148.0, 68.0], [176.0, 182.0, 78.0]];
+        kinds[((pick * 0.4 + own * 0.6 * fine) * 4.0) as usize % 4]
+    } else {
+        // Resting, grazed, and some of it already broken by the plough.
+        let rest = [156.0, 144.0, 92.0];
+        let ploughed = [154.0, 110.0, 72.0];
+        if own > 0.72 { blend(rest, ploughed, 0.4 + 0.6 * fine) } else { blend(rest, [128.0, 108.0, 76.0], pick * 0.8) }
+    };
+    let mut c = lit(crop, 1.0 + (own - 0.5) * 0.16 * fine);
+    // Ridge and furrow, and a balk of grass now and then between strips.
+    let ridge = (across / (STRIP / 3.0) * std::f32::consts::TAU).sin();
+    c = lit(c, 1.0 + 0.07 * ridge * shows(STRIP / 3.0, px));
+    if (across / STRIP).rem_euclid(1.0) < 0.1 {
+        c = blend(c, if own < 0.25 { [104.0, 136.0, 66.0] } else { lit(crop, 0.74) }, fine);
+    }
+    // Headlands, where the ploughs turned.
+    let edge = (p / BLOCK).rem_euclid(1.0).min((q / BLOCK).rem_euclid(1.0));
+    if edge < 0.045 {
+        c = blend(c, [104.0, 124.0, 68.0], 0.6 + 0.4 * shows(0.008, px));
+    }
+    c
+}
+
+/// Enclosed farms: straight hedged fields of a few hectares, in turn under
+/// wheat, turnips, barley and clover, some kept as pasture.
+fn enclosed((u, v): (f32, f32), px: f32) -> Rgb {
+    // Surveyed square to one another over a parish, not to the map.
+    let parish = hash((u / 0.6).floor() as i64, (v / 0.6).floor() as i64, 34);
+    let (sin, cos) = ((parish - 0.5) * 1.4).sin_cos();
+    let (p, q) = (u * cos + v * sin, v * cos - u * sin);
+    const WIDE: f32 = 0.07;
+    const DEEP: f32 = 0.052;
+    let row = (q / DEEP).floor() as i64;
+    // Each row of fields breaks joint with the next, and no two are quite of
+    // a width: some have been thrown together, some halved.
+    let wide = WIDE * (0.75 + 0.8 * hash(row, 1, 39));
+    let along = p / wide + hash(row, 0, 35) + 0.22 * (noise(p / wide * 0.9, row as f32 * 3.7, 40) - 0.5) * 2.0;
+    let column = along.floor() as i64;
+    let pick = hash(column, row, 36);
+    let (crop, drilled): (Rgb, f32) = match (pick * 6.0) as u32 {
+        0 => ([214.0, 186.0, 86.0], 1.0),
+        1 => ([88.0, 134.0, 82.0], 1.6),
+        2 => ([204.0, 196.0, 122.0], 1.0),
+        3 => ([124.0, 172.0, 76.0], 0.3),
+        4 => ([146.0, 112.0, 78.0], 1.4),
+        _ => ([132.0, 164.0, 82.0], 0.0),
+    };
+    // Drilled in straight rows, along or across the field.
+    let line = if hash(column, row, 37) < 0.5 { p } else { q };
+    let rows = (line / 0.0024 * std::f32::consts::TAU).sin();
+    // Softened, as the colours of a countryside are from any height.
+    let crop = blend(crop, [150.0, 162.0, 90.0], 0.22);
+    let mut c = lit(crop, 1.0 + 0.07 * drilled * rows * shows(0.0024, px));
+    // Quickset hedges, with a timber tree here and there.
+    let gap = (along.rem_euclid(1.0) * wide).min((q / DEEP).rem_euclid(1.0) * DEEP);
+    if gap < 0.0024 {
+        let tree = noise(u * 260.0, v * 260.0, 38);
+        c = blend(c, lit([70.0, 100.0, 48.0], 0.8 + 0.5 * tree), 0.55 + 0.45 * shows(0.0024, px));
+    }
+    c
+}
+
 /// How clearly something `size` tiles across shows when a point of the picture
 /// covers `px` tiles: not at all under two points, fully from four.
 fn shows(size: f32, px: f32) -> f32 {
@@ -22043,14 +22138,14 @@ fn shows(size: f32, px: f32) -> f32 {
 
 /// The country between two corners, given in tiles, painted afresh for looking
 /// at from close by, so that coasts and rivers stay sharp.
-pub fn window(map: &Map, worked: &[bool], dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
-    let country = Country { map, deep: depths(map), dry, worked };
+pub fn window(map: &Map, worked: &[bool], open: f32, dry: f32, from: (f32, f32), to: (f32, f32), size: [usize; 2]) -> ColorImage {
+    let country = Country { map, deep: depths(map), dry, worked, open };
     let each = ((to.0 - from.0) / size[0] as f32, (to.1 - from.1) / size[1] as f32);
     let pixels = (0..size[0] * size[1])
         .map(|i| {
             let u = from.0 + ((i % size[0]) as f32 + 0.5) * each.0;
             let v = from.1 + ((i / size[0]) as f32 + 0.5) * each.1;
-            let mut c = country.close(u, v, country.colour(u, v), each.0);
+            let mut c = country.close(u, v, country.colour(u, v, each.0), each.0);
             // Close enough to see it, the land has tufts and clods.
             if each.0 < 1.0 / 450.0 && c[2] < c[1] {
                 let near = ((1.0 / 450.0 - each.0) * 1400.0).min(1.0);
@@ -22065,7 +22160,7 @@ pub fn window(map: &Map, worked: &[bool], dry: f32, from: (f32, f32), to: (f32, 
 
 /// Whether the painting of the country shows water at a spot, given in tiles.
 pub fn wet(map: &Map, u: f32, v: f32) -> bool {
-    let country = Country { map, deep: Vec::new(), dry: 0.0, worked: &[] };
+    let country = Country { map, deep: Vec::new(), dry: 0.0, worked: &[], open: 0.0 };
     let (dx, dy) = bend(u, v);
     let (x, y) = (u + dx, v + dy);
     let sea: f32 = country.around(x, y).iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
@@ -22137,14 +22232,14 @@ fn depths(map: &Map) -> Vec<f32> {
     deep
 }
 
-pub fn paint(map: &Map, worked: &[bool], dry: f32) -> ColorImage {
+pub fn paint(map: &Map, worked: &[bool], open: f32, dry: f32) -> ColorImage {
     let fine = FINE.min(MOST / map.width.max(map.height)).max(1);
     let size = [map.width * fine, map.height * fine];
-    let country = Country { map, deep: depths(map), dry, worked };
+    let country = Country { map, deep: depths(map), dry, worked, open };
     let each = 1.0 / fine as f32;
     let pixels = (0..size[0] * size[1])
         .map(|i| {
-            let c = country.colour((i % size[0]) as f32 * each, (i / size[0]) as f32 * each);
+            let c = country.colour((i % size[0]) as f32 * each, (i / size[0]) as f32 * each, each);
             Color32::from_rgb(c[0] as u8, c[1] as u8, c[2] as u8)
         })
         .collect();
@@ -23768,12 +23863,13 @@ impl App {
     /// The ground is painted once for each map and then only stretched.
     fn ground(&mut self, ctx: &egui::Context) -> egui::TextureId {
         let w = &self.world;
-        let key = (self.pack, w.config.seed, self.towns_on_map.tilled);
+        // Painted again when the farms or the way they are laid out change.
+        let key = (self.pack, w.config.seed, self.towns_on_map.tilled * 16 + (assets::open_fields(w) * 10.0) as u32);
         if let Some((_, texture)) = self.ground.as_ref().filter(|g| g.0 == key) {
             return texture.id();
         }
         let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::of(w).1.dry), smooth);
+        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::open_fields(w), assets::of(w).1.dry), smooth);
         let id = texture.id();
         self.ground = Some((key, texture));
         id
@@ -23783,7 +23879,8 @@ impl App {
     /// view leaves it or draws much nearer or further.
     fn close_ground(&mut self, ctx: &egui::Context, view: Rect, tile: f32) -> (egui::TextureId, Rect) {
         let w = &self.world;
-        let key = (self.pack, w.config.seed, self.towns_on_map.tilled);
+        // Painted again when the farms or the way they are laid out change.
+        let key = (self.pack, w.config.seed, self.towns_on_map.tilled * 16 + (assets::open_fields(w) * 10.0) as u32);
         if let Some(c) = self.close.as_ref() {
             let near = tile / c.tile;
             if c.key == key && c.covers.contains_rect(view) && (0.75..1.34).contains(&near) {
@@ -23795,7 +23892,7 @@ impl App {
         let points = covers.size() * tile / 2.0;
         let shrink = (720.0 / points.x).min(480.0 / points.y).min(1.0);
         let size = [(points.x * shrink).ceil().max(2.0) as usize, (points.y * shrink).ceil().max(2.0) as usize];
-        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
+        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::open_fields(w), assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
         let texture = ctx.load_texture("close ground", picture, egui::TextureOptions::LINEAR);
         let id = texture.id();
         self.close = Some(Close { key, tile, covers, texture });
@@ -24548,10 +24645,6 @@ pub struct Field {
 }
 
 impl Field {
-    /// The line a share of the way across.
-    pub fn across(&self, share: f32) -> Vec<Pos2> {
-        self.left.iter().zip(&self.right).map(|(&a, &b)| a.lerp(b, share)).collect()
-    }
 }
 
 /// One building or field. `at` is the middle of its footing.
@@ -26807,55 +26900,6 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     land(painter, art, plan, year, scenery.dry, paved, &footings);
     let bu = plan.bu;
     let white = Color32::WHITE;
-    for (k, fields) in plan.fields.iter().enumerate() {
-        let Some(site) = town.sites.get(k) else { continue };
-        // Sown as far as the farm is worked; the rest lies fallow.
-        let sown = (fields.len() as f64 * site.level).round() as usize;
-        for (n, q) in fields.iter().enumerate() {
-            let season = year.at(k * 97 + n);
-            let crop = n < sown && season != Season::Winter;
-            let origin = plan.area.min;
-            let soil = Color32::from_rgb(214, 188, 164);
-            art.ribbon(painter, Ground::Earth, &q.left, &q.right, origin, 90.0 * unit, soil);
-            // Autumn fields are gold, some of them already cut.
-            let cut = season == Season::Autumn && n % 3 == 1;
-            let (wide, tint) = match season {
-                _ if !crop => (1.4, Color32::from_rgb(120, 96, 76)),
-                Season::Spring => (1.8, Color32::from_rgb(190, 235, 140)),
-                Season::Summer if n % 2 == 0 => (4.5, Color32::from_rgb(180, 225, 130)),
-                Season::Summer => (4.5, Color32::from_rgb(250, 235, 150)),
-                _ if cut => (1.5, Color32::from_rgb(255, 225, 140)),
-                _ => (5.5, Color32::from_rgb(255, 205, 100)),
-            };
-            // Furrows that follow the strip.
-            let kind = if crop { Ground::Meadow } else { Ground::Earth };
-            for share in [0.18, 0.39, 0.61, 0.82] {
-                art.way(painter, kind, &q.across(share), wide * unit, 2.0 * unit, origin, 90.0 * unit, tint);
-            }
-            if crop && season == Season::Autumn && !cut {
-                for share in [0.3, 0.7] {
-                    for (i, &at) in q.across(share).iter().enumerate().step_by(2) {
-                        art.draw(painter, "wheat", 0, at, bu * 0.5, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
-                    }
-                }
-            }
-            if deep > 0.0 {
-                art.ribbon(painter, Ground::Snow, &q.left, &q.right, origin, 90.0 * unit, Color32::from_white_alpha((deep * 190.0) as u8));
-            }
-            let mut edge = q.left.clone();
-            edge.extend(q.right.iter().rev());
-            painter.add(Shape::closed_line(edge, Stroke::new(1.3 * unit, Color32::from_rgba_unmultiplied(62, 84, 34, 150))));
-        }
-        if let Some(q) = fields.first() {
-            let r = Rect::from_points(&q.across(0.5)).expand(0.4 * bu);
-            let card = Card::new(format!("The Fields of {}", title_case(&w.shop_name(s, k))), "Strips held in the common field")
-                .row("Drawn", format!("{} strips", fields.len()))
-                .row("Sown", format!("{sown}"))
-                .row("Lying fallow", format!("{}", fields.len().saturating_sub(sown)))
-                .row("Season", year.name());
-            explain(ui, r, ("field", k), style_card, card);
-        }
-    }
 
     let size = w.config.people.house_size;
     let households = folk.households_of(s);
@@ -27600,20 +27644,6 @@ impl Sprites {
 
     /// A strip of ground between two edges of as many points each.
     #[allow(clippy::too_many_arguments)]
-    pub fn ribbon(&self, painter: &Painter, kind: Ground, left: &[Pos2], right: &[Pos2], origin: Pos2, size: f32, tint: Color32) {
-        let mut mesh = Mesh::with_texture(self.ground[kind as usize].id());
-        for (&a, &b) in left.iter().zip(right) {
-            for pos in [a, b] {
-                mesh.vertices.push(Vertex { pos, uv: ((pos - origin) / size).to_pos2(), color: tint });
-            }
-        }
-        for i in 1..left.len().min(right.len()) as u32 {
-            let a = 2 * i - 2;
-            mesh.indices.extend([a, a + 1, a + 3, a, a + 3, a + 2]);
-        }
-        painter.add(Shape::mesh(mesh));
-    }
-
     /// A way along a line, `wide` points across, fading out over `soft` at
     /// either side.
     #[allow(clippy::too_many_arguments)]

@@ -66,7 +66,10 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
         let households = (home.people * crate::real::each(&w.config) / w.config.people.house_size).round() as usize;
         // From high up a roof stands for several.
         let roofs = households.clamp(1, if v.unit < LEAST { 18 } else { 80 });
-        let hamlets = roofs.div_ceil(10).max(3);
+        // Where the fields lie open people live side by side; once enclosed,
+        // each farm stands on its own land with its barns about it.
+        let apart = assets::open_fields(w) < 0.3;
+        let hamlets = roofs.div_ceil(if apart { 3 } else { 10 }).max(3);
         let luck = |n: usize, salt: u32| art::jitter(home.tile * 31 + n, salt) - 0.5;
         let own = town == home.tile;
         let middles: Vec<Vec2> = (0..hamlets)
@@ -94,7 +97,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
             let along = Vec2::new(1.0, luck(h, 11)).normalized() * 9.0 * bu;
             lane(vec![screen(middle - along), screen(middle), screen(middle + along)], wide * 0.7);
             // Stock on the grass beside it.
-            if v.unit >= 6.0 {
+            if v.unit >= 6.0 && (!apart || h % 3 == 0) {
                 for k in 0..6 {
                     let n = h * 16 + k;
                     let spot = middle + Vec2::new(8.0 + luck(n, 19) * 7.0, 7.0 + luck(n, 23) * 4.0) * bu;
@@ -103,7 +106,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                     }
                 }
             }
-            for k in 0..16 {
+            for k in 0..if apart { 5 } else { 16 } {
                 let n = h * 16 + k;
                 let spot = middle + Vec2::new(luck(n, 13), luck(n, 17)) * 17.0 * bu;
                 if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
@@ -119,7 +122,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
             let side = if (k / hamlets) % 2 == 0 { 1.0 } else { -1.0 };
             let spot = middle + along * ((step / 2.0).floor() - 2.0 + luck(k, 5) * 0.5) * 3.2 * bu + along.rot90() * side * (2.0 + luck(k, 7)) * bu;
             if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
-                let barn = k % 5 == 4;
+                let barn = if apart { (k / hamlets) % 3 != 0 } else { k % 5 == 4 };
                 things.push((screen(spot), Thing::House(if barn { "barn" } else { "cottage" }, size * if barn { 1.0 } else { 0.85 })));
             }
         }
@@ -144,7 +147,9 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                     Terrain::Forest => 0.9,
                     Terrain::Mountain => 0.15,
                     Terrain::Sea => 0.0,
-                    _ => 0.09,
+                    // Single trees are specks from high up.
+                    _ if v.unit >= 6.0 => 0.09,
+                    _ => 0.0,
                 };
                 if art::jitter(n, 73) < share && !ground::wet(&w.map, spot.x, spot.y) {
                     things.push((screen(spot), Thing::Tree(tree(n), size * (0.8 + 0.4 * art::jitter(n, 74)))));

@@ -983,12 +983,13 @@ impl App {
     /// The ground is painted once for each map and then only stretched.
     fn ground(&mut self, ctx: &egui::Context) -> egui::TextureId {
         let w = &self.world;
-        let key = (self.pack, w.config.seed, self.towns_on_map.tilled);
+        // Painted again when the farms or the way they are laid out change.
+        let key = (self.pack, w.config.seed, self.towns_on_map.tilled * 16 + (assets::open_fields(w) * 10.0) as u32);
         if let Some((_, texture)) = self.ground.as_ref().filter(|g| g.0 == key) {
             return texture.id();
         }
         let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::of(w).1.dry), smooth);
+        let texture = ctx.load_texture("ground", ground::paint(&w.map, &self.towns_on_map.worked, assets::open_fields(w), assets::of(w).1.dry), smooth);
         let id = texture.id();
         self.ground = Some((key, texture));
         id
@@ -998,7 +999,8 @@ impl App {
     /// view leaves it or draws much nearer or further.
     fn close_ground(&mut self, ctx: &egui::Context, view: Rect, tile: f32) -> (egui::TextureId, Rect) {
         let w = &self.world;
-        let key = (self.pack, w.config.seed, self.towns_on_map.tilled);
+        // Painted again when the farms or the way they are laid out change.
+        let key = (self.pack, w.config.seed, self.towns_on_map.tilled * 16 + (assets::open_fields(w) * 10.0) as u32);
         if let Some(c) = self.close.as_ref() {
             let near = tile / c.tile;
             if c.key == key && c.covers.contains_rect(view) && (0.75..1.34).contains(&near) {
@@ -1010,7 +1012,7 @@ impl App {
         let points = covers.size() * tile / 2.0;
         let shrink = (720.0 / points.x).min(480.0 / points.y).min(1.0);
         let size = [(points.x * shrink).ceil().max(2.0) as usize, (points.y * shrink).ceil().max(2.0) as usize];
-        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
+        let picture = ground::window(&w.map, &self.towns_on_map.worked, assets::open_fields(w), assets::of(w).1.dry, (covers.min.x, covers.min.y), (covers.max.x, covers.max.y), size);
         let texture = ctx.load_texture("close ground", picture, egui::TextureOptions::LINEAR);
         let id = texture.id();
         self.close = Some(Close { key, tile, covers, texture });

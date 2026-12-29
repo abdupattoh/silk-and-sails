@@ -154,20 +154,6 @@ impl Sprites {
 
     /// A strip of ground between two edges of as many points each.
     #[allow(clippy::too_many_arguments)]
-    pub fn ribbon(&self, painter: &Painter, kind: Ground, left: &[Pos2], right: &[Pos2], origin: Pos2, size: f32, tint: Color32) {
-        let mut mesh = Mesh::with_texture(self.ground[kind as usize].id());
-        for (&a, &b) in left.iter().zip(right) {
-            for pos in [a, b] {
-                mesh.vertices.push(Vertex { pos, uv: ((pos - origin) / size).to_pos2(), color: tint });
-            }
-        }
-        for i in 1..left.len().min(right.len()) as u32 {
-            let a = 2 * i - 2;
-            mesh.indices.extend([a, a + 1, a + 3, a, a + 3, a + 2]);
-        }
-        painter.add(Shape::mesh(mesh));
-    }
-
     /// A way along a line, `wide` points across, fading out over `soft` at
     /// either side.
     #[allow(clippy::too_many_arguments)]

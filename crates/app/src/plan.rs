@@ -83,10 +83,6 @@ pub struct Field {
 }
 
 impl Field {
-    /// The line a share of the way across.
-    pub fn across(&self, share: f32) -> Vec<Pos2> {
-        self.left.iter().zip(&self.right).map(|(&a, &b)| a.lerp(b, share)).collect()
-    }
 }
 
 /// One building or field. `at` is the middle of its footing.

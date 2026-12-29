@@ -314,55 +314,6 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     land(painter, art, plan, year, scenery.dry, paved, &footings);
     let bu = plan.bu;
     let white = Color32::WHITE;
-    for (k, fields) in plan.fields.iter().enumerate() {
-        let Some(site) = town.sites.get(k) else { continue };
-        // Sown as far as the farm is worked; the rest lies fallow.
-        let sown = (fields.len() as f64 * site.level).round() as usize;
-        for (n, q) in fields.iter().enumerate() {
-            let season = year.at(k * 97 + n);
-            let crop = n < sown && season != Season::Winter;
-            let origin = plan.area.min;
-            let soil = Color32::from_rgb(214, 188, 164);
-            art.ribbon(painter, Ground::Earth, &q.left, &q.right, origin, 90.0 * unit, soil);
-            // Autumn fields are gold, some of them already cut.
-            let cut = season == Season::Autumn && n % 3 == 1;
-            let (wide, tint) = match season {
-                _ if !crop => (1.4, Color32::from_rgb(120, 96, 76)),
-                Season::Spring => (1.8, Color32::from_rgb(190, 235, 140)),
-                Season::Summer if n % 2 == 0 => (4.5, Color32::from_rgb(180, 225, 130)),
-                Season::Summer => (4.5, Color32::from_rgb(250, 235, 150)),
-                _ if cut => (1.5, Color32::from_rgb(255, 225, 140)),
-                _ => (5.5, Color32::from_rgb(255, 205, 100)),
-            };
-            // Furrows that follow the strip.
-            let kind = if crop { Ground::Meadow } else { Ground::Earth };
-            for share in [0.18, 0.39, 0.61, 0.82] {
-                art.way(painter, kind, &q.across(share), wide * unit, 2.0 * unit, origin, 90.0 * unit, tint);
-            }
-            if crop && season == Season::Autumn && !cut {
-                for share in [0.3, 0.7] {
-                    for (i, &at) in q.across(share).iter().enumerate().step_by(2) {
-                        art.draw(painter, "wheat", 0, at, bu * 0.5, (light.time as f32 * 1.7 + (i + n) as f32).sin() * 0.015, white);
-                    }
-                }
-            }
-            if deep > 0.0 {
-                art.ribbon(painter, Ground::Snow, &q.left, &q.right, origin, 90.0 * unit, Color32::from_white_alpha((deep * 190.0) as u8));
-            }
-            let mut edge = q.left.clone();
-            edge.extend(q.right.iter().rev());
-            painter.add(Shape::closed_line(edge, Stroke::new(1.3 * unit, Color32::from_rgba_unmultiplied(62, 84, 34, 150))));
-        }
-        if let Some(q) = fields.first() {
-            let r = Rect::from_points(&q.across(0.5)).expand(0.4 * bu);
-            let card = Card::new(format!("The Fields of {}", title_case(&w.shop_name(s, k))), "Strips held in the common field")
-                .row("Drawn", format!("{} strips", fields.len()))
-                .row("Sown", format!("{sown}"))
-                .row("Lying fallow", format!("{}", fields.len().saturating_sub(sown)))
-                .row("Season", year.name());
-            explain(ui, r, ("field", k), style_card, card);
-        }
-    }
 
     let size = w.config.people.house_size;
     let households = folk.households_of(s);

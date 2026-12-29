@@ -164,6 +164,18 @@ static READ: LazyLock<Vec<(&str, Vec<Scenery>)>> = LazyLock::new(|| {
 
 /// The look of a world's towns in the year it has reached, and which of its
 /// set's periods that is.
+/// The share of farmland still in open fields in the year a world has reached:
+/// all of it in the middle ages, about half at the end of the seventeenth
+/// century and hardly any after the great enclosures.
+pub fn open_fields(w: &World) -> f32 {
+    let days = w.config.seasons.year_days;
+    match w.config.scenery.year + if days == 0 { 0 } else { (w.day / days) as i64 } {
+        ..1600 => 1.0,
+        1600..1760 => 0.5,
+        _ => 0.08,
+    }
+}
+
 pub fn of(w: &World) -> (usize, &'static Scenery) {
     let wanted = &w.config.scenery;
     let (_, periods) = READ.iter().find(|(name, _)| *name == wanted.assets).unwrap_or(&READ[0]);
