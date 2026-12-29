@@ -1,0 +1,7 @@
+# Under test: crowded towns lose more than they bear. Lay over either pack.
+# Above 150 heads (15,000 people) the death rate rises; wells, paving and
+# physicians hold it down.
+[people]
+crowding_from = 150
+crowding_deaths = 0.006
+unhoused_deaths = 0.015

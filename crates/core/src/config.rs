@@ -549,6 +549,15 @@ pub struct People {
     /// about as much as at home or more, rather than for its size alone.
     #[serde(default)]
     pub wage_pull: bool,
+    /// Town air: above this many heads, deaths a year rise by
+    /// crowding_deaths for each such number more, up to twice. 0 is no effect.
+    #[serde(default)]
+    pub crowding_from: u32,
+    #[serde(default)]
+    pub crowding_deaths: f64,
+    /// Added to the death rate of those with no roof at all.
+    #[serde(default)]
+    pub unhoused_deaths: f64,
     /// Days' walk within which households hear of a town.
     pub hear_days: u32,
     pub travel_cost_per_day: f64,
@@ -1234,6 +1243,10 @@ pub struct Market {
     /// Share of the gains above that paid out each day.
     #[serde(default = "a_fifth")]
     pub sweep: f64,
+    /// Share of a workshop's spare coin paid out each day. Under 1 it holds a
+    /// cushion, and pays on days when nothing was sold.
+    #[serde(default = "one")]
+    pub wage_sweep: f64,
     /// Share of the food they make that its makers may take for their own
     /// table, up to what they eat, without selling it and buying it back. 0, or
     /// left out, sends all of it through the market.
@@ -1392,6 +1405,9 @@ impl Config {
         }
         if self.transports.iter().any(|t| !(t.downstream > 0.0 && t.upstream > 0.0)) {
             return Err("a transport's downstream and upstream must be above 0".into());
+        }
+        if !(self.market.wage_sweep > 0.0 && self.market.wage_sweep <= 1.0) {
+            return Err("market: wage_sweep must be above 0 and at most 1".into());
         }
         if !(self.policies.food_price_cap >= 0.0 && self.policies.lent_days <= 365) {
             return Err("policies: food_price_cap must not be negative, lent_days at most 365".into());

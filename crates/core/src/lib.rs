@@ -1689,7 +1689,7 @@ made_by: vec![0.0; config.recipes.len()],
         for w in 0..self.settlements[s].sites.len() {
             let site = &self.settlements[s].sites[w];
             let keep = self.kept_back(site);
-            let spare = (site.cash - keep).max(0.0);
+            let spare = (site.cash - keep).max(0.0) * self.config.market.wage_sweep;
             self.settlements[s].sites[w].cash -= spare;
             self.earn(s, w, spare);
         }

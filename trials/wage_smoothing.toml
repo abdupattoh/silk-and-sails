@@ -1,0 +1,7 @@
+# Under test: workshops pay from a cushion, and households share less.
+# Lay over either pack.
+[market]
+wage_sweep = 0.15
+
+[labour]
+shared_income = 0.45

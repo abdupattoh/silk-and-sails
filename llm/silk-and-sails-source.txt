@@ -1,4 +1,4 @@
-Version: v0.30.276
+Version: v0.30.277
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -60,6 +60,7 @@ Files:
   tools/real_scale.py
   trials/age_of_sail.toml
   trials/bulk_ships.toml
+  trials/canals.toml
   trials/clamps/10_relief_by_group.toml
   trials/clamps/11_winter_siting.toml
   trials/clamps/12_stock_for_hands.toml
@@ -88,6 +89,8 @@ Files:
   trials/real_1400.toml
   trials/river_current.toml
   trials/smithy_1400.toml
+  trials/town_air.toml
+  trials/wage_smoothing.toml
   web/index.html
   packs/northern_1400.toml
   packs/steam_1850.toml
@@ -8801,6 +8804,30 @@ furs = { daily = 15.0, price = 1.75 }
 [merchants]
 sell_to_ships = true
 
+===== FILE: trials/canals.toml =====
+
+# Under test: towns inland cut canals and run barges between them.
+# Lay over packs/northern_1400.toml.
+[[work]]
+name = "canal cut"
+min_people = 150
+coin_per_head = 10.0
+days = 600
+room = 0.25
+berths = 2
+materials = { timber = 0.35 }
+
+[[transport]]
+name = "canal barge"
+needs = "canal cut"
+capacity = 300.0
+km_per_day = 25.0
+cost_per_day = 2.0
+price = 120.0
+share = 0.0
+cost = { plain = 1.2, fertile = 1.1, river = 1.0 }
+look = "barge"
+
 ===== FILE: trials/clamps/10_relief_by_group.toml =====
 
 # Famine relief follows the hungry households, not hungry towns.
@@ -9651,6 +9678,26 @@ iron = { price = 0.65, daily = 25.0 }
 name = "London"
 [outside.goods]
 tools = { price = 1.35, daily = 10.0 }
+
+===== FILE: trials/town_air.toml =====
+
+# Under test: crowded towns lose more than they bear. Lay over either pack.
+# Above 150 heads (15,000 people) the death rate rises; wells, paving and
+# physicians hold it down.
+[people]
+crowding_from = 150
+crowding_deaths = 0.006
+unhoused_deaths = 0.015
+
+===== FILE: trials/wage_smoothing.toml =====
+
+# Under test: workshops pay from a cushion, and households share less.
+# Lay over either pack.
+[market]
+wage_sweep = 0.15
+
+[labour]
+shared_income = 0.45
 
 ===== FILE: web/index.html =====
 
@@ -12048,6 +12095,15 @@ pub struct People {
     /// about as much as at home or more, rather than for its size alone.
     #[serde(default)]
     pub wage_pull: bool,
+    /// Town air: above this many heads, deaths a year rise by
+    /// crowding_deaths for each such number more, up to twice. 0 is no effect.
+    #[serde(default)]
+    pub crowding_from: u32,
+    #[serde(default)]
+    pub crowding_deaths: f64,
+    /// Added to the death rate of those with no roof at all.
+    #[serde(default)]
+    pub unhoused_deaths: f64,
     /// Days' walk within which households hear of a town.
     pub hear_days: u32,
     pub travel_cost_per_day: f64,
@@ -12733,6 +12789,10 @@ pub struct Market {
     /// Share of the gains above that paid out each day.
     #[serde(default = "a_fifth")]
     pub sweep: f64,
+    /// Share of a workshop's spare coin paid out each day. Under 1 it holds a
+    /// cushion, and pays on days when nothing was sold.
+    #[serde(default = "one")]
+    pub wage_sweep: f64,
     /// Share of the food they make that its makers may take for their own
     /// table, up to what they eat, without selling it and buying it back. 0, or
     /// left out, sends all of it through the market.
@@ -12891,6 +12951,9 @@ impl Config {
         }
         if self.transports.iter().any(|t| !(t.downstream > 0.0 && t.upstream > 0.0)) {
             return Err("a transport's downstream and upstream must be above 0".into());
+        }
+        if !(self.market.wage_sweep > 0.0 && self.market.wage_sweep <= 1.0) {
+            return Err("market: wage_sweep must be above 0 and at most 1".into());
         }
         if !(self.policies.food_price_cap >= 0.0 && self.policies.lent_days <= 365) {
             return Err("policies: food_price_cap must not be negative, lent_days at most 365".into());
@@ -18478,7 +18541,7 @@ made_by: vec![0.0; config.recipes.len()],
         for w in 0..self.settlements[s].sites.len() {
             let site = &self.settlements[s].sites[w];
             let keep = self.kept_back(site);
-            let spare = (site.cash - keep).max(0.0);
+            let spare = (site.cash - keep).max(0.0) * self.config.market.wage_sweep;
             self.settlements[s].sites[w].cash -= spare;
             self.earn(s, w, spare);
         }
@@ -20650,7 +20713,15 @@ impl World {
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
             let born = people * p.births_per_year * town.comfort / 365.0;
-            let rates = [p.hunger_deaths_per_year * (1.0 - town.comfort), sick, p.deaths_per_year * spared];
+            // Wells, paving and physicians spare the town air's dead too.
+            let crowd = if p.crowding_from > 0 {
+                (f64::from(town.population.saturating_sub(p.crowding_from)) / f64::from(p.crowding_from)).min(2.0)
+            } else {
+                0.0
+            };
+            let unhoused = (1.0 - town.houses * p.house_size / people.max(1.0)).clamp(0.0, 1.0);
+            let air = (p.crowding_deaths * crowd + p.unhoused_deaths * unhoused) * spared;
+            let rates = [p.hunger_deaths_per_year * (1.0 - town.comfort), sick + air, p.deaths_per_year * spared];
             let all: f64 = rates.iter().sum();
             let died = people * all / 365.0;
             town.birth_due += born;

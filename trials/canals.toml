@@ -1,0 +1,21 @@
+# Under test: towns inland cut canals and run barges between them.
+# Lay over packs/northern_1400.toml.
+[[work]]
+name = "canal cut"
+min_people = 150
+coin_per_head = 10.0
+days = 600
+room = 0.25
+berths = 2
+materials = { timber = 0.35 }
+
+[[transport]]
+name = "canal barge"
+needs = "canal cut"
+capacity = 300.0
+km_per_day = 25.0
+cost_per_day = 2.0
+price = 120.0
+share = 0.0
+cost = { plain = 1.2, fertile = 1.1, river = 1.0 }
+look = "barge"

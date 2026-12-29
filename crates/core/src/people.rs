@@ -18,7 +18,15 @@ impl World {
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
             let born = people * p.births_per_year * town.comfort / 365.0;
-            let rates = [p.hunger_deaths_per_year * (1.0 - town.comfort), sick, p.deaths_per_year * spared];
+            // Wells, paving and physicians spare the town air's dead too.
+            let crowd = if p.crowding_from > 0 {
+                (f64::from(town.population.saturating_sub(p.crowding_from)) / f64::from(p.crowding_from)).min(2.0)
+            } else {
+                0.0
+            };
+            let unhoused = (1.0 - town.houses * p.house_size / people.max(1.0)).clamp(0.0, 1.0);
+            let air = (p.crowding_deaths * crowd + p.unhoused_deaths * unhoused) * spared;
+            let rates = [p.hunger_deaths_per_year * (1.0 - town.comfort), sick + air, p.deaths_per_year * spared];
             let all: f64 = rates.iter().sum();
             let died = people * all / 365.0;
             town.birth_due += born;
