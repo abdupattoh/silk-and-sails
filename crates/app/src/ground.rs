@@ -675,7 +675,9 @@ mod waterfront_tests {
 
     #[test]
     fn no_town_is_built_on_painted_water() {
-        let w = sim_core::World::new(sim_core::Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap());
+        let mut c = sim_core::Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap();
+        c.labour.settle_days = 0;
+        let w = sim_core::World::new(c);
         let mut towns = crate::townmap::Towns::default();
         towns.follow(&w, 1);
         let a_tile = crate::plan::points_a_tile(&w);

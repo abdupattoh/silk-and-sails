@@ -1,4 +1,4 @@
-Version: v0.30.260
+Version: v0.30.261
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -4747,56 +4747,56 @@ permissions:
   pages: write
   id-token: write
 
-# Let a publish finish: a newer push waits for it. Cancelling meant that pushes
-# close together could keep the page from ever updating.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
-  # Every test, slow ones too, beside the build rather than before it.
+  # Every test, slow ones too, beside the build rather than before it. A newer
+  # push stops the tests of an older commit.
   test:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-test-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: test-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: test-${{ runner.os }}-
-      - run: rustup update stable && rustup default stable
-      - run: cargo test --release --features sim-core/slow-tests
+          shared-key: fast-test
+      - run: cargo test --profile fast-test --features sim-core/slow-tests
 
   build:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-build-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
         with:
           # All commits: the version counts them.
           fetch-depth: 0
-      - uses: actions/cache@v6
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          path: |
-            ~/.cargo/bin
-            ~/.cargo/registry
-            target
-          key: web-${{ runner.os }}-wbg0.2.131-${{ hashFiles('Cargo.lock') }}
-          # A version bump changes Cargo.lock; most of an older build still serves.
-          restore-keys: web-${{ runner.os }}-wbg0.2.131-
-      - run: rustup update stable && rustup default stable
-      - run: rustup target add wasm32-unknown-unknown
-      - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version 0.2.131 --locked
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: wasm-web
+      # The version must match wasm-bindgen's in Cargo.lock.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.131
       - run: ./build-web.sh
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
 
+  # A publish under way is let finish. Stopping it for a newer push meant that
+  # pushes close together could keep the page from ever updating.
   deploy:
     needs: [test, build]
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -4844,8 +4844,11 @@ roadmap.
 
 ## Tests
 
-- `cargo test --release` is the quick set, for use while working.
-- `cargo test --release --features sim-core/slow-tests` is every test. Run it once before handing
+A test that only needs a world, not how a shipped one turns out, sets `settle_days = 0`. A test
+that builds several worlds one after another uses `spread` (tests/suite/main.rs).
+
+- `cargo test --profile fast-test` is the quick set, for use while working.
+- `cargo test --profile fast-test --features sim-core/slow-tests` is every test. Run it once before handing
   over a change to the engine or to a pack. The publish workflow runs it too.
 - A test that takes more than a few seconds is marked
   `#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]`.
@@ -4881,6 +4884,13 @@ resolver = "2"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
+
+# For tests: all the cores compile and link at once, without waiting on LTO.
+[profile.fast-test]
+inherits = "release"
+opt-level = 2
+lto = false
+codegen-units = 16
 
 ===== FILE: assets/README.md =====
 
@@ -20860,6 +20870,10 @@ use sim_core::{Move, World};
 /// One town of 3,000 among villages, on land good enough to leave them a
 /// surplus.
 fn city(orders: bool) -> World {
+    World::new(city_config(orders))
+}
+
+fn city_config(orders: bool) -> Config {
     let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     c.map.ranks[0].count = 1;
     c.map.ranks[0].population = [3000, 3000];
@@ -20872,7 +20886,7 @@ fn city(orders: bool) -> World {
     if !orders {
         c.provision = None;
     }
-    World::new(c)
+    c
 }
 
 fn largest(w: &World) -> usize {
@@ -20906,7 +20920,9 @@ fn ordering_ahead_brings_a_city_more_food() {
 
 #[test]
 fn orders_make_and_lose_nothing() {
-    let mut w = city(true);
+    let mut c = city_config(true);
+    c.labour.settle_days = 0;
+    let mut w = World::new(c);
     let goods = w.config.goods.len();
     let money = w.total_money();
     let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
@@ -20943,7 +20959,7 @@ fn a_fed_city_holds_more_people() {
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn an_income_holds_more_people_in_a_city() {
     let size = |income: bool| {
-        let mut c = city(true).config;
+        let mut c = city_config(true);
         if !income {
             c.ownership.as_mut().unwrap().tithe = 0.0;
             c.elite.at_seat = 0.0;
@@ -20983,7 +20999,8 @@ fn a_technique_waits_for_its_year() {
 
 #[test]
 fn moving_for_wages_and_quay_prices_make_and_lose_nothing() {
-    let mut c = city(true).config.clone();
+    let mut c = city_config(true);
+    c.labour.settle_days = 0;
     c.people.wage_pull = true;
     if let Some(export) = c.provision.as_mut().and_then(|p| p.export.as_mut()) {
         export.quay_prices = true;
@@ -21716,7 +21733,7 @@ fn the_well_off_buy_more_than_their_usual_goods() {
 fn traders_come_to_work_further_from_home() {
     let strayed = |wander: f64, seed: u64| {
         // A small, even world, where little else changes traders' rounds.
-        let mut c = without_city_income(shipped(0));
+        let mut c = without_city_income(pack(0));
         c.map.ranks.clear();
         (c.map.width, c.map.height, c.map.settlements, c.map.population) = (80, 50, 12, [70, 180]);
         c.traders.markets_known = 6;
@@ -21738,7 +21755,7 @@ fn traders_come_to_work_further_from_home() {
     // Some rounds change anyway, when a trader buys another vehicle elsewhere.
     // One map swings widely, so many are added up: six were too few once
     // ships took days to load.
-    let total = |wander: f64| (1..=24).map(|seed| strayed(wander, seed)).sum::<usize>();
+    let total = |wander: f64| crate::spread(1..=24, |seed| strayed(wander, seed)).iter().sum::<usize>();
     // Well above the rate the packs set, whose effect is lost among the rounds
     // that change anyway.
     let (with, without) = (total(0.2), total(0.0));
@@ -21777,7 +21794,7 @@ fn tools_wear_out_and_output_falls_without_them() {
     // One map swings by more than the loss, which is small for grain, so six
     // are added up.
     let total = |cut: bool| {
-        (1..=6).map(|seed| run_for(cut, seed)).fold((0.0, 0.0), |a, r| (a.0 + r.0, a.1 + r.1))
+        crate::spread(1..=6, |seed| run_for(cut, seed)).into_iter().fold((0.0, 0.0), |a, r| (a.0 + r.0, a.1 + r.1))
     };
     let ((supplied_kit, supplied), (cut_kit, cut)) = (total(false), total(true));
     assert!(cut_kit < supplied_kit * 0.4, "{cut_kit:.0} tools left without toolworks, {supplied_kit:.0} with");
@@ -22258,10 +22275,12 @@ fn loads_pay_porters_going_out_as_well_as_in() {
 fn few_towns_go_hungry_in_either_era() {
     for p in 0..PACKS.len() {
         let (mut towns, mut hungry, mut owners_fed) = (0.0, 0.0, 0.0);
-        for seed in 0..4 {
+        let worlds = crate::spread(0..4, |seed| {
             let mut c = shipped(p);
             c.seed = seed;
-            let w = run(c, 1500);
+            run(c, 1500)
+        });
+        for w in &worlds {
             for (s, t) in w.settlements.iter().enumerate().filter(|t| t.1.population > 0) {
                 towns += 1.0;
                 hungry += f64::from(u8::from(t.comfort < 0.9));
@@ -22865,6 +22884,9 @@ use sim_core::World;
 fn world() -> World {
     let mut config = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     config.labour.settle_days = 0;
+    // Births and marriages are what is tested: most of the 700 carts only cost
+    // time.
+    config.traders.count = 120;
     World::new(config)
 }
 
@@ -23006,8 +23028,12 @@ use sim_core::{Config, World};
 
 const PACKS: [&str; 2] = [include_str!("../../../../packs/northern_1400.toml"), include_str!("../../../../packs/steam_1850.toml")];
 
+/// A pack that opens without rehearsing. The books must add up from any start,
+/// and an unrehearsed one is the harder.
 fn pack(p: usize) -> Config {
-    Config::parse(PACKS[p]).unwrap()
+    let mut c = Config::parse(PACKS[p]).unwrap();
+    c.labour.settle_days = 0;
+    c
 }
 
 /// Money and goods add up, and nothing is negative or unbounded.
@@ -23094,13 +23120,11 @@ fn extreme_settings_do_not_break_the_books() {
         }),
         ("robbers everywhere", |c| (c.bandits.chance_per_day, c.bandits.sea_chance) = (1.0, 1.0)),
     ];
-    for (what, edit) in cases {
-        for p in 0..PACKS.len() {
-            let mut c = pack(p);
-            edit(&mut c);
-            run_checked(c, 240, what);
-        }
-    }
+    crate::spread(cases.iter().flat_map(|&case| (0..PACKS.len()).map(move |p| (case, p))), |((what, edit), p)| {
+        let mut c = pack(p);
+        edit(&mut c);
+        run_checked(c, 240, what);
+    });
 }
 
 #[test]
@@ -23127,13 +23151,11 @@ fn settings_moved_while_running_keep_the_books() {
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn long_runs_on_many_maps_keep_the_books() {
-    for p in 0..PACKS.len() {
-        for seed in 0..6 {
-            let mut c = pack(p);
-            c.seed = 9000 + seed * 37;
-            run_checked(c, 1800, &format!("pack {p}, seed {seed}"));
-        }
-    }
+    crate::spread((0..PACKS.len()).flat_map(|p| (0..6).map(move |seed| (p, seed))), |(p, seed)| {
+        let mut c = pack(p);
+        c.seed = 9000 + seed * 37;
+        run_checked(c, 1800, &format!("pack {p}, seed {seed}"));
+    });
 }
 
 /// Each change waiting to be measured, switched on in both eras: it must load,
@@ -23144,22 +23166,22 @@ fn every_trial_of_the_clamp_audit_keeps_the_books() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
     let trials: Vec<_> = std::fs::read_dir(format!("{root}/trials/clamps")).unwrap().map(|f| f.unwrap().path()).collect();
     assert!(trials.len() > 8);
-    for pack in ["northern_1400", "steam_1850"] {
+    let runs = ["northern_1400", "steam_1850"].into_iter().flat_map(|pack| trials.iter().map(move |trial| (pack, trial)));
+    crate::spread(runs, |(pack, trial)| {
         let base = std::fs::read_to_string(format!("{root}/packs/{pack}.toml")).unwrap();
-        for trial in &trials {
-            let what = format!("{pack} with {}", trial.display());
-            let change = std::fs::read_to_string(trial).unwrap();
-            let config = sim_core::Config::parse_region(&base, &change).unwrap_or_else(|e| panic!("{what}: {e}"));
-            let mut w = World::new(config);
-            let books = Books::open(&w);
-            for day in 1..=120 {
-                w.step();
-                if day % 40 == 0 {
-                    books.check(&w, &what);
-                }
+        let what = format!("{pack} with {}", trial.display());
+        let change = std::fs::read_to_string(trial).unwrap();
+        let mut config = Config::parse_region(&base, &change).unwrap_or_else(|e| panic!("{what}: {e}"));
+        config.labour.settle_days = 0;
+        let mut w = World::new(config);
+        let books = Books::open(&w);
+        for day in 1..=120 {
+            w.step();
+            if day % 40 == 0 {
+                books.check(&w, &what);
             }
         }
-    }
+    });
 }
 
 ===== FILE: crates/core/tests/suite/hazards.rs =====
@@ -23234,6 +23256,30 @@ fn what_one_town_sends_another_receives() {
 //! file waiting on another. Name a file to run only its tests:
 //! `cargo test --release region::`
 
+use std::sync::Mutex;
+
+/// Runs `f` on each item over all the cores, and gives the results in order. A
+/// test is one thread, so one that builds world after world would otherwise
+/// leave the other cores idle at the end of the run.
+fn spread<T: Send, R: Send>(items: impl IntoIterator<Item = T>, f: impl Fn(T) -> R + Sync) -> Vec<R> {
+    let items: Vec<T> = items.into_iter().collect();
+    let waiting = Mutex::new(items.into_iter().enumerate());
+    let done = Mutex::new(Vec::new());
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    std::thread::scope(|scope| {
+        for _ in 0..cores {
+            scope.spawn(|| loop {
+                let Some((i, item)) = waiting.lock().unwrap().next() else { break };
+                let result = f(item);
+                done.lock().unwrap().push((i, result));
+            });
+        }
+    });
+    let mut done = done.into_inner().unwrap();
+    done.sort_by_key(|x| x.0);
+    done.into_iter().map(|x| x.1).collect()
+}
+
 mod city;
 mod economy;
 mod folk;
@@ -23288,13 +23334,16 @@ fn finland_feeds_itself() {
     for pack in [PACK, steam] {
         // Its land is thin, so one map can go hungry: several are taken.
         let (mut fed, mut brewed) = (0.0, true);
-        for seed in 1..=3 {
+        let worlds = crate::spread(1..=3, |seed| {
             let mut c = Config::parse_region(pack, FINLAND).unwrap();
             c.seed = seed;
             let mut w = World::new(c);
             for _ in 0..365 * 3 {
                 w.step();
             }
+            w
+        });
+        for w in &worlds {
             let towns = || w.settlements.iter().filter(|t| t.outside.is_none());
             let people: f64 = towns().map(|t| f64::from(t.population)).sum();
             fed += towns().map(|t| f64::from(t.population) * t.comfort).sum::<f64>() / people / 3.0;
@@ -27602,7 +27651,9 @@ mod waterfront_tests {
 
     #[test]
     fn no_town_is_built_on_painted_water() {
-        let w = sim_core::World::new(sim_core::Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap());
+        let mut c = sim_core::Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap();
+        c.labour.settle_days = 0;
+        let w = sim_core::World::new(c);
         let mut towns = crate::townmap::Towns::default();
         towns.follow(&w, 1);
         let a_tile = crate::plan::points_a_tile(&w);
@@ -30538,7 +30589,9 @@ mod tests {
 
     #[test]
     fn roads_wind_and_still_meet() {
-        let w = World::new(Config::parse(PACKS[0]).unwrap());
+        let mut c = Config::parse(PACKS[0]).unwrap();
+        c.labour.settle_days = 0;
+        let w = World::new(c);
         let cols = w.map.width;
         let mut bent = 0.0_f32;
         for a in (0..w.map.width * w.map.height - 1).filter(|a| a % cols != cols - 1) {
@@ -31879,8 +31932,15 @@ mod tests {
     use super::*;
     use sim_core::config::Config;
 
+    /// A world's first day, without rehearsing: all that a layout reads.
+    fn unrehearsed(pack: &str) -> World {
+        let mut c = Config::parse(pack).unwrap();
+        c.labour.settle_days = 0;
+        World::new(c)
+    }
+
     fn world() -> World {
-        World::new(Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap())
+        unrehearsed(include_str!("../../../packs/northern_1400.toml"))
     }
 
     fn peopled(w: &mut World, t: usize, people: u32) {
@@ -31898,7 +31958,7 @@ mod tests {
 
     #[test]
     fn no_house_stands_in_the_goods_yard_or_roofs_the_railway() {
-        let mut w = World::new(Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap());
+        let mut w = unrehearsed(include_str!("../../../packs/steam_1850.toml"));
         for t in 0..w.settlements.len() {
             peopled(&mut w, t, 900);
             let plan = lay_out(&w, t, &inland(&dry));

@@ -10,56 +10,56 @@ permissions:
   pages: write
   id-token: write
 
-# Let a publish finish: a newer push waits for it. Cancelling meant that pushes
-# close together could keep the page from ever updating.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
-  # Every test, slow ones too, beside the build rather than before it.
+  # Every test, slow ones too, beside the build rather than before it. A newer
+  # push stops the tests of an older commit.
   test:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-test-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: test-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: test-${{ runner.os }}-
-      - run: rustup update stable && rustup default stable
-      - run: cargo test --release --features sim-core/slow-tests
+          shared-key: fast-test
+      - run: cargo test --profile fast-test --features sim-core/slow-tests
 
   build:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-build-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
         with:
           # All commits: the version counts them.
           fetch-depth: 0
-      - uses: actions/cache@v6
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          path: |
-            ~/.cargo/bin
-            ~/.cargo/registry
-            target
-          key: web-${{ runner.os }}-wbg0.2.131-${{ hashFiles('Cargo.lock') }}
-          # A version bump changes Cargo.lock; most of an older build still serves.
-          restore-keys: web-${{ runner.os }}-wbg0.2.131-
-      - run: rustup update stable && rustup default stable
-      - run: rustup target add wasm32-unknown-unknown
-      - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version 0.2.131 --locked
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: wasm-web
+      # The version must match wasm-bindgen's in Cargo.lock.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.131
       - run: ./build-web.sh
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
 
+  # A publish under way is let finish. Stopping it for a newer push meant that
+  # pushes close together could keep the page from ever updating.
   deploy:
     needs: [test, build]
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

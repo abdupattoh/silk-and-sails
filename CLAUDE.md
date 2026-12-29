@@ -30,8 +30,11 @@ roadmap.
 
 ## Tests
 
-- `cargo test --release` is the quick set, for use while working.
-- `cargo test --release --features sim-core/slow-tests` is every test. Run it once before handing
+A test that only needs a world, not how a shipped one turns out, sets `settle_days = 0`. A test
+that builds several worlds one after another uses `spread` (tests/suite/main.rs).
+
+- `cargo test --profile fast-test` is the quick set, for use while working.
+- `cargo test --profile fast-test --features sim-core/slow-tests` is every test. Run it once before handing
   over a change to the engine or to a pack. The publish workflow runs it too.
 - A test that takes more than a few seconds is marked
   `#[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]`.

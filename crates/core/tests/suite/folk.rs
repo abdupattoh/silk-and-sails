@@ -7,6 +7,9 @@ use sim_core::World;
 fn world() -> World {
     let mut config = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     config.labour.settle_days = 0;
+    // Births and marriages are what is tested: most of the 700 carts only cost
+    // time.
+    config.traders.count = 120;
     World::new(config)
 }
 

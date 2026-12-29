@@ -4,6 +4,10 @@ use sim_core::{Move, World};
 /// One town of 3,000 among villages, on land good enough to leave them a
 /// surplus.
 fn city(orders: bool) -> World {
+    World::new(city_config(orders))
+}
+
+fn city_config(orders: bool) -> Config {
     let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
     c.map.ranks[0].count = 1;
     c.map.ranks[0].population = [3000, 3000];
@@ -16,7 +20,7 @@ fn city(orders: bool) -> World {
     if !orders {
         c.provision = None;
     }
-    World::new(c)
+    c
 }
 
 fn largest(w: &World) -> usize {
@@ -50,7 +54,9 @@ fn ordering_ahead_brings_a_city_more_food() {
 
 #[test]
 fn orders_make_and_lose_nothing() {
-    let mut w = city(true);
+    let mut c = city_config(true);
+    c.labour.settle_days = 0;
+    let mut w = World::new(c);
     let goods = w.config.goods.len();
     let money = w.total_money();
     let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
@@ -87,7 +93,7 @@ fn a_fed_city_holds_more_people() {
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn an_income_holds_more_people_in_a_city() {
     let size = |income: bool| {
-        let mut c = city(true).config;
+        let mut c = city_config(true);
         if !income {
             c.ownership.as_mut().unwrap().tithe = 0.0;
             c.elite.at_seat = 0.0;
@@ -127,7 +133,8 @@ fn a_technique_waits_for_its_year() {
 
 #[test]
 fn moving_for_wages_and_quay_prices_make_and_lose_nothing() {
-    let mut c = city(true).config.clone();
+    let mut c = city_config(true);
+    c.labour.settle_days = 0;
     c.people.wage_pull = true;
     if let Some(export) = c.provision.as_mut().and_then(|p| p.export.as_mut()) {
         export.quay_prices = true;

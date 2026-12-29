@@ -694,7 +694,7 @@ fn the_well_off_buy_more_than_their_usual_goods() {
 fn traders_come_to_work_further_from_home() {
     let strayed = |wander: f64, seed: u64| {
         // A small, even world, where little else changes traders' rounds.
-        let mut c = without_city_income(shipped(0));
+        let mut c = without_city_income(pack(0));
         c.map.ranks.clear();
         (c.map.width, c.map.height, c.map.settlements, c.map.population) = (80, 50, 12, [70, 180]);
         c.traders.markets_known = 6;
@@ -716,7 +716,7 @@ fn traders_come_to_work_further_from_home() {
     // Some rounds change anyway, when a trader buys another vehicle elsewhere.
     // One map swings widely, so many are added up: six were too few once
     // ships took days to load.
-    let total = |wander: f64| (1..=24).map(|seed| strayed(wander, seed)).sum::<usize>();
+    let total = |wander: f64| crate::spread(1..=24, |seed| strayed(wander, seed)).iter().sum::<usize>();
     // Well above the rate the packs set, whose effect is lost among the rounds
     // that change anyway.
     let (with, without) = (total(0.2), total(0.0));
@@ -755,7 +755,7 @@ fn tools_wear_out_and_output_falls_without_them() {
     // One map swings by more than the loss, which is small for grain, so six
     // are added up.
     let total = |cut: bool| {
-        (1..=6).map(|seed| run_for(cut, seed)).fold((0.0, 0.0), |a, r| (a.0 + r.0, a.1 + r.1))
+        crate::spread(1..=6, |seed| run_for(cut, seed)).into_iter().fold((0.0, 0.0), |a, r| (a.0 + r.0, a.1 + r.1))
     };
     let ((supplied_kit, supplied), (cut_kit, cut)) = (total(false), total(true));
     assert!(cut_kit < supplied_kit * 0.4, "{cut_kit:.0} tools left without toolworks, {supplied_kit:.0} with");
@@ -1236,10 +1236,12 @@ fn loads_pay_porters_going_out_as_well_as_in() {
 fn few_towns_go_hungry_in_either_era() {
     for p in 0..PACKS.len() {
         let (mut towns, mut hungry, mut owners_fed) = (0.0, 0.0, 0.0);
-        for seed in 0..4 {
+        let worlds = crate::spread(0..4, |seed| {
             let mut c = shipped(p);
             c.seed = seed;
-            let w = run(c, 1500);
+            run(c, 1500)
+        });
+        for w in &worlds {
             for (s, t) in w.settlements.iter().enumerate().filter(|t| t.1.population > 0) {
                 towns += 1.0;
                 hungry += f64::from(u8::from(t.comfort < 0.9));

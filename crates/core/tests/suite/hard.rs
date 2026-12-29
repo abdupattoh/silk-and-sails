@@ -5,8 +5,12 @@ use sim_core::{Config, World};
 
 const PACKS: [&str; 2] = [include_str!("../../../../packs/northern_1400.toml"), include_str!("../../../../packs/steam_1850.toml")];
 
+/// A pack that opens without rehearsing. The books must add up from any start,
+/// and an unrehearsed one is the harder.
 fn pack(p: usize) -> Config {
-    Config::parse(PACKS[p]).unwrap()
+    let mut c = Config::parse(PACKS[p]).unwrap();
+    c.labour.settle_days = 0;
+    c
 }
 
 /// Money and goods add up, and nothing is negative or unbounded.
@@ -93,13 +97,11 @@ fn extreme_settings_do_not_break_the_books() {
         }),
         ("robbers everywhere", |c| (c.bandits.chance_per_day, c.bandits.sea_chance) = (1.0, 1.0)),
     ];
-    for (what, edit) in cases {
-        for p in 0..PACKS.len() {
-            let mut c = pack(p);
-            edit(&mut c);
-            run_checked(c, 240, what);
-        }
-    }
+    crate::spread(cases.iter().flat_map(|&case| (0..PACKS.len()).map(move |p| (case, p))), |((what, edit), p)| {
+        let mut c = pack(p);
+        edit(&mut c);
+        run_checked(c, 240, what);
+    });
 }
 
 #[test]
@@ -126,13 +128,11 @@ fn settings_moved_while_running_keep_the_books() {
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn long_runs_on_many_maps_keep_the_books() {
-    for p in 0..PACKS.len() {
-        for seed in 0..6 {
-            let mut c = pack(p);
-            c.seed = 9000 + seed * 37;
-            run_checked(c, 1800, &format!("pack {p}, seed {seed}"));
-        }
-    }
+    crate::spread((0..PACKS.len()).flat_map(|p| (0..6).map(move |seed| (p, seed))), |(p, seed)| {
+        let mut c = pack(p);
+        c.seed = 9000 + seed * 37;
+        run_checked(c, 1800, &format!("pack {p}, seed {seed}"));
+    });
 }
 
 /// Each change waiting to be measured, switched on in both eras: it must load,
@@ -143,20 +143,20 @@ fn every_trial_of_the_clamp_audit_keeps_the_books() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
     let trials: Vec<_> = std::fs::read_dir(format!("{root}/trials/clamps")).unwrap().map(|f| f.unwrap().path()).collect();
     assert!(trials.len() > 8);
-    for pack in ["northern_1400", "steam_1850"] {
+    let runs = ["northern_1400", "steam_1850"].into_iter().flat_map(|pack| trials.iter().map(move |trial| (pack, trial)));
+    crate::spread(runs, |(pack, trial)| {
         let base = std::fs::read_to_string(format!("{root}/packs/{pack}.toml")).unwrap();
-        for trial in &trials {
-            let what = format!("{pack} with {}", trial.display());
-            let change = std::fs::read_to_string(trial).unwrap();
-            let config = sim_core::Config::parse_region(&base, &change).unwrap_or_else(|e| panic!("{what}: {e}"));
-            let mut w = World::new(config);
-            let books = Books::open(&w);
-            for day in 1..=120 {
-                w.step();
-                if day % 40 == 0 {
-                    books.check(&w, &what);
-                }
+        let what = format!("{pack} with {}", trial.display());
+        let change = std::fs::read_to_string(trial).unwrap();
+        let mut config = Config::parse_region(&base, &change).unwrap_or_else(|e| panic!("{what}: {e}"));
+        config.labour.settle_days = 0;
+        let mut w = World::new(config);
+        let books = Books::open(&w);
+        for day in 1..=120 {
+            w.step();
+            if day % 40 == 0 {
+                books.check(&w, &what);
             }
         }
-    }
+    });
 }

@@ -1982,7 +1982,9 @@ mod tests {
 
     #[test]
     fn roads_wind_and_still_meet() {
-        let w = World::new(Config::parse(PACKS[0]).unwrap());
+        let mut c = Config::parse(PACKS[0]).unwrap();
+        c.labour.settle_days = 0;
+        let w = World::new(c);
         let cols = w.map.width;
         let mut bent = 0.0_f32;
         for a in (0..w.map.width * w.map.height - 1).filter(|a| a % cols != cols - 1) {

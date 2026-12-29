@@ -1321,8 +1321,15 @@ mod tests {
     use super::*;
     use sim_core::config::Config;
 
+    /// A world's first day, without rehearsing: all that a layout reads.
+    fn unrehearsed(pack: &str) -> World {
+        let mut c = Config::parse(pack).unwrap();
+        c.labour.settle_days = 0;
+        World::new(c)
+    }
+
     fn world() -> World {
-        World::new(Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap())
+        unrehearsed(include_str!("../../../packs/northern_1400.toml"))
     }
 
     fn peopled(w: &mut World, t: usize, people: u32) {
@@ -1340,7 +1347,7 @@ mod tests {
 
     #[test]
     fn no_house_stands_in_the_goods_yard_or_roofs_the_railway() {
-        let mut w = World::new(Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap());
+        let mut w = unrehearsed(include_str!("../../../packs/steam_1850.toml"));
         for t in 0..w.settlements.len() {
             peopled(&mut w, t, 900);
             let plan = lay_out(&w, t, &inland(&dry));

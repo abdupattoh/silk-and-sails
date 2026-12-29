@@ -42,13 +42,16 @@ fn finland_feeds_itself() {
     for pack in [PACK, steam] {
         // Its land is thin, so one map can go hungry: several are taken.
         let (mut fed, mut brewed) = (0.0, true);
-        for seed in 1..=3 {
+        let worlds = crate::spread(1..=3, |seed| {
             let mut c = Config::parse_region(pack, FINLAND).unwrap();
             c.seed = seed;
             let mut w = World::new(c);
             for _ in 0..365 * 3 {
                 w.step();
             }
+            w
+        });
+        for w in &worlds {
             let towns = || w.settlements.iter().filter(|t| t.outside.is_none());
             let people: f64 = towns().map(|t| f64::from(t.population)).sum();
             fed += towns().map(|t| f64::from(t.population) * t.comfort).sum::<f64>() / people / 3.0;
