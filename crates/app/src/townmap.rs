@@ -112,6 +112,23 @@ impl Towns {
         self.places.get(s).map_or_else(|| tile_at(w, w.settlements[s].tile), |p| p.0)
     }
 
+    /// Where ships lie at a town whose plan has been laid out, in tiles.
+    pub fn quay(&self, w: &World, s: usize) -> Option<Vec2> {
+        let plan = &self.plans.get(s)?.as_ref()?.1;
+        let pier = plan.piers.get(plan.piers.len() / 2)?;
+        Some(self.places[s].0 + (pier.to_vec2() + plan.seaward * 2.4 * plan.bu) / plan::points_a_tile(w))
+    }
+
+    /// The end of the road by which one coming from `toward` (in tiles) enters
+    /// a town whose plan has been laid out.
+    pub fn gate(&self, w: &World, s: usize, toward: Vec2) -> Option<Vec2> {
+        let plan = &self.plans.get(s)?.as_ref()?.1;
+        let ends = [*plan.road.first()?, *plan.road.last()?];
+        let way = toward - self.places[s].0;
+        let end = ends.into_iter().max_by(|a, b| a.to_vec2().dot(way).total_cmp(&b.to_vec2().dot(way)))?;
+        Some(self.places[s].0 + end.to_vec2() / plan::points_a_tile(w))
+    }
+
     /// The town's plan, about its own middle. Laying one out takes a while, so
     /// only as many are begun in a frame as `spare` allows; until then a town
     /// has none, or the one it had.

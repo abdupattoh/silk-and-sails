@@ -1,20 +1,28 @@
 //! Comings and goings in the town being looked at. A day in the model passes
-//! in a moment, so each call is played out over a few seconds of real time,
-//! as many at once as there are bays and berths.
+//! in a moment, so each call is played out in real time, as many at once as
+//! there are bays and berths, everyone going at their own pace along the ways.
 
 use crate::art;
+use crate::plan::Plan;
 use crate::sprites::{SQUASH, Sprites};
-use crate::{hex, icons};
+use crate::{hex, icons, street};
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Vec2};
 use sim_core::{Move, World};
 
 const BAYS: usize = 4;
 const BERTHS: usize = 4;
-/// Seconds for each part of a call.
-const ARRIVE: f64 = 1.6;
-const CARRY: f64 = 2.0;
-const WAIT: f64 = 1.5;
-const LEAVE: f64 = 1.6;
+/// Paces over the ground, in units of the models a second.
+const LADEN: f32 = 0.55;
+const EMPTY: f32 = 0.8;
+const CART: f32 = 1.1;
+const SHIP: f32 = 0.7;
+/// Seconds a caller waits who has nothing to carry.
+const WAIT: f64 = 2.0;
+/// The longest a town waits on one caller's porters, in seconds.
+const MOST_CARRY: f64 = 40.0;
+const PORTERS: usize = 4;
+/// Porters walk this far behind one another.
+const APART: f32 = 1.2;
 
 struct Call {
     trader: usize,
@@ -23,21 +31,31 @@ struct Call {
     start: f64,
     unload: Option<(usize, f64)>,
     load: Option<(usize, f64)>,
-    /// When loading began.
-    loading: f64,
+    /// How long coming in, each lot's carrying and going take: known once the
+    /// ground to be covered is.
+    arrive: f64,
+    carry: [f64; 2],
+    leave: f64,
 }
 
 impl Call {
     fn unloaded(&self) -> f64 {
-        self.start + ARRIVE + if self.unload.is_some() { CARRY } else { 0.0 }
+        self.start + self.arrive + self.carry[0]
     }
 
     fn leaves(&self) -> f64 {
-        match self.load {
-            Some(_) => self.loading + CARRY + 0.3,
-            None => self.unloaded() + WAIT,
+        if self.arrive <= 0.0 {
+            return f64::MAX;
         }
+        self.unloaded() + if self.load.is_some() { self.carry[1] + 0.5 } else { WAIT }
     }
+}
+
+/// Ordered food being carted in to store.
+struct Dray {
+    good: usize,
+    start: f64,
+    long: f64,
 }
 
 #[derive(Default)]
@@ -45,6 +63,9 @@ pub struct Dock {
     town: usize,
     day: u64,
     calls: Vec<Call>,
+    drays: Vec<Dray>,
+    /// Those turned away for want of room on the last day.
+    queued: Vec<usize>,
     /// Arrivals and departures on the last day.
     pub arrived: usize,
     pub left: usize,
@@ -65,6 +86,8 @@ impl Dock {
     pub fn observe(&mut self, w: &World, now: f64) {
         self.day = w.day;
         (self.arrived, self.left) = (0, 0);
+        self.queued.clear();
+        self.drays.retain(|d| d.long <= 0.0 || now < d.start + d.long);
         let here = self.town;
         for m in w.moves.iter().filter(|m| m.town() == here) {
             match *m {
@@ -80,20 +103,28 @@ impl Dock {
                 Move::Loaded { trader, good, amount, .. } => {
                     self.left += 1;
                     if let Some(k) = self.call(w, trader, now) {
-                        let call = &mut self.calls[k];
-                        call.load = Some((good, amount));
-                        call.loading = now.max(call.unloaded());
+                        self.calls[k].load = Some((good, amount));
                     }
                 }
                 // Ordered food comes in the town's own wagons, not a trader's.
-                Move::Delivered { .. } | Move::Queued { .. } | Move::Departed { .. } => {}
+                Move::Delivered { good, .. } => {
+                    if self.drays.len() < 3 {
+                        self.drays.push(Dray { good, start: now + self.drays.len() as f64 * 2.0, long: 0.0 });
+                    }
+                }
+                Move::Queued { trader, .. } => {
+                    if !self.queued.contains(&trader) {
+                        self.queued.push(trader);
+                    }
+                }
+                Move::Departed { .. } => {}
             }
         }
     }
 
     /// The trader's call, begun now if there is a free place for it.
     fn call(&mut self, w: &World, trader: usize, now: f64) -> Option<usize> {
-        self.calls.retain(|c| now < c.leaves() + LEAVE);
+        self.calls.retain(|c| now < c.leaves() + c.leave);
         if let Some(k) = self.calls.iter().position(|c| c.trader == trader) {
             return Some(k);
         }
@@ -103,43 +134,54 @@ impl Dock {
         let bay = (0..places).find(|&b| {
             !self.calls.iter().any(|c| c.bay == b && w.config.transports[c.mode].quay == boat)
         })?;
-        self.calls.push(Call { trader, mode, bay, start: now, unload: None, load: None, loading: 0.0 });
+        self.calls.push(Call { trader, mode, bay, start: now, unload: None, load: None, arrive: 0.0, carry: [0.0; 2], leave: 0.0 });
         Some(self.calls.len() - 1)
     }
 
     /// Drops the calls under way; how the town is viewed stays.
     pub fn forget(&mut self) {
         self.calls.clear();
+        self.drays.clear();
+        self.queued.clear();
     }
 
     pub fn holds(&self, trader: usize) -> bool {
         self.calls.iter().any(|c| c.trader == trader)
     }
 
-    /// Draws the calls under way. `route` gives where a bay's callers come
-    /// from, stop and go to; `bend` holds a land caller to the road and
-    /// `store` gives the door of a good's store.
-    pub fn draw(
-        &mut self,
-        painter: &Painter,
-        art: &Sprites,
-        w: &World,
-        now: f64,
-        bu: f32,
-        seaward: Vec2,
-        follow: Option<usize>,
-        route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2),
-        bend: &dyn Fn(Pos2) -> Pos2,
-        store: &dyn Fn(usize) -> Pos2,
-    ) {
-        self.calls.retain(|c| now < c.leaves() + LEAVE);
-        let unit = bu / 27.0;
+    /// Draws the calls under way, the carts bringing ordered food in and those
+    /// waiting for room. `route` gives where a bay's callers come from, stop
+    /// and go to; `bend` holds a land caller to the road.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw(&mut self, painter: &Painter, art: &Sprites, w: &World, now: f64, plan: &Plan, follow: Option<usize>, route: &dyn Fn(bool, usize) -> (Pos2, Pos2, Pos2), bend: &dyn Fn(Pos2) -> Pos2) {
+        self.calls.retain(|c| now < c.leaves() + c.leave);
+        let (bu, seaward) = (plan.bu, plan.seaward);
         let mut seen = None;
-        for c in &self.calls {
+        for c in &mut self.calls {
             let transport = &w.config.transports[c.mode];
             let craft = transport.craft();
             // In along the road or up the water, and on again.
             let (from, stop, to) = route(transport.quay, c.bay);
+            // Callers are taken up a little way out.
+            let near = |p: Pos2| stop + (p - stop).normalized() * p.distance(stop).min(12.0 * bu);
+            let (from, to) = (near(from), near(to));
+            // The porters' way from a good's store to where this one stands.
+            let way_for = |g: usize| {
+                let mut way = plan.net.path(w.store_of(g), stop).unwrap_or_else(|| vec![plan.stores[w.store_of(g)].at]);
+                way.push(stop);
+                way
+            };
+            if c.arrive <= 0.0 {
+                let pace = bu * if transport.quay { SHIP } else { CART };
+                c.arrive = f64::from((from.distance(stop) / pace).max(1.0));
+                c.leave = f64::from((to.distance(stop) / pace).max(1.0));
+            }
+            for (k, lot) in [c.unload, c.load].into_iter().enumerate() {
+                if let (true, Some((g, _))) = (c.carry[k] <= 0.0, lot) {
+                    let long = street::length(&way_for(g)) + (PORTERS - 1) as f32 * APART * bu;
+                    c.carry[k] = f64::from(long / (LADEN * bu)).min(MOST_CARRY);
+                }
+            }
             let ease = |t: f64| {
                 let t = t.clamp(0.0, 1.0) as f32;
                 t * t * (3.0 - 2.0 * t)
@@ -148,36 +190,38 @@ impl Dock {
             // out again; carts go straight along, held to the road.
             let bow = if transport.quay { seaward * 5.0 * bu } else { Vec2::ZERO };
             let arc = |a: Pos2, m: Pos2, b: Pos2, t: f32| a.lerp(m, t).lerp(m.lerp(b, t), t);
+            let (start, arrive, leaves, leave) = (c.start, c.arrive, c.leaves(), c.leave);
             let at = |time: f64| -> Pos2 {
-                if time < c.start + ARRIVE {
-                    let t = ease((time - c.start) / ARRIVE);
+                if time < start + arrive {
+                    let t = ease((time - start) / arrive);
                     if transport.quay { arc(from, stop + bow, stop, t) } else { bend(from.lerp(stop, t)) }
-                } else if time < c.leaves() {
+                } else if time < leaves {
                     if transport.quay { stop } else { bend(stop) }
                 } else {
-                    let t = ease((time - c.leaves()) / LEAVE);
+                    let t = ease((time - leaves) / leave);
                     if transport.quay { arc(stop, stop + bow, to, t) } else { bend(stop.lerp(to, t)) }
                 }
             };
             let pos = at(now);
-            let moving = now < c.start + ARRIVE || now >= c.leaves();
+            let moving = now < start + arrive || now >= leaves;
             // The way it moves over the next instant; a road turns its carts.
             let ahead = at(now + 0.06) - pos;
             let ahead = if ahead.length() > 0.01 { ahead } else { pos - at(now - 0.06) };
             let moored = -seaward;
             let way = if !moving {
-                if transport.quay { moored } else { at(c.leaves() + 0.2) - pos }
-            } else if transport.quay && now >= c.leaves() {
+                if transport.quay { moored } else { at(leaves + 0.2) - pos }
+            } else if transport.quay && now >= leaves {
                 // It comes round from how it lay, and does not flip.
-                turned(moored, ahead, ease((now - c.leaves()) / (LEAVE * 0.45)))
+                turned(moored, ahead, ease((now - leaves) / (leave * 0.45)))
             } else {
                 ahead
             };
             // What is aboard changes as it is carried off and on.
-            let unloading = c.start + ARRIVE;
-            let aboard = if now < unloading + CARRY * 0.6 && c.unload.is_some() {
+            let unloading = start + arrive;
+            let loading = c.unloaded();
+            let aboard = if now < unloading + c.carry[0] * 0.5 && c.unload.is_some() {
                 c.unload.map(|l| l.0)
-            } else if c.load.is_some() && now > c.loading + CARRY * 0.6 {
+            } else if c.load.is_some() && now > loading + c.carry[1] * 0.5 {
                 c.load.map(|l| l.0)
             } else {
                 None
@@ -188,37 +232,151 @@ impl Dock {
                 seen = Some(pos);
                 painter.circle_stroke(pos, long * 0.7, eframe::egui::Stroke::new(2.5, crate::PICKED));
             }
-            let r = long * 0.5;
-            for (lot, begin, off) in [(c.unload, unloading, true), (c.load, c.loading, false)] {
+            for (k, (lot, begin, off)) in [(c.unload, unloading, true), (c.load, loading, false)].into_iter().enumerate() {
                 let Some((g, amount)) = lot else { continue };
-                if now < begin || now > begin + CARRY {
+                // The empty walk back goes on after the last load is in.
+                if now < begin || now > begin + c.carry[k] * 2.0 {
                     continue;
                 }
-                let good = &w.config.goods[g];
-                let door = store(g);
-                let (a, b) = if off { (stop, door) } else { (door, stop) };
-                // Porters one behind another.
-                for k in 0..4 {
-                    let t = ((now - begin) / CARRY) * 1.6 - f64::from(k) * 0.2;
-                    if !(0.0..=1.0).contains(&t) {
-                        continue;
-                    }
-                    let feet = a + (b - a) * t as f32;
-                    let h = 0.55 * bu;
-                    let step = ((now * 9.0) as f32 + k as f32).sin();
-                    art.person(painter, feet, h, Color32::from_rgb(170, 120, 60), step, b - a, c.trader * 4 + k as usize);
-                    icons::draw(painter, good.icon, feet - Vec2::new(0.0, h * 1.25), 6.0 * unit, hex(&good.color));
+                let mut way = way_for(g);
+                if off {
+                    way.reverse();
                 }
-                let text = format!("{}{} {}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::load(&w.config, amount * good.bulk), good.name);
-                let font = FontId::proportional(12.0);
-                let spot = stop + Vec2::new(0.0, r * 1.5);
-                let galley = painter.layout_no_wrap(text.clone(), font.clone(), art::INK);
-                let back = eframe::egui::Rect::from_center_size(spot, galley.size() + Vec2::new(8.0, 2.0));
-                painter.rect_filled(back, 3.0, Color32::from_white_alpha(220));
-                painter.text(spot, Align2::CENTER_CENTER, text, font, art::INK);
+                porters(painter, art, w, g, &way, (now - begin) as f32, bu, c.trader * 4);
+                if now <= begin + c.carry[k] {
+                    let good = &w.config.goods[g];
+                    let text = format!("{}{} {}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::load(&w.config, amount * good.bulk), good.name);
+                    let font = FontId::proportional(12.0);
+                    let spot = stop + Vec2::new(0.0, long * 0.75);
+                    let galley = painter.layout_no_wrap(text.clone(), font.clone(), art::INK);
+                    let back = eframe::egui::Rect::from_center_size(spot, galley.size() + Vec2::new(8.0, 2.0));
+                    painter.rect_filled(back, 3.0, Color32::from_white_alpha(220));
+                    painter.text(spot, Align2::CENTER_CENTER, text, font, art::INK);
+                }
             }
         }
+        self.drays(painter, art, w, now, plan);
+        self.queue(painter, art, w, now, plan);
         self.seen = seen;
+    }
+
+    /// Carts of ordered food from the road, or the quay, to their store, and
+    /// home empty.
+    fn drays(&mut self, painter: &Painter, art: &Sprites, w: &World, now: f64, plan: &Plan) {
+        let bu = plan.bu;
+        for d in &mut self.drays {
+            let from = plan.piers.first().copied().unwrap_or(plan.road[0]);
+            let store = w.store_of(d.good);
+            let Some(mut way) = plan.net.path(store, from) else { continue };
+            way.reverse();
+            let long = street::length(&way);
+            d.long = f64::from(2.0 * long / (CART * bu)).max(1.0);
+            let gone = (now - d.start) as f32 * CART * bu;
+            if gone < 0.0 || gone > 2.0 * long {
+                continue;
+            }
+            let loaded = gone < long;
+            let (mut pos, mut run) = street::at(&way, if loaded { gone } else { 2.0 * long - gone });
+            if !loaded {
+                run = -run;
+            }
+            pos += Vec2::new(-run.y, run.x) * 0.2 * bu;
+            art.vehicle(painter, sim_core::config::Craft::Cart, loaded, pos, 1.25 * bu, run, now, d.good, true);
+        }
+    }
+
+    /// Those with no room wait outside: boats at anchor, carts along the road.
+    fn queue(&self, painter: &Painter, art: &Sprites, w: &World, now: f64, plan: &Plan) {
+        let bu = plan.bu;
+        let (mut boats, mut carts) = (0, 0);
+        for &i in &self.queued {
+            let Some(t) = w.traders.get(i) else { continue };
+            let transport = &w.config.transports[t.mode];
+            let (pos, way, long) = if transport.quay {
+                if !plan.harbour || boats >= 8 {
+                    continue;
+                }
+                let side = plan.seaward.rot90();
+                let pos = plan.piers[plan.piers.len() / 2] + (plan.seaward * (10.0 + 2.0 * (boats % 2) as f32) + side * (boats as f32 - 3.5) * 2.4) * bu;
+                boats += 1;
+                (pos, side, 2.2 * bu)
+            } else {
+                if carts >= 8 {
+                    continue;
+                }
+                let (pos, run) = street::at(&plan.road, (1.0 + 1.6 * carts as f32) * bu);
+                carts += 1;
+                (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, 1.1 * bu)
+            };
+            art.vehicle(painter, transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
+        }
+    }
+}
+
+/// A file of porters carrying a good along a way, each walking back empty once
+/// theirs is set down, `gone` seconds after the first set out.
+#[allow(clippy::too_many_arguments)]
+fn porters(painter: &Painter, art: &Sprites, w: &World, g: usize, way: &[Pos2], gone: f32, bu: f32, seed: usize) {
+    let good = &w.config.goods[g];
+    let long = street::length(way);
+    for k in 0..PORTERS {
+        let out = gone * LADEN * bu - k as f32 * APART * bu;
+        if out < 0.0 {
+            continue;
+        }
+        let back = (out - long) / LADEN * EMPTY;
+        let laden = out <= long;
+        if !laden && back > long {
+            continue;
+        }
+        let (spot, mut run) = street::at(way, if laden { out } else { long - back });
+        if !laden {
+            run = -run;
+        }
+        // Keeping to the right, so that the two streams pass.
+        let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
+        let h = 0.5 * bu;
+        let step = ((out / bu) * 4.5).sin();
+        art.person(painter, feet, h, Color32::from_rgb(170, 120, 60), step, run, seed + k);
+        if laden {
+            icons::draw(painter, good.icon, feet - Vec2::new(0.0, h * 0.95), 3.0 * bu / 27.0, hex(&good.color));
+        }
+    }
+}
+
+/// Apprentices going between each working shop and the stores: its goods in,
+/// and what it needs back.
+pub fn shuttles(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &Plan, now: f64) {
+    let bu = plan.bu;
+    let id = |name: &str| w.config.goods.iter().position(|g| g.name == name);
+    let town = &w.settlements[s];
+    for (k, site) in town.sites.iter().enumerate().filter(|(_, site)| site.made > 0.1).take(10) {
+        let Some(plot) = plan.sites.get(k).and_then(|p| p.first()) else { continue };
+        let recipe = &w.config.recipes[site.recipe];
+        let Some(out) = id(&recipe.output) else { continue };
+        let needed = recipe.inputs.keys().next().and_then(|n| id(n));
+        let way = |g: usize| plan.net.path(w.store_of(g), plot.at);
+        let Some(mut there) = way(out) else { continue };
+        there.reverse();
+        let home = needed.and_then(way).unwrap_or_else(|| there.iter().rev().copied().collect());
+        let (a, b) = (street::length(&there), street::length(&home));
+        let pace = if needed.is_some() { LADEN } else { EMPTY };
+        let (first, second) = (a / (LADEN * bu), b / (pace * bu));
+        let turn = first + second + 8.0;
+        let phase = ((now + f64::from(art::jitter(k, 67) * turn)) % f64::from(turn)) as f32;
+        let (line, far, load) = if phase < first {
+            (&there, phase * LADEN * bu, Some(out))
+        } else if phase < first + second {
+            (&home, (phase - first) * pace * bu, needed)
+        } else {
+            continue;
+        };
+        let (spot, run) = street::at(line, far);
+        let feet = spot + Vec2::new(-run.y, run.x) * 0.2 * bu;
+        art.person(painter, feet, 0.46 * bu, Color32::from_rgb(120, 112, 100), ((far / bu) * 4.5).sin(), run, 900 + k);
+        if let Some(g) = load {
+            icons::draw(painter, w.config.goods[g].icon, feet - Vec2::new(0.0, 0.44 * bu), 2.6 * bu / 27.0, hex(&w.config.goods[g].color));
+        }
     }
 }
 

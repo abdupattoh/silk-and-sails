@@ -928,8 +928,14 @@ impl App {
                 // Never off the land; off the edge of the map counts as water.
                 let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
                 // In and out of each town at the place it really stands.
-                let leaving = off(from) * (1.0 - at).clamp(0.0, 1.0);
-                let coming = off(to) * (1.0 - (ends - at)).clamp(0.0, 1.0);
+                // Ships make for the piers and carts for the gates, not for
+                // the middle of the town.
+                let end = |s: usize, other: usize| {
+                    let door = if afloat { self.towns_on_map.quay(w, s) } else { self.towns_on_map.gate(w, s, centre(w.settlements[other].tile)) };
+                    door.map_or_else(|| off(s), |d| d - centre(w.settlements[s].tile))
+                };
+                let leaving = end(from, to) * (1.0 - at).clamp(0.0, 1.0);
+                let coming = end(to, from) * (1.0 - (ends - at)).clamp(0.0, 1.0);
                 (if !afloat && wet(aside) { on } else { aside } + leaving + coming, way)
             }
         })
@@ -1220,6 +1226,34 @@ impl App {
                 }
             }
         }
+        // Ordered food on its way: one boat or cart for each pair of towns.
+        if unit * sprites::length(art::Craft::Cart) >= 4.0 {
+            let mut run = std::collections::HashSet::new();
+            for x in &w.shipments {
+                if run.len() >= 40 || !run.insert((x.from, x.to)) {
+                    continue;
+                }
+                // By water where it can.
+                let by = |quay: bool| (0..w.config.transports.len()).find(|&m| w.config.transports[m].quay == quay && w.routes[m].get(x.from, x.to).is_some());
+                let Some(mode) = by(true).or_else(|| by(false)) else { continue };
+                let Some(route) = w.routes[mode].get(x.from, x.to) else { continue };
+                let gone = if self.running { self.due } else { 0.0 };
+                let left = x.arrives.saturating_sub(w.day) as f32 - gone;
+                if left > route.days as f32 {
+                    continue;
+                }
+                let at = (1.0 - left / route.days as f32).clamp(0.0, 1.0) * (route.path.len() - 1) as f32;
+                let afloat = w.config.transports[mode].quay;
+                let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, false, at) };
+                let pos = origin + point(at) * tile;
+                if !area.expand(20.0).contains(pos) {
+                    continue;
+                }
+                let craft = w.config.transports[mode].craft();
+                let long = sprites::length(craft) * unit;
+                pictures.vehicle(&painter, craft, true, pos, long, point(at + 0.25) - point(at - 0.25), time, x.to, true);
+            }
+        }
         for &(i, pos, color, size, craft, way, cargo) in &dots {
             let edge = Stroke::new(0.6, Color32::BLACK);
             let ship = matches!(craft, art::Craft::Sail | art::Craft::Ship | art::Craft::Steam);
@@ -1237,7 +1271,7 @@ impl App {
                 // An arrowhead, pointing the way it sails.
                 let ahead = if way.length_sq() > 0.0 { way.normalized() } else { Vec2::new(1.0, 0.0) };
                 let points = vec![pos + ahead * bead * 2.0, pos - ahead * bead + ahead.rot90() * bead, pos - ahead * bead - ahead.rot90() * bead];
-                painter.add(egui::Shape::convex_polygon(points, color, edge));
+                painter.add(if cargo.is_some() { egui::Shape::convex_polygon(points, color, edge) } else { egui::Shape::closed_line(points, Stroke::new(1.2, color)) });
             } else {
                 painter.circle(pos, bead, color, edge);
             }

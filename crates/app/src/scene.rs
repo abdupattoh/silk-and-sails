@@ -803,8 +803,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             (from, bend(Pos2::new(stop, 0.0)), to)
         }
     };
-    let door = |g: usize| plan.stores[w.store_of(g)].at;
-    dock.draw(painter, art, w, time, plan.bu, plan.seaward, follow, &route, &bend, &door);
+    crate::dock::shuttles(painter, art, w, s, plan, time);
+    dock.draw(painter, art, w, time, plan, follow, &route, &bend);
 
     // A count at each way in, in place of the traders themselves.
     if fast {
