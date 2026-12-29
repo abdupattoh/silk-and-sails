@@ -459,6 +459,8 @@ fn enclosed((u, v): (f32, f32), px: f32) -> Rgb {
     let mut c = lit(crop, 1.0 + 0.07 * drilled * rows * shows(0.0024, px));
     // Quickset hedges, with a timber tree here and there.
     let gap = (along.rem_euclid(1.0) * wide).min((q / DEEP).rem_euclid(1.0) * DEEP);
+    // And one between parishes, where the survey changes its lie.
+    let gap = gap.min((u / 0.6).rem_euclid(1.0).min((v / 0.6).rem_euclid(1.0)) * 0.6);
     if gap < 0.0024 {
         let tree = noise(u * 260.0, v * 260.0, 38);
         c = blend(c, lit([70.0, 100.0, 48.0], 0.8 + 0.5 * tree), 0.55 + 0.45 * shows(0.0024, px));

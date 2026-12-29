@@ -149,7 +149,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                         screen(middle + (along * turn.cos() * 12.0 + along.rot90() * turn.sin() * 7.0) * much * rough * bu)
                     })
                     .collect();
-                pictures.cover(painter, sprites::Ground::Grass, &edge, v.origin, 130.0 * size, Color32::from_white_alpha(alpha));
+                pictures.cover(painter, sprites::Ground::Meadow, &edge, v.origin, 24.0 * size, Color32::from_white_alpha(alpha));
             }
             // It stops at the water, should water lie between.
             let way = spur(w, home, h).into_iter();
@@ -209,13 +209,18 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                 let n = (i * skip * 92821 + j * skip * 68917).unsigned_abs() as usize;
                 let spot = Vec2::new(i as f32 + art::jitter(n, 71) - 0.5, j as f32 + art::jitter(n, 72) - 0.5) * step;
                 let Some(at) = ground::tile_at(&w.map, spot.x, spot.y) else { continue };
+                // Ploughland and pasture are cleared, whatever stood there.
+                let km = w.config.map.km_per_tile as f32;
+                let open = assets::open_fields(w);
+                if ground::use_of(&w.map, worked, open, km, spot.x, spot.y) != ground::Use::Unfarmed {
+                    continue;
+                }
                 let share = match w.map.at(at) {
                     Terrain::Forest => 0.9,
                     Terrain::Mountain => 0.15,
                     Terrain::Sea => 0.0,
-                    // Single trees are specks from high up, and none stand in
-                    // the middle of a ploughed field.
-                    _ if v.unit >= 6.0 && !worked.get(at).copied().unwrap_or(false) => 0.09,
+                    // Single trees are specks from high up.
+                    _ if v.unit >= 6.0 => 0.09,
                     _ => 0.0,
                 };
                 if art::jitter(n, 73) < share && !ground::wet(&w.map, spot.x, spot.y) {
