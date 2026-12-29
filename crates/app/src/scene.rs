@@ -761,7 +761,10 @@ enum Thing {
 /// screen. `view` is the part of the screen the map has. `close` is whether
 /// people can be made out; without it there is only what is built.
 #[allow(clippy::too_many_arguments)]
-pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: &World, folk: &Register, s: usize, plan: &Plan, dock: &mut Dock, trader: &mut Option<usize>, hearth: &mut Option<u32>, follow: Option<usize>, open: bool, fast: bool, close: bool) {
+pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: &World, folk: &Register, s: usize, plan: &Plan, dock: &mut Dock, trader: &mut Option<usize>, hearth: &mut Option<u32>, follow: Option<usize>, fast: bool, close: bool) {
+    // A click or a tap on the town, not on anything laid over it. After a tap
+    // no pointer is left to hover with, so this is where to look.
+    let tap = ui.input(|i| i.pointer.primary_clicked().then(|| i.pointer.interact_pos()).flatten()).filter(|&p| view.contains(p) && ui.ctx().layer_id_at(p) == Some(ui.layer_id()));
     let time = ui.input(|i| i.time);
     let town = &w.settlements[s];
     let winter = w.winter() as f32;
@@ -771,7 +774,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     let scenery = assets::of(w).1;
     art.swap.set(&scenery.swap);
     let style_card = &scenery.card;
-    let light = Light { winter, time, open };
+    let light = Light { winter, time };
     let unit = plan.unit;
     let troubles: Vec<&str> = w
         .troubles
@@ -803,12 +806,12 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     // a great town has thousands of houses.
     let seen = view.expand(2.5 * bu);
     let mut hits = Hits {
-        pointer: ui.input(|i| i.pointer.latest_pos().or(i.pointer.interact_pos())).filter(|p| close && view.contains(*p)),
+        pointer: tap.or(ui.input(|i| i.pointer.latest_pos().or(i.pointer.interact_pos()))).filter(|p| close && view.contains(*p)),
         base: ui.scope_id(),
         front: None,
     };
     // Close to, the streets are left clear of signs and names.
-    let street = plan.bu >= 24.0 && !open;
+    let street = plan.bu >= 24.0;
     // Seen from far off, small things are left out.
     let far = bu < 14.0;
     let style = w.config.style;
@@ -993,12 +996,10 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     }
     // Ground that is worked or walled in is laid before anything stands on it,
     // so that it never covers the roofs behind.
-    if !open {
-        for (k, plots) in plan.sites.iter().enumerate() {
-            let look = w.config.recipes[town.sites[k].recipe].look;
-            for plot in plots.iter().filter(|p| seen.contains(p.at)) {
-                worked_ground(painter, art, plot, look, bu);
-            }
+    for (k, plots) in plan.sites.iter().enumerate() {
+        let look = w.config.recipes[town.sites[k].recipe].look;
+        for plot in plots.iter().filter(|p| seen.contains(p.at)) {
+            worked_ground(painter, art, plot, look, bu);
         }
     }
     // Graves from before the reckoning, and one for each since, until the
@@ -1032,7 +1033,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     }
     // Back yards: the soil is laid with the ground, the fences and what grows
     // stand in turn with the buildings.
-    if bu >= 16.0 && !open {
+    if bu >= 16.0 {
         for &(i, corners) in &plan.yards {
             if !seen.contains(corners[0]) || under(i).start >= lived {
                 continue;
@@ -1069,25 +1070,20 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let those = under(i);
                 let home = those.start < lived;
                 let kin = &households[those.start.min(households.len())..those.end.min(households.len())];
-                let family = (size.round() as usize).clamp(1, 4);
-                if open {
-                    buildings::house(painter, plot, style, home, false, family, &light);
-                } else {
-                    // Richer fronts about the square, humbler at the edges.
-                    let inner = i < plan.houses.len() / 3;
-                    let kinds = if inner { &scenery.inner } else { &scenery.edge };
-                    let kind = &kinds[(art::jitter(plot.seed, 61) * kinds.len() as f32) as usize % kinds.len()];
-                    // Where fire or flood took more roofs than have been rebuilt,
-                    // some stand charred.
-                    let lost = 1.0 - (town.houses / lived.max(1) as f64).min(1.0);
-                    let charred = f64::from(art::jitter(plot.seed, 64)) < lost;
-                    let tint = if charred { Color32::from_rgb(96, 82, 74) } else if home { white } else { Color32::from_gray(150) };
-                    art.draw(painter, kind, plot.face, plot.at, bu, 0.0, tint);
-                    if home && i % if far { 25 } else { 7 } == 0 && winter > 0.2 {
-                        art::smoke(painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
-                    }
+                // Richer fronts about the square, humbler at the edges.
+                let inner = i < plan.houses.len() / 3;
+                let kinds = if inner { &scenery.inner } else { &scenery.edge };
+                let kind = &kinds[(art::jitter(plot.seed, 61) * kinds.len() as f32) as usize % kinds.len()];
+                // Where fire or flood took more roofs than have been rebuilt,
+                // some stand charred.
+                let lost = 1.0 - (town.houses / lived.max(1) as f64).min(1.0);
+                let charred = f64::from(art::jitter(plot.seed, 64)) < lost;
+                let tint = if charred { Color32::from_rgb(96, 82, 74) } else if home { white } else { Color32::from_gray(150) };
+                art.draw(painter, kind, plot.face, plot.at, bu, 0.0, tint);
+                if home && i % if far { 25 } else { 7 } == 0 && winter > 0.2 {
+                    art::smoke(painter, plot.at - Vec2::new(0.0, bu * 1.1), bu * 0.22, time, i);
                 }
-                let body = if open { around(plot) } else { art.bounds("cottage", plot.face, plot.at, bu).unwrap_or_else(|| around(plot)).shrink(0.12 * bu) };
+                let body = art.bounds("cottage", plot.face, plot.at, bu).unwrap_or_else(|| around(plot)).shrink(0.12 * bu);
                 if hits.over(body) {
                     let card = if home && kin.is_empty() {
                         Card::new(folk.house_name(s, i), format!("in {}", town.name)).note("In so great a town not every family is written down.")
@@ -1099,7 +1095,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     hits.add(body, ("house", i), card, kin.first().map(|&h| Click::Family(h)), None);
                 }
                 // Some of the better houses have a shop below and a sign hung out.
-                if !open && bu >= 22.0 && home && i < plan.houses.len() / 4 && art::jitter(plot.seed, 77) < 0.38 {
+                if bu >= 22.0 && home && i < plan.houses.len() / 4 && art::jitter(plot.seed, 77) < 0.38 {
                     shop_sign(painter, w, s, plot, bu, style_card);
                 }
                 // A mark over the houses of the followed family.
@@ -1122,8 +1118,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let (called, coat) = w.trade(s, k);
                 // Some of the hands are drawn, split between the buildings.
                 let drawn = ((hands / of as f64 / 3.0).ceil() as usize).min(5);
-                if open || matches!(r.look, Look::Saltpan) {
-                    buildings::works(painter, plot, r.look, good.icon, &good.color, coat, busy, drawn, site.tech, &light);
+                if matches!(r.look, Look::Saltpan) {
+                    buildings::saltpan(painter, plot, good.icon, &good.color, coat, busy, drawn, &light);
                 } else {
                     works(painter, art, plot, r.look, bu, busy, site.tech, &light);
                     let coat = hex(coat);
@@ -1164,13 +1160,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let store = &w.config.stores[kind];
                 let (held, room) = (w.stored(s, kind), town.space[kind]);
                 let full = (held / room.max(1.0)).min(1.0) as f32;
-                if open {
-                    buildings::store(painter, plot, full, &light);
-                } else {
-                    art.draw(painter, "warehouse", 0, plot.at, bu * 1.1, 0.0, white);
-                    for k in 0..(full * 4.0).round() as usize {
-                        art.draw(painter, "cargo", 0, plot.at + Vec2::new((k as f32 - 1.5) * 0.4, 0.45) * bu, bu * 0.8, 0.0, white);
-                    }
+                art.draw(painter, "warehouse", 0, plot.at, bu * 1.1, 0.0, white);
+                for k in 0..(full * 4.0).round() as usize {
+                    art.draw(painter, "cargo", 0, plot.at + Vec2::new((k as f32 - 1.5) * 0.4, 0.45) * bu, bu * 0.8, 0.0, white);
                 }
                 let mut inside: Vec<usize> = (0..w.config.goods.len())
                     .filter(|&g| w.store_of(g) == kind && town.stock[g] >= 1.0)
@@ -1218,11 +1210,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 hits.add(body, ("work", *k), card, None, names.last().cloned());
             }
             Thing::Church => {
-                if open {
-                    buildings::church(painter, &plan.church, style, &light);
-                } else {
-                    art.draw(painter, "church", 0, plan.church.at, bu, 0.0, white);
-                }
+                art.draw(painter, "church", 0, plan.church.at, bu, 0.0, white);
                 let card = Card::new("The Parish Church", format!("of {}", town.name))
                     .row("Souls", real::people(&w.config, town.population.into()))
                     .row("Christened", real::people(&w.config, town.born.into()))
@@ -1257,11 +1245,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             }
             Thing::Hall => {
                 let Some(plot) = &plan.hall else { continue };
-                if open {
-                    buildings::hall(painter, plot, &light);
-                } else {
-                    art.draw(painter, "hall", 0, plot.at, bu, 0.0, white);
-                }
+                art.draw(painter, "hall", 0, plot.at, bu, 0.0, white);
                 if let Some(lord) = w.lords.iter().find(|l| l.seat == s) {
                     let card = Card::new("The Lord's Hall", format!("seated at {}", town.name))
                         .row("Purse", format!("{:.0} coin", lord.purse))
@@ -1350,9 +1334,12 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         label(painter, style_card, at, &name, (12.0 * unit).clamp(9.0, 12.0));
     }
     if let Some(hit) = front {
-        let response = ui.interact(hit.rect, hit.key, if hit.click.is_some() { Sense::click() } else { Sense::hover() });
+        let response = ui.interact(hit.rect, hit.key, Sense::hover());
+        if hit.click.is_some() && response.hovered() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
         hit.card.hover(&response, style_card);
-        match hit.click.filter(|_| response.clicked()) {
+        match hit.click.filter(|_| tap.is_some()) {
             Some(Click::Trader(i)) => *trader = Some(i),
             Some(Click::Family(h)) => *hearth = Some(h),
             None => {}

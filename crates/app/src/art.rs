@@ -267,11 +267,4 @@ pub fn flames(painter: &Painter, base: Pos2, size: f32, time: f64) {
     }
 }
 
-/// A flag on a pole, for a lord.
-pub fn flag(painter: &Painter, foot: Pos2, h: f32) {
-    let top = foot - Vec2::new(0.0, h);
-    painter.line_segment([foot, top], Stroke::new((h * 0.07).max(1.0), INK));
-    poly(painter, vec![top, top + Vec2::new(h * 0.55, h * 0.18), top + Vec2::new(0.0, h * 0.36)],
-        Color32::from_rgb(230, 180, 30), Stroke::new(0.8, INK));
-}
 

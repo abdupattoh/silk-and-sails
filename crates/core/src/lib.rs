@@ -38,6 +38,64 @@ pub mod snap;
 mod labour;
 mod market;
 pub use labour::Group;
+/// A world part way through being founded.
+pub struct Founding {
+    world: World,
+    /// The copy being rehearsed, if the pack asks for any days of it.
+    trial: Option<Box<World>>,
+    day: u64,
+    /// Added up over the second half of the rehearsal, town by town.
+    people: Vec<Vec<f64>>,
+    wanted: Vec<Vec<f64>>,
+    levels: Vec<Vec<(f64, f64)>>,
+}
+
+impl Founding {
+    /// Runs up to so many more days of the rehearsal and returns the share of
+    /// it now done, 1 when there is nothing left.
+    pub fn rehearse(&mut self, at_most: u64) -> f32 {
+        let days = self.world.config.labour.settle_days;
+        let Some(trial) = self.trial.as_mut() else { return 1.0 };
+        let recipes = self.world.config.recipes.len();
+        let services = self.world.config.services.len();
+        let until = days.min(self.day.saturating_add(at_most));
+        while self.day < until {
+            self.day += 1;
+            trial.step();
+            // The second half, past the first scramble.
+            if self.day <= days / 2 {
+                continue;
+            }
+            for s in 0..self.world.settlements.len() {
+                let town = &trial.settlements[s];
+                let living = f64::from(town.population.max(1));
+                for (w, site) in town.sites.iter().enumerate() {
+                    self.people[s][site.recipe] += town.groups[w].people;
+                    self.levels[s][site.recipe].0 += site.level;
+                    self.levels[s][site.recipe].1 += 1.0;
+                }
+                for i in 0..services {
+                    self.people[s][recipes + i] += town.groups[town.sites.len() + i].people;
+                }
+                self.wanted[s].iter_mut().zip(&town.service_wanted).for_each(|(a, x)| *a += x / living);
+            }
+        }
+        self.day as f32 / days as f32
+    }
+
+    /// The world, once the rehearsal is over; any days left are run first.
+    pub fn finish(mut self) -> World {
+        self.rehearse(u64::MAX);
+        let Founding { mut world, trial, people, wanted, levels, .. } = self;
+        if let Some(trial) = trial {
+            world.take_up(*trial, &people, &wanted, &levels);
+        }
+        world.first_people = world.settlements.iter().map(|s| s.population).sum();
+        world.keep_snap();
+        world
+    }
+}
+
 impl World {
     /// What the people of a trade are called, and the colour they are shown
     /// in. Trades that make goods come first, in step with `sites`; services
@@ -583,52 +641,43 @@ fn industries(config: &Config, land: &[f64], population: u32, year: i64) -> Vec<
 
 impl World {
     pub fn new(config: Config) -> World {
-        let mut world = World::opening(config);
-        world.rehearse();
-        world.first_people = world.settlements.iter().map(|s| s.population).sum();
-        world.keep_snap();
-        world
+        let mut founding = World::found(config);
+        while founding.rehearse(u64::MAX) < 1.0 {}
+        founding.finish()
+    }
+
+    /// Begins a world whose rehearsal can be run a little at a time, so that a
+    /// page can show how far it has got.
+    pub fn found(config: Config) -> Founding {
+        let world = World::opening(config);
+        let days = world.config.labour.settle_days;
+        let towns = world.settlements.len();
+        // A plague or war in the rehearsal would warp the shares it settles.
+        let trial = (days > 0).then(|| {
+            let mut calm = world.config.clone();
+            calm.events.clear();
+            Box::new(World::opening(calm))
+        });
+        // A trade's workshops are taken together, as the copy may have opened
+        // more of them. Services follow, counted from the first.
+        let recipes = world.config.recipes.len();
+        let services = world.config.services.len();
+        Founding {
+            trial,
+            day: 0,
+            people: vec![vec![0.0; recipes + services]; towns],
+            wanted: vec![vec![0.0; services]; towns],
+            levels: vec![vec![(0.0, 0.0); recipes]; towns],
+            world,
+        }
     }
 
     /// Takes the share of each trade, how hard each workshop works and what
-    /// services are asked for from a copy of this world run for `labour.settle_days`. Nothing else moves.
-    fn rehearse(&mut self) {
+    /// services are asked for from the copy that was run. Nothing else moves.
+    fn take_up(&mut self, trial: World, people: &[Vec<f64>], wanted: &[Vec<f64>], levels: &[Vec<(f64, f64)>]) {
         let days = self.config.labour.settle_days;
-        if days == 0 {
-            return;
-        }
-        // A plague or war in the rehearsal would warp the shares it settles.
-        let mut calm = self.config.clone();
-        calm.events.clear();
-        let mut trial = World::opening(calm);
         let towns = self.settlements.len();
-        // A trade's workshops are taken together, as the copy may have opened
-        // more of them. Services follow, counted from the first.
         let recipes = self.config.recipes.len();
-        let services = self.config.services.len();
-        let mut people = vec![vec![0.0; recipes + services]; towns];
-        let mut wanted = vec![vec![0.0; services]; towns];
-        let mut levels = vec![vec![(0.0, 0.0); recipes]; towns];
-        for day in 1..=days {
-            trial.step();
-            // The second half, past the first scramble.
-            if day <= days / 2 {
-                continue;
-            }
-            for s in 0..towns {
-                let town = &trial.settlements[s];
-                let living = f64::from(town.population.max(1));
-                for (w, site) in town.sites.iter().enumerate() {
-                    people[s][site.recipe] += town.groups[w].people;
-                    levels[s][site.recipe].0 += site.level;
-                    levels[s][site.recipe].1 += 1.0;
-                }
-                for i in 0..services {
-                    people[s][recipes + i] += town.groups[town.sites.len() + i].people;
-                }
-                wanted[s].iter_mut().zip(&town.service_wanted).for_each(|(a, x)| *a += x / living);
-            }
-        }
         let counted = (days - days / 2) as f64;
         for s in 0..towns {
             let workers = self.owners(s).unwrap_or(self.settlements[s].groups.len());

@@ -192,7 +192,7 @@ fn enroll(w: &World) -> Register {
     Register::new(w, assets::customs(w))
 }
 
-fn load(region: usize, era: usize, seed: Option<u64>) -> World {
+fn pack_of(region: usize, era: usize, seed: Option<u64>) -> Config {
     let (name, pack, year) = ERAS[era];
     let mut config = match REGIONS[region].1 {
         Some(over) => Config::parse_region(PACKS[pack], over),
@@ -206,7 +206,11 @@ fn load(region: usize, era: usize, seed: Option<u64>) -> World {
     if let Some(seed) = seed {
         config.seed = seed;
     }
-    World::new(config)
+    config
+}
+
+fn load(region: usize, era: usize, seed: Option<u64>) -> World {
+    World::new(pack_of(region, era, seed))
 }
 
 /// A part of the country painted for looking at from close by.
@@ -220,8 +224,6 @@ struct Close {
 }
 
 struct App {
-    /// Looking into the buildings of a town, their roofs lifted off.
-    roofless: bool,
     view: layout::View,
     graphs: graphs::Graphs,
     /// A screen too narrow for side panels, as on a phone.
@@ -328,10 +330,13 @@ struct Seen {
 }
 
 impl App {
+    #[cfg(any(test, not(target_arch = "wasm32")))]
     fn new() -> App {
-        let world = load(0, 0, None);
+        App::with(load(0, 0, None))
+    }
+
+    fn with(world: World) -> App {
         App {
-            roofless: false,
             view: layout::View::Map,
             graphs: graphs::Graphs::default(),
             narrow: false,
@@ -1473,7 +1478,7 @@ impl App {
                 let size = unit / zoomed.bu;
                 let plan = zoomed.viewed(size, pos - Pos2::ZERO - zoomed.area.min.to_vec2() * (1.0 - size));
                 if near == Some(s) {
-                    scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.follow, self.roofless, fast, unit >= PEOPLE_UNIT);
+                    scene::draw(ui, &painter, area, &pictures, w, &self.folk, s, &plan, &mut self.dock, &mut picked, &mut hearth, self.follow, fast, unit >= PEOPLE_UNIT);
                 } else {
                     townmap::silhouette(&painter, &plan);
                 }
@@ -1524,11 +1529,11 @@ impl App {
             let trader = dots
                 .iter()
                 .map(|d| (d.0, d.1.distance(click)))
-                .filter(|d| d.1 < 12.0)
+                .filter(|d| d.1 < if self.narrow { 24.0 } else { 12.0 })
                 .min_by(|a, b| a.1.total_cmp(&b.1));
             // A town's own marker comes before the traders passing it.
             match trader {
-                Some((i, _)) if stands(nearest).distance(click) > 14.0 => {
+                Some((i, near)) if stands(nearest).distance(click) > if self.narrow { near } else { 14.0 } => {
                     self.follow = Some(i);
                     self.zoom = self.zoom.max(FOLLOW_ZOOM);
                 }
@@ -1551,18 +1556,8 @@ impl App {
             self.kin = true;
         }
         self.zoom_buttons(ui, area);
-        if self.near.is_some() {
-            // In place of the key, which is for the map seen whole.
-            // Set out from the right, so that wider buttons on a phone stay in.
-            let rect = Rect::from_min_size(area.right_top() + Vec2::new(-186.0, 6.0), Vec2::new(180.0, 40.0));
-            ui.scope_builder(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Min)), |ui| {
-                // Backed, to be read against the town.
-                egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    ui.selectable_value(&mut self.roofless, true, "Look in");
-                    ui.selectable_value(&mut self.roofless, false, "Roofs");
-                });
-            });
-        } else {
+        // The key is for the map seen whole.
+        if self.near.is_none() {
             key::show(ui, area, &mut self.lens, &mut self.key_open);
         }
         self.trader_card(ui, area);
@@ -1814,6 +1809,39 @@ fn main() -> eframe::Result {
     )
 }
 
+/// The loading screen of the web page: a line of what is being done, and how
+/// far the bar has got.
+#[cfg(target_arch = "wasm32")]
+mod loading {
+    use wasm_bindgen::JsCast as _;
+
+    fn element(id: &str) -> Option<web_sys::HtmlElement> {
+        web_sys::window()?.document()?.get_element_by_id(id)?.dyn_into().ok()
+    }
+
+    /// Says what comes next, and waits long enough for it to be seen.
+    pub async fn show(note: &str, share: f32) {
+        if let Some(e) = element("note") {
+            e.set_text_content(Some(note));
+        }
+        if let Some(e) = element("bar") {
+            let _ = e.set_attribute("style", &format!("width: {:.0}%", share * 100.0));
+        }
+        let rest = js_sys::Promise::new(&mut |done, _| {
+            if let Some(window) = web_sys::window() {
+                let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&done, 30);
+            }
+        });
+        let _ = wasm_bindgen_futures::JsFuture::from(rest).await;
+    }
+
+    pub fn done() {
+        if let Some(e) = element("loading") {
+            e.remove();
+        }
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 fn main() {
     use wasm_bindgen::JsCast as _;
@@ -1824,13 +1852,27 @@ fn main() {
             .expect("page has a canvas with id sim")
             .dyn_into::<web_sys::HtmlCanvasElement>()
             .expect("sim is a canvas");
+        // The world is made here, a little at a time, so that the page is not
+        // left blank while it is.
+        loading::show("Laying out the land\u{2026}", 0.0).await;
+        let mut founding = World::found(pack_of(0, 0, None));
+        let mut share = 0.0;
+        while share < 1.0 {
+            loading::show(&format!("Rehearsing two years of trade: {:.0}%", share * 100.0), share).await;
+            let began = web_time::Instant::now();
+            while share < 1.0 && began.elapsed().as_millis() < 250 {
+                share = founding.rehearse(10);
+            }
+        }
+        loading::show("Painting the country\u{2026}", 1.0).await;
+        let app = App::with(founding.finish());
         eframe::WebRunner::new()
             .start(
                 canvas,
                 eframe::WebOptions::default(),
                 Box::new(|cc| {
                     cards::install(&cc.egui_ctx);
-                    Ok(Box::new(App::new()))
+                    Ok(Box::new(app))
                 }),
             )
             .await

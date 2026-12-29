@@ -73,22 +73,32 @@ fn spur(w: &World, home: &Farmstead, h: usize) -> Vec<Vec2> {
         .collect()
 }
 
+/// The next tile on a farm track from `at` towards `town`: the dry neighbour
+/// nearest to it, if any is nearer. A track never heads out into water.
+fn onward(w: &World, at: usize, town: usize) -> Option<usize> {
+    let cols = w.map.width;
+    let far = |i: usize| ((i % cols) as f32 - (town % cols) as f32).hypot((i / cols) as f32 - (town / cols) as f32);
+    let dry = |i: usize| i == town || !matches!(w.map.at(i), sim_core::Terrain::Sea | sim_core::Terrain::River);
+    w.map.neighbours(at).filter(|&n| dry(n) && far(n) < far(at)).min_by(|&a, &b| far(a).total_cmp(&far(b)))
+}
+
+/// Points of a way up to where it first meets water.
+fn ashore<'a>(w: &'a World, points: impl Iterator<Item = Vec2> + 'a) -> impl Iterator<Item = Vec2> + 'a {
+    points.take_while(|p| !ground::wet(&w.map, p.x, p.y))
+}
+
 /// The way a farm cart takes to market: from the first hamlet down its lane,
 /// then on from tile to tile along the tracks to its town.
 pub fn farm_track(w: &World, home: &Farmstead) -> Vec<Vec2> {
-    let cols = w.map.width;
     let town = w.settlements[home.town].tile;
-    let far = |i: usize| ((i % cols) as f32 - (town % cols) as f32).hypot((i / cols) as f32 - (town / cols) as f32);
     let mut way = spur(w, home, 0);
     let mut at = home.tile;
     while at != town {
-        let Some(next) = w.map.neighbours(at).min_by(|&a, &b| far(a).total_cmp(&far(b))).filter(|&n| far(n) < far(at)) else {
-            break;
-        };
+        let Some(next) = onward(w, at, town) else { break };
         way.extend((1..=8).map(|k| winding(&w.map, at, next, k as f32 / 8.0)));
         at = next;
     }
-    way
+    ashore(w, way.into_iter()).collect()
 }
 
 pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[Farmstead], worked: &[bool], v: &View) {
@@ -121,10 +131,8 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
             continue;
         }
         let town = w.settlements[home.town].tile;
-        let far = |i: usize| ((i % cols) as f32 - (town % cols) as f32).hypot((i / cols) as f32 - (town / cols) as f32);
-        let next = w.map.neighbours(home.tile).min_by(|&a, &b| far(a).total_cmp(&far(b))).filter(|&n| far(n) < far(home.tile));
-        if let Some(n) = next {
-            lane((0..=16).map(|k| screen(winding(&w.map, home.tile, n, k as f32 / 16.0))).collect(), wide);
+        if let Some(n) = onward(w, home.tile, town) {
+            lane(ashore(w, (0..=16).map(|k| winding(&w.map, home.tile, n, k as f32 / 16.0))).map(screen).collect(), wide);
         }
         let households = (home.people * crate::real::each(&w.config) / w.config.people.house_size).round() as usize;
         // From high up a roof stands for several.
@@ -154,8 +162,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                 pictures.cover(painter, sprites::Ground::Grass, &edge, v.origin, 8.0 * size, Color32::from_white_alpha(alpha));
             }
             // It stops at the water, should water lie between.
-            let way = spur(w, home, h).into_iter();
-            lane(way.take_while(|p| !ground::wet(&w.map, p.x, p.y)).map(screen).collect(), wide * 0.8);
+            lane(ashore(w, spur(w, home, h).into_iter()).map(screen).collect(), wide * 0.8);
             // A street through the hamlet, bending a little, and trees about.
             let street = (0..=8).map(|k| {
                 let t = k as f32 / 4.0 - 1.0;

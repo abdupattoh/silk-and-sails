@@ -56,8 +56,9 @@
           out.enqueue(chunk);
         },
       }));
+      // The program says how it is getting on from here, and takes this screen
+      // away once it has drawn.
       await init({ module_or_path: new Response(counted, { headers: { "Content-Type": "application/wasm" } }) });
-      el("loading").remove();
     }
 
     load().catch((error) => {

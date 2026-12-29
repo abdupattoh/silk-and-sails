@@ -1,6 +1,8 @@
 //! How the pages are laid out: side panels on a wide screen, one page at a time
 //! with tabs under the thumb on a narrow one.
 
+#[cfg(target_arch = "wasm32")]
+use crate::loading;
 use crate::{assets, theme};
 use crate::{App, family, figures, hex, rules};
 use eframe::egui::{self, Button, Vec2};
@@ -279,7 +281,12 @@ impl App {
                     ui.selectable_value(&mut self.view, View::Graphs, "Graphs");
                     ui.separator();
                 }
-                ui.label(self.when());
+                // A set width, so that what follows does not jump as the hours pass.
+                let wide = if self.narrow { 210.0 } else { 230.0 };
+                ui.allocate_ui_with_layout(egui::Vec2::new(wide, ui.spacing().interact_size.y), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.set_min_width(wide);
+                    ui.add(egui::Label::new(self.when()).truncate());
+                });
                 ui.separator();
                 self.speeds(ui);
                 ui.separator();
@@ -508,6 +515,12 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        // The loading screen stays until a first frame has been drawn under it.
+        #[cfg(target_arch = "wasm32")]
+        match ui.ctx().cumulative_frame_nr() {
+            0 => ui.ctx().request_repaint(),
+            _ => loading::done(),
+        }
         theme::apply(ui.ctx(), &assets::of(&self.world).1.card);
         self.escape(ui.ctx());
         let width = ui.max_rect().width();
