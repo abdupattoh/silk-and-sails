@@ -230,7 +230,7 @@ impl Country<'_> {
         let (dx, dy) = bend(u, v);
         let (x, y) = (u + dx, v + dy);
         let sea: f32 = self.around(x, y).iter().filter(|&&(i, j, _)| self.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
-        let wetted = sea > 0.34 || self.river(x, y) < 0.36;
+        let wetted = sea > 0.34 || self.river(x, y) < RIVER_SEEN;
         // The land itself is where it was; its grain is measured in metres.
         let here = self.farmed(x.floor() as i64, y.floor() as i64);
         let land = self.at(x.floor() as i64, y.floor() as i64);
@@ -332,7 +332,7 @@ pub fn use_of(map: &Map, worked: &[bool], open: f32, km: f32, u: f32, v: f32) ->
     let farmed: f32 = around.iter().filter(|&&(i, j, _)| country.farmed(i, j)).map(|c| c.2).sum();
     let sea: f32 = around.iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
     let river = country.river(x, y);
-    if farmed <= 0.55 || sea > 0.34 || river < 0.36 {
+    if farmed <= 0.55 || sea > 0.34 || river < RIVER_SEEN {
         Use::Unfarmed
     } else if river < MEADOW {
         Use::Meadow
@@ -498,13 +498,17 @@ pub fn window(map: &Map, worked: &[bool], open: f32, km: f32, dry: f32, from: (f
     ColorImage::new(size, pixels)
 }
 
+/// How far from a river's middle line, in tiles, the painting still looks like
+/// water: the channel and the inner half of the shading to its bank.
+const RIVER_SEEN: f32 = 0.36;
+
 /// Whether the painting of the country shows water at a spot, given in tiles.
 pub fn wet(map: &Map, u: f32, v: f32) -> bool {
     let country = Country { map, deep: Vec::new(), dry: 0.0, worked: &[], open: 0.0, scale: 1.0 };
     let (dx, dy) = bend(u, v);
     let (x, y) = (u + dx, v + dy);
     let sea: f32 = country.around(x, y).iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
-    sea > 0.51 || country.river(x, y) < 0.33
+    sea > 0.5 || country.river(x, y) < RIVER_SEEN
 }
 
 /// The tile whose country is painted at a spot, if it is on the map.
@@ -662,5 +666,31 @@ mod tests {
             worst = worst.max((u + dx - x).hypot(v + dy - y));
         }
         assert!(worst < 0.2, "{worst}");
+    }
+}
+
+#[cfg(test)]
+mod waterfront_tests {
+    use super::*;
+
+    #[test]
+    fn no_town_is_built_on_painted_water() {
+        let w = sim_core::World::new(sim_core::Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap());
+        let mut towns = crate::townmap::Towns::default();
+        towns.follow(&w, 1);
+        let a_tile = crate::plan::points_a_tile(&w);
+        let worked = vec![true; w.map.width * w.map.height];
+        for t in (0..w.settlements.len()).filter(|&t| w.settlements[t].outside.is_none()) {
+            let anchor = towns.at(&w, t);
+            let mut spare = 1;
+            let Some(plan) = towns.plan(&w, t, &mut spare).filter(|p| p.harbour) else { continue };
+            let Some(&quay) = plan.shore.get(plan.shore.len() / 2) else { continue };
+            // Back from the quay into the town, past the shaded bank.
+            for k in 6..60 {
+                let at = anchor + (quay - plan.seaward * k as f32 * plan.bu).to_vec2() / a_tile;
+                let c = window(&w.map, &worked, 0.5, w.config.map.km_per_tile as f32, 0.0, (at.x, at.y), (at.x + 0.00002, at.y + 0.00002), [1, 1])[(0, 0)];
+                assert!(c.b() <= c.g() || c.b() <= c.r(), "town {t}: water {k} house widths inland of its quay");
+            }
+        }
     }
 }

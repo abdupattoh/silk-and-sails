@@ -252,7 +252,7 @@ impl Dock {
             let long = bu * crate::sprites::length(craft);
             // Alongside a quay: made fast to the pier beside, with a plank across
             // while goods are handled.
-            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && c.bay < 2 * plan.piers.len() && bu >= 18.0);
+            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && c.bay < 2 * plan.piers.len() && bu >= 18.0 && pos.distance(berth(plan, c.bay, false)) < 0.5 * bu);
             if let Some(&root) = beside {
                 let side = seaward.rot90();
                 let toward = side * ((root - pos).dot(side) * 0.6);
