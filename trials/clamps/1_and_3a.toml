@@ -1,0 +1,18 @@
+# Tiers 1 and 3 (the barn part) together, for 1400: the two that helped alone.
+[market]
+demand_as_worked = true
+hold_winter_store = true
+least_people_priced = 1
+keep_floats = 2.0
+sweep = 0.05
+
+[provision]
+from_people = 300
+export = { quay_prices = true }
+
+[merchants]
+buy_above_target = 0.8
+
+[[store]]
+name = "granary"
+space_per_head = 110.0

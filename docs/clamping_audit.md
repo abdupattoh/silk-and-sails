@@ -38,6 +38,28 @@ Where this differs from the proposal below:
 - Tier 5: fires and floods still leave consigned debts as they were.
 - Tier 6: goods still spoil by whole days.
 
+## Results (Dec 29; program v0.30.239)
+
+8 maps, 3 histories each, 30 years, last 5 averaged, each tier against the
+usual game. Changes within twice the standard error are called noise.
+
+| Trial | 1400 | 1850 | Verdict |
+|---|---|---|---|
+| 1 same protections | other needs +2.0, poorest tenth +0.8 | other needs -7.0 | good in 1400 only |
+| 2 price flow | noise | food -0.4, hungry towns +0.1 | no gain |
+| 3a winter store | grain swing -0.33, poorest tenth +1.4 | people -0.04, grain swing +0.21 | good in 1400 only |
+| 3b with elasticity | other needs +2.3, grain swing unchanged | not run | 3a preferred |
+| 4 offtake | towns deserted +2.3 | food -1.0, poorest tenth -3.0 | worse |
+| 5a, 5b consign | other needs -16 to -18 | other needs -12 to -14 | much worse |
+| 6 sub-day routes | grain swing -0.15 | noise | little effect |
+| 7a comfort | other needs -2.8 | other needs -6.8 | worse |
+| 7b shared income | food -1.4, people -0.06 | hungry towns +3.2, deserted +6% | worse |
+| all together | towns deserted +9 to +10 | food -1.9, other needs -17 | much worse |
+
+Tiers 1 and 3a together (`1_and_3a`), 1400: grain swing 1.84 to 1.53 and the
+poorest tenth of towns eats 1.6 points more; nothing else moves beyond noise.
+Recommended: switch both on in the 1400 pack. Not switched on yet.
+
 ## 1. Taxonomy: Which Clamps Belong in a Historical Engine?
 Not every .clamp(), .min(), or .max() in sim_core is bad. Every bound in v0.30.230 falls into one of three categories:
  1. **Category A — Physical & Accounting Invariants *(Keep All)*:**
