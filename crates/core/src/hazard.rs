@@ -237,6 +237,9 @@ impl World {
                 }
             }
         }
+        if event.name == "war" {
+            self.wars.push([day, trouble.until]);
+        }
         self.strike(&trouble);
         self.troubles.push(trouble);
     }

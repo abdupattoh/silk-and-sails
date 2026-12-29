@@ -1,4 +1,4 @@
-Version: v0.30.283
+Version: v0.30.284
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -15658,6 +15658,9 @@ impl World {
                 }
             }
         }
+        if event.name == "war" {
+            self.wars.push([day, trouble.until]);
+        }
         self.strike(&trouble);
         self.troubles.push(trouble);
     }
@@ -17730,6 +17733,8 @@ pub struct World {
     pub treasury: f64,
     pub lords: Vec<Lord>,
     pub troubles: Vec<Trouble>,
+    /// The first and last day of every war so far, for the charts.
+    pub wars: Vec<[u64; 2]>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
     /// People at the start, against which more coin is struck.
@@ -18133,6 +18138,7 @@ impl World {
             treasury: 0.0,
             lords: Vec::new(),
             troubles: Vec::new(),
+            wars: Vec::new(),
             spared: Default::default(),
             quiet: None,
             first_people: 0,
@@ -28001,7 +28007,7 @@ pub fn show(ui: &mut egui::Ui, goods: &[Traded]) {
 
 use crate::hex;
 use eframe::egui::{self, Color32, RichText};
-use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
+use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints, PlotUi, Span, VLine};
 use crate::real::compact;
 use sim_core::World;
 use sim_core::ledger::Ledger;
@@ -28103,6 +28109,53 @@ struct Seen {
     /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
+    marks: Marks,
+}
+
+/// What is shaded and ruled on the charts of years: wars, and the years new
+/// ways become known.
+struct Marks {
+    wars: Vec<[f64; 2]>,
+    new: Vec<(f64, String)>,
+}
+
+impl Marks {
+    fn of(w: &World) -> Marks {
+        let c = &w.config;
+        let start = c.scenery.year;
+        let year = c.seasons.year_days.max(360) as f64;
+        let at = |day: u64| start as f64 + day as f64 / year;
+        let wars = w.wars.iter().map(|&[a, b]| [at(a), at(b.min(w.day))]).collect();
+        let carriers = c.transports.iter().map(|t| (t.from_year, t.name.clone()));
+        let works = c.works.iter().map(|x| (x.from_year, x.name.clone()));
+        let crafts = c.recipes.iter().map(|r| (r.from_year, r.name.clone()));
+        let better = c.recipes.iter().flat_map(|r| r.upgrades.iter().map(|u| (u.from_year, u.name.clone())));
+        let mut new: Vec<(f64, String)> = carriers.chain(works).chain(crafts).chain(better).filter(|x| x.0 > start).map(|(y, n)| (y as f64, n)).collect();
+        new.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        new.dedup();
+        Marks { wars, new }
+    }
+
+    /// Those within a chart that runs from one year to another.
+    fn draw(&self, p: &mut PlotUi<'_>, from: f64, to: f64) {
+        for &[a, b] in self.wars.iter().filter(|x| x[1] >= from && x[0] <= to) {
+            p.span(Span::new("war", a.max(from)..=b.min(to)).fill(Color32::from_rgba_unmultiplied(197, 48, 48, 28)));
+        }
+        for (at, name) in self.new.iter().filter(|x| x.0 >= from && x.0 <= to) {
+            p.vline(VLine::new(name.clone(), *at).color(Color32::from_gray(128)).style(egui_plot::LineStyle::dotted_loose()).width(1.0));
+        }
+    }
+
+    /// Says what the marks are, where there are any to see.
+    fn key(&self, ui: &mut egui::Ui, from: f64, to: f64) {
+        if self.wars.iter().any(|x| x[1] >= from && x[0] <= to) {
+            ui.weak("Red bands are wars.");
+        }
+        let new: Vec<String> = self.new.iter().filter(|x| x.0 >= from && x.0 <= to).map(|x| format!("{:.0} {}", x.0, x.1)).collect();
+        if !new.is_empty() {
+            ui.weak(format!("Dotted lines, newly known: {}.", new.join(", ")));
+        }
+    }
 }
 
 /// The average of several days' figures.
@@ -28213,6 +28266,7 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         road_km: tiles as f64 * w.config.map.km_per_tile,
         wide: wide as f64 / year as f64,
         bars,
+        marks: Marks::of(w),
     };
     seen.cards = cards_of(w, ledger, &seen, town, good);
     let tonnes = w.config.scale.map_or(1000.0, |s| s.bulk_kg) / 1000.0;
@@ -28251,8 +28305,12 @@ fn stories(ui: &mut egui::Ui, w: &World, town: Option<usize>, good: usize, from:
     let snaps: Vec<&Snap> = w.snaps.iter().filter(|s| s.day >= from).collect();
     let each = crate::real::each(&w.config);
     let ink = ui.visuals().strong_text_color();
+    let marks = Marks::of(w);
+    let (first, last) = (snaps.first().map_or(0.0, |s| at(s.day)), at(w.day));
+    marks.key(ui, first, last);
     let lines = |ui: &mut egui::Ui, id: &'static str, series: Vec<(String, Color32, Vec<[f64; 2]>)>| {
         plot(id, 170.0).y_axis_formatter(|m, _| compact(m.value)).show(ui, |p| {
+            marks.draw(p, first, last);
             for (name, color, points) in &series {
                 p.line(Line::new(name.clone(), PlotPoints::from(points.clone())).color(*color).width(2.0));
             }
@@ -28756,6 +28814,9 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack, wide: &mut Option<&'stat
     // A share needs no thousands.
     let drawn_on = plot(chart.id, if widened { 320.0 } else { 210.0 }).y_axis_formatter(|m, _| compact(m.value)).x_axis_formatter(|m, _| if m.value.fract() == 0.0 { format!("{:.0}", m.value) } else { format!("{:.1}", m.value) }).show(ui, |p| {
         p.set_plot_bounds_y(0.0..=top);
+        if let (Some(a), Some(b)) = (seen.bars.first(), seen.bars.last()) {
+            seen.marks.draw(p, a.0, b.0);
+        }
         for bars in drawn {
             p.bar_chart(bars);
         }
@@ -30756,6 +30817,15 @@ fn health(share: f32) -> Color32 {
 }
 
 /// "#aabbcc", already checked when the pack was loaded.
+/// What a market has to buy with, or owes on its merchants' books.
+fn market_purse(cash: f64) -> String {
+    if cash < 0.0 {
+        format!("Market owes {} coin on its merchants' books", real::coin(-cash))
+    } else {
+        format!("Market coin to buy with: {}", real::coin(cash))
+    }
+}
+
 fn hex(color: &str) -> Color32 {
     let v = u32::from_str_radix(&color[1..], 16).unwrap_or(0);
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
@@ -31269,7 +31339,7 @@ impl App {
         let market = &w.config.outside[k];
         ui.heading(&town.name);
         ui.label("A market over the sea, which only ships reach.");
-        ui.label(format!("{} coin left to buy with", real::coin(town.market_cash.max(0.0))));
+        ui.label(market_purse(town.market_cash));
         ui.separator();
         egui::Grid::new("offers").striped(true).show(ui, |ui| {
             for heading in ["good", "price", "held", "a day"] {
@@ -34804,7 +34874,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 real::price(&w.config, good, w.price(town, good)),
                 real::priced(&w.config, good)
             ));
-            ui.label(format!("Market coin {}, household coin {}", crate::real::coin(s.market_cash), crate::real::coin(s.household_cash)));
+            ui.label(format!("{}; household coin {}", crate::market_purse(s.market_cash), crate::real::coin(s.household_cash)));
+            fixed(ui, "A market short of coin buys on its merchants' book credit, and pays less for what it is offered the deeper it is in.".to_string());
             fixed(ui, format!("households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head."));
             ui.weak("All of these are set in the pack, and apply at once. Aims are worked out again as towns are reviewed.");
             let m = &mut w.config.market;

@@ -570,6 +570,8 @@ pub struct World {
     pub treasury: f64,
     pub lords: Vec<Lord>,
     pub troubles: Vec<Trouble>,
+    /// The first and last day of every war so far, for the charts.
+    pub wars: Vec<[u64; 2]>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
     /// People at the start, against which more coin is struck.
@@ -973,6 +975,7 @@ impl World {
             treasury: 0.0,
             lords: Vec::new(),
             troubles: Vec::new(),
+            wars: Vec::new(),
             spared: Default::default(),
             quiet: None,
             first_people: 0,

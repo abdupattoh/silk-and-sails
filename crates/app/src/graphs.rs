@@ -3,7 +3,7 @@
 
 use crate::hex;
 use eframe::egui::{self, Color32, RichText};
-use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
+use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints, PlotUi, Span, VLine};
 use crate::real::compact;
 use sim_core::World;
 use sim_core::ledger::Ledger;
@@ -105,6 +105,53 @@ struct Seen {
     /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
+    marks: Marks,
+}
+
+/// What is shaded and ruled on the charts of years: wars, and the years new
+/// ways become known.
+struct Marks {
+    wars: Vec<[f64; 2]>,
+    new: Vec<(f64, String)>,
+}
+
+impl Marks {
+    fn of(w: &World) -> Marks {
+        let c = &w.config;
+        let start = c.scenery.year;
+        let year = c.seasons.year_days.max(360) as f64;
+        let at = |day: u64| start as f64 + day as f64 / year;
+        let wars = w.wars.iter().map(|&[a, b]| [at(a), at(b.min(w.day))]).collect();
+        let carriers = c.transports.iter().map(|t| (t.from_year, t.name.clone()));
+        let works = c.works.iter().map(|x| (x.from_year, x.name.clone()));
+        let crafts = c.recipes.iter().map(|r| (r.from_year, r.name.clone()));
+        let better = c.recipes.iter().flat_map(|r| r.upgrades.iter().map(|u| (u.from_year, u.name.clone())));
+        let mut new: Vec<(f64, String)> = carriers.chain(works).chain(crafts).chain(better).filter(|x| x.0 > start).map(|(y, n)| (y as f64, n)).collect();
+        new.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        new.dedup();
+        Marks { wars, new }
+    }
+
+    /// Those within a chart that runs from one year to another.
+    fn draw(&self, p: &mut PlotUi<'_>, from: f64, to: f64) {
+        for &[a, b] in self.wars.iter().filter(|x| x[1] >= from && x[0] <= to) {
+            p.span(Span::new("war", a.max(from)..=b.min(to)).fill(Color32::from_rgba_unmultiplied(197, 48, 48, 28)));
+        }
+        for (at, name) in self.new.iter().filter(|x| x.0 >= from && x.0 <= to) {
+            p.vline(VLine::new(name.clone(), *at).color(Color32::from_gray(128)).style(egui_plot::LineStyle::dotted_loose()).width(1.0));
+        }
+    }
+
+    /// Says what the marks are, where there are any to see.
+    fn key(&self, ui: &mut egui::Ui, from: f64, to: f64) {
+        if self.wars.iter().any(|x| x[1] >= from && x[0] <= to) {
+            ui.weak("Red bands are wars.");
+        }
+        let new: Vec<String> = self.new.iter().filter(|x| x.0 >= from && x.0 <= to).map(|x| format!("{:.0} {}", x.0, x.1)).collect();
+        if !new.is_empty() {
+            ui.weak(format!("Dotted lines, newly known: {}.", new.join(", ")));
+        }
+    }
 }
 
 /// The average of several days' figures.
@@ -215,6 +262,7 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         road_km: tiles as f64 * w.config.map.km_per_tile,
         wide: wide as f64 / year as f64,
         bars,
+        marks: Marks::of(w),
     };
     seen.cards = cards_of(w, ledger, &seen, town, good);
     let tonnes = w.config.scale.map_or(1000.0, |s| s.bulk_kg) / 1000.0;
@@ -253,8 +301,12 @@ fn stories(ui: &mut egui::Ui, w: &World, town: Option<usize>, good: usize, from:
     let snaps: Vec<&Snap> = w.snaps.iter().filter(|s| s.day >= from).collect();
     let each = crate::real::each(&w.config);
     let ink = ui.visuals().strong_text_color();
+    let marks = Marks::of(w);
+    let (first, last) = (snaps.first().map_or(0.0, |s| at(s.day)), at(w.day));
+    marks.key(ui, first, last);
     let lines = |ui: &mut egui::Ui, id: &'static str, series: Vec<(String, Color32, Vec<[f64; 2]>)>| {
         plot(id, 170.0).y_axis_formatter(|m, _| compact(m.value)).show(ui, |p| {
+            marks.draw(p, first, last);
             for (name, color, points) in &series {
                 p.line(Line::new(name.clone(), PlotPoints::from(points.clone())).color(*color).width(2.0));
             }
@@ -758,6 +810,9 @@ fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack, wide: &mut Option<&'stat
     // A share needs no thousands.
     let drawn_on = plot(chart.id, if widened { 320.0 } else { 210.0 }).y_axis_formatter(|m, _| compact(m.value)).x_axis_formatter(|m, _| if m.value.fract() == 0.0 { format!("{:.0}", m.value) } else { format!("{:.1}", m.value) }).show(ui, |p| {
         p.set_plot_bounds_y(0.0..=top);
+        if let (Some(a), Some(b)) = (seen.bars.first(), seen.bars.last()) {
+            seen.marks.draw(p, a.0, b.0);
+        }
         for bars in drawn {
             p.bar_chart(bars);
         }

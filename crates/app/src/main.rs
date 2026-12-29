@@ -189,6 +189,15 @@ fn health(share: f32) -> Color32 {
 }
 
 /// "#aabbcc", already checked when the pack was loaded.
+/// What a market has to buy with, or owes on its merchants' books.
+fn market_purse(cash: f64) -> String {
+    if cash < 0.0 {
+        format!("Market owes {} coin on its merchants' books", real::coin(-cash))
+    } else {
+        format!("Market coin to buy with: {}", real::coin(cash))
+    }
+}
+
 fn hex(color: &str) -> Color32 {
     let v = u32::from_str_radix(&color[1..], 16).unwrap_or(0);
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
@@ -702,7 +711,7 @@ impl App {
         let market = &w.config.outside[k];
         ui.heading(&town.name);
         ui.label("A market over the sea, which only ships reach.");
-        ui.label(format!("{} coin left to buy with", real::coin(town.market_cash.max(0.0))));
+        ui.label(market_purse(town.market_cash));
         ui.separator();
         egui::Grid::new("offers").striped(true).show(ui, |ui| {
             for heading in ["good", "price", "held", "a day"] {

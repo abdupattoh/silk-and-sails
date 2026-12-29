@@ -187,7 +187,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 real::price(&w.config, good, w.price(town, good)),
                 real::priced(&w.config, good)
             ));
-            ui.label(format!("Market coin {}, household coin {}", crate::real::coin(s.market_cash), crate::real::coin(s.household_cash)));
+            ui.label(format!("{}; household coin {}", crate::market_purse(s.market_cash), crate::real::coin(s.household_cash)));
+            fixed(ui, "A market short of coin buys on its merchants' book credit, and pays less for what it is offered the deeper it is in.".to_string());
             fixed(ui, format!("households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head."));
             ui.weak("All of these are set in the pack, and apply at once. Aims are worked out again as towns are reviewed.");
             let m = &mut w.config.market;
