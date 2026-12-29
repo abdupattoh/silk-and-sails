@@ -947,7 +947,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         }
     }
     if !fast {
-        label(painter, style_card, Pos2::new(view.center().x, view.bottom() - 10.0), &format!(
+        label(painter, style_card, Pos2::new(view.center().x, view.bottom() - 40.0), &format!(
             "{} waiting; yesterday {} came in and {} set out loaded",
             here.len(), dock.arrived, dock.left
         ), 12.0);
@@ -1046,7 +1046,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             format!("{}: {:.0}% of food needs met, {}", town.name, town.fed * 100.0, year.name())
         }
     };
-    label(painter, style_card, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
+    // Under the buttons on a narrow screen.
+    let top = if view.width() < 520.0 { view.top() + 80.0 } else { view.top() + view.height() * 0.045 };
+    label(painter, style_card, Pos2::new(view.center().x, top), &mood, 18.0);
     ui.ctx().request_repaint();
 }
 

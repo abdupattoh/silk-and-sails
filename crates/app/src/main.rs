@@ -1471,12 +1471,14 @@ impl App {
         self.zoom_buttons(ui, area);
         if self.near.is_some() {
             // In place of the key, which is for the map seen whole.
-            let rect = Rect::from_min_size(area.right_top() + Vec2::new(-112.0, 6.0), Vec2::new(106.0, 24.0));
-            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                ui.horizontal(|ui| {
-                    ui.selectable_value(&mut self.roofless, false, "Roofs");
+            // Set out from the right, so that wider buttons on a phone stay in.
+            let rect = Rect::from_min_size(area.right_top() + Vec2::new(-186.0, 6.0), Vec2::new(180.0, 40.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Min)), |ui| {
+                // Backed, to be read against the town.
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.selectable_value(&mut self.roofless, true, "Look in");
-                })
+                    ui.selectable_value(&mut self.roofless, false, "Roofs");
+                });
             });
         } else {
             key::show(ui, area, &mut self.lens, &mut self.key_open);
