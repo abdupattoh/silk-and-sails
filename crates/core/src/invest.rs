@@ -112,7 +112,8 @@ impl World {
 
     /// The calendar year the world has reached.
     pub fn year(&self) -> i64 {
-        self.config.scenery.year + (self.day / self.config.seasons.year_days) as i64
+        // With no seasons there is no year's length to count by.
+        self.config.scenery.year + self.day.checked_div(self.config.seasons.year_days).unwrap_or(0) as i64
     }
 
     /// The upgrade that would repay the owners soonest: days to repay, the

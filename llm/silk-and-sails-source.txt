@@ -1,4 +1,4 @@
-Version: v0.30.259
+Version: v0.30.260
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -55,9 +55,12 @@ Files:
   tools/art/textures.py
   tools/bundle-source.sh
   tools/clamp_trials.sh
+  tools/hooks/commit-msg
   tools/hooks/pre-commit
   tools/real_scale.py
   trials/age_of_sail.toml
+  trials/clamps/1850_unbundled.toml
+  trials/clamps/1_3b_6.toml
   trials/clamps/1_and_3a.toml
   trials/clamps/1_same_protections.toml
   trials/clamps/2_price_flow.toml
@@ -8353,6 +8356,19 @@ for pack in northern_1400 steam_1850; do
 done
 echo done
 
+===== FILE: tools/hooks/commit-msg =====
+
+#!/bin/sh
+# Heads each commit message with the version it makes, so that the list of
+# publishing runs on GitHub says which is which.
+set -e
+version=$(head -n 1 "$(git rev-parse --show-toplevel)/llm/VERSION.txt")
+first=$(head -n 1 "$1")
+case "$first" in
+    v[0-9]*) ;;
+    *) { printf '%s: %s\n' "$version" "$first"; tail -n +2 "$1"; } > "$1.new" && mv "$1.new" "$1" ;;
+esac
+
 ===== FILE: tools/hooks/pre-commit =====
 
 #!/bin/sh
@@ -8587,6 +8603,44 @@ timber = { daily = 90.0, price = 1.45 }
 cloth = { daily = 45.0, price = 1.55 }
 salt = { daily = 70.0, price = 0.85 }
 furs = { daily = 15.0, price = 1.75 }
+
+===== FILE: trials/clamps/1850_unbundled.toml =====
+
+# 1850: only the clamps of tier 1 and 6, leaving its floats and its ordering
+# of food as they are.
+
+[market]
+least_people_priced = 1
+sub_day_routes = true
+
+[merchants]
+buy_above_target = 0.8
+
+===== FILE: trials/clamps/1_3b_6.toml =====
+
+# 1400: tiers 1, 3b and 6 together: the protections, the barn store with
+# prices as sensitive as in 1850, and trips by their true length.
+
+[market]
+least_people_priced = 1
+keep_floats = 2.0
+sweep = 0.05
+demand_as_worked = true
+hold_winter_store = true
+price_elasticity = 1.0
+stock_days = 30.0
+sub_day_routes = true
+
+[provision]
+from_people = 300
+export = { quay_prices = true }
+
+[merchants]
+buy_above_target = 0.8
+
+[[store]]
+name = "granary"
+space_per_head = 110.0
 
 ===== FILE: trials/clamps/1_and_3a.toml =====
 
@@ -12878,7 +12932,11 @@ impl World {
         if self.config.market.offtake_days > 0.0 {
             abroad_only = demand.iter().map(|&d| d <= 0.0).collect();
             for (daily, taken) in demand.iter_mut().zip(&self.settlements[s].offtake) {
-                *daily += taken;
+                // Only where the town has no use of its own: added to what
+                // it eats, sales away would have it hoard against itself.
+                if *daily <= 0.0 {
+                    *daily = *taken;
+                }
             }
         }
         self.settlements[s].abroad_only = abroad_only;
@@ -14813,7 +14871,8 @@ impl World {
 
     /// The calendar year the world has reached.
     pub fn year(&self) -> i64 {
-        self.config.scenery.year + (self.day / self.config.seasons.year_days) as i64
+        // With no seasons there is no year's length to count by.
+        self.config.scenery.year + self.day.checked_div(self.config.seasons.year_days).unwrap_or(0) as i64
     }
 
     /// The upgrade that would repay the owners soonest: days to repay, the
@@ -18050,10 +18109,13 @@ impl World {
     fn settle_consignments(&mut self, s: usize) {
         let town = &mut self.settlements[s];
         let owed: f64 = town.sites.iter().map(|w| w.owed).sum();
-        if owed <= 0.0 || town.market_cash <= 0.0 {
+        // Only what the dealers hold beyond their working coin: were the till
+        // emptied here, traders coming later in the day could sell nothing.
+        let spare = town.market_cash - town.market_float;
+        if owed <= 0.0 || spare <= 0.0 {
             return;
         }
-        let share = (town.market_cash / owed).min(1.0);
+        let share = (spare / owed).min(1.0);
         for site in &mut town.sites {
             let paid = site.owed * share;
             site.owed -= paid;

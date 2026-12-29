@@ -123,7 +123,11 @@ impl World {
         if self.config.market.offtake_days > 0.0 {
             abroad_only = demand.iter().map(|&d| d <= 0.0).collect();
             for (daily, taken) in demand.iter_mut().zip(&self.settlements[s].offtake) {
-                *daily += taken;
+                // Only where the town has no use of its own: added to what
+                // it eats, sales away would have it hoard against itself.
+                if *daily <= 0.0 {
+                    *daily = *taken;
+                }
             }
         }
         self.settlements[s].abroad_only = abroad_only;

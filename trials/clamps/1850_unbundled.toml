@@ -1,0 +1,9 @@
+# 1850: only the clamps of tier 1 and 6, leaving its floats and its ordering
+# of food as they are.
+
+[market]
+least_people_priced = 1
+sub_day_routes = true
+
+[merchants]
+buy_above_target = 0.8

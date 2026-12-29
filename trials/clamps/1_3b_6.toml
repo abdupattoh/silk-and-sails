@@ -1,0 +1,23 @@
+# 1400: tiers 1, 3b and 6 together: the protections, the barn store with
+# prices as sensitive as in 1850, and trips by their true length.
+
+[market]
+least_people_priced = 1
+keep_floats = 2.0
+sweep = 0.05
+demand_as_worked = true
+hold_winter_store = true
+price_elasticity = 1.0
+stock_days = 30.0
+sub_day_routes = true
+
+[provision]
+from_people = 300
+export = { quay_prices = true }
+
+[merchants]
+buy_above_target = 0.8
+
+[[store]]
+name = "granary"
+space_per_head = 110.0

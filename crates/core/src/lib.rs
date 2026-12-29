@@ -1965,10 +1965,13 @@ impl World {
     fn settle_consignments(&mut self, s: usize) {
         let town = &mut self.settlements[s];
         let owed: f64 = town.sites.iter().map(|w| w.owed).sum();
-        if owed <= 0.0 || town.market_cash <= 0.0 {
+        // Only what the dealers hold beyond their working coin: were the till
+        // emptied here, traders coming later in the day could sell nothing.
+        let spare = town.market_cash - town.market_float;
+        if owed <= 0.0 || spare <= 0.0 {
             return;
         }
-        let share = (town.market_cash / owed).min(1.0);
+        let share = (spare / owed).min(1.0);
         for site in &mut town.sites {
             let paid = site.owed * share;
             site.owed -= paid;
