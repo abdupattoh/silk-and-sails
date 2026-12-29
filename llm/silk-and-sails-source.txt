@@ -1,4 +1,4 @@
-Version: v0.30.245
+Version: v0.30.246
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -24942,6 +24942,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
 //! farmsteads, drawn over a faded map.
 
 use crate::{App, country, hex, land_point, real, theme, assets, water_point};
+use std::collections::BTreeMap;
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use sim_core::ledger::{Corridor, Trade};
 use sim_core::World;
@@ -24958,6 +24959,9 @@ pub enum Filter {
 }
 
 impl Filter {
+    /// The groups of goods, as listed.
+    const GROUPS: [(Filter, &str); 4] = [(Filter::All, "all goods"), (Filter::Food, "food"), (Filter::FuelAndOre, "fuel and ore"), (Filter::Crafts, "cloth and crafts")];
+
     fn counts(self, w: &World, g: usize, picked: usize) -> bool {
         let good = &w.config.goods[g];
         let raw = ["coal", "iron ore", "iron", "timber", "charcoal", "peat"].contains(&good.name.as_str());
@@ -24997,7 +25001,6 @@ struct Ribbon {
     a_day: f64,
     /// Units a day, the largest first.
     goods: Vec<(usize, f64)>,
-    ordered: f64,
 }
 
 /// Tonnes of a unit of a good, or units where the pack gives no scale.
@@ -25014,8 +25017,7 @@ fn ribbon(w: &World, state: &State, picked: usize, days: u64, from: usize, to: u
         goods.iter().map(|&(g, n)| n * tonnes(w, g)).sum()
     };
     goods.sort_by(|a, b| (b.1 * tonnes(w, b.0)).total_cmp(&(a.1 * tonnes(w, a.0))));
-    let ordered = c.ordered_bulk / (c.ordered_bulk + c.trader_bulk).max(1e-9);
-    (a_day >= 0.01).then_some(Ribbon { from, to, mode: c.mode, a_day, goods, ordered })
+    (a_day >= 0.01).then_some(Ribbon { from, to, mode: c.mode, a_day, goods })
 }
 
 fn amount(w: &World, state: &State, a_day: f64) -> String {
@@ -25050,47 +25052,88 @@ fn aside(line: &[Pos2], by: f32) -> Vec<Pos2> {
         .collect()
 }
 
-/// Small arrowheads along a way.
-fn chevrons(painter: &egui::Painter, line: &[Pos2], size: f32, colour: Color32) {
-    let mut gone = 24.0;
-    for s in line.windows(2) {
-        let long = s[0].distance(s[1]);
-        while gone < long {
-            let way = (s[1] - s[0]) / long.max(1e-6);
-            let tip = s[0] + way * gone;
-            let back = tip - way * size;
-            painter.add(Shape::line(vec![back + way.rot90() * size * 0.7, tip, back - way.rot90() * size * 0.7], Stroke::new(1.5, colour)));
-            gone += 48.0;
-        }
-        gone -= long;
+/// An arrowhead half way along a stretch, pointing the way goods go.
+fn arrow(painter: &egui::Painter, line: &[Pos2], size: f32, colour: Color32, rim: Color32) {
+    let middle = line[line.len() / 2];
+    let way = (line[line.len() - 1] - line[0]).normalized();
+    if way.length_sq() == 0.0 {
+        return;
     }
+    let deep = Color32::from_rgb((f32::from(colour.r()) * 0.62) as u8, (f32::from(colour.g()) * 0.62) as u8, (f32::from(colour.b()) * 0.62) as u8);
+    let tip = middle + way * size * 0.8;
+    let back = middle - way * size * 0.6;
+    painter.add(Shape::convex_polygon(vec![tip, back + way.rot90() * size * 0.85, back - way.rot90() * size * 0.85], deep, Stroke::new(1.0, rim)));
+}
+
+/// Which colour is which good, and what the lines mean.
+fn legend(painter: &egui::Painter, area: Rect, style: &assets::Style, w: &World, present: &[bool]) {
+    let names: Vec<(Color32, &str)> = (0..present.len()).filter(|&g| present[g]).map(|g| (hex(&w.config.goods[g].color), w.config.goods[g].name.as_str())).collect();
+    if names.is_empty() {
+        return;
+    }
+    let font = FontId::proportional(12.0);
+    let note = painter.layout_no_wrap("thicker: more".to_string(), font.clone(), style.ink);
+    let size = Vec2::new(note.size().x.max(90.0) + 16.0, names.len() as f32 * 15.0 + 26.0);
+    let corner = Pos2::new(area.left() + 6.0, area.bottom() - size.y - 6.0);
+    painter.rect(Rect::from_min_size(corner, size), 4.0, style.paper, Stroke::new(1.0, style.edge), egui::StrokeKind::Inside);
+    for (i, (colour, name)) in names.iter().enumerate() {
+        let y = corner.y + 12.0 + i as f32 * 15.0;
+        painter.line_segment([Pos2::new(corner.x + 8.0, y), Pos2::new(corner.x + 24.0, y)], Stroke::new(5.0, *colour));
+        painter.text(Pos2::new(corner.x + 30.0, y), Align2::LEFT_CENTER, name, font.clone(), style.ink);
+    }
+    painter.galley(Pos2::new(corner.x + 8.0, corner.y + size.y - 17.0), note, style.ink);
+}
+
+/// What goes one way over one step between neighbouring tiles.
+struct Stretch {
+    line: Vec<Pos2>,
+    a_day: f64,
+    /// Tonnes a day of each good.
+    goods: Vec<f64>,
+    /// The routes that use it, the largest first.
+    routes: Vec<usize>,
 }
 
 impl App {
     pub(crate) fn flows_page(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
-            let picked = format!("{} only", self.world.config.goods[self.good].name);
-            for (f, label) in [(Filter::All, "All goods"), (Filter::Picked, picked.as_str()), (Filter::Food, "Food"), (Filter::FuelAndOre, "Fuel and ore"), (Filter::Crafts, "Cloth and crafts")] {
-                ui.selectable_value(&mut self.flows.filter, f, label);
-            }
-            egui::ComboBox::from_id_salt("flow good").selected_text(&self.world.config.goods[self.good].name).show_ui(ui, |ui| {
-                for (g, good) in self.world.config.goods.iter().enumerate() {
-                    if ui.selectable_value(&mut self.good, g, &good.name).clicked() {
-                        self.flows.filter = Filter::Picked;
+            // One list for what is shown: a group of goods, or a single one.
+            let goods = &self.world.config.goods;
+            let shown = match self.flows.filter {
+                Filter::Picked => goods[self.good].name.as_str(),
+                f => Filter::GROUPS.iter().find(|x| x.0 == f).map_or("all goods", |x| x.1),
+            };
+            egui::ComboBox::from_id_salt("flow good").selected_text(format!("Show: {shown}")).height(420.0).show_ui(ui, |ui| {
+                for (f, label) in Filter::GROUPS {
+                    ui.selectable_value(&mut self.flows.filter, f, label);
+                }
+                ui.separator();
+                for (g, good) in goods.iter().enumerate() {
+                    if ui.selectable_label(self.flows.filter == Filter::Picked && self.good == g, &good.name).clicked() {
+                        (self.flows.filter, self.good) = (Filter::Picked, g);
                     }
                 }
             });
+            let pick = |ui: &mut egui::Ui, chosen: bool, label: &str| ui.add(theme::choice(chosen, label)).clicked();
+            if pick(ui, !self.flows.by_value, "Tonnes") {
+                self.flows.by_value = false;
+            }
+            if pick(ui, self.flows.by_value, "Coin") {
+                self.flows.by_value = true;
+            }
             ui.separator();
-            ui.checkbox(&mut self.flows.routes, "Routes");
-            ui.checkbox(&mut self.flows.farms, "Farmsteads");
-            ui.checkbox(&mut self.flows.overseas, "Overseas");
+            if pick(ui, !self.flows.one_town, "All towns") {
+                self.flows.one_town = false;
+            }
+            if pick(ui, self.flows.one_town, &self.world.settlements[self.town].name) {
+                self.flows.one_town = true;
+            }
             ui.separator();
-            ui.selectable_value(&mut self.flows.by_value, false, "Load");
-            ui.selectable_value(&mut self.flows.by_value, true, "Coin");
-            ui.separator();
-            ui.selectable_value(&mut self.flows.one_town, false, "Whole realm");
-            let one = format!("{} only", self.world.settlements[self.town].name);
-            ui.selectable_value(&mut self.flows.one_town, true, one);
+            ui.menu_button("Layers", |ui| {
+                ui.checkbox(&mut self.flows.routes, "Between towns");
+                ui.checkbox(&mut self.flows.farms, "To and from farmsteads");
+                ui.checkbox(&mut self.flows.overseas, "Over the sea");
+            });
         });
         let trade = self.ledger.year();
         let abroad = |w: &World, s: usize| w.settlements[s].outside.is_some();
@@ -25224,42 +25267,68 @@ impl App {
             }
         }
 
-        // The routes between towns.
+        // Between towns. What shares a stretch of road or water is added up,
+        // so that each stretch is drawn once each way.
         if self.flows.routes {
-            for r in ribbons.iter().filter(|r| !self.flows.one_town || r.from == self.town || r.to == self.town) {
+            let mut stretches: BTreeMap<(usize, usize, bool), Stretch> = BTreeMap::new();
+            for (k, r) in ribbons.iter().enumerate().filter(|(_, r)| !self.flows.one_town || r.from == self.town || r.to == self.town) {
                 let Some(route) = w.routes[r.mode].get(r.from, r.to) else { continue };
                 let afloat = w.config.transports[r.mode].quay;
                 let rail = w.config.transports[r.mode].needs.is_some();
-                let steps = (route.path.len().max(2) - 1) * 2;
-                let mut line: Vec<Pos2> = (0..=steps).map(|k| k as f32 / 2.0).map(|p| at(if afloat { water_point(&route.path, cols, p) } else { land_point(&w.map, &route.path, rail, p) })).collect();
-                // In and out at the places the towns stand.
-                line.insert(0, at(self.towns_on_map.at(w, r.from)));
-                line.push(at(self.towns_on_map.at(w, r.to)));
-                let wide = if self.flows.by_value { 1.5 + (r.a_day as f32).sqrt() * 0.25 } else { 1.5 + (r.a_day as f32 * 1.8).sqrt() * 2.2 }.clamp(1.5, 14.0);
-                let line = aside(&line, wide * 0.65 + 1.0);
-                if !area.expand(20.0).intersects(Rect::from_points(&line)) {
-                    continue;
-                }
-                let colour = r.goods.first().map_or(style.ink, |x| hex(&w.config.goods[x.0].color));
-                // Mostly ordered ahead: edged in dashes.
-                if r.ordered > 0.5 {
-                    for side in [wide * 0.5 + 1.0, -wide * 0.5 - 1.0] {
-                        painter.extend(Shape::dashed_line(&aside(&line, side), Stroke::new(1.0, style.ink), 6.0, 4.0));
-                    }
-                }
-                painter.add(Shape::line(line.clone(), Stroke::new(wide, colour.gamma_multiply(0.85))));
-                chevrons(&painter, &line, (wide * 0.6).max(4.0), style.ink);
-                if let Some(p) = pointer {
-                    let mut lines: Vec<String> = r.goods.iter().take(4).map(|&(g, n)| format!("{} a day", real::named(&w.config, g, n))).collect();
-                    lines.push(format!("{}, {} days by {}", amount(w, &self.flows, r.a_day), route.days, w.config.transports[r.mode].name));
-                    lines.push(format!("{:.0}% ordered ahead", r.ordered * 100.0));
-                    if let Some(back) = ribbons.iter().find(|x| (x.from, x.to) == (r.to, r.from)) {
-                        let main: Vec<&str> = back.goods.iter().take(3).map(|x| w.config.goods[x.0].name.as_str()).collect();
-                        lines.push(format!("Coming back: {}, {}", amount(w, &self.flows, back.a_day), main.join(", ")));
-                    }
-                    tell(off(&line, p), wide * 0.8 + 4.0, format!("{} \u{2192} {}", w.settlements[r.from].name, w.settlements[r.to].name), lines);
+                for (step, ends) in route.path.windows(2).enumerate() {
+                    let stretch = stretches.entry((ends[0], ends[1], afloat)).or_insert_with(|| {
+                        let point = |p: f32| at(if afloat { water_point(&route.path, cols, p) } else { land_point(&w.map, &route.path, rail, p) });
+                        Stretch { line: (0..=4).map(|i| point(step as f32 + i as f32 / 4.0)).collect(), a_day: 0.0, goods: vec![0.0; w.config.goods.len()], routes: Vec::new() }
+                    });
+                    stretch.a_day += r.a_day;
+                    r.goods.iter().for_each(|&(g, n)| stretch.goods[g] += n * tonnes(w, g));
+                    stretch.routes.push(k);
                 }
             }
+            let most = stretches.values().map(|x| x.a_day).fold(1e-9, f64::max);
+            let width = |a_day: f64| 2.0 + (a_day / most).sqrt() as f32 * if self.narrow { 7.0 } else { 10.0 };
+            let main = |x: &Stretch| (0..x.goods.len()).max_by(|&a, &b| x.goods[a].total_cmp(&x.goods[b])).unwrap_or(0);
+            let shown: Vec<(&(usize, usize, bool), &Stretch, f32, Vec<Pos2>)> = stretches
+                .iter()
+                .map(|(key, x)| (key, x, width(x.a_day), aside(&x.line, width(x.a_day) * 0.5 + 1.0)))
+                .filter(|x| area.expand(20.0).intersects(Rect::from_points(&x.3)))
+                .collect();
+            // A rim of paper under all, to part each way from its neighbours.
+            for (_, _, wide, line) in &shown {
+                painter.add(Shape::line(line.clone(), Stroke::new(wide + 3.0, style.paper)));
+            }
+            let mut present = vec![false; w.config.goods.len()];
+            for (_, x, wide, line) in &shown {
+                let g = main(x);
+                present[g] = true;
+                let colour = hex(&w.config.goods[g].color);
+                painter.add(Shape::line(line.clone(), Stroke::new(*wide, colour)));
+                for end in [line[0], line[line.len() - 1]] {
+                    painter.circle_filled(end, wide * 0.5, colour);
+                }
+            }
+            // Arrowheads in a deeper shade of the same colour, spaced out.
+            let every = (64.0 / tile).ceil().max(1.0) as usize;
+            for (key, x, wide, line) in &shown {
+                if (key.0 % w.map.width + key.0 / w.map.width) % every == 0 {
+                    arrow(&painter, line, wide.max(5.0), hex(&w.config.goods[main(x)].color), style.paper);
+                }
+                if let Some(p) = pointer {
+                    let mut goods: Vec<(usize, f64)> = x.goods.iter().copied().enumerate().filter(|g| g.1 > 0.0).collect();
+                    goods.sort_by(|a, b| b.1.total_cmp(&a.1));
+                    let distance = off(line, p);
+                    if distance <= wide + 5.0 {
+                        let mut lines = vec![amount(w, &self.flows, x.a_day)];
+                        lines.extend(goods.iter().take(4).map(|&(g, t)| format!("{}: {} t a day", w.config.goods[g].name, real::compact(t))));
+                        lines.extend(x.routes.iter().take(3).map(|&k| format!("{} \u{2192} {}", w.settlements[ribbons[k].from].name, w.settlements[ribbons[k].to].name)));
+                        if x.routes.len() > 3 {
+                            lines.push(format!("and {} more routes", x.routes.len() - 3));
+                        }
+                        tell(distance, wide + 5.0, "On this stretch".to_string(), lines);
+                    }
+                }
+            }
+            legend(&painter, area, &style, w, &present);
         }
 
         // The towns over all of it.
