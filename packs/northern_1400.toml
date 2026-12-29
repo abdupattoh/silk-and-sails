@@ -41,10 +41,13 @@ name = "village"
 count = 18
 population = [40, 80]
 
+# measure: what the trade of the day counted a good in, with its weight. Those
+# without one were sold by weight. The weights are round working figures.
 # food: meals one unit provides. spoil: share lost per day.
 # bulk: space one unit takes in a load. color: dots on the map.
 [[good]]
 name = "grain"
+measure = { one = "barrel", many = "barrels", kg = 100.0 }
 # Boiled as porridge when there is no bread: worth less than bread.
 food = 0.65
 icon = "sheaf"
@@ -70,6 +73,7 @@ color = "#3182ce"
 
 [[good]]
 name = "salt"
+measure = { one = "barrel", many = "barrels", kg = 140.0 }
 icon = "crystal"
 base_price = 8.0
 spoil = 0.0
@@ -78,6 +82,7 @@ color = "#cbd5e0"
 
 [[good]]
 name = "salted fish"
+measure = { one = "barrel", many = "barrels", kg = 120.0 }
 icon = "barrel"
 base_price = 11.0
 spoil = 0.005
@@ -87,6 +92,7 @@ color = "#38b2ac"
 
 [[good]]
 name = "wool"
+measure = { one = "sack", many = "sacks", kg = 165.0 }
 icon = "fleece"
 base_price = 10.0
 spoil = 0.001
@@ -94,6 +100,7 @@ color = "#ed64a6"
 
 [[good]]
 name = "cloth"
+measure = { one = "piece", many = "pieces", kg = 25.0 }
 icon = "bolt"
 base_price = 30.0
 spoil = 0.0005

@@ -68,12 +68,29 @@ pub fn load(c: &Config, bulk: f64) -> String {
     }
 }
 
-/// So many units of a good.
+/// So many units of a good: in the measure of the trade where it had one, and
+/// by weight where it had none or there is less than one.
 pub fn goods(c: &Config, g: usize, units: f64) -> String {
-    match c.scale {
-        Some(_) => load(c, units * c.goods[g].bulk),
-        None => format!("{units:.0}"),
+    let good = &c.goods[g];
+    let Some(s) = c.scale else {
+        return format!("{units:.0}");
+    };
+    match &good.measure {
+        Some(m) if units * good.bulk * s.bulk_kg >= m.kg => {
+            let count = round(units * good.bulk * s.bulk_kg / m.kg);
+            let word = if count == "1" { &m.one } else { &m.many };
+            format!("{count} {word}")
+        }
+        _ => load(c, units * good.bulk),
     }
+}
+
+/// So much of a good, naming it: "12 barrels of grain", "300 kg grain".
+pub fn named(c: &Config, g: usize, units: f64) -> String {
+    let amount = goods(c, g, units);
+    let good = &c.goods[g];
+    let counted = good.measure.as_ref().is_some_and(|m| amount.ends_with(&m.one) || amount.ends_with(&m.many));
+    format!("{amount}{} {}", if counted { " of" } else { "" }, good.name)
 }
 
 /// What one unit of a good is, to set beside its price.
@@ -106,6 +123,17 @@ pub fn in_tonnes<'a>(slider: eframe::egui::Slider<'a>, kg_a_unit: Option<f64>) -
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn goods_are_counted_in_the_measure_of_their_trade() {
+        let c = sim_core::Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        let g = |n: &str| c.good_index(n).unwrap();
+        // A unit of grain is 50 kg and a barrel of it 100.
+        assert_eq!(super::named(&c, g("grain"), 24.0), "12 barrels of grain");
+        assert_eq!(super::named(&c, g("grain"), 2.0), "1 barrel of grain");
+        assert_eq!(super::named(&c, g("grain"), 1.0), "50 kg grain");
+        assert_eq!(super::named(&c, g("iron"), 40.0), "2 t iron");
+    }
+
     #[test]
     fn figures_are_told_to_two_places() {
         assert_eq!(super::round(51_234.0), "51,000");

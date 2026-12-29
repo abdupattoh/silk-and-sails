@@ -307,8 +307,7 @@ impl Dock {
                     cart_run(later, plan, w.store_of(g), shed.at, (now - begin) as f32, off, g);
                 }
                 if now <= begin + c.carry[k] {
-                    let good = &w.config.goods[g];
-                    let text = format!("{}{} {}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::load(&w.config, amount * good.bulk), good.name);
+                    let text = format!("{}{}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::named(&w.config, g, amount));
                     let font = FontId::proportional(12.0);
                     let spot = stop + Vec2::new(0.0, long * 0.75);
                     let painter = later.painter;

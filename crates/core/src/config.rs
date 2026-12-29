@@ -203,6 +203,17 @@ pub struct Good {
     /// The drawing shown for it on the map when zoomed in.
     #[serde(default)]
     pub icon: Icon,
+    /// What the trade of the day counted it in. It changes only what is shown.
+    pub measure: Option<Measure>,
+}
+
+/// A historical measure, such as a barrel or a piece of cloth.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Measure {
+    pub one: String,
+    pub many: String,
+    pub kg: f64,
 }
 
 /// How a trade's buildings are drawn. It changes nothing in the model.
@@ -1246,6 +1257,9 @@ impl Config {
         }
         if m.settlements < 2 || m.population[0] == 0 || m.population[0] > m.population[1] {
             return Err("map: need two or more settlements and a valid population range".into());
+        }
+        if let Some(g) = self.goods.iter().find(|g| g.measure.as_ref().is_some_and(|m| m.kg <= 0.0)) {
+            return Err(format!("good '{}': its measure needs a weight", g.name));
         }
         for t in &self.transports {
             if t.capacity <= 0.0 || t.km_per_day <= 0.0 || t.cost.values().any(|&c| c <= 0.0) {

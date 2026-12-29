@@ -1,4 +1,4 @@
-Version: v0.30.233
+Version: v0.30.234
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3536,6 +3536,29 @@ tenth or less of the people such land had in 1400.
 Iron is also light on inputs: 2 units of ore and 2 of timber make 1 of iron,
 where charcoal smelting took several times that by weight.
 
+## Trade measures (v0.30.234)
+
+Where the trade of the day counted a good, the screen does too: the pack gives
+the measure and its weight (`measure = { one, many, kg }` on a good). Less than
+one measure is told by weight, as is every good without one, and all of 1850.
+These weights are round working figures, not yet checked against sources.
+
+| Good | Measure | kg |
+|---|---|---|
+| grain, rye, wheat | barrel | 100 |
+| salt | barrel | 140 |
+| salted fish | barrel | 120 |
+| wool | sack | 165 |
+| cloth | piece | 25 |
+| barley | barrel | 90 |
+| beer | barrel | 120 |
+| tar | barrel | 130 |
+| wine | tun | 900 |
+| olive oil | arroba | 11.5 |
+
+Iron, iron ore, tools, coal, timber, furs, yarn, bread and fresh fish stay in
+weights. Prices are still told for 50 kg.
+
 ## Map size (v0.30.233)
 
 The owner chose to shrink the map to fit the people. Both eras use 2 km
@@ -4862,6 +4885,7 @@ winter = 0.65
 # Barley for beer, and tar burnt from the pine stumps, much of it sold abroad.
 [[good]]
 name = "barley"
+measure = { one = "barrel", many = "barrels", kg = 90.0 }
 icon = "sheaf"
 base_price = 5.0
 spoil = 0.002
@@ -4869,6 +4893,7 @@ color = "#c9c06a"
 
 [[good]]
 name = "beer"
+measure = { one = "barrel", many = "barrels", kg = 120.0 }
 icon = "barrel"
 base_price = 9.0
 spoil = 0.03
@@ -4876,6 +4901,7 @@ color = "#b7791f"
 
 [[good]]
 name = "tar"
+measure = { one = "barrel", many = "barrels", kg = 130.0 }
 icon = "barrel"
 base_price = 14.0
 spoil = 0.0
@@ -4971,6 +4997,7 @@ color = "#805ad5"
 
 [[good]]
 name = "wine"
+measure = { one = "tun", many = "tuns", kg = 900.0 }
 icon = "barrel"
 base_price = 11.0
 spoil = 0.003
@@ -4978,6 +5005,7 @@ color = "#8b1e3f"
 
 [[good]]
 name = "olive oil"
+measure = { one = "arroba", many = "arrobas", kg = 11.5 }
 icon = "barrel"
 base_price = 14.0
 spoil = 0.001
@@ -8035,10 +8063,13 @@ name = "village"
 count = 18
 population = [40, 80]
 
+# measure: what the trade of the day counted a good in, with its weight. Those
+# without one were sold by weight. The weights are round working figures.
 # food: meals one unit provides. spoil: share lost per day.
 # bulk: space one unit takes in a load. color: dots on the map.
 [[good]]
 name = "grain"
+measure = { one = "barrel", many = "barrels", kg = 100.0 }
 # Boiled as porridge when there is no bread: worth less than bread.
 food = 0.65
 icon = "sheaf"
@@ -8064,6 +8095,7 @@ color = "#3182ce"
 
 [[good]]
 name = "salt"
+measure = { one = "barrel", many = "barrels", kg = 140.0 }
 icon = "crystal"
 base_price = 8.0
 spoil = 0.0
@@ -8072,6 +8104,7 @@ color = "#cbd5e0"
 
 [[good]]
 name = "salted fish"
+measure = { one = "barrel", many = "barrels", kg = 120.0 }
 icon = "barrel"
 base_price = 11.0
 spoil = 0.005
@@ -8081,6 +8114,7 @@ color = "#38b2ac"
 
 [[good]]
 name = "wool"
+measure = { one = "sack", many = "sacks", kg = 165.0 }
 icon = "fleece"
 base_price = 10.0
 spoil = 0.001
@@ -8088,6 +8122,7 @@ color = "#ed64a6"
 
 [[good]]
 name = "cloth"
+measure = { one = "piece", many = "pieces", kg = 25.0 }
 icon = "bolt"
 base_price = 30.0
 spoil = 0.0005
@@ -9916,6 +9951,17 @@ pub struct Good {
     /// The drawing shown for it on the map when zoomed in.
     #[serde(default)]
     pub icon: Icon,
+    /// What the trade of the day counted it in. It changes only what is shown.
+    pub measure: Option<Measure>,
+}
+
+/// A historical measure, such as a barrel or a piece of cloth.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Measure {
+    pub one: String,
+    pub many: String,
+    pub kg: f64,
 }
 
 /// How a trade's buildings are drawn. It changes nothing in the model.
@@ -10959,6 +11005,9 @@ impl Config {
         }
         if m.settlements < 2 || m.population[0] == 0 || m.population[0] > m.population[1] {
             return Err("map: need two or more settlements and a valid population range".into());
+        }
+        if let Some(g) = self.goods.iter().find(|g| g.measure.as_ref().is_some_and(|m| m.kg <= 0.0)) {
+            return Err(format!("good '{}': its measure needs a weight", g.name));
         }
         for t in &self.transports {
             if t.capacity <= 0.0 || t.km_per_day <= 0.0 || t.cost.values().any(|&c| c <= 0.0) {
@@ -23521,8 +23570,7 @@ impl Dock {
                     cart_run(later, plan, w.store_of(g), shed.at, (now - begin) as f32, off, g);
                 }
                 if now <= begin + c.carry[k] {
-                    let good = &w.config.goods[g];
-                    let text = format!("{}{} {}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::load(&w.config, amount * good.bulk), good.name);
+                    let text = format!("{}{}", if off { "\u{2193} " } else { "\u{2191} " }, crate::real::named(&w.config, g, amount));
                     let font = FontId::proportional(12.0);
                     let spot = stop + Vec2::new(0.0, long * 0.75);
                     let painter = later.painter;
@@ -26821,7 +26869,8 @@ impl App {
         if w.config.investment.is_some() {
             let workshops: f64 = town.sites.iter().map(|x| x.added).sum();
             let stores: f64 = town.added_space.iter().sum();
-            ui.small(format!("owners built: {} stalls, {} berths, +{stores:.0} store room, +{workshops:.0} a day in workshops", town.added_stalls, town.added_berths));
+            let (stores, workshops) = (real::load(&w.config, stores), real::load(&w.config, workshops));
+            ui.small(format!("owners built: {} stalls, {} berths, +{stores} of store room, +{workshops} a day in workshops", town.added_stalls, town.added_berths));
         }
         if w.config.services.iter().any(|x| x.houses.is_some()) {
             ui.small(format!("upkeep met {:.0}%", town.upkept * 100.0));
@@ -26846,7 +26895,7 @@ impl App {
             }
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
-        let warehoused: Vec<String> = w.config.goods.iter().zip(&town.merchants.stock).filter(|x| *x.1 >= 1.0).map(|x| format!("{} {}", real::load(&w.config, x.1 * x.0.bulk), x.0.name)).collect();
+        let warehoused: Vec<String> = town.merchants.stock.iter().enumerate().filter(|x| *x.1 >= 1.0).map(|(g, &n)| real::named(&w.config, g, n)).collect();
         if !warehoused.is_empty() {
             ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
         }
@@ -27092,7 +27141,7 @@ impl App {
             Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
         };
         let cargo = t.cargo.map_or("carrying nothing".to_string(), |(g, n)| {
-            format!("carrying {} of {}", real::goods(&w.config, g, n), w.config.goods[g].name)
+            format!("carrying {}", real::named(&w.config, g, n))
         });
         let mut stop = false;
         egui::Window::new("following")
@@ -29591,12 +29640,29 @@ pub fn load(c: &Config, bulk: f64) -> String {
     }
 }
 
-/// So many units of a good.
+/// So many units of a good: in the measure of the trade where it had one, and
+/// by weight where it had none or there is less than one.
 pub fn goods(c: &Config, g: usize, units: f64) -> String {
-    match c.scale {
-        Some(_) => load(c, units * c.goods[g].bulk),
-        None => format!("{units:.0}"),
+    let good = &c.goods[g];
+    let Some(s) = c.scale else {
+        return format!("{units:.0}");
+    };
+    match &good.measure {
+        Some(m) if units * good.bulk * s.bulk_kg >= m.kg => {
+            let count = round(units * good.bulk * s.bulk_kg / m.kg);
+            let word = if count == "1" { &m.one } else { &m.many };
+            format!("{count} {word}")
+        }
+        _ => load(c, units * good.bulk),
     }
+}
+
+/// So much of a good, naming it: "12 barrels of grain", "300 kg grain".
+pub fn named(c: &Config, g: usize, units: f64) -> String {
+    let amount = goods(c, g, units);
+    let good = &c.goods[g];
+    let counted = good.measure.as_ref().is_some_and(|m| amount.ends_with(&m.one) || amount.ends_with(&m.many));
+    format!("{amount}{} {}", if counted { " of" } else { "" }, good.name)
 }
 
 /// What one unit of a good is, to set beside its price.
@@ -29629,6 +29695,17 @@ pub fn in_tonnes<'a>(slider: eframe::egui::Slider<'a>, kg_a_unit: Option<f64>) -
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn goods_are_counted_in_the_measure_of_their_trade() {
+        let c = sim_core::Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        let g = |n: &str| c.good_index(n).unwrap();
+        // A unit of grain is 50 kg and a barrel of it 100.
+        assert_eq!(super::named(&c, g("grain"), 24.0), "12 barrels of grain");
+        assert_eq!(super::named(&c, g("grain"), 2.0), "1 barrel of grain");
+        assert_eq!(super::named(&c, g("grain"), 1.0), "50 kg grain");
+        assert_eq!(super::named(&c, g("iron"), 40.0), "2 t iron");
+    }
+
     #[test]
     fn figures_are_told_to_two_places() {
         assert_eq!(super::round(51_234.0), "51,000");
@@ -31322,10 +31399,11 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             let r = long * 0.4;
             let body = Rect::from_center_size(pos, Vec2::splat(r * 2.2));
             if hits.over(body) {
-                let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| format!("{n:.0} {}", w.config.goods[g].name));
+                let cargo = t.cargo.map_or("no load".to_string(), |(g, n)| real::named(&w.config, g, n));
                 let card = Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
                     .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
                     .row("Carrying", cargo)
+                    .row("Can carry", real::load(&w.config, transport.capacity))
                     .row("Purse", format!("{:.0} coin", t.cash))
                     .note("Click to follow.");
                 hits.add(body, ("trader", i), card, Some(Click::Trader(i)), None);
@@ -31560,7 +31638,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     }
                 }
                 let mut card = Card::new(format!("The {}", title_case(&w.shop_name(s, k))), format!("{} {called} at work in {}", real::people(&w.config, hands), town.name))
-                    .row("Made today", format!("{} {}", real::goods(&w.config, output, site.made), r.output))
+                    .row("Made today", real::named(&w.config, output, site.made))
                     .row("Could make", format!("{} a day", real::goods(&w.config, output, site.capacity)))
                     .row("Working at", format!("{:.0}%", busy * 100.0))
                     .row("Tools", format!("{:.0}%", w.equipped(s, k) * 100.0))

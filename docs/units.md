@@ -36,6 +36,29 @@ tenth or less of the people such land had in 1400.
 Iron is also light on inputs: 2 units of ore and 2 of timber make 1 of iron,
 where charcoal smelting took several times that by weight.
 
+## Trade measures (v0.30.234)
+
+Where the trade of the day counted a good, the screen does too: the pack gives
+the measure and its weight (`measure = { one, many, kg }` on a good). Less than
+one measure is told by weight, as is every good without one, and all of 1850.
+These weights are round working figures, not yet checked against sources.
+
+| Good | Measure | kg |
+|---|---|---|
+| grain, rye, wheat | barrel | 100 |
+| salt | barrel | 140 |
+| salted fish | barrel | 120 |
+| wool | sack | 165 |
+| cloth | piece | 25 |
+| barley | barrel | 90 |
+| beer | barrel | 120 |
+| tar | barrel | 130 |
+| wine | tun | 900 |
+| olive oil | arroba | 11.5 |
+
+Iron, iron ore, tools, coal, timber, furs, yarn, bread and fresh fish stay in
+weights. Prices are still told for 50 kg.
+
 ## Map size (v0.30.233)
 
 The owner chose to shrink the map to fit the people. Both eras use 2 km

@@ -728,7 +728,8 @@ impl App {
         if w.config.investment.is_some() {
             let workshops: f64 = town.sites.iter().map(|x| x.added).sum();
             let stores: f64 = town.added_space.iter().sum();
-            ui.small(format!("owners built: {} stalls, {} berths, +{stores:.0} store room, +{workshops:.0} a day in workshops", town.added_stalls, town.added_berths));
+            let (stores, workshops) = (real::load(&w.config, stores), real::load(&w.config, workshops));
+            ui.small(format!("owners built: {} stalls, {} berths, +{stores} of store room, +{workshops} a day in workshops", town.added_stalls, town.added_berths));
         }
         if w.config.services.iter().any(|x| x.houses.is_some()) {
             ui.small(format!("upkeep met {:.0}%", town.upkept * 100.0));
@@ -753,7 +754,7 @@ impl App {
             }
             ui.label(format!("Other needs {:.0}%", town.supplied * 100.0));
         }
-        let warehoused: Vec<String> = w.config.goods.iter().zip(&town.merchants.stock).filter(|x| *x.1 >= 1.0).map(|x| format!("{} {}", real::load(&w.config, x.1 * x.0.bulk), x.0.name)).collect();
+        let warehoused: Vec<String> = town.merchants.stock.iter().enumerate().filter(|x| *x.1 >= 1.0).map(|(g, &n)| real::named(&w.config, g, n)).collect();
         if !warehoused.is_empty() {
             ui.small(format!("merchants warehouse: {}", warehoused.join(", ")));
         }
@@ -999,7 +1000,7 @@ impl App {
             Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
         };
         let cargo = t.cargo.map_or("carrying nothing".to_string(), |(g, n)| {
-            format!("carrying {} of {}", real::goods(&w.config, g, n), w.config.goods[g].name)
+            format!("carrying {}", real::named(&w.config, g, n))
         });
         let mut stop = false;
         egui::Window::new("following")

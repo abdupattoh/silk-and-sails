@@ -42,6 +42,7 @@ color = "#805ad5"
 
 [[good]]
 name = "wine"
+measure = { one = "tun", many = "tuns", kg = 900.0 }
 icon = "barrel"
 base_price = 11.0
 spoil = 0.003
@@ -49,6 +50,7 @@ color = "#8b1e3f"
 
 [[good]]
 name = "olive oil"
+measure = { one = "arroba", many = "arrobas", kg = 11.5 }
 icon = "barrel"
 base_price = 14.0
 spoil = 0.001

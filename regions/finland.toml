@@ -51,6 +51,7 @@ winter = 0.65
 # Barley for beer, and tar burnt from the pine stumps, much of it sold abroad.
 [[good]]
 name = "barley"
+measure = { one = "barrel", many = "barrels", kg = 90.0 }
 icon = "sheaf"
 base_price = 5.0
 spoil = 0.002
@@ -58,6 +59,7 @@ color = "#c9c06a"
 
 [[good]]
 name = "beer"
+measure = { one = "barrel", many = "barrels", kg = 120.0 }
 icon = "barrel"
 base_price = 9.0
 spoil = 0.03
@@ -65,6 +67,7 @@ color = "#b7791f"
 
 [[good]]
 name = "tar"
+measure = { one = "barrel", many = "barrels", kg = 130.0 }
 icon = "barrel"
 base_price = 14.0
 spoil = 0.0
