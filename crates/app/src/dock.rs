@@ -263,7 +263,10 @@ impl Dock {
                         let on = pos + seaward * end * long * 0.34;
                         let post = pos + toward + seaward * end * long * 0.45;
                         let sag = on.lerp(post, 0.5) + Vec2::new(0.0, 0.06 * bu);
-                        painter.add(eframe::egui::Shape::line(vec![on, sag, post], rope));
+                        // Two strokes: one line bent back on itself throws a
+                        // spike across the whole view.
+                        painter.line_segment([on, sag], rope);
+                        painter.line_segment([sag, post], rope);
                     }
                     if working {
                         painter.line_segment([pos + toward, pos + toward * 0.25], eframe::egui::Stroke::new(0.14 * bu, Color32::from_rgb(140, 108, 68)));
