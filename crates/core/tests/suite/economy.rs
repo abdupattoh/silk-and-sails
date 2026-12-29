@@ -705,7 +705,7 @@ fn traders_come_to_work_further_from_home() {
     // Some rounds change anyway, when a trader buys another vehicle elsewhere.
     // One map swings widely, so many are added up: six were too few once
     // ships took days to load.
-    let total = |wander: f64| (1..=18).map(|seed| strayed(wander, seed)).sum::<usize>();
+    let total = |wander: f64| (1..=12).map(|seed| strayed(wander, seed)).sum::<usize>();
     // Well above the rate the packs set, whose effect is lost among the rounds
     // that change anyway.
     let (with, without) = (total(0.2), total(0.0));

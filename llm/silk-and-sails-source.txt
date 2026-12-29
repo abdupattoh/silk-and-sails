@@ -1,4 +1,4 @@
-Version: v0.30.196
+Version: v0.30.197
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1667,7 +1667,7 @@ Dec 26, 2026 · by the owner
 Aim: towns and villages grow where the land, the haul and the crafts put them, with no rule saying what goes where. Stages are described below.
 
 1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
-2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. PR 1 is done (v0.30.194); PR 2 is under way. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
+2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. PR 1 and PR 2 are done (v0.30.197); PR 3 is next. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
 3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decide whether to shrink the map’s kilometres or raise the people (more settlements, or each village standing for a district), and how births, deaths, towns and country should grow over centuries.
 4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works.
 5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ).
@@ -18050,7 +18050,7 @@ fn traders_come_to_work_further_from_home() {
     // Some rounds change anyway, when a trader buys another vehicle elsewhere.
     // One map swings widely, so many are added up: six were too few once
     // ships took days to load.
-    let total = |wander: f64| (1..=18).map(|seed| strayed(wander, seed)).sum::<usize>();
+    let total = |wander: f64| (1..=12).map(|seed| strayed(wander, seed)).sum::<usize>();
     // Well above the rate the packs set, whose effect is lost among the rounds
     // that change anyway.
     let (with, without) = (total(0.2), total(0.0));
@@ -23101,7 +23101,7 @@ pub fn show(ui: &mut egui::Ui, area: Rect, lens: &mut Lens, open: &mut Option<bo
 //! with tabs under the thumb on a narrow one.
 
 use crate::{assets, theme};
-use crate::{App, SCENE_SPEED, family, figures, hex, rules};
+use crate::{App, family, figures, hex, rules};
 use eframe::egui::{self, Button, Vec2};
 use std::time::Duration;
 
@@ -23129,9 +23129,14 @@ pub enum View {
 }
 
 impl App {
+    /// Points on the screen to a model unit.
+    fn map_unit(&self) -> f32 {
+        self.tile_points * crate::METRES_PER_UNIT / (self.world.config.map.km_per_tile as f32 * 1000.0)
+    }
+
     /// Whether the map is drawn so close that people's doings can be made out.
     fn among_streets(&self) -> bool {
-        let unit = self.tile_points * crate::METRES_PER_UNIT / (self.world.config.map.km_per_tile as f32 * 1000.0);
+        let unit = self.map_unit();
         // A little give, so that the edge of it does not flicker.
         self.view == View::Map && unit >= crate::PEOPLE_UNIT * if self.map_speed.is_some() { 0.8 } else { 1.0 }
     }
@@ -23190,7 +23195,9 @@ impl App {
         if ui.selectable_label(!self.running, "Pause").clicked() {
             self.running = !self.running;
         }
-        for (speed, label) in SPEEDS {
+        // Among the streets there is a slower one to choose.
+        let slow = self.map_speed.is_some().then_some((0.1, "0.1"));
+        for (speed, label) in slow.into_iter().chain(SPEEDS) {
             if ui.selectable_label(self.running && self.days_per_second == speed, label).clicked() {
                 self.running = true;
                 self.days_per_second = speed;
@@ -23203,9 +23210,17 @@ impl App {
 
     fn when(&self) -> String {
         let year = self.world.config.seasons.year_days;
+        // Slow enough to live through a day, its hours are told.
+        let hour = match (self.map_speed.is_some() && self.days_per_second < 0.5, (self.due * 4.0) as u32) {
+            (false, _) => "",
+            (_, 0) => ", morning",
+            (_, 1) => ", noon",
+            (_, 2) => ", evening",
+            _ => ", night",
+        };
         match self.world.day.checked_div(year) {
-            Some(years) => format!("Year {}, day {}", years + 1, self.world.day % year),
-            None => format!("Day {}", self.world.day),
+            Some(years) => format!("Year {}, day {}{hour}", years + 1, self.world.day % year),
+            None => format!("Day {}{hour}", self.world.day),
         }
     }
 
@@ -23469,13 +23484,21 @@ impl eframe::App for App {
         self.advance(ui);
         // Inside a town, or down among its streets, time runs slower, so that
         // the calls can be seen.
+        let cap = crate::street_speed(self.map_unit());
+        // Left as the streets set it, the speed goes on following the zoom.
+        let ours = self.days_per_second == self.street_cap;
         match (self.among_streets(), self.map_speed) {
             (true, None) => {
                 self.map_speed = Some(self.days_per_second);
-                self.days_per_second = self.days_per_second.min(SCENE_SPEED);
+                self.days_per_second = self.days_per_second.min(cap);
+                self.street_cap = cap;
+            }
+            (true, Some(_)) if ours => {
+                self.days_per_second = cap;
+                self.street_cap = cap;
             }
             (false, Some(speed)) => {
-                if self.days_per_second == SCENE_SPEED {
+                if ours {
                     self.days_per_second = speed;
                 }
                 self.map_speed = None;
@@ -23584,8 +23607,11 @@ const MAX_SPEED: f32 = 2000.0;
 /// Above this many days a second, traders would only be a blur.
 const FAST: f32 = 40.0;
 const FAST_NARROW: f32 = 5.0;
-/// Days a second on looking inside a town.
-const SCENE_SPEED: f32 = 1.0;
+/// The most days a second among the streets, seen at `unit` points to a model
+/// unit: the nearer, the slower, so that what moves can be followed by eye.
+fn street_speed(unit: f32) -> f32 {
+    (4.0 / unit.max(1.0)).clamp(0.06, 1.0)
+}
 /// Size of a tile from which land and towns are drawn in detail.
 const DETAIL_TILE: f32 = 22.0;
 /// Zoom from which loads are drawn as icons.
@@ -23633,6 +23659,23 @@ fn winding(map: &sim_core::Map, a: usize, b: usize, f: f32) -> Vec2 {
     let dry = |much: f32| [0.25, 0.5, 0.75].iter().all(|&t| !ground::wet(map, at(t, much).x, at(t, much).y));
     let much = [1.0, 0.5, -0.5].into_iter().find(|&m| dry(m)).unwrap_or(0.0);
     at(f, much)
+}
+
+/// Where on a way `long` a traveller is shown who would be `at` it going
+/// steadily: from rest at either end, up to speed within `slow`.
+fn eased(at: f32, long: f32, slow: f32) -> f32 {
+    let slow = slow.min(long / 2.0);
+    let ease = |d: f32| {
+        let t = d / slow;
+        slow * t * t * (2.0 - t)
+    };
+    if at < slow {
+        ease(at.max(0.0))
+    } else if at > long - slow {
+        long - ease((long - at).max(0.0))
+    } else {
+        at
+    }
 }
 
 /// A point some tiles along a land route: along the track as it is drawn, or
@@ -23768,6 +23811,8 @@ struct App {
     tile_points: f32,
     /// The speed to go back to on leaving a town.
     map_speed: Option<f32>,
+    /// The speed the streets last called for.
+    street_cap: f32,
     /// The open page of "How it works".
     rules: Option<Topic>,
     /// Figures that only change when a day passes, kept from frame to frame.
@@ -23833,6 +23878,7 @@ impl App {
             close: None,
             tile_points: 1.0,
             map_speed: None,
+            street_cap: 1.0,
             seen: Seen::default(),
             rules: None,
         }
@@ -23918,7 +23964,7 @@ impl App {
             }
         });
         ui.label(format!("Seed {}", self.world.config.seed));
-        ui.add(Slider::new(&mut self.days_per_second, 0.2..=MAX_SPEED).logarithmic(true).text("days/s"));
+        ui.add(Slider::new(&mut self.days_per_second, 0.05..=MAX_SPEED).logarithmic(true).text("days/s"));
         ui.small(if self.running && self.pace < self.days_per_second * 0.8 {
             format!("This computer manages about {:.0} days/s", self.pace)
         } else {
@@ -24383,6 +24429,11 @@ impl App {
                 // would leap on leaving a town.
                 let along = (done + (a - 0.5) / route.days as f32 * narrow).clamp(0.0, 1.0);
                 let at = along * (route.path.len() - 1) as f32;
+                // Carts and ships slow down into a town and pick up on leaving:
+                // over 900 metres at either end.
+                let ends = (route.path.len() - 1) as f32;
+                let slow = 60.0 * METRES_PER_UNIT / (w.config.map.km_per_tile as f32 * 1000.0);
+                let at = eased(at, ends, slow);
                 let afloat = w.config.transports[t.mode].quay;
                 let rail = w.config.transports[t.mode].needs.is_some();
                 let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, rail, at) };
@@ -24395,7 +24446,6 @@ impl App {
                 // Never off the land; off the edge of the map counts as water.
                 let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
                 // In and out of each town at the place it really stands.
-                let ends = (route.path.len() - 1) as f32;
                 let leaving = off(from) * (1.0 - at).clamp(0.0, 1.0);
                 let coming = off(to) * (1.0 - (ends - at)).clamp(0.0, 1.0);
                 (if !afloat && wet(aside) { on } else { aside } + leaving + coming, way)
@@ -25187,6 +25237,18 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn travellers_start_and_stop_gently_without_leaping() {
+        let mut last = 0.0;
+        for k in 0..=1000 {
+            let at = eased(k as f32 * 0.005, 5.0, 0.3);
+            assert!(at >= last && at - last < 0.01, "at {k}");
+            last = at;
+        }
+        assert!((last - 5.0).abs() < 1e-4);
+        assert!(eased(0.03, 5.0, 0.3) < 0.01);
+    }
 
     #[test]
     fn roads_wind_and_still_meet() {

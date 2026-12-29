@@ -2,7 +2,7 @@
 //! with tabs under the thumb on a narrow one.
 
 use crate::{assets, theme};
-use crate::{App, SCENE_SPEED, family, figures, hex, rules};
+use crate::{App, family, figures, hex, rules};
 use eframe::egui::{self, Button, Vec2};
 use std::time::Duration;
 
@@ -30,9 +30,14 @@ pub enum View {
 }
 
 impl App {
+    /// Points on the screen to a model unit.
+    fn map_unit(&self) -> f32 {
+        self.tile_points * crate::METRES_PER_UNIT / (self.world.config.map.km_per_tile as f32 * 1000.0)
+    }
+
     /// Whether the map is drawn so close that people's doings can be made out.
     fn among_streets(&self) -> bool {
-        let unit = self.tile_points * crate::METRES_PER_UNIT / (self.world.config.map.km_per_tile as f32 * 1000.0);
+        let unit = self.map_unit();
         // A little give, so that the edge of it does not flicker.
         self.view == View::Map && unit >= crate::PEOPLE_UNIT * if self.map_speed.is_some() { 0.8 } else { 1.0 }
     }
@@ -91,7 +96,9 @@ impl App {
         if ui.selectable_label(!self.running, "Pause").clicked() {
             self.running = !self.running;
         }
-        for (speed, label) in SPEEDS {
+        // Among the streets there is a slower one to choose.
+        let slow = self.map_speed.is_some().then_some((0.1, "0.1"));
+        for (speed, label) in slow.into_iter().chain(SPEEDS) {
             if ui.selectable_label(self.running && self.days_per_second == speed, label).clicked() {
                 self.running = true;
                 self.days_per_second = speed;
@@ -104,9 +111,17 @@ impl App {
 
     fn when(&self) -> String {
         let year = self.world.config.seasons.year_days;
+        // Slow enough to live through a day, its hours are told.
+        let hour = match (self.map_speed.is_some() && self.days_per_second < 0.5, (self.due * 4.0) as u32) {
+            (false, _) => "",
+            (_, 0) => ", morning",
+            (_, 1) => ", noon",
+            (_, 2) => ", evening",
+            _ => ", night",
+        };
         match self.world.day.checked_div(year) {
-            Some(years) => format!("Year {}, day {}", years + 1, self.world.day % year),
-            None => format!("Day {}", self.world.day),
+            Some(years) => format!("Year {}, day {}{hour}", years + 1, self.world.day % year),
+            None => format!("Day {}{hour}", self.world.day),
         }
     }
 
@@ -370,13 +385,21 @@ impl eframe::App for App {
         self.advance(ui);
         // Inside a town, or down among its streets, time runs slower, so that
         // the calls can be seen.
+        let cap = crate::street_speed(self.map_unit());
+        // Left as the streets set it, the speed goes on following the zoom.
+        let ours = self.days_per_second == self.street_cap;
         match (self.among_streets(), self.map_speed) {
             (true, None) => {
                 self.map_speed = Some(self.days_per_second);
-                self.days_per_second = self.days_per_second.min(SCENE_SPEED);
+                self.days_per_second = self.days_per_second.min(cap);
+                self.street_cap = cap;
+            }
+            (true, Some(_)) if ours => {
+                self.days_per_second = cap;
+                self.street_cap = cap;
             }
             (false, Some(speed)) => {
-                if self.days_per_second == SCENE_SPEED {
+                if ours {
                     self.days_per_second = speed;
                 }
                 self.map_speed = None;

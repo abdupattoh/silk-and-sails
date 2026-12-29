@@ -88,8 +88,11 @@ const MAX_SPEED: f32 = 2000.0;
 /// Above this many days a second, traders would only be a blur.
 const FAST: f32 = 40.0;
 const FAST_NARROW: f32 = 5.0;
-/// Days a second on looking inside a town.
-const SCENE_SPEED: f32 = 1.0;
+/// The most days a second among the streets, seen at `unit` points to a model
+/// unit: the nearer, the slower, so that what moves can be followed by eye.
+fn street_speed(unit: f32) -> f32 {
+    (4.0 / unit.max(1.0)).clamp(0.06, 1.0)
+}
 /// Size of a tile from which land and towns are drawn in detail.
 const DETAIL_TILE: f32 = 22.0;
 /// Zoom from which loads are drawn as icons.
@@ -137,6 +140,23 @@ fn winding(map: &sim_core::Map, a: usize, b: usize, f: f32) -> Vec2 {
     let dry = |much: f32| [0.25, 0.5, 0.75].iter().all(|&t| !ground::wet(map, at(t, much).x, at(t, much).y));
     let much = [1.0, 0.5, -0.5].into_iter().find(|&m| dry(m)).unwrap_or(0.0);
     at(f, much)
+}
+
+/// Where on a way `long` a traveller is shown who would be `at` it going
+/// steadily: from rest at either end, up to speed within `slow`.
+fn eased(at: f32, long: f32, slow: f32) -> f32 {
+    let slow = slow.min(long / 2.0);
+    let ease = |d: f32| {
+        let t = d / slow;
+        slow * t * t * (2.0 - t)
+    };
+    if at < slow {
+        ease(at.max(0.0))
+    } else if at > long - slow {
+        long - ease((long - at).max(0.0))
+    } else {
+        at
+    }
 }
 
 /// A point some tiles along a land route: along the track as it is drawn, or
@@ -272,6 +292,8 @@ struct App {
     tile_points: f32,
     /// The speed to go back to on leaving a town.
     map_speed: Option<f32>,
+    /// The speed the streets last called for.
+    street_cap: f32,
     /// The open page of "How it works".
     rules: Option<Topic>,
     /// Figures that only change when a day passes, kept from frame to frame.
@@ -337,6 +359,7 @@ impl App {
             close: None,
             tile_points: 1.0,
             map_speed: None,
+            street_cap: 1.0,
             seen: Seen::default(),
             rules: None,
         }
@@ -422,7 +445,7 @@ impl App {
             }
         });
         ui.label(format!("Seed {}", self.world.config.seed));
-        ui.add(Slider::new(&mut self.days_per_second, 0.2..=MAX_SPEED).logarithmic(true).text("days/s"));
+        ui.add(Slider::new(&mut self.days_per_second, 0.05..=MAX_SPEED).logarithmic(true).text("days/s"));
         ui.small(if self.running && self.pace < self.days_per_second * 0.8 {
             format!("This computer manages about {:.0} days/s", self.pace)
         } else {
@@ -887,6 +910,11 @@ impl App {
                 // would leap on leaving a town.
                 let along = (done + (a - 0.5) / route.days as f32 * narrow).clamp(0.0, 1.0);
                 let at = along * (route.path.len() - 1) as f32;
+                // Carts and ships slow down into a town and pick up on leaving:
+                // over 900 metres at either end.
+                let ends = (route.path.len() - 1) as f32;
+                let slow = 60.0 * METRES_PER_UNIT / (w.config.map.km_per_tile as f32 * 1000.0);
+                let at = eased(at, ends, slow);
                 let afloat = w.config.transports[t.mode].quay;
                 let rail = w.config.transports[t.mode].needs.is_some();
                 let point = |at: f32| if afloat { water_point(&route.path, cols, at) } else { land_point(&w.map, &route.path, rail, at) };
@@ -899,7 +927,6 @@ impl App {
                 // Never off the land; off the edge of the map counts as water.
                 let wet = |p: Vec2| w.map.index(p.x.floor() as i64, p.y.floor() as i64).is_none_or(|i| matches!(w.map.at(i), Terrain::Sea));
                 // In and out of each town at the place it really stands.
-                let ends = (route.path.len() - 1) as f32;
                 let leaving = off(from) * (1.0 - at).clamp(0.0, 1.0);
                 let coming = off(to) * (1.0 - (ends - at)).clamp(0.0, 1.0);
                 (if !afloat && wet(aside) { on } else { aside } + leaving + coming, way)
@@ -1691,6 +1718,18 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn travellers_start_and_stop_gently_without_leaping() {
+        let mut last = 0.0;
+        for k in 0..=1000 {
+            let at = eased(k as f32 * 0.005, 5.0, 0.3);
+            assert!(at >= last && at - last < 0.01, "at {k}");
+            last = at;
+        }
+        assert!((last - 5.0).abs() < 1e-4);
+        assert!(eased(0.03, 5.0, 0.3) < 0.01);
+    }
 
     #[test]
     fn roads_wind_and_still_meet() {
