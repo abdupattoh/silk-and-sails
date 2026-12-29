@@ -486,7 +486,8 @@ impl App {
         });
         ui.label(format!("Seed {}", self.world.config.seed));
         ui.add(Slider::new(&mut self.days_per_second, 0.05..=MAX_SPEED).logarithmic(true).text("days/s"));
-        ui.small(if self.running && self.pace < self.days_per_second * 0.8 {
+        // At a few days a second most frames pass none, so the pace means little.
+        ui.small(if self.running && self.days_per_second >= 5.0 && self.pace < self.days_per_second * 0.8 {
             format!("This computer manages about {:.0} days/s", self.pace)
         } else {
             " ".to_string()

@@ -1,4 +1,4 @@
-Version: v0.30.231
+Version: v0.30.232
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -26572,7 +26572,8 @@ impl App {
         });
         ui.label(format!("Seed {}", self.world.config.seed));
         ui.add(Slider::new(&mut self.days_per_second, 0.05..=MAX_SPEED).logarithmic(true).text("days/s"));
-        ui.small(if self.running && self.pace < self.days_per_second * 0.8 {
+        // At a few days a second most frames pass none, so the pace means little.
+        ui.small(if self.running && self.days_per_second >= 5.0 && self.pace < self.days_per_second * 0.8 {
             format!("This computer manages about {:.0} days/s", self.pace)
         } else {
             " ".to_string()
