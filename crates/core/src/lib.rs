@@ -639,7 +639,9 @@ fn limit(config: &Config, land: &[f64], recipe: usize, population: u32) -> f64 {
 fn industries(config: &Config, land: &[f64], population: u32, year: i64) -> Vec<(usize, f64)> {
     (0..config.recipes.len())
         .filter_map(|r| {
-            if population < config.recipes[r].min_people || year < config.recipes[r].from_year {
+            let recipe = &config.recipes[r];
+            let guild = if recipe.land.is_empty() && config.goods[recipe.output_id].food == 0.0 { config.policies.bannmeile_people } else { 0 };
+            if population < recipe.min_people.max(guild) || year < recipe.from_year {
                 return None;
             }
             let capacity = limit(config, land, r, population);
@@ -1394,7 +1396,12 @@ impl World {
             let cost = self.input_cost(s, kind);
             let price = self.price(s, output);
             let worth_it = self.worth_making(s, output, price + self.byproduct_worth(s, kind), cost);
-            let goal = if worth_it { 1.0 } else { 0.05 };
+            // A craft the guild forbids here stands shut.
+            let goal = match () {
+                _ if self.settlements[s].population < self.config.policies.bannmeile_people && self.least_for(kind) > self.config.recipes[kind].min_people => 0.0,
+                _ if worth_it => 1.0,
+                _ => 0.05,
+            };
             let level = self.settlements[s].sites[w].level;
             let level = level + (goal - level).clamp(-0.05, 0.05);
             let in_season = self.yield_factor(s, self.settlements[s].sites[w].recipe);
@@ -1552,6 +1559,7 @@ impl World {
         let (mut meals_wanted, mut meals_eaten) = (0.0, 0.0);
         let (mut no_food, mut no_money) = (0.0, 0.0);
         let (mut goods_wanted, mut goods_got) = (0.0, 0.0);
+        let lent = self.is_lent();
         let mut meals_of = vec![0.0; self.config.goods.len()];
         // Each trade buys for itself. Who gets to the stalls first changes
         // daily, so that none is always last.
@@ -1589,7 +1597,7 @@ impl World {
             }
             while wanted - eaten > 1e-6 {
                 let cheapest = (0..self.config.goods.len())
-                    .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6)
+                    .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6 && !(lent && self.config.goods[g].meat))
                     .min_by(|&a, &b| {
                         let per_meal = |g: usize| self.price(s, g) / self.config.goods[g].food;
                         per_meal(a).total_cmp(&per_meal(b))
@@ -1625,9 +1633,13 @@ impl World {
                 // Buy what meets the same want for less, if it is to be had.
                 if let Some(other) = self.config.tiers[t].swap_ids[k] {
                     let stock = &self.settlements[s].stock;
-                    if stock[other] > 1e-6 && (stock[g] <= 1e-6 || self.asking(s, other) < self.asking(s, g)) {
+                    if (lent && self.config.goods[g].meat) || (stock[other] > 1e-6 && (stock[g] <= 1e-6 || self.asking(s, other) < self.asking(s, g))) {
                         g = other;
                     }
+                }
+                // With nothing to take its place, a household goes without.
+                if lent && self.config.goods[g].meat {
+                    continue;
                 }
                 let wanted = count * per_head;
                 let (got, spent) = self.take(s, g, wanted * more, budget);
@@ -1804,6 +1816,21 @@ impl World {
             .sum();
         let wanted: f64 = self.config.tiers.iter().map(|t| t.share * t.meals).sum::<f64>() * f64::from(town.population);
         grown / wanted.max(1e-9)
+    }
+
+    /// Whether no meat is eaten today.
+    pub fn is_lent(&self) -> bool {
+        self.day.checked_rem(self.config.seasons.year_days).is_some_and(|day| day < self.config.policies.lent_days)
+    }
+
+    /// The fewest people a town needs for a trade, guild rules included.
+    pub(crate) fn least_for(&self, r: usize) -> u32 {
+        let recipe = &self.config.recipes[r];
+        if recipe.land.is_empty() && self.config.goods[recipe.output_id].food == 0.0 {
+            recipe.min_people.max(self.config.policies.bannmeile_people)
+        } else {
+            recipe.min_people
+        }
     }
 
     /// Carriers now in the trade.

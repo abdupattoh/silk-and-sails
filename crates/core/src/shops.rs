@@ -54,7 +54,7 @@ impl World {
         }
         for r in 0..self.config.recipes.len() {
             let recipe = &self.config.recipes[r];
-            if self.settlements[s].sites.iter().any(|x| x.recipe == r) || population < recipe.min_people || self.year() < recipe.from_year {
+            if self.settlements[s].sites.iter().any(|x| x.recipe == r) || population < self.least_for(r) || self.year() < recipe.from_year {
                 continue;
             }
             let capacity = crate::limit(&self.config, &self.holdings[s].land, r, population);

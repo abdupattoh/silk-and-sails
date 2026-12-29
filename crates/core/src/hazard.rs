@@ -1,5 +1,8 @@
 //! Seasons, sudden misfortunes and bandits.
 
+use std::borrow::Cow;
+
+use crate::config::Event;
 use crate::rng::Rng;
 use crate::config::Post;
 use crate::{Place, World};
@@ -7,6 +10,8 @@ use crate::{Place, World};
 /// A misfortune under way.
 #[derive(Clone, Debug)]
 pub struct Trouble {
+    /// Part of a great war, with its harsher terms.
+    pub great: bool,
     /// Which kind in the pack.
     pub kind: usize,
     /// The town at its heart.
@@ -24,6 +29,9 @@ pub struct News {
 const NEWS_KEPT: usize = 100;
 
 /// What a keyed draw is for.
+/// How many times as often war and camp sickness come in a great war.
+const GREAT_WAR_TIMES: f64 = 4.0;
+
 const STRIKES: u64 = 1 << 60;
 const WHERE: u64 = 2 << 60;
 const CARRIED: u64 = 3 << 60;
@@ -72,7 +80,22 @@ impl World {
 
     /// What troubles here let a town's lord take besides, each day.
     pub(crate) fn war_levy(&self, s: usize) -> f64 {
-        self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| self.config.events[t.kind].levy).sum()
+        self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| self.terms(t).levy).sum()
+    }
+
+    /// Share of a town's chest an army takes from it today.
+    pub(crate) fn chest_levy(&self, s: usize) -> f64 {
+        self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| self.terms(t).treasury_levy).sum()
+    }
+
+    /// How many times as dangerous the ways are at a town.
+    fn war_peril(&self, s: usize) -> f64 {
+        self.troubles
+            .iter()
+            .filter(|t| t.great || self.config.events[t.kind].peril_times > 1.0)
+            .filter(|t| self.reaches(t, s))
+            .map(|t| self.terms(t).peril_times)
+            .fold(1.0, f64::max)
     }
 
     /// Share of its usual output a town can make of a good today.
@@ -146,11 +169,47 @@ impl World {
             }
         }
         for kind in 0..self.config.events.len() {
-            let chance = self.config.events[kind].per_year / 365.0;
+            let named = self.config.events[kind].name.as_str();
+            let great = matches!(named, "war" | "flux" | "plague")
+                && self.config.policies.great_war.is_some_and(|[from, to]| (from..=to).contains(&self.year()));
+            let chance = self.config.events[kind].per_year / 365.0 * if great { GREAT_WAR_TIMES } else { 1.0 };
             if Rng::keyed(self.luck, &[day, kind as u64, STRIKES]).unit() >= chance {
                 continue;
             }
-            let event = self.config.events[kind].clone();
+            self.unleash(kind, great);
+        }
+        self.contagion();
+    }
+
+    /// The terms a trouble is on.
+    pub fn terms(&self, t: &Trouble) -> Cow<'_, Event> {
+        let event = &self.config.events[t.kind];
+        if !(t.great && event.name == "war") {
+            return Cow::Borrowed(event);
+        }
+        let mut harsh = event.clone();
+        harsh.killed = harsh.killed.max(0.015);
+        harsh.stores_lost = harsh.stores_lost.max(0.15);
+        harsh.levy = harsh.levy.max(0.008);
+        harsh.treasury_levy = harsh.treasury_levy.max(0.10);
+        harsh.peril_times = harsh.peril_times.max(3.0);
+        harsh.male_deaths = true;
+        Cow::Owned(harsh)
+    }
+
+    /// Starts a war now, at a town chosen as any trouble's is. False where the
+    /// pack knows of no war.
+    pub fn start_war(&mut self) -> bool {
+        let Some(kind) = self.config.events.iter().position(|e| e.name == "war") else { return false };
+        let great = self.config.policies.great_war.is_some_and(|[from, to]| (from..=to).contains(&self.year()));
+        self.unleash(kind, great);
+        true
+    }
+
+    /// Sets a trouble going.
+    fn unleash(&mut self, kind: usize, great: bool) {
+            let day = self.day;
+            let event = self.terms(&Trouble { kind, town: 0, until: 0, great }).into_owned();
             let open: Vec<usize> = (0..self.settlements.len())
                 .filter(|&s| self.settlements[s].outside.is_none())
                 .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
@@ -158,9 +217,9 @@ impl World {
             // Each place draws its own lot, so that a town founded elsewhere
             // does not move the blow.
             let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
-            let Some(town) = open.iter().copied().min_by_key(lot) else { continue };
+            let Some(town) = open.iter().copied().min_by_key(lot) else { return };
             self.tell(format!("{} at {}", event.name, self.settlements[town].name));
-            let trouble = Trouble { kind, town, until: day + event.days };
+            let trouble = Trouble { kind, town, until: day + event.days, great };
             if event.spreads > 0.0 {
                 self.spared.insert((town, kind), trouble.until + 365);
             }
@@ -178,13 +237,11 @@ impl World {
             }
             self.strike(&trouble);
             self.troubles.push(trouble);
-        }
-        self.contagion();
     }
 
     /// The harm done on the first day: lives and roofs.
     fn strike(&mut self, trouble: &Trouble) {
-        let event = &self.config.events[trouble.kind];
+        let event = self.terms(trouble);
         let (killed, houses) = (event.killed, event.houses_lost);
         if killed <= 0.0 && houses <= 0.0 {
             return;
@@ -227,7 +284,7 @@ impl World {
                 let nth = arrivals.entry((t.kind, to)).or_default();
                 *nth += 1;
                 if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
-                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days });
+                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great });
                 }
             }
         }
@@ -263,7 +320,7 @@ impl World {
         // Their lords' patrols.
         let patrolled = 1.0 - self.config.elite.patrol_cut * patrols;
         let worn = if boat { 0.0 } else { b.road_safety * route.worn_share };
-        chance * (1.0 - worn) * unwatched * patrolled
+        chance * (1.0 - worn) * unwatched * patrolled * self.war_peril(from).max(self.war_peril(to))
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.

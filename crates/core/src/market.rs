@@ -17,7 +17,17 @@ impl World {
 
     /// What a unit would be priced at if the market held `stock` of it.
     pub(crate) fn price_at(&self, s: usize, g: usize, stock: f64) -> f64 {
-        self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth(s, g)
+        (self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth(s, g)).min(self.ceiling(s, g))
+    }
+
+    /// The most a good may sell for here, by law.
+    fn ceiling(&self, s: usize, g: usize) -> f64 {
+        let (cap, good) = (self.config.policies.food_price_cap, &self.config.goods[g]);
+        if cap > 0.0 && good.food > 0.0 && self.settlements[s].outside.is_none() {
+            good.base_price * cap
+        } else {
+            f64::INFINITY
+        }
     }
 
     /// Buying price as a share of the going price.
@@ -56,11 +66,12 @@ impl World {
         let width = (to - from) / f64::from(steps);
         // What does not change with the stock, worked out once.
         let factor = self.config.goods[g].base_price * self.wealth(s, g);
+        let ceiling = self.ceiling(s, g);
         let mut sum = 0.0;
         for k in 0..steps {
             let middle = from + (f64::from(k) + 0.5) * width;
             for side in [-0.288_675, 0.288_675] {
-                sum += (factor * self.scarcity_at(s, g, middle + side * width)).max(least);
+                sum += (factor * self.scarcity_at(s, g, middle + side * width)).min(ceiling).max(least);
             }
         }
         sum * width / 2.0

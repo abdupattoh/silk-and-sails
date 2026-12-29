@@ -24,6 +24,9 @@ impl Default for Scenery {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    /// Laws and customs that override the market. All off by default.
+    #[serde(default)]
+    pub policies: Policies,
     pub name: String,
     pub seed: u64,
     /// Seeds the events apart from the map, to see other fortunes on the same
@@ -199,6 +202,9 @@ pub struct Good {
     /// Meals per unit; 0 if not food.
     #[serde(default)]
     pub food: f64,
+    /// Not eaten in Lent.
+    #[serde(default)]
+    pub meat: bool,
     pub color: String,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
@@ -1064,6 +1070,25 @@ impl Store {
     }
 }
 
+/// Laws, customs and great events that no market brings about.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Policies {
+    /// Days at the start of each year, in spring, when no meat is eaten.
+    pub lent_days: u64,
+    /// Guilds: a craft that makes no food is barred below this many heads.
+    pub bannmeile_people: u32,
+    /// Those on a lord's land leave only when destitute.
+    pub serfdom: bool,
+    /// The most food sells for, in times its usual price. 0 for no ceiling.
+    pub food_price_cap: f64,
+    /// Markets over the sea with which there is no trade.
+    pub embargoed: Vec<String>,
+    /// Years, first and last, of a great war: wars and camp sickness come four
+    /// times as often and are far harsher.
+    pub great_war: Option<[i64; 2]>,
+}
+
 /// A sudden misfortune around one town.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1078,6 +1103,15 @@ pub struct Event {
     pub output: BTreeMap<String, f64>,
     #[serde(default)]
     pub extra_deaths: f64,
+    /// Share of a town's chest seized each day for the army, to its lord.
+    #[serde(default)]
+    pub treasury_levy: f64,
+    /// Roads and seas near it are this many times as dangerous.
+    #[serde(default)]
+    pub peril_times: f64,
+    /// Its dead are mostly men of fighting age, and men are called to it.
+    #[serde(default)]
+    pub male_deaths: bool,
     /// Share of stored goods destroyed at once.
     #[serde(default)]
     pub stores_lost: f64,
@@ -1336,6 +1370,9 @@ impl Config {
     }
 
     fn check(&self) -> Result<(), String> {
+        if !(self.policies.food_price_cap >= 0.0 && self.policies.lent_days <= 365) {
+            return Err("policies: food_price_cap must not be negative, lent_days at most 365".into());
+        }
         let m = &self.map;
         if m.width < 30 || m.height < 20 || m.km_per_tile <= 0.0 {
             return Err("map: at least 30 by 20 tiles, with a positive size".into());

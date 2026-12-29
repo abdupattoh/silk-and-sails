@@ -162,7 +162,7 @@ impl World {
     fn seek_town(&mut self, from: usize) {
         let p = &self.config.people;
         let town = &self.settlements[from];
-        if p.town_pull <= 0.0 || town.population == 0 {
+        if p.town_pull <= 0.0 || town.population == 0 || (self.config.policies.serfdom && self.landlord(from).is_some()) {
             return;
         }
         let wage_pull = p.wage_pull;
@@ -214,7 +214,8 @@ impl World {
         let free = (there.houses * p.house_size - f64::from(there.population)).clamp(0.0, movers);
         let house = (free * p.empty_house_cost + (movers - free) * p.house_cost) / p.house_size;
         let can_pay = purse >= journey + house * (1.0 - p.own_labour);
-        if !can_pay && (!desperate || self.rng.unit() >= p.destitute_share) {
+        let bound = self.config.policies.serfdom && self.landlord(from).is_some();
+        if (bound && (can_pay || !desperate)) || !can_pay && (!desperate || self.rng.unit() >= p.destitute_share) {
             return;
         }
         // Those who cannot pay walk with what they have and find no roof.

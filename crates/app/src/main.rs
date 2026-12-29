@@ -4,6 +4,7 @@ mod art;
 mod assets;
 mod buildings;
 mod cards;
+mod decrees;
 mod dock;
 mod townmap;
 mod ways;
@@ -540,6 +541,7 @@ impl App {
         self.section(ui, "Households", Topic::Households, false, Self::people);
         self.section(ui, "Taxes and lords", Topic::Crown, false, Self::crown);
         self.section(ui, "Seasons and troubles", Topic::Hazards, false, Self::hazards);
+        self.section(ui, "Decrees and crises", Topic::Decrees, false, |app, ui| decrees::show(ui, &mut app.world));
         ui.separator();
         egui::CollapsingHeader::new("Logging").show(ui, |ui| self.logging(ui));
     }
@@ -1438,7 +1440,12 @@ impl App {
         for trouble in &w.troubles {
             let reach = w.config.events[trouble.kind].radius_tiles.max(1.5) as f32 * tile;
             let color = Color32::from_rgba_unmultiplied(180, 30, 30, 140);
-            painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
+            let at = centre(w.settlements[trouble.town].tile);
+            painter.circle_stroke(at, reach, Stroke::new(1.5, color));
+            // War has a second, iron ring, to tell it from fire and flood.
+            if w.config.events[trouble.kind].name == "war" {
+                painter.circle_stroke(at, reach + 4.0, Stroke::new(2.5, Color32::from_rgba_unmultiplied(60, 50, 50, 170)));
+            }
         }
 
         // Lanes, farmsteads and trees out on the land, and on market day carts.

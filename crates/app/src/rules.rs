@@ -23,10 +23,11 @@ pub enum Topic {
     Crown,
     Hazards,
     Stores,
+    Decrees,
 }
 
 impl Topic {
-    const ALL: [Topic; 13] = [
+    const ALL: [Topic; 14] = [
         Topic::Prices,
         Topic::Goods,
         Topic::Industries,
@@ -40,6 +41,7 @@ impl Topic {
         Topic::Crown,
         Topic::Hazards,
         Topic::Stores,
+        Topic::Decrees,
     ];
 
     fn title(self) -> &'static str {
@@ -57,6 +59,7 @@ impl Topic {
             Topic::Crown => "Taxes and lords",
             Topic::Hazards => "Seasons, troubles and bandits",
             Topic::Stores => "Granaries and warehouses",
+            Topic::Decrees => "Decrees and crises",
         }
     }
 
@@ -75,6 +78,7 @@ impl Topic {
             Topic::Crown => "The town, its lord and the realm each tax spare coin.",
             Topic::Hazards => "Winter, sudden misfortunes and robbers on the road.",
             Topic::Stores => "A market holds only what there is room for.",
+            Topic::Decrees => "Laws, customs and wars that override the market.",
         }
     }
 }
@@ -515,6 +519,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
                 }
             });
+        }
+        Topic::Decrees => {
+            ui.label("None of these comes of buying and selling. In Lent no meat is eaten, and households turn to fish. Guild privilege bars crafts from small places. Serfdom holds people on a lord's land. A price ceiling keeps food cheap here and sends the grain ships elsewhere. An embargo shuts a port over the sea. War takes men from their work, an army takes what it finds in the town's chest, and the roads grow dangerous; in a great war, wars and camp sickness come four times as often.");
         }
         Topic::Stores => {
             ui.label("Each market has a few kinds of store with limited room. It buys only what fits: workshops stop, and a trader keeps the rest and takes it elsewhere. Some stores keep goods better. Makers go on filling a granary for winter even when the price is poor.");

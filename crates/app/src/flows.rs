@@ -418,7 +418,11 @@ impl App {
                 corner.x = corner.x.clamp(area.left() + 2.0, (area.right() - name.size().x - 2.0).max(area.left() + 2.0));
                 corner.y = corner.y.clamp(area.top(), (area.bottom() - name.size().y).max(area.top()));
             }
+            let below = corner + Vec2::new(0.0, name.size().y);
             painter.galley(corner, name, style.ink);
+            if w.is_embargoed(s) {
+                painter.text(below, egui::Align2::LEFT_TOP, "embargo", FontId::proportional(12.0), Color32::from_rgb(170, 30, 30));
+            }
             if let Some(p) = pointer {
                 let d = pos.distance(p);
                 if d < radius + 5.0 && nearest.is_none_or(|n| d < n.0) {

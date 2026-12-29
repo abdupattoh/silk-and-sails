@@ -1,4 +1,4 @@
-Version: v0.30.266
+Version: v0.30.267
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -125,6 +125,7 @@ Files:
   crates/app/src/buildings.rs
   crates/app/src/cards.rs
   crates/app/src/country.rs
+  crates/app/src/decrees.rs
   crates/app/src/dock.rs
   crates/app/src/family.rs
   crates/app/src/figures.rs
@@ -5315,6 +5316,7 @@ taken_in = "{name} was taken into the house of {other}."
 died = "{name} died in {town} {cause}."
 to_sea = "{name} went to sea out of {town}."
 to_road = "{name} took to the road out of {town}, carrying goods."
+mustered = "{name} was called to the war muster out of {town}."
 
 ===== FILE: assets/people/finland.toml =====
 
@@ -5393,6 +5395,7 @@ taken_in = "{name} was taken into the house of {other}."
 died = "{name} died in {town} {cause}."
 to_sea = "{name} went to sea out of {town}."
 to_road = "{name} took to the road out of {town}, carrying goods."
+mustered = "{name} was called to the war muster out of {town}."
 
 ===== FILE: assets/people/spain.toml =====
 
@@ -5471,6 +5474,7 @@ taken_in = "{name} was taken into the house of {other}."
 died = "{name} died in {town} {cause}."
 to_sea = "{name} went to sea out of {town}."
 to_road = "{name} took to the road out of {town}, carrying goods."
+mustered = "{name} was called to the war muster out of {town}."
 
 ===== FILE: assets/spain.toml =====
 
@@ -11298,6 +11302,9 @@ impl Default for Scenery {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    /// Laws and customs that override the market. All off by default.
+    #[serde(default)]
+    pub policies: Policies,
     pub name: String,
     pub seed: u64,
     /// Seeds the events apart from the map, to see other fortunes on the same
@@ -11473,6 +11480,9 @@ pub struct Good {
     /// Meals per unit; 0 if not food.
     #[serde(default)]
     pub food: f64,
+    /// Not eaten in Lent.
+    #[serde(default)]
+    pub meat: bool,
     pub color: String,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
@@ -12338,6 +12348,25 @@ impl Store {
     }
 }
 
+/// Laws, customs and great events that no market brings about.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Policies {
+    /// Days at the start of each year, in spring, when no meat is eaten.
+    pub lent_days: u64,
+    /// Guilds: a craft that makes no food is barred below this many heads.
+    pub bannmeile_people: u32,
+    /// Those on a lord's land leave only when destitute.
+    pub serfdom: bool,
+    /// The most food sells for, in times its usual price. 0 for no ceiling.
+    pub food_price_cap: f64,
+    /// Markets over the sea with which there is no trade.
+    pub embargoed: Vec<String>,
+    /// Years, first and last, of a great war: wars and camp sickness come four
+    /// times as often and are far harsher.
+    pub great_war: Option<[i64; 2]>,
+}
+
 /// A sudden misfortune around one town.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -12352,6 +12381,15 @@ pub struct Event {
     pub output: BTreeMap<String, f64>,
     #[serde(default)]
     pub extra_deaths: f64,
+    /// Share of a town's chest seized each day for the army, to its lord.
+    #[serde(default)]
+    pub treasury_levy: f64,
+    /// Roads and seas near it are this many times as dangerous.
+    #[serde(default)]
+    pub peril_times: f64,
+    /// Its dead are mostly men of fighting age, and men are called to it.
+    #[serde(default)]
+    pub male_deaths: bool,
     /// Share of stored goods destroyed at once.
     #[serde(default)]
     pub stores_lost: f64,
@@ -12610,6 +12648,9 @@ impl Config {
     }
 
     fn check(&self) -> Result<(), String> {
+        if !(self.policies.food_price_cap >= 0.0 && self.policies.lent_days <= 365) {
+            return Err("policies: food_price_cap must not be negative, lent_days at most 365".into());
+        }
         let m = &self.map;
         if m.width < 30 || m.height < 20 || m.km_per_tile <= 0.0 {
             return Err("map: at least 30 by 20 tiles, with a positive size".into());
@@ -13212,6 +13253,12 @@ impl World {
             self.give_alms(s);
             realm += self.poll_and_return(s);
             self.settle(s);
+            // An army takes what it finds in the town's chest.
+            if let Some(l) = self.landlord(s).filter(|_| !self.troubles.is_empty()) {
+                let seized = self.settlements[s].treasury.max(0.0) * self.chest_levy(s).min(1.0);
+                self.settlements[s].treasury -= seized;
+                self.lords[l].purse += seized;
+            }
             // Each trade is taxed on what it holds beyond its needs.
             let spare: Vec<f64> = self.settlements[s]
                 .groups
@@ -13291,7 +13338,7 @@ impl World {
             }
             for g in 0..self.config.goods.len() {
                 let want = self.craving(&self.lords[l], g);
-                if want > 0.0 {
+                if want > 0.0 && !(self.config.goods[g].meat && self.is_lent()) {
                     let (got, spent) = self.take(seat, g, want, self.lords[l].purse);
                     self.lords[l].purse -= spent;
                     self.totals.eaten[g] += got;
@@ -13482,10 +13529,11 @@ pub enum What {
     Died,
     ToSea,
     ToRoad,
+    Mustered,
 }
 
 impl What {
-    const ALL: [What; 13] = [
+    const ALL: [What; 14] = [
         What::Born,
         What::Married,
         What::MarriedAway,
@@ -13499,11 +13547,12 @@ impl What {
         What::Died,
         What::ToSea,
         What::ToRoad,
+        What::Mustered,
     ];
 
     /// Its name in the people file.
     fn key(self) -> &'static str {
-        ["born", "married", "married_away", "moved", "took_up", "apprenticed", "child_born", "widowed", "inherited", "taken_in", "died", "to_sea", "to_road"][self as usize]
+        ["born", "married", "married_away", "moved", "took_up", "apprenticed", "child_born", "widowed", "inherited", "taken_in", "died", "to_sea", "to_road", "mustered"][self as usize]
     }
 }
 
@@ -13819,6 +13868,7 @@ impl Register {
             }
         }
         self.moves(w);
+        self.muster(w);
         self.man_the_traders(w);
         if self.day.is_multiple_of(MONTH) {
             for s in 0..w.settlements.len() {
@@ -13837,6 +13887,24 @@ impl Register {
     /// Which trader a person drives or captains.
     pub fn trader_of(&self, id: Id) -> Option<usize> {
         self.hands.iter().position(|&h| h == Some(id))
+    }
+
+    /// Writes down who was called up, on the day a war reaches their town.
+    fn muster(&mut self, w: &World) {
+        for t in &w.troubles {
+            let event = w.terms(t);
+            if !event.male_deaths || t.until != w.day + event.days {
+                continue;
+            }
+            let men: Vec<Id> = self
+                .living_members(t.town)
+                .filter(|&p| !self.people[p as usize].female && (16..45).contains(&self.age(p)))
+                .collect();
+            let called = (event.muster * men.len() as f64).round() as usize;
+            for k in 0..called.min(men.len()) {
+                self.note(men[k * men.len() / called.max(1)], What::Mustered, None);
+            }
+        }
     }
 
     /// Gives every trader without a living hand one from its home town.
@@ -14038,6 +14106,8 @@ impl Register {
 
     /// Takes one person: the very young and the old far before the rest.
     fn death(&mut self, w: &World, town: usize) {
+        // Those lost on the day a war struck were men under arms, for the most.
+        let battle = w.troubles.iter().any(|t| t.town == town && t.until == w.day + w.config.events[t.kind].days && w.terms(t).male_deaths);
         let living: Vec<(Id, f64)> = self
             .living_members(town)
             .map(|p| {
@@ -14050,7 +14120,8 @@ impl Register {
                     55..=69 => 4.0,
                     _ => 12.0,
                 };
-                (p, weight)
+                let under_arms = battle && !self.people[p as usize].female && (16..45).contains(&self.age(p));
+                (p, weight * if under_arms { 15.0 } else { 1.0 })
             })
             .collect();
         let total: f64 = living.iter().map(|p| p.1).sum();
@@ -14067,8 +14138,9 @@ impl Register {
         let catching = w.troubles.iter().any(|t| t.town == town && w.config.events[t.kind].extra_deaths > 0.0);
         // Those lost on the day a calamity struck were lost to it.
         let struck = w.troubles.iter().find_map(|t| {
-            let e = &w.config.events[t.kind];
+            let e = w.terms(t);
             (t.town == town && e.killed > 0.0 && t.until == w.day + e.days).then_some(match e.name.as_str() {
+                "war" => "in the war",
                 "fire" => "in the fire",
                 "flood" => "drowned in the flood",
                 _ => "in the calamity",
@@ -14720,6 +14792,9 @@ mod tests {
 
 //! Seasons, sudden misfortunes and bandits.
 
+use std::borrow::Cow;
+
+use crate::config::Event;
 use crate::rng::Rng;
 use crate::config::Post;
 use crate::{Place, World};
@@ -14727,6 +14802,8 @@ use crate::{Place, World};
 /// A misfortune under way.
 #[derive(Clone, Debug)]
 pub struct Trouble {
+    /// Part of a great war, with its harsher terms.
+    pub great: bool,
     /// Which kind in the pack.
     pub kind: usize,
     /// The town at its heart.
@@ -14744,6 +14821,9 @@ pub struct News {
 const NEWS_KEPT: usize = 100;
 
 /// What a keyed draw is for.
+/// How many times as often war and camp sickness come in a great war.
+const GREAT_WAR_TIMES: f64 = 4.0;
+
 const STRIKES: u64 = 1 << 60;
 const WHERE: u64 = 2 << 60;
 const CARRIED: u64 = 3 << 60;
@@ -14792,7 +14872,22 @@ impl World {
 
     /// What troubles here let a town's lord take besides, each day.
     pub(crate) fn war_levy(&self, s: usize) -> f64 {
-        self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| self.config.events[t.kind].levy).sum()
+        self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| self.terms(t).levy).sum()
+    }
+
+    /// Share of a town's chest an army takes from it today.
+    pub(crate) fn chest_levy(&self, s: usize) -> f64 {
+        self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| self.terms(t).treasury_levy).sum()
+    }
+
+    /// How many times as dangerous the ways are at a town.
+    fn war_peril(&self, s: usize) -> f64 {
+        self.troubles
+            .iter()
+            .filter(|t| t.great || self.config.events[t.kind].peril_times > 1.0)
+            .filter(|t| self.reaches(t, s))
+            .map(|t| self.terms(t).peril_times)
+            .fold(1.0, f64::max)
     }
 
     /// Share of its usual output a town can make of a good today.
@@ -14866,11 +14961,47 @@ impl World {
             }
         }
         for kind in 0..self.config.events.len() {
-            let chance = self.config.events[kind].per_year / 365.0;
+            let named = self.config.events[kind].name.as_str();
+            let great = matches!(named, "war" | "flux" | "plague")
+                && self.config.policies.great_war.is_some_and(|[from, to]| (from..=to).contains(&self.year()));
+            let chance = self.config.events[kind].per_year / 365.0 * if great { GREAT_WAR_TIMES } else { 1.0 };
             if Rng::keyed(self.luck, &[day, kind as u64, STRIKES]).unit() >= chance {
                 continue;
             }
-            let event = self.config.events[kind].clone();
+            self.unleash(kind, great);
+        }
+        self.contagion();
+    }
+
+    /// The terms a trouble is on.
+    pub fn terms(&self, t: &Trouble) -> Cow<'_, Event> {
+        let event = &self.config.events[t.kind];
+        if !(t.great && event.name == "war") {
+            return Cow::Borrowed(event);
+        }
+        let mut harsh = event.clone();
+        harsh.killed = harsh.killed.max(0.015);
+        harsh.stores_lost = harsh.stores_lost.max(0.15);
+        harsh.levy = harsh.levy.max(0.008);
+        harsh.treasury_levy = harsh.treasury_levy.max(0.10);
+        harsh.peril_times = harsh.peril_times.max(3.0);
+        harsh.male_deaths = true;
+        Cow::Owned(harsh)
+    }
+
+    /// Starts a war now, at a town chosen as any trouble's is. False where the
+    /// pack knows of no war.
+    pub fn start_war(&mut self) -> bool {
+        let Some(kind) = self.config.events.iter().position(|e| e.name == "war") else { return false };
+        let great = self.config.policies.great_war.is_some_and(|[from, to]| (from..=to).contains(&self.year()));
+        self.unleash(kind, great);
+        true
+    }
+
+    /// Sets a trouble going.
+    fn unleash(&mut self, kind: usize, great: bool) {
+            let day = self.day;
+            let event = self.terms(&Trouble { kind, town: 0, until: 0, great }).into_owned();
             let open: Vec<usize> = (0..self.settlements.len())
                 .filter(|&s| self.settlements[s].outside.is_none())
                 .filter(|&s| event.near.is_none_or(|ground| self.map.around(self.settlements[s].tile).any(|t| t == ground)))
@@ -14878,9 +15009,9 @@ impl World {
             // Each place draws its own lot, so that a town founded elsewhere
             // does not move the blow.
             let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
-            let Some(town) = open.iter().copied().min_by_key(lot) else { continue };
+            let Some(town) = open.iter().copied().min_by_key(lot) else { return };
             self.tell(format!("{} at {}", event.name, self.settlements[town].name));
-            let trouble = Trouble { kind, town, until: day + event.days };
+            let trouble = Trouble { kind, town, until: day + event.days, great };
             if event.spreads > 0.0 {
                 self.spared.insert((town, kind), trouble.until + 365);
             }
@@ -14898,13 +15029,11 @@ impl World {
             }
             self.strike(&trouble);
             self.troubles.push(trouble);
-        }
-        self.contagion();
     }
 
     /// The harm done on the first day: lives and roofs.
     fn strike(&mut self, trouble: &Trouble) {
-        let event = &self.config.events[trouble.kind];
+        let event = self.terms(trouble);
         let (killed, houses) = (event.killed, event.houses_lost);
         if killed <= 0.0 && houses <= 0.0 {
             return;
@@ -14947,7 +15076,7 @@ impl World {
                 let nth = arrivals.entry((t.kind, to)).or_default();
                 *nth += 1;
                 if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
-                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days });
+                    caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great });
                 }
             }
         }
@@ -14983,7 +15112,7 @@ impl World {
         // Their lords' patrols.
         let patrolled = 1.0 - self.config.elite.patrol_cut * patrols;
         let worn = if boat { 0.0 } else { b.road_safety * route.worn_share };
-        chance * (1.0 - worn) * unwatched * patrolled
+        chance * (1.0 - worn) * unwatched * patrolled * self.war_peril(from).max(self.war_peril(to))
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.
@@ -17035,7 +17164,9 @@ fn limit(config: &Config, land: &[f64], recipe: usize, population: u32) -> f64 {
 fn industries(config: &Config, land: &[f64], population: u32, year: i64) -> Vec<(usize, f64)> {
     (0..config.recipes.len())
         .filter_map(|r| {
-            if population < config.recipes[r].min_people || year < config.recipes[r].from_year {
+            let recipe = &config.recipes[r];
+            let guild = if recipe.land.is_empty() && config.goods[recipe.output_id].food == 0.0 { config.policies.bannmeile_people } else { 0 };
+            if population < recipe.min_people.max(guild) || year < recipe.from_year {
                 return None;
             }
             let capacity = limit(config, land, r, population);
@@ -17790,7 +17921,12 @@ impl World {
             let cost = self.input_cost(s, kind);
             let price = self.price(s, output);
             let worth_it = self.worth_making(s, output, price + self.byproduct_worth(s, kind), cost);
-            let goal = if worth_it { 1.0 } else { 0.05 };
+            // A craft the guild forbids here stands shut.
+            let goal = match () {
+                _ if self.settlements[s].population < self.config.policies.bannmeile_people && self.least_for(kind) > self.config.recipes[kind].min_people => 0.0,
+                _ if worth_it => 1.0,
+                _ => 0.05,
+            };
             let level = self.settlements[s].sites[w].level;
             let level = level + (goal - level).clamp(-0.05, 0.05);
             let in_season = self.yield_factor(s, self.settlements[s].sites[w].recipe);
@@ -17948,6 +18084,7 @@ impl World {
         let (mut meals_wanted, mut meals_eaten) = (0.0, 0.0);
         let (mut no_food, mut no_money) = (0.0, 0.0);
         let (mut goods_wanted, mut goods_got) = (0.0, 0.0);
+        let lent = self.is_lent();
         let mut meals_of = vec![0.0; self.config.goods.len()];
         // Each trade buys for itself. Who gets to the stalls first changes
         // daily, so that none is always last.
@@ -17985,7 +18122,7 @@ impl World {
             }
             while wanted - eaten > 1e-6 {
                 let cheapest = (0..self.config.goods.len())
-                    .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6)
+                    .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6 && !(lent && self.config.goods[g].meat))
                     .min_by(|&a, &b| {
                         let per_meal = |g: usize| self.price(s, g) / self.config.goods[g].food;
                         per_meal(a).total_cmp(&per_meal(b))
@@ -18021,9 +18158,13 @@ impl World {
                 // Buy what meets the same want for less, if it is to be had.
                 if let Some(other) = self.config.tiers[t].swap_ids[k] {
                     let stock = &self.settlements[s].stock;
-                    if stock[other] > 1e-6 && (stock[g] <= 1e-6 || self.asking(s, other) < self.asking(s, g)) {
+                    if (lent && self.config.goods[g].meat) || (stock[other] > 1e-6 && (stock[g] <= 1e-6 || self.asking(s, other) < self.asking(s, g))) {
                         g = other;
                     }
+                }
+                // With nothing to take its place, a household goes without.
+                if lent && self.config.goods[g].meat {
+                    continue;
                 }
                 let wanted = count * per_head;
                 let (got, spent) = self.take(s, g, wanted * more, budget);
@@ -18200,6 +18341,21 @@ impl World {
             .sum();
         let wanted: f64 = self.config.tiers.iter().map(|t| t.share * t.meals).sum::<f64>() * f64::from(town.population);
         grown / wanted.max(1e-9)
+    }
+
+    /// Whether no meat is eaten today.
+    pub fn is_lent(&self) -> bool {
+        self.day.checked_rem(self.config.seasons.year_days).is_some_and(|day| day < self.config.policies.lent_days)
+    }
+
+    /// The fewest people a town needs for a trade, guild rules included.
+    pub(crate) fn least_for(&self, r: usize) -> u32 {
+        let recipe = &self.config.recipes[r];
+        if recipe.land.is_empty() && self.config.goods[recipe.output_id].food == 0.0 {
+            recipe.min_people.max(self.config.policies.bannmeile_people)
+        } else {
+            recipe.min_people
+        }
     }
 
     /// Carriers now in the trade.
@@ -19674,7 +19830,17 @@ impl World {
 
     /// What a unit would be priced at if the market held `stock` of it.
     pub(crate) fn price_at(&self, s: usize, g: usize, stock: f64) -> f64 {
-        self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth(s, g)
+        (self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth(s, g)).min(self.ceiling(s, g))
+    }
+
+    /// The most a good may sell for here, by law.
+    fn ceiling(&self, s: usize, g: usize) -> f64 {
+        let (cap, good) = (self.config.policies.food_price_cap, &self.config.goods[g]);
+        if cap > 0.0 && good.food > 0.0 && self.settlements[s].outside.is_none() {
+            good.base_price * cap
+        } else {
+            f64::INFINITY
+        }
     }
 
     /// Buying price as a share of the going price.
@@ -19713,11 +19879,12 @@ impl World {
         let width = (to - from) / f64::from(steps);
         // What does not change with the stock, worked out once.
         let factor = self.config.goods[g].base_price * self.wealth(s, g);
+        let ceiling = self.ceiling(s, g);
         let mut sum = 0.0;
         for k in 0..steps {
             let middle = from + (f64::from(k) + 0.5) * width;
             for side in [-0.288_675, 0.288_675] {
-                sum += (factor * self.scarcity_at(s, g, middle + side * width)).max(least);
+                sum += (factor * self.scarcity_at(s, g, middle + side * width)).min(ceiling).max(least);
             }
         }
         sum * width / 2.0
@@ -20037,10 +20204,19 @@ impl World {
         self.config.outside[k].goods.get(&self.config.goods[g].name).map_or(1.0, |o| o.price)
     }
 
+    /// Whether trade with this market is forbidden.
+    pub fn is_embargoed(&self, s: usize) -> bool {
+        !self.config.policies.embargoed.is_empty()
+            && self.settlements[s].outside.is_some_and(|k| self.config.policies.embargoed.contains(&self.config.outside[k].name))
+    }
+
     /// The coin an outside market will still take for its goods. It gathers no
     /// more than twice what it opened with, so trade with it can run out of
     /// balance only by its credit, either way.
     pub(crate) fn abroad_wants(&self, s: usize) -> f64 {
+        if self.is_embargoed(s) {
+            return 0.0;
+        }
         let town = &self.settlements[s];
         (2.0 * town.market_float - town.market_cash).max(0.0)
     }
@@ -20059,7 +20235,7 @@ impl World {
     /// aims to hold, and no more than its coin pays for.
     pub(crate) fn abroad_room(&self, s: usize, g: usize) -> f64 {
         let town = &self.settlements[s];
-        if !town.used[g] {
+        if !town.used[g] || self.is_embargoed(s) {
             return 0.0;
         }
         let price = self.price(s, g) * self.bid();
@@ -20270,7 +20446,7 @@ impl World {
     fn seek_town(&mut self, from: usize) {
         let p = &self.config.people;
         let town = &self.settlements[from];
-        if p.town_pull <= 0.0 || town.population == 0 {
+        if p.town_pull <= 0.0 || town.population == 0 || (self.config.policies.serfdom && self.landlord(from).is_some()) {
             return;
         }
         let wage_pull = p.wage_pull;
@@ -20322,7 +20498,8 @@ impl World {
         let free = (there.houses * p.house_size - f64::from(there.population)).clamp(0.0, movers);
         let house = (free * p.empty_house_cost + (movers - free) * p.house_cost) / p.house_size;
         let can_pay = purse >= journey + house * (1.0 - p.own_labour);
-        if !can_pay && (!desperate || self.rng.unit() >= p.destitute_share) {
+        let bound = self.config.policies.serfdom && self.landlord(from).is_some();
+        if (bound && (can_pay || !desperate)) || !can_pay && (!desperate || self.rng.unit() >= p.destitute_share) {
             return;
         }
         // Those who cannot pay walk with what they have and find no roof.
@@ -20692,7 +20869,7 @@ impl World {
         }
         for r in 0..self.config.recipes.len() {
             let recipe = &self.config.recipes[r];
-            if self.settlements[s].sites.iter().any(|x| x.recipe == r) || population < recipe.min_people || self.year() < recipe.from_year {
+            if self.settlements[s].sites.iter().any(|x| x.recipe == r) || population < self.least_for(r) || self.year() < recipe.from_year {
                 continue;
             }
             let capacity = crate::limit(&self.config, &self.holdings[s].land, r, population);
@@ -25093,6 +25270,90 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
     }
 }
 
+===== FILE: crates/app/src/decrees.rs =====
+
+//! "Decrees and crises": laws, customs and wars that no market brings about,
+//! each switched on or off while the world runs.
+
+use crate::real;
+use eframe::egui::{Color32, Slider, Ui};
+use sim_core::World;
+
+/// What each switch sets when it is turned on.
+const LENT_DAYS: u64 = 46;
+const GUILD_PEOPLE: u32 = 150;
+const GUILD_INTAKE: f64 = 0.08;
+const PRICE_CAP: f64 = 1.8;
+const WAR_YEARS: i64 = 30;
+
+pub fn show(ui: &mut Ui, w: &mut World) {
+    let red = Color32::from_rgb(170, 30, 30);
+    if w.config.goods.iter().any(|g| g.meat) {
+        let mut lent = w.config.policies.lent_days > 0;
+        if ui.checkbox(&mut lent, "Lent: no meat in early spring").changed() {
+            w.config.policies.lent_days = if lent { LENT_DAYS } else { 0 };
+        }
+        if w.is_lent() {
+            let day = w.day % w.config.seasons.year_days.max(1);
+            ui.colored_label(red, format!("Lent now, {} days left", w.config.policies.lent_days - day));
+        }
+    }
+
+    let mut guild = w.config.policies.bannmeile_people > 0;
+    if ui.checkbox(&mut guild, "Guild privilege: crafts in towns only").changed() {
+        w.config.policies.bannmeile_people = if guild { GUILD_PEOPLE } else { 0 };
+        w.config.labour.craft_intake = if guild { GUILD_INTAKE } else { 0.0 };
+    }
+    if guild {
+        let people = real::people(&w.config, f64::from(w.config.policies.bannmeile_people));
+        ui.small(format!("no new craft, and no work at an old one, below {people} people"));
+    }
+    ui.checkbox(&mut w.config.policies.serfdom, "Serfdom: a lord's people may not leave");
+    ui.small("only the destitute still slip away");
+
+    let mut capped = w.config.policies.food_price_cap > 0.0;
+    if ui.checkbox(&mut capped, "Bread price ceiling").changed() {
+        w.config.policies.food_price_cap = if capped { PRICE_CAP } else { 0.0 };
+    }
+    if capped {
+        ui.add(Slider::new(&mut w.config.policies.food_price_cap, 1.0..=4.0).text("times the usual price"));
+    }
+    ui.add(Slider::new(&mut w.config.tax.duty, 0.0..=0.15).text("duty at town gates"));
+
+    let ports: Vec<String> = w.config.outside.iter().map(|o| o.name.clone()).collect();
+    if !ports.is_empty() {
+        ui.label("Embargo");
+        ui.horizontal_wrapped(|ui| {
+            for name in ports {
+                let listed = &mut w.config.policies.embargoed;
+                let mut shut = listed.contains(&name);
+                if ui.checkbox(&mut shut, name.as_str()).changed() {
+                    listed.retain(|n| *n != name);
+                    if shut {
+                        listed.push(name);
+                    }
+                }
+            }
+        });
+    }
+
+    if w.config.events.iter().any(|e| e.name == "war") {
+        ui.label("War");
+        let year = w.year();
+        let mut great = w.config.policies.great_war.is_some();
+        if ui.checkbox(&mut great, "Great war: thirty years from now").changed() {
+            w.config.policies.great_war = great.then_some([year, year + WAR_YEARS]);
+        }
+        if ui.button("Start a war now").clicked() {
+            w.start_war();
+        }
+        let wars = w.troubles.iter().filter(|t| w.config.events[t.kind].name == "war").count();
+        if wars > 0 {
+            ui.colored_label(red, format!("{wars} under way"));
+        }
+    }
+}
+
 ===== FILE: crates/app/src/dock.rs =====
 
 //! Comings and goings in the town being looked at. A day in the model passes
@@ -26510,7 +26771,11 @@ impl App {
                 corner.x = corner.x.clamp(area.left() + 2.0, (area.right() - name.size().x - 2.0).max(area.left() + 2.0));
                 corner.y = corner.y.clamp(area.top(), (area.bottom() - name.size().y).max(area.top()));
             }
+            let below = corner + Vec2::new(0.0, name.size().y);
             painter.galley(corner, name, style.ink);
+            if w.is_embargoed(s) {
+                painter.text(below, egui::Align2::LEFT_TOP, "embargo", FontId::proportional(12.0), Color32::from_rgb(170, 30, 30));
+            }
             if let Some(p) = pointer {
                 let d = pos.distance(p);
                 if d < radius + 5.0 && nearest.is_none_or(|n| d < n.0) {
@@ -28675,11 +28940,12 @@ impl App {
             Some(_) => ", night",
         };
         let now = assets::year(&self.world);
+        let lent = if self.world.is_lent() { ", Lent" } else { "" };
         match self.world.day.checked_rem(year) {
             // Day 0 is early spring.
             Some(day) => {
                 let season = ["spring", "summer", "autumn", "winter"][(day * 4 / year) as usize % 4];
-                format!("{now}, {season} (day {day}{hour})")
+                format!("{now}, {season}{lent} (day {day}{hour})")
             }
             None => format!("{now}, day {}{hour}", self.world.day),
         }
@@ -29063,6 +29329,7 @@ mod art;
 mod assets;
 mod buildings;
 mod cards;
+mod decrees;
 mod dock;
 mod townmap;
 mod ways;
@@ -29599,6 +29866,7 @@ impl App {
         self.section(ui, "Households", Topic::Households, false, Self::people);
         self.section(ui, "Taxes and lords", Topic::Crown, false, Self::crown);
         self.section(ui, "Seasons and troubles", Topic::Hazards, false, Self::hazards);
+        self.section(ui, "Decrees and crises", Topic::Decrees, false, |app, ui| decrees::show(ui, &mut app.world));
         ui.separator();
         egui::CollapsingHeader::new("Logging").show(ui, |ui| self.logging(ui));
     }
@@ -30497,7 +30765,12 @@ impl App {
         for trouble in &w.troubles {
             let reach = w.config.events[trouble.kind].radius_tiles.max(1.5) as f32 * tile;
             let color = Color32::from_rgba_unmultiplied(180, 30, 30, 140);
-            painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
+            let at = centre(w.settlements[trouble.town].tile);
+            painter.circle_stroke(at, reach, Stroke::new(1.5, color));
+            // War has a second, iron ring, to tell it from fire and flood.
+            if w.config.events[trouble.kind].name == "war" {
+                painter.circle_stroke(at, reach + 4.0, Stroke::new(2.5, Color32::from_rgba_unmultiplied(60, 50, 50, 170)));
+            }
         }
 
         // Lanes, farmsteads and trees out on the land, and on market day carts.
@@ -33101,10 +33374,11 @@ pub enum Topic {
     Crown,
     Hazards,
     Stores,
+    Decrees,
 }
 
 impl Topic {
-    const ALL: [Topic; 13] = [
+    const ALL: [Topic; 14] = [
         Topic::Prices,
         Topic::Goods,
         Topic::Industries,
@@ -33118,6 +33392,7 @@ impl Topic {
         Topic::Crown,
         Topic::Hazards,
         Topic::Stores,
+        Topic::Decrees,
     ];
 
     fn title(self) -> &'static str {
@@ -33135,6 +33410,7 @@ impl Topic {
             Topic::Crown => "Taxes and lords",
             Topic::Hazards => "Seasons, troubles and bandits",
             Topic::Stores => "Granaries and warehouses",
+            Topic::Decrees => "Decrees and crises",
         }
     }
 
@@ -33153,6 +33429,7 @@ impl Topic {
             Topic::Crown => "The town, its lord and the realm each tax spare coin.",
             Topic::Hazards => "Winter, sudden misfortunes and robbers on the road.",
             Topic::Stores => "A market holds only what there is room for.",
+            Topic::Decrees => "Laws, customs and wars that override the market.",
         }
     }
 }
@@ -33593,6 +33870,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
                 }
             });
+        }
+        Topic::Decrees => {
+            ui.label("None of these comes of buying and selling. In Lent no meat is eaten, and households turn to fish. Guild privilege bars crafts from small places. Serfdom holds people on a lord's land. A price ceiling keeps food cheap here and sends the grain ships elsewhere. An embargo shuts a port over the sea. War takes men from their work, an army takes what it finds in the town's chest, and the roads grow dangerous; in a great war, wars and camp sickness come four times as often.");
         }
         Topic::Stores => {
             ui.label("Each market has a few kinds of store with limited room. It buys only what fits: workshops stop, and a trader keeps the rest and takes it elsewhere. Some stores keep goods better. Makers go on filling a granary for winter even when the price is poor.");

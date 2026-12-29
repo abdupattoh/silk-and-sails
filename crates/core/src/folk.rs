@@ -83,10 +83,11 @@ pub enum What {
     Died,
     ToSea,
     ToRoad,
+    Mustered,
 }
 
 impl What {
-    const ALL: [What; 13] = [
+    const ALL: [What; 14] = [
         What::Born,
         What::Married,
         What::MarriedAway,
@@ -100,11 +101,12 @@ impl What {
         What::Died,
         What::ToSea,
         What::ToRoad,
+        What::Mustered,
     ];
 
     /// Its name in the people file.
     fn key(self) -> &'static str {
-        ["born", "married", "married_away", "moved", "took_up", "apprenticed", "child_born", "widowed", "inherited", "taken_in", "died", "to_sea", "to_road"][self as usize]
+        ["born", "married", "married_away", "moved", "took_up", "apprenticed", "child_born", "widowed", "inherited", "taken_in", "died", "to_sea", "to_road", "mustered"][self as usize]
     }
 }
 
@@ -420,6 +422,7 @@ impl Register {
             }
         }
         self.moves(w);
+        self.muster(w);
         self.man_the_traders(w);
         if self.day.is_multiple_of(MONTH) {
             for s in 0..w.settlements.len() {
@@ -438,6 +441,24 @@ impl Register {
     /// Which trader a person drives or captains.
     pub fn trader_of(&self, id: Id) -> Option<usize> {
         self.hands.iter().position(|&h| h == Some(id))
+    }
+
+    /// Writes down who was called up, on the day a war reaches their town.
+    fn muster(&mut self, w: &World) {
+        for t in &w.troubles {
+            let event = w.terms(t);
+            if !event.male_deaths || t.until != w.day + event.days {
+                continue;
+            }
+            let men: Vec<Id> = self
+                .living_members(t.town)
+                .filter(|&p| !self.people[p as usize].female && (16..45).contains(&self.age(p)))
+                .collect();
+            let called = (event.muster * men.len() as f64).round() as usize;
+            for k in 0..called.min(men.len()) {
+                self.note(men[k * men.len() / called.max(1)], What::Mustered, None);
+            }
+        }
     }
 
     /// Gives every trader without a living hand one from its home town.
@@ -639,6 +660,8 @@ impl Register {
 
     /// Takes one person: the very young and the old far before the rest.
     fn death(&mut self, w: &World, town: usize) {
+        // Those lost on the day a war struck were men under arms, for the most.
+        let battle = w.troubles.iter().any(|t| t.town == town && t.until == w.day + w.config.events[t.kind].days && w.terms(t).male_deaths);
         let living: Vec<(Id, f64)> = self
             .living_members(town)
             .map(|p| {
@@ -651,7 +674,8 @@ impl Register {
                     55..=69 => 4.0,
                     _ => 12.0,
                 };
-                (p, weight)
+                let under_arms = battle && !self.people[p as usize].female && (16..45).contains(&self.age(p));
+                (p, weight * if under_arms { 15.0 } else { 1.0 })
             })
             .collect();
         let total: f64 = living.iter().map(|p| p.1).sum();
@@ -668,8 +692,9 @@ impl Register {
         let catching = w.troubles.iter().any(|t| t.town == town && w.config.events[t.kind].extra_deaths > 0.0);
         // Those lost on the day a calamity struck were lost to it.
         let struck = w.troubles.iter().find_map(|t| {
-            let e = &w.config.events[t.kind];
+            let e = w.terms(t);
             (t.town == town && e.killed > 0.0 && t.until == w.day + e.days).then_some(match e.name.as_str() {
+                "war" => "in the war",
                 "fire" => "in the fire",
                 "flood" => "drowned in the flood",
                 _ => "in the calamity",

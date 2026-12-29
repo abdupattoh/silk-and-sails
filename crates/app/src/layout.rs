@@ -268,11 +268,12 @@ impl App {
             Some(_) => ", night",
         };
         let now = assets::year(&self.world);
+        let lent = if self.world.is_lent() { ", Lent" } else { "" };
         match self.world.day.checked_rem(year) {
             // Day 0 is early spring.
             Some(day) => {
                 let season = ["spring", "summer", "autumn", "winter"][(day * 4 / year) as usize % 4];
-                format!("{now}, {season} (day {day}{hour})")
+                format!("{now}, {season}{lent} (day {day}{hour})")
             }
             None => format!("{now}, day {}{hour}", self.world.day),
         }

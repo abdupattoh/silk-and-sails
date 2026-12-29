@@ -68,10 +68,19 @@ impl World {
         self.config.outside[k].goods.get(&self.config.goods[g].name).map_or(1.0, |o| o.price)
     }
 
+    /// Whether trade with this market is forbidden.
+    pub fn is_embargoed(&self, s: usize) -> bool {
+        !self.config.policies.embargoed.is_empty()
+            && self.settlements[s].outside.is_some_and(|k| self.config.policies.embargoed.contains(&self.config.outside[k].name))
+    }
+
     /// The coin an outside market will still take for its goods. It gathers no
     /// more than twice what it opened with, so trade with it can run out of
     /// balance only by its credit, either way.
     pub(crate) fn abroad_wants(&self, s: usize) -> f64 {
+        if self.is_embargoed(s) {
+            return 0.0;
+        }
         let town = &self.settlements[s];
         (2.0 * town.market_float - town.market_cash).max(0.0)
     }
@@ -90,7 +99,7 @@ impl World {
     /// aims to hold, and no more than its coin pays for.
     pub(crate) fn abroad_room(&self, s: usize, g: usize) -> f64 {
         let town = &self.settlements[s];
-        if !town.used[g] {
+        if !town.used[g] || self.is_embargoed(s) {
             return 0.0;
         }
         let price = self.price(s, g) * self.bid();

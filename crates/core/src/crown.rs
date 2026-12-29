@@ -182,6 +182,12 @@ impl World {
             self.give_alms(s);
             realm += self.poll_and_return(s);
             self.settle(s);
+            // An army takes what it finds in the town's chest.
+            if let Some(l) = self.landlord(s).filter(|_| !self.troubles.is_empty()) {
+                let seized = self.settlements[s].treasury.max(0.0) * self.chest_levy(s).min(1.0);
+                self.settlements[s].treasury -= seized;
+                self.lords[l].purse += seized;
+            }
             // Each trade is taxed on what it holds beyond its needs.
             let spare: Vec<f64> = self.settlements[s]
                 .groups
@@ -261,7 +267,7 @@ impl World {
             }
             for g in 0..self.config.goods.len() {
                 let want = self.craving(&self.lords[l], g);
-                if want > 0.0 {
+                if want > 0.0 && !(self.config.goods[g].meat && self.is_lent()) {
                     let (got, spent) = self.take(seat, g, want, self.lords[l].purse);
                     self.lords[l].purse -= spent;
                     self.totals.eaten[g] += got;
