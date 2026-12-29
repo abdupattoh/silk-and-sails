@@ -898,6 +898,65 @@ def sheep():
             rod((x, y, 0), (x, y, 0.1), 0.012, dark, 5)
 
 
+def cow():
+    hide, patch, horn, dark = mat("8a4a2c", "thatch"), mat("e8e0d0", "thatch"), mat("e4d8b0"), mat("2c2019")
+    rod((-0.16, 0, 0.23), (0.12, 0, 0.23), 0.105, hide, 10)
+    ball(-0.16, 0, 0.23, 0.105, hide)
+    ball(0.12, 0, 0.23, 0.11, hide)
+    ball(-0.05, -0.055, 0.27, 0.075, patch, squash=0.8, rough=0.15, seed=4)
+    rod((0.14, 0, 0.27), (0.25, 0, 0.23), 0.06, hide, 8, 0.045)
+    ball(0.28, 0, 0.22, 0.05, hide)
+    ball(0.315, 0, 0.2, 0.032, patch)
+    for y in (-0.03, 0.03):
+        rod((0.27, y, 0.26), (0.28, y * 2.6, 0.31), 0.01, horn, 5, 0.003)
+    for x in (-0.13, 0.1):
+        for y in (-0.06, 0.06):
+            rod((x, y, 0), (x, y, 0.17), 0.022, hide, 6, 0.03)
+    rod((-0.26, 0, 0.27), (-0.3, 0, 0.08), 0.012, dark, 5, 0.006)
+
+
+def pig():
+    skin, dark = mat("c89078"), mat("7a5448")
+    rod((-0.08, 0, 0.11), (0.06, 0, 0.11), 0.065, skin, 10)
+    ball(-0.08, 0, 0.11, 0.068, skin)
+    ball(0.07, 0, 0.11, 0.062, skin)
+    ball(0.135, 0, 0.11, 0.038, skin)
+    rod((0.15, 0, 0.1), (0.19, 0, 0.09), 0.018, dark, 6)
+    for y in (-0.025, 0.025):
+        rod((0.13, y, 0.14), (0.14, y * 1.6, 0.175), 0.014, dark, 4, 0.002)
+    for x in (-0.07, 0.05):
+        for y in (-0.035, 0.035):
+            rod((x, y, 0), (x, y, 0.07), 0.013, dark, 5)
+
+
+def goose():
+    white, beak = mat("f0ece0"), mat("d8862c")
+    ball(0, 0, 0.085, 0.055, white, squash=0.75)
+    rod((-0.03, 0, 0.09), (-0.085, 0, 0.11), 0.03, white, 6, 0.004)
+    rod((0.035, 0, 0.1), (0.075, 0, 0.17), 0.014, white, 6, 0.011)
+    ball(0.08, 0, 0.175, 0.018, white)
+    rod((0.09, 0, 0.175), (0.125, 0, 0.165), 0.008, beak, 4, 0.002)
+    for y in (-0.02, 0.02):
+        rod((0, y, 0), (0, y, 0.05), 0.007, beak, 4)
+
+
+def plough(horses=False):
+    """A pair of beasts in the yoke, the plough behind them and its ploughman."""
+    wood, iron = mat("6a4a2c", "planks"), mat("3a3a3e")
+    for y, coat in ((-0.1, "5a3a26"), (0.1, "7c5a40" if horses else "a08060")):
+        start = len(bpy.context.scene.collection.objects)
+        beast(0.27, coat, 0.9 if horses else 0.85, ears=horses)
+        for ob in list(bpy.context.scene.collection.objects)[start:]:
+            ob.location.y += y
+    rod((0.44, -0.15, 0.33), (0.44, 0.15, 0.33), 0.016, wood, 6)
+    rod((0.44, 0, 0.3), (-0.24, 0, 0.09), 0.016, wood, 6)
+    rod((-0.24, 0, 0.09), (-0.34, 0, 0.2), 0.014, wood, 5)
+    rod((-0.18, 0, 0.1), (-0.27, 0, 0.0), 0.022, iron, 5, 0.006)
+    man(-0.4, 0.0, 0.08, "6a5a38")
+    for y in (-0.03, 0.03):
+        rod((-0.4, y, 0.0), (-0.4, y, 0.09), 0.018, mat("3c2c20"), 6)
+
+
 def pens():
     wood = mat("8a6438", "planks")
     pts = [(-0.8, -0.45), (0.8, -0.45), (0.8, 0.45), (-0.8, 0.45)]

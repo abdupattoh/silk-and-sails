@@ -87,6 +87,11 @@ struct Country<'a> {
 }
 
 impl Country<'_> {
+    /// Whether the land about a spot is still in open fields.
+    fn open_at(&self, x: f32, y: f32) -> bool {
+        hash((x / 0.33).floor() as i64, (y / 0.29).floor() as i64, 25) < self.open
+    }
+
     /// Whether a tile is farmed, those off the edge not.
     fn farmed(&self, x: i64, y: i64) -> bool {
         x >= 0 && y >= 0 && (x as usize) < self.map.width && self.worked.get(y as usize * self.map.width + x as usize) == Some(&true)
@@ -164,9 +169,9 @@ impl Country<'_> {
             .sum();
         if farmed > 0.55 {
             // Wet ground along a river is mown for hay, not ploughed.
-            c = if self.river(x, y) < 0.48 {
+            c = if self.river(x, y) < MEADOW {
                 lit([128.0, 170.0, 86.0], 0.95 + 0.12 * noise(u * 40.0, v * 40.0, 24))
-            } else if hash((x / 0.33).floor() as i64, (y / 0.29).floor() as i64, 25) < self.open {
+            } else if self.open_at(x, y) {
                 open_field((x, y), (u, v), px)
             } else {
                 enclosed((u, v), px)
@@ -266,19 +271,88 @@ impl Country<'_> {
     }
 }
 
+/// Blocks of some 250 metres.
+const BLOCK: f32 = 0.085;
+
+/// The block of an open field about a spot: where in it, which it is, how the
+/// great field it belongs to is used (to a third winter corn, to two thirds
+/// spring corn, else fallow) and how its strips are turned.
+struct OpenBlock {
+    p: f32,
+    q: f32,
+    a: i64,
+    b: i64,
+    great: f32,
+    turn: f32,
+}
+
+fn open_block((x, y): (f32, f32), (u, v): (f32, f32)) -> OpenBlock {
+    // Skewed, as they follow the lie of the land.
+    let (p, q) = (x + 0.025 * noise(u * 9.0, v * 9.0, 26), y + 0.025 * noise(u * 9.0, v * 9.0, 27));
+    let (a, b) = ((p / BLOCK).floor() as i64, (q / BLOCK).floor() as i64);
+    let great = hash((a as f32 / 4.0 + 0.3 * hash(a, b, 28)).floor() as i64, (b as f32 / 4.0).floor() as i64, 29);
+    let turn = (hash(a, b, 31) - 0.5) * 1.2 + if hash(a, b, 32) < 0.5 { 0.0 } else { std::f32::consts::FRAC_PI_2 };
+    OpenBlock { p, q, a, b, great, turn }
+}
+
+/// What a spot of farmed country is used for.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Use {
+    Unfarmed,
+    /// Grass by the water, for hay and cattle.
+    Meadow,
+    Corn,
+    /// An open field resting or being ploughed, and which way its strips run.
+    Fallow(f32),
+    /// Spring corn going in, likewise.
+    Sowing(f32),
+    /// An enclosed field under grass.
+    Pasture,
+    /// An enclosed field under the plough, and which way it is drilled.
+    Arable(f32),
+}
+
+/// What the painting of the country shows a spot, in tiles, to be used for.
+pub fn use_of(map: &Map, worked: &[bool], open: f32, u: f32, v: f32) -> Use {
+    let country = Country { map, deep: Vec::new(), dry: 0.0, worked, open };
+    let (dx, dy) = bend(u, v);
+    let (x, y) = (u + dx, v + dy);
+    let around = country.around(x, y);
+    let farmed: f32 = around.iter().filter(|&&(i, j, _)| country.farmed(i, j)).map(|c| c.2).sum();
+    let sea: f32 = around.iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
+    let river = country.river(x, y);
+    if farmed <= 0.55 || sea > 0.34 || river < 0.36 {
+        Use::Unfarmed
+    } else if river < MEADOW {
+        Use::Meadow
+    } else if country.open_at(x, y) {
+        let block = open_block((x, y), (u, v));
+        // Strips run across the way they are counted.
+        let along = block.turn + std::f32::consts::FRAC_PI_2;
+        match block.great {
+            g if g < 0.34 => Use::Corn,
+            g if g < 0.67 => Use::Sowing(along),
+            _ => Use::Fallow(along),
+        }
+    } else {
+        let field = enclosed_field((u, v));
+        match field.crop {
+            3 | 5 => Use::Pasture,
+            _ => Use::Arable(field.turn),
+        }
+    }
+}
+
+/// How near a river's middle, in tiles, the ground is left to meadow.
+const MEADOW: f32 = 0.48;
+
 /// The open fields of the middle ages. A village's land lies in a few great
 /// fields, each under one crop or left fallow for the year. Each is made of
 /// blocks, ploughed this way or that, and each block of long narrow strips held
 /// by different households, ridged by the plough, with no hedge between.
 fn open_field((x, y): (f32, f32), (u, v): (f32, f32), px: f32) -> Rgb {
-    // Blocks of some 250 metres, skewed as they follow the lie of the land.
-    const BLOCK: f32 = 0.085;
-    let (p, q) = (x + 0.025 * noise(u * 9.0, v * 9.0, 26), y + 0.025 * noise(u * 9.0, v * 9.0, 27));
-    let (a, b) = ((p / BLOCK).floor() as i64, (q / BLOCK).floor() as i64);
-    // The great field the block is part of: winter corn, spring corn, fallow.
-    let great = hash((a as f32 / 4.0 + 0.3 * hash(a, b, 28)).floor() as i64, (b as f32 / 4.0).floor() as i64, 29);
+    let OpenBlock { p, q, a, b, great, turn } = open_block((x, y), (u, v));
     let pick = hash(a, b, 30);
-    let turn = (hash(a, b, 31) - 0.5) * 1.2 + if hash(a, b, 32) < 0.5 { 0.0 } else { std::f32::consts::FRAC_PI_2 };
     let across = p * turn.cos() + q * turn.sin();
     // Strips of some 18 metres.
     const STRIP: f32 = 0.006;
@@ -313,23 +387,45 @@ fn open_field((x, y): (f32, f32), (u, v): (f32, f32), px: f32) -> Rgb {
     c
 }
 
-/// Enclosed farms: straight hedged fields of a few hectares, in turn under
-/// wheat, turnips, barley and clover, some kept as pasture.
-fn enclosed((u, v): (f32, f32), px: f32) -> Rgb {
+const WIDE: f32 = 0.07;
+const DEEP: f32 = 0.052;
+
+/// The enclosed field about a spot.
+struct EnclosedField {
+    p: f32,
+    q: f32,
+    along: f32,
+    column: i64,
+    row: i64,
+    wide: f32,
+    /// Which of six uses it is under.
+    crop: u32,
+    /// Which way it is drilled.
+    turn: f32,
+}
+
+fn enclosed_field((u, v): (f32, f32)) -> EnclosedField {
     // Surveyed square to one another over a parish, not to the map.
     let parish = hash((u / 0.6).floor() as i64, (v / 0.6).floor() as i64, 34);
-    let (sin, cos) = ((parish - 0.5) * 1.4).sin_cos();
+    let angle = (parish - 0.5) * 1.4;
+    let (sin, cos) = angle.sin_cos();
     let (p, q) = (u * cos + v * sin, v * cos - u * sin);
-    const WIDE: f32 = 0.07;
-    const DEEP: f32 = 0.052;
     let row = (q / DEEP).floor() as i64;
     // Each row of fields breaks joint with the next, and no two are quite of
     // a width: some have been thrown together, some halved.
     let wide = WIDE * (0.75 + 0.8 * hash(row, 1, 39));
     let along = p / wide + hash(row, 0, 35) + 0.22 * (noise(p / wide * 0.9, row as f32 * 3.7, 40) - 0.5) * 2.0;
     let column = along.floor() as i64;
-    let pick = hash(column, row, 36);
-    let (crop, drilled): (Rgb, f32) = match (pick * 6.0) as u32 {
+    let crop = (hash(column, row, 36) * 6.0) as u32;
+    let turn = angle + if hash(column, row, 37) < 0.5 { std::f32::consts::FRAC_PI_2 } else { 0.0 };
+    EnclosedField { p, q, along, column, row, wide, crop, turn }
+}
+
+/// Enclosed farms: straight hedged fields of a few hectares, in turn under
+/// wheat, turnips, barley and clover, some kept as pasture.
+fn enclosed((u, v): (f32, f32), px: f32) -> Rgb {
+    let EnclosedField { p, q, along, column, row, wide, crop: kind, .. } = enclosed_field((u, v));
+    let (crop, drilled): (Rgb, f32) = match kind {
         0 => ([214.0, 186.0, 86.0], 1.0),
         1 => ([88.0, 134.0, 82.0], 1.6),
         2 => ([204.0, 196.0, 122.0], 1.0),

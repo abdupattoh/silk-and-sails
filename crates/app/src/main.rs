@@ -1237,7 +1237,7 @@ impl App {
 
         // Lanes, farmsteads and trees out on the land, and on market day carts.
         if tile >= DETAIL_TILE {
-            country::draw(&painter, &pictures, w, &self.towns_on_map.farms, &country::View { origin, tile, unit, area });
+            country::draw(&painter, &pictures, w, &self.towns_on_map.farms, &self.towns_on_map.worked, &country::View { origin, tile, unit, area });
             for home in self.towns_on_map.farms.iter().filter(|f| f.people >= 1.0) {
                 // One day in seven, to market and back.
                 let at = centre(home.tile);

@@ -2,6 +2,8 @@
 
     python render.py            every sprite (some minutes)
     python render.py cog house  only those whose names start so, for a look
+    python render.py --add cow  renders those named, not yet in the sheets, into
+                                one more sheet and leaves the rest as they are
 
 Needs Blender as a Python module: pip install bpy pillow numpy.
 Writes crates/app/art/sheet*.png and crates/app/src/sheets.rs.
@@ -74,6 +76,10 @@ def jobs():
             build = lambda k=k, step=step: m.person(k, step)
             out.append((f"man{k}{tag}", 220, 0.2, build, eighths))
             out.append((f"man{k}{tag}_coat", 220, 0.2, build, eighths))
+    both = [0.0, 180.0]
+    out += [("cow", 120, 0.6, m.cow, both), ("pig", 160, 0.3, m.pig, both), ("goose", 200, 0.2, m.goose, both)]
+    eight = [i * 45.0 for i in range(8)]
+    out += [("plough", 110, 1.0, m.plough, eight), ("plough_horse", 110, 1.0, lambda: m.plough(True), eight)]
     out.append(("wheat", 90, 0.9, lambda: m.crops(4, "d8b044", 0.17), [0.0]))
     out.append(("greens", 90, 0.9, lambda: m.crops(9, "5c8c34", 0.11), [0.0]))
     for k in range(4):
@@ -89,7 +95,7 @@ def jobs():
         ]
     out += [("cog", 110, 2.0, m.cog, around), ("fullrig", 110, 2.9, m.fullrig, around), ("steamer", 110, 3.0, m.steamer, around)]
     # What stands still gathers snow in winter.
-    moving = ("cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
+    moving = ("cow", "pig", "goose", "plough", "cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
     out += [(f"{n}_snow", p, s, b, t) for n, p, s, b, t in out
             if not n.startswith(moving) and not n.endswith(("_blossom", "_fall")) and not (n.startswith(("oak", "birch")) and "_" not in n)]
     return out
@@ -237,8 +243,33 @@ def pack(sprites, width=2048):
     return sheets, places
 
 
+def append(sprites, meta):
+    """One more sheet, holding these, and their lines at the end of the list."""
+    source = os.path.join(ROOT, "crates", "app", "src", "sheets.rs")
+    with open(source) as f:
+        text = f.read()
+    n = int(text.split("SHEETS: [&[u8]; ")[1].split("]")[0])
+    sheets, places = pack(sprites)
+    assert len(sheets) == 1 and not any(f'("{name}", {k},' in text for name, k in places), "already there, or too large"
+    sheets[0].quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG).save(
+        os.path.join(ROOT, "crates", "app", "art", f"sheet{n}.png"), optimize=True)
+    text = text.replace(f"SHEETS: [&[u8]; {n}]", f"SHEETS: [&[u8]; {n + 1}]")
+    text = text.replace(f'sheet{n - 1}.png")]', f'sheet{n - 1}.png"), include_bytes!("../art/sheet{n}.png")]')
+    lines = []
+    for key in sorted(places):
+        _, x, y, w, h = places[key]
+        ax, ay = sprites[key][1]
+        lines.append(f'    ("{key[0]}", {key[1]}, {n}, {x}, {y}, {w}, {h}, {ax:.1f}, {ay:.1f}, {meta[key]}.0),\n')
+    head, tail = text.rsplit("];", 1)
+    with open(source, "w") as f:
+        f.write(head + "".join(lines) + "];" + tail)
+    print("added sheet", n, sheets[0].size)
+
+
 def main():
     only = sys.argv[1:]
+    add = "--add" in only
+    only = [o for o in only if o != "--add"]
     scratch = os.environ.get("ART_OUT") or tempfile.mkdtemp()
     os.makedirs(scratch, exist_ok=True)
     sprites, meta = {}, {}
@@ -252,6 +283,9 @@ def main():
             sprites[key] = trim(picture, anchor)
             meta[key] = ppu
         print("rendered", name, len(turns), flush=True)
+    if add:
+        append(sprites, meta)
+        return
     if only:
         print("pictures in", scratch)
         return

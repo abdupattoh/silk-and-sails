@@ -1,4 +1,4 @@
-Version: v0.30.188
+Version: v0.30.189
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -4401,6 +4401,65 @@ def sheep():
             rod((x, y, 0), (x, y, 0.1), 0.012, dark, 5)
 
 
+def cow():
+    hide, patch, horn, dark = mat("8a4a2c", "thatch"), mat("e8e0d0", "thatch"), mat("e4d8b0"), mat("2c2019")
+    rod((-0.16, 0, 0.23), (0.12, 0, 0.23), 0.105, hide, 10)
+    ball(-0.16, 0, 0.23, 0.105, hide)
+    ball(0.12, 0, 0.23, 0.11, hide)
+    ball(-0.05, -0.055, 0.27, 0.075, patch, squash=0.8, rough=0.15, seed=4)
+    rod((0.14, 0, 0.27), (0.25, 0, 0.23), 0.06, hide, 8, 0.045)
+    ball(0.28, 0, 0.22, 0.05, hide)
+    ball(0.315, 0, 0.2, 0.032, patch)
+    for y in (-0.03, 0.03):
+        rod((0.27, y, 0.26), (0.28, y * 2.6, 0.31), 0.01, horn, 5, 0.003)
+    for x in (-0.13, 0.1):
+        for y in (-0.06, 0.06):
+            rod((x, y, 0), (x, y, 0.17), 0.022, hide, 6, 0.03)
+    rod((-0.26, 0, 0.27), (-0.3, 0, 0.08), 0.012, dark, 5, 0.006)
+
+
+def pig():
+    skin, dark = mat("c89078"), mat("7a5448")
+    rod((-0.08, 0, 0.11), (0.06, 0, 0.11), 0.065, skin, 10)
+    ball(-0.08, 0, 0.11, 0.068, skin)
+    ball(0.07, 0, 0.11, 0.062, skin)
+    ball(0.135, 0, 0.11, 0.038, skin)
+    rod((0.15, 0, 0.1), (0.19, 0, 0.09), 0.018, dark, 6)
+    for y in (-0.025, 0.025):
+        rod((0.13, y, 0.14), (0.14, y * 1.6, 0.175), 0.014, dark, 4, 0.002)
+    for x in (-0.07, 0.05):
+        for y in (-0.035, 0.035):
+            rod((x, y, 0), (x, y, 0.07), 0.013, dark, 5)
+
+
+def goose():
+    white, beak = mat("f0ece0"), mat("d8862c")
+    ball(0, 0, 0.085, 0.055, white, squash=0.75)
+    rod((-0.03, 0, 0.09), (-0.085, 0, 0.11), 0.03, white, 6, 0.004)
+    rod((0.035, 0, 0.1), (0.075, 0, 0.17), 0.014, white, 6, 0.011)
+    ball(0.08, 0, 0.175, 0.018, white)
+    rod((0.09, 0, 0.175), (0.125, 0, 0.165), 0.008, beak, 4, 0.002)
+    for y in (-0.02, 0.02):
+        rod((0, y, 0), (0, y, 0.05), 0.007, beak, 4)
+
+
+def plough(horses=False):
+    """A pair of beasts in the yoke, the plough behind them and its ploughman."""
+    wood, iron = mat("6a4a2c", "planks"), mat("3a3a3e")
+    for y, coat in ((-0.1, "5a3a26"), (0.1, "7c5a40" if horses else "a08060")):
+        start = len(bpy.context.scene.collection.objects)
+        beast(0.27, coat, 0.9 if horses else 0.85, ears=horses)
+        for ob in list(bpy.context.scene.collection.objects)[start:]:
+            ob.location.y += y
+    rod((0.44, -0.15, 0.33), (0.44, 0.15, 0.33), 0.016, wood, 6)
+    rod((0.44, 0, 0.3), (-0.24, 0, 0.09), 0.016, wood, 6)
+    rod((-0.24, 0, 0.09), (-0.34, 0, 0.2), 0.014, wood, 5)
+    rod((-0.18, 0, 0.1), (-0.27, 0, 0.0), 0.022, iron, 5, 0.006)
+    man(-0.4, 0.0, 0.08, "6a5a38")
+    for y in (-0.03, 0.03):
+        rod((-0.4, y, 0.0), (-0.4, y, 0.09), 0.018, mat("3c2c20"), 6)
+
+
 def pens():
     wood = mat("8a6438", "planks")
     pts = [(-0.8, -0.45), (0.8, -0.45), (0.8, 0.45), (-0.8, 0.45)]
@@ -4891,6 +4950,8 @@ def train(loaded):
 
     python render.py            every sprite (some minutes)
     python render.py cog house  only those whose names start so, for a look
+    python render.py --add cow  renders those named, not yet in the sheets, into
+                                one more sheet and leaves the rest as they are
 
 Needs Blender as a Python module: pip install bpy pillow numpy.
 Writes crates/app/art/sheet*.png and crates/app/src/sheets.rs.
@@ -4963,6 +5024,10 @@ def jobs():
             build = lambda k=k, step=step: m.person(k, step)
             out.append((f"man{k}{tag}", 220, 0.2, build, eighths))
             out.append((f"man{k}{tag}_coat", 220, 0.2, build, eighths))
+    both = [0.0, 180.0]
+    out += [("cow", 120, 0.6, m.cow, both), ("pig", 160, 0.3, m.pig, both), ("goose", 200, 0.2, m.goose, both)]
+    eight = [i * 45.0 for i in range(8)]
+    out += [("plough", 110, 1.0, m.plough, eight), ("plough_horse", 110, 1.0, lambda: m.plough(True), eight)]
     out.append(("wheat", 90, 0.9, lambda: m.crops(4, "d8b044", 0.17), [0.0]))
     out.append(("greens", 90, 0.9, lambda: m.crops(9, "5c8c34", 0.11), [0.0]))
     for k in range(4):
@@ -4978,7 +5043,7 @@ def jobs():
         ]
     out += [("cog", 110, 2.0, m.cog, around), ("fullrig", 110, 2.9, m.fullrig, around), ("steamer", 110, 3.0, m.steamer, around)]
     # What stands still gathers snow in winter.
-    moving = ("cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
+    moving = ("cow", "pig", "goose", "plough", "cart", "mule", "barge", "steambarge", "train", "cog", "fullrig", "steamer", "man", "sheep", "wheat", "greens", "windmill", "reeds")
     out += [(f"{n}_snow", p, s, b, t) for n, p, s, b, t in out
             if not n.startswith(moving) and not n.endswith(("_blossom", "_fall")) and not (n.startswith(("oak", "birch")) and "_" not in n)]
     return out
@@ -5126,8 +5191,33 @@ def pack(sprites, width=2048):
     return sheets, places
 
 
+def append(sprites, meta):
+    """One more sheet, holding these, and their lines at the end of the list."""
+    source = os.path.join(ROOT, "crates", "app", "src", "sheets.rs")
+    with open(source) as f:
+        text = f.read()
+    n = int(text.split("SHEETS: [&[u8]; ")[1].split("]")[0])
+    sheets, places = pack(sprites)
+    assert len(sheets) == 1 and not any(f'("{name}", {k},' in text for name, k in places), "already there, or too large"
+    sheets[0].quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG).save(
+        os.path.join(ROOT, "crates", "app", "art", f"sheet{n}.png"), optimize=True)
+    text = text.replace(f"SHEETS: [&[u8]; {n}]", f"SHEETS: [&[u8]; {n + 1}]")
+    text = text.replace(f'sheet{n - 1}.png")]', f'sheet{n - 1}.png"), include_bytes!("../art/sheet{n}.png")]')
+    lines = []
+    for key in sorted(places):
+        _, x, y, w, h = places[key]
+        ax, ay = sprites[key][1]
+        lines.append(f'    ("{key[0]}", {key[1]}, {n}, {x}, {y}, {w}, {h}, {ax:.1f}, {ay:.1f}, {meta[key]}.0),\n')
+    head, tail = text.rsplit("];", 1)
+    with open(source, "w") as f:
+        f.write(head + "".join(lines) + "];" + tail)
+    print("added sheet", n, sheets[0].size)
+
+
 def main():
     only = sys.argv[1:]
+    add = "--add" in only
+    only = [o for o in only if o != "--add"]
     scratch = os.environ.get("ART_OUT") or tempfile.mkdtemp()
     os.makedirs(scratch, exist_ok=True)
     sprites, meta = {}, {}
@@ -5141,6 +5231,9 @@ def main():
             sprites[key] = trim(picture, anchor)
             meta[key] = ppu
         print("rendered", name, len(turns), flush=True)
+    if add:
+        append(sprites, meta)
+        return
     if only:
         print("pictures in", scratch)
         return
@@ -20625,9 +20718,17 @@ const LEAST: f32 = 2.4;
 enum Thing<'a> {
     Tree(&'a str, f32),
     House(&'a str, f32),
+    /// A picture seen from one of several sides.
+    Beast(&'a str, u8, f32),
 }
 
-pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[Farmstead], v: &View) {
+/// Stock and teams stand on a lattice this far apart, in model units.
+const PASTURE: f32 = 16.0;
+
+/// How much larger than life beasts are drawn, so that they can be made out.
+const BEAST: f32 = 1.8;
+
+pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[Farmstead], worked: &[bool], v: &View) {
     let scenery = assets::of(w).1;
     let year = scene::Year::of(w);
     let cols = w.map.width;
@@ -20696,13 +20797,14 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
             // A lane through the hamlet, and trees in its yards.
             let along = Vec2::new(1.0, luck(h, 11)).normalized() * 9.0 * bu;
             lane(vec![screen(middle - along), screen(middle), screen(middle + along)], wide * 0.7);
-            // Stock on the grass beside it.
-            if v.unit >= 6.0 && (!apart || h % 3 == 0) {
-                for k in 0..6 {
+            // Pigs rooting and geese about the houses.
+            if v.unit >= 6.0 {
+                for k in 0..7 {
                     let n = h * 16 + k;
-                    let spot = middle + Vec2::new(8.0 + luck(n, 19) * 7.0, 7.0 + luck(n, 23) * 4.0) * bu;
+                    let spot = middle + Vec2::new(luck(n, 19) * 14.0, 5.0 + luck(n, 23) * 6.0) * bu;
                     if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
-                        things.push((screen(spot), Thing::House("sheep", v.unit)));
+                        let (name, side) = (if k < 3 { "pig" } else { "goose" }, u8::from(luck(n, 29) < 0.0));
+                        things.push((screen(spot), Thing::Beast(name, side, v.unit * BEAST)));
                     }
                 }
             }
@@ -20758,10 +20860,54 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
         }
     }
 
+    // Out in the fields: flocks on the fallow, cattle on the meadows and
+    // pastures, and teams ploughing. Close to only, where they can be seen.
+    if v.unit >= 6.0 {
+        let step = PASTURE * bu;
+        let open = assets::open_fields(w);
+        // Horses took over from oxen at the plough as the fields were closed.
+        let team = if open < 0.3 { "plough_horse" } else { "plough" };
+        let winter = year.name() == "winter";
+        let from = (seen.min - v.origin) / v.tile;
+        let to = (seen.max - v.origin) / v.tile;
+        for j in (from.y / step).floor() as i64 - 1..=(to.y / step).ceil() as i64 {
+            for i in (from.x / step).floor() as i64 - 1..=(to.x / step).ceil() as i64 {
+                let n = (i * 73_417 + j * 39_119).unsigned_abs() as usize;
+                let at = Vec2::new(i as f32 + art::jitter(n, 81), j as f32 + art::jitter(n, 82)) * step;
+                let chance = art::jitter(n, 83);
+                let (name, count, spread) = match ground::use_of(&w.map, worked, open, at.x, at.y) {
+                    ground::Use::Meadow if chance < 0.35 => ("cow", 6, 11.0),
+                    ground::Use::Pasture if chance < 0.18 => ("cow", 5, 11.0),
+                    ground::Use::Pasture if chance < 0.45 => ("sheep", 14, 10.0),
+                    ground::Use::Fallow(_) if chance < 0.3 => ("sheep", 16, 10.0),
+                    ground::Use::Fallow(turn) | ground::Use::Sowing(turn) | ground::Use::Arable(turn) if !winter && chance > 0.7 => {
+                        // Heading along the furrow, up it or down.
+                        let turn = turn + if art::jitter(n, 84) < 0.5 { std::f32::consts::PI } else { 0.0 };
+                        let eighth = (-turn / std::f32::consts::FRAC_PI_4).round().rem_euclid(8.0) as u8;
+                        if seen.contains(screen(at)) {
+                            things.push((screen(at), Thing::Beast(team, eighth, v.unit * BEAST)));
+                        }
+                        continue;
+                    }
+                    _ => continue,
+                };
+                for k in 0..count {
+                    let spot = at + Vec2::new(art::jitter(n + k, 85) - 0.5, art::jitter(n + k, 86) - 0.5) * spread * bu;
+                    if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
+                        things.push((screen(spot), Thing::Beast(name, u8::from(art::jitter(n + k, 87) < 0.5), v.unit * BEAST)));
+                    }
+                }
+            }
+        }
+    }
+
     things.sort_by(|a, b| a.0.y.total_cmp(&b.0.y));
     for (at, thing) in things {
-        let (Thing::Tree(name, unit) | Thing::House(name, unit)) = thing;
-        pictures.draw(painter, name, 0, at, unit, 0.0, Color32::WHITE);
+        let (name, side, unit) = match thing {
+            Thing::Tree(name, unit) | Thing::House(name, unit) => (name, 0, unit),
+            Thing::Beast(name, side, unit) => (name, side, unit),
+        };
+        pictures.draw(painter, name, side, at, unit, 0.0, Color32::WHITE);
     }
 }
 
@@ -21873,6 +22019,11 @@ struct Country<'a> {
 }
 
 impl Country<'_> {
+    /// Whether the land about a spot is still in open fields.
+    fn open_at(&self, x: f32, y: f32) -> bool {
+        hash((x / 0.33).floor() as i64, (y / 0.29).floor() as i64, 25) < self.open
+    }
+
     /// Whether a tile is farmed, those off the edge not.
     fn farmed(&self, x: i64, y: i64) -> bool {
         x >= 0 && y >= 0 && (x as usize) < self.map.width && self.worked.get(y as usize * self.map.width + x as usize) == Some(&true)
@@ -21950,9 +22101,9 @@ impl Country<'_> {
             .sum();
         if farmed > 0.55 {
             // Wet ground along a river is mown for hay, not ploughed.
-            c = if self.river(x, y) < 0.48 {
+            c = if self.river(x, y) < MEADOW {
                 lit([128.0, 170.0, 86.0], 0.95 + 0.12 * noise(u * 40.0, v * 40.0, 24))
-            } else if hash((x / 0.33).floor() as i64, (y / 0.29).floor() as i64, 25) < self.open {
+            } else if self.open_at(x, y) {
                 open_field((x, y), (u, v), px)
             } else {
                 enclosed((u, v), px)
@@ -22052,19 +22203,88 @@ impl Country<'_> {
     }
 }
 
+/// Blocks of some 250 metres.
+const BLOCK: f32 = 0.085;
+
+/// The block of an open field about a spot: where in it, which it is, how the
+/// great field it belongs to is used (to a third winter corn, to two thirds
+/// spring corn, else fallow) and how its strips are turned.
+struct OpenBlock {
+    p: f32,
+    q: f32,
+    a: i64,
+    b: i64,
+    great: f32,
+    turn: f32,
+}
+
+fn open_block((x, y): (f32, f32), (u, v): (f32, f32)) -> OpenBlock {
+    // Skewed, as they follow the lie of the land.
+    let (p, q) = (x + 0.025 * noise(u * 9.0, v * 9.0, 26), y + 0.025 * noise(u * 9.0, v * 9.0, 27));
+    let (a, b) = ((p / BLOCK).floor() as i64, (q / BLOCK).floor() as i64);
+    let great = hash((a as f32 / 4.0 + 0.3 * hash(a, b, 28)).floor() as i64, (b as f32 / 4.0).floor() as i64, 29);
+    let turn = (hash(a, b, 31) - 0.5) * 1.2 + if hash(a, b, 32) < 0.5 { 0.0 } else { std::f32::consts::FRAC_PI_2 };
+    OpenBlock { p, q, a, b, great, turn }
+}
+
+/// What a spot of farmed country is used for.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Use {
+    Unfarmed,
+    /// Grass by the water, for hay and cattle.
+    Meadow,
+    Corn,
+    /// An open field resting or being ploughed, and which way its strips run.
+    Fallow(f32),
+    /// Spring corn going in, likewise.
+    Sowing(f32),
+    /// An enclosed field under grass.
+    Pasture,
+    /// An enclosed field under the plough, and which way it is drilled.
+    Arable(f32),
+}
+
+/// What the painting of the country shows a spot, in tiles, to be used for.
+pub fn use_of(map: &Map, worked: &[bool], open: f32, u: f32, v: f32) -> Use {
+    let country = Country { map, deep: Vec::new(), dry: 0.0, worked, open };
+    let (dx, dy) = bend(u, v);
+    let (x, y) = (u + dx, v + dy);
+    let around = country.around(x, y);
+    let farmed: f32 = around.iter().filter(|&&(i, j, _)| country.farmed(i, j)).map(|c| c.2).sum();
+    let sea: f32 = around.iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
+    let river = country.river(x, y);
+    if farmed <= 0.55 || sea > 0.34 || river < 0.36 {
+        Use::Unfarmed
+    } else if river < MEADOW {
+        Use::Meadow
+    } else if country.open_at(x, y) {
+        let block = open_block((x, y), (u, v));
+        // Strips run across the way they are counted.
+        let along = block.turn + std::f32::consts::FRAC_PI_2;
+        match block.great {
+            g if g < 0.34 => Use::Corn,
+            g if g < 0.67 => Use::Sowing(along),
+            _ => Use::Fallow(along),
+        }
+    } else {
+        let field = enclosed_field((u, v));
+        match field.crop {
+            3 | 5 => Use::Pasture,
+            _ => Use::Arable(field.turn),
+        }
+    }
+}
+
+/// How near a river's middle, in tiles, the ground is left to meadow.
+const MEADOW: f32 = 0.48;
+
 /// The open fields of the middle ages. A village's land lies in a few great
 /// fields, each under one crop or left fallow for the year. Each is made of
 /// blocks, ploughed this way or that, and each block of long narrow strips held
 /// by different households, ridged by the plough, with no hedge between.
 fn open_field((x, y): (f32, f32), (u, v): (f32, f32), px: f32) -> Rgb {
-    // Blocks of some 250 metres, skewed as they follow the lie of the land.
-    const BLOCK: f32 = 0.085;
-    let (p, q) = (x + 0.025 * noise(u * 9.0, v * 9.0, 26), y + 0.025 * noise(u * 9.0, v * 9.0, 27));
-    let (a, b) = ((p / BLOCK).floor() as i64, (q / BLOCK).floor() as i64);
-    // The great field the block is part of: winter corn, spring corn, fallow.
-    let great = hash((a as f32 / 4.0 + 0.3 * hash(a, b, 28)).floor() as i64, (b as f32 / 4.0).floor() as i64, 29);
+    let OpenBlock { p, q, a, b, great, turn } = open_block((x, y), (u, v));
     let pick = hash(a, b, 30);
-    let turn = (hash(a, b, 31) - 0.5) * 1.2 + if hash(a, b, 32) < 0.5 { 0.0 } else { std::f32::consts::FRAC_PI_2 };
     let across = p * turn.cos() + q * turn.sin();
     // Strips of some 18 metres.
     const STRIP: f32 = 0.006;
@@ -22099,23 +22319,45 @@ fn open_field((x, y): (f32, f32), (u, v): (f32, f32), px: f32) -> Rgb {
     c
 }
 
-/// Enclosed farms: straight hedged fields of a few hectares, in turn under
-/// wheat, turnips, barley and clover, some kept as pasture.
-fn enclosed((u, v): (f32, f32), px: f32) -> Rgb {
+const WIDE: f32 = 0.07;
+const DEEP: f32 = 0.052;
+
+/// The enclosed field about a spot.
+struct EnclosedField {
+    p: f32,
+    q: f32,
+    along: f32,
+    column: i64,
+    row: i64,
+    wide: f32,
+    /// Which of six uses it is under.
+    crop: u32,
+    /// Which way it is drilled.
+    turn: f32,
+}
+
+fn enclosed_field((u, v): (f32, f32)) -> EnclosedField {
     // Surveyed square to one another over a parish, not to the map.
     let parish = hash((u / 0.6).floor() as i64, (v / 0.6).floor() as i64, 34);
-    let (sin, cos) = ((parish - 0.5) * 1.4).sin_cos();
+    let angle = (parish - 0.5) * 1.4;
+    let (sin, cos) = angle.sin_cos();
     let (p, q) = (u * cos + v * sin, v * cos - u * sin);
-    const WIDE: f32 = 0.07;
-    const DEEP: f32 = 0.052;
     let row = (q / DEEP).floor() as i64;
     // Each row of fields breaks joint with the next, and no two are quite of
     // a width: some have been thrown together, some halved.
     let wide = WIDE * (0.75 + 0.8 * hash(row, 1, 39));
     let along = p / wide + hash(row, 0, 35) + 0.22 * (noise(p / wide * 0.9, row as f32 * 3.7, 40) - 0.5) * 2.0;
     let column = along.floor() as i64;
-    let pick = hash(column, row, 36);
-    let (crop, drilled): (Rgb, f32) = match (pick * 6.0) as u32 {
+    let crop = (hash(column, row, 36) * 6.0) as u32;
+    let turn = angle + if hash(column, row, 37) < 0.5 { std::f32::consts::FRAC_PI_2 } else { 0.0 };
+    EnclosedField { p, q, along, column, row, wide, crop, turn }
+}
+
+/// Enclosed farms: straight hedged fields of a few hectares, in turn under
+/// wheat, turnips, barley and clover, some kept as pasture.
+fn enclosed((u, v): (f32, f32), px: f32) -> Rgb {
+    let EnclosedField { p, q, along, column, row, wide, crop: kind, .. } = enclosed_field((u, v));
+    let (crop, drilled): (Rgb, f32) = match kind {
         0 => ([214.0, 186.0, 86.0], 1.0),
         1 => ([88.0, 134.0, 82.0], 1.6),
         2 => ([204.0, 196.0, 122.0], 1.0),
@@ -24125,7 +24367,7 @@ impl App {
 
         // Lanes, farmsteads and trees out on the land, and on market day carts.
         if tile >= DETAIL_TILE {
-            country::draw(&painter, &pictures, w, &self.towns_on_map.farms, &country::View { origin, tile, unit, area });
+            country::draw(&painter, &pictures, w, &self.towns_on_map.farms, &self.towns_on_map.worked, &country::View { origin, tile, unit, area });
             for home in self.towns_on_map.farms.iter().filter(|f| f.people >= 1.0) {
                 // One day in seven, to market and back.
                 let at = centre(home.tile);

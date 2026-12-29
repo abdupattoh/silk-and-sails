@@ -1,6 +1,6 @@
 // Written by tools/art/render.py. Do not edit by hand.
 
-pub const SHEETS: [&[u8]; 6] = [include_bytes!("../art/sheet0.png"), include_bytes!("../art/sheet1.png"), include_bytes!("../art/sheet2.png"), include_bytes!("../art/sheet3.png"), include_bytes!("../art/sheet4.png"), include_bytes!("../art/sheet5.png")];
+pub const SHEETS: [&[u8]; 7] = [include_bytes!("../art/sheet0.png"), include_bytes!("../art/sheet1.png"), include_bytes!("../art/sheet2.png"), include_bytes!("../art/sheet3.png"), include_bytes!("../art/sheet4.png"), include_bytes!("../art/sheet5.png"), include_bytes!("../art/sheet6.png")];
 
 /// Name, heading, sheet, x, y, width, height, the ground point within it, and
 /// its pixels to one unit of the models.
@@ -925,4 +925,26 @@ pub const SPRITES: &[(&str, u8, u8, u16, u16, u16, u16, f32, f32, f32)] = &[
     ("works_cottage_snow", 7, 3, 1062, 1201, 127, 158, 55.2, 124.2, 120.0),
     ("workshop", 0, 3, 1792, 1363, 211, 153, 89.9, 90.2, 120.0),
     ("workshop_snow", 0, 3, 835, 1521, 204, 152, 88.9, 90.2, 120.0),
+    ("cow", 0, 6, 1855, 0, 94, 47, 38.0, 37.7, 120.0),
+    ("cow", 1, 6, 1760, 0, 93, 48, 42.7, 38.4, 120.0),
+    ("goose", 0, 6, 1951, 0, 62, 39, 18.7, 33.6, 200.0),
+    ("goose", 1, 6, 0, 114, 56, 37, 26.1, 31.6, 200.0),
+    ("pig", 0, 6, 58, 114, 67, 35, 25.2, 26.9, 160.0),
+    ("pig", 1, 6, 127, 114, 68, 35, 32.3, 26.9, 160.0),
+    ("plough", 0, 6, 1485, 0, 136, 66, 52.5, 50.4, 110.0),
+    ("plough", 1, 6, 373, 0, 113, 95, 39.3, 69.8, 110.0),
+    ("plough", 2, 6, 72, 0, 66, 105, 24.8, 72.2, 110.0),
+    ("plough", 3, 6, 488, 0, 113, 95, 54.7, 69.4, 110.0),
+    ("plough", 4, 6, 1623, 0, 135, 65, 64.1, 49.9, 110.0),
+    ("plough", 5, 6, 858, 0, 112, 84, 54.4, 54.5, 110.0),
+    ("plough", 6, 6, 603, 0, 65, 93, 24.3, 63.0, 110.0),
+    ("plough", 7, 6, 972, 0, 113, 84, 39.5, 54.4, 110.0),
+    ("plough_horse", 0, 6, 1205, 0, 139, 72, 52.5, 56.4, 110.0),
+    ("plough_horse", 1, 6, 256, 0, 115, 101, 39.1, 76.1, 110.0),
+    ("plough_horse", 2, 6, 0, 0, 70, 112, 25.2, 79.1, 110.0),
+    ("plough_horse", 3, 6, 140, 0, 114, 102, 55.9, 76.2, 110.0),
+    ("plough_horse", 4, 6, 1346, 0, 137, 72, 66.0, 56.4, 110.0),
+    ("plough_horse", 5, 6, 742, 0, 114, 85, 56.1, 54.7, 110.0),
+    ("plough_horse", 6, 6, 670, 0, 70, 93, 25.2, 62.7, 110.0),
+    ("plough_horse", 7, 6, 1087, 0, 116, 84, 39.8, 54.2, 110.0),
 ];
