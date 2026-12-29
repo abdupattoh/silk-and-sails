@@ -1,4 +1,4 @@
-Version: v0.30.219
+Version: v0.30.220
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -26535,6 +26535,13 @@ fn bar_km(km: f32, tile: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn people_fit_under_doors_and_stall_eaves() {
+        // The door and the stall's eave, as tools/art/models.py builds them.
+        let (door, eave) = (0.27, 0.52 * 0.66);
+        assert!(crate::scene::PERSON < door && crate::scene::PERSON < eave);
+    }
 
     #[test]
     fn the_scale_bar_reaches_street_distances() {

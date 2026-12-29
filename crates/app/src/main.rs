@@ -1780,6 +1780,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn people_fit_under_doors_and_stall_eaves() {
+        // The door and the stall's eave, as tools/art/models.py builds them.
+        let (door, eave) = (0.27, 0.52 * 0.66);
+        assert!(crate::scene::PERSON < door && crate::scene::PERSON < eave);
+    }
+
+    #[test]
     fn the_scale_bar_reaches_street_distances() {
         // On a 3 km tile, fifty metres at a middling zoom and twenty at the closest.
         let tile = |unit: f32| unit * 3000.0 / METRES_PER_UNIT;
