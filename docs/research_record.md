@@ -268,3 +268,32 @@ owners to build more, comes from a few crowded towns early on.
 
 To investigate (not changed): carriers that grow with trade, and room sized by
 the carriers that call rather than by people.
+
+## Carriers that grow with trade, the same start in every era (owner's decision)
+
+Both packs now have the clamp switches on, 200 carriers at the outset, a stall
+for every 16 model people and a berth for every 120, and no free room as a town
+grows. A carrier gives up if it made less than two meals a day over 180 days;
+owners stake another where those of the town make that and enough to repay it in
+a year. The rehearsal grows the fleet, and day 1 opens with what it ends with.
+
+15 years, 4 maps, against the live page before this:
+
+| Measure | 1400 before | 1400 now | 1850 before | 1850 now |
+|---|---|---|---|---|
+| Food needs met | 95.9% | 94.9% | 96.0% | 95.6% |
+| Other needs met | 52.6% | 48.8% | 53.3% | 55.4% |
+| People, times the start | 1.03 | 1.04 | 1.13 | 1.15 |
+| Deserted towns | 0.2 | 0 | 0 | 0 |
+| Carriers | 700 | 242 | 500 | 251 |
+
+Findings:
+
+- Judging a new carrier on price news alone ran away (200 to 2,600 in 30 years);
+  judging on what carriers actually make stays bounded.
+- A living of 1 to 6 meals gives 360 to 130 carriers in 1400; food holds at all
+  of them, other needs fall from 48.6% to 46.4% as the fleet shrinks.
+- A market aiming only at what its workshops use halves what city income adds to
+  a 3,000-person town (ratio 1.04 against 1.28 without it): idle shops order
+  little and stay idle. The test pins it off. To investigate.
+- Not yet measured with the full 30-year scorecard.

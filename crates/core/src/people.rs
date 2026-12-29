@@ -260,7 +260,7 @@ impl World {
             }
             // A town lays out more stalls and berths as it grows. They stay if
             // it shrinks, and a number set by hand is only ever added to.
-            let (stalls, berths) = crate::room_for_people(&self.config, population);
+            let (stalls, berths) = if self.config.market.room_grows { crate::room_for_people(&self.config, population) } else { (0, 0) };
             let town = &mut self.settlements[s];
             town.stalls += stalls.saturating_sub(town.laid_out.0);
             town.berths += berths.saturating_sub(town.laid_out.1);

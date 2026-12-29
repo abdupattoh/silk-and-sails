@@ -471,6 +471,25 @@ pub struct Traders {
     /// that is more than `starting_cash`.
     #[serde(default = "ten")]
     pub capital_per_load: f64,
+    /// Carriers set up where there is a trade to be had and give up where
+    /// there is none. Absent, their number stays `count`.
+    pub grow: Option<Grow>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Grow {
+    pub review_days: u64,
+    /// A new carrier is staked where those of the town have been earning a
+    /// living and enough more to repay vehicle and load within this.
+    pub payback_days: f64,
+    /// Each is judged on what it has made over this long, and gives up if that
+    /// is less than a living.
+    pub judged_days: u64,
+    /// A living: meals a day, at the price of the cheapest food at home.
+    pub living_meals: f64,
+    /// None gives up where a town is down to this many.
+    pub least: usize,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
@@ -1131,6 +1150,11 @@ pub struct Market {
     pub people_per_berth: u32,
     pub min_stalls: u32,
     pub min_berths: u32,
+    /// Whether a growing town lays out stalls and berths of its own. If not,
+    /// all beyond the least is built by owners who have seen traders turned
+    /// away.
+    #[serde(default = "yes")]
+    pub room_grows: bool,
     /// Food orders and merchants pay freight by the vehicle that does the run,
     /// not one rate by land and water alike.
     #[serde(default)]
@@ -1709,4 +1733,8 @@ fn household_coin() -> f64 {
 
 fn workshop_cash() -> f64 {
     crate::WORKSHOP_CASH
+}
+
+fn yes() -> bool {
+    true
 }

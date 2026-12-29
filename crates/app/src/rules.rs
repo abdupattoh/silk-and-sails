@@ -388,11 +388,11 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. Their number does not change.");
             ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. A market pays a little less than it asks, and a lot costs the area under its price curve, so the last units of a big load fetch far less than the first. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home. Now and then one with nothing to do takes up a town they have only heard talk of, in place of one on their round.");
             ui.label("A load is not sold far below what it cost until patience runs out. Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
-            let based = w.traders.iter().filter(|t| t.home == town).count();
-            let here = w.traders.iter().filter(|t| matches!(t.place, Place::At(x) if x == town)).count();
-            let broke = w.traders.iter().filter(|t| t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
+            let based = w.traders.iter().filter(|t| !t.retired && t.home == town).count();
+            let here = w.traders.iter().filter(|t| !t.retired && matches!(t.place, Place::At(x) if x == town)).count();
+            let broke = w.traders.iter().filter(|t| !t.retired && t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
             now(ui, "Now");
-            ui.label(format!("{} traders; {based} call {name} home, {here} are in it; {broke} are ruined", w.traders.len()));
+            ui.label(format!("{} traders; {based} call {name} home, {here} are in it; {broke} are ruined", w.carriers()));
             fixed(ui, format!(
                 "traders count on {:.0}% of a remembered price; {:.0}% a day think of another vehicle and change if it looks {SWITCH_GAIN} x better, getting back {:.0}% for the old one; after {PATIENCE} idle days any better one will do; {:.0}% a day act on a reason to travel empty; {:.0}% go to look anyway; a ruined trader is replaced with {:.0}% chance a day.",
                 CAUTION * 100.0, RETHINK * 100.0, RESALE * 100.0, EAGERNESS * 100.0, CURIOSITY * 100.0, NEWCOMER * 100.0

@@ -533,7 +533,7 @@ impl App {
         });
         self.section(ui, "Traders", Topic::Traders, false, |app, ui| {
         let c = &mut app.world.config;
-        ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
+        ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders at the start"));
         ui.small("Trader count applies on Restart.");
         });
         self.section(ui, "Tracks and roads", Topic::Roads, false, Self::roads);
@@ -664,7 +664,7 @@ impl App {
             c.name,
             c.seed,
             w.day,
-            w.traders.len(),
+            w.carriers(),
             c.market.toll,
             c.market.price_elasticity,
             c.market.instant_news,
@@ -1300,7 +1300,7 @@ impl App {
         let mut dots = Vec::new();
         let mut legs = std::collections::BTreeMap::new();
         let mut waiting = vec![0u32; w.settlements.len()];
-        for (i, t) in w.traders.iter().enumerate() {
+        for (i, t) in w.traders.iter().enumerate().filter(|x| !x.1.retired) {
             let Place::Road { from, to, .. } = t.place else {
                 if let Place::At(s) = t.place {
                     waiting[s] += 1;

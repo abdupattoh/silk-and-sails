@@ -372,7 +372,8 @@ cost = { sea = 1.0 }
 [traders]
 # Coin a trader starts with for each unit its vehicle holds.
 capital_per_load = 2.0
-count = 700
+# Carriers at the outset. More set up where trade would repay them.
+count = 200
 starting_cash = 60.0
 markets_known = 10        # how many towns one trader works among
 # Chance a day that one with nothing to do takes up a town they have only heard
@@ -382,6 +383,16 @@ wander = 0.02
 # the rest on or waits; after patience_days they sell at any price. 0 turns it off.
 sell_floor = 1.0
 patience_days = 20
+
+# Each carrier is judged on what it made over judged_days, and gives up if that
+# is less than living_meals a day, down to least in a town. Owners stake another
+# where those there are make that and enough more to repay it in payback_days.
+[traders.grow]
+review_days = 30
+payback_days = 365.0
+judged_days = 180
+living_meals = 2.0
+least = 3
 
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
@@ -395,7 +406,7 @@ credit_floats = 64.0
 keep_floats = 2.0
 sweep = 0.05
 # Below 1, so that the harvest year does not swing grain prices fourfold.
-price_elasticity = 0.75
+price_elasticity = 1.0
 toll = 0.5
 # Bulk loaded or unloaded in a day for one vehicle at a stall and one ship at a
 # berth (a quay and harbour works speed the latter). A larger load keeps it
@@ -412,7 +423,7 @@ novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
 # Deeper stock steadies prices, though more of it spoils.
-stock_days = 40.0
+stock_days = 30.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
 # A workshop keeps cash for the inputs of reserve_output times what it last made,
@@ -442,10 +453,21 @@ coin_factor_max = 4.0
 # Coin a market deals with, per inhabitant.
 market_coin_per_head = 25.0
 # Market stalls and harbour berths a town is laid out with.
-people_per_stall = 2
-people_per_berth = 15
-min_stalls = 30
-min_berths = 4
+people_per_stall = 16
+people_per_berth = 120
+min_stalls = 8
+min_berths = 2
+# Beyond these, owners build where traders have been turned away.
+room_grows = false
+# A village of twelve is reckoned as twelve, not as the twenty it once was
+# rounded up to.
+least_people_priced = 1
+# A trip costs by its true length, not by whole days.
+sub_day_routes = true
+# A market aims to hold what its workshops use as they actually work.
+demand_as_worked = true
+# The winter's grain is kept in the barn and not offered for sale.
+hold_winter_store = true
 
 # Ways wear in where many travel and fade where they stop. traffic: land
 # journeys over a tile, fading each day. cost: difficulty against open country.
@@ -711,7 +733,8 @@ drawn_size = 1.5
 [[store]]
 name = "granary"
 goods = ["grain"]
-space_per_head = 60.0
+# Room for a harvest to be laid by.
+space_per_head = 110.0
 least = 2000.0
 spoil_factor = 0.3
 keep_days = 90.0
@@ -880,6 +903,8 @@ lot_days = 3.0
 cargo_days = 20.0
 order_days = 10
 freight = 0.05
+# Merchants buy from a place holding this share of what it aims to.
+buy_above_target = 0.8
 
 # As people multiply, coin is struck to match, a twentieth of what is wanting
 # each month, into the lords' purses.

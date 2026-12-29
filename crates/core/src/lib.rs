@@ -418,6 +418,14 @@ pub struct Trader {
     /// The towns this trader works among, and what they last heard of each.
     /// A short list keeps the cost per trader flat as the world grows.
     pub known: Vec<(usize, Report)>,
+    /// Has given up the trade. The place is kept, so that the others keep
+    /// their numbers, and is the next newcomer's.
+    pub retired: bool,
+    /// Coin, load and vehicle when last judged, the day of that, and what has
+    /// been spent on themselves since.
+    pub(crate) mark: f64,
+    pub(crate) marked: u64,
+    pub(crate) spent: f64,
 }
 
 impl Trader {
@@ -716,6 +724,7 @@ impl World {
             let living = f64::from(town.population);
             town.service_wanted.iter_mut().zip(&wanted[s]).for_each(|(a, &x)| *a = x / counted * living);
         }
+        self.take_fleet(&trial);
         self.inherit(trial);
         // Tools for the hands there now are.
         if self.config.recipes.iter().any(|r| r.kit.is_some()) {
@@ -927,6 +936,10 @@ impl World {
                     bound: None,
                     busy: 0,
                     known: beats[mode][home].iter().map(|&t| (t, base.clone())).collect(),
+                    retired: false,
+                    mark: config.traders.starting_cash.max(capital) + config.transports[mode].price,
+                    marked: 0,
+                    spent: 0.0,
                 }
             })
             .collect();
@@ -1231,6 +1244,7 @@ impl World {
         self.rule();
         self.mint();
         self.invest();
+        self.fleet();
         self.close_shops();
         self.open_shops();
         self.live();
@@ -1676,6 +1690,9 @@ impl World {
     }
 
     fn act(&mut self, i: usize) {
+        if self.traders[i].retired {
+            return;
+        }
         match self.traders[i].place {
             Place::Road { from, to, left } => {
                 let mut due = self.upkeep(i);
@@ -1711,6 +1728,7 @@ impl World {
                 let abroad = self.settlements[here].outside.is_some();
                 if !abroad {
                     let spent = self.pay(i, here, treat);
+                    self.traders[i].spent += spent;
                     self.to_owners(here, spent);
                     self.restake(i, here);
                 }
@@ -1765,10 +1783,155 @@ impl World {
             self.traders[i].home = here;
             // The newcomer starts small.
             self.traders[i].mode = 0;
+            let t = &mut self.traders[i];
+            (t.mark, t.marked, t.spent) = (start + self.config.transports[0].price, self.day, 0.0);
             self.traders[i].known = self.beats[0][here]
                 .iter()
                 .map(|&t| (t, self.gossip[here][t].clone()))
                 .collect();
+        }
+    }
+
+    /// Carriers now in the trade.
+    pub fn carriers(&self) -> usize {
+        self.traders.iter().filter(|t| !t.retired).count()
+    }
+
+    /// Coin a carrier of this kind sets out with.
+    fn stake_of(&self, mode: usize) -> f64 {
+        let t = &self.config.traders;
+        t.starting_cash.max(self.config.transports[mode].capacity * t.capital_per_load)
+    }
+
+    /// Coin, load at what it cost, and vehicle.
+    fn worth(&self, i: usize) -> f64 {
+        let t = &self.traders[i];
+        t.cash + t.cargo.map_or(0.0, |c| c.1 * t.paid) + self.config.transports[t.mode].price
+    }
+
+    /// Coin a day that keeps a carrier at home here.
+    fn living(&self, s: usize, meals: f64) -> f64 {
+        let food = (0..self.config.goods.len())
+            .filter(|&g| self.config.goods[g].food > 0.0)
+            .map(|g| self.price(s, g) / self.config.goods[g].food)
+            .fold(f64::INFINITY, f64::min);
+        if food.is_finite() { food * meals } else { 0.0 }
+    }
+
+    /// Carriers that have not made a living give up, and owners set up new ones
+    /// where those there are have been doing well.
+    fn fleet(&mut self) {
+        let Some(grow) = self.config.traders.grow.clone() else { return };
+        if self.day % grow.review_days.max(1) != 0 {
+            return;
+        }
+        let towns = self.settlements.len();
+        // Those of each town, and what they have lately made a day.
+        let mut based = vec![(0usize, 0.0, 0.0); towns];
+        for (i, t) in self.traders.iter().enumerate().filter(|t| !t.1.retired) {
+            based[t.home].0 += 1;
+            let days = self.day.saturating_sub(t.marked);
+            if days >= grow.judged_days / 2 {
+                based[t.home].1 += (self.worth(i) - t.mark + t.spent) / days as f64;
+                based[t.home].2 += 1.0;
+            }
+        }
+        let living: Vec<f64> = (0..towns).map(|s| self.living(s, grow.living_meals)).collect();
+        for i in 0..self.traders.len() {
+            let t = &self.traders[i];
+            let Place::At(here) = t.place else { continue };
+            let days = self.day.saturating_sub(t.marked);
+            if t.retired || days < grow.judged_days {
+                continue;
+            }
+            let made = (self.worth(i) - t.mark + t.spent) / days as f64;
+            let poor = made < living[t.home] && t.cargo.is_none() && t.handling <= 0.0;
+            if poor && based[t.home].0 > grow.least && self.settlements[here].outside.is_none() {
+                based[t.home].0 -= 1;
+                self.retire(i, here);
+            } else {
+                let worth = self.worth(i);
+                let t = &mut self.traders[i];
+                (t.mark, t.marked, t.spent) = (worth, self.day, 0.0);
+            }
+        }
+        for s in 0..towns {
+            let town = &self.settlements[s];
+            if town.outside.is_some() || town.population == 0 {
+                continue;
+            }
+            let Some(k) = self.owners(s) else { continue };
+            let (count, made, judged) = based[s];
+            // What those of the town have made a day, over what keeps them.
+            // A town short of its least needs no such proof.
+            let spare = if count < grow.least { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
+            if spare <= 0.0 {
+                continue;
+            }
+            // The vehicle that would repay soonest what it and its load cost.
+            let mut best: Option<(f64, usize)> = None;
+            for mode in 0..self.config.transports.len() {
+                let own = &self.config.transports[mode];
+                if own.from_year > self.year() || self.beats[mode][s].is_empty() {
+                    continue;
+                }
+                let cost = own.price + self.stake_of(mode);
+                let news = self.beats[mode][s].iter().map(|&t| (t, &self.gossip[s][t]));
+                let day = self.options(s, mode, self.stake_of(mode), news).iter().map(|o| o.0).fold(0.0, f64::max);
+                if day * grow.payback_days > cost && spare * grow.payback_days > cost && best.is_none_or(|b| day / cost > b.0) {
+                    best = Some((day / cost, mode));
+                }
+            }
+            let Some((_, mode)) = best else { continue };
+            let (price, stake) = (self.config.transports[mode].price, self.stake_of(mode));
+            let town = &mut self.settlements[s];
+            let owners = &mut town.groups[k];
+            if owners.purse - self.config.investment.as_ref().map_or(0.0, |p| p.reserve_per_head) * owners.people < price + stake || town.household_cash < price + stake {
+                continue;
+            }
+            // The stake leaves with the carrier; the price of the vehicle is
+            // earned by those in town who build it.
+            owners.purse -= price + stake;
+            town.household_cash -= stake;
+            self.set_up(s, mode, stake);
+        }
+    }
+
+    /// A new carrier of this town, with this coin in hand.
+    fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
+        let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        match self.traders.iter().position(|t| t.retired) {
+            Some(i) => self.traders[i] = new,
+            None => self.traders.push(new),
+        }
+    }
+
+    /// Gives up the trade, taking the coin home to where they stand.
+    fn retire(&mut self, i: usize, here: usize) {
+        let t = &mut self.traders[i];
+        t.retired = true;
+        let coin = std::mem::take(&mut t.cash);
+        self.settlements[here].household_cash += coin;
+        self.to_owners(here, coin);
+    }
+
+    /// Opens with the carriers the rehearsal ended with: as many of each kind
+    /// in each town, staked from its own coin.
+    fn take_fleet(&mut self, trial: &World) {
+        if self.config.traders.grow.is_none() {
+            return;
+        }
+        for i in 0..self.traders.len() {
+            let home = self.traders[i].home;
+            self.retire(i, home);
+        }
+        let towns = self.settlements.len();
+        for t in trial.traders.iter().filter(|t| !t.retired && t.home < towns) {
+            let town = &mut self.settlements[t.home];
+            let stake = self.config.traders.starting_cash.max(self.config.transports[t.mode].capacity * self.config.traders.capital_per_load).min(town.household_cash);
+            town.household_cash -= stake;
+            self.set_up(t.home, t.mode, stake);
         }
     }
 

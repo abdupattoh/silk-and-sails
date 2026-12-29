@@ -25,6 +25,8 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 
 **Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
 
+**Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
+
 ## The Age of Sail (about 1450–1820)
 
 On trial, in no shipped pack. The years between the two eras are when the long sea trade was built: better hulls, canals and turnpikes, goods from over the ocean, marine insurance. Rule: add a good, a craft or a picture only where trade or technique really changes.

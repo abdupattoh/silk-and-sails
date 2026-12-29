@@ -320,7 +320,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
     let mean_price = prices.iter().sum::<f64>() / prices.len().max(1) as f64;
 
     let (mut held, mut room, mut moving) = (0.0, 0.0, 0.0);
-    for t in w.traders.iter().filter(|t| town.is_none_or(|s| t.home == s)) {
+    for t in w.traders.iter().filter(|t| !t.retired && town.is_none_or(|s| t.home == s)) {
         if let Some((g, amount)) = t.cargo {
             held += amount * c.goods[g].bulk;
             room += c.transports[t.mode].capacity;

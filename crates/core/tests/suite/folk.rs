@@ -10,6 +10,7 @@ fn world() -> World {
     // Births and marriages are what is tested: most of the 700 carts only cost
     // time.
     config.traders.count = 120;
+    config.traders.grow = None;
     World::new(config)
 }
 

@@ -1,4 +1,4 @@
-Version: v0.30.263
+Version: v0.30.264
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3023,6 +3023,35 @@ owners to build more, comes from a few crowded towns early on.
 To investigate (not changed): carriers that grow with trade, and room sized by
 the carriers that call rather than by people.
 
+## Carriers that grow with trade, the same start in every era (owner's decision)
+
+Both packs now have the clamp switches on, 200 carriers at the outset, a stall
+for every 16 model people and a berth for every 120, and no free room as a town
+grows. A carrier gives up if it made less than two meals a day over 180 days;
+owners stake another where those of the town make that and enough to repay it in
+a year. The rehearsal grows the fleet, and day 1 opens with what it ends with.
+
+15 years, 4 maps, against the live page before this:
+
+| Measure | 1400 before | 1400 now | 1850 before | 1850 now |
+|---|---|---|---|---|
+| Food needs met | 95.9% | 94.9% | 96.0% | 95.6% |
+| Other needs met | 52.6% | 48.8% | 53.3% | 55.4% |
+| People, times the start | 1.03 | 1.04 | 1.13 | 1.15 |
+| Deserted towns | 0.2 | 0 | 0 | 0 |
+| Carriers | 700 | 242 | 500 | 251 |
+
+Findings:
+
+- Judging a new carrier on price news alone ran away (200 to 2,600 in 30 years);
+  judging on what carriers actually make stays bounded.
+- A living of 1 to 6 meals gives 360 to 130 carriers in 1400; food holds at all
+  of them, other needs fall from 48.6% to 46.4% as the fleet shrinks.
+- A market aiming only at what its workshops use halves what city income adds to
+  a 3,000-person town (ratio 1.04 against 1.28 without it): idle shops order
+  little and stay idle. The test pins it off. To investigate.
+- Not yet measured with the full 30-year scorecard.
+
 ===== FILE: docs/roadmap.md =====
 
 <!-- A copy of the roadmap doc (https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N). Change both together. -->
@@ -3051,6 +3080,8 @@ Speed, still open: buying and loading in bulk (changes results), goods switched 
 Waiting on you: on Windows with WSL, confirm that changing the window’s size leaves no see-through copy.
 
 **Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
+
+**Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
 
 ## The Age of Sail (about 1450–1820)
 
@@ -9803,7 +9834,8 @@ cost = { sea = 1.0 }
 [traders]
 # Coin a trader starts with for each unit its vehicle holds.
 capital_per_load = 2.0
-count = 700
+# Carriers at the outset. More set up where trade would repay them.
+count = 200
 starting_cash = 60.0
 markets_known = 10        # how many towns one trader works among
 # Chance a day that one with nothing to do takes up a town they have only heard
@@ -9813,6 +9845,16 @@ wander = 0.02
 # the rest on or waits; after patience_days they sell at any price. 0 turns it off.
 sell_floor = 1.0
 patience_days = 20
+
+# Each carrier is judged on what it made over judged_days, and gives up if that
+# is less than living_meals a day, down to least in a town. Owners stake another
+# where those there are make that and enough more to repay it in payback_days.
+[traders.grow]
+review_days = 30
+payback_days = 365.0
+judged_days = 180
+living_meals = 2.0
+least = 3
 
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
@@ -9826,7 +9868,7 @@ credit_floats = 64.0
 keep_floats = 2.0
 sweep = 0.05
 # Below 1, so that the harvest year does not swing grain prices fourfold.
-price_elasticity = 0.75
+price_elasticity = 1.0
 toll = 0.5
 # Bulk loaded or unloaded in a day for one vehicle at a stall and one ship at a
 # berth (a quay and harbour works speed the latter). A larger load keeps it
@@ -9843,7 +9885,7 @@ novelty_share = 1.0
 instant_news = false
 # A market aims to hold this many days of local demand, and at least min_stock.
 # Deeper stock steadies prices, though more of it spoils.
-stock_days = 40.0
+stock_days = 30.0
 # But no more than shelf_lives divided by the share a good loses a day.
 shelf_lives = 1.0
 # A workshop keeps cash for the inputs of reserve_output times what it last made,
@@ -9873,10 +9915,21 @@ coin_factor_max = 4.0
 # Coin a market deals with, per inhabitant.
 market_coin_per_head = 25.0
 # Market stalls and harbour berths a town is laid out with.
-people_per_stall = 2
-people_per_berth = 15
-min_stalls = 30
-min_berths = 4
+people_per_stall = 16
+people_per_berth = 120
+min_stalls = 8
+min_berths = 2
+# Beyond these, owners build where traders have been turned away.
+room_grows = false
+# A village of twelve is reckoned as twelve, not as the twenty it once was
+# rounded up to.
+least_people_priced = 1
+# A trip costs by its true length, not by whole days.
+sub_day_routes = true
+# A market aims to hold what its workshops use as they actually work.
+demand_as_worked = true
+# The winter's grain is kept in the barn and not offered for sale.
+hold_winter_store = true
 
 # Ways wear in where many travel and fade where they stop. traffic: land
 # journeys over a tile, fading each day. cost: difficulty against open country.
@@ -10142,7 +10195,8 @@ drawn_size = 1.5
 [[store]]
 name = "granary"
 goods = ["grain"]
-space_per_head = 60.0
+# Room for a harvest to be laid by.
+space_per_head = 110.0
 least = 2000.0
 spoil_factor = 0.3
 keep_days = 90.0
@@ -10311,6 +10365,8 @@ lot_days = 3.0
 cargo_days = 20.0
 order_days = 10
 freight = 0.05
+# Merchants buy from a place holding this share of what it aims to.
+buy_above_target = 0.8
 
 # As people multiply, coin is struck to match, a twentieth of what is wanting
 # each month, into the lords' purses.
@@ -10616,7 +10672,8 @@ cost = { plain = 1.0, fertile = 1.0, forest = 1.1, hills = 1.5, mountain = 3.0, 
 [traders]
 # Coin a trader starts with for each unit its vehicle holds.
 capital_per_load = 2.0
-count = 500
+# Carriers at the outset. More set up where trade would repay them.
+count = 200
 starting_cash = 150.0
 markets_known = 10
 # Chance a day that one with nothing to do takes up a town they have only heard
@@ -10626,6 +10683,16 @@ wander = 0.02
 # the rest on or waits; after patience_days they sell at any price. 0 turns it off.
 sell_floor = 1.0
 patience_days = 20
+
+# Each carrier is judged on what it made over judged_days, and gives up if that
+# is less than living_meals a day, down to least in a town. Owners stake another
+# where those there are make that and enough more to repay it in payback_days.
+[traders.grow]
+review_days = 30
+payback_days = 365.0
+judged_days = 180
+living_meals = 2.0
+least = 3
 
 [market]
 # Food orders and merchants pay by the vehicle that does the run.
@@ -10680,10 +10747,17 @@ coin_factor_max = 4.0
 # Coin a market deals with, per inhabitant.
 market_coin_per_head = 25.0
 # Market stalls and harbour berths a town is laid out with.
-people_per_stall = 2
-people_per_berth = 15
-min_stalls = 30
-min_berths = 4
+people_per_stall = 16
+people_per_berth = 120
+min_stalls = 8
+min_berths = 2
+# Beyond these, owners build where traders have been turned away.
+room_grows = false
+# A village of twelve is reckoned as twelve, not as the twenty it once was
+# rounded up to.
+least_people_priced = 1
+# A trip costs by its true length, not by whole days.
+sub_day_routes = true
 
 # Ways wear in where many travel and fade where they stop. traffic: land
 # journeys over a tile, fading each day. cost: difficulty against open country.
@@ -11099,6 +11173,8 @@ lot_days = 3.0
 cargo_days = 20.0
 order_days = 10
 freight = 0.05
+# Merchants buy from a place holding this share of what it aims to.
+buy_above_target = 0.8
 
 # As people multiply, coin is struck to match, a twentieth of what is wanting
 # each month, into the lords' purses.
@@ -11630,6 +11706,25 @@ pub struct Traders {
     /// that is more than `starting_cash`.
     #[serde(default = "ten")]
     pub capital_per_load: f64,
+    /// Carriers set up where there is a trade to be had and give up where
+    /// there is none. Absent, their number stays `count`.
+    pub grow: Option<Grow>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Grow {
+    pub review_days: u64,
+    /// A new carrier is staked where those of the town have been earning a
+    /// living and enough more to repay vehicle and load within this.
+    pub payback_days: f64,
+    /// Each is judged on what it has made over this long, and gives up if that
+    /// is less than a living.
+    pub judged_days: u64,
+    /// A living: meals a day, at the price of the cheapest food at home.
+    pub living_meals: f64,
+    /// None gives up where a town is down to this many.
+    pub least: usize,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
@@ -12290,6 +12385,11 @@ pub struct Market {
     pub people_per_berth: u32,
     pub min_stalls: u32,
     pub min_berths: u32,
+    /// Whether a growing town lays out stalls and berths of its own. If not,
+    /// all beyond the least is built by owners who have seen traders turned
+    /// away.
+    #[serde(default = "yes")]
+    pub room_grows: bool,
     /// Food orders and merchants pay freight by the vehicle that does the run,
     /// not one rate by land and water alike.
     #[serde(default)]
@@ -12868,6 +12968,10 @@ fn household_coin() -> f64 {
 
 fn workshop_cash() -> f64 {
     crate::WORKSHOP_CASH
+}
+
+fn yes() -> bool {
+    true
 }
 
 ===== FILE: crates/core/src/crown.rs =====
@@ -13671,6 +13775,13 @@ impl Register {
         // searched once and not again for every unmanned cart.
         let mut none_free = vec![false; w.settlements.len()];
         for (i, trader) in w.traders.iter().enumerate() {
+            if trader.retired {
+                // Back to other work, and free to take up a cart again.
+                if let Some(id) = self.hands[i].take() {
+                    self.people[id as usize].calling = None;
+                }
+                continue;
+            }
             let afloat = w.config.transports[trader.mode].quay;
             let wanted = if afloat { Calling::Sea } else { Calling::Road };
             if let Some(id) = self.hands[i].filter(|&id| self.people[id as usize].died.is_none()) {
@@ -16627,6 +16738,14 @@ pub struct Trader {
     /// The towns this trader works among, and what they last heard of each.
     /// A short list keeps the cost per trader flat as the world grows.
     pub known: Vec<(usize, Report)>,
+    /// Has given up the trade. The place is kept, so that the others keep
+    /// their numbers, and is the next newcomer's.
+    pub retired: bool,
+    /// Coin, load and vehicle when last judged, the day of that, and what has
+    /// been spent on themselves since.
+    pub(crate) mark: f64,
+    pub(crate) marked: u64,
+    pub(crate) spent: f64,
 }
 
 impl Trader {
@@ -16925,6 +17044,7 @@ impl World {
             let living = f64::from(town.population);
             town.service_wanted.iter_mut().zip(&wanted[s]).for_each(|(a, &x)| *a = x / counted * living);
         }
+        self.take_fleet(&trial);
         self.inherit(trial);
         // Tools for the hands there now are.
         if self.config.recipes.iter().any(|r| r.kit.is_some()) {
@@ -17136,6 +17256,10 @@ impl World {
                     bound: None,
                     busy: 0,
                     known: beats[mode][home].iter().map(|&t| (t, base.clone())).collect(),
+                    retired: false,
+                    mark: config.traders.starting_cash.max(capital) + config.transports[mode].price,
+                    marked: 0,
+                    spent: 0.0,
                 }
             })
             .collect();
@@ -17440,6 +17564,7 @@ impl World {
         self.rule();
         self.mint();
         self.invest();
+        self.fleet();
         self.close_shops();
         self.open_shops();
         self.live();
@@ -17885,6 +18010,9 @@ impl World {
     }
 
     fn act(&mut self, i: usize) {
+        if self.traders[i].retired {
+            return;
+        }
         match self.traders[i].place {
             Place::Road { from, to, left } => {
                 let mut due = self.upkeep(i);
@@ -17920,6 +18048,7 @@ impl World {
                 let abroad = self.settlements[here].outside.is_some();
                 if !abroad {
                     let spent = self.pay(i, here, treat);
+                    self.traders[i].spent += spent;
                     self.to_owners(here, spent);
                     self.restake(i, here);
                 }
@@ -17974,10 +18103,155 @@ impl World {
             self.traders[i].home = here;
             // The newcomer starts small.
             self.traders[i].mode = 0;
+            let t = &mut self.traders[i];
+            (t.mark, t.marked, t.spent) = (start + self.config.transports[0].price, self.day, 0.0);
             self.traders[i].known = self.beats[0][here]
                 .iter()
                 .map(|&t| (t, self.gossip[here][t].clone()))
                 .collect();
+        }
+    }
+
+    /// Carriers now in the trade.
+    pub fn carriers(&self) -> usize {
+        self.traders.iter().filter(|t| !t.retired).count()
+    }
+
+    /// Coin a carrier of this kind sets out with.
+    fn stake_of(&self, mode: usize) -> f64 {
+        let t = &self.config.traders;
+        t.starting_cash.max(self.config.transports[mode].capacity * t.capital_per_load)
+    }
+
+    /// Coin, load at what it cost, and vehicle.
+    fn worth(&self, i: usize) -> f64 {
+        let t = &self.traders[i];
+        t.cash + t.cargo.map_or(0.0, |c| c.1 * t.paid) + self.config.transports[t.mode].price
+    }
+
+    /// Coin a day that keeps a carrier at home here.
+    fn living(&self, s: usize, meals: f64) -> f64 {
+        let food = (0..self.config.goods.len())
+            .filter(|&g| self.config.goods[g].food > 0.0)
+            .map(|g| self.price(s, g) / self.config.goods[g].food)
+            .fold(f64::INFINITY, f64::min);
+        if food.is_finite() { food * meals } else { 0.0 }
+    }
+
+    /// Carriers that have not made a living give up, and owners set up new ones
+    /// where those there are have been doing well.
+    fn fleet(&mut self) {
+        let Some(grow) = self.config.traders.grow.clone() else { return };
+        if self.day % grow.review_days.max(1) != 0 {
+            return;
+        }
+        let towns = self.settlements.len();
+        // Those of each town, and what they have lately made a day.
+        let mut based = vec![(0usize, 0.0, 0.0); towns];
+        for (i, t) in self.traders.iter().enumerate().filter(|t| !t.1.retired) {
+            based[t.home].0 += 1;
+            let days = self.day.saturating_sub(t.marked);
+            if days >= grow.judged_days / 2 {
+                based[t.home].1 += (self.worth(i) - t.mark + t.spent) / days as f64;
+                based[t.home].2 += 1.0;
+            }
+        }
+        let living: Vec<f64> = (0..towns).map(|s| self.living(s, grow.living_meals)).collect();
+        for i in 0..self.traders.len() {
+            let t = &self.traders[i];
+            let Place::At(here) = t.place else { continue };
+            let days = self.day.saturating_sub(t.marked);
+            if t.retired || days < grow.judged_days {
+                continue;
+            }
+            let made = (self.worth(i) - t.mark + t.spent) / days as f64;
+            let poor = made < living[t.home] && t.cargo.is_none() && t.handling <= 0.0;
+            if poor && based[t.home].0 > grow.least && self.settlements[here].outside.is_none() {
+                based[t.home].0 -= 1;
+                self.retire(i, here);
+            } else {
+                let worth = self.worth(i);
+                let t = &mut self.traders[i];
+                (t.mark, t.marked, t.spent) = (worth, self.day, 0.0);
+            }
+        }
+        for s in 0..towns {
+            let town = &self.settlements[s];
+            if town.outside.is_some() || town.population == 0 {
+                continue;
+            }
+            let Some(k) = self.owners(s) else { continue };
+            let (count, made, judged) = based[s];
+            // What those of the town have made a day, over what keeps them.
+            // A town short of its least needs no such proof.
+            let spare = if count < grow.least { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
+            if spare <= 0.0 {
+                continue;
+            }
+            // The vehicle that would repay soonest what it and its load cost.
+            let mut best: Option<(f64, usize)> = None;
+            for mode in 0..self.config.transports.len() {
+                let own = &self.config.transports[mode];
+                if own.from_year > self.year() || self.beats[mode][s].is_empty() {
+                    continue;
+                }
+                let cost = own.price + self.stake_of(mode);
+                let news = self.beats[mode][s].iter().map(|&t| (t, &self.gossip[s][t]));
+                let day = self.options(s, mode, self.stake_of(mode), news).iter().map(|o| o.0).fold(0.0, f64::max);
+                if day * grow.payback_days > cost && spare * grow.payback_days > cost && best.is_none_or(|b| day / cost > b.0) {
+                    best = Some((day / cost, mode));
+                }
+            }
+            let Some((_, mode)) = best else { continue };
+            let (price, stake) = (self.config.transports[mode].price, self.stake_of(mode));
+            let town = &mut self.settlements[s];
+            let owners = &mut town.groups[k];
+            if owners.purse - self.config.investment.as_ref().map_or(0.0, |p| p.reserve_per_head) * owners.people < price + stake || town.household_cash < price + stake {
+                continue;
+            }
+            // The stake leaves with the carrier; the price of the vehicle is
+            // earned by those in town who build it.
+            owners.purse -= price + stake;
+            town.household_cash -= stake;
+            self.set_up(s, mode, stake);
+        }
+    }
+
+    /// A new carrier of this town, with this coin in hand.
+    fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
+        let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        match self.traders.iter().position(|t| t.retired) {
+            Some(i) => self.traders[i] = new,
+            None => self.traders.push(new),
+        }
+    }
+
+    /// Gives up the trade, taking the coin home to where they stand.
+    fn retire(&mut self, i: usize, here: usize) {
+        let t = &mut self.traders[i];
+        t.retired = true;
+        let coin = std::mem::take(&mut t.cash);
+        self.settlements[here].household_cash += coin;
+        self.to_owners(here, coin);
+    }
+
+    /// Opens with the carriers the rehearsal ended with: as many of each kind
+    /// in each town, staked from its own coin.
+    fn take_fleet(&mut self, trial: &World) {
+        if self.config.traders.grow.is_none() {
+            return;
+        }
+        for i in 0..self.traders.len() {
+            let home = self.traders[i].home;
+            self.retire(i, home);
+        }
+        let towns = self.settlements.len();
+        for t in trial.traders.iter().filter(|t| !t.retired && t.home < towns) {
+            let town = &mut self.settlements[t.home];
+            let stake = self.config.traders.starting_cash.max(self.config.transports[t.mode].capacity * self.config.traders.capital_per_load).min(town.household_cash);
+            town.household_cash -= stake;
+            self.set_up(t.home, t.mode, stake);
         }
     }
 
@@ -20002,7 +20276,7 @@ impl World {
             }
             // A town lays out more stalls and berths as it grows. They stay if
             // it shrinks, and a number set by hand is only ever added to.
-            let (stalls, berths) = crate::room_for_people(&self.config, population);
+            let (stalls, berths) = if self.config.market.room_grows { crate::room_for_people(&self.config, population) } else { (0, 0) };
             let town = &mut self.settlements[s];
             town.stalls += stalls.saturating_sub(town.laid_out.0);
             town.berths += berths.saturating_sub(town.laid_out.1);
@@ -21015,6 +21289,10 @@ fn a_fed_city_holds_more_people() {
 fn an_income_holds_more_people_in_a_city() {
     let size = |income: bool| {
         let mut c = city_config(true);
+        // With markets aiming only at what idle workshops use, a city's trade
+        // feeds on its own slackness and income tells half as much. See the
+        // research record.
+        c.market.demand_as_worked = false;
         if !income {
             c.ownership.as_mut().unwrap().tithe = 0.0;
             c.elite.at_seat = 0.0;
@@ -21172,6 +21450,8 @@ fn money_is_closed_and_goods_are_accounted_for() {
 #[test]
 fn a_large_load_keeps_a_ship_at_its_berth_and_nothing_goes_missing() {
     let mut c = pack(0);
+    // The same ships throughout, so that each can be watched.
+    c.traders.grow = None;
     c.market.berth_bulk_per_day = 100.0;
     let mut w = World::new(c);
     let goods = w.config.goods.len();
@@ -21241,7 +21521,7 @@ fn trade_supplies_what_towns_cannot_make() {
             let mut c = pack(p);
             c.seed = seed;
             with += all(&run(c.clone(), 800)) / 4.0;
-            c.traders.count = 0;
+            (c.traders.count, c.traders.grow) = (0, None);
             without += all(&run(c, 800)) / 4.0;
         }
         // Grain boiled as porridge keeps a cut-off town from the worst, so
@@ -21684,7 +21964,9 @@ fn a_deserted_town_stops_working_and_loses_its_lord() {
 
 #[test]
 fn a_growing_town_lays_out_more_stalls_and_berths() {
-    let mut w = run(pack(0), 1);
+    let mut c = pack(0);
+    c.market.room_grows = true;
+    let mut w = run(c, 1);
     let (stalls, berths) = (w.settlements[0].stalls, w.settlements[0].berths);
     w.settlements[0].population *= 4;
     for _ in 0..w.config.people.review_days {
@@ -21926,6 +22208,8 @@ fn ways_wear_in_shorten_journeys_and_fade() {
     // The same towns throughout, so journey times can be compared.
     let mut c = pack(0);
     c.founding.chance = 0.0;
+    // No newcomers, once the carts are taken off the roads.
+    c.traders.grow = None;
     let mut w = World::new(c);
     let tiles = w.map.width * w.map.height;
     let ways = |w: &World| (0..tiles).filter(|&i| w.map.road(i) > 0).count();
@@ -22199,6 +22483,8 @@ fn a_larger_share_of_earnings_makes_owners_richer() {
             c.ownership.as_mut().unwrap().capital_share = share;
             // Merchants' profits reach the owners too.
             c.merchants = None;
+            // Owners also stake new carriers, the more the richer they are.
+            c.traders.grow = None;
             let w = run(c, 720);
             for (s, t) in w.settlements.iter().enumerate() {
                 if let Some(k) = w.owners(s) {
@@ -22381,6 +22667,8 @@ fn a_watch_means_fewer_robberies() {
                 let mut c = pack(0);
                 c.seed = seed;
                 c.tax.town_rate = share;
+                // Robberies are counted, so the number at risk is fixed.
+                c.traders.grow = None;
                 run(c, 1440).robberies
             })
             .sum()
@@ -22928,6 +23216,21 @@ fn what_is_not_yet_known_is_neither_bought_nor_built() {
     assert!(w.settlements.iter().all(|s| s.works[canal] == 0.0), "a canal in 1481");
 }
 
+/// Carriers set up where there is a trade to be had, and none is made or lost
+/// in coin by their coming and going.
+#[test]
+fn carriers_grow_from_few_and_the_coin_adds_up() {
+    let mut c = pack(0);
+    c.traders.count = 40;
+    let mut w = World::new(c);
+    let money = w.total_money() - w.totals.minted;
+    for _ in 0..720 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted");
+    assert!(w.carriers() > 60 && w.carriers() < 1500, "{} carriers from 40", w.carriers());
+}
+
 ===== FILE: crates/core/tests/suite/folk.rs =====
 
 //! The register of people keeps step with the economy's head counts.
@@ -22942,6 +23245,7 @@ fn world() -> World {
     // Births and marriages are what is tested: most of the 700 carts only cost
     // time.
     config.traders.count = 120;
+    config.traders.grow = None;
     World::new(config)
 }
 
@@ -26595,7 +26899,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
     let mean_price = prices.iter().sum::<f64>() / prices.len().max(1) as f64;
 
     let (mut held, mut room, mut moving) = (0.0, 0.0, 0.0);
-    for t in w.traders.iter().filter(|t| town.is_none_or(|s| t.home == s)) {
+    for t in w.traders.iter().filter(|t| !t.retired && town.is_none_or(|s| t.home == s)) {
         if let Some((g, amount)) = t.cargo {
             held += amount * c.goods[g].bulk;
             room += c.transports[t.mode].capacity;
@@ -29195,7 +29499,7 @@ impl App {
         });
         self.section(ui, "Traders", Topic::Traders, false, |app, ui| {
         let c = &mut app.world.config;
-        ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders"));
+        ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders at the start"));
         ui.small("Trader count applies on Restart.");
         });
         self.section(ui, "Tracks and roads", Topic::Roads, false, Self::roads);
@@ -29326,7 +29630,7 @@ impl App {
             c.name,
             c.seed,
             w.day,
-            w.traders.len(),
+            w.carriers(),
             c.market.toll,
             c.market.price_elasticity,
             c.market.instant_news,
@@ -29962,7 +30266,7 @@ impl App {
         let mut dots = Vec::new();
         let mut legs = std::collections::BTreeMap::new();
         let mut waiting = vec![0u32; w.settlements.len()];
-        for (i, t) in w.traders.iter().enumerate() {
+        for (i, t) in w.traders.iter().enumerate().filter(|x| !x.1.retired) {
             let Place::Road { from, to, .. } = t.place else {
                 if let Place::At(s) = t.place {
                     waiting[s] += 1;
@@ -33069,11 +33373,11 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. Their number does not change.");
             ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. A market pays a little less than it asks, and a lot costs the area under its price curve, so the last units of a big load fetch far less than the first. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home. Now and then one with nothing to do takes up a town they have only heard talk of, in place of one on their round.");
             ui.label("A load is not sold far below what it cost until patience runs out. Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
-            let based = w.traders.iter().filter(|t| t.home == town).count();
-            let here = w.traders.iter().filter(|t| matches!(t.place, Place::At(x) if x == town)).count();
-            let broke = w.traders.iter().filter(|t| t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
+            let based = w.traders.iter().filter(|t| !t.retired && t.home == town).count();
+            let here = w.traders.iter().filter(|t| !t.retired && matches!(t.place, Place::At(x) if x == town)).count();
+            let broke = w.traders.iter().filter(|t| !t.retired && t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
             now(ui, "Now");
-            ui.label(format!("{} traders; {based} call {name} home, {here} are in it; {broke} are ruined", w.traders.len()));
+            ui.label(format!("{} traders; {based} call {name} home, {here} are in it; {broke} are ruined", w.carriers()));
             fixed(ui, format!(
                 "traders count on {:.0}% of a remembered price; {:.0}% a day think of another vehicle and change if it looks {SWITCH_GAIN} x better, getting back {:.0}% for the old one; after {PATIENCE} idle days any better one will do; {:.0}% a day act on a reason to travel empty; {:.0}% go to look anyway; a ruined trader is replaced with {:.0}% chance a day.",
                 CAUTION * 100.0, RETHINK * 100.0, RESALE * 100.0, EAGERNESS * 100.0, CURIOSITY * 100.0, NEWCOMER * 100.0
@@ -34092,7 +34396,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             .traders
             .iter()
             .enumerate()
-            .filter(|(i, t)| !fast && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
+            .filter(|(i, t)| !fast && !t.retired && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
             .map(|(i, _)| i)
             .collect();
         // A followed trader is drawn first, so that there is room for them.

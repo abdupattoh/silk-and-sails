@@ -870,7 +870,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             .traders
             .iter()
             .enumerate()
-            .filter(|(i, t)| !fast && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
+            .filter(|(i, t)| !fast && !t.retired && matches!(t.place, Place::At(x) if x == s) && !dock.holds(*i))
             .map(|(i, _)| i)
             .collect();
         // A followed trader is drawn first, so that there is room for them.

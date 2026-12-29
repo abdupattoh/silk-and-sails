@@ -447,6 +447,13 @@ impl Register {
         // searched once and not again for every unmanned cart.
         let mut none_free = vec![false; w.settlements.len()];
         for (i, trader) in w.traders.iter().enumerate() {
+            if trader.retired {
+                // Back to other work, and free to take up a cart again.
+                if let Some(id) = self.hands[i].take() {
+                    self.people[id as usize].calling = None;
+                }
+                continue;
+            }
             let afloat = w.config.transports[trader.mode].quay;
             let wanted = if afloat { Calling::Sea } else { Calling::Road };
             if let Some(id) = self.hands[i].filter(|&id| self.people[id as usize].died.is_none()) {

@@ -78,6 +78,8 @@ fn money_is_closed_and_goods_are_accounted_for() {
 #[test]
 fn a_large_load_keeps_a_ship_at_its_berth_and_nothing_goes_missing() {
     let mut c = pack(0);
+    // The same ships throughout, so that each can be watched.
+    c.traders.grow = None;
     c.market.berth_bulk_per_day = 100.0;
     let mut w = World::new(c);
     let goods = w.config.goods.len();
@@ -147,7 +149,7 @@ fn trade_supplies_what_towns_cannot_make() {
             let mut c = pack(p);
             c.seed = seed;
             with += all(&run(c.clone(), 800)) / 4.0;
-            c.traders.count = 0;
+            (c.traders.count, c.traders.grow) = (0, None);
             without += all(&run(c, 800)) / 4.0;
         }
         // Grain boiled as porridge keeps a cut-off town from the worst, so
@@ -590,7 +592,9 @@ fn a_deserted_town_stops_working_and_loses_its_lord() {
 
 #[test]
 fn a_growing_town_lays_out_more_stalls_and_berths() {
-    let mut w = run(pack(0), 1);
+    let mut c = pack(0);
+    c.market.room_grows = true;
+    let mut w = run(c, 1);
     let (stalls, berths) = (w.settlements[0].stalls, w.settlements[0].berths);
     w.settlements[0].population *= 4;
     for _ in 0..w.config.people.review_days {
@@ -832,6 +836,8 @@ fn ways_wear_in_shorten_journeys_and_fade() {
     // The same towns throughout, so journey times can be compared.
     let mut c = pack(0);
     c.founding.chance = 0.0;
+    // No newcomers, once the carts are taken off the roads.
+    c.traders.grow = None;
     let mut w = World::new(c);
     let tiles = w.map.width * w.map.height;
     let ways = |w: &World| (0..tiles).filter(|&i| w.map.road(i) > 0).count();
@@ -1105,6 +1111,8 @@ fn a_larger_share_of_earnings_makes_owners_richer() {
             c.ownership.as_mut().unwrap().capital_share = share;
             // Merchants' profits reach the owners too.
             c.merchants = None;
+            // Owners also stake new carriers, the more the richer they are.
+            c.traders.grow = None;
             let w = run(c, 720);
             for (s, t) in w.settlements.iter().enumerate() {
                 if let Some(k) = w.owners(s) {
@@ -1287,6 +1295,8 @@ fn a_watch_means_fewer_robberies() {
                 let mut c = pack(0);
                 c.seed = seed;
                 c.tax.town_rate = share;
+                // Robberies are counted, so the number at risk is fixed.
+                c.traders.grow = None;
                 run(c, 1440).robberies
             })
             .sum()
@@ -1832,4 +1842,19 @@ fn what_is_not_yet_known_is_neither_bought_nor_built() {
     }
     assert!(w.traders.iter().all(|t| t.mode != fluit), "a fluit in 1481");
     assert!(w.settlements.iter().all(|s| s.works[canal] == 0.0), "a canal in 1481");
+}
+
+/// Carriers set up where there is a trade to be had, and none is made or lost
+/// in coin by their coming and going.
+#[test]
+fn carriers_grow_from_few_and_the_coin_adds_up() {
+    let mut c = pack(0);
+    c.traders.count = 40;
+    let mut w = World::new(c);
+    let money = w.total_money() - w.totals.minted;
+    for _ in 0..720 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted");
+    assert!(w.carriers() > 60 && w.carriers() < 1500, "{} carriers from 40", w.carriers());
 }
