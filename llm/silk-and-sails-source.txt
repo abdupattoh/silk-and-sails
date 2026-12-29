@@ -1,4 +1,4 @@
-Version: v0.30.214
+Version: v0.30.215
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -27615,13 +27615,24 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             continue;
         }
         let a = (f32::from(house.face) - 3.0) * 22.5_f32.to_radians();
-        let along = Vec2::new(a.cos(), a.sin() * SQUASH) * 0.43 * bu;
-        let back = Vec2::new(-a.sin(), -a.cos() * SQUASH) * bu;
-        let (near, far) = (house.at + back * 0.28, house.at + back * 0.9);
-        let clear = Rect::from_points(&[house.at + back * 0.55 - along, house.at + back * 0.55 + along, far - along, far + along]).shrink(0.04 * bu);
-        if ground.free(clear) {
-            ground.take(clear);
-            yards.push((i, [near - along, near + along, far + along, far - along]));
+        let along = Vec2::new(a.cos(), a.sin() * SQUASH);
+        let back = Vec2::new(-a.sin(), -a.cos() * SQUASH);
+        // Which way, how far off the yard starts and ends, and half its width.
+        let behind = (back, 0.28, 0.9, along * 0.43);
+        let right = (along, 0.55, 1.15, back * 0.36);
+        let left = (-along, 0.55, 1.15, back * 0.36);
+        // What lies behind a house facing us is hidden by its own roof: there
+        // the yard goes beside it, if there is room.
+        let tries = if back.y < -0.2 { [right, left, behind] } else { [behind, right, left] };
+        for (way, from, to, half) in tries {
+            let (near, far, half) = (house.at + way * from * bu, house.at + way * to * bu, half * bu);
+            let start = near.lerp(far, 0.2);
+            let clear = Rect::from_points(&[start - half, start + half, far - half, far + half]).shrink(0.04 * bu);
+            if ground.free(clear) {
+                ground.take(clear);
+                yards.push((i, [near - half, near + half, far + half, far - half]));
+                break;
+            }
         }
     }
     // Woods as thick as the forest land about the town, with stumps where its
