@@ -327,6 +327,10 @@ pub struct Recipe {
     /// 0 never runs out.
     #[serde(default)]
     pub deposit: f64,
+    /// Share of a day's full work that grows back each day on worked-out
+    /// ground, as a coppiced wood does.
+    #[serde(default)]
+    pub regrow: f64,
     /// What those who do this work are called.
     #[serde(default)]
     pub workers: String,
@@ -420,6 +424,11 @@ pub struct Transport {
     /// Loads at a harbour rather than at the market gate.
     #[serde(default)]
     pub quay: bool,
+    /// What a step down a river, or up it, costs against one on still water.
+    #[serde(default = "one")]
+    pub downstream: f64,
+    #[serde(default = "one")]
+    pub upstream: f64,
     /// Runs only between towns that have both built this work, as a railway
     /// does between stations.
     #[serde(default)]
@@ -1378,6 +1387,12 @@ impl Config {
     }
 
     fn check(&self) -> Result<(), String> {
+        if self.recipes.iter().any(|r| !(r.regrow >= 0.0 && r.regrow.is_finite())) {
+            return Err("a recipe's regrow must not be negative".into());
+        }
+        if self.transports.iter().any(|t| !(t.downstream > 0.0 && t.upstream > 0.0)) {
+            return Err("a transport's downstream and upstream must be above 0".into());
+        }
         if !(self.policies.food_price_cap >= 0.0 && self.policies.lent_days <= 365) {
             return Err("policies: food_price_cap must not be negative, lent_days at most 365".into());
         }

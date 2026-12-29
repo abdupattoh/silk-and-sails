@@ -1394,7 +1394,18 @@ made_by: vec![0.0; config.recipes.len()],
     /// The market sells up to `want` units. Returns units and coins owed.
     /// Priced in small lots, so large orders push the price up as they fill.
     /// Workshops adjust to profit, buy inputs, and sell their output.
+    /// What has been cut or dug grows back, where it can.
+    fn regrow(&mut self, s: usize) {
+        for (r, recipe) in self.config.recipes.iter().enumerate() {
+            if recipe.deposit > 0.0 && recipe.regrow > 0.0 && self.settlements[s].dug[r] > 0.0 {
+                let ground: f64 = self.map.around(self.settlements[s].tile).filter_map(|t| recipe.land.get(&t)).sum();
+                self.settlements[s].dug[r] = (self.settlements[s].dug[r] - ground * recipe.regrow).max(0.0);
+            }
+        }
+    }
+
     fn work(&mut self, s: usize) {
+        self.regrow(s);
         for w in 0..self.settlements[s].sites.len() {
             let kind = self.settlements[s].sites[w].recipe;
             let output = self.config.recipes[kind].output_id;

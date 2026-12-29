@@ -1,0 +1,6 @@
+# Under test: boats go faster down a river than up it.
+# Lay over packs/northern_1400.toml.
+[[transport]]
+name = "river barge"
+downstream = 0.65
+upstream = 1.45

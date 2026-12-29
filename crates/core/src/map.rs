@@ -115,6 +115,25 @@ impl Map {
         map
     }
 
+    /// Steps along the rivers from the sea to each tile of them.
+    fn river_distance(&self) -> Vec<u32> {
+        let mut far = vec![u32::MAX; self.tiles.len()];
+        let mut queue: std::collections::VecDeque<usize> = (0..self.tiles.len()).filter(|&i| self.tiles[i] == Terrain::Sea).collect();
+        queue.iter().for_each(|&i| far[i] = 0);
+        while let Some(i) = queue.pop_front() {
+            let (x, y) = self.xy(i);
+            for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                if let Some(j) = self.index(x + dx, y + dy) {
+                    if self.tiles[j] == Terrain::River && far[j] == u32::MAX {
+                        far[j] = far[i] + 1;
+                        queue.push_back(j);
+                    }
+                }
+            }
+        }
+        far
+    }
+
     /// Flows west from the uplands, taking the lower way, until it meets water.
     fn carve_river(&mut self, mut y: usize, elevation: &[f64], clears: bool, rng: &mut Rng) {
         let mut x = self.width - 2 - rng.below(self.width / 6);
@@ -310,6 +329,9 @@ impl Map {
         quay: bool,
         km: f64,
         steps: &[Option<u64>],
+        // Along a river: how far each tile is from the sea, and what a step
+        // down or up costs.
+        current: Option<(&[u32], f64, f64)>,
         town: &[bool],
         // Kept between searches, so that each need not ask for its own.
         best: &mut Vec<(u64, usize)>,
@@ -349,6 +371,12 @@ impl Map {
                     // The last step, from water onto the quay.
                     None if quay && i != from && town[j] => (km * 1000.0) as u64,
                     None => continue,
+                };
+                let step = match current {
+                    Some((far, down, up)) if self.tiles[i] == Terrain::River && matches!(self.tiles[j], Terrain::River | Terrain::Sea) && far[j] != far[i] => {
+                        (step as f64 * if far[j] < far[i] { down } else { up }) as u64
+                    }
+                    _ => step,
                 };
                 let next = so_far + step;
                 if next < best[j].0 {
@@ -397,6 +425,8 @@ impl Routes {
         let mut routes = Vec::with_capacity(towns * towns);
         let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
         let steps = map.steps(transport, roads, km_per_tile);
+        let far = (transport.downstream != 1.0 || transport.upstream != 1.0).then(|| map.river_distance());
+        let current = far.as_deref().map(|far| (far, transport.downstream, transport.upstream));
         assert!(map.tiles.len() < 1 << TILE_BITS, "map too large for the route search");
         let near: Vec<[u32; 4]> = (0..map.tiles.len())
             .map(|i| {
@@ -410,7 +440,7 @@ impl Routes {
         let mut town = vec![false; map.tiles.len()];
         sites.iter().for_each(|&s| town[s] = true);
         for &from in sites {
-            map.spread(from, transport.quay, km_per_tile, &steps, &town, &mut spread, &mut queue, &near);
+            map.spread(from, transport.quay, km_per_tile, &steps, current, &town, &mut spread, &mut queue, &near);
             for &to in sites {
                 if from == to || spread[to].0 == u64::MAX {
                     routes.push(None);

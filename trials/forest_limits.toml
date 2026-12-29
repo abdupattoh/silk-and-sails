@@ -1,0 +1,6 @@
+# Under test: woods that run out where felled faster than they grow.
+# Lay over packs/northern_1400.toml.
+[[recipe]]
+name = "woodcutter"
+deposit = 400.0
+regrow = 0.35

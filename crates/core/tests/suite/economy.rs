@@ -1918,3 +1918,47 @@ fn a_copied_world_has_the_same_future() {
     assert_eq!(w.history.back().unwrap().price, branch.history.back().unwrap().price);
     assert_eq!(w.history.back().unwrap().population, branch.history.back().unwrap().population);
 }
+
+#[test]
+fn a_cut_wood_grows_back_when_left() {
+    let mut c = pack(0);
+    let wood = c.recipes.iter().position(|r| r.name == "woodcutter").unwrap();
+    (c.recipes[wood].deposit, c.recipes[wood].regrow) = (50.0, 0.1);
+    let mut w = World::new(c);
+    let s = (0..w.settlements.len()).find(|&s| w.deposit_left(s, wood).is_some() && w.settlements[s].sites.iter().any(|x| x.recipe == wood)).unwrap();
+    for _ in 0..200 {
+        w.step();
+    }
+    assert!(w.deposit_left(s, wood).unwrap() < 1.0, "nothing was felled");
+    // No one fells it: the trade is taken out of every town.
+    w.settlements.iter_mut().flat_map(|t| &mut t.sites).filter(|x| x.recipe == wood).for_each(|x| x.capacity = 0.0);
+    let cut = w.deposit_left(s, wood).unwrap();
+    for _ in 0..100 {
+        w.step();
+    }
+    assert!(w.deposit_left(s, wood).unwrap() > cut, "it did not grow back");
+}
+
+#[test]
+fn barges_go_faster_down_a_river_than_up() {
+    let barge = |current: bool| {
+        let mut c = pack(0);
+        let k = c.transports.iter().position(|t| t.name == "river barge").unwrap();
+        if current {
+            (c.transports[k].downstream, c.transports[k].upstream) = (0.5, 2.0);
+        }
+        let w = World::new(c);
+        let n = w.settlements.len();
+        let mut uneven = 0;
+        for a in 0..n {
+            for b in a + 1..n {
+                if let (Some(out), Some(back)) = (w.routes[k].get(a, b), w.routes[k].get(b, a)) {
+                    uneven += u32::from(out.days != back.days);
+                }
+            }
+        }
+        uneven
+    };
+    assert_eq!(barge(false), 0, "still water goes one way as fast as the other");
+    assert!(barge(true) > 0, "no journey differs with the current");
+}

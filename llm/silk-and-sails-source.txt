@@ -1,4 +1,4 @@
-Version: v0.30.275
+Version: v0.30.276
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -83,8 +83,10 @@ Files:
   trials/cotton_1850.toml
   trials/decrees_1618.toml
   trials/farm_tools.toml
+  trials/forest_limits.toml
   trials/meat_1400.toml
   trials/real_1400.toml
+  trials/river_current.toml
   trials/smithy_1400.toml
   web/index.html
   packs/northern_1400.toml
@@ -9206,6 +9208,15 @@ name = "woodcutter"
 kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
 
 
+===== FILE: trials/forest_limits.toml =====
+
+# Under test: woods that run out where felled faster than they grow.
+# Lay over packs/northern_1400.toml.
+[[recipe]]
+name = "woodcutter"
+deposit = 400.0
+regrow = 0.35
+
 ===== FILE: trials/meat_1400.toml =====
 
 # Under test: meat from the sheep pastures, left alone for 46 days of Lent.
@@ -9554,6 +9565,15 @@ name = "Northern towns, 1400, real scale"
 [[outside]]
 "name" = "London"
 "credit" = 100000.0
+
+===== FILE: trials/river_current.toml =====
+
+# Under test: boats go faster down a river than up it.
+# Lay over packs/northern_1400.toml.
+[[transport]]
+name = "river barge"
+downstream = 0.65
+upstream = 1.45
 
 ===== FILE: trials/smithy_1400.toml =====
 
@@ -11806,6 +11826,10 @@ pub struct Recipe {
     /// 0 never runs out.
     #[serde(default)]
     pub deposit: f64,
+    /// Share of a day's full work that grows back each day on worked-out
+    /// ground, as a coppiced wood does.
+    #[serde(default)]
+    pub regrow: f64,
     /// What those who do this work are called.
     #[serde(default)]
     pub workers: String,
@@ -11899,6 +11923,11 @@ pub struct Transport {
     /// Loads at a harbour rather than at the market gate.
     #[serde(default)]
     pub quay: bool,
+    /// What a step down a river, or up it, costs against one on still water.
+    #[serde(default = "one")]
+    pub downstream: f64,
+    #[serde(default = "one")]
+    pub upstream: f64,
     /// Runs only between towns that have both built this work, as a railway
     /// does between stations.
     #[serde(default)]
@@ -12857,6 +12886,12 @@ impl Config {
     }
 
     fn check(&self) -> Result<(), String> {
+        if self.recipes.iter().any(|r| !(r.regrow >= 0.0 && r.regrow.is_finite())) {
+            return Err("a recipe's regrow must not be negative".into());
+        }
+        if self.transports.iter().any(|t| !(t.downstream > 0.0 && t.upstream > 0.0)) {
+            return Err("a transport's downstream and upstream must be above 0".into());
+        }
         if !(self.policies.food_price_cap >= 0.0 && self.policies.lent_days <= 365) {
             return Err("policies: food_price_cap must not be negative, lent_days at most 365".into());
         }
@@ -18148,7 +18183,18 @@ made_by: vec![0.0; config.recipes.len()],
     /// The market sells up to `want` units. Returns units and coins owed.
     /// Priced in small lots, so large orders push the price up as they fill.
     /// Workshops adjust to profit, buy inputs, and sell their output.
+    /// What has been cut or dug grows back, where it can.
+    fn regrow(&mut self, s: usize) {
+        for (r, recipe) in self.config.recipes.iter().enumerate() {
+            if recipe.deposit > 0.0 && recipe.regrow > 0.0 && self.settlements[s].dug[r] > 0.0 {
+                let ground: f64 = self.map.around(self.settlements[s].tile).filter_map(|t| recipe.land.get(&t)).sum();
+                self.settlements[s].dug[r] = (self.settlements[s].dug[r] - ground * recipe.regrow).max(0.0);
+            }
+        }
+    }
+
     fn work(&mut self, s: usize) {
+        self.regrow(s);
         for w in 0..self.settlements[s].sites.len() {
             let kind = self.settlements[s].sites[w].recipe;
             let output = self.config.recipes[kind].output_id;
@@ -19736,6 +19782,25 @@ impl Map {
         map
     }
 
+    /// Steps along the rivers from the sea to each tile of them.
+    fn river_distance(&self) -> Vec<u32> {
+        let mut far = vec![u32::MAX; self.tiles.len()];
+        let mut queue: std::collections::VecDeque<usize> = (0..self.tiles.len()).filter(|&i| self.tiles[i] == Terrain::Sea).collect();
+        queue.iter().for_each(|&i| far[i] = 0);
+        while let Some(i) = queue.pop_front() {
+            let (x, y) = self.xy(i);
+            for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                if let Some(j) = self.index(x + dx, y + dy) {
+                    if self.tiles[j] == Terrain::River && far[j] == u32::MAX {
+                        far[j] = far[i] + 1;
+                        queue.push_back(j);
+                    }
+                }
+            }
+        }
+        far
+    }
+
     /// Flows west from the uplands, taking the lower way, until it meets water.
     fn carve_river(&mut self, mut y: usize, elevation: &[f64], clears: bool, rng: &mut Rng) {
         let mut x = self.width - 2 - rng.below(self.width / 6);
@@ -19931,6 +19996,9 @@ impl Map {
         quay: bool,
         km: f64,
         steps: &[Option<u64>],
+        // Along a river: how far each tile is from the sea, and what a step
+        // down or up costs.
+        current: Option<(&[u32], f64, f64)>,
         town: &[bool],
         // Kept between searches, so that each need not ask for its own.
         best: &mut Vec<(u64, usize)>,
@@ -19970,6 +20038,12 @@ impl Map {
                     // The last step, from water onto the quay.
                     None if quay && i != from && town[j] => (km * 1000.0) as u64,
                     None => continue,
+                };
+                let step = match current {
+                    Some((far, down, up)) if self.tiles[i] == Terrain::River && matches!(self.tiles[j], Terrain::River | Terrain::Sea) && far[j] != far[i] => {
+                        (step as f64 * if far[j] < far[i] { down } else { up }) as u64
+                    }
+                    _ => step,
                 };
                 let next = so_far + step;
                 if next < best[j].0 {
@@ -20018,6 +20092,8 @@ impl Routes {
         let mut routes = Vec::with_capacity(towns * towns);
         let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
         let steps = map.steps(transport, roads, km_per_tile);
+        let far = (transport.downstream != 1.0 || transport.upstream != 1.0).then(|| map.river_distance());
+        let current = far.as_deref().map(|far| (far, transport.downstream, transport.upstream));
         assert!(map.tiles.len() < 1 << TILE_BITS, "map too large for the route search");
         let near: Vec<[u32; 4]> = (0..map.tiles.len())
             .map(|i| {
@@ -20031,7 +20107,7 @@ impl Routes {
         let mut town = vec![false; map.tiles.len()];
         sites.iter().for_each(|&s| town[s] = true);
         for &from in sites {
-            map.spread(from, transport.quay, km_per_tile, &steps, &town, &mut spread, &mut queue, &near);
+            map.spread(from, transport.quay, km_per_tile, &steps, current, &town, &mut spread, &mut queue, &near);
             for &to in sites {
                 if from == to || spread[to].0 == u64::MAX {
                     routes.push(None);
@@ -23858,6 +23934,50 @@ fn a_copied_world_has_the_same_future() {
     }
     assert_eq!(w.history.back().unwrap().price, branch.history.back().unwrap().price);
     assert_eq!(w.history.back().unwrap().population, branch.history.back().unwrap().population);
+}
+
+#[test]
+fn a_cut_wood_grows_back_when_left() {
+    let mut c = pack(0);
+    let wood = c.recipes.iter().position(|r| r.name == "woodcutter").unwrap();
+    (c.recipes[wood].deposit, c.recipes[wood].regrow) = (50.0, 0.1);
+    let mut w = World::new(c);
+    let s = (0..w.settlements.len()).find(|&s| w.deposit_left(s, wood).is_some() && w.settlements[s].sites.iter().any(|x| x.recipe == wood)).unwrap();
+    for _ in 0..200 {
+        w.step();
+    }
+    assert!(w.deposit_left(s, wood).unwrap() < 1.0, "nothing was felled");
+    // No one fells it: the trade is taken out of every town.
+    w.settlements.iter_mut().flat_map(|t| &mut t.sites).filter(|x| x.recipe == wood).for_each(|x| x.capacity = 0.0);
+    let cut = w.deposit_left(s, wood).unwrap();
+    for _ in 0..100 {
+        w.step();
+    }
+    assert!(w.deposit_left(s, wood).unwrap() > cut, "it did not grow back");
+}
+
+#[test]
+fn barges_go_faster_down_a_river_than_up() {
+    let barge = |current: bool| {
+        let mut c = pack(0);
+        let k = c.transports.iter().position(|t| t.name == "river barge").unwrap();
+        if current {
+            (c.transports[k].downstream, c.transports[k].upstream) = (0.5, 2.0);
+        }
+        let w = World::new(c);
+        let n = w.settlements.len();
+        let mut uneven = 0;
+        for a in 0..n {
+            for b in a + 1..n {
+                if let (Some(out), Some(back)) = (w.routes[k].get(a, b), w.routes[k].get(b, a)) {
+                    uneven += u32::from(out.days != back.days);
+                }
+            }
+        }
+        uneven
+    };
+    assert_eq!(barge(false), 0, "still water goes one way as fast as the other");
+    assert!(barge(true) > 0, "no journey differs with the current");
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====
