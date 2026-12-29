@@ -404,13 +404,16 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
         }
     }
     // Skiffs riding between the piers, and gulls about them.
-    for (i, pair) in plan.piers.windows(2).enumerate() {
-        if luck(i, 14) < 0.35 {
-            continue;
-        }
-        let at = pair[0].lerp(pair[1], 0.3 + 0.4 * luck(i, 12)) + sea * (1.5 + 1.0 * luck(i, 13)) * bu;
+    let ends = [(plan.piers.first(), -1.0_f32), (plan.piers.last(), 1.0)];
+    let along = match (plan.piers.first(), plan.piers.last()) {
+        (Some(&a), Some(&b)) if a.distance(b) > 1.0 => (b - a).normalized(),
+        _ => side,
+    };
+    for (i, (pier, way)) in ends.into_iter().enumerate() {
+        let Some(&pier) = pier else { continue };
+        let at = pier + along * way * 3.0 * bu + sea * (1.0 + 0.8 * luck(i, 13)) * bu;
         let bob = Vec2::new(0.0, 0.04 * bu * ((time * 1.7) as f32 + i as f32).sin());
-        art.vehicle(painter, sim_core::config::Craft::Barge, luck(i, 15) < 0.4, at + bob, crate::sprites::length(sim_core::config::Craft::Barge) * bu * 0.85, -sea + side * 0.15 * (luck(i, 16) - 0.5), 0.0, i, false);
+        art.vehicle(painter, sim_core::config::Craft::Barge, luck(i, 15) < 0.4, at + bob, crate::sprites::length(sim_core::config::Craft::Barge) * bu * 0.85, -sea, 0.0, i, false);
     }
     for i in 0..plan.piers.len() * 2 {
         let home = plan.piers[i / 2] + sea * (2.0 + 2.5 * luck(i, 17)) * bu;

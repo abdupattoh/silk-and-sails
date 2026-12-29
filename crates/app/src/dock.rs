@@ -163,17 +163,20 @@ impl Dock {
             let craft = transport.craft();
             // In along the road or up the water, and on again.
             let (from, stop, to) = route(transport.quay, c.bay);
+            // Off a bare beach a great ship cannot lie alongside: it anchors
+            // out, and a boat plies between it and the landing.
+            let off_beach = transport.quay && plan.port == 0 && plan.harbour && craft == sim_core::config::Craft::Sail;
+            let stop = match (transport.quay && plan.harbour, off_beach) {
+                (true, _) => berth(&plan.piers, seaward, bu, c.bay, off_beach, plan.port),
+                _ => stop,
+            };
             // Callers are taken up a little way out.
             let near = |p: Pos2| stop + (p - stop).normalized() * p.distance(stop).min(12.0 * bu);
             let (from, to) = (near(from), near(to));
-            // Off a bare beach a great ship cannot lie alongside: it anchors
-            // out, and a boat plies between it and the landing.
-            let off_beach = transport.quay && plan.port == 0 && craft == sim_core::config::Craft::Sail;
-            let landing = stop;
-            let stop = if off_beach { stop + seaward * 4.0 * bu } else { stop };
+            let shore_end = if off_beach { landing(plan.piers[0], seaward, bu) } else { stop };
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
-                let stop = landing;
+                let stop = shore_end;
                 let mut way = plan.net.path(w.store_of(g), stop).unwrap_or_else(|| vec![plan.stores[w.store_of(g)].at]);
                 way.push(stop);
                 way
@@ -238,8 +241,10 @@ impl Dock {
             if off_beach && !moving {
                 let phase = ((now - start) * 0.25).fract() as f32;
                 let out = 1.0 - (2.0 * phase - 1.0).abs();
-                let boat = landing.lerp(stop - seaward * long * 0.3, out);
-                art.vehicle(painter, sim_core::config::Craft::Barge, phase < 0.5, boat, 1.0 * bu, if phase < 0.5 { seaward } else { -seaward }, now, c.trader + 1, true);
+                let alongside = stop - (stop - shore_end).normalized() * long * 0.6;
+                let boat = shore_end.lerp(alongside, out);
+                let run = alongside - shore_end;
+                art.vehicle(painter, sim_core::config::Craft::Barge, phase < 0.5, boat, 0.6 * bu, if phase < 0.5 { run } else { -run }, now, c.trader + 1, true);
             }
             if follow == Some(c.trader) {
                 seen = Some(pos);
@@ -310,7 +315,7 @@ impl Dock {
                     continue;
                 }
                 let side = plan.seaward.rot90();
-                let pos = plan.piers[plan.piers.len() / 2] + (plan.seaward * (10.0 + 2.0 * (boats % 2) as f32) + side * (boats as f32 - 3.5) * 2.4) * bu;
+                let pos = plan.piers[plan.piers.len() / 2] + (plan.seaward * (15.0 + 2.0 * (boats % 2) as f32) + side * (boats as f32 - 3.5) * 2.4) * bu;
                 boats += 1;
                 (pos, side, crate::sprites::length(transport.craft()) * bu)
             } else {
@@ -415,6 +420,29 @@ pub fn shuttles(painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &Pl
     }
 }
 
+/// Where the pier of a bare landing ends and its ferry boats put off.
+fn landing(pier: Pos2, seaward: Vec2, bu: f32) -> Pos2 {
+    pier + seaward * 1.9 * bu
+}
+
+/// Where a boat lies in a bay: every bay a place of its own. Ships that cannot
+/// come alongside a bare landing anchor in a line well off it, the ferries'
+/// way to each clear of the others.
+pub fn berth(piers: &[Pos2], seaward: Vec2, bu: f32, bay: usize, anchored: bool, port: u8) -> Pos2 {
+    let side = seaward.rot90();
+    let n = piers.len().max(1);
+    let pier = piers[bay % n];
+    if anchored {
+        return landing(piers[0], seaward, bu) + (seaward * 4.5 + side * (bay as f32 - 1.5) * 1.9) * bu;
+    }
+    // Either side of each pier, and where there are too few, rafted further out
+    // to the side.
+    let round = bay / n;
+    let off = [-0.6, 0.6, -1.7, 1.7][round % 4];
+    // At a bare landing they lie in by the shore, under the ferries' way.
+    pier + (seaward * if port == 0 { 1.0 } else { 2.4 } + side * off) * bu
+}
+
 /// A heading on the screen a share of the way round from one to another, the
 /// short way, measured over the ground.
 fn turned(from: Vec2, to: Vec2, share: f32) -> Vec2 {
@@ -427,6 +455,24 @@ fn turned(from: Vec2, to: Vec2, share: f32) -> Vec2 {
 
 #[cfg(test)]
 mod heading_tests {
+    #[test]
+    fn no_two_bays_share_water() {
+        use super::berth;
+        use eframe::egui::{Pos2, Vec2};
+        let sea = Vec2::new(-1.0, 0.0);
+        for (piers, port) in [(1, 0), (2, 1), (6, 2)] {
+            let piers: Vec<Pos2> = (0..piers).map(|i| Pos2::new(0.0, 2.4 * i as f32)).collect();
+            for anchored in [false, port == 0] {
+                let at: Vec<Pos2> = (0..4).map(|bay| berth(&piers, sea, 1.0, bay, anchored, port)).collect();
+                for i in 0..4 {
+                    for j in 0..i {
+                        assert!(at[i].distance(at[j]) >= 0.99, "{} piers: bays {i} and {j} at {:?}", piers.len(), at[i]);
+                    }
+                }
+            }
+        }
+    }
+
     use super::*;
 
     #[test]
