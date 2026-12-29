@@ -44,7 +44,7 @@ pub fn show(ui: &mut Ui, w: &mut World) {
     if capped {
         ui.add(Slider::new(&mut w.config.policies.food_price_cap, 1.0..=4.0).text("times the usual price"));
     }
-    ui.add(Slider::new(&mut w.config.tax.duty, 0.0..=0.15).text("duty at town gates"));
+    ui.add(Slider::new(&mut w.config.tax.duty, 0.0..=0.15).text("gate duty"));
 
     let ports: Vec<String> = w.config.outside.iter().map(|o| o.name.clone()).collect();
     if !ports.is_empty() {

@@ -1,4 +1,4 @@
-Version: v0.30.268
+Version: v0.30.269
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3063,6 +3063,40 @@ Findings:
   year +0.22 (from 0.72), everything else within noise. The 4-point fall in other
   needs seen at 15 years on 4 maps does not show.
 
+## Hunger fixes, 30 years (v0.30.266)
+
+Eight maps, three histories, 30 years, each fix alone against the pack. The pack
+now has no least number of traders per town.
+
+| Fix | 1400 | 1850 |
+|---|---|---|
+| Towns that cannot feed themselves order food (deficit_below 0.85) | all noise | other needs -7.6 points (worse); people +0.03 times the start |
+| Alms floor in meals (1.5) | all noise | all noise |
+| Relief by hungry trade | all noise | all noise |
+| Winter yields in village siting | all noise | no difference at all |
+
+None earns switching on. Without the 3-trader floor the packs read within one
+standard error or so of v0.30.264 (not a paired comparison): 1400 food 96.3%
+against 96.4%, hungry towns a year 0.94 against 0.88; 1850 food 95.0% against
+95.0%, hungry 0.89 against 0.94.
+
+## Decrees, war and meat (v0.30.267-268)
+
+A `[policies]` table holds Lent, guild privilege, serfdom, a food price ceiling,
+embargoes and a great war; war events can seize town chests, make the ways
+dangerous and call up men. All off: speed-example fingerprints are unchanged.
+
+- Lent in the model: in a world's first spring, households replace meat mostly
+  with grain, pay much more for it and eat less fish, not more. By the second
+  Lent fish eaten is higher than without (47,500 against 45,100 units in 45
+  days). Meat is small beside fish: 1,900 units in the same days.
+- Meat from sheep pastures with Lent (trials/meat_1400.toml), 30 years, 8 maps,
+  3 histories, against the 1400 pack: **worse**. People -0.03 times the start,
+  hungry towns a year +0.28 (from 0.94), first towns deserted +2.9 points (from
+  1.4%), poorest tenth of towns -1.2 points of food, people in the country +1.4
+  points. Food and other needs within noise. The two briefs expected meat to
+  feed the hill villages; it does not, as set up here. Not put in the pack.
+
 ===== FILE: docs/roadmap.md =====
 
 <!-- A copy of the roadmap doc (https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N). Change both together. -->
@@ -3093,6 +3127,8 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 **Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
 
 **Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
+
+**Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Next: find why meat hurts.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
@@ -25503,7 +25539,7 @@ pub fn show(ui: &mut Ui, w: &mut World) {
     if capped {
         ui.add(Slider::new(&mut w.config.policies.food_price_cap, 1.0..=4.0).text("times the usual price"));
     }
-    ui.add(Slider::new(&mut w.config.tax.duty, 0.0..=0.15).text("duty at town gates"));
+    ui.add(Slider::new(&mut w.config.tax.duty, 0.0..=0.15).text("gate duty"));
 
     let ports: Vec<String> = w.config.outside.iter().map(|o| o.name.clone()).collect();
     if !ports.is_empty() {

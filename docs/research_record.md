@@ -301,3 +301,37 @@ Findings:
   other needs, deserted towns and grain swing within noise. 1850: hungry towns a
   year +0.22 (from 0.72), everything else within noise. The 4-point fall in other
   needs seen at 15 years on 4 maps does not show.
+
+## Hunger fixes, 30 years (v0.30.266)
+
+Eight maps, three histories, 30 years, each fix alone against the pack. The pack
+now has no least number of traders per town.
+
+| Fix | 1400 | 1850 |
+|---|---|---|
+| Towns that cannot feed themselves order food (deficit_below 0.85) | all noise | other needs -7.6 points (worse); people +0.03 times the start |
+| Alms floor in meals (1.5) | all noise | all noise |
+| Relief by hungry trade | all noise | all noise |
+| Winter yields in village siting | all noise | no difference at all |
+
+None earns switching on. Without the 3-trader floor the packs read within one
+standard error or so of v0.30.264 (not a paired comparison): 1400 food 96.3%
+against 96.4%, hungry towns a year 0.94 against 0.88; 1850 food 95.0% against
+95.0%, hungry 0.89 against 0.94.
+
+## Decrees, war and meat (v0.30.267-268)
+
+A `[policies]` table holds Lent, guild privilege, serfdom, a food price ceiling,
+embargoes and a great war; war events can seize town chests, make the ways
+dangerous and call up men. All off: speed-example fingerprints are unchanged.
+
+- Lent in the model: in a world's first spring, households replace meat mostly
+  with grain, pay much more for it and eat less fish, not more. By the second
+  Lent fish eaten is higher than without (47,500 against 45,100 units in 45
+  days). Meat is small beside fish: 1,900 units in the same days.
+- Meat from sheep pastures with Lent (trials/meat_1400.toml), 30 years, 8 maps,
+  3 histories, against the 1400 pack: **worse**. People -0.03 times the start,
+  hungry towns a year +0.28 (from 0.94), first towns deserted +2.9 points (from
+  1.4%), poorest tenth of towns -1.2 points of food, people in the country +1.4
+  points. Food and other needs within noise. The two briefs expected meat to
+  feed the hill villages; it does not, as set up here. Not put in the pack.
