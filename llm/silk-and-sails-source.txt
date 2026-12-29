@@ -1,4 +1,4 @@
-Version: v0.30.284
+Version: v0.30.285
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3306,7 +3306,7 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 
 **Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
 
-**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Why ships sail empty (measured, v0.30.280): they carry one good, and a full hold is far more than a port can absorb; coin is a second limit. Proposed next: mixed cargoes, then dated canals, the 1400 to 1870 world and PR F. Mixed cargoes are in and on (v0.30.283). The 1400 to 1870 world runs as a trial: coin holds and each technology is taken up, but other needs fall from about 45% to 30-37% and people grow less than history. Next: why other needs fall across the long run, then PR F (archipelagos, silver trial), war shading on charts, and showing merchants' book credit.
+**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Why ships sail empty (measured, v0.30.280): they carry one good, and a full hold is far more than a port can absorb; coin is a second limit. Proposed next: mixed cargoes, then dated canals, the 1400 to 1870 world and PR F. Mixed cargoes are in and on (v0.30.283). The 1400 to 1870 world runs as a trial: coin holds and each technology is taken up, but other needs fall from about 45% to 30-37% and people grow less than history. Next: why other needs fall across the long run, then PR F (archipelagos, silver trial); the two screen items (war bands and newly known ways on the charts, a market in debt said as such: done, v0.30.285).
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
@@ -28620,7 +28620,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         },
         Card {
             title: "Techniques and works",
-            headline: format!("{} of {} taken", now.upgrades, now.upgrades_possible),
+            headline: format!("{} of {}", now.upgrades, now.upgrades_possible),
             status: since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young),
             rows: [row("Public works built", works.to_string()), row("Stalls and berths added", format!("{}, {}", seen.stalls, seen.berths)), row("Roads and tracks", format!("{} km", compact(seen.road_km)))],
             line: kept(&|t| f64::from(t.upgrades)),
@@ -28862,6 +28862,9 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
     let capital = |t: &Tally| t.real_capital();
     let each = crate::real::each(&w.config);
     let meals = |t: &Tally, k: usize| t.meals[k] * each;
+    if let (Some(a), Some(b)) = (seen.bars.first(), seen.bars.last()) {
+        seen.marks.key(ui, a.0, b.0);
+    }
     let tonnes = w.config.scale.map_or(1.0, |s| s.bulk_kg / 1000.0);
     let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0) * tonnes;
     let built = |t: &Tally, k: usize| t.capital[k];

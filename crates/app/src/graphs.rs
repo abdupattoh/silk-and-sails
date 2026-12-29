@@ -616,7 +616,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         },
         Card {
             title: "Techniques and works",
-            headline: format!("{} of {} taken", now.upgrades, now.upgrades_possible),
+            headline: format!("{} of {}", now.upgrades, now.upgrades_possible),
             status: since(f64::from(now.upgrades), f64::from(then.upgrades), seen.young),
             rows: [row("Public works built", works.to_string()), row("Stalls and berths added", format!("{}, {}", seen.stalls, seen.berths)), row("Roads and tracks", format!("{} km", compact(seen.road_km)))],
             line: kept(&|t| f64::from(t.upgrades)),
@@ -858,6 +858,9 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
     let capital = |t: &Tally| t.real_capital();
     let each = crate::real::each(&w.config);
     let meals = |t: &Tally, k: usize| t.meals[k] * each;
+    if let (Some(a), Some(b)) = (seen.bars.first(), seen.bars.last()) {
+        seen.marks.key(ui, a.0, b.0);
+    }
     let tonnes = w.config.scale.map_or(1.0, |s| s.bulk_kg / 1000.0);
     let fleet = |t: &Tally, k: usize| t.fleet.get(k).copied().unwrap_or(0.0) * tonnes;
     let built = |t: &Tally, k: usize| t.capital[k];
