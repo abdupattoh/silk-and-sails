@@ -250,6 +250,26 @@ impl Dock {
                 None
             };
             let long = bu * crate::sprites::length(craft);
+            // Alongside a quay: made fast to the pier beside, with a plank across
+            // while goods are handled.
+            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && c.bay < 2 * plan.piers.len() && bu >= 18.0);
+            if let Some(&root) = beside {
+                let side = seaward.rot90();
+                let toward = side * ((root - pos).dot(side) * 0.6);
+                let (painter, working) = (later.painter, now >= start + arrive && now <= leaves);
+                later.add(pos.y - 0.05 * bu, move || {
+                    let rope = eframe::egui::Stroke::new((0.02 * bu).max(1.0), Color32::from_rgb(96, 78, 52));
+                    for end in [-1.0_f32, 1.0] {
+                        let on = pos + seaward * end * long * 0.34;
+                        let post = pos + toward + seaward * end * long * 0.45;
+                        let sag = on.lerp(post, 0.5) + Vec2::new(0.0, 0.06 * bu);
+                        painter.add(eframe::egui::Shape::line(vec![on, sag, post], rope));
+                    }
+                    if working {
+                        painter.line_segment([pos + toward, pos + toward * 0.25], eframe::egui::Stroke::new(0.14 * bu, Color32::from_rgb(140, 108, 68)));
+                    }
+                });
+            }
             later.vehicle(craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             if off_beach && !moving {
                 let phase = ((now - start) * 0.25).fract() as f32;

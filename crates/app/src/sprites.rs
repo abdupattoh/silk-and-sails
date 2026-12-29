@@ -277,6 +277,31 @@ impl Sprites {
                 painter.circle_filled(from - spread, long * 0.035, fade);
             }
         }
+        if afloat && !moving {
+            // The water stirring about a hull at rest.
+            let pulse = 0.96 + 0.04 * (t * 1.6 + phase).sin();
+            let ring = Vec2::new(long * 0.46, long * 0.16) * pulse;
+            painter.add(Shape::ellipse_stroke(at + Vec2::new(0.0, long * 0.04), ring, egui::Stroke::new((long * 0.012).max(0.8), Color32::from_white_alpha(65))));
+        }
         self.draw(painter, name, heading, at + Vec2::new(0.0, lift), long / length, roll + lean, Color32::WHITE);
+        let ahead = way.normalized();
+        // A funnel's place, so far along the craft and so far up. Under way it
+        // always smokes; at rest now and then.
+        let funnel = match craft {
+            Craft::Steam => Some((-0.13, 0.38)),
+            Craft::SteamBarge => Some((-0.36, 0.42)),
+            Craft::Train => Some((0.26, 0.36)),
+            _ => None,
+        };
+        if let Some((along, up)) = funnel.filter(|_| moving || (t * 0.4 + phase).sin() > 0.0) {
+            let top = at + ahead * along * long - Vec2::new(0.0, up * long);
+            crate::art::smoke(painter, top, long * if moving { 0.16 } else { 0.08 }, time, seed);
+        }
+        if matches!(craft, Craft::Sail | Craft::Ship) && long >= 36.0 {
+            let mast = at - Vec2::new(0.0, long * 0.77);
+            let flutter = (t * 4.5 + phase).sin() * long * 0.015;
+            let colour = [Color32::from_rgb(178, 44, 40), Color32::from_rgb(44, 78, 140), Color32::from_rgb(210, 166, 50), Color32::from_rgb(60, 112, 70)][seed % 4];
+            painter.add(Shape::convex_polygon(vec![mast, mast + Vec2::new(long * 0.14, long * 0.02 + flutter), mast + Vec2::new(0.0, long * 0.045)], colour, egui::Stroke::NONE));
+        }
     }
 }

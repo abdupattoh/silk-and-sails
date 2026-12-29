@@ -13,7 +13,7 @@ use crate::layer::Layer;
 use crate::plan::{self, Plan, along, height_at};
 use crate::{hex, icons};
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use sim_core::config::Look;
+use sim_core::config::{Look, Style};
 use sim_core::{Place, World};
 
 /// How high a grown person is drawn, in units of the model: they pass under a
@@ -81,6 +81,74 @@ fn citizen_card(folk: &Register, person: u32, household: u32, called: &str, town
         None => format!("{others} more under one roof"),
     };
     Card::new(folk.name(person), format!("aged {}, {called} of {town}", folk.age(person))).row("Household", kin)
+}
+
+/// A fenced yard behind a house: a kitchen garden, an orchard with geese, or a
+/// work yard with a pig.
+#[allow(clippy::too_many_arguments)]
+fn burgage_yard<'a>(painter: &'a Painter, art: &'a Sprites, later: &mut Layer<'a>, plan: &Plan, plot: &plan::Plot, corners: [Pos2; 4], style: Style, winter: f32) {
+    let bu = plan.bu;
+    art.cover(painter, Ground::Earth, &corners, plan.area.min, 36.0 * plan.unit, Color32::from_rgba_unmultiplied(128, 104, 78, 175));
+    let brick = matches!(style, Style::Brick);
+    // The back and the two sides.
+    for (a, b) in [(corners[1], corners[2]), (corners[2], corners[3]), (corners[3], corners[0])] {
+        later.add((a.y + b.y) / 2.0, move || {
+            let up = |p: Pos2, by: f32| p - Vec2::new(0.0, by * bu);
+            if brick {
+                painter.add(Shape::convex_polygon(vec![a, b, up(b, 0.09), up(a, 0.09)], Color32::from_rgb(136, 78, 60), Stroke::NONE));
+                painter.line_segment([up(a, 0.095), up(b, 0.095)], Stroke::new((0.025 * bu).max(1.0), Color32::from_rgb(84, 56, 48)));
+            } else {
+                let wood = Color32::from_rgb(112, 86, 56);
+                for y in [0.05, 0.1] {
+                    painter.line_segment([up(a, y), up(b, y)], Stroke::new((0.018 * bu).max(0.8), wood));
+                }
+                let posts = (a.distance(b) / (0.18 * bu)).ceil().max(1.0) as usize;
+                for k in 0..=posts {
+                    let p = a.lerp(b, k as f32 / posts as f32);
+                    painter.line_segment([p, up(p, 0.13)], Stroke::new((0.025 * bu).max(1.0), wood));
+                }
+            }
+        });
+    }
+    if winter >= 0.65 {
+        return;
+    }
+    // A spot in the yard: so far across and so far back.
+    let spot = |x: f32, y: f32| corners[0].lerp(corners[1], x).lerp(corners[3].lerp(corners[2], x), y);
+    match plot.seed % 4 {
+        0 | 1 => {
+            for (x, y) in [(0.3, 0.45), (0.7, 0.45), (0.3, 0.85), (0.7, 0.85)] {
+                later.draw("greens", 0, spot(x, y), 0.34 * bu, 0.0, Color32::WHITE);
+            }
+        }
+        2 => {
+            later.draw("oak2", 0, spot(0.25, 0.7), 0.52 * bu, 0.0, Color32::WHITE);
+            for (k, (x, y)) in [(0.65, 0.5), (0.8, 0.75)].into_iter().enumerate() {
+                later.draw("goose", (k * 3) as u8, spot(x, y), bu * art::beast_size("goose"), 0.0, Color32::WHITE);
+            }
+        }
+        _ => {
+            later.draw("cargo", 0, spot(0.25, 0.65), 0.32 * bu, 0.0, Color32::WHITE);
+            later.draw("pig", (plot.seed % 8) as u8, spot(0.7, 0.6), bu * art::beast_size("pig"), 0.0, Color32::WHITE);
+        }
+    }
+}
+
+/// A wrought-iron arm out from the front of a house, and a board on it showing
+/// what is sold within.
+fn shop_sign(painter: &Painter, w: &World, s: usize, plot: &plan::Plot, bu: f32, style: &assets::Style) {
+    let sold: Vec<usize> = ["bread", "cloth", "tools", "salted fish", "beer", "wine"].into_iter().filter_map(|n| w.config.good_index(n)).filter(|&g| w.settlements[s].stock[g] >= 1.0).collect();
+    let Some(&g) = sold.get((art::jitter(plot.seed, 78) * sold.len() as f32) as usize % sold.len().max(1)) else { return };
+    let good = &w.config.goods[g];
+    let root = plot.at + Vec2::new(0.3, -0.34) * bu;
+    let tip = root + Vec2::new(0.22, 0.0) * bu;
+    let iron = Stroke::new((0.025 * bu).max(1.0), Color32::from_rgb(48, 44, 42));
+    painter.line_segment([root, tip], iron);
+    painter.line_segment([root + Vec2::new(0.0, -0.07 * bu), tip], iron);
+    let board = Rect::from_center_size(tip + Vec2::new(-0.02, 0.1) * bu, Vec2::splat(0.15 * bu));
+    painter.rect_filled(board, 0.02 * bu, style.paper);
+    painter.rect_stroke(board, 0.02 * bu, Stroke::new((0.015 * bu).max(1.0), style.edge), egui::StrokeKind::Middle);
+    icons::draw_bare(painter, good.icon, board.center(), 0.055 * bu, hex(&good.color));
 }
 
 /// What is written of the families under one drawn roof.
@@ -309,6 +377,14 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
     let surface = if flagged || paved > 0.2 { (Ground::Cobble, cobbles) } else { (Ground::Earth, earth) };
     for pair in fan.windows(2) {
         art.cover(painter, surface.0, &[middle, pair[0], pair[1]], area.min, surface.1, white);
+    }
+    if (flagged || paved > 0.2) && plan.bu >= 16.0 {
+        // A flagged walk round the square, with its kerb.
+        for pair in fan.windows(2) {
+            painter.line_segment([pair[0], pair[1]], Stroke::new(0.24 * plan.bu, Color32::from_rgba_unmultiplied(198, 190, 174, 150)));
+            let inward = (middle - pair[0].lerp(pair[1], 0.5)).normalized() * 0.12 * plan.bu;
+            painter.line_segment([pair[0] + inward, pair[1] + inward], Stroke::new(1.2, Color32::from_black_alpha(65)));
+        }
     }
     if deep > 0.0 {
         // Snow on the streets is trodden thin.
@@ -862,6 +938,16 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
         crate::dock::shuttles(&mut later, w, s, plan, time);
         dock.draw(&mut later, w, time, plan, follow, &route, &bend);
     }
+    // Back yards: the soil is laid with the ground, the fences and what grows
+    // stand in turn with the buildings.
+    if bu >= 16.0 && !open {
+        for &(i, corners) in &plan.yards {
+            if !seen.contains(corners[0]) || under(i).start >= lived {
+                continue;
+            }
+            burgage_yard(painter, art, &mut later, plan, &plan.houses[i], corners, style, winter);
+        }
+    }
     let mut moving = later.sorted();
     for (depth, thing) in things {
         while moving.front().is_some_and(|m| m.0 < depth) {
@@ -919,6 +1005,10 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                         Card::new("An Empty House", format!("in {}", town.name)).note(format!("No hearth is lit here. {} houses in the town stand empty.", real::people(&w.config, (standing - lived) as f64)))
                     };
                     hits.add(body, ("house", i), card, kin.first().map(|&h| Click::Family(h)), None);
+                }
+                // Some of the better houses have a shop below and a sign hung out.
+                if !open && bu >= 22.0 && home && i < plan.houses.len() / 4 && art::jitter(plot.seed, 77) < 0.38 {
+                    shop_sign(painter, w, s, plot, bu, style_card);
                 }
                 // A mark over the houses of the followed family.
                 if kin.iter().any(|&h| folk.households[h as usize].members.iter().any(|&p| folk.follows(p))) {
@@ -1383,8 +1473,10 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
     for i in 0..(busy * 5 / 4).min(70) {
         let from = plan.stalls[(art::jitter(i, 41) * places as f32) as usize % places];
         let to = plan.stalls[(art::jitter(i, 43) * places as f32) as usize % places];
-        let (from, to) = (from + Vec2::new(0.2 * bu, 0.3 * bu), to + Vec2::new(-0.2 * bu, 0.3 * bu));
-        let far = from.distance(to).max(0.5 * bu);
+        let (from, to) = (from + Vec2::new(0.2 * bu, 0.26 * bu), to + Vec2::new(-0.2 * bu, 0.26 * bu));
+        // Along the aisle first, then up or down to the other row.
+        let aisle = [from, Pos2::new(to.x, from.y), to];
+        let far = crate::street::length(&aisle).max(0.5 * bu);
         // There, a pause, and back, at a stroller's pace.
         let turn = f64::from(2.0 * far / (0.35 * bu)) + 6.0;
         let phase = ((time + f64::from(art::jitter(i, 47)) * turn) % turn) as f32 * 0.35 * bu;
@@ -1397,10 +1489,23 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
         } else {
             (0.0, false)
         };
-        let feet = from.lerp(to, share);
+        let (feet, run) = crate::street::at(&aisle, share * far);
+        // On the way back they face the other way.
+        let run = if phase > far + 1.0 * bu { -run } else { run };
         let step = if walking { ((time * 7.0) as f32 + i as f32).sin() } else { 0.0 };
         let coat = [Color32::from_rgb(150, 72, 52), Color32::from_rgb(72, 96, 130), Color32::from_rgb(96, 116, 64), Color32::from_rgb(168, 140, 92), Color32::from_rgb(110, 80, 110)][i % 5];
-        later.person(feet, PERSON * 0.96 * bu, coat, step, if walking { to - from } else { Vec2::new(0.0, -1.0) }, i);
+        later.person(feet, PERSON * 0.96 * bu, coat, step, if walking { run } else { Vec2::new(0.0, -1.0) }, i);
+    }
+    // Neighbours stopping to talk, by the fountain and before the public house.
+    if busy >= 4 {
+        let by_fountain = plan::fountain_at(&plan.square, bu) + Vec2::new(0.45, 0.15) * bu;
+        let by_public = plan.public.map_or(Pos2::new(square.center().x, square.top() + 0.4 * bu), |p| p.at + Vec2::new(0.6, 0.25) * bu);
+        for (k, at) in [by_fountain, by_public].into_iter().enumerate() {
+            for (n, side) in [-1.0_f32, 1.0].into_iter().enumerate() {
+                let coat = [Color32::from_rgb(132, 60, 70), Color32::from_rgb(64, 90, 110), Color32::from_rgb(120, 108, 70)][(k + n) % 3];
+                later.person(at + Vec2::new(side * 0.09 * bu, 0.0), PERSON * 0.96 * bu, coat, 0.0, Vec2::new(-side, 0.0), 500 + k * 2 + n);
+            }
+        }
     }
 }
 

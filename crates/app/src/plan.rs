@@ -153,6 +153,9 @@ pub struct Plan {
     /// The houses, the innermost first.
     pub houses: Vec<Plot>,
     /// Where each tree stands, its size and its kind.
+    /// Fenced ground behind some houses: the house, then the corners, the
+    /// first two along its back wall.
+    pub yards: Vec<(usize, [Pos2; 4])>,
     pub trees: Vec<(Pos2, f32, u8)>,
     /// Where idle carts stand.
     pub yard: Rect,
@@ -521,6 +524,7 @@ impl Plan {
             sites: self.sites.iter().map(|s| s.iter().map(plot).collect()).collect(),
             houses: self.houses.iter().map(plot).collect(),
             fields: self.fields.iter().map(|f| f.iter().map(|q| Field { left: line(&q.left), right: line(&q.right) }).collect()).collect(),
+            yards: self.yards.iter().map(|&(i, c)| (i, c.map(move_to))).collect(),
             trees: self.trees.iter().map(|&(p, s, k)| (move_to(p), s * zoom, k)).collect(),
             yard: rect(self.yard),
             walls: self.walls.iter().map(|&(p, k)| (move_to(p), k)).collect(),
@@ -1197,6 +1201,23 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         }
     }
 
+    // Back yards, for houses off the square with room behind them.
+    let shut = Rect::from_points(&square).expand(1.1 * bu);
+    let mut yards = Vec::new();
+    for (i, house) in homes.iter().enumerate() {
+        if shut.contains(house.at) {
+            continue;
+        }
+        let a = (f32::from(house.face) - 3.0) * 22.5_f32.to_radians();
+        let along = Vec2::new(a.cos(), a.sin() * SQUASH) * 0.43 * bu;
+        let back = Vec2::new(-a.sin(), -a.cos() * SQUASH) * bu;
+        let (near, far) = (house.at + back * 0.28, house.at + back * 0.9);
+        let clear = Rect::from_points(&[house.at + back * 0.55 - along, house.at + back * 0.55 + along, far - along, far + along]).shrink(0.04 * bu);
+        if ground.free(clear) {
+            ground.take(clear);
+            yards.push((i, [near - along, near + along, far + along, far - along]));
+        }
+    }
     // Woods as thick as the forest land about the town, with stumps where its
     // woodcutters have been.
     let (share, cleared) = woods(w, s);
@@ -1271,7 +1292,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
     let net = Net::new(&ways, &doors, &hubs, &wet, bu);
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, waiting, mole, kontors, public, shed, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, waiting, mole, kontors, public, shed, inn, rail, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, yards, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
