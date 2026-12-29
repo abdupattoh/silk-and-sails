@@ -32,8 +32,9 @@ enum Thing<'a> {
 /// Stock and teams stand on a lattice this far apart, in model units.
 const PASTURE: f32 = 16.0;
 
-/// How much larger than life beasts are drawn, so that they can be made out.
-const BEAST: f32 = 1.8;
+/// How small beasts may be seen from: nearer than this many points to a model
+/// unit, or they would only be specks.
+const BEASTS_FROM: f32 = 10.0;
 
 pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[Farmstead], worked: &[bool], v: &View) {
     let scenery = assets::of(w).1;
@@ -105,13 +106,13 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
             let along = Vec2::new(1.0, luck(h, 11)).normalized() * 9.0 * bu;
             lane(vec![screen(middle - along), screen(middle), screen(middle + along)], wide * 0.7);
             // Pigs rooting and geese about the houses.
-            if v.unit >= 6.0 {
+            if v.unit >= BEASTS_FROM {
                 for k in 0..7 {
                     let n = h * 16 + k;
                     let spot = middle + Vec2::new(luck(n, 19) * 14.0, 5.0 + luck(n, 23) * 6.0) * bu;
                     if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
                         let (name, side) = (if k < 3 { "pig" } else { "goose" }, u8::from(luck(n, 29) < 0.0));
-                        things.push((screen(spot), Thing::Beast(name, side, v.unit * BEAST)));
+                        things.push((screen(spot), Thing::Beast(name, side, v.unit * art::beast_size(name))));
                     }
                 }
             }
@@ -169,7 +170,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
 
     // Out in the fields: flocks on the fallow, cattle on the meadows and
     // pastures, and teams ploughing. Close to only, where they can be seen.
-    if v.unit >= 6.0 {
+    if v.unit >= BEASTS_FROM {
         let step = PASTURE * bu;
         let open = assets::open_fields(w);
         // Horses took over from oxen at the plough as the fields were closed.
@@ -192,7 +193,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                         let turn = turn + if art::jitter(n, 84) < 0.5 { std::f32::consts::PI } else { 0.0 };
                         let eighth = (-turn / std::f32::consts::FRAC_PI_4).round().rem_euclid(8.0) as u8;
                         if seen.contains(screen(at)) {
-                            things.push((screen(at), Thing::Beast(team, eighth, v.unit * BEAST)));
+                            things.push((screen(at), Thing::Beast(team, eighth, v.unit * art::beast_size(team))));
                         }
                         continue;
                     }
@@ -201,7 +202,7 @@ pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[
                 for k in 0..count {
                     let spot = at + Vec2::new(art::jitter(n + k, 85) - 0.5, art::jitter(n + k, 86) - 0.5) * spread * bu;
                     if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
-                        things.push((screen(spot), Thing::Beast(name, u8::from(art::jitter(n + k, 87) < 0.5), v.unit * BEAST)));
+                        things.push((screen(spot), Thing::Beast(name, u8::from(art::jitter(n + k, 87) < 0.5), v.unit * art::beast_size(name))));
                     }
                 }
             }

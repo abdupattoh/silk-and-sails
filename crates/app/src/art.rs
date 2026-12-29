@@ -30,6 +30,19 @@ pub fn waves(painter: &Painter, rect: Rect, seed: usize, time: f64) {
 
 pub use sim_core::config::Craft;
 
+/// How large a beast's picture is drawn, so that it is to scale with the men
+/// in ours, who stand about a third of a model unit high: a sheep some 1.2 m
+/// long, a cow 2.3 m, a pig 1.4 m.
+pub fn beast_size(name: &str) -> f32 {
+    match name {
+        "cow" => 0.64,
+        "pig" => 0.68,
+        "goose" => 0.62,
+        "plough" | "plough_horse" => 0.72,
+        _ => 0.55,
+    }
+}
+
 /// A trader's vehicle, `r` being half its length, heading west or east. The
 /// load shows its colour.
 pub fn vehicle(painter: &Painter, craft: Craft, at: Pos2, r: f32, load: Option<Color32>, west: bool) {

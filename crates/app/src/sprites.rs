@@ -221,6 +221,14 @@ impl Sprites {
             (Craft::Ship, _) => "fullrig",
             (Craft::Steam, _) => "steamer",
         };
+        // Beasts of burden are drawn to the same measure as the men beside
+        // them, not to the bold size of their pictures.
+        let long = long
+            * match craft {
+                Craft::Mule => 0.6,
+                Craft::Cart => 0.65,
+                _ => 1.0,
+            };
         let length = length(craft);
         use std::f32::consts::{PI, TAU};
         let angle = (-way.y / SQUASH).atan2(way.x);

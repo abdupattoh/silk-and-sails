@@ -853,7 +853,7 @@ fn works(painter: &Painter, art: &Sprites, plot: &plan::Plot, look: Look, bu: f3
             for i in 0..3 + (busy * 6.0) as usize {
                 let amble = ((light.time * 0.4) as f32 + i as f32 * 1.7).sin() * w * 0.02;
                 let p = at + Vec2::new((art::jitter(plot.seed + i, 65) - 0.5) * w * 0.7 + amble, -art::jitter(plot.seed + i, 66) * d * 0.55 + d * 0.15);
-                art.draw(painter, "sheep", u8::from(i % 2 == 0), p, bu, 0.0, white);
+                art.draw(painter, "sheep", u8::from(i % 2 == 0), p, bu * art::beast_size("sheep"), 0.0, white);
             }
         }
         Look::Woodcutter => {
