@@ -1816,7 +1816,7 @@ impl World {
             return;
         }
         let mut best: Option<(f64, usize)> = None;
-        for mode in (0..self.config.transports.len()).filter(|&m| m != current) {
+        for mode in (0..self.config.transports.len()).filter(|&m| m != current && self.config.transports[m].from_year <= self.year()) {
             let price = self.config.transports[mode].price;
             if price > cash {
                 continue;

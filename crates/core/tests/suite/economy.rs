@@ -1817,3 +1817,17 @@ fn a_long_history_is_thinned_and_not_forgotten() {
     assert!(w.snaps.back().unwrap().day >= 14_980);
     assert_eq!(w.snap_days, 20);
 }
+
+#[test]
+fn what_is_not_yet_known_is_neither_bought_nor_built() {
+    let base = include_str!("../../../../packs/northern_1400.toml");
+    let sail = include_str!("../../../../trials/age_of_sail.toml");
+    let mut w = World::new(Config::parse_region(base, sail).unwrap());
+    let fluit = w.config.transports.iter().position(|t| t.name == "fluit").unwrap();
+    let canal = w.config.works.iter().position(|x| x.name == "canal cut").unwrap();
+    for _ in 0..360 {
+        w.step();
+    }
+    assert!(w.traders.iter().all(|t| t.mode != fluit), "a fluit in 1481");
+    assert!(w.settlements.iter().all(|s| s.works[canal] == 0.0), "a canal in 1481");
+}

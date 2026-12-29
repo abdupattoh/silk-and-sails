@@ -23,6 +23,16 @@ Speed, still open: buying and loading in bulk (changes results), goods switched 
 
 Waiting on you: on Windows with WSL, confirm that changing the window’s size leaves no see-through copy.
 
+**Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
+
+## The Age of Sail (about 1450–1820)
+
+On trial, in no shipped pack. The years between the two eras are when the long sea trade was built: better hulls, canals and turnpikes, goods from over the ocean, marine insurance. Rule: add a good, a craft or a picture only where trade or technique really changes.
+
+1. **S1, data.** `trials/age_of_sail.toml`: a fluit from 1590, a canal cut from 1660, dated farm and iron upgrades, naval stores traded with a further market. Transports and public works can now be dated (`from_year`). Next: judge it with a paired scorecard over the years in which its dated parts arrive; then naval stores and a colonial good as goods of their own, and patrols, convoys and duty as the stand-in for insurance.
+2. **S2, pictures.** Fluit, canal barge and lock gates, ropewalk and chandler, slips and rigging lofts.
+3. **S3, guard rails.** `examples/canary.rs` runs a few seeds for five years and stops on the first day coin or stocks stop adding up. Run it before a long scorecard. Gates: coin and goods conserved, nothing negative or not a number, no total desertion; then, paired, food, other needs, deserted towns, hungry towns, grain swing. Still to add: watches on dealers' debts, markets over the sea at their credit limit, and workshops idle with inputs to hand.
+
 ## Plan: local transport and crafts
 
 From two design notes reviewed against Bret Devereaux’s production series (ACOUP). Their figures are taken as given and not yet checked. Each stage is a pack setting, so it can be compared with and without, on the 1400 pack and on the real-scale trial.

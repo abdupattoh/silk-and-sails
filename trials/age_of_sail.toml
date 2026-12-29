@@ -1,0 +1,76 @@
+# Under test: the Age of Sail, about 1450 to 1820. Lay over packs/northern_1400.toml.
+# An experimental slice: nothing here is in a shipped pack until it has passed
+# the canary (examples/canary.rs) and a paired scorecard.
+
+[scenery]
+year = 1480
+
+[map]
+km_per_tile = 2.0
+
+[people]
+hear_days = 6
+
+# Closed-book discipline while testing sail and canal shifts over centuries.
+[market]
+keep_floats = 2.0
+sweep = 0.05
+
+[roads]
+track_traffic = 75.0
+road_traffic = 300.0
+fade_per_day = 0.02
+
+# An ocean-going sail between the Hanseatic cog and the steamers. No trader
+# starts with one: they buy it once it is known.
+[[transport]]
+name = "fluit"
+from_year = 1590
+capacity = 2400.0
+share = 0.0
+cost_per_day = 28.0
+price = 3200.0
+km_per_day = 115.0
+quay = true
+look = "ship"
+cost = { sea = 1.0 }
+
+# A lock-cut inland basin, before there are railway stations.
+[[work]]
+name = "canal cut"
+from_year = 1660
+min_people = 120
+coin_per_head = 10.0
+days = 600
+room = 0.25
+berths = 2
+materials = { timber = 0.35 }
+harbour = true
+
+# Dated upgrades across the years.
+[[recipe]]
+name = "grain farm"
+upgrades = [
+  { name = "convertible husbandry", from_year = 1540, gain = 0.25, cost_days = 16.0, materials = { timber = 0.2 } },
+  { name = "turnip rotation", from_year = 1710, gain = 0.35, cost_days = 22.0, materials = { timber = 0.25 } },
+]
+
+[[recipe]]
+name = "bloomery"
+upgrades = [
+  { name = "water-powered bellows", from_year = 1560, gain = 0.30, cost_days = 18.0, materials = { timber = 0.3 } },
+  { name = "coke blast", from_year = 1740, gain = 0.45, cost_days = 28.0, materials = { timber = 0.2 } },
+]
+
+# Naval stores and colonial goods from over the sea.
+[[outside]]
+name = "Amsterdam & Seville"
+days_away = 5
+credit = 45000.0
+# A price above the usual means it is wanted there, below it that it is cheap
+# there; so salt, which they are to sell to us, is put under 1.
+[outside.goods]
+timber = { daily = 90.0, price = 1.45 }
+cloth = { daily = 45.0, price = 1.55 }
+salt = { daily = 70.0, price = 0.85 }
+furs = { daily = 15.0, price = 1.75 }

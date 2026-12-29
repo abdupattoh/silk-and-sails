@@ -11,7 +11,7 @@ impl World {
         let town = &self.settlements[s];
         (0..self.config.works.len()).find(|&w| {
             let work = &self.config.works[w];
-            town.works[w] < 1.0 && town.population >= work.min_people && (!work.harbour || town.harbour)
+            town.works[w] < 1.0 && self.year() >= work.from_year && town.population >= work.min_people && (!work.harbour || town.harbour)
         })
     }
 

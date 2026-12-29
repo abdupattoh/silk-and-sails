@@ -399,6 +399,9 @@ pub struct Tier {
 #[serde(deny_unknown_fields)]
 pub struct Transport {
     pub name: String,
+    /// The first year a trader can buy one.
+    #[serde(default)]
+    pub from_year: i64,
     pub capacity: f64,
     pub km_per_day: f64,
     pub cost_per_day: f64,
@@ -591,6 +594,9 @@ pub struct Tax {
 #[serde(deny_unknown_fields)]
 pub struct Work {
     pub name: String,
+    /// The first year it can be taken on.
+    #[serde(default)]
+    pub from_year: i64,
     /// Only towns of this many people take it on.
     pub min_people: u32,
     /// Coin in builders' pay for each inhabitant, and materials for each.
@@ -1322,6 +1328,9 @@ impl Config {
         // Everyone must be able to fall back on something that needs no water.
         if !self.transports.first().is_some_and(|t| !t.quay && t.price == 0.0) {
             return Err("the first transport must be a free one that travels by land".into());
+        }
+        if let Some(t) = self.transports.iter().find(|t| t.share > 0.0 && t.from_year > self.scenery.year) {
+            return Err(format!("{}: no trader can start with what is not yet known", t.name));
         }
         let shares: f64 = self.transports.iter().map(|t| t.share).sum();
         if (shares - 1.0).abs() > 1e-6 {

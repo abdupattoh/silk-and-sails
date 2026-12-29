@@ -1,4 +1,4 @@
-Version: v0.30.253
+Version: v0.30.254
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -43,6 +43,7 @@ Files:
   assets/spain.toml
   build-web.sh
   crates/core/Cargo.toml
+  crates/core/examples/canary.rs
   crates/core/examples/money.rs
   crates/core/examples/scorecard.rs
   crates/core/examples/speed.rs
@@ -55,6 +56,7 @@ Files:
   tools/clamp_trials.sh
   tools/hooks/pre-commit
   tools/real_scale.py
+  trials/age_of_sail.toml
   trials/clamps/1_same_protections.toml
   trials/clamps/2_price_flow.toml
   trials/clamps/3a_winter_store.toml
@@ -2730,6 +2732,16 @@ Speed, still open: buying and loading in bulk (changes results), goods switched 
 
 Waiting on you: on Windows with WSL, confirm that changing the window’s size leaves no see-through copy.
 
+**Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
+
+## The Age of Sail (about 1450–1820)
+
+On trial, in no shipped pack. The years between the two eras are when the long sea trade was built: better hulls, canals and turnpikes, goods from over the ocean, marine insurance. Rule: add a good, a craft or a picture only where trade or technique really changes.
+
+1. **S1, data.** `trials/age_of_sail.toml`: a fluit from 1590, a canal cut from 1660, dated farm and iron upgrades, naval stores traded with a further market. Transports and public works can now be dated (`from_year`). Next: judge it with a paired scorecard over the years in which its dated parts arrive; then naval stores and a colonial good as goods of their own, and patrols, convoys and duty as the stand-in for insurance.
+2. **S2, pictures.** Fluit, canal barge and lock gates, ropewalk and chandler, slips and rigging lofts.
+3. **S3, guard rails.** `examples/canary.rs` runs a few seeds for five years and stops on the first day coin or stocks stop adding up. Run it before a long scorecard. Gates: coin and goods conserved, nothing negative or not a number, no total desertion; then, paired, food, other needs, deserted towns, hungry towns, grain swing. Still to add: watches on dealers' debts, markets over the sea at their credit limit, and workshops idle with inputs to hand.
+
 ## Plan: local transport and crafts
 
 From two design notes reviewed against Bret Devereaux’s production series (ACOUP). Their figures are taken as given and not yet checked. Each stage is a pack setting, so it can be compared with and without, on the 1400 pack and on the real-scale trial.
@@ -5167,6 +5179,96 @@ toml = "1"
 [features]
 # Runs the long tests too: whole eras, many maps, settings pushed hard.
 slow-tests = []
+
+===== FILE: crates/core/examples/canary.rs =====
+
+//! A quick gate before a long scorecard: a few seeds for a few years, stopping
+//! at the first day the books stop adding up.
+//!
+//! Usage: cargo run --release -p sim-core --example canary -- [PACK] [OVERLAY]
+//! Options: `--seeds N` (8), `--years N` (5).
+
+use sim_core::config::Config;
+use sim_core::World;
+
+/// Days between the checks.
+const EVERY: u64 = 10;
+
+fn broken(w: &World, money: f64) -> Option<String> {
+    let drift = w.total_money() - w.totals.minted - money;
+    if !(drift.abs() <= 1.0) {
+        return Some(format!("coin drifted by {drift:.3}"));
+    }
+    for s in &w.settlements {
+        if !s.household_cash.is_finite() || !s.market_cash.is_finite() {
+            return Some(format!("coin in {} is not a number", s.name));
+        }
+        if s.stock.iter().any(|x| !(*x >= -1e-6 && x.is_finite())) {
+            return Some(format!("bad stock in {}", s.name));
+        }
+    }
+    w.settlements.iter().all(|s| s.population == 0).then(|| "every town is deserted".to_string())
+}
+
+fn main() {
+    let (mut files, mut seeds, mut years) = (Vec::new(), 8, 5);
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        let mut number = || args.next().and_then(|x| x.parse().ok()).expect("a number");
+        match arg.as_str() {
+            "--seeds" => seeds = number(),
+            "--years" => years = number(),
+            _ => files.push(std::fs::read_to_string(&arg).unwrap_or_else(|e| panic!("{arg}: {e}"))),
+        }
+    }
+    if files.is_empty() {
+        files.push(std::fs::read_to_string("packs/northern_1400.toml").expect("run from the repository root"));
+    }
+    let layers: Vec<&str> = files[1..].iter().map(String::as_str).collect();
+    let config = Config::parse_layers(&files[0], &layers).expect("the pack and what is laid over it");
+    let results: Vec<(u64, Option<(u64, String)>, f64, f64, usize)> = std::thread::scope(|scope| {
+        let runs: Vec<_> = (1..=seeds)
+            .map(|seed| {
+                let mut config = config.clone();
+                config.seed = seed;
+                scope.spawn(move || {
+                    let mut w = World::new(config);
+                    let money = w.total_money() - w.totals.minted;
+                    let days = years * w.config.seasons.year_days;
+                    let (mut food, mut other, mut n) = (0.0, 0.0, 0.0);
+                    let mut failed = None;
+                    for day in 1..=days {
+                        w.step();
+                        if day % EVERY != 0 {
+                            continue;
+                        }
+                        if let Some(why) = broken(&w, money) {
+                            failed = Some((day, why));
+                            break;
+                        }
+                        // The last two years tell the trend.
+                        if day + 2 * w.config.seasons.year_days > days {
+                            let now = w.snapshot().world;
+                            (food, other, n) = (food + now.fed(), other + now.supplied(), n + 1.0);
+                        }
+                    }
+                    let deserted = w.settlements.iter().filter(|s| s.outside.is_none() && s.population == 0).count();
+                    (seed, failed, 100.0 * food / f64::max(n, 1.0), 100.0 * other / f64::max(n, 1.0), deserted)
+                })
+            })
+            .collect();
+        runs.into_iter().map(|r| r.join().expect("a run")).collect()
+    });
+    let mut failures = 0;
+    for (seed, failed, food, other, deserted) in &results {
+        let status = failed.as_ref().map_or("ok".to_string(), |(day, why)| format!("FAIL on day {day}: {why}"));
+        failures += usize::from(failed.is_some());
+        println!("seed {seed}: {status}; food {food:.1}%, other needs {other:.1}%, {deserted} deserted");
+    }
+    if failures > 0 {
+        std::process::exit(1);
+    }
+}
 
 ===== FILE: crates/core/examples/money.rs =====
 
@@ -8141,6 +8243,85 @@ for key, v in over.items():
 with open("trials/real_1400.toml", "w") as f:
     f.write("\n".join(lines) + "\n")
 
+===== FILE: trials/age_of_sail.toml =====
+
+# Under test: the Age of Sail, about 1450 to 1820. Lay over packs/northern_1400.toml.
+# An experimental slice: nothing here is in a shipped pack until it has passed
+# the canary (examples/canary.rs) and a paired scorecard.
+
+[scenery]
+year = 1480
+
+[map]
+km_per_tile = 2.0
+
+[people]
+hear_days = 6
+
+# Closed-book discipline while testing sail and canal shifts over centuries.
+[market]
+keep_floats = 2.0
+sweep = 0.05
+
+[roads]
+track_traffic = 75.0
+road_traffic = 300.0
+fade_per_day = 0.02
+
+# An ocean-going sail between the Hanseatic cog and the steamers. No trader
+# starts with one: they buy it once it is known.
+[[transport]]
+name = "fluit"
+from_year = 1590
+capacity = 2400.0
+share = 0.0
+cost_per_day = 28.0
+price = 3200.0
+km_per_day = 115.0
+quay = true
+look = "ship"
+cost = { sea = 1.0 }
+
+# A lock-cut inland basin, before there are railway stations.
+[[work]]
+name = "canal cut"
+from_year = 1660
+min_people = 120
+coin_per_head = 10.0
+days = 600
+room = 0.25
+berths = 2
+materials = { timber = 0.35 }
+harbour = true
+
+# Dated upgrades across the years.
+[[recipe]]
+name = "grain farm"
+upgrades = [
+  { name = "convertible husbandry", from_year = 1540, gain = 0.25, cost_days = 16.0, materials = { timber = 0.2 } },
+  { name = "turnip rotation", from_year = 1710, gain = 0.35, cost_days = 22.0, materials = { timber = 0.25 } },
+]
+
+[[recipe]]
+name = "bloomery"
+upgrades = [
+  { name = "water-powered bellows", from_year = 1560, gain = 0.30, cost_days = 18.0, materials = { timber = 0.3 } },
+  { name = "coke blast", from_year = 1740, gain = 0.45, cost_days = 28.0, materials = { timber = 0.2 } },
+]
+
+# Naval stores and colonial goods from over the sea.
+[[outside]]
+name = "Amsterdam & Seville"
+days_away = 5
+credit = 45000.0
+# A price above the usual means it is wanted there, below it that it is cheap
+# there; so salt, which they are to sell to us, is put under 1.
+[outside.goods]
+timber = { daily = 90.0, price = 1.45 }
+cloth = { daily = 45.0, price = 1.55 }
+salt = { daily = 70.0, price = 0.85 }
+furs = { daily = 15.0, price = 1.75 }
+
 ===== FILE: trials/clamps/1_same_protections.toml =====
 
 # Audit tier 1 (ROI 2): one set of market protections for both eras, and no
@@ -10971,6 +11152,9 @@ pub struct Tier {
 #[serde(deny_unknown_fields)]
 pub struct Transport {
     pub name: String,
+    /// The first year a trader can buy one.
+    #[serde(default)]
+    pub from_year: i64,
     pub capacity: f64,
     pub km_per_day: f64,
     pub cost_per_day: f64,
@@ -11163,6 +11347,9 @@ pub struct Tax {
 #[serde(deny_unknown_fields)]
 pub struct Work {
     pub name: String,
+    /// The first year it can be taken on.
+    #[serde(default)]
+    pub from_year: i64,
     /// Only towns of this many people take it on.
     pub min_people: u32,
     /// Coin in builders' pay for each inhabitant, and materials for each.
@@ -11894,6 +12081,9 @@ impl Config {
         // Everyone must be able to fall back on something that needs no water.
         if !self.transports.first().is_some_and(|t| !t.quay && t.price == 0.0) {
             return Err("the first transport must be a free one that travels by land".into());
+        }
+        if let Some(t) = self.transports.iter().find(|t| t.share > 0.0 && t.from_year > self.scenery.year) {
+            return Err(format!("{}: no trader can start with what is not yet known", t.name));
         }
         let shares: f64 = self.transports.iter().map(|t| t.share).sum();
         if (shares - 1.0).abs() > 1e-6 {
@@ -17424,7 +17614,7 @@ impl World {
             return;
         }
         let mut best: Option<(f64, usize)> = None;
-        for mode in (0..self.config.transports.len()).filter(|&m| m != current) {
+        for mode in (0..self.config.transports.len()).filter(|&m| m != current && self.config.transports[m].from_year <= self.year()) {
             let price = self.config.transports[mode].price;
             if price > cash {
                 continue;
@@ -20231,7 +20421,7 @@ impl World {
         let town = &self.settlements[s];
         (0..self.config.works.len()).find(|&w| {
             let work = &self.config.works[w];
-            town.works[w] < 1.0 && town.population >= work.min_people && (!work.harbour || town.harbour)
+            town.works[w] < 1.0 && self.year() >= work.from_year && town.population >= work.min_people && (!work.harbour || town.harbour)
         })
     }
 
@@ -22299,6 +22489,20 @@ fn a_long_history_is_thinned_and_not_forgotten() {
     assert_eq!(w.snaps.front().unwrap().day, 0, "the opening is kept");
     assert!(w.snaps.back().unwrap().day >= 14_980);
     assert_eq!(w.snap_days, 20);
+}
+
+#[test]
+fn what_is_not_yet_known_is_neither_bought_nor_built() {
+    let base = include_str!("../../../../packs/northern_1400.toml");
+    let sail = include_str!("../../../../trials/age_of_sail.toml");
+    let mut w = World::new(Config::parse_region(base, sail).unwrap());
+    let fluit = w.config.transports.iter().position(|t| t.name == "fluit").unwrap();
+    let canal = w.config.works.iter().position(|x| x.name == "canal cut").unwrap();
+    for _ in 0..360 {
+        w.step();
+    }
+    assert!(w.traders.iter().all(|t| t.mode != fluit), "a fluit in 1481");
+    assert!(w.settlements.iter().all(|s| s.works[canal] == 0.0), "a canal in 1481");
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====
