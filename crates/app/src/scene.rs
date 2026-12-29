@@ -244,6 +244,8 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
         art.way(painter, Ground::Snow, &plan.road, 10.0 * unit, 9.0 * unit, area.min, earth, lying(110.0));
     }
 
+    waterfront(painter, art, plan, area_of(plan), earth, white);
+
     // Stones and reeds at the water by the piers.
     for (i, &pier) in plan.piers.iter().enumerate() {
         let along = plan.seaward.rot90();
@@ -258,10 +260,43 @@ fn land(painter: &Painter, art: &Sprites, plan: &Plan, year: Year, dry: f32, pav
     }
 }
 
+fn area_of(plan: &plan::Plan) -> Pos2 {
+    plan.area.min
+}
+
+/// The edge of the town at the water: sand where boats are drawn up, then a
+/// walled quay, and for a great port a breakwater.
+fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2, earth: f32, white: Color32) {
+    if plan.shore.len() < 2 {
+        return;
+    }
+    let (bu, sea) = (plan.bu, plan.seaward);
+    let back: Vec<Pos2> = plan.shore.iter().map(|&p| p - sea * 0.8 * bu).collect();
+    if plan.port == 0 {
+        art.way(painter, Ground::Sand, &back, 1.6 * bu, 0.6 * bu, origin, earth, white);
+        return;
+    }
+    art.way(painter, Ground::Cobble, &back, 2.0 * bu, 0.15 * bu, origin, 80.0 * plan.unit, white);
+    let edge: Vec<Pos2> = plan.shore.iter().map(|&p| p + sea * 0.2 * bu).collect();
+    painter.add(Shape::line(edge.clone(), Stroke::new(0.34 * bu, Color32::from_rgb(92, 82, 70))));
+    painter.add(Shape::line(edge.clone(), Stroke::new(0.18 * bu, Color32::from_rgb(178, 168, 148))));
+    // Bollards to make fast to.
+    for p in edge.iter().step_by(3) {
+        painter.circle_filled(*p - sea * 0.25 * bu, (0.09 * bu).max(1.0), Color32::from_rgb(60, 44, 30));
+    }
+    if plan.mole.len() > 1 {
+        painter.add(Shape::line(plan.mole.clone(), Stroke::new(1.1 * bu, Color32::from_rgb(86, 80, 72))));
+        painter.add(Shape::line(plan.mole.clone(), Stroke::new(0.7 * bu, Color32::from_rgb(160, 152, 136))));
+        if let Some(&tip) = plan.mole.last() {
+            art.draw(painter, "tower", 0, tip, bu * 0.8, 0.0, white);
+        }
+    }
+}
+
 /// A plank pier from the shore out into the water, whichever way that lies.
-fn pier(painter: &Painter, root: Pos2, way: Vec2, bu: f32) {
-    let across = way.rot90() * 0.22 * bu;
-    let end = root + way * 2.6 * bu;
+fn pier(painter: &Painter, root: Pos2, way: Vec2, bu: f32, port: u8) {
+    let across = way.rot90() * if port == 0 { 0.16 } else { 0.34 } * bu;
+    let end = root + way * if port == 0 { 1.6 } else { 3.0 } * bu;
     let planks = Color32::from_rgb(132, 100, 66);
     painter.add(Shape::convex_polygon(vec![root + across, end + across, end - across, root - across], planks, Stroke::new(1.0, Color32::from_rgb(70, 50, 32))));
     for k in 1..9 {
@@ -276,7 +311,10 @@ enum Thing {
     Tree(usize),
     Fountain,
     Pier(usize),
-    Crane,
+    Crane(usize),
+    Kontor(usize),
+    /// Goods stacked on the quay.
+    Stack(usize),
     House(usize),
     Site(usize, usize),
     Store(usize),
@@ -343,9 +381,16 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     things.extend(plan.houses.iter().enumerate().filter(|(_, h)| seen.contains(h.at)).map(|(i, h)| (h.at.y, Thing::House(i))));
     things.push((Rect::from_points(&plan.square).max.y - 0.4 * bu, Thing::Fountain));
     things.extend(plan.piers.iter().enumerate().map(|(i, p)| (p.y, Thing::Pier(i))));
-    if let Some(at) = plan.piers.get(1) {
-        things.push((at.y - 0.55 * bu, Thing::Crane));
+    // A walled quay has a crane, a great port one at every other pier, and
+    // goods stand on the stones as thick as the stores are full.
+    if plan.port > 0 {
+        let step = if plan.port == 2 { 2 } else { plan.piers.len() };
+        things.extend((0..plan.piers.len()).step_by(step.max(1)).map(|i| (plan.piers[i].y - 0.55 * bu, Thing::Crane(i))));
+        let stored: f64 = town.stock.iter().enumerate().map(|(g, &x)| x * w.config.goods[g].bulk).sum();
+        let stacks = ((stored / 2000.0).sqrt() as usize).clamp(2, 10).min(plan.shore.len());
+        things.extend((0..stacks).map(|k| (k * plan.shore.len() / stacks + 1).min(plan.shore.len() - 1)).map(|i| (plan.shore[i].y - 0.55 * bu * plan.seaward.y, Thing::Stack(i))));
     }
+    things.extend(plan.kontors.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Kontor(i))));
     for (k, plots) in plan.sites.iter().enumerate() {
         things.extend(plots.iter().enumerate().map(|(i, p)| (p.at.y, Thing::Site(k, i))));
     }
@@ -607,8 +652,10 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let paved = Rect::from_points(&plan.square);
                 art.draw(painter, "fountain", 0, Pos2::new(paved.left() + 0.7 * bu, paved.max.y - 0.4 * bu), bu * 0.8, 0.0, white);
             }
-            Thing::Pier(i) => pier(painter, plan.piers[i], plan.seaward, bu),
-            Thing::Crane => art.draw(painter, "crane", 0, plan.piers[1] - plan.seaward * 0.7 * bu + plan.seaward.rot90() * 0.6 * bu, bu, 0.0, white),
+            Thing::Pier(i) => pier(painter, plan.piers[i], plan.seaward, bu, plan.port),
+            Thing::Kontor(i) => art.draw(painter, "warehouse", 0, plan.kontors[i].at, bu, 0.0, white),
+            Thing::Stack(i) => art.draw(painter, "cargo", 0, plan.shore[i] - plan.seaward * 0.55 * bu, bu * 0.7, 0.0, white),
+            Thing::Crane(i) => art.draw(painter, "crane", 0, plan.piers[i] - plan.seaward * 0.7 * bu + plan.seaward.rot90() * 0.6 * bu, bu, 0.0, white),
             Thing::Wall(i) => art.draw(painter, "wall", plan.walls[i].1, plan.walls[i].0, bu, 0.0, white),
             Thing::Tower(i) => art.draw(painter, "tower", 0, plan.towers[i], bu, 0.0, white),
         }
@@ -617,32 +664,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     if !close {
         return;
     }
-    // Market stalls on the square, one for each of the goods on sale.
-    let on_sale: Vec<usize> = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0).collect();
+    market(ui, painter, art, w, s, plan, style_card, time);
     let square = Rect::from_points(&plan.square);
-    let columns = on_sale.len().div_ceil(2).max(3);
-    let each = (square.width() * 0.84 / columns as f32).min(1.25 * bu);
-    for (i, &g) in on_sale.iter().enumerate() {
-        let good = &w.config.goods[g];
-        let (col, row) = (i % columns, i / columns);
-        let base = Pos2::new(
-            square.center().x + (col as f32 - (columns as f32 - 1.0) / 2.0) * each,
-            square.center().y + if row == 0 { -0.4 } else { 0.8 } * each,
-        );
-        let scale = each / 1.05;
-        art.draw(painter, "stall", 0, base, scale, 0.0, white);
-        art.draw(painter, "awning", 0, base, scale, 0.0, hex(&good.color));
-        icons::draw(painter, good.icon, base - Vec2::new(0.0, each * 0.75), each * 0.16, hex(&good.color));
-        // Tags that would run into each other are left to the pointer.
-        if each > 24.0 {
-            label(painter, style_card, Pos2::new(base.x, base.y + 0.22 * each), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
-        }
-        let card = Card::new(format!("A Stall of {}", title_case(&good.name)), format!("in the market of {}", town.name))
-            .row("In stock", real::goods(&w.config, g, town.stock[g]))
-            .row("Price", format!("{:.1} coin for {}", w.price(s, g), if w.config.scale.is_some() { real::load(&w.config, w.config.goods[g].bulk) } else { "one".into() }))
-            .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])));
-        explain(ui, Rect::from_min_max(base - Vec2::new(each * 0.4, each * 0.9), base + Vec2::new(each * 0.4, 0.0)), ("stall", g), style_card, card);
-    }
     for at in marks {
         // A pennant in gold.
         painter.line_segment([at + Vec2::new(0.0, 0.35 * bu), at - Vec2::new(0.0, 0.15 * bu)], Stroke::new(1.6 * unit, Color32::from_rgb(60, 40, 20)));
@@ -816,6 +839,99 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
     };
     label(painter, style_card, Pos2::new(view.center().x, view.top() + view.height() * 0.045), &mood, 18.0);
     ui.ctx().request_repaint();
+}
+
+/// Market day in the square: stalls in rows with their wares piled by them and
+/// sellers behind, carts drawn up at the edge and people going about between.
+#[allow(clippy::too_many_arguments)]
+fn market(ui: &mut egui::Ui, painter: &Painter, art: &Sprites, w: &World, s: usize, plan: &plan::Plan, style_card: &assets::Style, time: f64) {
+    let town = &w.settlements[s];
+    let (bu, white) = (plan.bu, Color32::WHITE);
+    let unit = plan.unit;
+    let on_sale: Vec<usize> = (0..w.config.goods.len()).filter(|&g| town.stock[g] >= 1.0).collect();
+    let places = plan.stalls.len().min(town.stalls as usize);
+    let let_out = (places as f64 * f64::from(town.stalls_used) / f64::from(town.stalls.max(1))).round() as usize;
+    // Every good on sale has a stall, and the town's own sellers some more.
+    let busy = let_out.max(on_sale.len() * 2).max(places / 3).min(places);
+    let busy = if on_sale.is_empty() { 0 } else { busy };
+    // Back to front, so that each row stands before the one behind.
+    let mut order: Vec<usize> = (0..places).collect();
+    order.sort_by(|&a, &b| plan.stalls[a].y.total_cmp(&plan.stalls[b].y));
+    let size = 0.66 * bu;
+    for i in order {
+        let base = plan.stalls[i];
+        let seed = s * 131 + i;
+        if i >= busy {
+            // A bare trestle here and there, waiting to be let.
+            if i % 3 == 0 {
+                let top = Rect::from_center_size(base - Vec2::new(0.0, 0.14 * bu), Vec2::new(0.42, 0.09) * bu);
+                for x in [top.left() + 0.05 * bu, top.right() - 0.05 * bu] {
+                    painter.line_segment([Pos2::new(x, top.bottom()), Pos2::new(x, base.y)], Stroke::new(0.04 * bu, Color32::from_rgb(78, 56, 36)));
+                }
+                painter.rect_filled(top, 0.0, Color32::from_rgb(142, 108, 70));
+            }
+            continue;
+        }
+        let g = on_sale[i % on_sale.len()];
+        let good = &w.config.goods[g];
+        // Some spread their goods on the ground, the rest set up under cloth.
+        if art::jitter(seed, 57) < 0.3 {
+            for (dx, dy) in [(-0.16, -0.06), (0.17, 0.02)] {
+                art.draw(painter, "cargo", 0, base + Vec2::new(dx, dy) * bu, 0.36 * bu, 0.0, white);
+            }
+        } else {
+            art.draw(painter, "stall", 0, base, size, 0.0, white);
+            art.draw(painter, "awning", 0, base, size, 0.0, hex(&good.color));
+        }
+        let wares = base + Vec2::new(if i % 2 == 0 { 0.34 } else { -0.34 } * bu, 0.1 * bu);
+        art.draw(painter, "cargo", 0, wares, 0.42 * bu, 0.0, white);
+        let seller = base + Vec2::new(0.0, 0.2 * bu);
+        art.person(painter, seller, 0.42 * bu, hex(&good.color), 0.0, Vec2::new(0.0, 1.0), seed);
+        if i < on_sale.len() {
+            icons::draw(painter, good.icon, base - Vec2::new(0.0, 0.7 * bu), 0.1 * bu, hex(&good.color));
+            if 0.66 * bu > 48.0 {
+                label(painter, style_card, base + Vec2::new(0.0, 0.34 * bu), &format!("{:.1}", w.price(s, g)), (11.0 * unit).clamp(9.0, 12.0));
+            }
+        }
+        let card = Card::new(format!("A Stall of {}", title_case(&good.name)), format!("in the market of {}", town.name))
+            .row("In stock", real::goods(&w.config, g, town.stock[g]))
+            .row("Price", format!("{:.1} coin for {}", w.price(s, g), if w.config.scale.is_some() { real::load(&w.config, w.config.goods[g].bulk) } else { "one".into() }))
+            .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])));
+        explain(ui, Rect::from_min_max(base - Vec2::new(0.3 * bu, 0.7 * bu), base + Vec2::new(0.3 * bu, 0.0)), ("stall", i), style_card, card);
+    }
+    if busy == 0 {
+        return;
+    }
+    // Country carts drawn up along the foot of the square.
+    let square = Rect::from_points(&plan.square);
+    for k in 0..(busy / 8).clamp(1, 6) {
+        let at = Pos2::new(square.left() + square.width() * (0.18 + 0.13 * k as f32), square.bottom() - 0.35 * bu);
+        let way = Vec2::new(if k % 2 == 0 { 1.0 } else { -1.0 }, 0.15);
+        art.vehicle(painter, sim_core::config::Craft::Cart, k % 3 != 0, at, 1.25 * bu, way, time, s + k, false);
+    }
+    // Buyers strolling the aisles and stopping to look.
+    for i in 0..(busy * 2).min(110) {
+        let from = plan.stalls[(art::jitter(i, 41) * places as f32) as usize % places];
+        let to = plan.stalls[(art::jitter(i, 43) * places as f32) as usize % places];
+        let (from, to) = (from + Vec2::new(0.2 * bu, 0.42 * bu), to + Vec2::new(-0.2 * bu, 0.42 * bu));
+        let far = from.distance(to).max(0.5 * bu);
+        // There, a pause, and back, at a stroller's pace.
+        let turn = f64::from(2.0 * far / (0.35 * bu)) + 6.0;
+        let phase = ((time + f64::from(art::jitter(i, 47)) * turn) % turn) as f32 * 0.35 * bu;
+        let (share, walking) = if phase < far {
+            (phase / far, true)
+        } else if phase < far + 1.0 * bu {
+            (1.0, false)
+        } else if phase < 2.0 * far + 1.0 * bu {
+            (1.0 - (phase - far - 1.0 * bu) / far, true)
+        } else {
+            (0.0, false)
+        };
+        let feet = from.lerp(to, share);
+        let step = if walking { ((time * 7.0) as f32 + i as f32).sin() } else { 0.0 };
+        let coat = [Color32::from_rgb(150, 72, 52), Color32::from_rgb(72, 96, 130), Color32::from_rgb(96, 116, 64), Color32::from_rgb(168, 140, 92), Color32::from_rgb(110, 80, 110)][i % 5];
+        art.person(painter, feet, 0.42 * bu, coat, step, if walking { to - from } else { Vec2::new(0.0, -1.0) }, i);
+    }
 }
 
 /// A trade's buildings and ground, from the pictures.

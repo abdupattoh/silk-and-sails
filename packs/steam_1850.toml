@@ -505,6 +505,8 @@ stock_days = 10.0
 
 [[work]]
 name = "market hall"
+drawn = "hall"
+drawn_size = 0.9
 min_people = 130
 coin_per_head = 5.0
 materials = { timber = 0.2 }

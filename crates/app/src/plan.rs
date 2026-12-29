@@ -5,6 +5,7 @@
 use crate::art::jitter;
 use crate::assets;
 use crate::sprites::SQUASH;
+use crate::street::Net;
 use eframe::egui::{Pos2, Rect, Vec2};
 use sim_core::World;
 use sim_core::map::Terrain;
@@ -70,6 +71,7 @@ pub struct Key {
     hall: bool,
     civic: Vec<usize>,
     walled: bool,
+    port: u8,
     fields: Vec<usize>,
     woods: (i32, i32),
     period: usize,
@@ -114,6 +116,17 @@ pub struct Plan {
     pub square: Vec<Pos2>,
     /// Where each pier meets the shore; it runs out towards the water.
     pub piers: Vec<Pos2>,
+    /// What the waterfront has come to: a landing on the beach, a walled
+    /// quay, or a great port.
+    pub port: u8,
+    /// The line of the waterfront, and the breakwater of a great port.
+    pub shore: Vec<Pos2>,
+    pub mole: Vec<Pos2>,
+    /// Counting houses and warehouses along a great port's quay.
+    pub kontors: Vec<Plot>,
+    /// Where stalls may stand in the market, the best places first.
+    pub stalls: Vec<Pos2>,
+    pub net: Net,
     pub church: Plot,
     /// Where the parish buries its dead.
     pub yard_of_graves: Plot,
@@ -225,6 +238,16 @@ fn roofs(standing: usize) -> usize {
     (((n / step).floor() * step) as usize).min(MOST_HOUSES)
 }
 
+/// What a town's waterfront has come to, by what it has built to load ships.
+pub fn port(w: &World, s: usize) -> u8 {
+    let speed = w.config.works.iter().zip(&w.settlements[s].works).filter(|(_, done)| **done >= 1.0).map(|(k, _)| k.handling).fold(0.0, f64::max);
+    if speed >= 2.0 {
+        2
+    } else {
+        u8::from(speed > 0.0)
+    }
+}
+
 /// The town's finished works that are buildings to be seen.
 fn civic(w: &World, s: usize) -> Vec<usize> {
     let town = &w.settlements[s];
@@ -242,6 +265,7 @@ pub fn key(w: &World, s: usize, site: &Site) -> Key {
         hall: w.lords.iter().any(|l| l.seat == s),
         civic: civic(w, s),
         walled: walled(w, s, site.peak),
+        port: port(w, s),
         fields: fields(w, s),
         period: assets::of(w).0,
         woods: {
@@ -455,6 +479,12 @@ impl Plan {
             lanes: self.lanes.iter().map(|l| line(l)).collect(),
             square: line(&self.square),
             piers: line(&self.piers),
+            port: self.port,
+            shore: line(&self.shore),
+            mole: line(&self.mole),
+            kontors: self.kontors.iter().map(plot).collect(),
+            stalls: line(&self.stalls),
+            net: self.net.moved(move_to),
             church: plot(&self.church),
             yard_of_graves: plot(&self.yard_of_graves),
             hall: self.hall.as_ref().map(plot),
@@ -584,7 +614,7 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
 
     // An irregular square below the road, a ring street about the middle and
     // lanes running out from the square.
-    let (rx, ry) = (0.095 * area.width() * core, 0.07 * area.height() * core);
+    let (rx, ry) = (0.115 * area.width() * core, 0.092 * area.height() * core);
     let square: Vec<Pos2> = (0..11)
         .map(|i| {
             let turn = i as f32 / 11.0 * std::f32::consts::TAU;
@@ -678,16 +708,50 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
     let yard = ground.place(heart + Vec2::new(rx + 3.5 * bu, 2.0 * bu), 4.5 * bu, 1.8 * bu, base + 6);
     let yard = Rect::from_center_size(yard.at - Vec2::new(0.0, yard.d * 0.1), Vec2::new(yard.w, yard.d));
 
-    // Piers where the shore lies nearest, and a way apart along it.
+    // The waterfront where the shore lies nearest: piers a way apart along it,
+    // more and longer as the town builds its port.
     let along_shore = seaward.rot90();
+    let port = if harbour { port(w, s) } else { 0 };
+    let many = if port == 0 { 1 } else { (town.berths / 6).clamp(2, 6) as usize };
     let piers: Vec<Pos2> = if harbour {
-        [-2.6, 0.0, 2.6].iter().filter_map(|&off| shore_at(heart + along_shore * off * bu, seaward).map(|p| p - seaward * 0.25 * bu)).collect()
+        (0..many)
+            .filter_map(|k| {
+                let off = (k as f32 - (many as f32 - 1.0) / 2.0) * 2.4;
+                shore_at(heart + along_shore * off * bu, seaward).map(|p| p - seaward * 0.25 * bu)
+            })
+            .collect()
     } else {
         Vec::new()
     };
     let harbour = !piers.is_empty();
+    let half = many as f32 * 1.2 + 2.0;
+    let shore: Vec<Pos2> = if harbour {
+        (0..=((half * 2.0 / 0.6) as usize))
+            .filter_map(|k| shore_at(heart + along_shore * (k as f32 * 0.6 - half) * bu, seaward))
+            .map(|p| p - seaward * 0.35 * bu)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    // Out from one end of the quay, then across the front of the basin.
+    let mole: Vec<Pos2> = match (port, shore.first()) {
+        (2, Some(&root)) => {
+            let turn = root + seaward * 7.0 * bu;
+            let line = curve(root, turn, turn + along_shore * half * 1.3 * bu);
+            line.into_iter().take_while(|&p| p.distance(root) < bu || wet(p)).collect()
+        }
+        _ => Vec::new(),
+    };
+    for p in &shore {
+        ground.take(Rect::from_center_size(*p - seaward * 0.9 * bu, Vec2::splat(1.4 * bu)));
+    }
     // Where things that want the water are put: a little inland of the shore.
     let quay = |off: f32, back: f32| shore_at(heart + along_shore * off * bu, seaward).map(|p| p - seaward * back * bu);
+    let kontors: Vec<Plot> = if harbour && port == 2 {
+        (0..4).filter_map(|k| quay((k as f32 - 1.5) * 2.2, 2.6).map(|p| ground.place(p, 1.6 * bu, 0.95 * bu, base + 60 + k))).collect()
+    } else {
+        Vec::new()
+    };
 
     let church = ground.place(Pos2::new(heart.x - 1.2 * bu, heart.y - ry - 1.6 * bu), 2.0 * bu, 0.95 * bu, base + 1);
     let graves = ground.place(church.at + Vec2::new(-2.2 * bu, 0.2 * bu), 2.2 * bu, 1.3 * bu, base + 2);
@@ -710,6 +774,11 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             let work = &w.config.works[k];
             let big = work.drawn_size.unwrap_or(1.0);
             let step = n as f32;
+            // A market hall stands in the square itself, at its head.
+            if work.stalls > 0 {
+                let at = heart + Vec2::new(0.0, -0.45 * ry);
+                return (k, Plot { at, w: 1.6 * big * bu, d: 0.95 * big * bu, seed: base + 40 + k, face: 3 });
+            }
             let near = match work.drawn.as_deref() {
                 Some("warehouse") if harbour => quay(3.0 - 2.0 * step, 1.8).unwrap_or(heart),
                 Some("warehouse") => heart + Vec2::new((2.0 + step) * bu, 2.2 * bu),
@@ -719,6 +788,30 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
             (k, ground.place(near, 1.6 * big * bu, 0.95 * big * bu, base + 40 + k))
         })
         .collect();
+
+    // Stalls stand in rows with aisles between, out from the middle of the
+    // square, clear of the hall.
+    let mut stalls: Vec<Pos2> = Vec::new();
+    for row in -5..=5 {
+        for col in -8..=8 {
+            // Not ruled: each is set down a little off its mark.
+            let n = ((row + 6) * 31 + col + 9) as usize;
+            // Rows bow round the square and break joint, as pitches taken up
+            // one by one do.
+            let x = col as f32 * 0.82 + if row % 2 == 0 { 0.0 } else { 0.35 };
+            let y = row as f32 * 0.98 + 0.028 * x * x * if row < 0 { -1.0 } else { 1.0 };
+            let p = heart + Vec2::new(x + (luck(n, 51) - 0.5) * 0.36, y + (luck(n, 52) - 0.5) * 0.3) * bu;
+            let inside = ((p.x - heart.x) / (rx * 0.86)).powi(2) + ((p.y - heart.y) / (ry * 0.86)).powi(2) <= 1.0;
+            let hall = civic.iter().any(|(k, plot)| w.config.works[*k].stalls > 0 && Rect::from_center_size(plot.at - Vec2::new(0.0, plot.d * 0.4), Vec2::new(plot.w, plot.d * 1.8)).contains(p));
+            // A cross aisle through the middle.
+            if inside && !hall && col != 0 {
+                stalls.push(p);
+            }
+        }
+    }
+    let rank = |p: &Pos2| Vec2::new(p.x - heart.x, (p.y - heart.y) * 1.3).length();
+    stalls.sort_by(|a, b| rank(a).total_cmp(&rank(b)));
+    stalls.truncate(64);
 
     // Each trade keeps to the kind of ground it needs, its buildings apart.
     let counts = buildings(w, s);
@@ -786,6 +879,19 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
                     fronts.push(((far + back * 2.0 * bu) / busy, spot, face, size));
                 }
             }
+        }
+    }
+    // The best houses close the square, facing in.
+    for k in 0..square.len() {
+        let (a, b) = (square[k], square[(k + 1) % square.len()]);
+        let n = (a.distance(b) / (1.15 * bu)).floor().max(1.0) as usize;
+        for i in 0..n {
+            let p = a.lerp(b, (i as f32 + 0.5) / n as f32);
+            let out = (p - heart).normalized();
+            let (face, size) = facing(-out);
+            let size = size * bu;
+            let spot = p + out * (6.0 * unit + size.x * 0.5 * out.x.abs() + size.y * 0.5 * out.y.abs());
+            fronts.push((-1.0, spot, face, size));
         }
     }
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -1007,7 +1113,17 @@ fn lay(w: &World, s: usize, area: Rect, unit: f32, site: &Site) -> Plan {
         }
     }
 
-    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
+    // The ways as one network, with a door to it from all that send or take
+    // goods. Journeys run from each store, and from the square.
+    let mut ring = square.clone();
+    ring.push(square[0]);
+    let apron: Vec<Pos2> = shore.iter().map(|&p| p - seaward * 0.7 * bu).collect();
+    let ways: Vec<&[Pos2]> = std::iter::once(&road[..]).chain(lanes.iter().map(Vec::as_slice)).chain([&ring[..], &apron[..]]).collect();
+    let doors: Vec<Pos2> = piers.iter().copied().chain(sites.iter().flatten().map(|p| p.at)).collect();
+    let hubs: Vec<Pos2> = stores.iter().map(|p| p.at).chain([heart]).collect();
+    let net = Net::new(&ways, &doors, &hubs, &wet, bu);
+
+    Plan { area, unit, bu, harbour, seaward, heart, road, lanes, square, piers, port, shore, mole, kontors, stalls, net, church, yard_of_graves: graves, hall, stores, civic, sites, fields, houses: homes, trees, yard, walls, towers }
 }
 
 #[cfg(test)]
@@ -1107,6 +1223,25 @@ mod tests {
         }
         let (least, most) = reach.iter().fold((f32::MAX, 0.0_f32), |(a, b), &r| (a.min(r), b.max(r)));
         assert!(most > 1.4 * least, "{reach:?}");
+    }
+
+    #[test]
+    fn streets_reach_every_pier_and_workshop_from_every_store() {
+        let mut w = world();
+        let west = |p: Vec2| p.x < -420.0;
+        for t in 0..w.settlements.len() {
+            peopled(&mut w, t, 40);
+            let plan = lay_out(&w, t, &Site { water: Some(Vec2::new(-1.0, 0.0)), wet: &west, gates: Vec::new(), peak: 0, afield: 0.0 });
+            let doors = plan.piers.iter().copied().chain(plan.sites.iter().flatten().map(|p| p.at));
+            for door in doors {
+                for hub in 0..=plan.stores.len() {
+                    let way = plan.net.path(hub, door).unwrap();
+                    let end = way[way.len() - 1];
+                    assert!(end.distance(door) < plan.bu, "town {t}: stops {} short of {door:?}", end.distance(door) / plan.bu);
+                    assert!(way.iter().all(|p| !west(p.to_vec2())), "town {t}: through the water");
+                }
+            }
+        }
     }
 
     #[test]
