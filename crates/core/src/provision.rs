@@ -53,6 +53,10 @@ impl World {
         daily * rules.cargo_days / self.harbours().max(1) as f64
     }
 
+    pub(crate) fn quay_prices(&self) -> bool {
+        self.config.provision.as_ref().and_then(|p| p.export.as_ref()).is_some_and(|e| e.quay_prices)
+    }
+
     /// Whether a town's merchants gather cargoes: a port of some size.
     pub(crate) fn exports(&self, s: usize) -> bool {
         let town = &self.settlements[s];

@@ -289,7 +289,13 @@ pub fn window(map: &Map, worked: &[bool], dry: f32, from: (f32, f32), to: (f32, 
         .map(|i| {
             let u = from.0 + ((i % size[0]) as f32 + 0.5) * each.0;
             let v = from.1 + ((i / size[0]) as f32 + 0.5) * each.1;
-            let c = country.close(u, v, country.colour(u, v), each.0);
+            let mut c = country.close(u, v, country.colour(u, v), each.0);
+            // Close enough to see it, the land has tufts and clods.
+            if each.0 < 1.0 / 450.0 && c[2] < c[1] {
+                let near = ((1.0 / 450.0 - each.0) * 1400.0).min(1.0);
+                let grain = (noise(u * 120.0, v * 120.0, 31) - 0.5) * 0.2 + (noise(u * 31.0, v * 31.0, 32) - 0.5) * 0.14 + (noise(u * 420.0, v * 420.0, 33) - 0.5) * 0.12;
+                c = lit(c, 1.0 + grain * near);
+            }
             Color32::from_rgb(c[0] as u8, c[1] as u8, c[2] as u8)
         })
         .collect();
@@ -303,6 +309,12 @@ pub fn wet(map: &Map, u: f32, v: f32) -> bool {
     let (x, y) = (u + dx, v + dy);
     let sea: f32 = country.around(x, y).iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
     sea > 0.51 || country.river(x, y) < 0.33
+}
+
+/// The tile whose country is painted at a spot, if it is on the map.
+pub fn tile_at(map: &Map, u: f32, v: f32) -> Option<usize> {
+    let (dx, dy) = bend(u, v);
+    map.index((u + dx).floor() as i64, (v + dy).floor() as i64)
 }
 
 struct Picture {

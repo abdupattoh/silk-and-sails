@@ -508,7 +508,7 @@ fn port_merchants_buy_for_the_ships_only_what_a_town_can_spare() {
         c.market.export_demand = 0.0;
         let p = c.provision.as_mut().unwrap();
         p.from_people = u32::MAX;
-        p.export = Some(sim_core::config::Export { reserve_days: reserve, cargo_days: 40.0 });
+        p.export = Some(sim_core::config::Export { reserve_days: reserve, cargo_days: 40.0, quay_prices: false });
         // Merchants set the size of port that gathers, so keep their rules.
         c.merchants = pack(0).merchants;
         let w = run(c, 360);

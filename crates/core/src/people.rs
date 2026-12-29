@@ -137,6 +137,26 @@ impl World {
         }
     }
 
+    /// What a day's work in a town buys, in meals, marked down by the share
+    /// of its workers for whom there is no place.
+    pub fn real_wage(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let trades = town.sites.len().min(town.groups.len());
+        let workers: f64 = town.groups[..trades].iter().map(|g| g.people).sum();
+        if workers <= 0.0 {
+            return 0.0;
+        }
+        let pay = town.groups[..trades].iter().map(|g| g.earns * g.people).sum::<f64>() / workers;
+        // The cheapest meal to be had.
+        let meal = |stocked: bool| {
+            let goods = self.config.goods.iter().enumerate().filter(|(g, good)| good.food > 0.0 && (!stocked || town.stock[*g] >= 1.0));
+            goods.map(|(g, good)| if stocked { self.price(s, g) / good.food } else { good.base_price / good.food }).min_by(f64::total_cmp)
+        };
+        let meal = meal(true).or_else(|| meal(false)).unwrap_or(1.0);
+        let idle: f64 = (0..trades).map(|w| (town.groups[w].people - self.places(s, w) / self.config.labour.workforce).max(0.0)).sum();
+        pay / meal.max(1e-9) * (1.0 - idle / workers).clamp(0.2, 1.0)
+    }
+
     /// Some leave a smaller place for one at least twice its size that is
     /// tolerably fed: a city draws even when life there is harder.
     fn seek_town(&mut self, from: usize) {
@@ -145,13 +165,19 @@ impl World {
         if p.town_pull <= 0.0 || town.population == 0 {
             return;
         }
+        let wage_pull = p.wage_pull;
+        let here = if wage_pull { self.real_wage(from).max(1e-9) } else { 1.0 };
         // Larger places draw more, nearer ones too.
         let choices: Vec<(f64, usize, u32)> = (0..self.settlements.len())
             .filter_map(|to| {
                 let there = &self.settlements[to];
                 let days = self.routes[0].get(from, to)?.days;
-                (there.population >= 2 * town.population && there.comfort >= p.content - p.better_by && days <= p.hear_days)
-                    .then(|| (f64::from(there.population) * (1.0 + self.built(to, |w| w.draw)) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
+                if !(there.population >= 2 * town.population && there.comfort >= p.content - p.better_by && days <= p.hear_days) {
+                    return None;
+                }
+                // How much better a day's work pays there, if that is asked.
+                let better = if wage_pull { self.real_wage(to) / here } else { 1.0 };
+                (better >= 0.95).then(|| (better.min(3.0) * f64::from(there.population) * (1.0 + self.built(to, |w| w.draw)) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
             })
             .collect();
         let total: f64 = choices.iter().map(|c| c.0).sum();

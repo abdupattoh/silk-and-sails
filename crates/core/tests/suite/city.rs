@@ -124,3 +124,40 @@ fn a_technique_waits_for_its_year() {
     }
     assert!(improved(&w));
 }
+
+#[test]
+fn moving_for_wages_and_quay_prices_make_and_lose_nothing() {
+    let mut c = city(true).config.clone();
+    c.people.wage_pull = true;
+    if let Some(export) = c.provision.as_mut().and_then(|p| p.export.as_mut()) {
+        export.quay_prices = true;
+    }
+    let mut w = World::new(c);
+    let money = w.total_money();
+    let goods = w.config.goods.len();
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    for _ in 0..400 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4);
+    for (g, began) in start.iter().enumerate() {
+        let t = &w.totals;
+        let expected = began + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+        assert!((w.goods_in_world(g) - expected).abs() < 1e-3, "good {g}: {} against {expected}", w.goods_in_world(g));
+    }
+}
+
+#[test]
+fn a_days_work_buys_something_where_there_is_work() {
+    let mut w = city(true);
+    for _ in 0..90 {
+        w.step();
+    }
+    let big = largest(&w);
+    assert!(w.real_wage(big) > 0.0);
+    // With nothing earned, nothing is bought.
+    for group in &mut w.settlements[big].groups {
+        group.earns = 0.0;
+    }
+    assert_eq!(w.real_wage(big), 0.0);
+}

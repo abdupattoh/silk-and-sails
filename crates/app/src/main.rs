@@ -8,6 +8,7 @@ mod dock;
 mod townmap;
 mod family;
 mod figures;
+mod country;
 mod ground;
 mod graphs;
 mod layout;
@@ -29,14 +30,6 @@ use rules::{Topic, heading};
 use sim_core::folk::Register;
 use sim_core::ledger::Ledger;
 use sim_core::{Config, Day, Log, Place, Terrain, World};
-
-/// A farmhouse seen from the road: walls and a thatched roof.
-fn farmhouse(painter: &egui::Painter, at: Pos2, size: f32) {
-    let walls = Rect::from_center_size(at, Vec2::new(size * 2.0, size * 1.2));
-    painter.rect_filled(walls, 0.0, Color32::from_rgb(206, 188, 152));
-    let roof = vec![walls.left_top() + Vec2::new(-size * 0.2, 0.0), at - Vec2::new(0.0, size * 1.7), walls.right_top() + Vec2::new(size * 0.2, 0.0)];
-    painter.add(egui::Shape::convex_polygon(roof, Color32::from_rgb(122, 92, 54), Stroke::new(0.6, Color32::from_black_alpha(150))));
-}
 
 /// Set by build.rs from the commit history.
 const VERSION: &str = env!("APP_VERSION");
@@ -1232,45 +1225,13 @@ impl App {
             painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
         }
 
-        // Farmsteads out on the land, and on market day their carts. A roof for
-        // each household, gathered in a few hamlets to a tile.
+        // Lanes, farmsteads and trees out on the land, and on market day carts.
         if tile >= DETAIL_TILE {
-            let each = real::each(&w.config);
+            country::draw(&painter, &pictures, w, &self.towns_on_map.farms, &country::View { origin, tile, unit, area });
             for home in self.towns_on_map.farms.iter().filter(|f| f.people >= 1.0) {
-                let at = centre(home.tile);
-                if !area.expand(tile).contains(at) {
-                    continue;
-                }
-                let households = (home.people * each / w.config.people.house_size).round() as usize;
-                // From high up a roof stands for several.
-                let most = if unit < SPRITE_UNIT { 24 } else { 80 };
-                let roofs = households.clamp(1, most);
-                let hamlets = roofs.div_ceil(8).max(3);
-                let here = Vec2::new((home.tile % cols) as f32 + 0.5, (home.tile / cols) as f32 + 0.5);
-                let own = w.settlements[home.town].tile == home.tile;
-                for k in 0..roofs {
-                    let luck = |n: usize, salt: u32| art::jitter(home.tile * 31 + n, salt) - 0.5;
-                    let hamlet = k % hamlets;
-                    let mut middle = Vec2::new(luck(hamlet, 3), luck(hamlet, 41)) * 0.8;
-                    // The town's own ground is left to the town.
-                    if own && middle.length() < 0.25 {
-                        middle = if middle.length() > 0.01 { middle.normalized() * 0.3 } else { Vec2::new(0.3, 0.0) };
-                    }
-                    let spot = here + middle + Vec2::new(luck(k, 5), luck(k, 7)) * 0.1;
-                    let pos = origin + spot * tile;
-                    if !area.expand(20.0).contains(pos) || (unit >= SPRITE_UNIT && ground::wet(&w.map, spot.x, spot.y)) {
-                        continue;
-                    }
-                    // True to size once that is larger than a mark would be.
-                    if unit >= 3.0 {
-                        let kind = if k % 5 == 0 { "barn" } else { "cottage" };
-                        pictures.draw(&painter, kind, 0, pos, unit * if k % 5 == 0 { 1.0 } else { 0.8 }, 0.0, Color32::WHITE);
-                    } else {
-                        farmhouse(&painter, pos, (unit * 1.2).max(2.6));
-                    }
-                }
                 // One day in seven, to market and back.
-                if zoom >= ICON_ZOOM && (w.day + home.tile as u64) % 7 == 0 {
+                let at = centre(home.tile);
+                if zoom >= ICON_ZOOM && area.expand(tile).contains(at) && (w.day + home.tile as u64) % 7 == 0 {
                     let there = origin + self.towns_on_map.at(w, home.town) * tile;
                     let along = ((time * 0.25 + home.tile as f64 * 0.37) % 2.0) as f32;
                     let cart = at.lerp(there, 1.0 - (1.0 - along).abs());
@@ -1284,7 +1245,7 @@ impl App {
             .then(|| {
                 let from = |s: usize| (origin + self.towns_on_map.at(w, s) * tile).distance(area.center());
                 (0..w.settlements.len())
-                    .filter(|&s| w.settlements[s].outside.is_none() && from(s) < area.size().length() * 0.7)
+                    .filter(|&s| w.settlements[s].outside.is_none() && from(s) < area.size().length() * 0.7 + unit * 140.0)
                     .min_by(|&a, &b| from(a).total_cmp(&from(b)))
             })
             .flatten();

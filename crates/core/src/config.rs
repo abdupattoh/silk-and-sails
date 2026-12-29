@@ -492,6 +492,10 @@ pub struct People {
     #[serde(default)]
     pub town_pull: f64,
     pub better_by: f64,
+    /// Whether people only leave for a larger town where a day's work buys
+    /// about as much as at home or more, rather than for its size alone.
+    #[serde(default)]
+    pub wage_pull: bool,
     /// Days' walk within which households hear of a town.
     pub hear_days: u32,
     pub travel_cost_per_day: f64,
@@ -704,6 +708,11 @@ pub struct Export {
     /// Days of what the markets over the sea buy that the quays gather, between
     /// them.
     pub cargo_days: f64,
+    /// Whether what is piled up on a quay beyond the town's own needs and
+    /// stores goes at a price that ships can buy it at, rather than at the
+    /// dear price of a rich port.
+    #[serde(default)]
+    pub quay_prices: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]

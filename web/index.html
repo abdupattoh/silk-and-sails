@@ -8,13 +8,61 @@
     html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1b1b; }
     /* A finger on the page moves the simulation, not the page. */
     canvas { width: 100%; height: 100%; touch-action: none; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+               gap: 12px; background: #eadbb8; color: #3c2c18; font: 16px/1.4 Georgia, serif; text-align: center; }
+    #loading h1 { margin: 0; font-size: 28px; }
+    #track { width: min(70vw, 340px); height: 10px; border: 1px solid #7a5c36; border-radius: 6px; overflow: hidden; }
+    #bar { width: 0; height: 100%; background: #7a5c36; }
+    #note { min-height: 1.4em; font-size: 14px; }
   </style>
 </head>
 <body>
   <canvas id="sim"></canvas>
+  <div id="loading">
+    <h1>Silk and Sails</h1>
+    <div id="version">&nbsp;</div>
+    <div id="track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+    <div id="note">Loading&hellip;</div>
+  </div>
   <script type="module">
     import init from "./pkg/sim-app.js";
-    init();
+
+    const el = (id) => document.getElementById(id);
+    const show = (share) => {
+      el("bar").style.width = `${share * 100}%`;
+      el("track").setAttribute("aria-valuenow", Math.round(share * 100));
+    };
+
+    async function load() {
+      let build = {};
+      try {
+        build = await (await fetch("./pkg/build.json", { cache: "no-store" })).json();
+      } catch { /* Without it there is no version or share to show. */ }
+      if (build.version) el("version").textContent = build.version;
+
+      const reply = await fetch("./pkg/sim-app_bg.wasm");
+      if (!reply.ok) throw new Error(`the download failed (${reply.status})`);
+      let got = 0;
+      const counted = reply.body.pipeThrough(new TransformStream({
+        transform(chunk, out) {
+          got += chunk.byteLength;
+          const mb = (got / 1e6).toFixed(1);
+          if (build.bytes) {
+            show(Math.min(got / build.bytes, 1));
+            el("note").textContent = `${mb} of ${(build.bytes / 1e6).toFixed(1)} MB`;
+          } else {
+            el("note").textContent = `${mb} MB`;
+          }
+          out.enqueue(chunk);
+        },
+      }));
+      await init({ module_or_path: new Response(counted, { headers: { "Content-Type": "application/wasm" } }) });
+      el("loading").remove();
+    }
+
+    load().catch((error) => {
+      el("note").textContent = `Could not start: ${error.message ?? error}`;
+    });
   </script>
 </body>
 </html>

@@ -931,7 +931,16 @@ impl World {
         if let Some(k) = self.settlements[s].outside {
             self.abroad_price(k, g) * self.money_level(s)
         } else if self.settlements[s].used[g] {
-            self.money_level(s)
+            let level = self.money_level(s);
+            let town = &self.settlements[s];
+            // A glut beyond what the town and its stores want is priced for
+            // the ships, the more so the larger it is.
+            let over = town.stock[g] - town.target[g] - town.held[g];
+            if over > 0.0 && level > 1.0 && town.harbour && self.quay_prices() {
+                level - (level - 1.0) * (over / (2.0 * town.target[g])).min(1.0)
+            } else {
+                level
+            }
         } else {
             1.0
         }

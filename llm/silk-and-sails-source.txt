@@ -1,4 +1,4 @@
-Version: v0.30.185
+Version: v0.30.186
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -92,6 +92,7 @@ Files:
   crates/app/src/assets.rs
   crates/app/src/buildings.rs
   crates/app/src/cards.rs
+  crates/app/src/country.rs
   crates/app/src/dock.rs
   crates/app/src/family.rs
   crates/app/src/figures.rs
@@ -3025,6 +3026,9 @@ cd "$(dirname "$0")"
 ./tools/bundle-source.sh
 cargo build --release -p sim-app --target wasm32-unknown-unknown
 wasm-bindgen target/wasm32-unknown-unknown/release/sim-app.wasm --out-dir web/pkg --target web --no-typescript
+# For the loading bar: the size is of the file as unpacked, which the server's
+# own figure for a compressed download is not.
+printf '{"version":"%s","bytes":%s}\n' "$(cat llm/VERSION.txt)" "$(wc -c < web/pkg/sim-app_bg.wasm)" > web/pkg/build.json
 
 ===== FILE: crates/core/Cargo.toml =====
 
@@ -6011,13 +6015,61 @@ tools = { price = 1.35, daily = 10.0 }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1b1b; }
     /* A finger on the page moves the simulation, not the page. */
     canvas { width: 100%; height: 100%; touch-action: none; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+               gap: 12px; background: #eadbb8; color: #3c2c18; font: 16px/1.4 Georgia, serif; text-align: center; }
+    #loading h1 { margin: 0; font-size: 28px; }
+    #track { width: min(70vw, 340px); height: 10px; border: 1px solid #7a5c36; border-radius: 6px; overflow: hidden; }
+    #bar { width: 0; height: 100%; background: #7a5c36; }
+    #note { min-height: 1.4em; font-size: 14px; }
   </style>
 </head>
 <body>
   <canvas id="sim"></canvas>
+  <div id="loading">
+    <h1>Silk and Sails</h1>
+    <div id="version">&nbsp;</div>
+    <div id="track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+    <div id="note">Loading&hellip;</div>
+  </div>
   <script type="module">
     import init from "./pkg/sim-app.js";
-    init();
+
+    const el = (id) => document.getElementById(id);
+    const show = (share) => {
+      el("bar").style.width = `${share * 100}%`;
+      el("track").setAttribute("aria-valuenow", Math.round(share * 100));
+    };
+
+    async function load() {
+      let build = {};
+      try {
+        build = await (await fetch("./pkg/build.json", { cache: "no-store" })).json();
+      } catch { /* Without it there is no version or share to show. */ }
+      if (build.version) el("version").textContent = build.version;
+
+      const reply = await fetch("./pkg/sim-app_bg.wasm");
+      if (!reply.ok) throw new Error(`the download failed (${reply.status})`);
+      let got = 0;
+      const counted = reply.body.pipeThrough(new TransformStream({
+        transform(chunk, out) {
+          got += chunk.byteLength;
+          const mb = (got / 1e6).toFixed(1);
+          if (build.bytes) {
+            show(Math.min(got / build.bytes, 1));
+            el("note").textContent = `${mb} of ${(build.bytes / 1e6).toFixed(1)} MB`;
+          } else {
+            el("note").textContent = `${mb} MB`;
+          }
+          out.enqueue(chunk);
+        },
+      }));
+      await init({ module_or_path: new Response(counted, { headers: { "Content-Type": "application/wasm" } }) });
+      el("loading").remove();
+    }
+
+    load().catch((error) => {
+      el("note").textContent = `Could not start: ${error.message ?? error}`;
+    });
   </script>
 </body>
 </html>
@@ -8217,6 +8269,10 @@ pub struct People {
     #[serde(default)]
     pub town_pull: f64,
     pub better_by: f64,
+    /// Whether people only leave for a larger town where a day's work buys
+    /// about as much as at home or more, rather than for its size alone.
+    #[serde(default)]
+    pub wage_pull: bool,
     /// Days' walk within which households hear of a town.
     pub hear_days: u32,
     pub travel_cost_per_day: f64,
@@ -8429,6 +8485,11 @@ pub struct Export {
     /// Days of what the markets over the sea buy that the quays gather, between
     /// them.
     pub cargo_days: f64,
+    /// Whether what is piled up on a quay beyond the town's own needs and
+    /// stores goes at a price that ships can buy it at, rather than at the
+    /// dear price of a rich port.
+    #[serde(default)]
+    pub quay_prices: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -9461,7 +9522,7 @@ impl World {
         for (g, daily) in demand.into_iter().enumerate() {
             let days = self.days_held(s, g);
             // Room on the quay for the cargo gathering there.
-            let cargo = if self.exports(s) { self.export_cargo(g) } else { 0.0 };
+            let cargo = if self.exports(s) && !self.quay_prices() { self.export_cargo(g) } else { 0.0 };
             let made = works.iter().any(|&(r, capacity)| {
                 let r = &self.config.recipes[r];
                 capacity > 0.0 && (r.output == self.config.goods[g].name || r.byproducts.contains_key(&self.config.goods[g].name))
@@ -13450,7 +13511,16 @@ impl World {
         if let Some(k) = self.settlements[s].outside {
             self.abroad_price(k, g) * self.money_level(s)
         } else if self.settlements[s].used[g] {
-            self.money_level(s)
+            let level = self.money_level(s);
+            let town = &self.settlements[s];
+            // A glut beyond what the town and its stores want is priced for
+            // the ships, the more so the larger it is.
+            let over = town.stock[g] - town.target[g] - town.held[g];
+            if over > 0.0 && level > 1.0 && town.harbour && self.quay_prices() {
+                level - (level - 1.0) * (over / (2.0 * town.target[g])).min(1.0)
+            } else {
+                level
+            }
         } else {
             1.0
         }
@@ -15856,6 +15926,26 @@ impl World {
         }
     }
 
+    /// What a day's work in a town buys, in meals, marked down by the share
+    /// of its workers for whom there is no place.
+    pub fn real_wage(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let trades = town.sites.len().min(town.groups.len());
+        let workers: f64 = town.groups[..trades].iter().map(|g| g.people).sum();
+        if workers <= 0.0 {
+            return 0.0;
+        }
+        let pay = town.groups[..trades].iter().map(|g| g.earns * g.people).sum::<f64>() / workers;
+        // The cheapest meal to be had.
+        let meal = |stocked: bool| {
+            let goods = self.config.goods.iter().enumerate().filter(|(g, good)| good.food > 0.0 && (!stocked || town.stock[*g] >= 1.0));
+            goods.map(|(g, good)| if stocked { self.price(s, g) / good.food } else { good.base_price / good.food }).min_by(f64::total_cmp)
+        };
+        let meal = meal(true).or_else(|| meal(false)).unwrap_or(1.0);
+        let idle: f64 = (0..trades).map(|w| (town.groups[w].people - self.places(s, w) / self.config.labour.workforce).max(0.0)).sum();
+        pay / meal.max(1e-9) * (1.0 - idle / workers).clamp(0.2, 1.0)
+    }
+
     /// Some leave a smaller place for one at least twice its size that is
     /// tolerably fed: a city draws even when life there is harder.
     fn seek_town(&mut self, from: usize) {
@@ -15864,13 +15954,19 @@ impl World {
         if p.town_pull <= 0.0 || town.population == 0 {
             return;
         }
+        let wage_pull = p.wage_pull;
+        let here = if wage_pull { self.real_wage(from).max(1e-9) } else { 1.0 };
         // Larger places draw more, nearer ones too.
         let choices: Vec<(f64, usize, u32)> = (0..self.settlements.len())
             .filter_map(|to| {
                 let there = &self.settlements[to];
                 let days = self.routes[0].get(from, to)?.days;
-                (there.population >= 2 * town.population && there.comfort >= p.content - p.better_by && days <= p.hear_days)
-                    .then(|| (f64::from(there.population) * (1.0 + self.built(to, |w| w.draw)) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
+                if !(there.population >= 2 * town.population && there.comfort >= p.content - p.better_by && days <= p.hear_days) {
+                    return None;
+                }
+                // How much better a day's work pays there, if that is asked.
+                let better = if wage_pull { self.real_wage(to) / here } else { 1.0 };
+                (better >= 0.95).then(|| (better.min(3.0) * f64::from(there.population) * (1.0 + self.built(to, |w| w.draw)) / (1.0 + f64::from(days) / f64::from(p.hear_days)), to, days))
             })
             .collect();
         let total: f64 = choices.iter().map(|c| c.0).sum();
@@ -16033,6 +16129,10 @@ impl World {
         let name = &self.config.goods[g].name;
         let daily: f64 = self.config.outside.iter().filter_map(|m| m.goods.get(name)).filter(|o| o.price >= 1.0).map(|o| o.daily).sum();
         daily * rules.cargo_days / self.harbours().max(1) as f64
+    }
+
+    pub(crate) fn quay_prices(&self) -> bool {
+        self.config.provision.as_ref().and_then(|p| p.export.as_ref()).is_some_and(|e| e.quay_prices)
     }
 
     /// Whether a town's merchants gather cargoes: a port of some size.
@@ -16885,6 +16985,43 @@ fn a_technique_waits_for_its_year() {
     assert!(improved(&w));
 }
 
+#[test]
+fn moving_for_wages_and_quay_prices_make_and_lose_nothing() {
+    let mut c = city(true).config.clone();
+    c.people.wage_pull = true;
+    if let Some(export) = c.provision.as_mut().and_then(|p| p.export.as_mut()) {
+        export.quay_prices = true;
+    }
+    let mut w = World::new(c);
+    let money = w.total_money();
+    let goods = w.config.goods.len();
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    for _ in 0..400 {
+        w.step();
+    }
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4);
+    for (g, began) in start.iter().enumerate() {
+        let t = &w.totals;
+        let expected = began + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+        assert!((w.goods_in_world(g) - expected).abs() < 1e-3, "good {g}: {} against {expected}", w.goods_in_world(g));
+    }
+}
+
+#[test]
+fn a_days_work_buys_something_where_there_is_work() {
+    let mut w = city(true);
+    for _ in 0..90 {
+        w.step();
+    }
+    let big = largest(&w);
+    assert!(w.real_wage(big) > 0.0);
+    // With nothing earned, nothing is bought.
+    for group in &mut w.settlements[big].groups {
+        group.earns = 0.0;
+    }
+    assert_eq!(w.real_wage(big), 0.0);
+}
+
 ===== FILE: crates/core/tests/suite/economy.rs =====
 
 use sim_core::{Move, Config, Day, Terrain, World};
@@ -17397,7 +17534,7 @@ fn port_merchants_buy_for_the_ships_only_what_a_town_can_spare() {
         c.market.export_demand = 0.0;
         let p = c.provision.as_mut().unwrap();
         p.from_people = u32::MAX;
-        p.export = Some(sim_core::config::Export { reserve_days: reserve, cargo_days: 40.0 });
+        p.export = Some(sim_core::config::Export { reserve_days: reserve, cargo_days: 40.0, quay_prices: false });
         // Merchants set the size of port that gathers, so keep their rules.
         c.merchants = pack(0).merchants;
         let w = run(c, 360);
@@ -20445,6 +20582,170 @@ impl Card {
     }
 }
 
+===== FILE: crates/app/src/country.rs =====
+
+//! The country close to: the lanes and farmsteads of the people who live out
+//! on the land, and the trees of woods, hedges and yards.
+
+use crate::{art, assets, ground, scene, sprites, way_tile, winding};
+use eframe::egui::{Color32, Painter, Pos2, Rect, Vec2};
+use sim_core::{Farmstead, Terrain, World};
+
+/// What the view looks like: where the map's corner is, how large a tile and a
+/// model unit are, and what of the screen is being drawn.
+pub struct View {
+    pub origin: Pos2,
+    pub tile: f32,
+    pub unit: f32,
+    pub area: Rect,
+}
+
+/// Trees stand on a lattice this fine, in model units, thinned as the view
+/// draws back.
+const PLOT: f32 = 2.5;
+
+/// How small a thing of the country is ever drawn, in points to a model unit:
+/// from high up it is shown larger than life, to be seen at all.
+const LEAST: f32 = 2.4;
+
+enum Thing<'a> {
+    Tree(&'a str, f32),
+    House(&'a str, f32),
+}
+
+pub fn draw(painter: &Painter, pictures: &sprites::Sprites, w: &World, farms: &[Farmstead], v: &View) {
+    let scenery = assets::of(w).1;
+    let year = scene::Year::of(w);
+    let cols = w.map.width;
+    // Tiles to a model unit.
+    let bu = v.unit / v.tile;
+    let screen = |p: Vec2| v.origin + p * v.tile;
+    let seen = v.area.expand(3.0 * v.unit.max(LEAST));
+    let size = v.unit.max(LEAST);
+    let tree = |n: usize| -> &str {
+        if scenery.broadleaf.is_empty() || (n % 5 == 0 && !scenery.conifer.is_empty()) {
+            scenery.conifer.get(n % scenery.conifer.len().max(1)).map_or("", String::as_str)
+        } else {
+            &scenery.broadleaf[n % scenery.broadleaf.len()][year.at(n) as usize]
+        }
+    };
+    let mut things: Vec<(Pos2, Thing)> = Vec::new();
+
+    // Each farmed tile has a track that leads on towards its town, and its
+    // households in a few hamlets off the track.
+    let lane = |points: Vec<Pos2>, wide: f32| {
+        pictures.way(painter, sprites::Ground::Earth, &points, wide, wide * 0.4, v.origin, 130.0 * size, Color32::from_white_alpha(215));
+    };
+    let wide = (v.unit * 0.55).max(1.0);
+    for home in farms.iter().filter(|f| f.people >= 1.0) {
+        let here = Vec2::new((home.tile % cols) as f32 + 0.5, (home.tile / cols) as f32 + 0.5);
+        if !v.area.expand(v.tile * 1.5).contains(screen(here)) {
+            continue;
+        }
+        let hub = way_tile(home.tile, cols);
+        let town = w.settlements[home.town].tile;
+        let far = |i: usize| ((i % cols) as f32 - (town % cols) as f32).hypot((i / cols) as f32 - (town / cols) as f32);
+        let next = w.map.neighbours(home.tile).min_by(|&a, &b| far(a).total_cmp(&far(b))).filter(|&n| far(n) < far(home.tile));
+        if let Some(n) = next {
+            lane((0..=16).map(|k| screen(winding(&w.map, home.tile, n, k as f32 / 16.0))).collect(), wide);
+        }
+        let households = (home.people * crate::real::each(&w.config) / w.config.people.house_size).round() as usize;
+        // From high up a roof stands for several.
+        let roofs = households.clamp(1, if v.unit < LEAST { 18 } else { 80 });
+        let hamlets = roofs.div_ceil(10).max(3);
+        let luck = |n: usize, salt: u32| art::jitter(home.tile * 31 + n, salt) - 0.5;
+        let own = town == home.tile;
+        let middles: Vec<Vec2> = (0..hamlets)
+            .map(|h| {
+                let mut by = Vec2::new(luck(h, 3), luck(h, 41)) * 0.8;
+                // The town's own ground is left to the town.
+                if own && by.length() < 0.25 {
+                    by = if by.length() > 0.01 { by.normalized() * 0.3 } else { Vec2::new(0.3, 0.0) };
+                }
+                here + by
+            })
+            .collect();
+        for (h, &middle) in middles.iter().enumerate() {
+            if ground::wet(&w.map, middle.x, middle.y) {
+                continue;
+            }
+            let across = (hub - middle).rot90() * luck(h, 9) * 0.5;
+            let way = (0..=12).map(|k| {
+                let t = k as f32 / 12.0;
+                middle + (hub - middle) * t + across * (std::f32::consts::PI * t).sin()
+            });
+            // It stops at the water, should water lie between.
+            lane(way.take_while(|p| !ground::wet(&w.map, p.x, p.y)).map(screen).collect(), wide * 0.8);
+            // A lane through the hamlet, and trees in its yards.
+            let along = Vec2::new(1.0, luck(h, 11)).normalized() * 9.0 * bu;
+            lane(vec![screen(middle - along), screen(middle), screen(middle + along)], wide * 0.7);
+            // Stock on the grass beside it.
+            if v.unit >= 6.0 {
+                for k in 0..6 {
+                    let n = h * 16 + k;
+                    let spot = middle + Vec2::new(8.0 + luck(n, 19) * 7.0, 7.0 + luck(n, 23) * 4.0) * bu;
+                    if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
+                        things.push((screen(spot), Thing::House("sheep", v.unit)));
+                    }
+                }
+            }
+            for k in 0..16 {
+                let n = h * 16 + k;
+                let spot = middle + Vec2::new(luck(n, 13), luck(n, 17)) * 17.0 * bu;
+                if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
+                    things.push((screen(spot), Thing::Tree(tree(home.tile + n), size * 0.85)));
+                }
+            }
+        }
+        for k in 0..roofs {
+            let middle = middles[k % hamlets];
+            // Either side of the hamlet's lane, a few deep.
+            let along = Vec2::new(1.0, luck(k % hamlets, 11)).normalized();
+            let step = (k / hamlets) as f32;
+            let side = if (k / hamlets) % 2 == 0 { 1.0 } else { -1.0 };
+            let spot = middle + along * ((step / 2.0).floor() - 2.0 + luck(k, 5) * 0.5) * 3.2 * bu + along.rot90() * side * (2.0 + luck(k, 7)) * bu;
+            if seen.contains(screen(spot)) && !ground::wet(&w.map, spot.x, spot.y) {
+                let barn = k % 5 == 4;
+                things.push((screen(spot), Thing::House(if barn { "barn" } else { "cottage" }, size * if barn { 1.0 } else { 0.85 })));
+            }
+        }
+    }
+
+    // Woods, hedgerow and field trees, on a lattice that stays put.
+    if v.unit >= crate::SPRITE_UNIT {
+        let fine = PLOT * bu;
+        let mut skip = 1_i64;
+        while fine * v.tile * (skip as f32) < 15.0 {
+            skip *= 2;
+        }
+        let step = fine * skip as f32;
+        let from = (seen.min - v.origin) / v.tile;
+        let to = (seen.max - v.origin) / v.tile;
+        for j in (from.y / step).floor() as i64..=(to.y / step).ceil() as i64 {
+            for i in (from.x / step).floor() as i64..=(to.x / step).ceil() as i64 {
+                let n = (i * skip * 92821 + j * skip * 68917).unsigned_abs() as usize;
+                let spot = Vec2::new(i as f32 + art::jitter(n, 71) - 0.5, j as f32 + art::jitter(n, 72) - 0.5) * step;
+                let Some(at) = ground::tile_at(&w.map, spot.x, spot.y) else { continue };
+                let share = match w.map.at(at) {
+                    Terrain::Forest => 0.9,
+                    Terrain::Mountain => 0.15,
+                    Terrain::Sea => 0.0,
+                    _ => 0.09,
+                };
+                if art::jitter(n, 73) < share && !ground::wet(&w.map, spot.x, spot.y) {
+                    things.push((screen(spot), Thing::Tree(tree(n), size * (0.8 + 0.4 * art::jitter(n, 74)))));
+                }
+            }
+        }
+    }
+
+    things.sort_by(|a, b| a.0.y.total_cmp(&b.0.y));
+    for (at, thing) in things {
+        let (Thing::Tree(name, unit) | Thing::House(name, unit)) = thing;
+        pictures.draw(painter, name, 0, at, unit, 0.0, Color32::WHITE);
+    }
+}
+
 ===== FILE: crates/app/src/dock.rs =====
 
 //! Comings and goings in the town being looked at. A day in the model passes
@@ -21749,7 +22050,13 @@ pub fn window(map: &Map, worked: &[bool], dry: f32, from: (f32, f32), to: (f32, 
         .map(|i| {
             let u = from.0 + ((i % size[0]) as f32 + 0.5) * each.0;
             let v = from.1 + ((i / size[0]) as f32 + 0.5) * each.1;
-            let c = country.close(u, v, country.colour(u, v), each.0);
+            let mut c = country.close(u, v, country.colour(u, v), each.0);
+            // Close enough to see it, the land has tufts and clods.
+            if each.0 < 1.0 / 450.0 && c[2] < c[1] {
+                let near = ((1.0 / 450.0 - each.0) * 1400.0).min(1.0);
+                let grain = (noise(u * 120.0, v * 120.0, 31) - 0.5) * 0.2 + (noise(u * 31.0, v * 31.0, 32) - 0.5) * 0.14 + (noise(u * 420.0, v * 420.0, 33) - 0.5) * 0.12;
+                c = lit(c, 1.0 + grain * near);
+            }
             Color32::from_rgb(c[0] as u8, c[1] as u8, c[2] as u8)
         })
         .collect();
@@ -21763,6 +22070,12 @@ pub fn wet(map: &Map, u: f32, v: f32) -> bool {
     let (x, y) = (u + dx, v + dy);
     let sea: f32 = country.around(x, y).iter().filter(|&&(i, j, _)| country.at(i, j) == Terrain::Sea).map(|a| a.2).sum();
     sea > 0.51 || country.river(x, y) < 0.33
+}
+
+/// The tile whose country is painted at a spot, if it is on the map.
+pub fn tile_at(map: &Map, u: f32, v: f32) -> Option<usize> {
+    let (dx, dy) = bend(u, v);
+    map.index((u + dx).floor() as i64, (v + dy).floor() as i64)
 }
 
 struct Picture {
@@ -22480,6 +22793,7 @@ mod dock;
 mod townmap;
 mod family;
 mod figures;
+mod country;
 mod ground;
 mod graphs;
 mod layout;
@@ -22501,14 +22815,6 @@ use rules::{Topic, heading};
 use sim_core::folk::Register;
 use sim_core::ledger::Ledger;
 use sim_core::{Config, Day, Log, Place, Terrain, World};
-
-/// A farmhouse seen from the road: walls and a thatched roof.
-fn farmhouse(painter: &egui::Painter, at: Pos2, size: f32) {
-    let walls = Rect::from_center_size(at, Vec2::new(size * 2.0, size * 1.2));
-    painter.rect_filled(walls, 0.0, Color32::from_rgb(206, 188, 152));
-    let roof = vec![walls.left_top() + Vec2::new(-size * 0.2, 0.0), at - Vec2::new(0.0, size * 1.7), walls.right_top() + Vec2::new(size * 0.2, 0.0)];
-    painter.add(egui::Shape::convex_polygon(roof, Color32::from_rgb(122, 92, 54), Stroke::new(0.6, Color32::from_black_alpha(150))));
-}
 
 /// Set by build.rs from the commit history.
 const VERSION: &str = env!("APP_VERSION");
@@ -23704,45 +24010,13 @@ impl App {
             painter.circle_stroke(centre(w.settlements[trouble.town].tile), reach, Stroke::new(1.5, color));
         }
 
-        // Farmsteads out on the land, and on market day their carts. A roof for
-        // each household, gathered in a few hamlets to a tile.
+        // Lanes, farmsteads and trees out on the land, and on market day carts.
         if tile >= DETAIL_TILE {
-            let each = real::each(&w.config);
+            country::draw(&painter, &pictures, w, &self.towns_on_map.farms, &country::View { origin, tile, unit, area });
             for home in self.towns_on_map.farms.iter().filter(|f| f.people >= 1.0) {
-                let at = centre(home.tile);
-                if !area.expand(tile).contains(at) {
-                    continue;
-                }
-                let households = (home.people * each / w.config.people.house_size).round() as usize;
-                // From high up a roof stands for several.
-                let most = if unit < SPRITE_UNIT { 24 } else { 80 };
-                let roofs = households.clamp(1, most);
-                let hamlets = roofs.div_ceil(8).max(3);
-                let here = Vec2::new((home.tile % cols) as f32 + 0.5, (home.tile / cols) as f32 + 0.5);
-                let own = w.settlements[home.town].tile == home.tile;
-                for k in 0..roofs {
-                    let luck = |n: usize, salt: u32| art::jitter(home.tile * 31 + n, salt) - 0.5;
-                    let hamlet = k % hamlets;
-                    let mut middle = Vec2::new(luck(hamlet, 3), luck(hamlet, 41)) * 0.8;
-                    // The town's own ground is left to the town.
-                    if own && middle.length() < 0.25 {
-                        middle = if middle.length() > 0.01 { middle.normalized() * 0.3 } else { Vec2::new(0.3, 0.0) };
-                    }
-                    let spot = here + middle + Vec2::new(luck(k, 5), luck(k, 7)) * 0.1;
-                    let pos = origin + spot * tile;
-                    if !area.expand(20.0).contains(pos) || (unit >= SPRITE_UNIT && ground::wet(&w.map, spot.x, spot.y)) {
-                        continue;
-                    }
-                    // True to size once that is larger than a mark would be.
-                    if unit >= 3.0 {
-                        let kind = if k % 5 == 0 { "barn" } else { "cottage" };
-                        pictures.draw(&painter, kind, 0, pos, unit * if k % 5 == 0 { 1.0 } else { 0.8 }, 0.0, Color32::WHITE);
-                    } else {
-                        farmhouse(&painter, pos, (unit * 1.2).max(2.6));
-                    }
-                }
                 // One day in seven, to market and back.
-                if zoom >= ICON_ZOOM && (w.day + home.tile as u64) % 7 == 0 {
+                let at = centre(home.tile);
+                if zoom >= ICON_ZOOM && area.expand(tile).contains(at) && (w.day + home.tile as u64) % 7 == 0 {
                     let there = origin + self.towns_on_map.at(w, home.town) * tile;
                     let along = ((time * 0.25 + home.tile as f64 * 0.37) % 2.0) as f32;
                     let cart = at.lerp(there, 1.0 - (1.0 - along).abs());
@@ -23756,7 +24030,7 @@ impl App {
             .then(|| {
                 let from = |s: usize| (origin + self.towns_on_map.at(w, s) * tile).distance(area.center());
                 (0..w.settlements.len())
-                    .filter(|&s| w.settlements[s].outside.is_none() && from(s) < area.size().length() * 0.7)
+                    .filter(|&s| w.settlements[s].outside.is_none() && from(s) < area.size().length() * 0.7 + unit * 140.0)
                     .min_by(|&a, &b| from(a).total_cmp(&from(b)))
             })
             .flatten();
