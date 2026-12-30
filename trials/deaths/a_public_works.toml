@@ -1,0 +1,21 @@
+# Deaths that fall by dated public works, never by the calendar (Q-049). Figures
+# from the playbook, not checked. Lay over the continuous trial.
+[[work]]
+name = "quarantine and dispensary"
+from_year = 1735
+min_people = 70
+coin_per_head = 6.0
+days = 180.0
+base_deaths = 0.08
+extra_deaths = 0.25
+materials = { timber = 0.15 }
+
+[[work]]
+name = "piped water and sewers"
+from_year = 1825
+min_people = 100
+coin_per_head = 14.0
+days = 540.0
+base_deaths = 0.14
+extra_deaths = 0.40
+materials = { iron = 0.25, tools = 0.08 }

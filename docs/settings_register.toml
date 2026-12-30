@@ -643,6 +643,12 @@ why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
 
 [[trial]]
+file = "deaths/"
+status = "under test"
+why = "D-041"
+note = "Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6"
+
+[[trial]]
 file = "step6/"
 status = "under test"
 why = "D-042"
