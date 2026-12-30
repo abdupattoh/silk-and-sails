@@ -1,0 +1,33 @@
+# all_and_deaths.toml with servants and inns 4 times as large (Q-050).
+# All of step 4 and step 5 (D-036, D-037).
+[[tier]]
+name = "burgher"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.2 }
+spend = { cloth = 15.0, tools = 6.0, salt = 2.0, services = 20.0 }
+
+[[tier]]
+name = "commoner"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.1 }
+spend = { cloth = 9.5, tools = 4.0, salt = 3.0, services = 5.5 }
+
+[[service]]
+name = "domestic service"
+demand = { burgher = 1.20, commoner = 0.20 }
+
+[[service]]
+name = "inns"
+demand = { burgher = 0.52, commoner = 0.16 }
+[investment.workshops]
+full_gain = true
+any_order = true
+
+# D-039: owners pay a market's losses first, but keep a week's food.
+[ownership]
+losses_spare_days = 7.0
+
+# Q-046: the pack's rate was set for the food people had before step 5. The
+# benchmarks give 25 to 29 per 1,000 for a normal year before 1700.
+[people]
+deaths_per_year = 0.025
