@@ -29,7 +29,7 @@ on_branch() { git cat-file -e "$seen:$1" 2>/dev/null; }
 # Puts a file on the branch, or takes it off if no file is given, without
 # touching the work at hand. Fails if another machine got there first.
 put() {
-  tree=$(
+  files=$(
     GIT_INDEX_FILE=$(mktemp -u); export GIT_INDEX_FILE
     if git rev-parse -q --verify "$seen" >/dev/null; then git read-tree "$seen"; else git read-tree --empty; fi
     if [ -n "$2" ]; then
@@ -42,7 +42,7 @@ put() {
   )
   parent=$(git rev-parse -q --verify "$seen") && parent="-p $parent"
   # shellcheck disable=SC2086
-  commit=$(git commit-tree $parent -m "$3" "$tree") && git push -q origin "$commit:$branch" 2>/dev/null
+  made=$(git commit-tree $parent -m "$3" "$files") && git push -q origin "$made:$branch" 2>/dev/null
 }
 
 if [ "$1" = --release ]; then
