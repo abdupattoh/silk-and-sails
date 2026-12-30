@@ -46,7 +46,8 @@ towns deserted and not 27%, and a little over half the cloth and tools.
   0.4% are deserted by 1460 and not 17% (Q-067).
 - **Grain** swings 3 to 4 times over the year, and 5 times between towns (Q-066). **Found
   since:** a fifth of all the food needed rotted unsold, as markets stocked four days of bread
-  and five of fish. With a day of bread it swings 1.6 times, and tools, cloth and hunger mend too.
+  and five of fish. With a day of bread it swings 1.6 times, and tools, cloth and hunger mend too. With all
+  of this, 1600 has 1.18 times the people of 1400, 15% of them in large towns, the greatest of 26,000.
   Merchants with deeper stores or more coin, wider rounds and more towns that order food do not.
 - **Cloth and tools:** a third of what is wanted by 1500, half to two thirds by 1600. Wool, ore
   and wood all want for hands.
