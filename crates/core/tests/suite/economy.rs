@@ -2120,3 +2120,26 @@ fn new_coin_can_go_to_every_household() {
     let w = minted(true, 1.0);
     assert!(w.totals.minted > 0.0);
 }
+
+#[test]
+fn bonds_hold_villagers_only_while_they_last() {
+    // Everyone tied and every gate shut, for the first two years of four.
+    let mut c = pack(0);
+    let opens = c.scenery.year;
+    c.policies.free_from_people = 100;
+    c.policies.bonds = vec![sim_core::config::Bond { name: "all".into(), from_year: opens, until_year: opens + 2, bound: 1.0, turned_away: 1.0 }];
+    let mut w = World::new(c);
+    let into_towns = |w: &World| w.settlements.iter().filter(|t| t.population >= 100).map(|t| t.moved_in).sum::<u32>();
+    let village = (0..w.settlements.len()).find(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population < 100).expect("a village");
+    let town = (0..w.settlements.len()).max_by_key(|&s| w.settlements[s].population).expect("a town");
+    assert_eq!((w.tied(village), w.tied(town)), (1.0, 0.0), "only villagers are tied");
+    for _ in 0..700 {
+        w.step();
+    }
+    assert_eq!(into_towns(&w), 0, "nobody is let into a town");
+    for _ in 0..760 {
+        w.step();
+    }
+    assert_eq!(w.tied(village), 0.0);
+    assert!(into_towns(&w) > 0, "once free, some go to town");
+}

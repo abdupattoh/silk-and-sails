@@ -1179,6 +1179,35 @@ pub struct Policies {
     /// Years, first and last, of a great war: wars and camp sickness come four
     /// times as often and are far harsher.
     pub great_war: Option<[i64; 2]>,
+    /// Law and custom that keep people where they are, each for its time. Of
+    /// those in force at once, the strictest counts.
+    pub bonds: Vec<Bond>,
+    /// From this many heads a place is a town: its own people are free, and
+    /// newcomers need its leave.
+    #[serde(default = "town_heads")]
+    pub free_from_people: u32,
+}
+
+fn town_heads() -> u32 {
+    100
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bond {
+    pub name: String,
+    pub from_year: i64,
+    /// The first year it no longer holds. 0 for never.
+    #[serde(default)]
+    pub until_year: i64,
+    /// Share of villagers tied to the land they work, who leave it only when
+    /// destitute, as runaways.
+    #[serde(default)]
+    pub bound: f64,
+    /// Share of those who would settle in a town that are turned away, as
+    /// having no trade, kin or coin to be let in on.
+    #[serde(default)]
+    pub turned_away: f64,
 }
 
 /// A sudden misfortune around one town.
@@ -1421,6 +1450,9 @@ impl Config {
 
     fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
+        if c.policies.bonds.iter().any(|b| !(0.0..=1.0).contains(&b.bound) || !(0.0..=1.0).contains(&b.turned_away)) {
+            return Err("policies.bonds: bound and turned_away must be from 0 to 1".into());
+        }
         if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace) || !(0.0..=1.0).contains(&m.to_households)) {
             return Err("mint: pace and to_households must be from 0 to 1".into());
         }

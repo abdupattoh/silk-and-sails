@@ -82,10 +82,11 @@ fn kinds(w: &World, s: usize, opening: usize) -> [bool; KINDS.len()] {
     [true, small, !small, 3 * high >= tiles.len().max(1), town.harbour, false]
 }
 
-const MEASURES: [&str; 20] = [
+const MEASURES: [&str; 23] = [
     "towns", "deserted %", "people", "people, x day 0", "food met %", "other needs met %", "missed for coin, % of meals",
     "born per 1,000", "died of hunger", "died otherwise", "owners, % of people", "shops nearly idle %",
-    "food price x", "other prices x", "coin a head: who work", "owners", "markets", "markets' debts", "workshops", "town chests",
+    "food price x", "other prices x", "coin a head: who work", "owners", "markets", "markets' debts", "workshops", "town chests", "moved in, net, per 1,000",
+    "without a roof %", "without a place at work %",
 ];
 
 /// Sums for one kind of town over a window. The first four are of the state at
@@ -130,6 +131,9 @@ impl Kind {
         self.x[17] += town.market_cash.min(0.0);
         self.x[18] += town.sites.iter().map(|x| x.cash).sum::<f64>();
         self.x[19] += town.treasury;
+        self.x[21] += (people - town.houses * w.config.people.house_size).max(0.0);
+        // With their families, as groups are.
+        self.x[22] += (0..town.sites.len().min(town.groups.len())).map(|k| (town.groups[k].people - w.places(s, k) / w.config.labour.workforce).max(0.0)).sum::<f64>();
     }
 
     /// The measures as `MEASURES` names them.
@@ -139,9 +143,9 @@ impl Kind {
             0 | 2 => self.x[i] / looks,
             1 => 100.0 * self.x[1] / self.x[0].max(1.0),
             3 => self.x[2] / self.began.max(1.0),
-            4..=6 | 10 => 100.0 * self.x[i] / people,
+            4..=6 | 10 | 21 | 22 => 100.0 * self.x[i] / people,
             // Already a year for each thousand.
-            7..=9 => self.x[i],
+            7..=9 | 20 => self.x[i],
             11 => 100.0 * self.x[i] / self.shops.max(1.0),
             12 | 13 => self.x[i] / self.markets.max(1.0),
             _ => self.x[i] / people,
@@ -190,11 +194,11 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
     let opening = w.settlements.len();
     let kind_of: Vec<_> = (0..opening).map(|s| kinds(&w, s, opening)).collect();
     let kind_of = |w: &World, s: usize| kind_of.get(s).copied().unwrap_or_else(|| kinds(w, s, opening));
-    let lives = |w: &World| -> [[f64; 3]; KINDS.len()] {
-        let mut sums = [[0.0; 3]; KINDS.len()];
+    let lives = |w: &World| -> [[f64; 4]; KINDS.len()] {
+        let mut sums = [[0.0; 4]; KINDS.len()];
         for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()) {
             for (sum, _) in sums.iter_mut().zip(kind_of(w, s)).filter(|(_, is)| *is) {
-                *sum = [sum[0] + f64::from(t.born), sum[1] + t.deaths_by[0], sum[2] + t.deaths_by[1] + t.deaths_by[2]];
+                *sum = [sum[0] + f64::from(t.born), sum[1] + t.deaths_by[0], sum[2] + t.deaths_by[1] + t.deaths_by[2], sum[3] + f64::from(t.moved_in) - f64::from(t.moved_out)];
             }
         }
         sums
@@ -370,8 +374,8 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         sum.people /= looks;
         let years = days / year_days as f64;
         for (kind, (now, then)) in sum.kinds.iter_mut().zip(lives(&w).iter().zip(lives_before)) {
-            for i in 0..3 {
-                kind.x[7 + i] = 1000.0 * (now[i] - then[i]) / years / (kind.x[2] / looks).max(1.0);
+            for (i, at) in [7, 8, 9, 20].into_iter().enumerate() {
+                kind.x[at] = 1000.0 * (now[i] - then[i]) / years / (kind.x[2] / looks).max(1.0);
             }
         }
         for (rate, (now, then)) in sum.vital.iter_mut().zip(vital(&w).iter().zip(vital_before)) {

@@ -655,6 +655,12 @@ why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
 
 [[trial]]
+file = "bonds/"
+status = "under test"
+why = "D-046"
+note = "Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057)"
+
+[[trial]]
 file = "settlement/"
 status = "under test"
 why = "D-045"

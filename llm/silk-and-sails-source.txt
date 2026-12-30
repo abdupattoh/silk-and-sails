@@ -1,4 +1,4 @@
-Version: v0.30.363
+Version: v0.30.364
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -112,6 +112,8 @@ Files:
   trials/ablation/stock_for_hands.toml
   trials/ablation/textile_machines_only.toml
   trials/age_of_sail.toml
+  trials/bonds/a_loose.toml
+  trials/bonds/b_strict.toml
   trials/bread/a_fresh_shelf.toml
   trials/bread/abc_together.toml
   trials/bread/b_free_places.toml
@@ -482,6 +484,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-046 | v0.30.364 | owner: "Perhaps consider that control of rural migration was not fully economic. I.e feudalism, class etc." | Built as `policies.bonds`, off in every pack: dated law and custom that ties a share of villagers to the land, who then leave only when destitute, and has towns turn away a share of newcomers. A place of `free_from_people` heads or more is a town, whose own people are free. The older `policies.serfdom` holds everybody everywhere, townspeople too, for all time; it stays for the Controls. Trials in `trials/bonds/`. | R-041, Q-057 | under test |
 | D-045 | v0.30.362 | agent, under the owner's "Continue with roadmap please, code while tests run" | The scorecard now reports two sourced measures it had left out, which can veto a change by the rubric: the share of people in towns of 5,000 and more, and grain prices between towns. Both are far outside their bands in the 1400 pack as it is, so two trials are set up, in no pack: `trials/settlement/`. | Q-055, Q-056 | under test |
 | D-044 | v0.30.357 | agent, under the owner's "Code and note tests to run, if we are not gated. We can run tests all night" | Two settings on the mint, off in every pack, against Q-052 (Why life gets no better after 1700): `follow_output` strikes coin to keep pace with what is made at usual prices, net of rot and what is worked up, and `to_households` sends new coin round by heads, not to three lords. This is "money that follows output" of D-031, brought forward. Runs that wait are listed in [run_queue.txt](run_queue.txt) and worked through by `tools/run-queue.sh`. | R-039, Q-052 | under test |
 | D-043 | v0.30.345 | owner | "it feels like services should be a small issue". Read as: no more tuning of services. The better of the two sizes already running (three or four times the first cut) is taken, and work goes on to step 6. **Taken:** three times (R-035, R-036). | R-032, R-035, R-036 | current |
@@ -1104,6 +1107,8 @@ Nothing at present.
 | Q-054 | Why does the greatest town outgrow the rest so much more with steps 4 and 5 (R-040: 24.6 times the median town by 1870, against 11.4), and is it too much? History's urban share rises to 32–52% by 1870, but the benchmarks band no such ratio. With `diagnose --towns`, R-041 may show what draws people there |
 | Q-055 | How should people be spread over towns and villages in 1400? The pack opens with 3 ports of 400–600 heads, 6 market towns and only 18 villages, so 46% live in towns of 5,000 and more, against 10–14% in the benchmarks, and the largest holds some 52,000 against 15,000–35,000 (seen once the scorecard reported them, v0.30.361). No record says the sizes were chosen for a reason. On 4 maps over 15 years, not recorded, as many people in 43 or 49 smaller villages cut deaths of hunger by about 60% and put 3 points more to farming, but cost 9–14 points of cloth, and still left about 30% in such towns. `trials/settlement/`; R-053, R-056 |
 | Q-056 | Why does grain cost 5 times as much in the dearest tenth of towns as in the cheapest (p90 over p10), against 1.6–2.4 in the benchmarks about 1400? Much of it is `coin_factor_min` and `coin_factor_max`: a town's coin against its opening coin moves all its prices from a quarter to four times. No record says why so wide. On 4 maps over 15 years, not recorded, half to twice brings it to 2.9 with 4 points more cloth, and 0.7 to 1.4 to 2.3 with 4 points fewer tools. R-051, R-052, R-054, R-055 |
+| Q-057 | How far did lords, guilds and town law keep country people from moving to towns, and when? Until D-046 nothing did: 0.2% of every smaller place left each month for a town at least twice its size, if that was tolerably fed, even when life there was worse (R-041). `trials/bonds/` has broad dates (villeinage to about 1550, manorial bonds until 1807 on the Baltic shore, poor law after) with shares that are guesses. West of the Elbe most were free far earlier, so one table does not fit every region. R-057 asks whether the answer matters to town growth |
+| Q-058 | Where should hunger, homelessness and begging fall? People without a roof are counted but it costs them nothing (`people.unhoused_deaths` is 0 in both packs; `trials/town_air.toml` sets 0.015), and those without work are the poorest of their trade, with no begging, poor house or parish relief beyond owners' alms and the realm's famine relief. The owner expects it to have been harder to starve in the country. The model agrees: 1.5 in 1,000 a year die of hunger in the villages against 7.3 in the great towns by 1870 (R-041). But in history dearth could also hit poor upland parishes hardest while towns kept grain in store: sources wanted before any of it is tuned |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it |
@@ -21339,7 +21344,7 @@ Order from D-032. Each step is done when the line says so.
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off** (trials/step6, D-042): fish and salt grow, wool does not, and people grow less (R-037, Q-051); by parts, only the salt works helps (R-038) |
 
-**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042. Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044), R-043. **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. What waits to be run is in [run_queue.txt](run_queue.txt).
+**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042. Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044), R-043. **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. What waits to be run is in [run_queue.txt](run_queue.txt).
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -21855,6 +21860,8 @@ R-042-deaths-dated-from-sources | Falling deaths with dates from sources and the
 # R-043: does new coin that reaches households, or shops that hoard less, let life get better after 1700?
 # Coin that follows output is left out: output never outgrows people (R-041, Q-052)
 R-043-coin-and-living | Coin to households, and shops that keep less coin, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/b_coin_to_households.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+# R-057: do lords, guilds and town law, not only pay, decide who moves to town? (Q-057, Q-054)
+R-057-bonds-on-moving | Villagers tied to the land and towns that turn people away, loosely and strictly, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "trials/bonds/a_loose.toml trials/bonds/b_strict.toml" target/abl/diagnose.s20 --years 470 --window 10 --at 1450,1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-044: gate M for falling deaths and the salt works
 R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-045, R-046: may the 1850 pack have step 4 and owners who keep their food? (playbook)
@@ -22005,6 +22012,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057) | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
 | `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041) | several |
 | `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |
@@ -22670,6 +22678,12 @@ key = "people.diet_dearer"
 since = "v0.30.325"
 why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "bonds/"
+status = "under test"
+why = "D-046"
+note = "Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057)"
 
 [[trial]]
 file = "settlement/"
@@ -23911,10 +23925,11 @@ fn kinds(w: &World, s: usize, opening: usize) -> [bool; KINDS.len()] {
     [true, small, !small, 3 * high >= tiles.len().max(1), town.harbour, false]
 }
 
-const MEASURES: [&str; 20] = [
+const MEASURES: [&str; 23] = [
     "towns", "deserted %", "people", "people, x day 0", "food met %", "other needs met %", "missed for coin, % of meals",
     "born per 1,000", "died of hunger", "died otherwise", "owners, % of people", "shops nearly idle %",
-    "food price x", "other prices x", "coin a head: who work", "owners", "markets", "markets' debts", "workshops", "town chests",
+    "food price x", "other prices x", "coin a head: who work", "owners", "markets", "markets' debts", "workshops", "town chests", "moved in, net, per 1,000",
+    "without a roof %", "without a place at work %",
 ];
 
 /// Sums for one kind of town over a window. The first four are of the state at
@@ -23959,6 +23974,9 @@ impl Kind {
         self.x[17] += town.market_cash.min(0.0);
         self.x[18] += town.sites.iter().map(|x| x.cash).sum::<f64>();
         self.x[19] += town.treasury;
+        self.x[21] += (people - town.houses * w.config.people.house_size).max(0.0);
+        // With their families, as groups are.
+        self.x[22] += (0..town.sites.len().min(town.groups.len())).map(|k| (town.groups[k].people - w.places(s, k) / w.config.labour.workforce).max(0.0)).sum::<f64>();
     }
 
     /// The measures as `MEASURES` names them.
@@ -23968,9 +23986,9 @@ impl Kind {
             0 | 2 => self.x[i] / looks,
             1 => 100.0 * self.x[1] / self.x[0].max(1.0),
             3 => self.x[2] / self.began.max(1.0),
-            4..=6 | 10 => 100.0 * self.x[i] / people,
+            4..=6 | 10 | 21 | 22 => 100.0 * self.x[i] / people,
             // Already a year for each thousand.
-            7..=9 => self.x[i],
+            7..=9 | 20 => self.x[i],
             11 => 100.0 * self.x[i] / self.shops.max(1.0),
             12 | 13 => self.x[i] / self.markets.max(1.0),
             _ => self.x[i] / people,
@@ -24019,11 +24037,11 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
     let opening = w.settlements.len();
     let kind_of: Vec<_> = (0..opening).map(|s| kinds(&w, s, opening)).collect();
     let kind_of = |w: &World, s: usize| kind_of.get(s).copied().unwrap_or_else(|| kinds(w, s, opening));
-    let lives = |w: &World| -> [[f64; 3]; KINDS.len()] {
-        let mut sums = [[0.0; 3]; KINDS.len()];
+    let lives = |w: &World| -> [[f64; 4]; KINDS.len()] {
+        let mut sums = [[0.0; 4]; KINDS.len()];
         for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()) {
             for (sum, _) in sums.iter_mut().zip(kind_of(w, s)).filter(|(_, is)| *is) {
-                *sum = [sum[0] + f64::from(t.born), sum[1] + t.deaths_by[0], sum[2] + t.deaths_by[1] + t.deaths_by[2]];
+                *sum = [sum[0] + f64::from(t.born), sum[1] + t.deaths_by[0], sum[2] + t.deaths_by[1] + t.deaths_by[2], sum[3] + f64::from(t.moved_in) - f64::from(t.moved_out)];
             }
         }
         sums
@@ -24199,8 +24217,8 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         sum.people /= looks;
         let years = days / year_days as f64;
         for (kind, (now, then)) in sum.kinds.iter_mut().zip(lives(&w).iter().zip(lives_before)) {
-            for i in 0..3 {
-                kind.x[7 + i] = 1000.0 * (now[i] - then[i]) / years / (kind.x[2] / looks).max(1.0);
+            for (i, at) in [7, 8, 9, 20].into_iter().enumerate() {
+                kind.x[at] = 1000.0 * (now[i] - then[i]) / years / (kind.x[2] / looks).max(1.0);
             }
         }
         for (rate, (now, then)) in sum.vital.iter_mut().zip(vital(&w).iter().zip(vital_before)) {
@@ -27997,6 +28015,58 @@ timber = { daily = 90.0, price = 1.45 }
 cloth = { daily = 45.0, price = 1.55 }
 salt = { daily = 70.0, price = 0.85 }
 furs = { daily = 15.0, price = 1.75 }
+
+===== FILE: trials/bonds/a_loose.toml =====
+
+# Law and custom that kept country people where they were (Q-057), loosely. The dates are
+# the broad ones for the southern shore of the Baltic and the North Sea; the shares are
+# guesses. Lay over the continuous trial.
+[[policies.bonds]]
+name = "villeinage, and towns that let in those with a trade or a surety"
+from_year = 1400
+until_year = 1550
+bound = 0.2
+turned_away = 0.2
+
+[[policies.bonds]]
+name = "bound to the manor again, and closed guilds"
+from_year = 1550
+until_year = 1807
+bound = 0.3
+turned_away = 0.3
+
+[[policies.bonds]]
+name = "free to leave, but towns send back their poor"
+from_year = 1807
+until_year = 1867
+bound = 0.0
+turned_away = 0.1
+
+===== FILE: trials/bonds/b_strict.toml =====
+
+# Law and custom that kept country people where they were (Q-057), strictly. The dates are
+# the broad ones for the southern shore of the Baltic and the North Sea; the shares are
+# guesses. Lay over the continuous trial.
+[[policies.bonds]]
+name = "villeinage, and towns that let in those with a trade or a surety"
+from_year = 1400
+until_year = 1550
+bound = 0.5
+turned_away = 0.4
+
+[[policies.bonds]]
+name = "bound to the manor again, and closed guilds"
+from_year = 1550
+until_year = 1807
+bound = 0.7
+turned_away = 0.5
+
+[[policies.bonds]]
+name = "free to leave, but towns send back their poor"
+from_year = 1807
+until_year = 1867
+bound = 0.0
+turned_away = 0.2
 
 ===== FILE: trials/bread/a_fresh_shelf.toml =====
 
@@ -32933,6 +33003,35 @@ pub struct Policies {
     /// Years, first and last, of a great war: wars and camp sickness come four
     /// times as often and are far harsher.
     pub great_war: Option<[i64; 2]>,
+    /// Law and custom that keep people where they are, each for its time. Of
+    /// those in force at once, the strictest counts.
+    pub bonds: Vec<Bond>,
+    /// From this many heads a place is a town: its own people are free, and
+    /// newcomers need its leave.
+    #[serde(default = "town_heads")]
+    pub free_from_people: u32,
+}
+
+fn town_heads() -> u32 {
+    100
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bond {
+    pub name: String,
+    pub from_year: i64,
+    /// The first year it no longer holds. 0 for never.
+    #[serde(default)]
+    pub until_year: i64,
+    /// Share of villagers tied to the land they work, who leave it only when
+    /// destitute, as runaways.
+    #[serde(default)]
+    pub bound: f64,
+    /// Share of those who would settle in a town that are turned away, as
+    /// having no trade, kin or coin to be let in on.
+    #[serde(default)]
+    pub turned_away: f64,
 }
 
 /// A sudden misfortune around one town.
@@ -33175,6 +33274,9 @@ impl Config {
 
     fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
+        if c.policies.bonds.iter().any(|b| !(0.0..=1.0).contains(&b.bound) || !(0.0..=1.0).contains(&b.turned_away)) {
+            return Err("policies.bonds: bound and turned_away must be from 0 to 1".into());
+        }
         if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace) || !(0.0..=1.0).contains(&m.to_households)) {
             return Err("mint: pace and to_households must be from 0 to 1".into());
         }
@@ -41746,7 +41848,11 @@ impl World {
                 mark < 0.0
             });
             let &(_, to, days) = choice.unwrap_or(&choices[0]);
-            self.try_move(from, to, days, true);
+            if !self.turned_away(to) {
+                let tied = self.tied(from);
+                let tied = tied > 0.0 && self.rng.unit() < tied;
+                self.try_move(from, to, days, true, tied);
+            }
         }
     }
 
@@ -41797,7 +41903,7 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        let groups = f64::from(town.population) * p.town_pull / f64::from(cohort(p.group, town.population));
+        let groups = f64::from(town.population) * p.town_pull * (1.0 - self.tied(from)) / f64::from(cohort(p.group, town.population));
         // A part of a group is a chance of one.
         let groups = groups as u32 + u32::from(self.rng.unit() < groups.fract());
         for _ in 0..groups {
@@ -41807,13 +41913,33 @@ impl World {
                 mark < 0.0
             });
             let &(_, to, days) = choice.unwrap_or(&choices[0]);
-            self.try_move(from, to, days, false);
+            if !self.turned_away(to) {
+                self.try_move(from, to, days, false, false);
+            }
         }
+    }
+
+    /// The strictest of the bonds in force this year.
+    fn bond(&self, of: impl Fn(&crate::config::Bond) -> f64) -> f64 {
+        let year = self.year();
+        let now = self.config.policies.bonds.iter().filter(|b| year >= b.from_year && (b.until_year == 0 || year < b.until_year));
+        now.map(of).fold(0.0, f64::max)
+    }
+
+    /// Share of a place's people tied to their lord's land. A town's are free.
+    pub fn tied(&self, s: usize) -> f64 {
+        if self.settlements[s].population >= self.config.policies.free_from_people { 0.0 } else { self.bond(|b| b.bound) }
+    }
+
+    /// Whether a party finds a town's gates shut to it.
+    fn turned_away(&mut self, to: usize) -> bool {
+        let share = self.bond(|b| b.turned_away);
+        share > 0.0 && self.settlements[to].population >= self.config.policies.free_from_people && self.rng.unit() < share
     }
 
     /// One group sets out, if it can pay. Of the hungry, some who cannot go
     /// anyway.
-    fn try_move(&mut self, from: usize, to: usize, days: u32, desperate: bool) {
+    fn try_move(&mut self, from: usize, to: usize, days: u32, desperate: bool, tied: bool) {
         let p = self.config.people.clone();
         let size = cohort(p.group, self.settlements[from].population).min(self.settlements[from].population);
         if size == 0 {
@@ -41827,7 +41953,7 @@ impl World {
         let free = (there.houses * p.house_size - f64::from(there.population)).clamp(0.0, movers);
         let house = (free * p.empty_house_cost + (movers - free) * p.house_cost) / p.house_size;
         let can_pay = purse >= journey + house * (1.0 - p.own_labour);
-        let bound = self.config.policies.serfdom && self.landlord(from).is_some();
+        let bound = tied || self.config.policies.serfdom && self.landlord(from).is_some();
         if (bound && (can_pay || !desperate)) || !can_pay && (!desperate || self.rng.unit() >= p.destitute_share) {
             return;
         }
@@ -45145,6 +45271,29 @@ fn coin_can_follow_what_is_made() {
 fn new_coin_can_go_to_every_household() {
     let w = minted(true, 1.0);
     assert!(w.totals.minted > 0.0);
+}
+
+#[test]
+fn bonds_hold_villagers_only_while_they_last() {
+    // Everyone tied and every gate shut, for the first two years of four.
+    let mut c = pack(0);
+    let opens = c.scenery.year;
+    c.policies.free_from_people = 100;
+    c.policies.bonds = vec![sim_core::config::Bond { name: "all".into(), from_year: opens, until_year: opens + 2, bound: 1.0, turned_away: 1.0 }];
+    let mut w = World::new(c);
+    let into_towns = |w: &World| w.settlements.iter().filter(|t| t.population >= 100).map(|t| t.moved_in).sum::<u32>();
+    let village = (0..w.settlements.len()).find(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population < 100).expect("a village");
+    let town = (0..w.settlements.len()).max_by_key(|&s| w.settlements[s].population).expect("a town");
+    assert_eq!((w.tied(village), w.tied(town)), (1.0, 0.0), "only villagers are tied");
+    for _ in 0..700 {
+        w.step();
+    }
+    assert_eq!(into_towns(&w), 0, "nobody is let into a town");
+    for _ in 0..760 {
+        w.step();
+    }
+    assert_eq!(w.tied(village), 0.0);
+    assert!(into_towns(&w) > 0, "once free, some go to town");
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====

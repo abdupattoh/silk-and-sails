@@ -1,0 +1,23 @@
+# Law and custom that kept country people where they were (Q-057), loosely. The dates are
+# the broad ones for the southern shore of the Baltic and the North Sea; the shares are
+# guesses. Lay over the continuous trial.
+[[policies.bonds]]
+name = "villeinage, and towns that let in those with a trade or a surety"
+from_year = 1400
+until_year = 1550
+bound = 0.2
+turned_away = 0.2
+
+[[policies.bonds]]
+name = "bound to the manor again, and closed guilds"
+from_year = 1550
+until_year = 1807
+bound = 0.3
+turned_away = 0.3
+
+[[policies.bonds]]
+name = "free to leave, but towns send back their poor"
+from_year = 1807
+until_year = 1867
+bound = 0.0
+turned_away = 0.1

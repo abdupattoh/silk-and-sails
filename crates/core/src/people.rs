@@ -144,7 +144,11 @@ impl World {
                 mark < 0.0
             });
             let &(_, to, days) = choice.unwrap_or(&choices[0]);
-            self.try_move(from, to, days, true);
+            if !self.turned_away(to) {
+                let tied = self.tied(from);
+                let tied = tied > 0.0 && self.rng.unit() < tied;
+                self.try_move(from, to, days, true, tied);
+            }
         }
     }
 
@@ -195,7 +199,7 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        let groups = f64::from(town.population) * p.town_pull / f64::from(cohort(p.group, town.population));
+        let groups = f64::from(town.population) * p.town_pull * (1.0 - self.tied(from)) / f64::from(cohort(p.group, town.population));
         // A part of a group is a chance of one.
         let groups = groups as u32 + u32::from(self.rng.unit() < groups.fract());
         for _ in 0..groups {
@@ -205,13 +209,33 @@ impl World {
                 mark < 0.0
             });
             let &(_, to, days) = choice.unwrap_or(&choices[0]);
-            self.try_move(from, to, days, false);
+            if !self.turned_away(to) {
+                self.try_move(from, to, days, false, false);
+            }
         }
+    }
+
+    /// The strictest of the bonds in force this year.
+    fn bond(&self, of: impl Fn(&crate::config::Bond) -> f64) -> f64 {
+        let year = self.year();
+        let now = self.config.policies.bonds.iter().filter(|b| year >= b.from_year && (b.until_year == 0 || year < b.until_year));
+        now.map(of).fold(0.0, f64::max)
+    }
+
+    /// Share of a place's people tied to their lord's land. A town's are free.
+    pub fn tied(&self, s: usize) -> f64 {
+        if self.settlements[s].population >= self.config.policies.free_from_people { 0.0 } else { self.bond(|b| b.bound) }
+    }
+
+    /// Whether a party finds a town's gates shut to it.
+    fn turned_away(&mut self, to: usize) -> bool {
+        let share = self.bond(|b| b.turned_away);
+        share > 0.0 && self.settlements[to].population >= self.config.policies.free_from_people && self.rng.unit() < share
     }
 
     /// One group sets out, if it can pay. Of the hungry, some who cannot go
     /// anyway.
-    fn try_move(&mut self, from: usize, to: usize, days: u32, desperate: bool) {
+    fn try_move(&mut self, from: usize, to: usize, days: u32, desperate: bool, tied: bool) {
         let p = self.config.people.clone();
         let size = cohort(p.group, self.settlements[from].population).min(self.settlements[from].population);
         if size == 0 {
@@ -225,7 +249,7 @@ impl World {
         let free = (there.houses * p.house_size - f64::from(there.population)).clamp(0.0, movers);
         let house = (free * p.empty_house_cost + (movers - free) * p.house_cost) / p.house_size;
         let can_pay = purse >= journey + house * (1.0 - p.own_labour);
-        let bound = self.config.policies.serfdom && self.landlord(from).is_some();
+        let bound = tied || self.config.policies.serfdom && self.landlord(from).is_some();
         if (bound && (can_pay || !desperate)) || !can_pay && (!desperate || self.rng.unit() >= p.destitute_share) {
             return;
         }
