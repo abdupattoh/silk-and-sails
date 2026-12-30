@@ -1,4 +1,4 @@
-Version: v0.30.323
+Version: v0.30.324
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -35,6 +35,7 @@ Files:
   docs/results/R-017-canary-after-tithe-fix.md
   docs/results/R-018-step4-470-years.md
   docs/results/R-019-step4-1400.md
+  docs/results/R-020-step4-1850.md
   docs/results/README.md
   docs/reviews/2026-12-30-core-loop-critique.md
   docs/reviews/2026-12-30-core-loop.md
@@ -5544,6 +5545,67 @@ coin Gini among households                     0.66  ±  0.01   with change   +0
 spread of people between maps 0.026, between histories on one map 0.010
 ```
 
+===== FILE: docs/results/R-020-step4-1850.md =====
+
+# R-020: Step 4 parts alone and together, 30 years, 1850
+
+- Build: v0.30.321, commit 6110182
+- Command: `sh -c for o in a_full_gain b_any_order ab_together; do echo "== $o"; ./target/abl/scorecard.new trials/step4/$o.toml --pack packs/steam_1850.toml --maps 8 --lucks 3 --years 30 2>&1 | tail -16; done`
+
+```text
+== a_full_gain
+people, times day 0                            1.25  ±  0.01   with change   -0.00 ±  0.00, up on 3, down on 5  (noise)
+food needs met                                94.87% ±  0.25   with change   -0.42 ±  0.23, up on 2, down on 6  (noise)
+other needs met                               53.90% ±  3.91   with change   +0.04 ±  0.85, up on 5, down on 3  (noise)
+hungry towns a year                            1.00  ±  0.13   with change   +0.16 ±  0.09, up on 6, down on 2  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.91% ±  0.72   with change   +0.43 ±  0.66, up on 5, down on 3  (noise)
+largest town over the median                  20.87x ±  3.12   with change   +1.02 ±  0.77, up on 5, down on 3  (noise)
+grain price, dearest over cheapest month       1.54x ±  0.05   with change   -0.03 ±  0.02, up on 2, down on 6  (noise)
+coin inequality (Gini)                         0.84  ±  0.01   with change   +0.00 ±  0.01, up on 5, down on 3  (noise)
+poorest tenth of towns, food                  87.45% ±  0.46   with change   -0.18 ±  0.35, up on 3, down on 5  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    31.52% ±  4.78   with change   +0.11 ±  1.15, up on 5, down on 3  (noise)
+hold filled, loaded traders on the way        46.51% ±  2.54   with change   +0.69 ±  0.67, up on 6, down on 2  (noise)
+other needs by value, food left out           43.38% ±  4.16   with change   +0.20 ±  0.94, up on 5, down on 3  (noise)
+coin Gini among households                     0.75  ±  0.02   with change   +0.01 ±  0.01, up on 5, down on 3  (noise)
+spread of people between maps 0.026, between histories on one map 0.021
+== b_any_order
+people, times day 0                            1.25  ±  0.01   with change   -0.00 ±  0.00, up on 0, down on 1  (noise)
+food needs met                                94.87% ±  0.25   with change   -0.03 ±  0.03, up on 0, down on 1  (noise)
+other needs met                               53.90% ±  3.91   with change   -0.06 ±  0.06, up on 0, down on 1  (noise)
+hungry towns a year                            1.00  ±  0.13   with change   +0.00 ±  0.00, up on 1, down on 0  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.91% ±  0.72   with change   +0.06 ±  0.06, up on 1, down on 0  (noise)
+largest town over the median                  20.87x ±  3.12   with change   -0.02 ±  0.02, up on 0, down on 1  (noise)
+grain price, dearest over cheapest month       1.54x ±  0.05   with change   +0.00 ±  0.00, up on 1, down on 0  (noise)
+coin inequality (Gini)                         0.84  ±  0.01   with change   +0.00 ±  0.00, up on 1, down on 0  (noise)
+poorest tenth of towns, food                  87.45% ±  0.46   with change   -0.03 ±  0.03, up on 0, down on 1  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    31.52% ±  4.78   with change   -0.06 ±  0.06, up on 0, down on 1  (noise)
+hold filled, loaded traders on the way        46.51% ±  2.54   with change   -0.01 ±  0.01, up on 0, down on 1  (noise)
+other needs by value, food left out           43.38% ±  4.16   with change   -0.06 ±  0.06, up on 0, down on 1  (noise)
+coin Gini among households                     0.75  ±  0.02   with change   +0.00 ±  0.00, up on 1, down on 0  (noise)
+spread of people between maps 0.026, between histories on one map 0.021
+== ab_together
+people, times day 0                            1.25  ±  0.01   with change   -0.00 ±  0.00, up on 3, down on 5  (noise)
+food needs met                                94.87% ±  0.25   with change   -0.42 ±  0.23, up on 2, down on 6  (noise)
+other needs met                               53.90% ±  3.91   with change   +0.04 ±  0.85, up on 5, down on 3  (noise)
+hungry towns a year                            1.00  ±  0.13   with change   +0.16 ±  0.09, up on 6, down on 2  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.91% ±  0.72   with change   +0.43 ±  0.66, up on 5, down on 3  (noise)
+largest town over the median                  20.87x ±  3.12   with change   +1.02 ±  0.77, up on 5, down on 3  (noise)
+grain price, dearest over cheapest month       1.54x ±  0.05   with change   -0.03 ±  0.02, up on 2, down on 6  (noise)
+coin inequality (Gini)                         0.84  ±  0.01   with change   +0.00 ±  0.01, up on 5, down on 3  (noise)
+poorest tenth of towns, food                  87.45% ±  0.46   with change   -0.18 ±  0.35, up on 3, down on 5  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    31.52% ±  4.78   with change   +0.11 ±  1.15, up on 5, down on 3  (noise)
+hold filled, loaded traders on the way        46.51% ±  2.54   with change   +0.69 ±  0.67, up on 6, down on 2  (noise)
+other needs by value, food left out           43.38% ±  4.16   with change   +0.20 ±  0.94, up on 5, down on 3  (noise)
+coin Gini among households                     0.75  ±  0.02   with change   +0.01 ±  0.01, up on 5, down on 3  (noise)
+spread of people between maps 0.026, between histories on one map 0.021
+```
+
 ===== FILE: docs/results/README.md =====
 
 # Results
@@ -5589,6 +5651,7 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-016](R-016-imports-and-ore.md) | v0.30.310 | Why imports and iron mines lag (Q-041, Q-042) | Iron miners earn 0.1–0.2 of other trades wherever ore is priced far under usual. Salt is 3–7 times usual at home and about 1 abroad, yet little is shipped | — |
 | [R-017](R-017-canary-after-tithe-fix.md) | v0.30.311 | Is the world still stable after the tithe fix? | See the file: 5 years, several maps | D-033 |
 | [R-019](R-019-step4-1400.md) | v0.30.320 | Step 4 parts alone and together, 30 years (1400) | All noise but a trace of coin Gini under `full_gain`; 30 years reach only one dated upgrade | see R-018 |
+| [R-020](R-020-step4-1850.md) | v0.30.320 | The same for 1850 | All noise. `any_order` changes only one map | see R-018 |
 | [R-018](R-018-step4-470-years.md) | v0.30.320 | Step 4 parts over 470 years, 2 worlds each | `full_gain`: 26% more people in 1870 (14,371 against 11,430), turnips 90% of farms against 37%, bellows 39% against 3%; other needs −4.7 points, tools had 23% against 29%. `any_order`: matters only from 1780 (drills 78% against 35%). Coke blast never adopted in any run | under test (D-036) |
 | [R-014](R-014-step3-1400.md) | v0.30.311 | Step 3 parts alone and together (1400) | Nearly all noise. `a`: tools +0.6, grain swing +0.06. Together: tools +0.6. No part hurts beyond noise | waits for gate M |
 | [R-015](R-015-step3-1850.md) | v0.30.311 | The same for 1850 | `c`: food −0.2. Together: hold fill +1.2. Otherwise noise | waits for gate M |
