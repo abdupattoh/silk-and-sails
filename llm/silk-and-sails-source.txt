@@ -1,4 +1,4 @@
-Version: v0.30.351
+Version: v0.30.352
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1079,6 +1079,7 @@ Nothing at present.
 | Q-046 | Why do people multiply far less over 470 years with step 5 (R-023), when food met is much the same and grain no dearer? And why does step 4 add people alone but take them away with step 5? No part does it alone (R-024 (Step 5 parts apart)): 4.0, 3.6 and 3.2 times by 1870 against 3.0 as now. Lead, not proven: food met is not quite the same. It is about 1 point lower with step 5 at most dates in R-023, and by the pack's birth and hunger rates one point costs 0.135% growth a year, or some 1.7 times fewer people over 400 years. That does not explain step 4 alone (R-018). Food met should be averaged over the whole run, with deaths by cause. R-025 (Who misses meals) confirms this with 4 worlds: hunger deaths 4.7 a year per 1,000 against 3.6 around 1700–1750. Owners, 15% of every town, go from 98.6% fed to 93.5%, which is most of the loss. Those owners go hungry because the market's shortfall comes out of their purses first (R-026 (Hungry owners), R-027 (Owners town by town)). But keeping them a week's food (D-039) only moves the hunger to craft households: food met in all stays a point lower (R-029 (Owners keep food, 350 years)). What remains: step 5 moves people from services (96–98% fed) to crafts (88–91% fed), which are the worst fed in every version. Since `deaths_per_year` was set to give the right growth with the food people had before, R-030 (Steps 4 and 5, 470 years) tried 0.025: growth then follows history from 1500 to 1750. The shift from services to crafts as the cause is likely, not tested by itself |
 | Q-050 | Why does the grain price swing in 1400 fall from 2.02 to 1.31 with steps 4 and 5 (R-031)? The smaller services do it: −0.38 alone, while fish as food and spending shares raise it (R-022). This keeps the combination out of the 1400 pack. The cut went too far: with services four times that size the swing holds (R-032). Three times gives 1.73 and services inside their benchmarks (R-035), and is taken (D-043) The fresh shelf flattens the price as well (R-034). A guess: whatever leaves the land with grain to spare does |
 | Q-051 | Why do people multiply less with more fish and cheaper salt (step 6, R-037)? Every missed meal is for want of coin, not food, so supply alone may not help. A suspect: `coin_most = 4` lets markets abroad hold up to twice as much of our coin. By parts (R-038): the far fisheries do it, in all four worlds; for trade abroad the worlds disagree. A guess, not tested: cheap fish takes custom, and so income, from farms and bakers |
+| Q-052 | Why does life get no better after 1700, though farms, mills and looms do? With the public works, other needs met fall from 66% in 1700 to 56% in 1870 (R-039). It is not a want of goods: in 1870 almost nothing is short of stock, cloth and tools are cheaper than in 1700, and half the weavers and spinners stand idle, but 45% of the cloth and salt wanted goes unbought for want of coin, against 26–32%. Coin is struck to keep pace with people, so the coin a head should hold. The question is who holds it, which `diagnose` now prints (`coin a head held by`). R-041 measures it |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: their dates and effects are not checked against sources, nearly every town has them within 25 years, and other needs fall as people multiply |
@@ -20755,7 +20756,7 @@ Order from D-032. Each step is done when the line says so.
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off** (trials/step6, D-042): fish and salt grow, wool does not, and people grow less (R-037, Q-051); by parts, only the salt works helps (R-038) |
 
-**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040.
+**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041.
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -23232,6 +23233,34 @@ struct Window {
     owners: [[f64; 4]; 4],
     /// People living where each public work stands.
     built: Vec<f64>,
+    /// Coin held, by holder as `HOLDERS` names them.
+    held: [f64; HOLDERS.len()],
+    /// Coin households spend a day: those who work, then owners.
+    outlay: [f64; 2],
+}
+
+const HOLDERS: [&str; 9] = ["those who work", "owners", "markets", "markets' debts", "workshops", "traders", "town chests", "lords and realm", "abroad"];
+
+/// Who holds the coin of the world. The parts add up to all of it.
+fn holders(w: &World) -> [f64; HOLDERS.len()] {
+    let mut held = [0.0; HOLDERS.len()];
+    for (s, town) in w.settlements.iter().enumerate() {
+        if town.outside.is_some() {
+            held[8] += town.market_cash + town.household_cash + town.treasury;
+        } else {
+            let own = w.owners(s).map_or(0.0, |k| town.groups[k].purse);
+            held[0] += town.household_cash - own;
+            held[1] += own;
+            held[2] += town.market_cash.max(0.0);
+            held[3] += town.market_cash.min(0.0);
+            held[6] += town.treasury;
+        }
+        held[4] += town.sites.iter().map(|x| x.cash).sum::<f64>();
+        held[5] += town.merchants.cash;
+    }
+    held[5] += w.traders.iter().map(|t| t.cash).sum::<f64>();
+    held[7] = w.treasury + w.lords.iter().map(|l| l.purse).sum::<f64>();
+    held
 }
 
 /// Land work that is not farming, herding, hunting or fishing.
@@ -23262,7 +23291,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         let vital_before = vital(&w);
         let spent = |w: &World, k: usize| [w.totals.spent[k].clone(), vec![w.totals.spent_services[k]]].concat();
         let spent_before = [spent(&w, 0), spent(&w, 1)];
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new() };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new(), held: [0.0; HOLDERS.len()], outlay: [0.0; 2] };
         sum.built = vec![0.0; w.config.works.len()];
         sum.hungry = vec![[0.0; 2]; w.config.recipes.len() + w.config.services.len() + 1];
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
@@ -23272,6 +23301,9 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                 continue;
             }
             looks += 1.0;
+            let held = holders(&w);
+            debug_assert!((held.iter().sum::<f64>() - w.total_money()).abs() < 1.0);
+            sum.held.iter_mut().zip(held).for_each(|(all, x)| *all += x);
             sum.gini[0] += w.coin_gini();
             sum.gini[1] += w.household_coin_gini();
             sum.sector[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
@@ -23378,6 +23410,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         }
         sum.sector.iter_mut().for_each(|v| *v /= looks);
         sum.gini.iter_mut().for_each(|v| *v /= looks);
+        sum.held.iter_mut().for_each(|v| *v /= looks);
         let mut dear = vec![0.0; goods];
         for tier in &w.config.tiers {
             for name in tier.goods.keys() {
@@ -23401,6 +23434,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         for k in 0..2 {
             let paid: Vec<f64> = spent(&w, k).iter().zip(&spent_before[k]).map(|(b, a)| b - a).collect();
             let all = paid.iter().sum::<f64>().max(1e-9);
+            sum.outlay[k] = paid.iter().sum::<f64>() / days;
             sum.spending[k] = paid.iter().map(|x| x / all).collect();
         }
         sum.food /= sum.people.max(1.0);
@@ -23504,6 +23538,10 @@ fn main() {
             let rest: String = (0..config.goods.len()).filter(|&g| config.goods[g].food == 0.0 && part(g) >= 0.05).map(|g| format!(", {} {:.1}%", config.goods[g].name, part(g))).collect();
             println!("spending of {who}: food {food:.0}%{rest}, services {:.1}%", part(config.goods.len()));
         }
+        let heads = mean(&|w| w.people).max(1.0);
+        let held: Vec<String> = HOLDERS.iter().enumerate().map(|(k, who)| format!("{who} {:.1}", mean(&|w| w.held[k]) / heads)).collect();
+        println!("coin a head held by: {}; all {:.1}", held.join(", "), mean(&|w| w.held.iter().sum::<f64>()) / heads);
+        println!("coin a head spent by households a day: those who work {:.3}, owners {:.3}", mean(&|w| w.outlay[0]) / heads, mean(&|w| w.outlay[1]) / heads);
         println!("coin Gini: everyone {:.2}, households only {:.2}", mean(&|w| w.gini[0]), mean(&|w| w.gini[1]));
         println!("{:<16} {:>6} {:>5} {:>5} {:>5} {:>10}", "upgrades", "shops", "1+%", "2+%", "3+%", "land/d");
         for (r, recipe) in config.recipes.iter().enumerate() {
