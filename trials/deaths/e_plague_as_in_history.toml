@@ -1,0 +1,11 @@
+# Plague as often and as deadly as the benchmarks have it (section 2.2: 10 to 25% of a place
+# dead in a crisis, 3 to 6 deaths in 1,000 a year from crises to 1700), and gone from 1715:
+# the last great outbreak around the Baltic was that of 1708 to 1714 (Q-062). In the packs
+# a town sees it about once in 100 years, with 7% dead.
+# Over 40 years on 2 maps, with more villages: once in 36 to 45 years, some 12% dead, and
+# 2.6 to 3.3 deaths in 1,000 a year from plague and other calamities, for 0.6 to 0.8.
+[[event]]
+name = "plague"
+per_year = 0.5
+extra_deaths = 0.6
+until_year = 1715

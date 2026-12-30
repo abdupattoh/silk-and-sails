@@ -28,6 +28,26 @@ fn a_fire_kills_and_burns() {
 }
 
 #[test]
+fn a_sickness_keeps_to_its_years() {
+    let mut w = only("plague", 50.0);
+    let from = w.year();
+    w.config.events[0].from_year = from + 1;
+    w.config.events[0].until_year = from + 2;
+    let year = |w: &mut World| {
+        let before = w.news.len();
+        for _ in 0..365 {
+            w.step();
+        }
+        w.news.iter().skip(before).filter(|n| n.text.starts_with("plague at") || n.text.starts_with("plague reaches")).count()
+    };
+    assert_eq!(year(&mut w), 0);
+    w.news.clear();
+    assert!(year(&mut w) > 0);
+    w.news.clear();
+    assert_eq!(year(&mut w), 0);
+}
+
+#[test]
 fn plague_travels_with_traders() {
     let mut w = only("plague", 4.0);
     // Not every outbreak gets out of its town, so give it several.

@@ -182,6 +182,9 @@ impl World {
             }
         }
         for kind in 0..self.config.events.len() {
+            if !self.config.events[kind].known_in(self.year()) {
+                continue;
+            }
             let named = self.config.events[kind].name.as_str();
             let great = matches!(named, "war" | "flux" | "plague")
                 && self.config.policies.great_war.is_some_and(|[from, to]| (from..=to).contains(&self.year()));
@@ -293,7 +296,7 @@ impl World {
         let coming: Vec<(usize, usize, f64)> = traders.chain(cargoes.map(|x| (x.from, x.to, self.loads(x).min(1.0)))).collect();
         for t in &self.troubles {
             let event = &self.config.events[t.kind];
-            if event.spreads <= 0.0 {
+            if event.spreads <= 0.0 || !event.known_in(self.year()) {
                 continue;
             }
             for &(from, to, chance) in &coming {

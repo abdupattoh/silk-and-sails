@@ -380,6 +380,8 @@ fn winter_and_harvest_failure_cut_the_crop() {
     blight.market.price_elasticity = 1.0;
     let mut healthy = World::new(blight.clone());
     blight.events = vec![sim_core::config::Event {
+        from_year: 0,
+        until_year: 0,
         male_deaths: false,
         peril_times: 0.0,
         treasury_levy: 0.0,

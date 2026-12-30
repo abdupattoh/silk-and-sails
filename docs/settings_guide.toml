@@ -1880,6 +1880,16 @@ stands_for = "Records name the great ones; small fires and floods went unwritten
 higher = "A harsher world."
 basis = "guess"
 
+["event.from_year"]
+what = "Year from which one can break out. 0: from the first."
+stands_for = "Sicknesses that came late: cholera reached Europe in 1831."
+basis = "broad"
+
+["event.until_year"]
+what = "Year from which none breaks out or spreads. 0: never."
+stands_for = "Plague left north-western Europe between about 1670 and 1720, for reasons still argued over."
+basis = "broad"
+
 ["event.days"]
 what = "How long it lasts."
 stands_for = "A plague summer, a siege, a wet season."

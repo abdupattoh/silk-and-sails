@@ -145,8 +145,13 @@ pub struct Offer {
 
 impl Offer {
     pub fn open_in(&self, year: i64) -> bool {
-        (self.from_year == 0 || year >= self.from_year) && (self.until_year == 0 || year < self.until_year)
+        within(self.from_year, self.until_year, year)
     }
+}
+
+/// Whether a year lies from the one up to the other, 0 being no bound.
+fn within(from: i64, until: i64, year: i64) -> bool {
+    (from == 0 || year >= from) && (until == 0 || year < until)
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -1247,6 +1252,12 @@ pub struct Event {
     pub name: String,
     /// How often one happens somewhere, on average.
     pub per_year: f64,
+    /// None breaks out before this year; 0: from the first.
+    #[serde(default)]
+    pub from_year: i64,
+    /// Nor once this year begins; 0: for good.
+    #[serde(default)]
+    pub until_year: i64,
     pub days: u64,
     pub radius_tiles: f64,
     /// Output of these goods is multiplied while it lasts.
@@ -1283,6 +1294,12 @@ pub struct Event {
     /// Chance that a trader arriving from a stricken town brings it along.
     #[serde(default)]
     pub spreads: f64,
+}
+
+impl Event {
+    pub fn known_in(&self, year: i64) -> bool {
+        within(self.from_year, self.until_year, year)
+    }
 }
 
 /// How a market deals when it has not the coin to pay.
