@@ -1,8 +1,8 @@
-Version: v0.30.393
+Version: v0.30.394
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (195):
+Files here (194):
   .gitignore
   .ignore
   assets/README.md
@@ -111,7 +111,6 @@ Files here (195):
   trials/benchmarks/f_freight_and_baking_1850.toml
   trials/benchmarks/g_freight_laytime_and_baking_1850.toml
   trials/bonds/a_loose.toml
-  trials/bread/a_fresh_shelf.toml
   trials/bread/abc_together.toml
   trials/bread/b_free_places.toml
   trials/bread/c_true_margin.toml
@@ -28896,7 +28895,10 @@ towns deserted and not 27%, and a little over half the cloth and tools.
 - **The first towns deserted:** 27% by 1600; history 1 to 3% of the smallest in a generation.
   **Found since:** a rounding that sent off at least five from any hungry village. Without it
   0.4% are deserted by 1460 and not 17% (Q-067).
-- **Grain** swings 3 to 4 times over the year, and 5 times between towns (Q-066).
+- **Grain** swings 3 to 4 times over the year, and 5 times between towns (Q-066). **Found
+  since:** a fifth of all the food needed rotted unsold, as markets stocked four days of bread
+  and five of fish. With a day of bread it swings 1.6 times, and tools, cloth and hunger mend too.
+  Merchants with deeper stores or more coin, wider rounds and more towns that order food do not.
 - **Cloth and tools:** a third of what is wanted by 1500, half to two thirds by 1600. Wool, ore
   and wood all want for hands.
 
@@ -34568,12 +34570,6 @@ from_year = 1807
 until_year = 1867
 bound = 0.0
 turned_away = 0.1
-
-===== FILE: trials/bread/a_fresh_shelf.toml =====
-
-# Markets stock a day of bread and fish, not four or five (Q-048).
-[market]
-shelf_lives = 0.25
 
 ===== FILE: trials/bread/abc_together.toml =====
 

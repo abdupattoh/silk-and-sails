@@ -44,7 +44,10 @@ towns deserted and not 27%, and a little over half the cloth and tools.
 - **The first towns deserted:** 27% by 1600; history 1 to 3% of the smallest in a generation.
   **Found since:** a rounding that sent off at least five from any hungry village. Without it
   0.4% are deserted by 1460 and not 17% (Q-067).
-- **Grain** swings 3 to 4 times over the year, and 5 times between towns (Q-066).
+- **Grain** swings 3 to 4 times over the year, and 5 times between towns (Q-066). **Found
+  since:** a fifth of all the food needed rotted unsold, as markets stocked four days of bread
+  and five of fish. With a day of bread it swings 1.6 times, and tools, cloth and hunger mend too.
+  Merchants with deeper stores or more coin, wider rounds and more towns that order food do not.
 - **Cloth and tools:** a third of what is wanted by 1500, half to two thirds by 1600. Wool, ore
   and wood all want for hands.
 
