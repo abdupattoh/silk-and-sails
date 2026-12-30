@@ -631,7 +631,8 @@ impl World {
         // What the warehouses have room to sit on changes hands at the usual
         // price, so a great load can be gathered or landed without moving it.
         if stock > town.target[g] {
-            stock = (stock - town.held[g]).max(town.target[g]);
+            let laid_by = (stock - town.target[g]).min(town.held[g]);
+            stock = (stock - town.held[g]).max(town.target[g]) + self.config.market.store_weighs * laid_by;
         }
         let ratio = town.target[g] / stock;
         let e = self.config.market.price_elasticity;

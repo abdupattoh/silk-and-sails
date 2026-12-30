@@ -87,6 +87,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Meals a day the land about a site must give for each person of the smallest town |
 | `market.cargoes_travel` | false | false | false | v0.30.377 | D-051 | Food ordered ahead and merchants' cargoes wear roads, can be robbed and can carry sickness, as traders' loads do. Buyers allow for the loss |
+| `market.store_weighs` | 0.0 | 0.0 | 0.0 | v0.30.382 | Q-050 | How far the stock a town lays by for winter lowers its price, from 0 (not at all) to 1 (as much as any other stock) |
 | `market.freight_waits` | 0 | 0 | 0 | v0.30.379 | D-051 | Days ordered food and merchants' cargoes wait for a trader with room, who is paid on delivery. After that the supplier's people carry them. 0: always the supplier's people |
 | `market.count_laytime` | false | false | false | v0.30.374 | D-051 | Traders reckon with the days and cost of loading and unloading before they choose a trip |
 | `haulage.own_deposits` | false | false | false | v0.30.374 | D-051 | Woods and mines a town uses up are those on the land it holds, not all in the square about it |
@@ -127,6 +128,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | File in `trials/` | Status | why | Note | Sets |
 | --- | --- | --- | --- | --- |
 | `cargoes/` | under test | D-051 | Orders and merchants' cargoes that travel as goods do | several |
+| `winter/` | under test | D-053 | Grain made at harvest and not in winter, and winter stores that weigh on its price | several |
 | `age_of_sail.toml` | trial only | D-025 | Part of the continuous world; not in a shipped pack | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; scenery: year; transport ×1; work ×1 |
 | `bulk_ships.toml` | off | Q-009 | 1400 noise; 1850 slightly more hungry towns | merchants: sell_to_ships |
 | `canals.toml` | off | Q-009 | The one with a clear gain (+1.8 other needs); dated too early in the trial | transport ×1; work ×1 |

@@ -1445,6 +1445,10 @@ pub struct Market {
     /// The stock a store lays by for winter changes hands at the usual price.
     #[serde(default)]
     pub hold_winter_store: bool,
+    /// How far that store weighs on the price, from 0 (not at all) to 1 (as
+    /// much as any other stock).
+    #[serde(default)]
+    pub store_weighs: f64,
     /// Consigned debts shrink as the maker's own good spoils, not as the whole
     /// town's stock does.
     #[serde(default)]
@@ -1745,6 +1749,9 @@ impl Config {
         let b = &self.bandits;
         if !(share(b.chance_per_day) && share(b.road_safety) && share(b.coin_taken)) {
             return Err("bandits: shares must lie between 0 and 1".into());
+        }
+        if !share(self.market.store_weighs) {
+            return Err("market: store_weighs must lie between 0 and 1".into());
         }
         if let Some(r) = self.recipes.iter().find(|r| !share(r.winter)) {
             return Err(format!("recipe '{}': winter must lie between 0 and 1", r.name));

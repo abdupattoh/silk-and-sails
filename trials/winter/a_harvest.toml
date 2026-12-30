@@ -1,0 +1,10 @@
+# Little grain is made in the depth of winter, where the pack has farms make 60% of
+# midsummer's. The year's grain is the same: everything else by 1.28, as the mean over
+# the year falls from 0.8 to 0.625. The 60% stood for threshing and stored grain, from
+# before barns held 90 days (Q-050).
+[[recipe]]
+name = "grain farm"
+winter = 0.25
+land = { fertile = 46.1, plain = 17.9 }
+per_head = 3.2
+per_worker = 9.47

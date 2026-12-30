@@ -379,6 +379,11 @@ since = "v0.30.377"
 why = "D-051"
 
 [[setting]]
+key = "market.store_weighs"
+since = "v0.30.382"
+why = "Q-050"
+
+[[setting]]
 key = "market.freight_waits"
 since = "v0.30.379"
 why = "D-051"
@@ -483,6 +488,12 @@ file = "cargoes/"
 status = "under test"
 why = "D-051"
 note = "Orders and merchants' cargoes that travel as goods do"
+
+[[trial]]
+file = "winter/"
+status = "under test"
+why = "D-053"
+note = "Grain made at harvest and not in winter, and winter stores that weigh on its price"
 
 [[trial]]
 file = "age_of_sail.toml"

@@ -1,0 +1,10 @@
+# a_harvest.toml and b_store_weighs.toml together (Q-050).
+[market]
+store_weighs = 0.3
+
+[[recipe]]
+name = "grain farm"
+winter = 0.25
+land = { fertile = 46.1, plain = 17.9 }
+per_head = 3.2
+per_worker = 9.47

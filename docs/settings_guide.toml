@@ -648,6 +648,12 @@ what = "Markets keep the winter barn store (1400 only)."
 stands_for = "Barns and granaries filled at harvest had to last until the next."
 basis = "broad"
 
+["market.store_weighs"]
+what = "How far the stock a town lays by for winter lowers its price, from 0 (not at all) to 1 (as much as any other stock)."
+stands_for = "Everyone could see how full the barns were, and grain was cheap after a good harvest and dear before the next, though much of it was not for sale."
+higher = "Prices fall further in plenty, and climb as the barns empty."
+basis = "guess"
+
 ["market.sub_day_routes"]
 what = "Trips are charged by true length, not whole days."
 stands_for = "None: a matter of exact reckoning."

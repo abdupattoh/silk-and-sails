@@ -1,8 +1,8 @@
-Version: v0.30.381
+Version: v0.30.382
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (168):
+Files here (172):
   .gitignore
   .ignore
   assets/README.md
@@ -76,6 +76,7 @@ Files here (168):
   docs/reviews/2026-12-30-core-loop.md
   docs/reviews/2026-12-30-decision-note-v308.md
   docs/reviews/2026-12-30-docs-audit.md
+  docs/reviews/2026-12-30-roadmap-379.md
   docs/reviews/2026-12-30-roadmap-playbook.md
   docs/reviews/2026-12-30-scorecard-options.md
   docs/settings_guide.toml
@@ -170,6 +171,9 @@ Files here (168):
   trials/textile_sanitary.toml
   trials/uncap_crafts.toml
   trials/wage_smoothing.toml
+  trials/winter/a_harvest.toml
+  trials/winter/b_store_weighs.toml
+  trials/winter/c_harvest_and_store.toml
   web/index.html
 
 ===== FILE: .gitignore =====
@@ -26468,6 +26472,31 @@ Filled in as the steps were carried out; see the end of this file.
 Also: the plan's version numbers for older features were replaced by the version in
 which the code first appears in the history.
 
+===== FILE: docs/reviews/2026-12-30-roadmap-379.md =====
+
+# Review of the roadmap at v0.30.379, and what was found
+
+Sent by the owner. It says which runs gate what, explains why the grain price swing fell in
+R-053 (More villages, 1400), proposes three cures and reads the code of D-052 (Traders carry
+ordered freight for pay). Checked at v0.30.381.
+
+"Tried" means 4 maps, 1 history, 30 years, over the smaller towns and prices from half to
+twice by wealth (`settlement/d_small_towns`, `b_prices_less_by_wealth`): a hint, not a result.
+
+| Point | Checked | Done |
+| --- | --- | --- |
+| Any stock from 30 to 90 days changes hands at one price (`hold_winter_store`) | **True.** With 58 towns grain lies in that band on 21-64% of days, weighed by people, by quarter; it is not always there, as the review has it. In the pack as shipped it is below the band on nearly every day: grain is always short | New setting `market.store_weighs`, 0 (off) |
+| Farms make 60% of midsummer's grain in the depth of winter, besides the barns | **True**, and the reason given in `regions/finland.toml` is threshing | `trials/winter/a_harvest.toml` |
+| Prices less by wealth narrow the swing by themselves | **Not in 1400:** R-051 (Prices from half to twice) widened it by 0.14, R-052 (Prices from 0.7 to 1.4 times) was noise. In 1850 yes | none |
+| No market town of the trial can have a weaver or smith (150 and 120 heads needed, 60-90 there) | **True** at the start | `trials/settlement/f_crafts_in_market_towns.toml` |
+| Cure 1: winter at 0.25, the year's grain the same | **Too dear.** Swing 1.37 to 2.25 times, but deaths of hunger 1.3 to 3.4 per 1,000 and 5% of towns deserted | not queued; a milder winter may be tried |
+| Cure 2: the winter store weighs 0.3 on the price | Swing +0.11 only, hunger -0.5 per 1,000, but the gap between towns +2.1 times | not queued |
+| Cure 3: crafts in the market towns | **The best.** Swing 1.37 to 1.68, inside 1.55-2.25; cloth had +18 points, tools +10, no more hunger. But 6 points more people in towns of 5,000 and more | R-072, and gate M as R-073 |
+| Idle traders in a hungry town never set out for freight waiting elsewhere | **True:** `freight_offers` looks only where the trader stands, and the search for loads to fetch passes freight by | after R-067 to R-070 (Freight by traders), as the review says |
+| Fees follow the cheapest way, so carts leave to boats what boats could carry | True, and as it should be | none |
+| Index R-066 (Cargoes travel, 1850) | Done in v0.30.380 | - |
+| When a combination passes gate M: put it into the packs, drop the switches that lost, one way to move coin and stock; then one world for all eras, then 1870-2000 | Agrees with the roadmap | - |
+
 ===== FILE: docs/reviews/2026-12-30-roadmap-playbook.md =====
 
 # Roadmap playbook, sent by the owner, audited by its writer at v0.30.336
@@ -27201,6 +27230,12 @@ basis = "guess"
 what = "Markets keep the winter barn store (1400 only)."
 stands_for = "Barns and granaries filled at harvest had to last until the next."
 basis = "broad"
+
+["market.store_weighs"]
+what = "How far the stock a town lays by for winter lowers its price, from 0 (not at all) to 1 (as much as any other stock)."
+stands_for = "Everyone could see how full the barns were, and grain was cheap after a good harvest and dear before the next, though much of it was not for sale."
+higher = "Prices fall further in plenty, and climb as the barns empty."
+basis = "guess"
 
 ["market.sub_day_routes"]
 what = "Trips are charged by true length, not whole days."
@@ -28929,6 +28964,11 @@ since = "v0.30.377"
 why = "D-051"
 
 [[setting]]
+key = "market.store_weighs"
+since = "v0.30.382"
+why = "Q-050"
+
+[[setting]]
 key = "market.freight_waits"
 since = "v0.30.379"
 why = "D-051"
@@ -29033,6 +29073,12 @@ file = "cargoes/"
 status = "under test"
 why = "D-051"
 note = "Orders and merchants' cargoes that travel as goods do"
+
+[[trial]]
+file = "winter/"
+status = "under test"
+why = "D-053"
+note = "Grain made at harvest and not in winter, and winter stores that weigh on its price"
 
 [[trial]]
 file = "age_of_sail.toml"
@@ -33605,6 +33651,39 @@ wage_sweep = 0.15
 
 [labour]
 shared_income = 0.45
+
+===== FILE: trials/winter/a_harvest.toml =====
+
+# Little grain is made in the depth of winter, where the pack has farms make 60% of
+# midsummer's. The year's grain is the same: everything else by 1.28, as the mean over
+# the year falls from 0.8 to 0.625. The 60% stood for threshing and stored grain, from
+# before barns held 90 days (Q-050).
+[[recipe]]
+name = "grain farm"
+winter = 0.25
+land = { fertile = 46.1, plain = 17.9 }
+per_head = 3.2
+per_worker = 9.47
+
+===== FILE: trials/winter/b_store_weighs.toml =====
+
+# Three tenths of what a town lays by for winter weighs on its price, where the pack lets
+# any stock from 30 to 90 days change hands at the usual price (Q-050). A guess.
+[market]
+store_weighs = 0.3
+
+===== FILE: trials/winter/c_harvest_and_store.toml =====
+
+# a_harvest.toml and b_store_weighs.toml together (Q-050).
+[market]
+store_weighs = 0.3
+
+[[recipe]]
+name = "grain farm"
+winter = 0.25
+land = { fertile = 46.1, plain = 17.9 }
+per_head = 3.2
+per_worker = 9.47
 
 ===== FILE: web/index.html =====
 

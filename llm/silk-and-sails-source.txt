@@ -1,10 +1,10 @@
-Version: v0.30.381
+Version: v0.30.382
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (130):
+Files here (131):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -117,6 +117,7 @@ Files here (130):
   trials/owners/candidate.toml
   trials/deaths/c_dated_from_sources.toml
   trials/settlement/b_prices_less_by_wealth.toml
+  trials/settlement/f_crafts_in_market_towns.toml
   trials/settlement/e_better_wages_only.toml
   trials/cargoes/b_by_traders.toml
   trials/cargoes/c_freight_that_pays.toml
@@ -136,7 +137,7 @@ Files here (130):
   docs/results/R-063-better-wages-only.md
   docs/results/R-062-freight-laytime-1850.md
 
-Not here, but in llm/silk-and-sails-records.txt (168). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (172). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -210,6 +211,7 @@ Not here, but in llm/silk-and-sails-records.txt (168). They exist, and are not m
   docs/reviews/2026-12-30-core-loop.md
   docs/reviews/2026-12-30-decision-note-v308.md
   docs/reviews/2026-12-30-docs-audit.md
+  docs/reviews/2026-12-30-roadmap-379.md
   docs/reviews/2026-12-30-roadmap-playbook.md
   docs/reviews/2026-12-30-scorecard-options.md
   docs/settings_guide.toml
@@ -304,6 +306,9 @@ Not here, but in llm/silk-and-sails-records.txt (168). They exist, and are not m
   trials/textile_sanitary.toml
   trials/uncap_crafts.toml
   trials/wage_smoothing.toml
+  trials/winter/a_harvest.toml
+  trials/winter/b_store_weighs.toml
+  trials/winter/c_harvest_and_store.toml
   web/index.html
 
 ===== FILE: CLAUDE.md =====
@@ -1174,12 +1179,12 @@ Nothing at present.
 | Q-041 | Imports lag although salt is cheap abroad (about 1× usual) and dear at home (3× in ports), with 7–9 cogs afloat and markets abroad holding twice their opening coin (R-016). Likely the ships take richer cargoes; not measured **Cause found in the code** (playbook): a market abroad holding twice its opening coin sells nothing, and London and Bruges were at 2.00 in R-016. Remedy open |
 | Q-042 | Iron miners are badly paid where ore is cheap: in 1850 ore sits at exactly `makers_price` (0.35) where the town does not use it (R-016). In 1400 they have no tool kit and are cheap even where the town uses ore: why is not known |
 | Q-046 | Why do people multiply far less over 470 years with step 5 (R-023), when food met is much the same and grain no dearer? And why does step 4 add people alone but take them away with step 5? No part does it alone (R-024 (Step 5 parts apart)): 4.0, 3.6 and 3.2 times by 1870 against 3.0 as now. Lead, not proven: food met is not quite the same. It is about 1 point lower with step 5 at most dates in R-023, and by the pack's birth and hunger rates one point costs 0.135% growth a year, or some 1.7 times fewer people over 400 years. That does not explain step 4 alone (R-018). Food met should be averaged over the whole run, with deaths by cause. R-025 (Who misses meals) confirms this with 4 worlds: hunger deaths 4.7 a year per 1,000 against 3.6 around 1700–1750. Owners, 15% of every town, go from 98.6% fed to 93.5%, which is most of the loss. Those owners go hungry because the market's shortfall comes out of their purses first (R-026 (Hungry owners), R-027 (Owners town by town)). But keeping them a week's food (D-039) only moves the hunger to craft households: food met in all stays a point lower (R-029 (Owners keep food, 350 years)). What remains: step 5 moves people from services (96–98% fed) to crafts (88–91% fed), which are the worst fed in every version. Since `deaths_per_year` was set to give the right growth with the food people had before, R-030 (Steps 4 and 5, 470 years) tried 0.025: growth then follows history from 1500 to 1750. The shift from services to crafts as the cause is likely, not tested by itself |
-| Q-050 | Why does the grain price swing in 1400 fall from 2.02 to 1.31 with steps 4 and 5 (R-031)? The smaller services do it: −0.38 alone, while fish as food and spending shares raise it (R-022). This keeps the combination out of the 1400 pack. The cut went too far: with services four times that size the swing holds (R-032). Three times gives 1.73 and services inside their benchmarks (R-035), and is taken (D-043) The fresh shelf flattens the price as well (R-034). A guess: whatever leaves the land with grain to spare does |
+| Q-050 | Why does the grain price swing in 1400 fall from 2.02 to 1.31 with steps 4 and 5 (R-031)? The smaller services do it: −0.38 alone, while fish as food and spending shares raise it (R-022). This keeps the combination out of the 1400 pack. The cut went too far: with services four times that size the swing holds (R-032). Three times gives 1.73 and services inside their benchmarks (R-035), and is taken (D-043) The fresh shelf flattens the price as well (R-034). A guess: whatever leaves the land with grain to spare does **Cause found (review of v0.30.379):** a stock of 30 to 90 days does not move the price at all, and with grain to spare it lies in that band half the time. Hints on 4 maps: crafts in small market towns bring the swing back to 1.68 (R-072); true harvests do too, at the cost of many more deaths of hunger (`trials/winter/`) |
 | Q-051 | Why do people multiply less with more fish and cheaper salt (step 6, R-037)? Every missed meal is for want of coin, not food, so supply alone may not help. A suspect: `coin_most = 4` lets markets abroad hold up to twice as much of our coin. By parts (R-038): the far fisheries do it, in all four worlds; for trade abroad the worlds disagree. A guess, not tested: cheap fish takes custom, and so income, from farms and bakers |
 | Q-052 | Why does life get no better after 1700, though farms, mills and looms do? With the public works, other needs met fall from 66% in 1700 to 56% in 1870 (R-039). It is not a want of goods: in 1870 almost nothing is short of stock, cloth and tools are cheaper than in 1700, and half the weavers and spinners stand idle, but 45% of the cloth and salt wanted goes unbought for want of coin, against 26–32%. Coin is struck to keep pace with people, so the coin a head should hold. The question is who holds it, which `diagnose` now prints (`coin a head held by`). R-041 measures it **Answered in part (R-041):** only the towns that began large get worse, and they hold 59% of people; the villages get better throughout. Coin is not short in the world, it leaves those towns: 44 coins a head with their working people against 162 in the villages. And goods made a head do not grow at all in 470 years, so life cannot get better on the whole. Next to find out: why better farms and looms do not raise what is made a head, and what the great towns fail to sell. `follow_output` (D-044) can do nothing here, as output never outgrows people **Two cautions (code review, v0.30.369):** output a head was counted without what goes into houses, works and tools, so its flatness is to be measured again (R-060); and villages that grow open their own crafts and may stop buying from towns, or lords may spend too little at their seats (R-061). **R-043: more coin is not the answer.** New coin given to households, coin that follows output, and shops that keep less leave other needs met in 1870 within 1.5 points of before, in the great towns too, where people then hold up to a quarter more coin. What is left: what is made a head (machines, R-060), and what the great towns fail to sell (R-061) **R-060:** nor is it weak machines: four times stronger looms and jennies leave output a head as it was |
 | Q-053 | How many deaths did inoculation against smallpox spare, from about 1765 until vaccination? Sources disagree: a study of London finds no sign that it helped those born there, and vaccination is thought to have mattered more in towns; others credit it (search summaries, Q-049). The 4% off normal deaths in `trials/deaths/c_dated_from_sources.toml` is our guess, with no source. Kept open at the owner's suggestion. R-042 runs it at 4% and at nothing, to see whether the answer matters to the growth of 1750 to 1800; no value is to be chosen because it fits. **R-042:** it matters: people 3.91 times by 1870 at 4%, 3.48 at nothing. 1800 is in its band either way, 1850 and 1870 below it either way, so growth cannot settle the question |
 | Q-054 | Why does the greatest town outgrow the rest so much more with steps 4 and 5 (R-040: 24.6 times the median town by 1870, against 11.4), and is it too much? History's urban share rises to 32–52% by 1870, but the benchmarks band no such ratio. With `diagnose --towns`, R-041 may show what draws people there. **A lead (review of v0.30.372):** each month some villagers leave for a larger town, the likelier the larger it is, whether or not work pays better there, so long as they can pay the way; and villagers have more coin with steps 4 and 5. R-063 lets them go only where pay is about as good or better **R-063: yes, a large part.** Towns that began large then hold 49% of people in 1870, not 62%, and live much better, and there are more people in all. The cost: people multiply too fast before 1800, small towns live worse and machines spread less. R-071 judges it over 8 maps |
-| Q-055 | How should people be spread over towns and villages in 1400? The pack opens with 3 ports of 400–600 heads, 6 market towns and only 18 villages, so 46% live in towns of 5,000 and more, against 10–14% in the benchmarks, and the largest holds some 52,000 against 15,000–35,000 (seen once the scorecard reported them, v0.30.361). No record says the sizes were chosen for a reason. On 4 maps over 15 years, not recorded, as many people in 43 or 49 smaller villages cut deaths of hunger by about 60% and put 3 points more to farming, but cost 9–14 points of cloth, and still left about 30% in such towns. `trials/settlement/`; R-053, R-056. **R-053: a large gain** (hunger deaths down by 60%, 63% in the country), but the grain swing falls under its band; R-056 runs it to 1870 |
+| Q-055 | How should people be spread over towns and villages in 1400? The pack opens with 3 ports of 400–600 heads, 6 market towns and only 18 villages, so 46% live in towns of 5,000 and more, against 10–14% in the benchmarks, and the largest holds some 52,000 against 15,000–35,000 (seen once the scorecard reported them, v0.30.361). No record says the sizes were chosen for a reason. On 4 maps over 15 years, not recorded, as many people in 43 or 49 smaller villages cut deaths of hunger by about 60% and put 3 points more to farming, but cost 9–14 points of cloth, and still left about 30% in such towns. `trials/settlement/`; R-053, R-056. **R-053: a large gain** (hunger deaths down by 60%, 63% in the country), but the grain swing falls under its band; R-056 runs it to 1870. Small market towns could have no weaver or smith; `f_crafts_in_market_towns.toml` lets them, R-072 and R-073 |
 | Q-056 | Why does grain cost 5 times as much in the dearest tenth of towns as in the cheapest (p90 over p10), against 1.6–2.4 in the benchmarks about 1400? Much of it is `coin_factor_min` and `coin_factor_max`: a town's coin against its opening coin moves all its prices from a quarter to four times. No record says why so wide. On 4 maps over 15 years, not recorded, half to twice brings it to 2.9 with 4 points more cloth, and 0.7 to 1.4 to 2.3 with 4 points fewer tools. R-051, R-052, R-054, R-055. **R-051:** half to twice brings the gap to 2.84 times, but costs 4.6 points of tools. R-052: 0.7 to 1.4 times goes too far. R-054: in 1850 half to twice brings much better living and a gap of 2.4, but feeds the poorest worse |
 | Q-057 | How far did lords, guilds and town law keep country people from moving to towns, and when? Until D-046 nothing did: 0.2% of every smaller place left each month for a town at least twice its size, if that was tolerably fed, even when life there was worse (R-041). `trials/bonds/` has broad dates (villeinage to about 1550, manorial bonds until 1807 on the Baltic shore, poor law after) with shares that are guesses. West of the Elbe most were free far earlier, so one table does not fit every region. R-057 asks whether the answer matters to town growth |
 | Q-058 | Where should hunger, homelessness and begging fall? People without a roof are counted but it costs them nothing (`people.unhoused_deaths` is 0 in both packs; `trials/town_air.toml` sets 0.015), and those without work are the poorest of their trade, with no begging, poor house or parish relief beyond owners' alms and the realm's famine relief. About half of all villagers have no roof in 1450 against 2% in the great towns (2 worlds, not recorded): houses are built only with coin beyond 60 a head, which villagers never have, though peasants built their own. `own_hands` on building mends that, off (`trials/bonds/own_hands.toml`, R-047). The owner expects it to have been harder to starve in the country. The model agrees: 1.5 in 1,000 a year die of hunger in the villages against 7.3 in the great towns by 1870 (R-041). But in history dearth could also hit poor upland parishes hardest while towns kept grain in store: sources wanted before any of it is tuned |
@@ -3060,6 +3065,10 @@ pub struct Market {
     /// The stock a store lays by for winter changes hands at the usual price.
     #[serde(default)]
     pub hold_winter_store: bool,
+    /// How far that store weighs on the price, from 0 (not at all) to 1 (as
+    /// much as any other stock).
+    #[serde(default)]
+    pub store_weighs: f64,
     /// Consigned debts shrink as the maker's own good spoils, not as the whole
     /// town's stock does.
     #[serde(default)]
@@ -3360,6 +3369,9 @@ impl Config {
         let b = &self.bandits;
         if !(share(b.chance_per_day) && share(b.road_safety) && share(b.coin_taken)) {
             return Err("bandits: shares must lie between 0 and 1".into());
+        }
+        if !share(self.market.store_weighs) {
+            return Err("market: store_weighs must lie between 0 and 1".into());
         }
         if let Some(r) = self.recipes.iter().find(|r| !share(r.winter)) {
             return Err(format!("recipe '{}': winter must lie between 0 and 1", r.name));
@@ -8173,7 +8185,8 @@ impl World {
         // What the warehouses have room to sit on changes hands at the usual
         // price, so a great load can be gathered or landed without moving it.
         if stock > town.target[g] {
-            stock = (stock - town.held[g]).max(town.target[g]);
+            let laid_by = (stock - town.target[g]).min(town.held[g]);
+            stock = (stock - town.held[g]).max(town.target[g]) + self.config.market.store_weighs * laid_by;
         }
         let ratio = town.target[g] / stock;
         let e = self.config.market.price_elasticity;
@@ -33982,6 +33995,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Meals a day the land about a site must give for each person of the smallest town |
 | `market.cargoes_travel` | false | false | false | v0.30.377 | D-051 | Food ordered ahead and merchants' cargoes wear roads, can be robbed and can carry sickness, as traders' loads do. Buyers allow for the loss |
+| `market.store_weighs` | 0.0 | 0.0 | 0.0 | v0.30.382 | Q-050 | How far the stock a town lays by for winter lowers its price, from 0 (not at all) to 1 (as much as any other stock) |
 | `market.freight_waits` | 0 | 0 | 0 | v0.30.379 | D-051 | Days ordered food and merchants' cargoes wait for a trader with room, who is paid on delivery. After that the supplier's people carry them. 0: always the supplier's people |
 | `market.count_laytime` | false | false | false | v0.30.374 | D-051 | Traders reckon with the days and cost of loading and unloading before they choose a trip |
 | `haulage.own_deposits` | false | false | false | v0.30.374 | D-051 | Woods and mines a town uses up are those on the land it holds, not all in the square about it |
@@ -34022,6 +34036,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | File in `trials/` | Status | why | Note | Sets |
 | --- | --- | --- | --- | --- |
 | `cargoes/` | under test | D-051 | Orders and merchants' cargoes that travel as goods do | several |
+| `winter/` | under test | D-053 | Grain made at harvest and not in winter, and winter stores that weigh on its price | several |
 | `age_of_sail.toml` | trial only | D-025 | Part of the continuous world; not in a shipped pack | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; scenery: year; transport ×1; work ×1 |
 | `bulk_ships.toml` | off | Q-009 | 1400 noise; 1850 slightly more hungry towns | merchants: sell_to_ships |
 | `canals.toml` | off | Q-009 | The one with a clear gain (+1.8 other needs); dated too early in the trial | transport ×1; work ×1 |
@@ -34073,6 +34088,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-053 | v0.30.382 | agent, on the [roadmap review](reviews/2026-12-30-roadmap-379.md) the owner sent | Of three cures for the small grain price swing with more villages, crafts in the market towns goes on to a full run and gate M; a harder winter and a winter store that weighs on prices stay as trials, off. Traders who seek waiting freight elsewhere wait for R-067 to R-070. | R-072, R-073 to run | current |
 | D-052 | v0.30.379 | agent, on the [architectural review](reviews/2026-12-30-architecture-372.md) | Ordered food and merchants' cargoes can wait for a trader with room, who is paid on delivery: `market.freight_waits`, 0 (off). What nobody takes in that time goes with the supplier's people, as now. Buyers put the freight by, and keep it if the goods are lost. | fingerprints unchanged; not recorded, 8 years on one map: with 5 days traders take 3% in 1400 and 12% in 1850, two thirds of it by rail; R-067 to R-070 to run | current |
 | D-051 | v0.30.374 | agent, on the [code review](reviews/2026-12-30-code-review-372.md) and the [architectural review](reviews/2026-12-30-architecture-372.md) the owner sent | Trains load at their station. Three new settings, all without effect until set: `transport.at_rest` (1 everywhere), `market.count_laytime` and `haulage.own_deposits` (both off). Merged shops keep each upgrade, lords pay no patrols where nobody lives, and a deserted market's debt is paid from what is left there. Next in the code: `lib.rs` split and shared measures, without changing a fingerprint; then orders that travel as goods do, behind switches. | fingerprints unchanged; R-060, R-062 and R-063 to run. Since then: `lib.rs` split (v0.30.375) and measures shared (`measures.rs`). R-064, for `haulage.own_deposits`, was dropped: nothing runs out in either pack, so it changes nothing. First step of cargoes that travel (v0.30.377): `market.cargoes_travel`, off, with R-065 and R-066 to run; taken before the code for moving coin, as it bears on history and gives something to measure | current |
 | D-050 | v0.30.372 | owner: "Prioritizing llm/silk-and-sails-source.txt So Uploads Never Truncate Code" | Two generated files in place of one. The first has the code and the records in use, in the owner's order: how the repository works, engine, worlds, tests, app, then settings, decisions, the queue with the trials still to run, and the five newest results. The second has all else, and the first lists it, so that nothing looks missing. | [review](reviews/2026-12-30-bundle-split.md) | current |
@@ -34227,6 +34243,9 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 R-060-machines-and-freight | Spinning and weaving machines as strong as the benchmarks say, alone and with their freight costs, against none, 1400 to 1870 | tools/try-each.sh "- trials/benchmarks/d_machines.toml trials/benchmarks/e_machines_and_freight.toml" target/abl/diagnose --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-055, R-056: gate M for prices by wealth, and for more villages (Q-055, Q-056)
 R-056-gate-m-more-villages | Gate M: more villages and smaller towns, with prices from half to twice by wealth, the candidate and deaths dated from sources under both, 8 maps, 1400 to 1870 | target/abl/scorecard trials/settlement/d_small_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --maps 8 --at 1430,1600,1750,1850,1870
+# R-072, R-073: do weavers and smiths in small market towns bring the grain swing back? (Q-050, Q-055)
+R-072-crafts-in-market-towns | Weavers and smiths in market towns of 60 heads, with more villages and prices from half to twice by wealth under both, 1400, 30 years | target/abl/scorecard trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --maps 8 --lucks 3
+R-073-gate-m-crafts-in-market-towns | Gate M: weavers and smiths in market towns of 60 heads, with more villages and prices from half to twice by wealth, the candidate and deaths dated from sources under both, 8 maps, 1400 to 1870 | target/abl/scorecard trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-071: gate M for moving only where work pays (Q-054)
 R-071-gate-m-better-wages | Gate M: people move to a town only where work pays about as well or better, over the 1400 candidate and deaths dated from sources, 8 maps, 1400 to 1870 | target/abl/scorecard trials/settlement/e_better_wages_only.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
 R-055-gate-m-prices-by-wealth | Gate M: a town's wealth moves its prices from half to twice, over the 1400 candidate, deaths dated from sources and the salt works, 8 maps, 1400 to 1870 | target/abl/scorecard trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
@@ -34485,6 +34504,7 @@ if [ "$1" = --collect ]; then
   exit
 fi
 me=${1:?a name for this machine}
+case $me in -*) echo "Unknown: $me. See the head of tools/run-queue.sh; a machine's name does not begin with a dash." >&2; exit 2 ;; esac
 home=$PWD
 tree=$home/target/queue/tree
 export CARGO_TARGET_DIR="$home/target/queue/build"
@@ -34979,6 +34999,18 @@ per_worker = 14.0
 [market]
 coin_factor_min = 0.5
 coin_factor_max = 2.0
+
+===== FILE: trials/settlement/f_crafts_in_market_towns.toml =====
+
+# Weavers and smiths in towns of 60 heads, not 150 and 120, so that the smaller market
+# towns of d_small_towns.toml still have them (Q-055).
+[[recipe]]
+name = "weaver"
+min_people = 60
+
+[[recipe]]
+name = "smithy"
+min_people = 60
 
 ===== FILE: trials/settlement/e_better_wages_only.toml =====
 

@@ -60,6 +60,7 @@ if [ "$1" = --collect ]; then
   exit
 fi
 me=${1:?a name for this machine}
+case $me in -*) echo "Unknown: $me. See the head of tools/run-queue.sh; a machine's name does not begin with a dash." >&2; exit 2 ;; esac
 home=$PWD
 tree=$home/target/queue/tree
 export CARGO_TARGET_DIR="$home/target/queue/build"
