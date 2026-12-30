@@ -189,6 +189,11 @@ since = "v0.30.239"
 why = "Q-003"
 
 [[setting]]
+key = "people.part_groups"
+since = "v0.30.393"
+why = "Q-067"
+
+[[setting]]
 key = "labour.cottage"
 since = "v0.30.391"
 why = "Q-065"

@@ -141,7 +141,9 @@ impl World {
             return;
         }
         let wanting = f64::from(town.population) * p.move_share / f64::from(cohort(p.group, town.population));
-        let groups = wanting.round().max(1.0) as u32;
+        // A part of a group is a chance of one; else a village, where a twentieth
+        // is less than a group, would empty faster than a town.
+        let groups = if p.part_groups { wanting as u32 + u32::from(self.rng.unit() < wanting.fract()) } else { wanting.round().max(1.0) as u32 };
         for _ in 0..groups {
             let mut mark = self.rng.unit() * total;
             let choice = choices.iter().find(|c| {

@@ -49,6 +49,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `market.fetch_backhaul` | false | false | false | v0.30.239 | Q-009 | Loads taken on fetching trips |
 | `labour.shared_income` | 0.75 | 0.75 | required | build 27 | Q-002 | Share of a trade's earnings that goes round the town |
 | `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
+| `people.part_groups` | false | false | false | v0.30.393 | Q-067 | A hungry village loses the same share of its people as a hungry town, not one whole group at least |
 | `labour.cottage` | 0.0 | 0.0 | 0.0 | v0.30.391 | Q-065 | Share of their resting winter days that farm people give to home crafts (0 = off) |
 | `labour.stockroom_days` | 0.0 | 0.0 | 0.0 | v0.30.71 | Q-003 | Days of stock a workshop holds back (0 = off) |
 | `labour.craft_intake` | 0.0 | 0.0 | 0.0 | v0.30.76 | Q-003 | Limit on how fast crafts take learners (0 = off) |

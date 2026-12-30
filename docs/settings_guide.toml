@@ -1187,6 +1187,11 @@ stands_for = "The gain that would outweigh leaving home."
 higher = "Fewer move."
 basis = "guess"
 
+["people.part_groups"]
+what = "A hungry village loses the same share of its people as a hungry town, not one whole group at least."
+stands_for = "Kin, land and custom held villagers no less than townspeople; hardship thinned a village before it emptied it."
+basis = "engine"
+
 ["people.town_pull"]
 what = "Pull of larger towns on movers."
 stands_for = "Everything besides food that drew young people to town: service, apprenticeship, marriage, company, charity and freedom from a lord. Early towns buried more than they baptised, and lived on this stream."

@@ -610,6 +610,10 @@ pub struct People {
     /// twice its size. 0 means only hunger moves people.
     #[serde(default)]
     pub town_pull: f64,
+    /// Small places lose no larger a share of their hungry than great ones.
+    /// Without it at least one group in each hungry place weighs leaving.
+    #[serde(default)]
+    pub part_groups: bool,
     pub better_by: f64,
     /// Whether people only leave for a larger town where a day's work buys
     /// about as much as at home or more, rather than for its size alone.

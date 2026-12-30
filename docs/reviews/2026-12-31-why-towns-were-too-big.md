@@ -1,7 +1,7 @@
 # Why towns were too big (v0.30.391)
 
 An inquiry into Q-055 during the night of 30 December, under "Calibrate, do not fit" (D-060).
-All runs on maps 1 to 4 and **not recorded** as results; R-077 is the proper test. The base is
+All runs on maps 1 to 4 and **not recorded** as results; R-078 is the proper test. The base is
 R-075's bundle with plague past care, room for villages, grain villages and farms that feed as
 many as in history.
 
@@ -42,6 +42,8 @@ towns deserted and not 27%, and a little over half the cloth and tools.
   1,000 a year and hunger as much again, where history has 3 to 6 for both. A tenth is lost in
   the first 20 years, before the world has settled.
 - **The first towns deserted:** 27% by 1600; history 1 to 3% of the smallest in a generation.
+  **Found since:** a rounding that sent off at least five from any hungry village. Without it
+  0.4% are deserted by 1460 and not 17% (Q-067).
 - **Grain** swings 3 to 4 times over the year, and 5 times between towns (Q-066).
 - **Cloth and tools:** a third of what is wanted by 1500, half to two thirds by 1600. Wool, ore
   and wood all want for hands.

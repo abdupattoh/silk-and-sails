@@ -2214,3 +2214,23 @@ fn farm_people_spin_in_winter_and_are_paid_for_it() {
     let (idle, busy) = (run(0.0), run(1.0));
     assert!(busy > 1.2 * idle, "{idle} {busy}");
 }
+
+#[test]
+fn hunger_does_not_empty_a_village_faster_than_a_town() {
+    let left = |part_groups: bool| {
+        let mut c = pack(0);
+        c.people.part_groups = part_groups;
+        c.people.town_pull = 0.0;
+        let mut w = World::new(c);
+        let small = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).min_by_key(|&s| w.settlements[s].population).unwrap();
+        for _ in 0..720 {
+            // Kept as it was, but for those who go.
+            w.settlements[small].population = 40;
+            w.settlements[small].comfort = 0.6;
+            w.step();
+        }
+        w.settlements[small].moved_out
+    };
+    let (whole, part) = (left(false), left(true));
+    assert!(part < whole && part > 0, "{whole} {part}");
+}

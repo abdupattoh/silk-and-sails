@@ -1,8 +1,8 @@
-Version: v0.30.392
+Version: v0.30.393
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (194):
+Files here (195):
   .gitignore
   .ignore
   assets/README.md
@@ -73,6 +73,7 @@ Files here (194):
   docs/results/R-062-freight-laytime-1850.md
   docs/results/R-063-better-wages-only.md
   docs/results/R-064-own-woods-and-mines.md
+  docs/results/R-065-cargoes-travel.md
   docs/reviews/2026-12-30-architecture-372.md
   docs/reviews/2026-12-30-bundle-split.md
   docs/reviews/2026-12-30-code-review-368.md
@@ -28279,6 +28280,43 @@ grain price between towns, p90 over p10        4.65x ±  0.45   with change   +0
 spread of people between maps 0.024, between histories on one map 0.013
 ```
 
+===== FILE: docs/results/R-065-cargoes-travel.md =====
+
+# R-065: Orders and merchants' cargoes wear roads, are robbed and carry sickness, 1400, 30 years
+
+- Build: v0.30.377, commit b77c67c
+- Command: `target/abl/scorecard trials/cargoes/a_on_the_road.toml --maps 8 --lucks 3`
+
+```text
+packs/northern_1400.toml: 8 maps, 3 histories each, 30 years (to 1430), last 5 averaged
+people, times day 0                            1.08  ±  0.01   with change   -0.01 ±  0.00, up on 1, down on 7
+food needs met                                96.24% ±  0.17   with change   -0.16 ±  0.08, up on 2, down on 6
+other needs met                               52.50% ±  1.67   with change   +0.58 ±  0.47, up on 6, down on 2  (noise)
+hungry towns a year                            0.94  ±  0.13   with change   +0.07 ±  0.05, up on 6, down on 2  (noise)
+first towns deserted                           0.93% ±  0.51   with change   +0.15 ±  0.28, up on 2, down on 1  (noise)
+people in the country                         41.69% ±  0.46   with change   +0.14 ±  0.20, up on 5, down on 3  (noise)
+largest town over the median                  10.09x ±  0.44   with change   +0.46 ±  0.17, up on 6, down on 2
+grain price, dearest over cheapest month       2.04x ±  0.10   with change   +0.00 ±  0.04, up on 5, down on 3  (noise)
+coin inequality (Gini)                         0.79  ±  0.00   with change   -0.01 ±  0.00, up on 1, down on 7  (noise)
+poorest tenth of towns, food                  88.97% ±  0.53   with change   -0.09 ±  0.22, up on 3, down on 5  (noise)
+cloth wanted that was had                     65.53% ±  1.91   with change   +0.34 ±  1.13, up on 6, down on 2  (noise)
+tools wanted that were had                    43.25% ±  0.63   with change   +0.12 ±  0.28, up on 4, down on 4  (noise)
+hold filled, loaded traders on the way        69.10% ±  0.68   with change   +0.08 ±  0.53, up on 4, down on 4  (noise)
+other needs by value, food left out           59.82% ±  1.33   with change   +0.68 ±  0.72, up on 6, down on 2  (noise)
+coin Gini among households                     0.65  ±  0.01   with change   +0.00 ±  0.01, up on 5, down on 3  (noise)
+work: farming and fishing                     44.23% ±  0.35   with change   -0.37 ±  0.15, up on 1, down on 7
+work: industry, mining, forestry              26.54% ±  0.39   with change   +0.15 ±  0.24, up on 3, down on 5  (noise)
+work: services and carrying                   29.23% ±  0.55   with change   +0.23 ±  0.22, up on 5, down on 3  (noise)
+born a year per 1,000                         33.69  ±  0.05   with change   -0.04 ±  0.03, up on 2, down on 6  (noise)
+died of hunger a year per 1,000                3.71  ±  0.16   with change   +0.12 ±  0.07, up on 5, down on 3  (noise)
+died of sickness and calamity per 1,000        0.33  ±  0.06   with change   +0.09 ±  0.07, up on 6, down on 2  (noise)
+died otherwise a year per 1,000               25.48  ±  0.02   with change   +0.03 ±  0.03, up on 4, down on 4  (noise)
+people in towns of 5,000 and more             53.16% ±  0.55   with change   +0.07 ±  0.28, up on 3, down on 5  (noise)
+largest town, thousands                       73.77  ±  4.32   with change   +1.14 ±  0.98, up on 5, down on 3  (noise)
+grain price between towns, p90 over p10        4.65x ±  0.45   with change   +0.29 ±  0.09, up on 7, down on 1
+spread of people between maps 0.024, between histories on one map 0.013
+```
+
 ===== FILE: docs/reviews/2026-12-30-architecture-372.md =====
 
 # Architectural review of v0.30.372
@@ -28815,7 +28853,7 @@ How it is built:
 # Why towns were too big (v0.30.391)
 
 An inquiry into Q-055 during the night of 30 December, under "Calibrate, do not fit" (D-060).
-All runs on maps 1 to 4 and **not recorded** as results; R-077 is the proper test. The base is
+All runs on maps 1 to 4 and **not recorded** as results; R-078 is the proper test. The base is
 R-075's bundle with plague past care, room for villages, grain villages and farms that feed as
 many as in history.
 
@@ -28856,6 +28894,8 @@ towns deserted and not 27%, and a little over half the cloth and tools.
   1,000 a year and hunger as much again, where history has 3 to 6 for both. A tenth is lost in
   the first 20 years, before the world has settled.
 - **The first towns deserted:** 27% by 1600; history 1 to 3% of the smallest in a generation.
+  **Found since:** a rounding that sent off at least five from any hungry village. Without it
+  0.4% are deserted by 1460 and not 17% (Q-067).
 - **Grain** swings 3 to 4 times over the year, and 5 times between towns (Q-066).
 - **Cloth and tools:** a third of what is wanted by 1500, half to two thirds by 1600. Wool, ore
   and wood all want for hands.
@@ -30059,6 +30099,11 @@ stands_for = "The gain that would outweigh leaving home."
 higher = "Fewer move."
 basis = "guess"
 
+["people.part_groups"]
+what = "A hungry village loses the same share of its people as a hungry town, not one whole group at least."
+stands_for = "Kin, land and custom held villagers no less than townspeople; hardship thinned a village before it emptied it."
+basis = "engine"
+
 ["people.town_pull"]
 what = "Pull of larger towns on movers."
 stands_for = "Everything besides food that drew young people to town: service, apprenticeship, marriage, company, charity and freedom from a lord. Early towns buried more than they baptised, and lived on this stream."
@@ -31104,6 +31149,11 @@ why = "Q-002"
 key = "labour.owners_share_by_labour"
 since = "v0.30.239"
 why = "Q-003"
+
+[[setting]]
+key = "people.part_groups"
+since = "v0.30.393"
+why = "Q-067"
 
 [[setting]]
 key = "labour.cottage"

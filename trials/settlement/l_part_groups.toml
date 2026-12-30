@@ -1,0 +1,6 @@
+# A hungry village loses 5% of its people a month, as a hungry town does (Q-067). The packs
+# send one group of five at least, which is 12% of a village of 40 and a quarter of one of 20,
+# so that a bad spell empties it. No new figure. Foreseen: far fewer places deserted, somewhat
+# smaller towns.
+[people]
+part_groups = true
