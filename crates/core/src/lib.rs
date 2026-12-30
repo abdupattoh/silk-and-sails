@@ -1872,8 +1872,11 @@ made_by: vec![0.0; config.recipes.len()],
         if moved > 0.0 {
             self.to_owners(s, moved);
         } else if let Some(k) = self.owners(s) {
+            let days = self.config.ownership.as_ref().map_or(0.0, |o| o.losses_spare_days);
+            let kept = if days > 0.0 { days * self.cheapest_meal(s) * self.settlements[s].groups[k].people } else { 0.0 };
+            // What they do not pay comes out of what goes round the town.
             let group = &mut self.settlements[s].groups[k];
-            group.purse -= (-moved).min(group.purse.max(0.0));
+            group.purse -= (-moved).min((group.purse - kept).max(0.0));
         }
     }
 

@@ -1265,6 +1265,26 @@ fn shared_out_coin_reaches_tools_as_well_as_cloth() {
     assert!(part(&after, "cloth") > 0.02);
 }
 
+#[test]
+fn owners_keep_their_food_when_a_market_calls_in_its_losses() {
+    let after_a_loss = |days: f64| {
+        let mut c = pack(1);
+        c.ownership.as_mut().unwrap().losses_spare_days = days;
+        let mut w = run(c, 30);
+        let k = w.owners(0).unwrap();
+        let people = w.settlements[0].groups[k].people;
+        // A purse of plenty, and a market far below its float.
+        let gift = 20.0 * people;
+        w.settlements[0].groups[k].purse += gift;
+        w.settlements[0].household_cash += gift;
+        w.settlements[0].market_cash = -1e6;
+        w.step();
+        w.settlements[0].groups[k].purse / people
+    };
+    let (all, spared) = (after_a_loss(0.0), after_a_loss(1e6));
+    assert!(spared > all + 1.0, "{spared} against {all}");
+}
+
 /// Shops of one trade with each of its first two upgrades, after some years.
 fn farms_with(change: impl Fn(&mut Config)) -> [usize; 2] {
     let mut c = pack(1);

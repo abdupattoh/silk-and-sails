@@ -47,6 +47,7 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `labour.stockroom_days` | 0.0 | 0.0 | 0.0 | v0.30.71 | Q-003 | Days of stock a workshop holds back (0 = off) |
 | `labour.craft_intake` | 0.0 | 0.0 | 0.0 | v0.30.76 | Q-003 | Limit on how fast crafts take learners (0 = off) |
 | `ownership.losses_from_owners_only` | false | false | false | v0.30.239 | Q-003 | Market losses fall on owners alone |
+| `ownership.losses_spare_days` | 0.0 | 0.0 | 0.0 | v0.30.333 | D-039 | Days of food owners keep when a market's losses are called in (0 = none) |
 | `ownership.tithe` | 0.2 | 0.2 | 0.0 | v0.30.141 | Q-003 | Share of village land earnings sent to the lord's town |
 | `people.wage_pull` | false | false | false | v0.30.186 | D-029 | Move only for comparable wages |
 | `people.town_pull` | 0.002 | 0.006 | 0.0 | v0.30.91 | Q-003 | Pull of larger towns on movers |
@@ -126,4 +127,5 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `owners/` | under test | D-039 | Owners keep a week's food when the market's losses are called in, alone and with steps 4 and 5 | several |
 | `step5/` | under test | D-037 | Step 5 in three parts, each alone and all together | several |

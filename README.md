@@ -112,6 +112,7 @@ Headless diagnostic and calibration runners in `crates/core/examples/`:
 - `canary`: a quick 5-year run over 8 seeds that stops if coin or goods stop adding up.
 - `scorecard`: paired multi-map, multi-luck 30-year statistical benchmark (`Mean +/- SE`).
 - `diagnose`: per-good shortage split, overseas utilization, workshop throttles, and upgrade counts.
+- `owners`: each town's owners, their food, takings and purse, and whether its market is in debt.
 - `speed`: deterministic throughput benchmark and 64-bit replay fingerprint check.
 
 Source bundling (`tools/bundle-source.sh`, run automatically by `build-web.sh` and the optional

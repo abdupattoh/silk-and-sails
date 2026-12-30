@@ -218,6 +218,12 @@ why = "Q-003"
 what = "Market losses fall on owners alone"
 
 [[setting]]
+key = "ownership.losses_spare_days"
+since = "v0.30.333"
+why = "D-039"
+what = "Days of food owners keep when a market's losses are called in (0 = none)"
+
+[[setting]]
 key = "ownership.tithe"
 since = "v0.30.141"
 why = "Q-003"
@@ -611,6 +617,12 @@ key = "people.diet_dearer"
 since = "v0.30.325"
 why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "owners/"
+status = "under test"
+why = "D-039"
+note = "Owners keep a week's food when the market's losses are called in, alone and with steps 4 and 5"
 
 [[trial]]
 file = "step5/"

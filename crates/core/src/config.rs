@@ -967,6 +967,10 @@ pub struct Ownership {
     /// can bear.
     #[serde(default)]
     pub losses_from_owners_only: bool,
+    /// Days of food an owner keeps when the market's losses are called in: the
+    /// rest of the town bears what is beyond that. 0 lets them take it all.
+    #[serde(default)]
+    pub losses_spare_days: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
