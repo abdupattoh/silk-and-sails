@@ -44,6 +44,16 @@ since = "v0.30.345"
 why = "D-042"
 
 [[setting]]
+key = "outside.goods.from_year"
+since = "v0.30.383"
+why = "D-054"
+
+[[setting]]
+key = "outside.goods.until_year"
+since = "v0.30.383"
+why = "D-054"
+
+[[setting]]
 key = "outside.scale_with_people"
 since = "v0.30.293"
 why = "D-027"

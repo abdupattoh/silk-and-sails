@@ -1,0 +1,7 @@
+# Households buy more than the usual cloth, tools and salt sooner, and up to five times as
+# much, where the packs begin at 30 days' worth in hand and stop at twice (Q-052). The
+# numbers are the plan's of v0.30.382. 6 and 3 made other needs worse over 30 years on an
+# old build (trials/clamps/7a_comfort.toml).
+[people]
+comfort_plenty = 4.0
+comfort_most = 5.0

@@ -135,6 +135,18 @@ pub struct Offer {
     pub price: f64,
     /// Units a day it can make or use.
     pub daily: f64,
+    /// Traded there from this year on; 0: from the first.
+    #[serde(default)]
+    pub from_year: i64,
+    /// And no longer once this year begins; 0: for good.
+    #[serde(default)]
+    pub until_year: i64,
+}
+
+impl Offer {
+    pub fn open_in(&self, year: i64) -> bool {
+        (self.from_year == 0 || year >= self.from_year) && (self.until_year == 0 || year < self.until_year)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]

@@ -358,7 +358,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         }
         sum.basket = had / f64::max(all, 1e-9);
         for (g, good) in w.config.goods.iter().enumerate() {
-            let cap: f64 = w.config.outside.iter().filter_map(|m| m.goods.get(&good.name)).map(|o| o.daily).sum();
+            let cap: f64 = w.config.outside.iter().filter_map(|m| m.goods.get(&good.name)).filter(|o| o.open_in(w.year())).map(|o| o.daily).sum();
             sum.abroad[g] = [(after[4][g] - before[4][g]) / days, cap];
         }
         for k in 0..2 {

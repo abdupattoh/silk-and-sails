@@ -1997,3 +1997,13 @@ what = "Units a day it can make or use."
 stands_for = "How deep that market was."
 higher = "More trade."
 basis = "guess"
+
+["outside.goods.from_year"]
+what = "Year from which it is traded there. 0: from the first."
+stands_for = "New trades opened from without: raw cotton came to European ports in bulk from about 1770."
+basis = "broad"
+
+["outside.goods.until_year"]
+what = "Year in which that trade ends there. 0: never."
+stands_for = "Old trades that war, tariffs or new rivals closed."
+basis = "broad"

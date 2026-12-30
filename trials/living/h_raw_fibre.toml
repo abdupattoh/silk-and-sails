@@ -1,0 +1,7 @@
+# Cheap raw fibre from over the sea from 1770, as cotton came, so that spinners do not
+# wait on the hills for wool (Q-052). It stands in for cotton: the packs have only wool.
+# Lay over ablation/textile_machines_only.toml.
+[[outside]]
+name = "Bruges"
+[outside.goods]
+wool = { price = 0.75, daily = 240.0, from_year = 1770 }

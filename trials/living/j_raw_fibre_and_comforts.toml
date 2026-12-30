@@ -1,0 +1,10 @@
+# g_comforts.toml and h_raw_fibre.toml together: whether people buy more once there is
+# more to buy (Q-052). Lay over ablation/textile_machines_only.toml.
+[people]
+comfort_plenty = 4.0
+comfort_most = 5.0
+
+[[outside]]
+name = "Bruges"
+[outside.goods]
+wool = { price = 0.75, daily = 240.0, from_year = 1770 }

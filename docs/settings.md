@@ -20,6 +20,8 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
 | `outside.elastic_supply` | 0.0 | 0.0 | 0.0 | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
 | `outside.coin_most` | 2.0 | 2.0 | 2.0 | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
+| `outside.goods.from_year` | 0 | 0 | 0 | v0.30.383 | D-054 | Year from which it is traded there. 0: from the first |
+| `outside.goods.until_year` | 0 | 0 | 0 | v0.30.383 | D-054 | Year in which that trade ends there. 0: never |
 | `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
 | `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
 | `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |

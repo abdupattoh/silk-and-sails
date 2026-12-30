@@ -1,0 +1,13 @@
+# h_raw_fibre.toml, and no more cheap cloth from over the sea from then on (Q-052). Harsher
+# than history: English cloth and yarn went on coming to the Continent, but for wars and
+# tariffs. It shows how much that cloth holds back the weavers here.
+[[outside]]
+name = "Bruges"
+[outside.goods]
+wool = { price = 0.75, daily = 240.0, from_year = 1770 }
+cloth = { price = 0.7, daily = 90.0, until_year = 1770 }
+
+[[outside]]
+name = "London"
+[outside.goods]
+cloth = { price = 0.8, daily = 45.0, until_year = 1770 }

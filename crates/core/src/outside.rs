@@ -34,7 +34,8 @@ impl World {
         let goods = c.goods.len();
         let listed = |g: usize| market.goods.get(&c.goods[g].name);
         let target: Vec<f64> = (0..goods).map(|g| listed(g).map_or(1.0, |o| (o.daily * c.market.stock_days).max(1.0))).collect();
-        let used: Vec<bool> = (0..goods).map(|g| listed(g).is_some()).collect();
+        let year = self.year();
+        let used: Vec<bool> = (0..goods).map(|g| listed(g).is_some_and(|o| o.open_in(year))).collect();
         let none = Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0, kept: (0, 0.0) };
         Settlement {
             name: market.name.clone(),
@@ -114,6 +115,7 @@ impl World {
         let grown = (self.settlements.iter().map(|t| f64::from(t.population)).sum::<f64>() / f64::from(self.first_people.max(1))).max(1.0);
         let grown = if self.first_people == 0 { 1.0 } else { grown };
         let review = self.day.is_multiple_of(30);
+        let year = self.year();
         for s in 0..self.settlements.len() {
             let Some(k) = self.settlements[s].outside else { continue };
             let market = &self.config.outside[k];
@@ -131,6 +133,12 @@ impl World {
             for (g, good) in self.config.goods.iter().enumerate() {
                 let Some(offer) = self.config.outside[k].goods.get(&good.name) else { continue };
                 let town = &mut self.settlements[s];
+                town.used[g] = offer.open_in(year);
+                if !town.used[g] {
+                    // What is left there when a trade ends is used up there.
+                    self.totals.used[g] += std::mem::take(&mut town.stock[g]);
+                    continue;
+                }
                 let mut most = offer.daily * times;
                 let elastic = self.config.outside[k].elastic_supply;
                 if elastic > 0.0 {
@@ -194,6 +202,24 @@ mod supply_that_answers {
             w.settlements[s].stock[salt] - left
         };
         assert!((made(1.0) - 2.0 * made(0.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_trade_opens_and_ends_with_its_years() {
+        let (mut w, s, salt) = abroad(|o| {
+            if let Some(offer) = o.goods.get_mut("salt") {
+                (offer.from_year, offer.until_year) = (1402, 1404);
+            }
+        });
+        let on_sale = |w: &mut World, year: i64| {
+            w.day = (year - 1400) as u64 * w.config.seasons.year_days;
+            w.trade_abroad();
+            (w.for_sale(s, salt) > 0.0, w.abroad_room(s, salt) > 0.0)
+        };
+        assert_eq!(on_sale(&mut w, 1401), (false, false));
+        assert_eq!(on_sale(&mut w, 1402), (true, true));
+        assert_eq!(on_sale(&mut w, 1403), (true, true));
+        assert_eq!(on_sale(&mut w, 1404), (false, false));
     }
 
     #[test]
