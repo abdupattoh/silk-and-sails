@@ -1,4 +1,4 @@
-Version: v0.30.366
+Version: v0.30.367
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -49177,6 +49177,8 @@ fn all_settings() -> Vec<String> {
             place = Some("-");
         } else if line.trim_start().starts_with("#[serde(skip") {
             hidden = true;
+        } else if line.starts_with("    pub(crate) ") {
+            hidden = false;
         } else if let Some((name, kind)) = line.strip_prefix("    pub ").and_then(|l| l.split_once(": ")) {
             let holds = |kind: &str| PLACES.iter().chain(&MORE_PLACES).any(|p| kind.contains(&format!("<{}>", p.0)) || kind.contains(&format!(", {}>", p.0)) || kind == format!("{},", p.0));
             let output_that_counts = place == Some("event") && name == "output";
