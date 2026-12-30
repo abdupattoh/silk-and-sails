@@ -698,6 +698,18 @@ why = "D-045"
 note = "As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056)"
 
 [[trial]]
+file = "farming/"
+status = "under test"
+why = "Q-055"
+note = "One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone (R-077)"
+
+[[trial]]
+file = "checks/"
+status = "checks only"
+why = "D-060"
+note = "Worlds without what should drive history: no public works, no new farming, no coal. Never for a pack; run before one changes, to see whether causes or dates drive the model"
+
+[[trial]]
 file = "living/"
 status = "under test"
 why = "D-044"

@@ -9,7 +9,8 @@
 //!
 //! Options: `--pack FILE` (default packs/northern_1400.toml), `--maps N`
 //! (default 8), `--lucks K` (histories of misfortune on each map, default 1),
-//! `--years N` (default 30).
+//! `--years N` (default 30), `--first-map N` (default 1): the maps kept back, 101
+//! to 116, are for one look before a pack changes (docs/tuning_rubric.md).
 //!
 //! Gate M, over centuries: `--at 1450,1600,1750` compares at each of those
 //! years within one run of each world, and `--base-layer FILE`, which can be
@@ -218,6 +219,7 @@ fn mean(values: &[f64]) -> (f64, f64) {
 
 fn main() {
     let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30u64);
+    let mut first = 1u64;
     let (mut under, mut at) = (Vec::new(), Vec::<i64>::new());
     // A whole pack to set against the first, in place of a change laid over it.
     let mut other = None;
@@ -228,6 +230,7 @@ fn main() {
             "--pack" => pack = value(),
             "--to" => other = Some(value()),
             "--maps" => maps = value().parse().expect("a number"),
+            "--first-map" => first = value().parse().expect("a number"),
             "--lucks" => lucks = value().parse().expect("a number"),
             "--years" => years = value().parse().expect("a number"),
             "--base-layer" => under.push(value()),
@@ -255,7 +258,7 @@ fn main() {
         at.iter().map(|&year| u64::try_from(year - opens).ok().filter(|&n| n > 0).expect("--at needs years after the pack opens")).collect()
     };
     assert!(checkpoints.windows(2).all(|p| p[1] - p[0] >= WINDOW), "--at needs years at least {WINDOW} apart");
-    let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (1..=maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
+    let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (first..first + maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
     let next = AtomicUsize::new(0);
     let done = Mutex::new(vec![Vec::new(); jobs.len()]);
     // Another program, pack, trial or set of years is another run.
@@ -291,6 +294,9 @@ fn main() {
         println!("{} of {} worlds are from an earlier attempt that was cut short", resumed.load(Ordering::SeqCst), jobs.len());
     }
     let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
+    if first != 1 {
+        println!("maps {first} to {}", first + maps - 1);
+    }
     for path in &under {
         println!("laid under both sides: {path}");
     }

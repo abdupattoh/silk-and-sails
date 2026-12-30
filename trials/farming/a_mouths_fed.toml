@@ -1,0 +1,13 @@
+# Farmers and fishers who feed as many as in history (Q-055, Q-060). About 1400 one person on
+# the land fed 1.5 to 1.7, where ours feeds 2.5 (benchmarks, section 3.1): 0.64 of 7.4 and of
+# 9.9. Set by that figure alone, not by what comes of it (D-060). The upgrades stay as they
+# are: they come to 2.33 times by 1850, and history to 2.2 to 2.5.
+# Foreseen: more hands on the land, fewer people in great towns, slower growth. 30 years on
+# 4 maps gave the first and the last, but more in towns, as poorer villagers left.
+[[recipe]]
+name = "grain farm"
+per_worker = 4.7
+
+[[recipe]]
+name = "fishery"
+per_worker = 6.3

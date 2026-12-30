@@ -1,0 +1,10 @@
+# A check, not a proposal (D-060): no coal is dug and no iron smelted with coke. Foreseen:
+# iron and tools dearer from the later 1700s, woods and hill towns busier. Lay over
+# continuous_1400_1870.toml.
+[[recipe]]
+name = "coal pit"
+from_year = 3000
+
+[[recipe]]
+name = "coke furnace"
+from_year = 3000

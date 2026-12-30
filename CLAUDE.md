@@ -35,7 +35,9 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **Measuring:** run through `tools/record-run.sh`, then add the row to `docs/results/README.md`.
   Never edit an old result.
 - **Judging:** `docs/tuning_rubric.md` says which gate applies. Do not change it or the benchmarks
-  without the owner's approval.
+  without the owner's approval. **Calibrate, do not fit** (D-060): an input is set by its own source,
+  never by the outcome; before a pack changes, count guesses (`tools/guesses.py`), then run maps never
+  seen, the regions and `trials/checks/`.
 - **Every setting is explained, with its history,** in `docs/settings_guide.toml`: what it does, what
   it stands for (often many causes in one number), and how well founded it is. The app shows it. Why
   a pack, region or trial has its own value goes in that file's `[notes]`. Never call a guess sourced.

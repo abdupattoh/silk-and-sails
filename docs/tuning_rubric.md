@@ -1,7 +1,7 @@
 # Tuning rubric
 
 How a change is judged. **Change only with the owner's approval**, noted in
-[decisions.md](decisions.md). This version is D-031.
+[decisions.md](decisions.md). This version is D-031, with D-060 against fitting too closely.
 
 Layers, each resting on the one below: [settings](settings.md) →
 [decisions](decisions.md) → [results](results/README.md) → this rubric →
@@ -72,6 +72,33 @@ undecided, not rejected.
 - A year may unlock only inventions or outside shocks (D-025).
 - A new rule starts behind a default-off switch, and switched off must leave the
   speed fingerprints identical (D-025). No sizes or places hard-coded (D-002).
+
+## Calibrate, do not fit
+
+A model with enough free numbers can be bent to any curve and still be wrong (D-060).
+
+- **Set an input by its own source, never by the outcome.** What a farmer brings in, what
+  freight costs and how many plague kills may be set to what history gives for *that*
+  figure. A number with no source may not be moved to bring people, towns or prices into
+  their bands. If sourced inputs still miss a band, a mechanism is missing or wrong: look
+  for it.
+- **Set it once.** A figure anchored to its source is not nudged again because an outcome
+  is a little off.
+- **No dated steps to fit dated checkpoints.** A run of dated gains or shares can trace any
+  path. Each needs a source for its own size and date.
+- **Say first what a change should do,** in the trial's file, and compare after.
+- **Count the guesses.** `tools/guesses.py PACK TRIAL...` lists what a bundle adds by how well
+  founded it is. A bundle that goes into a pack should not leave it with more guesses than
+  before; if it must, the decision says why. A guess that does little over centuries goes.
+- **Keep maps back.** Maps 1 to 8 are what everything is tried on. Before a pack changes, the
+  bundle is run **once** on maps it has never seen (`scorecard --first-map 101 --maps 16`), and
+  must keep to its bands there. Maps that have been looked at are no longer unseen: after a
+  failure the next try takes the next sixteen (201 to 216).
+- **Try to break it.** Before a pack changes, the bundle is also run
+  - over `regions/finland.toml` and `regions/spain.toml`, with nothing in them changed: Finland
+    should come out sparser, less urban and woodier, Spain with wider grain gaps overland;
+  - without what is meant to drive history (`trials/checks/`: no public works, no new farming,
+    no coal). If people boom all the same, dates drive the model and not causes.
 
 ## Switches do not pile up
 

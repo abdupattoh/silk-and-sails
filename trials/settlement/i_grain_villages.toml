@@ -1,0 +1,6 @@
+# Villages founded where there is good soil and no fish (Q-055). The packs ask for land that
+# feeds a party twice over, but count a village's fields at 1.6 meals a head at most, so that
+# only fishing places pass. Half as much again leaves the seed, a quarter to a third of the
+# harvest at the yields of the time, and the tithe.
+[founding]
+food_margin = 1.5

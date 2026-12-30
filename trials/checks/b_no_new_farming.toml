@@ -1,0 +1,8 @@
+# A check, not a proposal (D-060): no turnips, drills or reapers. Foreseen: fewer people by
+# 1870, dearer grain and more hands on the land. Lay over continuous_1400_1870.toml.
+[[recipe]]
+name = "grain farm"
+upgrades = [
+  { name = "beans in the fallow", from_year = 1420, gain = 0.15, cost_days = 0.25 },
+  { name = "convertible husbandry", from_year = 1540, gain = 0.25, cost_days = 16.0, materials = { timber = 0.2 } },
+]

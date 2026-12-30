@@ -1,0 +1,19 @@
+# A check, not a proposal (D-060): history without its fight against disease. Nothing dated
+# from 1720 on is built. Foreseen: no boom after 1800, so clearly fewer people by 1870, and
+# great towns that grow less. If they boom all the same, the dates or the other rules do it.
+# Lay over deaths/c_dated_from_sources.toml.
+[[work]]
+name = "quarantine of ships and houses"
+from_year = 3000
+
+[[work]]
+name = "general inoculation"
+from_year = 3000
+
+[[work]]
+name = "vaccination and dispensary"
+from_year = 3000
+
+[[work]]
+name = "piped water and sewers"
+from_year = 3000
