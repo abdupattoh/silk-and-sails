@@ -121,3 +121,4 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `town_air.toml` | off | Q-009 | People fell; needs births set against it | people: crowding_deaths, crowding_from, unhoused_deaths |
 | `uncap_crafts.toml` | off | D-026 | Failed the gate (R-002, R-003, R-005, R-006) | labour: free_craft_scale; market: demand_substitutes, share_goods_budget, stock_for_hands |
 | `wage_smoothing.toml` | off | Q-009 | Food needs fell 4 points | labour: shared_income; market: wage_sweep |
+| `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |

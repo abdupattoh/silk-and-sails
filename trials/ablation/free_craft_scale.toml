@@ -1,0 +1,3 @@
+# One switch of uncap_crafts.toml alone (Q-017).
+[labour]
+free_craft_scale = true

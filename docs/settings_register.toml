@@ -581,3 +581,9 @@ file = "wage_smoothing.toml"
 status = "off"
 why = "Q-009"
 note = "Food needs fell 4 points"
+
+[[trial]]
+file = "ablation/"
+status = "under test"
+why = "D-025"
+note = "One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004)"

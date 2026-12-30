@@ -1,0 +1,3 @@
+# Smaller 1850 ports may order food (Q-004). Lay over packs/steam_1850.toml.
+[provision]
+from_people = 300

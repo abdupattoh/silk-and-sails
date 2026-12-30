@@ -1,0 +1,26 @@
+# textile_sanitary.toml without hearth coal, crowding deaths or sewers (Q-018).
+# Lay over packs/northern_1400.toml and trials/continuous_1400_1870.toml.
+[[outside]]
+name = "*"
+scale_with_people = true
+
+[[recipe]]
+name = "spinner"
+upgrades = [
+  { name = "treadle spinning wheel", from_year = 1535, gain = 0.40, cost_days = 12.0, materials = { timber = 0.15 } },
+  { name = "spinning jenny and water frame", from_year = 1770, gain = 2.20, cost_days = 35.0, materials = { timber = 0.3, iron = 0.25, tools = 0.15 } },
+]
+
+[[recipe]]
+name = "weaver"
+upgrades = [
+  { name = "fulling stock", from_year = 1480, gain = 0.25, cost_days = 14.0, materials = { timber = 0.2 } },
+  { name = "flying shuttle", from_year = 1735, gain = 0.50, cost_days = 16.0, materials = { timber = 0.15, tools = 0.1 } },
+  { name = "power looms", from_year = 1805, gain = 1.80, cost_days = 40.0, materials = { iron = 0.35, tools = 0.25 } },
+]
+
+[[recipe]]
+name = "sheep pasture"
+upgrades = [
+  { name = "clover and winter roots", from_year = 1705, gain = 0.45, cost_days = 18.0, materials = { timber = 0.15 } },
+]

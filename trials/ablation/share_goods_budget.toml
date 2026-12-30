@@ -1,0 +1,3 @@
+# One switch of uncap_crafts.toml alone (Q-017).
+[market]
+share_goods_budget = true

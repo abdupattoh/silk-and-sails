@@ -19,7 +19,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 10] = [
+const FIGURES: [(&str, &str); 13] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -30,6 +30,9 @@ const FIGURES: [(&str, &str); 10] = [
     ("grain price, dearest over cheapest month", "x"),
     ("coin inequality (Gini)", ""),
     ("poorest tenth of towns, food", "%"),
+    ("cloth wanted that was had", "%"),
+    ("tools wanted that were had", "%"),
+    ("hold filled, loaded traders on the way", "%"),
 ];
 
 type Figures = [f64; FIGURES.len()];
@@ -44,8 +47,17 @@ fn run(config: Config, years: u64) -> Figures {
     let from = 365 * years.saturating_sub(WINDOW);
     let (mut people, mut fed, mut other, mut hungry, mut gini, mut tail, mut samples) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     let mut prices = vec![Vec::new(); WINDOW as usize];
+    // What was wanted and gone without of cloth and tools, as the window opens.
+    let shortfall = |w: &World, name: &str| {
+        w.config.good_index(name).map_or((0.0, 0.0), |g| (w.totals.wanted_goods[g], w.totals.short_no_coin[g] + w.totals.short_no_stock[g]))
+    };
+    let mut before = [(0.0, 0.0); 2];
+    let (mut filled, mut loaded) = (0.0, 0.0);
     for day in 1..=365 * years {
         w.step();
+        if day == from {
+            before = [shortfall(&w, "cloth"), shortfall(&w, "tools")];
+        }
         if day <= from || day % 30 != 0 {
             continue;
         }
@@ -60,6 +72,13 @@ fn run(config: Config, years: u64) -> Figures {
         let worst = towns.len().div_ceil(10);
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
+        for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
+            let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
+            if held > 0.0 {
+                filled += held / w.config.transports[t.mode].capacity;
+                loaded += 1.0;
+            }
+        }
         if let Some(g) = grain {
             let (value, mouths) = w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).fold((0.0, 0.0), |(v, n), (s, t)| {
                 let heads = f64::from(t.population);
@@ -69,6 +88,8 @@ fn run(config: Config, years: u64) -> Figures {
             prices[year.min(WINDOW as usize - 1)].push(value / mouths.max(1.0));
         }
     }
+    // Nothing where a pack has no such good.
+    let had = |a: (f64, f64), b: (f64, f64)| if b.0 > a.0 { 100.0 * (1.0 - (b.1 - a.1) / (b.0 - a.0)) } else { 0.0 };
     let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
     let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
     sizes.sort_by(f64::total_cmp);
@@ -92,6 +113,9 @@ fn run(config: Config, years: u64) -> Figures {
         swings.iter().sum::<f64>() / swings.len().max(1) as f64,
         gini / samples,
         100.0 * tail / samples,
+        had(before[0], shortfall(&w, "cloth")),
+        had(before[1], shortfall(&w, "tools")),
+        100.0 * filled / f64::max(loaded, 1.0),
     ]
 }
 
