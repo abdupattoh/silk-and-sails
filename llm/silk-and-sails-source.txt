@@ -1,10 +1,10 @@
-Version: v0.30.372
+Version: v0.30.373
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (128):
+Files here (126):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -113,8 +113,6 @@ Files here (128):
   trials/ablation/textile_machines_only.toml
   trials/owners/candidate.toml
   trials/deaths/c_dated_from_sources.toml
-  trials/benchmarks/a_freight_1400.toml
-  trials/benchmarks/f_freight_and_baking_1850.toml
   trials/settlement/b_prices_less_by_wealth.toml
   trials/settlement/c_prices_hardly_by_wealth.toml
   trials/settlement/d_small_towns.toml
@@ -128,13 +126,13 @@ Files here (128):
   trials/town_air.toml
   trials/bonds/own_hands.toml
   trials/step6/b_salt.toml
+  docs/results/R-059-freight-and-baking-1850.md
+  docs/results/R-058-freight-1400.md
   docs/results/R-049-gate-m-candidate-falling-deaths.md
   docs/results/R-043-coin-and-living.md
   docs/results/R-042-deaths-dated-from-sources.md
-  docs/results/R-041-who-holds-the-coin.md
-  docs/results/R-040-gate-m-candidate.md
 
-Not here, but in llm/silk-and-sails-records.txt (147). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (151). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -188,6 +186,8 @@ Not here, but in llm/silk-and-sails-records.txt (147). They exist, and are not m
   docs/results/R-037-candidate-and-step-6.md
   docs/results/R-038-step-6-parts.md
   docs/results/R-039-deaths-by-public-works.md
+  docs/results/R-040-gate-m-candidate.md
+  docs/results/R-041-who-holds-the-coin.md
   docs/reviews/2026-12-30-bundle-split.md
   docs/reviews/2026-12-30-code-review-368.md
   docs/reviews/2026-12-30-core-loop-critique.md
@@ -209,8 +209,10 @@ Not here, but in llm/silk-and-sails-records.txt (147). They exist, and are not m
   trials/ablation/share_goods_budget.toml
   trials/ablation/stock_for_hands.toml
   trials/age_of_sail.toml
+  trials/benchmarks/a_freight_1400.toml
   trials/benchmarks/b_freight_1850.toml
   trials/benchmarks/c_baking_1850.toml
+  trials/benchmarks/f_freight_and_baking_1850.toml
   trials/bread/a_fresh_shelf.toml
   trials/bread/abc_together.toml
   trials/bread/b_free_places.toml
@@ -1159,7 +1161,7 @@ Nothing at present.
 | Q-057 | How far did lords, guilds and town law keep country people from moving to towns, and when? Until D-046 nothing did: 0.2% of every smaller place left each month for a town at least twice its size, if that was tolerably fed, even when life there was worse (R-041). `trials/bonds/` has broad dates (villeinage to about 1550, manorial bonds until 1807 on the Baltic shore, poor law after) with shares that are guesses. West of the Elbe most were free far earlier, so one table does not fit every region. R-057 asks whether the answer matters to town growth |
 | Q-058 | Where should hunger, homelessness and begging fall? People without a roof are counted but it costs them nothing (`people.unhoused_deaths` is 0 in both packs; `trials/town_air.toml` sets 0.015), and those without work are the poorest of their trade, with no begging, poor house or parish relief beyond owners' alms and the realm's famine relief. About half of all villagers have no roof in 1450 against 2% in the great towns (2 worlds, not recorded): houses are built only with coin beyond 60 a head, which villagers never have, though peasants built their own. `own_hands` on building mends that, off (`trials/bonds/own_hands.toml`, R-047). The owner expects it to have been harder to starve in the country. The model agrees: 1.5 in 1,000 a year die of hunger in the villages against 7.3 in the great towns by 1870 (R-041). But in history dearth could also hit poor upland parishes hardest while towns kept grain in store: sources wanted before any of it is tuned |
 | Q-059 | Which sources stand behind the settings marked "broad" in `docs/settings_guide.toml`, and which "guess" can be given one? Written from general knowledge in v0.30.366; only births and deaths are tied to the benchmarks. Begin with those that move results most: `people.town_pull`, `market.coin_factor_min` and `_max`, `recipe.upgrade.gain`, `labour.shared_income`, `investment.workshops.payback_days` |
-| Q-060 | Where do the packs' numbers miss the figures already in `historical_benchmarks.md`? Compared in December 2026, by arithmetic on the packs: **freight** (section 5.1, wagon 20 a tonne-kilometre): mule 22 for 28–35, river barge 2.9 for 4–5, cog 0.8 for 1.0–1.4, steamer 0.3 for 0.4–0.6, train 0.3 for 3.0–4.5. **Machines** (3.2): spinning 3.6 times by 1870 for 10–40, weaving 3.6 for 4–8; this may be part of why output a head never grows (Q-052). **Hands:** 1.1 spinners to a weaver for 4–8; a baker in 1850 feeds half as many as a farmer for 4–6 times as many. **Iron:** 3 kg of wood and 4 kg of ore a kilo for 70–100 and 10–12. **Crises** besides hunger take under 1 in 1,000 a year for 3–6 (R-049). Trials in `trials/benchmarks/` for freight, baking and machines (R-058 to R-060). Spinners and iron need their prices set again too, so they wait |
+| Q-060 | Where do the packs' numbers miss the figures already in `historical_benchmarks.md`? Compared in December 2026, by arithmetic on the packs: **freight** (section 5.1, wagon 20 a tonne-kilometre): mule 22 for 28–35, river barge 2.9 for 4–5, cog 0.8 for 1.0–1.4, steamer 0.3 for 0.4–0.6, train 0.3 for 3.0–4.5. **Machines** (3.2): spinning 3.6 times by 1870 for 10–40, weaving 3.6 for 4–8; this may be part of why output a head never grows (Q-052). **Hands:** 1.1 spinners to a weaver for 4–8; a baker in 1850 feeds half as many as a farmer for 4–6 times as many. **Iron:** 3 kg of wood and 4 kg of ore a kilo for 70–100 and 10–12. **Crises** besides hunger take under 1 in 1,000 a year for 3–6 (R-049). Trials in `trials/benchmarks/` for freight, baking and machines (R-058 to R-060). Spinners and iron need their prices set again too, so they wait. **R-058, R-059:** true freight costs change next to nothing in 1400 over 30 years. In 1850, with true baking, they bring town life 4 points nearer history without harm beyond noise, but may set grain prices further apart. Over centuries: R-060 |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -33381,6 +33383,8 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 | [R-022](R-022-step5-1400.md) | v0.30.326 | Step 5 parts alone and together, 30 years, 8 maps (1400) | Together: tools had +27, hungry towns and desertion down, but grain swing −0.63 to about 1.39 (band 1.55–2.25) and household Gini +0.07 | not adopted yet, see R-023 |
 | [R-023](R-023-step5-470-years.md) | v0.30.327 | Step 5, and steps 4 and 5, over 470 years, 2 worlds each | **People grow 2.2 times by 1870 with step 5 and 1.6 with both**, against 3.0 as now and 3.7 with step 4 alone (R-018); history 4.4–5.4. Other needs +12 points with step 5, partly because fish left that count | not adopted; cause sought in R-024 |
 | [R-041](R-041-who-holds-the-coin.md) | v0.30.359 | Who holds the coin and in which towns, 1450–1870, 4 worlds, with the 1400 candidate, public works and salt works | **The decline after 1700 is all in the first great and market towns.** Their other needs met fall from 58% in 1700 to 40% in 1870, those of the villages rise from 80% to 86%. Working people there hold 44–48 coins a head, in the villages 79, then 162. Coin a head in the world holds, at 230–241. **What is made a head does not grow:** 1.92 times as much for 1.99 times the people by 1700, 4.15 for 4.34 by 1870. Upland towns shrink to 0.6, and a quarter are deserted by 1870 | answers Q-052 in part |
+| [R-059](R-059-freight-and-baking-1850.md) | v0.30.372 | Freight costs and bakers' work from the benchmarks, 1850, 30 years, 8 maps, 3 histories | **Less town life, which was too much:** people in places of 5,000 and more −3.8 ± 0.9 points (73% before; history 32–52% by 1870), in the country +1.9 ± 0.6; holds 5 points fuller; work moves from industry (−2.2) to services and carrying (+1.6). Hunger, people and other needs within noise. To watch: grain prices between towns 3.45 to about 4.8 times, up on 7 of 8 maps, just within noise and the wrong way | under test (Q-060) |
+| [R-058](R-058-freight-1400.md) | v0.30.371 | Freight costs from the benchmarks, 1400, 30 years, 8 maps, 3 histories | **Hardly matters:** all noise but 0.6 ± 0.2 points more people in the country and a trace of coin Gini | under test (Q-060) |
 | [R-043](R-043-coin-and-living.md) | v0.30.359 | Does coin make life better after 1700? Coin that follows output, new coin to households, both, and shops that keep less, over deaths dated from sources, 1400–1870, 4 worlds; against R-042 | **No, none of the four.** Other needs met in 1870: 58.9%, 58.8%, 57.7% and 57.2%, against 58.6%. In the first great and market towns 38–41%, against 39%, though working people there hold up to a quarter more coin (54 a head against 44, with new coin to households). Hunger the same, 4.5 to 4.8 in 1,000. People 3.74, 3.43, 3.37 and 3.53 times by 1870 against 3.91; with new coin to households fewer in all 4 worlds. Coin that follows output used the old count of output, which left out houses, works and tools (D-049) | not adopted; Q-052 points to what is made a head |
 | [R-042](R-042-deaths-dated-from-sources.md) | v0.30.358 | Falling deaths with dates from sources and the salt works, inoculation at 4% and at nothing, 1400–1870, 4 worlds | **The dates from sources fit 1800, but leave too few people later.** People 2.26, 2.65, 3.43 and 3.91 times by 1750, 1800, 1850 and 1870 (history 1.90–2.15, 2.50–2.90, 3.80–4.60, 4.40–5.40); the playbook's earlier dates gave more (R-041: 2.76 and 4.34 by 1800 and 1870). **Inoculation matters:** at nothing, 2.51, 3.12 and 3.48 by 1800, 1850 and 1870, so 0.4 less by 1870, and 1800 is in its band either way. Hunger still takes 4 to 5 in 1,000 a year, 7 in the great towns; other needs met fall from 70% to 59% in both |
 | [R-049](R-049-gate-m-candidate-falling-deaths.md) | v0.30.359 | Gate M: the 1400 candidate (steps 4 and 5) against the pack, with deaths dated from sources and the salt works under both, 8 maps, 1400–1870 | **Not passed.** People 1.63, 2.19, 3.30 and 3.77 times by 1600, 1750, 1850 and 1870, against the pack's 1.78, 2.62, 3.97 and 4.35 (history 1.55–1.70, 1.90–2.15, 3.80–4.60, 4.40–5.40): better to 1750, but 1850 is pushed out of its band. Already too urban, and more so: 74% against 65% in places of 5,000 and more by 1870 (history 32–52%), the greatest town 404,000 against 186,000. Farming 40% against 44% of work in 1430 (history 53–65%). **Much is better:** tools +24 to +38 points, other needs +8 to +16, 9.3 hungry towns a year down to 0.8 by 1870, grain swing in its band in 1850 (1.47 against 2.42), Gini 0.91 to 0.76. Cloth −5 to −13 | steps 4 and 5 stay out of the pack; mend the towns first (Q-055, Q-054), then run it again |
@@ -34210,48 +34214,6 @@ land = { hills = 4.0, mountain = 6.0 }
 per_head = 0.4
 per_worker = 14.0
 
-===== FILE: trials/benchmarks/a_freight_1400.toml =====
-
-# Running costs that give the freight costs of historical_benchmarks.md, section 5.1,
-# where a wagon on a dirt road is 20 a tonne-kilometre: mule 30, river barge 4.5, canal
-# 3.5, cog 1.2, fluit 0.7, steamer 0.5, train 3.75. A steam barge has no row there: 3.
-
-[[transport]]
-name = "mule"
-cost_per_day = 0.54
-
-[[transport]]
-name = "river barge"
-cost_per_day = 12.6
-
-[[transport]]
-name = "cog"
-cost_per_day = 34.6
-
-===== FILE: trials/benchmarks/f_freight_and_baking_1850.toml =====
-
-# Running costs that give the freight costs of historical_benchmarks.md, section 5.1,
-# where a wagon on a dirt road is 20 a tonne-kilometre: mule 30, river barge 4.5, canal
-# 3.5, cog 1.2, fluit 0.7, steamer 0.5, train 3.75. A steam barge has no row there: 3.
-
-[[transport]]
-name = "steam barge"
-cost_per_day = 33.6
-
-[[transport]]
-name = "steamer"
-cost_per_day = 66.0
-
-[[transport]]
-name = "train"
-cost_per_day = 225.0
-
-# A steam bakery's hand feeds four times as many as a farmer's, not half as many
-# (historical_benchmarks.md, section 3.2: at least four to six times).
-[[recipe]]
-name = "steam bakery"
-per_worker = 80.0
-
 ===== FILE: trials/settlement/b_prices_less_by_wealth.toml =====
 
 # A town's wealth moves its prices by half as much, in ratio: from half the usual to
@@ -34431,6 +34393,80 @@ output = "salt"
 land = { hills = 4.0, mountain = 6.0 }
 per_head = 0.4
 per_worker = 14.0
+
+===== FILE: docs/results/R-059-freight-and-baking-1850.md =====
+
+# R-059: Freight costs and bakers' work from the benchmarks, 1850, 30 years
+
+- Build: v0.30.372, commit 204484c
+- Command: `target/abl/scorecard trials/benchmarks/f_freight_and_baking_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3`
+
+```text
+packs/steam_1850.toml: 8 maps, 3 histories each, 30 years (to 1880), last 5 averaged
+people, times day 0                            1.25  ±  0.01   with change   +0.00 ±  0.01, up on 5, down on 3  (noise)
+food needs met                                94.64% ±  0.18   with change   -0.17 ±  0.18, up on 2, down on 6  (noise)
+other needs met                               53.81% ±  3.15   with change   -3.52 ±  1.95, up on 2, down on 6  (noise)
+hungry towns a year                            1.09  ±  0.15   with change   -0.13 ±  0.21, up on 3, down on 5  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.35% ±  0.61   with change   +1.86 ±  0.60, up on 7, down on 1
+largest town over the median                  21.88x ±  3.50   with change   +0.36 ±  2.28, up on 5, down on 3  (noise)
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   -0.02 ±  0.05, up on 4, down on 4  (noise)
+coin inequality (Gini)                         0.84  ±  0.01   with change   -0.01 ±  0.01, up on 3, down on 5  (noise)
+poorest tenth of towns, food                  87.67% ±  0.44   with change   -0.24 ±  0.51, up on 3, down on 5  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    30.33% ±  4.25   with change   +4.84 ±  2.82, up on 7, down on 1  (noise)
+hold filled, loaded traders on the way        48.14% ±  2.13   with change   +5.45 ±  1.27, up on 7, down on 1
+other needs by value, food left out           42.83% ±  3.50   with change   +0.62 ±  2.17, up on 4, down on 4  (noise)
+coin Gini among households                     0.75  ±  0.02   with change   +0.01 ±  0.02, up on 5, down on 3  (noise)
+work: farming and fishing                     18.29% ±  0.41   with change   +0.59 ±  0.63, up on 6, down on 2  (noise)
+work: industry, mining, forestry              47.86% ±  0.62   with change   -2.19 ±  0.84, up on 1, down on 7
+work: services and carrying                   33.85% ±  0.48   with change   +1.60 ±  0.66, up on 7, down on 1
+born a year per 1,000                         33.19  ±  0.05   with change   -0.00 ±  0.08, up on 3, down on 5  (noise)
+died of hunger a year per 1,000                3.08  ±  0.09   with change   -0.02 ±  0.12, up on 5, down on 3  (noise)
+died of sickness and calamity per 1,000        0.95  ±  0.41   with change   -0.45 ±  0.43, up on 5, down on 3  (noise)
+died otherwise a year per 1,000               20.76  ±  0.06   with change   -0.01 ±  0.04, up on 5, down on 3  (noise)
+people in towns of 5,000 and more             72.97% ±  0.49   with change   -3.79 ±  0.93, up on 1, down on 7
+largest town, thousands                      190.93  ± 22.00   with change   -5.69 ± 16.15, up on 2, down on 6  (noise)
+grain price between towns, p90 over p10        3.45x ±  0.43   with change   +1.34 ±  0.69, up on 7, down on 1  (noise)
+spread of people between maps 0.022, between histories on one map 0.016
+```
+
+===== FILE: docs/results/R-058-freight-1400.md =====
+
+# R-058: Freight costs from the benchmarks, 1400, 30 years
+
+- Build: v0.30.371, commit 98c1233
+- Command: `target/abl/scorecard trials/benchmarks/a_freight_1400.toml --maps 8 --lucks 3`
+
+```text
+packs/northern_1400.toml: 8 maps, 3 histories each, 30 years (to 1430), last 5 averaged
+people, times day 0                            1.08  ±  0.01   with change   +0.00 ±  0.00, up on 4, down on 4  (noise)
+food needs met                                96.23% ±  0.17   with change   +0.00 ±  0.09, up on 3, down on 5  (noise)
+other needs met                               52.61% ±  1.72   with change   -0.25 ±  0.27, up on 3, down on 5  (noise)
+hungry towns a year                            0.94  ±  0.12   with change   +0.02 ±  0.05, up on 4, down on 4  (noise)
+first towns deserted                           0.77% ±  0.46   with change   -0.15 ±  0.64, up on 2, down on 2  (noise)
+people in the country                         41.61% ±  0.48   with change   +0.58 ±  0.17, up on 6, down on 2
+largest town over the median                   9.98x ±  0.44   with change   +0.29 ±  0.21, up on 6, down on 2  (noise)
+grain price, dearest over cheapest month       2.05x ±  0.10   with change   -0.05 ±  0.04, up on 2, down on 6  (noise)
+coin inequality (Gini)                         0.79  ±  0.00   with change   -0.00 ±  0.00, up on 2, down on 6
+poorest tenth of towns, food                  88.90% ±  0.55   with change   +0.00 ±  0.18, up on 3, down on 5  (noise)
+cloth wanted that was had                     65.26% ±  2.00   with change   -0.12 ±  0.84, up on 3, down on 5  (noise)
+tools wanted that were had                    43.38% ±  0.66   with change   +0.11 ±  0.35, up on 4, down on 4  (noise)
+hold filled, loaded traders on the way        69.04% ±  0.68   with change   -0.05 ±  0.67, up on 5, down on 3  (noise)
+other needs by value, food left out           59.77% ±  1.41   with change   -0.11 ±  0.58, up on 2, down on 6  (noise)
+coin Gini among households                     0.65  ±  0.01   with change   +0.00 ±  0.00, up on 3, down on 5  (noise)
+work: farming and fishing                     44.23% ±  0.36   with change   +0.01 ±  0.14, up on 3, down on 5  (noise)
+work: industry, mining, forestry              26.48% ±  0.43   with change   +0.03 ±  0.27, up on 4, down on 4  (noise)
+work: services and carrying                   29.29% ±  0.57   with change   -0.05 ±  0.21, up on 2, down on 6  (noise)
+born a year per 1,000                         33.68  ±  0.05   with change   +0.03 ±  0.05, up on 6, down on 2  (noise)
+died of hunger a year per 1,000                3.70  ±  0.16   with change   -0.03 ±  0.11, up on 5, down on 3  (noise)
+died of sickness and calamity per 1,000        0.30  ±  0.04   with change   +0.16 ±  0.11, up on 5, down on 3  (noise)
+died otherwise a year per 1,000               25.51  ±  0.02   with change   -0.02 ±  0.02, up on 3, down on 5  (noise)
+people in towns of 5,000 and more             53.29% ±  0.57   with change   -0.33 ±  0.27, up on 3, down on 5  (noise)
+largest town, thousands                       73.79  ±  4.31   with change   +0.12 ±  0.33, up on 4, down on 4  (noise)
+grain price between towns, p90 over p10        4.65x ±  0.45   with change   +0.08 ±  0.16, up on 6, down on 2  (noise)
+spread of people between maps 0.024, between histories on one map 0.013
+```
 
 ===== FILE: docs/results/R-049-gate-m-candidate-falling-deaths.md =====
 
@@ -37849,536 +37885,4 @@ from over the sea: wool                0.7 a day, listed at most 90.0 a day
 from over the sea: cloth             232.4 a day, listed at most 180.0 a day
 from over the sea: furs                0.9 a day, listed at most 45.0 a day
 from over the sea: timber              8.3 a day, listed at most 270.0 a day
-```
-
-===== FILE: docs/results/R-041-who-holds-the-coin.md =====
-
-# R-041: Who holds the coin, and in which towns, 1450 to 1870, with the 1400 candidate, public works and salt works
-
-- Build: v0.30.358, commit 0ed863e
-- Command: `target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/b_with_salt.toml`
-
-```text
-
-=== 1450 (4 worlds, last 10 years): 4345 people, food 96.0%, other needs 59.5%
-each world, people (food met): 4658 (95.9%), 4239 (96.3%), 4039 (95.9%), 4444 (95.9%)
-kinds of town, as they began         all     small     large    upland      port       new
-towns                               31.1      18.0       9.0       7.0      17.5       4.1
-deserted %                           0.1       0.2       0.0       0.4       0.0       0.0
-people                            4344.7    1227.9    2901.5     304.7    3544.5     215.3
-people, x day 0                     1.15      1.16      1.07      0.59      1.10         -
-food met %                          96.0      98.4      94.7      97.9      95.5      99.0
-other needs met %                   59.5      47.2      64.5      43.1      61.2      81.4
-missed for coin, % of meals          4.0       1.6       5.3       2.1       4.5       1.0
-born per 1,000                      33.7      34.8      33.2      34.7      33.5      34.8
-died of hunger                       3.9       1.5       5.1       2.1       4.4       0.9
-died otherwise                      25.8      25.7      25.8      25.7      25.8      25.5
-owners, % of people                 15.0      15.0      15.0      15.0      15.0      15.0
-shops nearly idle %                 17.5      20.0      14.1      18.5      14.7      19.9
-food price x                         1.6       1.7       1.5       2.3       1.3       1.2
-other prices x                       2.1       2.0       2.2       2.0       2.0       2.4
-coin a head: who work               45.6      22.8      53.1      30.4      46.7     108.3
-owners                              20.5      11.4      26.3      20.4      22.2      26.1
-markets                             19.8       9.0      25.7       8.9      21.7       9.6
-markets' debts                     -16.4     -20.5     -14.6     -31.9     -16.3     -22.2
-workshops                           39.5      54.3      32.8      74.4      36.6      52.5
-town chests                          0.0       0.1       0.0       0.1       0.0       0.1
-meals missed: 0.0% for lack of food on sale, 4.0% for lack of coin
-a year per 1,000: born 33.7; died of hunger 3.9, of sickness and calamity 0.3, otherwise 25.5
-people living where it stands: wells 88%, chapel 87%, quay 79%, market hall 69%, inn 72%, warehouses 68%, flood banks 78%, harbour works 48%, paving 48%, monastery 48%, cathedral 62%, canal cut 0%, station 0%, quarantine and dispensary 0%, piped water and sewers 0%
-food met by living: land 98.9%, crafts 88.6%, services 96.8%, owners 98.8%
-meals missed, points of all meals, of each one's share of people: bakery 0.74 of 6, smithy 0.51 of 4, spinner 0.44 of 4, weaver 0.42 of 4, bloomery 0.36 of 3, salter 0.32 of 3, grain farm 0.27 of 30, domestic service 0.23 of 8, owners 0.18 of 15
-owners in towns under 100: 3.5% of all people, fed 99.7%, takings buy 3.7 days' food, purse 14 days'
-owners in towns 100 to 300: 4.2% of all people, fed 99.8%, takings buy 3.0 days' food, purse 12 days'
-owners in towns 300 to 1,000: 7.0% of all people, fed 98.0%, takings buy 1.5 days' food, purse 10 days'
-owners in towns over 1,000: 0.2% of all people, fed 93.2%, takings buy 0.4 days' food, purse 1 days'
-good             want/d   made/d   had% no coin%  no stk%  bare% price x
-grain               0.0   4331.0      -        0        0      0    1.22
-bread               0.0   3556.4      -        0        0      0    0.98
-fresh fish          0.0   1475.3      -        0        0     14    2.39
-salt              467.0    470.4     59       37        4      7    2.03
-salted fish         0.0    480.4      -        0        0      1    1.80
-wool                0.0    166.0      -        0        0      6    2.05
-cloth             208.5    150.6     60       31       10     11    2.92
-yarn                0.0    154.3      -        0        0     48    1.07
-iron ore            0.0     42.9      -        0        0     17    1.60
-iron                0.0     21.4      -        0        0     53    0.95
-tools              27.8     21.2     70       23        7     13    2.27
-furs                0.0     32.2      -        0        0     49    0.38
-timber              0.0    109.1      -        0        0      0    1.18
-workshop           made/d  hands% per head%  input%  idle%
-grain farm         4259.1      58         0       0      0
-bakery             3550.4      72        18       0      6
-fishery            1475.7       9         0       0      0
-salt pan            463.5      44         0       0      3
-salter              471.0      47        11      20     21
-sheep pasture       162.1      79         0       0      1
-weaver              115.3      46        38      10      5
-spinner             155.1      45         5       6     40
-iron mine            42.5      76         0       0     16
-bloomery             21.3      38         0       9     51
-smithy               20.9      49         0       5     44
-trapper              32.0      72         0       0     21
-woodcutter          108.6      93         0       0      0
-basket met by value, food left out: 60.7%
-work: farming and fishing 41%, industry mining and forestry 29%, services and carrying 30%
-spending of those who work: food 74%, salt 5.4%, cloth 11.4%, tools 2.3%, services 6.4%
-spending of owners: food 36%, salt 4.6%, cloth 27.4%, tools 5.8%, services 25.7%
-coin a head held by: those who work 45.6, owners 20.3, markets 19.8, markets' debts -16.1, workshops 39.4, traders 60.8, town chests 0.0, lords and realm 4.8, abroad 57.5; all 232.2
-coin a head spent by households a day: those who work 9.374, owners 3.513
-made in a year at usual prices, x the first year: 1.10; coin struck so far, a head: 34.2
-coin Gini: everyone 0.78, households only 0.69
-upgrades          shops   1+%   2+%   3+%     land/d
-grain farm           50    99     0     0      22544
-    beans in the fallow, from 1420: 99% of them
-    convertible husbandry, from 1540: 0% of them
-    turnip rotation, from 1710: 0% of them
-    seed drills, from 1780: 0% of them
-    reapers, from 1855: 0% of them
-bakery               32    92     0     0          -
-    water mill: 92% of them
-fishery              22     0     0     0       1847
-salt pan              9     0     0     0        936
-    iron evaporation pans, from 1580: 0% of them
-sheep pasture        16     0     0     0        530
-    clover and winter roots, from 1705: 0% of them
-weaver               10     0     0     0          -
-    fulling stock, from 1480: 0% of them
-    flying shuttle, from 1735: 0% of them
-    power looms, from 1805: 0% of them
-spinner              32     0     0     0          -
-    treadle spinning wheel, from 1535: 0% of them
-    spinning jenny and water frame, from 1770: 0% of them
-iron mine            16     0     0     0        979
-bloomery             29     0     0     0          -
-    water-powered bellows, from 1560: 0% of them
-    coke blast, from 1740: 0% of them
-trapper              27     0     0     0        342
-woodcutter           27     0     0     0       1262
-from over the sea: grain              65.9 a day, listed at most 240.0 a day
-from over the sea: salt                6.5 a day, listed at most 250.0 a day
-from over the sea: salted fish         4.1 a day, listed at most 120.0 a day
-from over the sea: wool                3.6 a day, listed at most 90.0 a day
-from over the sea: cloth              35.2 a day, listed at most 180.0 a day
-from over the sea: furs                0.6 a day, listed at most 45.0 a day
-from over the sea: timber              0.3 a day, listed at most 270.0 a day
-
-=== 1700 (4 worlds, last 10 years): 7491 people, food 96.0%, other needs 69.5%
-each world, people (food met): 7207 (95.3%), 8525 (96.5%), 7135 (95.9%), 7097 (96.3%)
-kinds of town, as they began         all     small     large    upland      port       new
-towns                               40.0      18.0       9.0       7.0      17.5      13.0
-deserted %                           3.8       8.3       0.0      16.1       4.3       0.0
-people                            7491.0    1743.1    4090.5     325.2    4874.0    1657.4
-people, x day 0                     1.99      1.65      1.50      0.65      1.52         -
-food met %                          96.0      98.5      93.6      98.8      94.5      99.4
-other needs met %                   69.5      80.5      58.2      80.5      62.3      88.9
-missed for coin, % of meals          4.0       1.5       6.4       1.2       5.5       0.6
-born per 1,000                      33.6      34.5      32.8      34.5      33.1      34.8
-died of hunger                       3.9       1.3       6.4       1.1       5.4       0.5
-died otherwise                      32.2      30.4      32.3      28.7      32.0      35.0
-owners, % of people                 15.0      15.0      15.0      15.0      15.0      15.0
-shops nearly idle %                 13.4      12.3      18.8      11.3      14.3       9.8
-food price x                         1.7       2.2       1.4       2.8       1.4       1.2
-other prices x                       2.4       2.2       2.3       2.0       2.2       2.7
-coin a head: who work               63.4      78.7      47.6      72.8      54.4      93.3
-owners                              15.2      20.5      14.9      11.8      15.2      15.6
-markets                             12.5      11.3      15.8       9.8      14.4       9.8
-markets' debts                     -16.6     -15.0     -17.3     -29.7     -17.1     -19.1
-workshops                           37.2      58.0      23.3      75.9      30.2      53.5
-town chests                          0.1       0.1       0.0       0.1       0.0       0.1
-meals missed: 0.0% for lack of food on sale, 4.0% for lack of coin
-a year per 1,000: born 33.6; died of hunger 3.9, of sickness and calamity 6.7, otherwise 25.5
-people living where it stands: wells 99%, chapel 99%, quay 97%, market hall 91%, inn 94%, warehouses 85%, flood banks 96%, harbour works 47%, paving 48%, monastery 48%, cathedral 73%, canal cut 88%, station 0%, quarantine and dispensary 0%, piped water and sewers 0%
-food met by living: land 99.4%, crafts 89.9%, services 97.1%, owners 98.2%
-meals missed, points of all meals, of each one's share of people: bakery 0.77 of 7, smithy 0.66 of 5, bloomery 0.60 of 6, salter 0.38 of 4, weaver 0.35 of 5, owners 0.27 of 15, spinner 0.24 of 4, domestic service 0.19 of 7, grain farm 0.09 of 26
-owners in towns under 100: 1.7% of all people, fed 99.9%, takings buy 3.7 days' food, purse 12 days'
-owners in towns 100 to 300: 6.0% of all people, fed 99.9%, takings buy 3.6 days' food, purse 17 days'
-owners in towns 300 to 1,000: 1.9% of all people, fed 96.9%, takings buy 1.5 days' food, purse 7 days'
-owners in towns over 1,000: 5.3% of all people, fed 96.2%, takings buy 0.9 days' food, purse 4 days'
-good             want/d   made/d   had% no coin%  no stk%  bare% price x
-grain               0.0   8070.1      -        0        0      0    1.27
-bread               0.0   5745.7      -        0        0      0    1.03
-fresh fish          0.0   2242.5      -        0        0      6    2.84
-salt              805.3   1097.8     73       27        0      1    0.95
-salted fish         0.0    871.3      -        0        0      0    1.68
-wool                0.0    214.9      -        0        0     19    4.02
-cloth             359.6    254.3     60       28       11      6    3.46
-yarn                0.0    191.8      -        0        0     42    2.51
-iron ore            0.0     78.9      -        0        0      5    2.02
-iron                0.0     39.3      -        0        0     18    1.69
-tools              47.9     39.3     75       24        1      1    1.84
-furs                0.0     26.5      -        0        0     81    0.34
-timber              0.0    164.1      -        0        0      0    1.64
-workshop           made/d  hands% per head%  input%  idle%
-grain farm         8042.1      64         0       0      0
-bakery             5736.8      71        14       0      9
-fishery            2242.2       4         0       0      0
-salt pan            985.0      57         0       0      2
-salter              865.4      53        12       7     26
-sheep pasture       211.5      48         0       0      0
-weaver              147.5      52        16      18     12
-spinner             191.6      42         8      24     25
-iron mine            78.5      76         0       0      4
-bloomery             38.7      58         0       7     32
-smithy               38.4      64         0       2     31
-trapper              26.4      91         0       0      2
-woodcutter          158.5      92         0       0      0
-rock-salt mine      109.4      90         0       0      1
-basket met by value, food left out: 66.2%
-work: farming and fishing 36%, industry mining and forestry 35%, services and carrying 29%
-spending of those who work: food 71%, salt 3.8%, cloth 16.6%, tools 2.5%, services 6.4%
-spending of owners: food 38%, salt 2.7%, cloth 32.6%, tools 5.8%, services 21.4%
-coin a head held by: those who work 63.5, owners 15.1, markets 12.3, markets' debts -16.6, workshops 37.3, traders 60.5, town chests 0.1, lords and realm 8.9, abroad 59.9; all 241.0
-coin a head spent by households a day: those who work 9.658, owners 3.282
-made in a year at usual prices, x the first year: 1.92; coin struck so far, a head: 123.9
-coin Gini: everyone 0.74, households only 0.62
-upgrades          shops   1+%   2+%   3+%     land/d
-grain farm           78   100    93     0      36422
-    beans in the fallow, from 1420: 100% of them
-    convertible husbandry, from 1540: 93% of them
-    turnip rotation, from 1710: 0% of them
-    seed drills, from 1780: 0% of them
-    reapers, from 1855: 0% of them
-bakery               42   100     0     0          -
-    water mill: 100% of them
-fishery              30     0     0     0       2590
-salt pan             14    81     0     0       1427
-    iron evaporation pans, from 1580: 81% of them
-sheep pasture        16     0     0     0        471
-    clover and winter roots, from 1705: 0% of them
-weaver               27    81     0     0          -
-    fulling stock, from 1480: 81% of them
-    flying shuttle, from 1735: 0% of them
-    power looms, from 1805: 0% of them
-spinner              42    61     0     0          -
-    treadle spinning wheel, from 1535: 61% of them
-    spinning jenny and water frame, from 1770: 0% of them
-iron mine            16     0     0     0        816
-bloomery             44    46     0     0          -
-    water-powered bellows, from 1560: 46% of them
-    coke blast, from 1740: 0% of them
-trapper              30     0     0     0        381
-woodcutter           30     0     0     0       1422
-rock-salt mine        6     0     0     0        466
-from over the sea: grain              25.8 a day, listed at most 240.0 a day
-from over the sea: salt                2.2 a day, listed at most 250.0 a day
-from over the sea: salted fish         0.1 a day, listed at most 120.0 a day
-from over the sea: wool                3.1 a day, listed at most 90.0 a day
-from over the sea: cloth             105.8 a day, listed at most 180.0 a day
-from over the sea: furs                0.4 a day, listed at most 45.0 a day
-from over the sea: timber              5.4 a day, listed at most 270.0 a day
-
-=== 1800 (4 worlds, last 10 years): 10423 people, food 95.1%, other needs 62.6%
-each world, people (food met): 9267 (95.0%), 12800 (95.3%), 10111 (95.1%), 9514 (95.1%)
-kinds of town, as they began         all     small     large    upland      port       new
-towns                               40.0      18.0       9.0       7.0      17.5      13.0
-deserted %                           4.8      10.7       0.0      22.2       4.3       0.0
-people                           10423.1    1905.0    6345.5     290.8    7129.6    2172.6
-people, x day 0                     2.76      1.80      2.34      0.58      2.22         -
-food met %                          95.1      99.2      92.5      99.2      93.3      99.5
-other needs met %                   62.6      90.9      44.2      89.7      49.6      93.0
-missed for coin, % of meals          4.9       0.8       7.5       0.8       6.7       0.5
-born per 1,000                      33.4      34.7      32.5      34.7      32.7      34.9
-died of hunger                       4.7       0.7       7.2       0.7       6.4       0.5
-died otherwise                      25.0      24.3      25.0      24.1      25.0      25.5
-owners, % of people                 15.0      15.0      15.0      15.0      15.0      15.0
-shops nearly idle %                 20.7      13.9      33.9      13.1      24.4      16.4
-food price x                         1.9       2.6       1.6       2.8       1.6       1.4
-other prices x                       1.9       1.8       1.8       1.7       1.9       1.9
-coin a head: who work               89.7     152.9      47.1     143.8      62.0     167.6
-owners                              12.0      18.0       8.1      13.0       9.0      18.6
-markets                              6.7       9.3       5.9       9.2       6.2       6.7
-markets' debts                     -29.6     -37.8     -19.7     -45.1     -22.0     -51.7
-workshops                           30.4      58.0      17.2      82.9      22.5      47.2
-town chests                          0.1       0.1       0.0       0.1       0.0       0.1
-meals missed: 0.0% for lack of food on sale, 4.9% for lack of coin
-a year per 1,000: born 33.4; died of hunger 4.7, of sickness and calamity 1.5, otherwise 23.5
-people living where it stands: wells 99%, chapel 99%, quay 98%, market hall 95%, inn 97%, warehouses 92%, flood banks 98%, harbour works 62%, paving 58%, monastery 54%, cathedral 86%, canal cut 94%, station 0%, quarantine and dispensary 99%, piped water and sewers 0%
-food met by living: land 99.6%, crafts 90.7%, services 98.0%, owners 94.3%
-meals missed, points of all meals, of each one's share of people: smithy 0.88 of 7, owners 0.85 of 15, bloomery 0.61 of 6, bakery 0.57 of 8, salter 0.51 of 5, weaver 0.46 of 5, spinner 0.40 of 5, coke furnace 0.19 of 2, domestic service 0.08 of 6
-owners in towns under 100: 1.1% of all people, fed 99.7%, takings buy 4.1 days' food, purse 16 days'
-owners in towns 100 to 300: 5.6% of all people, fed 99.9%, takings buy 4.4 days' food, purse 22 days'
-owners in towns 300 to 1,000: 1.1% of all people, fed 99.7%, takings buy 2.9 days' food, purse 16 days'
-owners in towns over 1,000: 7.2% of all people, fed 88.4%, takings buy 0.4 days' food, purse 2 days'
-good             want/d   made/d   had% no coin%  no stk%  bare% price x
-grain               0.0  13234.2      -        0        0      0    1.17
-bread               0.0   7907.2      -        0        0      0    0.96
-fresh fish          0.0   2193.2      -        0        0      4    3.58
-salt             1120.4   1371.1     63       37        0      0    0.97
-salted fish         0.0    900.5      -        0        0      0    2.07
-wool                0.0    293.3      -        0        0      3    2.97
-cloth             500.3    375.1     58       41        0      0    2.09
-yarn                0.0    324.5      -        0        0     26    1.84
-iron ore            0.0    102.8      -        0        0      4    2.16
-iron                0.0     51.2      -        0        0     14    1.40
-tools              66.7     51.1     64       36        0      0    1.53
-coal                0.0     46.3      -        0        0     27    0.86
-furs                0.0     21.6      -        0        0     83    0.36
-timber              0.0    102.3      -        0        0      0    1.68
-workshop           made/d  hands% per head%  input%  idle%
-grain farm        13225.2      41         0       0      0
-bakery             7899.5      55        26       0     14
-fishery            2189.9       7         0       0      0
-salt pan           1235.5      30         0       0      1
-salter              888.5      43        15       4     36
-sheep pasture       290.1      40         0       0      0
-weaver              211.2      54        10       2     30
-spinner             321.1      47         5       6     39
-iron mine           101.7      67         0       0      2
-bloomery              5.0      24         0       5     71
-smithy               50.2      70         0       0     29
-coal pit             44.9      87         0       0     12
-coke furnace         44.6      57         4       6     33
-trapper              21.4      93         0       0      0
-woodcutter          101.8      93         0       0      0
-rock-salt mine      129.2      80         0       0      1
-basket met by value, food left out: 60.4%
-work: farming and fishing 32%, industry mining and forestry 44%, services and carrying 23%
-spending of those who work: food 72%, salt 5.1%, cloth 14.1%, tools 2.6%, services 6.5%
-spending of owners: food 46%, salt 3.2%, cloth 26.7%, tools 5.2%, services 18.8%
-coin a head held by: those who work 89.6, owners 12.2, markets 6.7, markets' debts -30.0, workshops 30.2, traders 62.8, town chests 0.1, lords and realm 10.9, abroad 51.1; all 233.5
-coin a head spent by households a day: those who work 8.632, owners 2.348
-made in a year at usual prices, x the first year: 2.68; coin struck so far, a head: 152.6
-coin Gini: everyone 0.73, households only 0.65
-upgrades          shops   1+%   2+%   3+%     land/d
-grain farm           81   100    96    90      38978
-    beans in the fallow, from 1420: 100% of them
-    convertible husbandry, from 1540: 95% of them
-    turnip rotation, from 1710: 87% of them
-    seed drills, from 1780: 87% of them
-    reapers, from 1855: 0% of them
-bakery               44   100     0     0          -
-    water mill: 100% of them
-fishery              30     0     0     0       2590
-salt pan             14    88     0     0       1427
-    iron evaporation pans, from 1580: 88% of them
-sheep pasture        15    92     0     0        445
-    clover and winter roots, from 1705: 92% of them
-weaver               32    81    58     0          -
-    fulling stock, from 1480: 78% of them
-    flying shuttle, from 1735: 61% of them
-    power looms, from 1805: 0% of them
-spinner              43    73    34     0          -
-    treadle spinning wheel, from 1535: 71% of them
-    spinning jenny and water frame, from 1770: 35% of them
-iron mine            15     0     0     0        745
-bloomery             45    47     3     0          -
-    water-powered bellows, from 1560: 47% of them
-    coke blast, from 1740: 3% of them
-coal pit             10     0     0     0       1370
-trapper              30     0     0     0        384
-woodcutter           30     0     0     0       1408
-rock-salt mine        7     0     0     0        516
-from over the sea: grain               4.5 a day, listed at most 240.0 a day
-from over the sea: salt                5.1 a day, listed at most 250.0 a day
-from over the sea: salted fish         0.2 a day, listed at most 120.0 a day
-from over the sea: wool                1.4 a day, listed at most 90.0 a day
-from over the sea: cloth             160.2 a day, listed at most 180.0 a day
-from over the sea: furs                0.3 a day, listed at most 45.0 a day
-from over the sea: timber              0.1 a day, listed at most 270.0 a day
-
-=== 1870 (4 worlds, last 10 years): 16346 people, food 94.6%, other needs 57.6%
-each world, people (food met): 14439 (94.5%), 20048 (94.1%), 16213 (94.7%), 14685 (95.0%)
-kinds of town, as they began         all     small     large    upland      port       new
-towns                               40.0      18.0       9.0       7.0      17.5      13.0
-deserted %                           5.3      11.1       1.1      24.9       4.9       0.0
-people                           16346.2    3209.4    9583.1     421.7   11142.2    3553.7
-people, x day 0                     4.34      3.03      3.54      0.86      3.48         -
-food met %                          94.6      98.4      92.2      98.4      93.1      98.0
-other needs met %                   57.6      86.3      39.7      88.4      46.1      86.7
-missed for coin, % of meals          5.4       1.6       7.8       1.6       6.9       2.0
-born per 1,000                      33.2      34.5      32.4      34.5      32.7      34.4
-died of hunger                       5.1       1.5       7.3       1.5       6.5       1.8
-died otherwise                      20.6      20.6      20.6      21.4      20.6      20.5
-owners, % of people                 15.0      15.0      15.0      15.0      15.0      15.0
-shops nearly idle %                 28.2      19.7      40.7      13.1      31.2      26.3
-food price x                         2.2       2.8       1.8       3.0       1.9       1.8
-other prices x                       1.7       1.7       1.7       1.6       1.7       1.8
-coin a head: who work               91.5     162.2      44.0     194.0      63.1     172.1
-owners                              11.1      19.7       5.7      17.8       7.4      19.4
-markets                              5.7       8.4       4.4      11.7       4.8       6.5
-markets' debts                     -32.3     -49.4     -19.6     -54.2     -23.5     -56.7
-workshops                           22.1      42.0      13.6      64.1      17.3      31.6
-town chests                          0.0       0.1       0.0       0.1       0.0       0.1
-meals missed: 0.0% for lack of food on sale, 5.4% for lack of coin
-a year per 1,000: born 33.2; died of hunger 5.1, of sickness and calamity 0.3, otherwise 20.2
-people living where it stands: wells 100%, chapel 100%, quay 99%, market hall 98%, inn 99%, warehouses 97%, flood banks 99%, harbour works 76%, paving 75%, monastery 71%, cathedral 95%, canal cut 98%, station 99%, quarantine and dispensary 100%, piped water and sewers 99%
-food met by living: land 99.4%, crafts 90.1%, services 97.4%, owners 94.7%
-meals missed, points of all meals, of each one's share of people: smithy 0.93 of 8, owners 0.76 of 15, bakery 0.75 of 8, bloomery 0.65 of 7, salter 0.55 of 5, weaver 0.53 of 5, spinner 0.44 of 5, coke furnace 0.25 of 3, domestic service 0.13 of 6
-owners in towns under 100: 0.2% of all people, fed 99.3%, takings buy 4.0 days' food, purse 20 days'
-owners in towns 100 to 300: 3.8% of all people, fed 99.8%, takings buy 5.0 days' food, purse 27 days'
-owners in towns 300 to 1,000: 3.6% of all people, fed 99.4%, takings buy 3.5 days' food, purse 26 days'
-owners in towns over 1,000: 7.4% of all people, fed 90.0%, takings buy 0.4 days' food, purse 2 days'
-good             want/d   made/d   had% no coin%  no stk%  bare% price x
-grain               0.0  21090.4      -        0        0      0    1.21
-bread               0.0  12744.6      -        0        0      0    0.94
-fresh fish          0.0   2247.7      -        0        0      5    4.39
-salt             1757.0   1714.4     58       42        0      0    1.00
-salted fish         0.0   1105.0      -        0        0      0    2.39
-wool                0.0    353.7      -        0        0      4    2.95
-cloth             784.5    578.5     56       44        0      0    1.66
-yarn                0.0    402.9      -        0        0     13    1.93
-iron ore            0.0    162.7      -        0        0      3    2.20
-iron                0.0     80.2      -        0        0     11    1.35
-tools             104.6     78.7     62       38        0      1    1.33
-coal                0.0     79.9      -        0        0     11    0.79
-furs                0.0     44.2      -        0        0     61    0.33
-timber              0.0    342.6      -        0        0      0    1.49
-workshop           made/d  hands% per head%  input%  idle%
-grain farm        21015.5      16         0       0      0
-bakery            12787.1      36        41       0     16
-fishery            2245.2       4         0       0      0
-salt pan           1453.6       6         0       0      0
-salter             1055.3      30        13       6     47
-sheep pasture       344.2      30         0       0      0
-weaver              250.9      32         8       1     55
-spinner             394.4      36         5      12     45
-iron mine           160.5      49         0       0      3
-bloomery              2.5      12         0       3     85
-smithy               76.1      54         0       1     44
-coal pit             77.4      66         0       0     30
-coke furnace         75.6      44         5       3     48
-trapper              42.3      80         0       0      8
-woodcutter          293.0      81         0       0      0
-rock-salt mine      184.0      48         0       0      1
-basket met by value, food left out: 56.9%
-work: farming and fishing 29%, industry mining and forestry 50%, services and carrying 21%
-spending of those who work: food 74%, salt 5.9%, cloth 12.0%, tools 2.3%, services 6.2%
-spending of owners: food 51%, salt 3.5%, cloth 23.1%, tools 4.8%, services 18.0%
-coin a head held by: those who work 90.5, owners 10.9, markets 6.1, markets' debts -30.9, workshops 21.6, traders 72.6, town chests 0.0, lords and realm 12.8, abroad 46.7; all 230.4
-coin a head spent by households a day: those who work 8.266, owners 2.179
-made in a year at usual prices, x the first year: 4.15; coin struck so far, a head: 185.4
-coin Gini: everyone 0.78, households only 0.70
-upgrades          shops   1+%   2+%   3+%     land/d
-grain farm           93   100    99    94      46532
-    beans in the fallow, from 1420: 100% of them
-    convertible husbandry, from 1540: 97% of them
-    turnip rotation, from 1710: 93% of them
-    seed drills, from 1780: 95% of them
-    reapers, from 1855: 76% of them
-bakery               45   100     0     0          -
-    water mill: 100% of them
-fishery              30     0     0     0       2584
-salt pan             14    92     0     0       1427
-    iron evaporation pans, from 1580: 92% of them
-sheep pasture        15    97     0     0        435
-    clover and winter roots, from 1705: 97% of them
-weaver               38    78    60    42          -
-    fulling stock, from 1480: 73% of them
-    flying shuttle, from 1735: 60% of them
-    power looms, from 1805: 48% of them
-spinner              44    81    47     0          -
-    treadle spinning wheel, from 1535: 77% of them
-    spinning jenny and water frame, from 1770: 50% of them
-iron mine            15     0     0     0        720
-bloomery             47    46     4     0          -
-    water-powered bellows, from 1560: 46% of them
-    coke blast, from 1740: 4% of them
-coal pit             12     0     0     0       1768
-trapper              30     0     0     0        382
-woodcutter           30     0     0     0       1402
-rock-salt mine        7     0     0     0        552
-from over the sea: grain              46.1 a day, listed at most 240.0 a day
-from over the sea: salt               73.8 a day, listed at most 250.0 a day
-from over the sea: salted fish         3.9 a day, listed at most 120.0 a day
-from over the sea: wool                6.4 a day, listed at most 90.0 a day
-from over the sea: cloth             319.5 a day, listed at most 180.0 a day
-from over the sea: furs                2.5 a day, listed at most 45.0 a day
-from over the sea: timber             49.7 a day, listed at most 270.0 a day
-```
-
-===== FILE: docs/results/R-040-gate-m-candidate.md =====
-
-# R-040: Gate M: the 1400 candidate against the pack as it is, 8 maps, 1400 to 1870
-
-- Build: v0.30.351, commit bcef500
-- Command: `target/abl/scorecard.s12 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --maps 8 --at 1430,1600,1750,1850,1870`
-
-```text
-laid under both sides: trials/continuous_1400_1870.toml
-laid under both sides: trials/ablation/textile_machines_only.toml
-packs/northern_1400.toml: 8 maps, 1 histories each, 30 years (to 1430), last 5 averaged
-people, times day 0                            1.09  ±  0.01   with change   +0.01 ±  0.01, up on 6, down on 2
-food needs met                                96.49% ±  0.22   with change   -0.30 ±  0.19, up on 3, down on 5  (noise)
-other needs met                               53.28% ±  1.34   with change   +8.79 ±  0.92, up on 8, down on 0
-hungry towns a year                            0.52  ±  0.09   with change   -0.07 ±  0.07, up on 3, down on 3  (noise)
-first towns deserted                           0.93% ±  0.61   with change   -0.46 ±  0.46, up on 0, down on 1  (noise)
-people in the country                         43.30% ±  0.83   with change   -0.27 ±  1.18, up on 3, down on 5  (noise)
-largest town over the median                  10.49x ±  0.61   with change   +2.61 ±  1.04, up on 6, down on 2
-grain price, dearest over cheapest month       2.01x ±  0.09   with change   -0.26 ±  0.06, up on 0, down on 8
-coin inequality (Gini)                         0.80  ±  0.01   with change   -0.02 ±  0.01, up on 2, down on 6  (noise)
-poorest tenth of towns, food                  90.59% ±  0.38   with change   +0.27 ±  0.50, up on 4, down on 4  (noise)
-cloth wanted that was had                     66.83% ±  1.75   with change   -5.26 ±  2.16, up on 2, down on 6
-tools wanted that were had                    42.51% ±  0.56   with change  +24.14 ±  3.52, up on 8, down on 0
-hold filled, loaded traders on the way        70.19% ±  0.56   with change   -3.50 ±  1.03, up on 1, down on 7
-other needs by value, food left out           61.10% ±  1.33   with change   +0.68 ±  1.24, up on 5, down on 3  (noise)
-coin Gini among households                     0.68  ±  0.01   with change   +0.03 ±  0.02, up on 5, down on 3  (noise)
-
-packs/northern_1400.toml: 8 maps, 1 histories each, 200 years (to 1600), last 5 averaged
-people, times day 0                            1.79  ±  0.02   with change   -0.17 ±  0.03, up on 0, down on 8
-food needs met                                96.39% ±  0.18   with change   -0.35 ±  0.31, up on 4, down on 4  (noise)
-other needs met                               52.13% ±  1.88   with change  +10.22 ±  2.22, up on 8, down on 0
-hungry towns a year                            0.76  ±  0.09   with change   -0.22 ±  0.12, up on 2, down on 6  (noise)
-first towns deserted                           6.48% ±  1.82   with change   -0.93 ±  0.93, up on 1, down on 3  (noise)
-people in the country                         38.36% ±  0.62   with change   -1.50 ±  0.66, up on 2, down on 6
-largest town over the median                  10.66x ±  0.76   with change   +3.62 ±  1.13, up on 8, down on 0
-grain price, dearest over cheapest month       2.02x ±  0.10   with change   -0.46 ±  0.08, up on 0, down on 8
-coin inequality (Gini)                         0.81  ±  0.01   with change   -0.01 ±  0.01, up on 4, down on 4  (noise)
-poorest tenth of towns, food                  89.61% ±  0.45   with change   +1.19 ±  0.63, up on 6, down on 2  (noise)
-cloth wanted that was had                     66.48% ±  3.59   with change   -5.40 ±  4.01, up on 3, down on 5  (noise)
-tools wanted that were had                    41.15% ±  1.44   with change  +31.01 ±  2.60, up on 8, down on 0
-hold filled, loaded traders on the way        68.79% ±  1.44   with change   -1.36 ±  2.85, up on 4, down on 4  (noise)
-other needs by value, food left out           60.64% ±  2.48   with change   +1.39 ±  3.16, up on 5, down on 3  (noise)
-coin Gini among households                     0.69  ±  0.01   with change   +0.05 ±  0.01, up on 6, down on 2
-
-packs/northern_1400.toml: 8 maps, 1 histories each, 350 years (to 1750), last 5 averaged
-people, times day 0                            2.47  ±  0.11   with change   -0.35 ±  0.12, up on 1, down on 7
-food needs met                                95.79% ±  0.22   with change   -0.43 ±  0.27, up on 2, down on 6  (noise)
-other needs met                               54.64% ±  1.71   with change   +8.89 ±  1.77, up on 8, down on 0
-hungry towns a year                            1.63  ±  0.31   with change   -0.88 ±  0.31, up on 0, down on 8
-first towns deserted                           7.87% ±  2.15   with change   +0.93 ±  1.16, up on 4, down on 2  (noise)
-people in the country                         37.06% ±  0.66   with change   -5.45 ±  1.14, up on 1, down on 7
-largest town over the median                   8.63x ±  0.79   with change   +7.47 ±  1.52, up on 8, down on 0
-grain price, dearest over cheapest month       1.90x ±  0.08   with change   -0.36 ±  0.08, up on 0, down on 8
-coin inequality (Gini)                         0.86  ±  0.01   with change   -0.12 ±  0.01, up on 0, down on 8
-poorest tenth of towns, food                  88.49% ±  0.44   with change   +2.29 ±  0.60, up on 8, down on 0
-cloth wanted that was had                     76.86% ±  1.29   with change  -16.02 ±  1.21, up on 0, down on 8
-tools wanted that were had                    34.76% ±  1.48   with change  +33.03 ±  2.19, up on 8, down on 0
-hold filled, loaded traders on the way        53.90% ±  1.41   with change   +7.01 ±  1.47, up on 7, down on 1
-other needs by value, food left out           66.67% ±  1.49   with change   -5.24 ±  1.27, up on 0, down on 8
-coin Gini among households                     0.71  ±  0.01   with change   -0.05 ±  0.02, up on 2, down on 6
-
-packs/northern_1400.toml: 8 maps, 1 histories each, 450 years (to 1850), last 5 averaged
-people, times day 0                            2.87  ±  0.15   with change   -0.49 ±  0.18, up on 1, down on 7
-food needs met                                96.48% ±  0.32   with change   -0.37 ±  0.37, up on 3, down on 5  (noise)
-other needs met                               54.63% ±  1.93   with change   +9.80 ±  1.56, up on 8, down on 0
-hungry towns a year                            2.22  ±  0.49   with change   -1.67 ±  0.46, up on 0, down on 8
-first towns deserted                           8.80% ±  2.52   with change   +1.85 ±  1.71, up on 5, down on 3  (noise)
-people in the country                         34.27% ±  0.89   with change   -4.32 ±  1.29, up on 1, down on 7
-largest town over the median                  10.15x ±  1.40   with change   +8.80 ±  1.43, up on 8, down on 0
-grain price, dearest over cheapest month       2.26x ±  0.05   with change   -0.78 ±  0.05, up on 0, down on 8
-coin inequality (Gini)                         0.89  ±  0.01   with change   -0.13 ±  0.01, up on 0, down on 8
-poorest tenth of towns, food                  88.26% ±  1.01   with change   +2.88 ±  1.24, up on 5, down on 3
-cloth wanted that was had                     75.78% ±  0.70   with change  -14.04 ±  2.01, up on 0, down on 8
-tools wanted that were had                    29.83% ±  1.26   with change  +36.86 ±  1.30, up on 8, down on 0
-hold filled, loaded traders on the way        52.85% ±  1.09   with change   +7.15 ±  1.32, up on 8, down on 0
-other needs by value, food left out           65.67% ±  0.95   with change   -3.54 ±  1.44, up on 1, down on 7
-coin Gini among households                     0.72  ±  0.01   with change   -0.07 ±  0.01, up on 0, down on 8
-
-packs/northern_1400.toml: 8 maps, 1 histories each, 470 years (to 1870), last 5 averaged
-people, times day 0                            3.06  ±  0.16   with change   -0.58 ±  0.20, up on 1, down on 7
-food needs met                                95.97% ±  0.21   with change   -0.65 ±  0.31, up on 1, down on 7
-other needs met                               52.59% ±  1.48   with change   +7.75 ±  1.71, up on 7, down on 1
-hungry towns a year                            2.02  ±  0.34   with change   -1.30 ±  0.37, up on 0, down on 8
-first towns deserted                           8.80% ±  2.52   with change   +1.85 ±  1.71, up on 5, down on 3  (noise)
-people in the country                         32.91% ±  1.03   with change   -3.83 ±  1.35, up on 0, down on 8
-largest town over the median                  11.36x ±  2.01   with change  +13.25 ±  2.65, up on 8, down on 0
-grain price, dearest over cheapest month       2.18x ±  0.10   with change   -0.69 ±  0.12, up on 0, down on 8
-coin inequality (Gini)                         0.89  ±  0.01   with change   -0.12 ±  0.01, up on 0, down on 8
-poorest tenth of towns, food                  88.69% ±  0.77   with change   +2.56 ±  1.05, up on 6, down on 2
-cloth wanted that was had                     73.62% ±  1.12   with change  -16.40 ±  2.21, up on 0, down on 8
-tools wanted that were had                    28.58% ±  1.30   with change  +32.30 ±  1.40, up on 8, down on 0
-hold filled, loaded traders on the way        52.08% ±  1.29   with change   +6.60 ±  1.09, up on 8, down on 0
-other needs by value, food left out           63.74% ±  0.88   with change   -6.15 ±  1.76, up on 1, down on 7
-coin Gini among households                     0.73  ±  0.01   with change   -0.05 ±  0.01, up on 1, down on 7
 ```
