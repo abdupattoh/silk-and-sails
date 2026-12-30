@@ -1,0 +1,9 @@
+# 5b: coin left after food is shared out by the middle of the shares in
+# docs/historical_benchmarks.md 4.1. Salt is a guess (Q-044). (D-037)
+[[tier]]
+name = "burgher"
+spend = { cloth = 15.0, tools = 6.0, salt = 2.0, "salted fish" = 5.0, services = 20.0 }
+
+[[tier]]
+name = "commoner"
+spend = { cloth = 9.5, tools = 4.0, salt = 3.0, "salted fish" = 5.0, services = 5.5 }

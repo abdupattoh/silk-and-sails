@@ -1,4 +1,4 @@
-Version: v0.30.324
+Version: v0.30.325
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -126,6 +126,11 @@ Files:
   trials/step4/a_full_gain.toml
   trials/step4/ab_together.toml
   trials/step4/b_any_order.toml
+  trials/step5/a_fish_as_food.toml
+  trials/step5/abc_together.toml
+  trials/step5/b_spending_shares.toml
+  trials/step5/c_smaller_services.toml
+  trials/step5/with_step4.toml
   trials/textile_sanitary.toml
   trials/town_air.toml
   trials/uncap_crafts.toml
@@ -417,6 +422,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-037 | v0.30.325 | owner ("Continue with roadmap please"); agent designed it | Roadmap step 5 as pack data a tier may carry, in no pack yet: `diet` takes part of the meals as a named food, inside the day's meals; `spend` shares out the coin left after food by weight, services among them, instead of buying in alphabetical order. A trial also cuts 1400 servants and inns to the spending shares in the benchmarks. No saved-up purses, as the second review asked. | [reviews](reviews/2026-12-30-core-loop-critique.md) | under test |
 | D-036 | v0.30.319 | owner ("Go ahead please", to step 4); agent designed it | Roadmap step 4 as two switches, off until measured: `full_gain` counts all an upgrade adds, less rent and tithe, against the same 730 days; `any_order` lets an upgrade that does not pay hold up no other. Owners still pay, and still begin with what repays themselves soonest, so upgrades and enlargements compare as before. No repayment ledgers, as the second review asked. | [reviews](reviews/2026-12-30-core-loop-critique.md) | under test |
 | D-035 | v0.30.316 | owner (audit step 4) | Delete the rejected switches `charter_carriers` and `capital_by_value`, `trials/charter.toml` and their test (D-031 sunset rule; R-005, R-006 failed them). The code is in commit `1e84326` and earlier. Speed fingerprints unchanged. | R-005, R-006, D-027 | current |
 | D-034 | v0.30.313 | owner | "Please do exactly these steps for docs. We don't need archive in llm bundle, reversing my earlier decision." The steps are the docs audit: archive finished specs, refresh four primers, sync records, delete `charter_carriers` and `capital_by_value`, new README and in-app rule text. Reverses the earlier wish to have the archive in the bundle. | [audit](reviews/2026-12-30-docs-audit.md) | current |
@@ -1022,6 +1028,8 @@ Nothing at present.
 | Q-040 | The benchmarks' Gini is of household wealth; ours is of coin only |
 | Q-041 | Imports lag although salt is cheap abroad (about 1× usual) and dear at home (3× in ports), with 7–9 cogs afloat and markets abroad holding twice their opening coin (R-016). Likely the ships take richer cargoes; not measured |
 | Q-042 | Iron miners are badly paid where ore is cheap: in 1850 ore sits at exactly `makers_price` (0.35) where the town does not use it (R-016). In 1400 they have no tool kit and are cheap even where the town uses ore: why is not known |
+| Q-045 | `coke blast` on the bloomery in the continuous trial is never bought: the coke furnaces have taken over and 87% of bloomeries stand idle (R-018). Drop it from the trial at the next change to that file |
+| Q-044 | How much of a 1400 diet was salted fish, and how much did households spend on salt? The step 5 trials guess a tenth of a commoner's meals and a fifth of a burgher's, and 3% and 2% of spending on salt |
 | Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
@@ -5919,8 +5927,8 @@ Order from D-032. Each step is done when the line says so.
 | 1 | Measures: upgrades adopted, land limits, imports, work by sector, basket by value, households' Gini | reported by `diagnose` (done, v0.30.305) |
 | 2 | Tithe counted only where taken (Q-038) | done, v0.30.309 |
 | 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity. **Built, off:** near nil over 30 years (R-014, R-015) |
-| 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates. **Built, off:** `full_gain`, `any_order` (D-036); being measured in R-018 to R-020 |
-| 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending |
+| 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates. **Built, off:** `full_gain`, `any_order` (D-036); they spread farm and iron techniques and add a quarter more people by 1870, but no better living (R-018); nothing over 30 years (R-019, R-020) |
+| 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending. **Built, in no pack:** `diet`, `spend` (D-037), trials/step5 |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
@@ -6498,6 +6506,7 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `market.stake_new_shops` | false | false | false | v0.30.309 | D-033 | Owners put up a new workshop's first coin for inputs |
 | `investment.workshops.full_gain` | false | false | false | v0.30.319 | D-036 | An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone |
 | `investment.workshops.any_order` | false | false | false | v0.30.319 | D-036 | Upgrades may be taken in any order |
+| `people.diet_dearer` | 2.0 | 2.0 | 2.0 | v0.30.325 | D-037 | Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet) |
 
 ## Parts of the model a pack may leave out
 
@@ -6539,6 +6548,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `step5/` | under test | D-037 | Step 5 in three parts, each alone and all together | several |
 
 ===== FILE: docs/settings_register.toml =====
 
@@ -7149,6 +7159,18 @@ file = "step4/"
 status = "under test"
 why = "D-036"
 note = "Step 4 in two parts, each alone and both together"
+
+[[setting]]
+key = "people.diet_dearer"
+since = "v0.30.325"
+why = "D-037"
+what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "step5/"
+status = "under test"
+why = "D-037"
+note = "Step 5 in three parts, each alone and all together"
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -8298,6 +8320,9 @@ struct Window {
     /// Per kind of workshop, the share of its shops with each upgrade.
     named: Vec<Vec<f64>>,
     gini: [f64; 2],
+    /// Share of household spending on each good, and last on services: those
+    /// who work, then owners.
+    spending: [Vec<f64>; 2],
 }
 
 /// Land work that is not farming, herding, hunting or fishing.
@@ -8321,7 +8346,9 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             w.step();
         }
         let before = totals(&w);
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2] };
+        let spent = |w: &World, k: usize| [w.totals.spent[k].clone(), vec![w.totals.spent_services[k]]].concat();
+        let spent_before = [spent(&w, 0), spent(&w, 1)];
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default() };
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
             w.step();
@@ -8427,6 +8454,11 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             let cap: f64 = w.config.outside.iter().filter_map(|m| m.goods.get(&good.name)).map(|o| o.daily).sum();
             sum.abroad[g] = [(after[4][g] - before[4][g]) / days, cap];
         }
+        for k in 0..2 {
+            let paid: Vec<f64> = spent(&w, k).iter().zip(&spent_before[k]).map(|(b, a)| b - a).collect();
+            let all = paid.iter().sum::<f64>().max(1e-9);
+            sum.spending[k] = paid.iter().map(|x| x / all).collect();
+        }
         sum.food /= sum.people.max(1.0);
         sum.other /= sum.people.max(1.0);
         sum.people /= looks;
@@ -8491,6 +8523,12 @@ fn main() {
         let workers: f64 = (0..3).map(|k| mean(&|w| w.sector[k])).sum();
         let share = |k: usize| 100.0 * mean(&|w| w.sector[k]) / workers.max(1e-9);
         println!("work: farming and fishing {:.0}%, industry mining and forestry {:.0}%, services and carrying {:.0}%", share(0), share(1), share(2));
+        for (k, who) in ["those who work", "owners"].iter().enumerate() {
+            let part = |g: usize| 100.0 * mean(&|w| w.spending[k][g]);
+            let food: f64 = (0..config.goods.len()).filter(|&g| config.goods[g].food > 0.0).map(part).sum();
+            let rest: String = (0..config.goods.len()).filter(|&g| config.goods[g].food == 0.0 && part(g) >= 0.05).map(|g| format!(", {} {:.1}%", config.goods[g].name, part(g))).collect();
+            println!("spending of {who}: food {food:.0}%{rest}, services {:.1}%", part(config.goods.len()));
+        }
         println!("coin Gini: everyone {:.2}, households only {:.2}", mean(&|w| w.gini[0]), mean(&|w| w.gini[1]));
         println!("{:<16} {:>6} {:>5} {:>5} {:>5} {:>10}", "upgrades", "shops", "1+%", "2+%", "3+%", "land/d");
         for (r, recipe) in config.recipes.iter().enumerate() {
@@ -12891,6 +12929,94 @@ any_order = true
 [investment.workshops]
 any_order = true
 
+===== FILE: trials/step5/a_fish_as_food.toml =====
+
+# 5a: salted fish is part of the day's meals, not wanted on top of them (D-037).
+# The shares are guesses (Q-044).
+[[tier]]
+name = "burgher"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.2 }
+
+[[tier]]
+name = "commoner"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.1 }
+
+===== FILE: trials/step5/abc_together.toml =====
+
+# 5a, 5b and 5c together (D-037).
+[[tier]]
+name = "burgher"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.2 }
+spend = { cloth = 15.0, tools = 6.0, salt = 2.0, services = 20.0 }
+
+[[tier]]
+name = "commoner"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.1 }
+spend = { cloth = 9.5, tools = 4.0, salt = 3.0, services = 5.5 }
+
+[[service]]
+name = "domestic service"
+demand = { burgher = 0.3, commoner = 0.05 }
+
+[[service]]
+name = "inns"
+demand = { burgher = 0.13, commoner = 0.04 }
+
+===== FILE: trials/step5/b_spending_shares.toml =====
+
+# 5b: coin left after food is shared out by the middle of the shares in
+# docs/historical_benchmarks.md 4.1. Salt is a guess (Q-044). (D-037)
+[[tier]]
+name = "burgher"
+spend = { cloth = 15.0, tools = 6.0, salt = 2.0, "salted fish" = 5.0, services = 20.0 }
+
+[[tier]]
+name = "commoner"
+spend = { cloth = 9.5, tools = 4.0, salt = 3.0, "salted fish" = 5.0, services = 5.5 }
+
+===== FILE: trials/step5/c_smaller_services.toml =====
+
+# 5c: servants and inns sized to 3-8% of a commoner's spending and 15-25% of a
+# burgher's (docs/historical_benchmarks.md 4.1), against a food bill of one meal
+# a day. Before: 1.235 and 3.744 meals' worth. (D-037)
+[[service]]
+name = "domestic service"
+demand = { burgher = 0.3, commoner = 0.05 }
+
+[[service]]
+name = "inns"
+demand = { burgher = 0.13, commoner = 0.04 }
+
+===== FILE: trials/step5/with_step4.toml =====
+
+# All of step 4 and step 5 (D-036, D-037).
+[[tier]]
+name = "burgher"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.2 }
+spend = { cloth = 15.0, tools = 6.0, salt = 2.0, services = 20.0 }
+
+[[tier]]
+name = "commoner"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.1 }
+spend = { cloth = 9.5, tools = 4.0, salt = 3.0, services = 5.5 }
+
+[[service]]
+name = "domestic service"
+demand = { burgher = 0.3, commoner = 0.05 }
+
+[[service]]
+name = "inns"
+demand = { burgher = 0.13, commoner = 0.04 }
+[investment.workshops]
+full_gain = true
+any_order = true
+
 ===== FILE: trials/textile_sanitary.toml =====
 
 # Under test: dated textile machines, winter fodder, coal on the hearth, town
@@ -15114,6 +15240,10 @@ fn a_month() -> u64 {
     30
 }
 
+fn two() -> f64 {
+    2.0
+}
+
 fn ten() -> f64 {
     10.0
 }
@@ -15235,12 +15365,29 @@ pub struct Tier {
     /// cheaper that day is bought.
     #[serde(default)]
     pub instead: BTreeMap<String, String>,
+    /// Part of the day's meals taken as a particular food, though another is
+    /// cheaper: it counts as food, not on top of it. Past `diet_dearer` times
+    /// the cheapest meal, less is eaten for the same coin.
+    #[serde(default)]
+    pub diet: BTreeMap<String, f64>,
+    /// How the coin left after food is shared out: weights by good, and
+    /// "services". What one leaves over goes to the goods still short. Empty
+    /// buys the goods in turn, and services with what is left.
+    #[serde(default)]
+    pub spend: BTreeMap<String, f64>,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) good_ids: Vec<(usize, f64)>,
     /// For each of `good_ids`, the good that may stand in.
     #[serde(skip)]
     pub(crate) swap_ids: Vec<Option<usize>>,
+    #[serde(skip)]
+    pub(crate) diet_ids: Vec<(usize, f64)>,
+    /// Shares of `spend` in the order of `good_ids`, and for services.
+    #[serde(skip)]
+    pub(crate) spend_goods: Vec<f64>,
+    #[serde(skip)]
+    pub(crate) spend_services: Option<f64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -15407,6 +15554,10 @@ pub struct People {
     /// How many times the cost of the usual goods a budget must be before it
     /// buys more, and how much more again takes it halfway to the most.
     pub comfort_plenty: f64,
+    /// How many times the cheapest meal a food of a tier's `diet` may cost
+    /// before less of it is eaten.
+    #[serde(default = "two")]
+    pub diet_dearer: f64,
     /// Share of a house's cost that a household with no coin for it can save by
     /// cutting and building themselves.
     #[serde(default)]
@@ -16261,6 +16412,11 @@ impl Config {
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
             tier.swap_ids = tier.goods.keys().map(|k| tier.instead.get(k).map(&index)).collect();
+            tier.diet_ids = by_good(&tier.diet);
+            let all: f64 = tier.spend.values().sum();
+            let part = |k: &str| tier.spend.get(k).map_or(0.0, |x| x / all.max(1e-9));
+            tier.spend_goods = tier.goods.keys().map(|k| part(k)).collect();
+            tier.spend_services = (!tier.spend.is_empty()).then(|| part("services"));
         }
     }
 
@@ -16462,8 +16618,8 @@ impl Config {
             }
         }
         let p = &self.people;
-        if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0) {
-            return Err("people: comfort_most must be at least 1 and comfort_plenty positive".into());
+        if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0 && p.diet_dearer >= 1.0) {
+            return Err("people: comfort_most and diet_dearer must be at least 1 and comfort_plenty positive".into());
         }
         if self.recipes.iter().any(|r| !(r.per_worker > 0.0 && r.per_worker.is_finite())) {
             return Err("recipe: per_worker must be positive".into());
@@ -16608,6 +16764,15 @@ impl Config {
         }
         for tier in &self.tiers {
             tier.goods.keys().try_for_each(known)?;
+            tier.diet.keys().try_for_each(known)?;
+            let food = |name: &String| self.goods.iter().any(|g| &g.name == name && g.food > 0.0);
+            if !(tier.diet.keys().all(food) && tier.diet.values().all(|&x| x >= 0.0) && tier.diet.values().sum::<f64>() <= 1.0) {
+                return Err(format!("tier {}: diet must share out the meals among foods", tier.name));
+            }
+            let spent_on = |name: &String| name == "services" || tier.goods.contains_key(name);
+            if !tier.spend.is_empty() && !(tier.spend.keys().all(spent_on) && tier.spend.values().all(|&x| x >= 0.0) && tier.spend.values().sum::<f64>() > 0.0) {
+                return Err(format!("tier {}: spend must weigh its goods and services", tier.name));
+            }
         }
         let shares: f64 = self.tiers.iter().map(|t| t.share).sum();
         if (shares - 1.0).abs() > 1e-6 {
@@ -19359,15 +19524,17 @@ impl World {
         }
     }
 
-    /// `count` households of one tier and trade, with `spare` coin left after
-    /// goods, buy services. The coin goes to the purses of those who serve.
-    pub(crate) fn buy_services(&mut self, s: usize, w: usize, t: usize, count: f64, more: f64, spare: f64, day: &mut ServiceDay) {
+    /// `count` households of one tier and trade, with this much coin
+    /// for them, buy services. It goes to the purses of those who serve, and is
+    /// returned.
+    pub(crate) fn buy_services(&mut self, s: usize, w: usize, t: usize, count: f64, more: f64, coin: f64, day: &mut ServiceDay) -> f64 {
         let services = &self.config.services;
         let cost: f64 = (0..services.len()).map(|i| count * services[i].by_tier[t] * more * day.fee[i]).sum();
         if cost <= 0.0 {
-            return;
+            return 0.0;
         }
-        let share = (spare.max(0.0) * self.config.labour.service_budget / cost).min(1.0);
+        let share = (coin / cost).min(1.0);
+        let mut all = 0.0;
         let first = self.settlements[s].sites.len();
         for i in 0..day.fee.len() {
             let wanted = count * self.config.services[i].by_tier[t] * more * share;
@@ -19378,7 +19545,9 @@ impl World {
             day.served[i] += got;
             self.settlements[s].groups[w].purse -= paid;
             self.pay_group(s, first + i, paid);
+            all += paid;
         }
+        all
     }
 
     pub(crate) fn note_services(&mut self, s: usize, day: ServiceDay) {
@@ -20798,6 +20967,10 @@ pub struct Totals {
     /// they went without: with the goods on the stall and no coin, or with
     /// none to be had. Only counted, never acted on.
     pub wanted_goods: Vec<f64>,
+    /// Coin households have spent on each good, and on services: those who work,
+    /// then owners. Food of their own growing is counted at the market's price.
+    pub spent: [Vec<f64>; 2],
+    pub spent_services: [f64; 2],
     pub short_no_coin: Vec<f64>,
     pub short_no_stock: Vec<f64>,
     pub spoiled: Vec<f64>,
@@ -21274,6 +21447,8 @@ impl World {
                 eaten: zero.clone(),
                 wanted_goods: zero.clone(),
                 short_no_coin: zero.clone(),
+                spent: [zero.clone(), zero.clone()],
+                spent_services: [0.0; 2],
                 short_no_stock: zero.clone(),
                 spoiled: zero.clone(),
                 shipped: zero.clone(),
@@ -21909,6 +22084,16 @@ made_by: vec![0.0; config.recipes.len()],
                 own_store -= eaten;
                 meals_of[grown] += eaten;
                 self.totals.eaten[grown] += eaten / self.config.goods[grown].food;
+                self.totals.spent[usize::from(owning)][grown] += eaten / self.config.goods[grown].food * self.price(s, grown);
+            }
+            for k in 0..self.config.tiers[t].diet_ids.len() {
+                let (g, part) = self.config.tiers[t].diet_ids[k];
+                let (got, spent) = self.buy_liked_food(s, g, wanted * part, wanted - eaten, budget, lent);
+                budget -= spent;
+                eaten += got * self.config.goods[g].food;
+                meals_of[g] += got * self.config.goods[g].food;
+                self.totals.eaten[g] += got;
+                self.totals.spent[usize::from(owning)][g] += spent;
             }
             while wanted - eaten > 1e-6 {
                 let cheapest = (0..self.config.goods.len())
@@ -21932,6 +22117,7 @@ made_by: vec![0.0; config.recipes.len()],
                 }
                 budget -= spent;
                 eaten += got * food;
+                self.totals.spent[usize::from(owning)][g] += spent;
                     meals_of[g] += got * food;
                 self.totals.eaten[g] += got;
             }
@@ -21943,8 +22129,12 @@ made_by: vec![0.0; config.recipes.len()],
             // With coin to spare, a household buys more than the usual.
             let usual: f64 = self.config.tiers[t].good_ids.iter().map(|&(g, n)| count * n * self.asking(s, g)).sum();
             let more = self.comfort_for(budget, usual);
-            if self.config.market.share_goods_budget {
-                let (wanted, got) = self.buy_shared(s, t, count, more, lent, &mut budget, &mut short);
+            // Coin that is for services, where the pack shares it out.
+            let set_by = self.config.tiers[t].spend_services.map(|x| x * budget);
+            if set_by.is_some() || self.config.market.share_goods_budget {
+                budget -= set_by.unwrap_or(0.0);
+                let (wanted, got) = self.buy_shared(s, t, count, more, lent, owning, &mut budget, &mut short);
+                budget += set_by.unwrap_or(0.0);
                 goods_wanted += wanted;
                 goods_got += got;
             } else {
@@ -21953,6 +22143,7 @@ made_by: vec![0.0; config.recipes.len()],
                     let (got, spent) = self.take(s, g, wanted * more, budget);
                     budget -= spent;
                     self.totals.eaten[g] += got;
+                    self.totals.spent[usize::from(owning)][g] += spent;
                     // Needs are met by the usual amount; the rest is extra.
                     goods_wanted += wanted;
                     goods_got += got.min(wanted);
@@ -21961,7 +22152,9 @@ made_by: vec![0.0; config.recipes.len()],
             }
             self.settlements[s].household_cash -= start - budget;
             self.settlements[s].groups[w].purse -= start - budget;
-            self.buy_services(s, w, t, count, more, budget, &mut service);
+            let for_services = set_by.unwrap_or(budget.max(0.0) * self.config.labour.service_budget);
+            let paid = self.buy_services(s, w, t, count, more, for_services, &mut service);
+            self.totals.spent_services[usize::from(owning)] += paid;
         }
         self.settlements[s].groups[w].fed = if own_wanted > 0.0 { own_eaten / own_wanted } else { 1.0 };
         }
@@ -21973,6 +22166,24 @@ made_by: vec![0.0; config.recipes.len()],
         town.missed_no_money = no_money;
         town.fed = if meals_wanted > 0.0 { meals_eaten / meals_wanted } else { 1.0 };
         town.supplied = if goods_wanted > 0.0 { goods_got / goods_wanted } else { 1.0 };
+    }
+
+    /// Buys up to `meals` of a food these households like, of the `needed` they
+    /// still want, without spending what the rest of the day's meals will cost.
+    /// Returns the units and the coin.
+    fn buy_liked_food(&mut self, s: usize, g: usize, meals: f64, needed: f64, budget: f64, lent: bool) -> (f64, f64) {
+        let good = &self.config.goods[g];
+        let cheapest = self.cheapest_meal(s);
+        let each = self.price(s, g) / good.food;
+        if (lent && good.meat) || self.settlements[s].stock[g] <= 1e-6 || each <= 0.0 {
+            return (0.0, 0.0);
+        }
+        let meals = (meals * (self.config.people.diet_dearer * cheapest / each).min(1.0)).min(needed);
+        let spare = budget - (needed - meals) * cheapest;
+        if meals <= 0.0 || spare <= 0.0 {
+            return (0.0, 0.0);
+        }
+        self.take(s, g, meals / self.config.goods[g].food, spare)
     }
 
     /// The `k`th everyday good of a tier as these households would buy it now,
@@ -22010,23 +22221,32 @@ made_by: vec![0.0; config.recipes.len()],
     }
 
     /// Buys a tier's everyday goods, each with its share of the coin where
-    /// there is not enough for all, then spends what is left over on those
+    /// there is not enough for all, by the tier's weights or by cost, then spends what is left over on those
     /// still short. Returns the usual amount wanted and how much of it was had.
-    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, budget: &mut f64, short: &mut [f64]) -> (f64, f64) {
-        let basket: Vec<(usize, f64)> = (0..self.config.tiers[t].good_ids.len()).filter_map(|k| self.wanted_good(s, t, k, count, lent)).collect();
+    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, owning: bool, budget: &mut f64, short: &mut [f64]) -> (f64, f64) {
+        let (mut basket, mut weights) = (Vec::new(), Vec::new());
+        for k in 0..self.config.tiers[t].good_ids.len() {
+            if let Some(want) = self.wanted_good(s, t, k, count, lent) {
+                basket.push(want);
+                weights.push(self.config.tiers[t].spend_goods[k]);
+            }
+        }
+        let weighed: f64 = weights.iter().sum();
         let cost: Vec<f64> = basket.iter().map(|&(g, wanted)| wanted * more * self.asking(s, g)).collect();
         let (all, start): (f64, f64) = (cost.iter().sum(), *budget);
         let mut got = vec![0.0; basket.len()];
         for (k, &(g, wanted)) in basket.iter().enumerate() {
-            let most = if start >= all || all <= 1e-9 { *budget } else { (start * cost[k] / all).min(*budget) };
+            let most = if start >= all || all <= 1e-9 { *budget } else { (start * if weighed > 0.0 { weights[k] / weighed } else { cost[k] / all }).min(*budget) };
             let (amount, spent) = self.take(s, g, wanted * more, most);
             *budget -= spent;
+            self.totals.spent[usize::from(owning)][g] += spent;
             got[k] += amount;
         }
         for (k, &(g, wanted)) in basket.iter().enumerate() {
             if *budget > 1e-6 && got[k] < wanted {
                 let (amount, spent) = self.take(s, g, wanted - got[k], *budget);
                 *budget -= spent;
+                self.totals.spent[usize::from(owning)][g] += spent;
                 got[k] += amount;
             }
         }
@@ -27041,6 +27261,33 @@ fn investment_needs_owners_to_pay_for_it() {
     let to = text.find("# What owners build").unwrap();
     text.replace_range(from..to, "");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("needs [ownership]")));
+}
+
+/// The 1400 pack under a trial file, after a year.
+fn after_a_year(overlay: &str) -> World {
+    let mut c = Config::parse_layers(PACKS[0], &[overlay]).unwrap();
+    c.labour.settle_days = 0;
+    run(c, 360)
+}
+
+#[test]
+fn a_food_in_the_diet_counts_as_meals_and_not_on_top_of_them() {
+    let w = after_a_year(include_str!("../../../../trials/step5/a_fish_as_food.toml"));
+    let fish = w.config.good_index("salted fish").unwrap();
+    assert_eq!(w.totals.wanted_goods[fish], 0.0);
+    // At most a tenth of the meals, or a fifth for burghers, is eaten for
+    // liking; it is nearly always dearer than bread, so little more is.
+    let meals: f64 = w.config.goods.iter().zip(&w.totals.eaten).map(|(g, n)| g.food * n).sum();
+    let share = w.totals.eaten[fish] / meals;
+    assert!((0.02..0.2).contains(&share), "{share:.3} of the meals");
+}
+
+#[test]
+fn shared_out_coin_reaches_tools_as_well_as_cloth() {
+    let part = |w: &World, good: &str| w.totals.spent[0][w.config.good_index(good).unwrap()] / w.totals.spent[0].iter().sum::<f64>();
+    let (before, after) = (after_a_year(""), after_a_year(include_str!("../../../../trials/step5/b_spending_shares.toml")));
+    assert!(part(&after, "tools") > part(&before, "tools") * 1.5);
+    assert!(part(&after, "cloth") > 0.02);
 }
 
 /// Shops of one trade with each of its first two upgrades, after some years.

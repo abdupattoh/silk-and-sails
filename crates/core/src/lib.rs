@@ -547,6 +547,10 @@ pub struct Totals {
     /// they went without: with the goods on the stall and no coin, or with
     /// none to be had. Only counted, never acted on.
     pub wanted_goods: Vec<f64>,
+    /// Coin households have spent on each good, and on services: those who work,
+    /// then owners. Food of their own growing is counted at the market's price.
+    pub spent: [Vec<f64>; 2],
+    pub spent_services: [f64; 2],
     pub short_no_coin: Vec<f64>,
     pub short_no_stock: Vec<f64>,
     pub spoiled: Vec<f64>,
@@ -1023,6 +1027,8 @@ impl World {
                 eaten: zero.clone(),
                 wanted_goods: zero.clone(),
                 short_no_coin: zero.clone(),
+                spent: [zero.clone(), zero.clone()],
+                spent_services: [0.0; 2],
                 short_no_stock: zero.clone(),
                 spoiled: zero.clone(),
                 shipped: zero.clone(),
@@ -1658,6 +1664,16 @@ made_by: vec![0.0; config.recipes.len()],
                 own_store -= eaten;
                 meals_of[grown] += eaten;
                 self.totals.eaten[grown] += eaten / self.config.goods[grown].food;
+                self.totals.spent[usize::from(owning)][grown] += eaten / self.config.goods[grown].food * self.price(s, grown);
+            }
+            for k in 0..self.config.tiers[t].diet_ids.len() {
+                let (g, part) = self.config.tiers[t].diet_ids[k];
+                let (got, spent) = self.buy_liked_food(s, g, wanted * part, wanted - eaten, budget, lent);
+                budget -= spent;
+                eaten += got * self.config.goods[g].food;
+                meals_of[g] += got * self.config.goods[g].food;
+                self.totals.eaten[g] += got;
+                self.totals.spent[usize::from(owning)][g] += spent;
             }
             while wanted - eaten > 1e-6 {
                 let cheapest = (0..self.config.goods.len())
@@ -1681,6 +1697,7 @@ made_by: vec![0.0; config.recipes.len()],
                 }
                 budget -= spent;
                 eaten += got * food;
+                self.totals.spent[usize::from(owning)][g] += spent;
                     meals_of[g] += got * food;
                 self.totals.eaten[g] += got;
             }
@@ -1692,8 +1709,12 @@ made_by: vec![0.0; config.recipes.len()],
             // With coin to spare, a household buys more than the usual.
             let usual: f64 = self.config.tiers[t].good_ids.iter().map(|&(g, n)| count * n * self.asking(s, g)).sum();
             let more = self.comfort_for(budget, usual);
-            if self.config.market.share_goods_budget {
-                let (wanted, got) = self.buy_shared(s, t, count, more, lent, &mut budget, &mut short);
+            // Coin that is for services, where the pack shares it out.
+            let set_by = self.config.tiers[t].spend_services.map(|x| x * budget);
+            if set_by.is_some() || self.config.market.share_goods_budget {
+                budget -= set_by.unwrap_or(0.0);
+                let (wanted, got) = self.buy_shared(s, t, count, more, lent, owning, &mut budget, &mut short);
+                budget += set_by.unwrap_or(0.0);
                 goods_wanted += wanted;
                 goods_got += got;
             } else {
@@ -1702,6 +1723,7 @@ made_by: vec![0.0; config.recipes.len()],
                     let (got, spent) = self.take(s, g, wanted * more, budget);
                     budget -= spent;
                     self.totals.eaten[g] += got;
+                    self.totals.spent[usize::from(owning)][g] += spent;
                     // Needs are met by the usual amount; the rest is extra.
                     goods_wanted += wanted;
                     goods_got += got.min(wanted);
@@ -1710,7 +1732,9 @@ made_by: vec![0.0; config.recipes.len()],
             }
             self.settlements[s].household_cash -= start - budget;
             self.settlements[s].groups[w].purse -= start - budget;
-            self.buy_services(s, w, t, count, more, budget, &mut service);
+            let for_services = set_by.unwrap_or(budget.max(0.0) * self.config.labour.service_budget);
+            let paid = self.buy_services(s, w, t, count, more, for_services, &mut service);
+            self.totals.spent_services[usize::from(owning)] += paid;
         }
         self.settlements[s].groups[w].fed = if own_wanted > 0.0 { own_eaten / own_wanted } else { 1.0 };
         }
@@ -1722,6 +1746,24 @@ made_by: vec![0.0; config.recipes.len()],
         town.missed_no_money = no_money;
         town.fed = if meals_wanted > 0.0 { meals_eaten / meals_wanted } else { 1.0 };
         town.supplied = if goods_wanted > 0.0 { goods_got / goods_wanted } else { 1.0 };
+    }
+
+    /// Buys up to `meals` of a food these households like, of the `needed` they
+    /// still want, without spending what the rest of the day's meals will cost.
+    /// Returns the units and the coin.
+    fn buy_liked_food(&mut self, s: usize, g: usize, meals: f64, needed: f64, budget: f64, lent: bool) -> (f64, f64) {
+        let good = &self.config.goods[g];
+        let cheapest = self.cheapest_meal(s);
+        let each = self.price(s, g) / good.food;
+        if (lent && good.meat) || self.settlements[s].stock[g] <= 1e-6 || each <= 0.0 {
+            return (0.0, 0.0);
+        }
+        let meals = (meals * (self.config.people.diet_dearer * cheapest / each).min(1.0)).min(needed);
+        let spare = budget - (needed - meals) * cheapest;
+        if meals <= 0.0 || spare <= 0.0 {
+            return (0.0, 0.0);
+        }
+        self.take(s, g, meals / self.config.goods[g].food, spare)
     }
 
     /// The `k`th everyday good of a tier as these households would buy it now,
@@ -1759,23 +1801,32 @@ made_by: vec![0.0; config.recipes.len()],
     }
 
     /// Buys a tier's everyday goods, each with its share of the coin where
-    /// there is not enough for all, then spends what is left over on those
+    /// there is not enough for all, by the tier's weights or by cost, then spends what is left over on those
     /// still short. Returns the usual amount wanted and how much of it was had.
-    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, budget: &mut f64, short: &mut [f64]) -> (f64, f64) {
-        let basket: Vec<(usize, f64)> = (0..self.config.tiers[t].good_ids.len()).filter_map(|k| self.wanted_good(s, t, k, count, lent)).collect();
+    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, owning: bool, budget: &mut f64, short: &mut [f64]) -> (f64, f64) {
+        let (mut basket, mut weights) = (Vec::new(), Vec::new());
+        for k in 0..self.config.tiers[t].good_ids.len() {
+            if let Some(want) = self.wanted_good(s, t, k, count, lent) {
+                basket.push(want);
+                weights.push(self.config.tiers[t].spend_goods[k]);
+            }
+        }
+        let weighed: f64 = weights.iter().sum();
         let cost: Vec<f64> = basket.iter().map(|&(g, wanted)| wanted * more * self.asking(s, g)).collect();
         let (all, start): (f64, f64) = (cost.iter().sum(), *budget);
         let mut got = vec![0.0; basket.len()];
         for (k, &(g, wanted)) in basket.iter().enumerate() {
-            let most = if start >= all || all <= 1e-9 { *budget } else { (start * cost[k] / all).min(*budget) };
+            let most = if start >= all || all <= 1e-9 { *budget } else { (start * if weighed > 0.0 { weights[k] / weighed } else { cost[k] / all }).min(*budget) };
             let (amount, spent) = self.take(s, g, wanted * more, most);
             *budget -= spent;
+            self.totals.spent[usize::from(owning)][g] += spent;
             got[k] += amount;
         }
         for (k, &(g, wanted)) in basket.iter().enumerate() {
             if *budget > 1e-6 && got[k] < wanted {
                 let (amount, spent) = self.take(s, g, wanted - got[k], *budget);
                 *budget -= spent;
+                self.totals.spent[usize::from(owning)][g] += spent;
                 got[k] += amount;
             }
         }

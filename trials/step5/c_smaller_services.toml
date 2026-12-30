@@ -1,0 +1,10 @@
+# 5c: servants and inns sized to 3-8% of a commoner's spending and 15-25% of a
+# burgher's (docs/historical_benchmarks.md 4.1), against a food bill of one meal
+# a day. Before: 1.235 and 3.744 meals' worth. (D-037)
+[[service]]
+name = "domestic service"
+demand = { burgher = 0.3, commoner = 0.05 }
+
+[[service]]
+name = "inns"
+demand = { burgher = 0.13, commoner = 0.04 }

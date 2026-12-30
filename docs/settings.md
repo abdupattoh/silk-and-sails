@@ -84,6 +84,7 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `market.stake_new_shops` | false | false | false | v0.30.309 | D-033 | Owners put up a new workshop's first coin for inputs |
 | `investment.workshops.full_gain` | false | false | false | v0.30.319 | D-036 | An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone |
 | `investment.workshops.any_order` | false | false | false | v0.30.319 | D-036 | Upgrades may be taken in any order |
+| `people.diet_dearer` | 2.0 | 2.0 | 2.0 | v0.30.325 | D-037 | Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet) |
 
 ## Parts of the model a pack may leave out
 
@@ -125,3 +126,4 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `step5/` | under test | D-037 | Step 5 in three parts, each alone and all together | several |

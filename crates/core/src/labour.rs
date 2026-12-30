@@ -163,15 +163,17 @@ impl World {
         }
     }
 
-    /// `count` households of one tier and trade, with `spare` coin left after
-    /// goods, buy services. The coin goes to the purses of those who serve.
-    pub(crate) fn buy_services(&mut self, s: usize, w: usize, t: usize, count: f64, more: f64, spare: f64, day: &mut ServiceDay) {
+    /// `count` households of one tier and trade, with this much coin
+    /// for them, buy services. It goes to the purses of those who serve, and is
+    /// returned.
+    pub(crate) fn buy_services(&mut self, s: usize, w: usize, t: usize, count: f64, more: f64, coin: f64, day: &mut ServiceDay) -> f64 {
         let services = &self.config.services;
         let cost: f64 = (0..services.len()).map(|i| count * services[i].by_tier[t] * more * day.fee[i]).sum();
         if cost <= 0.0 {
-            return;
+            return 0.0;
         }
-        let share = (spare.max(0.0) * self.config.labour.service_budget / cost).min(1.0);
+        let share = (coin / cost).min(1.0);
+        let mut all = 0.0;
         let first = self.settlements[s].sites.len();
         for i in 0..day.fee.len() {
             let wanted = count * self.config.services[i].by_tier[t] * more * share;
@@ -182,7 +184,9 @@ impl World {
             day.served[i] += got;
             self.settlements[s].groups[w].purse -= paid;
             self.pay_group(s, first + i, paid);
+            all += paid;
         }
+        all
     }
 
     pub(crate) fn note_services(&mut self, s: usize, day: ServiceDay) {

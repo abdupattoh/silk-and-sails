@@ -605,3 +605,15 @@ file = "step4/"
 status = "under test"
 why = "D-036"
 note = "Step 4 in two parts, each alone and both together"
+
+[[setting]]
+key = "people.diet_dearer"
+since = "v0.30.325"
+why = "D-037"
+what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "step5/"
+status = "under test"
+why = "D-037"
+note = "Step 5 in three parts, each alone and all together"

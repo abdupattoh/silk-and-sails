@@ -1,0 +1,11 @@
+# 5a: salted fish is part of the day's meals, not wanted on top of them (D-037).
+# The shares are guesses (Q-044).
+[[tier]]
+name = "burgher"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.2 }
+
+[[tier]]
+name = "commoner"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.1 }

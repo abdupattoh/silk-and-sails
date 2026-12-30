@@ -283,6 +283,10 @@ fn a_month() -> u64 {
     30
 }
 
+fn two() -> f64 {
+    2.0
+}
+
 fn ten() -> f64 {
     10.0
 }
@@ -404,12 +408,29 @@ pub struct Tier {
     /// cheaper that day is bought.
     #[serde(default)]
     pub instead: BTreeMap<String, String>,
+    /// Part of the day's meals taken as a particular food, though another is
+    /// cheaper: it counts as food, not on top of it. Past `diet_dearer` times
+    /// the cheapest meal, less is eaten for the same coin.
+    #[serde(default)]
+    pub diet: BTreeMap<String, f64>,
+    /// How the coin left after food is shared out: weights by good, and
+    /// "services". What one leaves over goes to the goods still short. Empty
+    /// buys the goods in turn, and services with what is left.
+    #[serde(default)]
+    pub spend: BTreeMap<String, f64>,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
     pub(crate) good_ids: Vec<(usize, f64)>,
     /// For each of `good_ids`, the good that may stand in.
     #[serde(skip)]
     pub(crate) swap_ids: Vec<Option<usize>>,
+    #[serde(skip)]
+    pub(crate) diet_ids: Vec<(usize, f64)>,
+    /// Shares of `spend` in the order of `good_ids`, and for services.
+    #[serde(skip)]
+    pub(crate) spend_goods: Vec<f64>,
+    #[serde(skip)]
+    pub(crate) spend_services: Option<f64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -576,6 +597,10 @@ pub struct People {
     /// How many times the cost of the usual goods a budget must be before it
     /// buys more, and how much more again takes it halfway to the most.
     pub comfort_plenty: f64,
+    /// How many times the cheapest meal a food of a tier's `diet` may cost
+    /// before less of it is eaten.
+    #[serde(default = "two")]
+    pub diet_dearer: f64,
     /// Share of a house's cost that a household with no coin for it can save by
     /// cutting and building themselves.
     #[serde(default)]
@@ -1430,6 +1455,11 @@ impl Config {
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
             tier.swap_ids = tier.goods.keys().map(|k| tier.instead.get(k).map(&index)).collect();
+            tier.diet_ids = by_good(&tier.diet);
+            let all: f64 = tier.spend.values().sum();
+            let part = |k: &str| tier.spend.get(k).map_or(0.0, |x| x / all.max(1e-9));
+            tier.spend_goods = tier.goods.keys().map(|k| part(k)).collect();
+            tier.spend_services = (!tier.spend.is_empty()).then(|| part("services"));
         }
     }
 
@@ -1631,8 +1661,8 @@ impl Config {
             }
         }
         let p = &self.people;
-        if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0) {
-            return Err("people: comfort_most must be at least 1 and comfort_plenty positive".into());
+        if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0 && p.diet_dearer >= 1.0) {
+            return Err("people: comfort_most and diet_dearer must be at least 1 and comfort_plenty positive".into());
         }
         if self.recipes.iter().any(|r| !(r.per_worker > 0.0 && r.per_worker.is_finite())) {
             return Err("recipe: per_worker must be positive".into());
@@ -1777,6 +1807,15 @@ impl Config {
         }
         for tier in &self.tiers {
             tier.goods.keys().try_for_each(known)?;
+            tier.diet.keys().try_for_each(known)?;
+            let food = |name: &String| self.goods.iter().any(|g| &g.name == name && g.food > 0.0);
+            if !(tier.diet.keys().all(food) && tier.diet.values().all(|&x| x >= 0.0) && tier.diet.values().sum::<f64>() <= 1.0) {
+                return Err(format!("tier {}: diet must share out the meals among foods", tier.name));
+            }
+            let spent_on = |name: &String| name == "services" || tier.goods.contains_key(name);
+            if !tier.spend.is_empty() && !(tier.spend.keys().all(spent_on) && tier.spend.values().all(|&x| x >= 0.0) && tier.spend.values().sum::<f64>() > 0.0) {
+                return Err(format!("tier {}: spend must weigh its goods and services", tier.name));
+            }
         }
         let shares: f64 = self.tiers.iter().map(|t| t.share).sum();
         if (shares - 1.0).abs() > 1e-6 {

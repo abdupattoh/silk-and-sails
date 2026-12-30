@@ -1,0 +1,23 @@
+# All of step 4 and step 5 (D-036, D-037).
+[[tier]]
+name = "burgher"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.2 }
+spend = { cloth = 15.0, tools = 6.0, salt = 2.0, services = 20.0 }
+
+[[tier]]
+name = "commoner"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.1 }
+spend = { cloth = 9.5, tools = 4.0, salt = 3.0, services = 5.5 }
+
+[[service]]
+name = "domestic service"
+demand = { burgher = 0.3, commoner = 0.05 }
+
+[[service]]
+name = "inns"
+demand = { burgher = 0.13, commoner = 0.04 }
+[investment.workshops]
+full_gain = true
+any_order = true

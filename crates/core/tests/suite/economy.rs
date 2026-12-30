@@ -1238,6 +1238,33 @@ fn investment_needs_owners_to_pay_for_it() {
     assert!(Config::parse(&text).is_err_and(|e| e.contains("needs [ownership]")));
 }
 
+/// The 1400 pack under a trial file, after a year.
+fn after_a_year(overlay: &str) -> World {
+    let mut c = Config::parse_layers(PACKS[0], &[overlay]).unwrap();
+    c.labour.settle_days = 0;
+    run(c, 360)
+}
+
+#[test]
+fn a_food_in_the_diet_counts_as_meals_and_not_on_top_of_them() {
+    let w = after_a_year(include_str!("../../../../trials/step5/a_fish_as_food.toml"));
+    let fish = w.config.good_index("salted fish").unwrap();
+    assert_eq!(w.totals.wanted_goods[fish], 0.0);
+    // At most a tenth of the meals, or a fifth for burghers, is eaten for
+    // liking; it is nearly always dearer than bread, so little more is.
+    let meals: f64 = w.config.goods.iter().zip(&w.totals.eaten).map(|(g, n)| g.food * n).sum();
+    let share = w.totals.eaten[fish] / meals;
+    assert!((0.02..0.2).contains(&share), "{share:.3} of the meals");
+}
+
+#[test]
+fn shared_out_coin_reaches_tools_as_well_as_cloth() {
+    let part = |w: &World, good: &str| w.totals.spent[0][w.config.good_index(good).unwrap()] / w.totals.spent[0].iter().sum::<f64>();
+    let (before, after) = (after_a_year(""), after_a_year(include_str!("../../../../trials/step5/b_spending_shares.toml")));
+    assert!(part(&after, "tools") > part(&before, "tools") * 1.5);
+    assert!(part(&after, "cloth") > 0.02);
+}
+
 /// Shops of one trade with each of its first two upgrades, after some years.
 fn farms_with(change: impl Fn(&mut Config)) -> [usize; 2] {
     let mut c = pack(1);

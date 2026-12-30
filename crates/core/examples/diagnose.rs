@@ -37,6 +37,9 @@ struct Window {
     /// Per kind of workshop, the share of its shops with each upgrade.
     named: Vec<Vec<f64>>,
     gini: [f64; 2],
+    /// Share of household spending on each good, and last on services: those
+    /// who work, then owners.
+    spending: [Vec<f64>; 2],
 }
 
 /// Land work that is not farming, herding, hunting or fishing.
@@ -60,7 +63,9 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             w.step();
         }
         let before = totals(&w);
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2] };
+        let spent = |w: &World, k: usize| [w.totals.spent[k].clone(), vec![w.totals.spent_services[k]]].concat();
+        let spent_before = [spent(&w, 0), spent(&w, 1)];
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default() };
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
             w.step();
@@ -166,6 +171,11 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             let cap: f64 = w.config.outside.iter().filter_map(|m| m.goods.get(&good.name)).map(|o| o.daily).sum();
             sum.abroad[g] = [(after[4][g] - before[4][g]) / days, cap];
         }
+        for k in 0..2 {
+            let paid: Vec<f64> = spent(&w, k).iter().zip(&spent_before[k]).map(|(b, a)| b - a).collect();
+            let all = paid.iter().sum::<f64>().max(1e-9);
+            sum.spending[k] = paid.iter().map(|x| x / all).collect();
+        }
         sum.food /= sum.people.max(1.0);
         sum.other /= sum.people.max(1.0);
         sum.people /= looks;
@@ -230,6 +240,12 @@ fn main() {
         let workers: f64 = (0..3).map(|k| mean(&|w| w.sector[k])).sum();
         let share = |k: usize| 100.0 * mean(&|w| w.sector[k]) / workers.max(1e-9);
         println!("work: farming and fishing {:.0}%, industry mining and forestry {:.0}%, services and carrying {:.0}%", share(0), share(1), share(2));
+        for (k, who) in ["those who work", "owners"].iter().enumerate() {
+            let part = |g: usize| 100.0 * mean(&|w| w.spending[k][g]);
+            let food: f64 = (0..config.goods.len()).filter(|&g| config.goods[g].food > 0.0).map(part).sum();
+            let rest: String = (0..config.goods.len()).filter(|&g| config.goods[g].food == 0.0 && part(g) >= 0.05).map(|g| format!(", {} {:.1}%", config.goods[g].name, part(g))).collect();
+            println!("spending of {who}: food {food:.0}%{rest}, services {:.1}%", part(config.goods.len()));
+        }
         println!("coin Gini: everyone {:.2}, households only {:.2}", mean(&|w| w.gini[0]), mean(&|w| w.gini[1]));
         println!("{:<16} {:>6} {:>5} {:>5} {:>5} {:>10}", "upgrades", "shops", "1+%", "2+%", "3+%", "land/d");
         for (r, recipe) in config.recipes.iter().enumerate() {
