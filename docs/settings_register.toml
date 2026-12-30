@@ -589,13 +589,19 @@ why = "D-025"
 note = "One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004)"
 
 [[setting]]
-key = "ownership.tithe_as_taken"
-since = "v0.30.305"
-why = "D-032"
-what = "Takes the tithe only off what the land earns away from a lord's seat, both from owners' share and from the pay a worker expects (Q-038)"
+key = "market.crafts_stop_on_cost"
+since = "v0.30.309"
+why = "D-033"
+what = "Work that buys inputs has no price floor; it stops when it no longer pays for them"
+
+[[setting]]
+key = "market.stake_new_shops"
+since = "v0.30.309"
+why = "D-033"
+what = "Owners put up a new workshop's first coin for inputs"
 
 [[trial]]
-file = "tithe_as_taken.toml"
+file = "step3/"
 status = "under test"
-why = "D-032"
-note = "The tithe fix, to be compared map by map before it becomes the rule"
+why = "D-033"
+note = "Step 3 in three parts, each alone and all together"

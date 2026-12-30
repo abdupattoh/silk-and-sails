@@ -943,10 +943,6 @@ pub struct Ownership {
     /// that is spent at its lord's seat, where church and landowners live.
     #[serde(default)]
     pub tithe: f64,
-    /// Count the tithe only where it is taken: off what land away from the
-    /// lord's seat earns, both in what owners get and in what a worker expects.
-    #[serde(default)]
-    pub tithe_as_taken: bool,
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,
@@ -1225,6 +1221,15 @@ pub struct Market {
     pub makers_price: f64,
     pub reserve_price: f64,
     pub work_floor: f64,
+    /// Drop `work_floor` for work that buys inputs: such a shop already stops
+    /// when what it makes no longer pays for them, so its price can fall as
+    /// inputs cheapen and hands make more.
+    #[serde(default)]
+    pub crafts_stop_on_cost: bool,
+    /// The owners put up the coin a newly opened workshop needs to buy its
+    /// first inputs. Needs `[ownership]`.
+    #[serde(default)]
+    pub stake_new_shops: bool,
     pub work_margin: f64,
     pub coin_factor_min: f64,
     pub coin_factor_max: f64,

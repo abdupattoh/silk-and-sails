@@ -77,13 +77,20 @@ fn orders_make_and_lose_nothing() {
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_fed_city_holds_more_people() {
-    let size = |orders| {
-        let mut w = city(orders);
-        let big = largest(&w);
-        for _ in 0..3650 {
-            w.step();
-        }
-        w.settlements[big].population
+    // Over several maps, as one alone swings by a quarter either way.
+    let size = |orders| -> u32 {
+        (1..=4)
+            .map(|seed| {
+                let mut c = city_config(orders);
+                c.seed = seed;
+                let mut w = World::new(c);
+                let big = largest(&w);
+                for _ in 0..3650 {
+                    w.step();
+                }
+                w.settlements[big].population
+            })
+            .sum()
     };
     let (without, with) = (size(false), size(true));
     assert!(with * 4 > without * 5, "{with} against {without}");

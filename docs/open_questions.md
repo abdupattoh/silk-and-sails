@@ -39,11 +39,11 @@ Nothing at present.
 | Q-034 | No historical source for floors on food met, other needs, cloth and tools met, poorest tenth, hold fill. Famine frequency and welfare ratios are places to look. |
 | Q-036 | The [core loop review](reviews/2026-12-30-core-loop.md) claims not yet checked: fish, wool and salt limits; upgrades rarely built; new crafts starved of wages; services oversized |
 | Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) |
-| Q-038 | Bug: `prospect` leaves the tithe out of expected land pay (`labour.rs`); effect not measured |
 | Q-039 | Which of hearth coal, crowding deaths from 1400 or late sewers caused the collapse in R-004 (R-010 clears the machines and markets) |
 | Q-040 | The benchmarks' Gini is of household wealth; ours is of coin only |
 | Q-041 | Why do buyers not import salt and fish when short (8 of 180 and 0.3 of 120 a day, R-012)? The review supposed the daily limit binds |
 | Q-042 | Why do 1850 iron mines not draw more hands while ore is bare in 85% of towns (R-012)? |
+| Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
 ## Closed by D-031
@@ -52,3 +52,5 @@ Q-001, Q-013, Q-014, Q-015 (how to judge: [rubric](tuning_rubric.md)); Q-016
 (keep docs lean: only compact reference documents go in); Q-025 to Q-029 (the
 review's judging rules). Q-030 to Q-033 were accepted and are work on the
 [roadmap](roadmap.md).
+
+Q-038 (the tithe) is closed by D-033.

@@ -1605,7 +1605,10 @@ made_by: vec![0.0; config.recipes.len()],
 
     fn worth_making(&self, s: usize, output: usize, price: f64, cost: f64) -> bool {
         let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
-        price * self.config.market.work_margin > cost && (price > floor || self.laying_by(s, output))
+        // Work with nothing to pay for keeps the floor, or it would go on until
+        // the store was full.
+        let on_cost = self.config.market.crafts_stop_on_cost && cost > 0.0;
+        price * self.config.market.work_margin > cost && (on_cost || price > floor || self.laying_by(s, output))
     }
 
     fn consume(&mut self, s: usize) {
@@ -2864,6 +2867,11 @@ impl World {
     }
 }
 
+/// The coin a workshop just opened needs to buy inputs at half its room.
+pub(crate) fn opening_stake(config: &Config, recipe: usize, capacity: f64) -> f64 {
+    reserve(config, recipe, capacity * 0.5)
+}
+
 /// The cash a workshop holds back from wages, so that it can still buy inputs
 /// when they are dear.
 fn reserve(config: &Config, recipe: usize, capacity: f64) -> f64 {
@@ -2965,31 +2973,19 @@ mod shared_budget {
 mod tithe {
     use super::*;
 
-    /// Owners' share of a craft and of village land, with the tithe counted
-    /// where the pack's switch says.
-    fn owners_shares(as_taken: bool) -> (f64, f64) {
-        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
-        c.ownership.as_mut().unwrap().tithe_as_taken = as_taken;
-        let w = World::new(c);
+    #[test]
+    fn only_the_land_pays_tithe() {
+        let w = World::new(Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap());
+        let share = w.config.ownership.as_ref().unwrap().capital_share;
         let of = |land: bool| {
             (0..w.settlements.len())
+                .filter(|&s| w.settlements[s].outside.is_none())
                 .flat_map(|s| (0..w.settlements[s].sites.len()).map(move |k| (s, k)))
-                .find(|&(s, k)| {
-                    let r = &w.config.recipes[w.settlements[s].sites[k].recipe];
-                    !r.land.is_empty() == land && w.settlements[s].outside.is_none()
-                })
+                .find(|&(s, k)| !w.config.recipes[w.settlements[s].sites[k].recipe].land.is_empty() == land)
                 .map(|(s, k)| w.owners_share_of(s, k))
                 .unwrap()
         };
-        (of(false), of(true))
-    }
-
-    #[test]
-    fn only_the_land_pays_tithe_once_the_switch_is_on() {
-        let o = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap().ownership.unwrap();
-        let (craft, land) = owners_shares(true);
-        assert!((craft - o.capital_share).abs() < 1e-12, "a craft pays no tithe: {craft}");
-        assert!(land < craft, "land still pays rent and may pay tithe: {land}");
-        assert!(owners_shares(false).0 < craft, "as first written, crafts were tithed too");
+        assert!((of(false) - share).abs() < 1e-12, "a craft pays no tithe: {}", of(false));
+        assert!(of(true) < share, "land still pays rent: {}", of(true));
     }
 }

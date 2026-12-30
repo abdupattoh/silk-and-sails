@@ -1,4 +1,4 @@
-Version: v0.30.308
+Version: v0.30.309
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -37,6 +37,7 @@ Files:
   docs/results/R-010-textile-machines-only-470y.md
   docs/results/R-011-tithe-as-taken.md
   docs/results/R-012-new-measures-30y.md
+  docs/results/R-013-after-tithe-fix.md
   docs/results/README.md
   docs/reviews/2026-12-30-core-loop-critique.md
   docs/reviews/2026-12-30-core-loop.md
@@ -118,8 +119,11 @@ Files:
   trials/real_1400.toml
   trials/river_current.toml
   trials/smithy_1400.toml
+  trials/step3/a_wages_sooner.toml
+  trials/step3/abc_together.toml
+  trials/step3/b_stake_new_shops.toml
+  trials/step3/c_crafts_stop_on_cost.toml
   trials/textile_sanitary.toml
-  trials/tithe_as_taken.toml
   trials/town_air.toml
   trials/uncap_crafts.toml
   trials/wage_smoothing.toml
@@ -974,6 +978,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-033 | v0.30.309 | owner | "Approved. Make the tithe fix the unconditional rule (no switch retained) and move straight into Step 3." Step 3 in three parts, each measured alone, then together. 3c keeps the price floor for work with no inputs. Two behaviour tests widened to more seeds, thresholds unchanged. | [R-011](results/R-011-tithe-as-taken.md), [R-013](results/R-013-after-tithe-fix.md) | current |
 | D-032 | v0.30.305 | owner sent a second review; agent reads it as the plan | Sent in reply to "Do you approve that five-step plan…?". The agent takes the review's six-step order as the plan: (1) measures first; (2) fix both tithe bugs; (3) craft working money and the work floor; (4) investment payback and upgrade order; (5) household basket and service size; (6) fixed resource and import limits, then 470 years. **Correct this if the review was only for information.** | [second review](reviews/2026-12-30-core-loop-critique.md) | current |
 | D-031 | v0.30.301 | owner, adopting a review | "go with what the reviewer said. Floors must be rooted in history (we're not doing modern sympathy models for poor people for example) … we don't want to over optimize for local minima … We are looking for a strong engine that works for centuries." Adopts the review's band rule, four tiers, give-and-take, grain guard bands, multi-century gate, try-each-alone rule, switch sunset, long-run world and benchmarks to 2000, lean docs. Agent's readings, open to correction: unsourced floors flag but do not veto; 1.5 points taken of the review's 1.0 and 1.5. | [rubric](tuning_rubric.md) | current |
 | D-030 | v0.30.195–197 | agent, on the roadmap | Loading takes time: stalls and berths handle a set bulk a day | no 30-year figure moved beyond noise ([archive](archive/research_record.md)) | current; values: [Q-003](open_questions.md) |
@@ -1977,11 +1982,11 @@ Nothing at present.
 | Q-034 | No historical source for floors on food met, other needs, cloth and tools met, poorest tenth, hold fill. Famine frequency and welfare ratios are places to look. |
 | Q-036 | The [core loop review](reviews/2026-12-30-core-loop.md) claims not yet checked: fish, wool and salt limits; upgrades rarely built; new crafts starved of wages; services oversized |
 | Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) |
-| Q-038 | Bug: `prospect` leaves the tithe out of expected land pay (`labour.rs`); effect not measured |
 | Q-039 | Which of hearth coal, crowding deaths from 1400 or late sewers caused the collapse in R-004 (R-010 clears the machines and markets) |
 | Q-040 | The benchmarks' Gini is of household wealth; ours is of coin only |
 | Q-041 | Why do buyers not import salt and fish when short (8 of 180 and 0.3 of 120 a day, R-012)? The review supposed the daily limit binds |
 | Q-042 | Why do 1850 iron mines not draw more hands while ore is bare in 85% of towns (R-012)? |
+| Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
 ## Closed by D-031
@@ -1990,6 +1995,8 @@ Q-001, Q-013, Q-014, Q-015 (how to judge: [rubric](tuning_rubric.md)); Q-016
 (keep docs lean: only compact reference documents go in); Q-025 to Q-029 (the
 review's judging rules). Q-030 to Q-033 were accepted and are work on the
 [roadmap](roadmap.md).
+
+Q-038 (the tithe) is closed by D-033.
 
 ===== FILE: docs/ownership.md =====
 
@@ -3533,6 +3540,34 @@ from over the sea: tools               8.6 a day, listed at most 30.0 a day
 from over the sea: timber              0.6 a day, listed at most 160.0 a day
 ```
 
+===== FILE: docs/results/R-013-after-tithe-fix.md =====
+
+# R-013: Fingerprints and two tests after the tithe fix
+
+- Build: the commit that made the fix (v0.30.309)
+- Figures copied by hand from the runs' output; the old code is v0.30.308
+
+## Speed fingerprints (`cargo run --release -p sim-core --example speed`)
+
+| Pack | Before | After |
+| --- | --- | --- |
+| 1400 | a5f3d314b8b41bbf | d57c9d15721b293e |
+| 1850 | ec1837d34ec5e8cd | 448351edc460b112 |
+
+## Largest town after ten years, without and with food orders, seeds 1 to 8
+
+| Build | Without | With |
+| --- | --- | --- |
+| old | 1121 1027 746 1061 976 892 986 1103 | 1362 1395 1257 1313 1020 1079 1538 1274 |
+| new | 1232 999 661 1014 833 809 914 1041 | 1462 1329 1476 1208 1410 1065 1399 1250 |
+
+## Robberies in 1440 days, with and without a watch, seeds 0 to 15 (totals)
+
+| Build | With | Without |
+| --- | --- | --- |
+| old | 2419 | 2750 |
+| new | 2489 | 2685 |
+
 ===== FILE: docs/results/README.md =====
 
 # Results
@@ -3572,8 +3607,9 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-008](R-008-switches-alone-1850.md) | v0.30.300 | Each of the four switches alone (1850) | `demand_substitutes` and `stock_for_hands` change nothing at all; `share_goods_budget` costs other needs (−1.8); `free_craft_scale` slightly costs the poorest tenth (−0.3) | waits for gate M |
 | [R-009](R-009-1850-food-orders-300.md) | v0.30.300 | Do smaller 1850 ports fare better if they may order food? (Q-004) | No: other needs −7.7, food no better | setting left as it is |
 | [R-010](R-010-textile-machines-only-470y.md) | v0.30.300 | Textile machines and growing markets alone, 470 years (Q-018) | No collapse: 14,671 people in 1870 (14,442 without), cloth had 71% (38%), other needs 44% (34%). 2 worlds | the collapse in R-004 came from coal, crowding or sewers |
-| [R-011](R-011-tithe-as-taken.md) | v0.30.306 | The tithe counted only where it is taken (Q-038), both packs | 1400: food −0.3, poorest tenth −0.8 (still inside its band), more hungry towns; 1850: hold fill −2.4, households' Gini +0.03; the rest is noise | open: make it the rule? (D-032 step 2) |
+| [R-011](R-011-tithe-as-taken.md) | v0.30.306 | The tithe counted only where it is taken (Q-038), both packs | 1400: food −0.3, poorest tenth −0.8 (still inside its band), more hungry towns; 1850: hold fill −2.4, households' Gini +0.03; the rest is noise | made the rule (D-033) |
 | [R-012](R-012-new-measures-30y.md) | v0.30.306 | Baseline of the new measures, 30 years, both packs, 4 worlds | 1400: only the cheapest first upgrades are adopted; imports of salt and fish are far below their limits. 1850: iron ore is mined by too few hands, so furnaces and toolworks stand short and tools cost 6.5 times usual | — |
+| [R-013](R-013-after-tithe-fix.md) | v0.30.309 | What the tithe fix moved: fingerprints and two tests | Both tests hold over more seeds; the watch does less | D-033 |
 
 ===== FILE: docs/reviews/2026-12-30-core-loop-critique.md =====
 
@@ -3781,7 +3817,7 @@ Order from D-032. Each step is done when the line says so.
 | Step | Work | Done when |
 | --- | --- | --- |
 | 1 | Measures: upgrades adopted, land limits, imports, work by sector, basket by value, households' Gini | reported by `diagnose` (done, v0.30.305) |
-| 2 | Tithe counted only where taken (Q-038) | measured alone on both packs, then made the rule |
+| 2 | Tithe counted only where taken (Q-038) | done, v0.30.309 |
 | 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity |
 | 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates |
 | 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending |
@@ -4451,7 +4487,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `labour.shop_worth_opening` | 2.0 | 2.0 | 2.0 | v0.30.85 | Q-003 | Smallest workshop worth opening |
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
-| `ownership.tithe_as_taken` | false | false | false | v0.30.305 | D-032 | Takes the tithe only off what the land earns away from a lord's seat, both from owners' share and from the pay a worker expects (Q-038) |
+| `market.crafts_stop_on_cost` | false | false | false | v0.30.309 | D-033 | Work that buys inputs has no price floor; it stops when it no longer pays for them |
+| `market.stake_new_shops` | false | false | false | v0.30.309 | D-033 | Owners put up a new workshop's first coin for inputs |
 
 ## Parts of the model a pack may leave out
 
@@ -4492,7 +4529,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `uncap_crafts.toml` | off | D-026 | Failed the gate (R-002, R-003, R-005, R-006) | labour: free_craft_scale; market: demand_substitutes, share_goods_budget, stock_for_hands |
 | `wage_smoothing.toml` | off | Q-009 | Food needs fell 4 points | labour: shared_income; market: wage_sweep |
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
-| `tithe_as_taken.toml` | under test | D-032 | The tithe fix, to be compared map by map before it becomes the rule | ownership: tithe_as_taken |
+| `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 
 ===== FILE: docs/settings_register.toml =====
 
@@ -5087,16 +5124,22 @@ why = "D-025"
 note = "One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004)"
 
 [[setting]]
-key = "ownership.tithe_as_taken"
-since = "v0.30.305"
-why = "D-032"
-what = "Takes the tithe only off what the land earns away from a lord's seat, both from owners' share and from the pay a worker expects (Q-038)"
+key = "market.crafts_stop_on_cost"
+since = "v0.30.309"
+why = "D-033"
+what = "Work that buys inputs has no price floor; it stops when it no longer pays for them"
+
+[[setting]]
+key = "market.stake_new_shops"
+since = "v0.30.309"
+why = "D-033"
+what = "Owners put up a new workshop's first coin for inputs"
 
 [[trial]]
-file = "tithe_as_taken.toml"
+file = "step3/"
 status = "under test"
-why = "D-032"
-note = "The tithe fix, to be compared map by map before it becomes the rule"
+why = "D-033"
+note = "Step 3 in three parts, each alone and all together"
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -10678,6 +10721,32 @@ name = "London"
 [outside.goods]
 tools = { price = 1.35, daily = 10.0 }
 
+===== FILE: trials/step3/a_wages_sooner.toml =====
+
+# 3a: keep cash for little more than a day's making, and pay the rest (D-033).
+[market]
+reserve_output = 1.25
+
+===== FILE: trials/step3/abc_together.toml =====
+
+# 3a, 3b and 3c together (D-033).
+[market]
+reserve_output = 1.25
+stake_new_shops = true
+crafts_stop_on_cost = true
+
+===== FILE: trials/step3/b_stake_new_shops.toml =====
+
+# 3b: owners put up a new shop's first coin (D-033).
+[market]
+stake_new_shops = true
+
+===== FILE: trials/step3/c_crafts_stop_on_cost.toml =====
+
+# 3c: no price floor for work that buys inputs (D-033).
+[market]
+crafts_stop_on_cost = true
+
 ===== FILE: trials/textile_sanitary.toml =====
 
 # Under test: dated textile machines, winter fodder, coal on the hearth, town
@@ -10734,12 +10803,6 @@ days = 720.0
 base_deaths = 0.25
 extra_deaths = 0.40
 materials = { iron = 0.35, tools = 0.10 }
-
-===== FILE: trials/tithe_as_taken.toml =====
-
-# The tithe counted only where it is taken (D-032, Q-038).
-[ownership]
-tithe_as_taken = true
 
 ===== FILE: trials/town_air.toml =====
 
@@ -13567,10 +13630,6 @@ pub struct Ownership {
     /// that is spent at its lord's seat, where church and landowners live.
     #[serde(default)]
     pub tithe: f64,
-    /// Count the tithe only where it is taken: off what land away from the
-    /// lord's seat earns, both in what owners get and in what a worker expects.
-    #[serde(default)]
-    pub tithe_as_taken: bool,
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,
@@ -13849,6 +13908,15 @@ pub struct Market {
     pub makers_price: f64,
     pub reserve_price: f64,
     pub work_floor: f64,
+    /// Drop `work_floor` for work that buys inputs: such a shop already stops
+    /// when what it makes no longer pays for them, so its price can fall as
+    /// inputs cheapen and hands make more.
+    #[serde(default)]
+    pub crafts_stop_on_cost: bool,
+    /// The owners put up the coin a newly opened workshop needs to buy its
+    /// first inputs. Needs `[ownership]`.
+    #[serde(default)]
+    pub stake_new_shops: bool,
     pub work_margin: f64,
     pub coin_factor_min: f64,
     pub coin_factor_max: f64,
@@ -17050,9 +17118,8 @@ impl World {
         let Some(o) = &self.config.ownership else { return (0.0, 0.0) };
         let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
         let rent = if land && !self.lords.is_empty() { o.land_rent } else { 0.0 };
-        // As the pack first had it, the tithe came off every workshop's share,
-        // though only the land is tithed.
-        let tithe = if o.tithe_as_taken { self.tithe_from(s, w).map_or(0.0, |t| t.1) } else { o.tithe };
+        // Only what is tithed is short of the tithe: not crafts, nor the seat.
+        let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         (rent, (1.0 - rent - tithe).max(0.0) * o.capital_share)
     }
 
@@ -17469,8 +17536,7 @@ impl World {
         let made = self.per_worker(s, site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
         let (rent, capital) = self.dues(s, w);
         // What a worker can expect is what is left once the tithe has gone.
-        let as_taken = self.config.ownership.as_ref().is_some_and(|o| o.tithe_as_taken);
-        let tithe = if as_taken { self.tithe_from(s, w).map_or(0.0, |t| t.1) } else { 0.0 };
+        let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         let own = (1.0 - rent - tithe - capital).max(0.0) * (1.0 - self.config.labour.shared_income);
         (price - cost).max(0.0) * made * own * self.at_work_share()
     }
@@ -19615,7 +19681,10 @@ made_by: vec![0.0; config.recipes.len()],
 
     fn worth_making(&self, s: usize, output: usize, price: f64, cost: f64) -> bool {
         let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
-        price * self.config.market.work_margin > cost && (price > floor || self.laying_by(s, output))
+        // Work with nothing to pay for keeps the floor, or it would go on until
+        // the store was full.
+        let on_cost = self.config.market.crafts_stop_on_cost && cost > 0.0;
+        price * self.config.market.work_margin > cost && (on_cost || price > floor || self.laying_by(s, output))
     }
 
     fn consume(&mut self, s: usize) {
@@ -20874,6 +20943,11 @@ impl World {
     }
 }
 
+/// The coin a workshop just opened needs to buy inputs at half its room.
+pub(crate) fn opening_stake(config: &Config, recipe: usize, capacity: f64) -> f64 {
+    reserve(config, recipe, capacity * 0.5)
+}
+
 /// The cash a workshop holds back from wages, so that it can still buy inputs
 /// when they are dear.
 fn reserve(config: &Config, recipe: usize, capacity: f64) -> f64 {
@@ -20975,32 +21049,20 @@ mod shared_budget {
 mod tithe {
     use super::*;
 
-    /// Owners' share of a craft and of village land, with the tithe counted
-    /// where the pack's switch says.
-    fn owners_shares(as_taken: bool) -> (f64, f64) {
-        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
-        c.ownership.as_mut().unwrap().tithe_as_taken = as_taken;
-        let w = World::new(c);
+    #[test]
+    fn only_the_land_pays_tithe() {
+        let w = World::new(Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap());
+        let share = w.config.ownership.as_ref().unwrap().capital_share;
         let of = |land: bool| {
             (0..w.settlements.len())
+                .filter(|&s| w.settlements[s].outside.is_none())
                 .flat_map(|s| (0..w.settlements[s].sites.len()).map(move |k| (s, k)))
-                .find(|&(s, k)| {
-                    let r = &w.config.recipes[w.settlements[s].sites[k].recipe];
-                    !r.land.is_empty() == land && w.settlements[s].outside.is_none()
-                })
+                .find(|&(s, k)| !w.config.recipes[w.settlements[s].sites[k].recipe].land.is_empty() == land)
                 .map(|(s, k)| w.owners_share_of(s, k))
                 .unwrap()
         };
-        (of(false), of(true))
-    }
-
-    #[test]
-    fn only_the_land_pays_tithe_once_the_switch_is_on() {
-        let o = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap().ownership.unwrap();
-        let (craft, land) = owners_shares(true);
-        assert!((craft - o.capital_share).abs() < 1e-12, "a craft pays no tithe: {craft}");
-        assert!(land < craft, "land still pays rent and may pay tithe: {land}");
-        assert!(owners_shares(false).0 < craft, "as first written, crafts were tithed too");
+        assert!((of(false) - share).abs() < 1e-12, "a craft pays no tithe: {}", of(false));
+        assert!(of(true) < share, "land still pays rent: {}", of(true));
     }
 }
 
@@ -22798,8 +22860,24 @@ impl World {
             // Nobody works there yet; people drift in as it pays.
             town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0, kept: (0, 0.0) });
             let text = format!("{}: its first {} opens", town.name, self.config.recipes[r].name);
+            if self.config.market.stake_new_shops {
+                self.stake(s, at);
+            }
             self.tell(text);
         }
+    }
+
+    /// The owners put up what a new workshop needs for its first inputs, as far
+    /// as their purse goes.
+    fn stake(&mut self, s: usize, w: usize) {
+        let Some(owners) = self.owners(s) else { return };
+        let site = &self.settlements[s].sites[w];
+        let needed = crate::opening_stake(&self.config, site.recipe, site.capacity);
+        let town = &mut self.settlements[s];
+        let coin = needed.min(town.groups[owners].purse).min(town.household_cash).max(0.0);
+        town.groups[owners].purse -= coin;
+        town.household_cash -= coin;
+        town.sites[w].cash += coin;
     }
 
     /// Closes workshops too small to go on into the largest of their trade.
@@ -23477,13 +23555,20 @@ fn orders_make_and_lose_nothing() {
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_fed_city_holds_more_people() {
-    let size = |orders| {
-        let mut w = city(orders);
-        let big = largest(&w);
-        for _ in 0..3650 {
-            w.step();
-        }
-        w.settlements[big].population
+    // Over several maps, as one alone swings by a quarter either way.
+    let size = |orders| -> u32 {
+        (1..=4)
+            .map(|seed| {
+                let mut c = city_config(orders);
+                c.seed = seed;
+                let mut w = World::new(c);
+                let big = largest(&w);
+                for _ in 0..3650 {
+                    w.step();
+                }
+                w.settlements[big].population
+            })
+            .sum()
     };
     let (without, with) = (size(false), size(true));
     assert!(with * 4 > without * 5, "{with} against {without}");
@@ -24928,7 +25013,8 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_watch_means_fewer_robberies() {
     let robberies = |share: f64| -> u32 {
-        (0..4)
+        // Sixteen maps: a few alone can go either way.
+        (0..16)
             .map(|seed| {
                 let mut c = pack(0);
                 c.seed = seed;

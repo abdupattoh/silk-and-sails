@@ -90,9 +90,8 @@ impl World {
         let Some(o) = &self.config.ownership else { return (0.0, 0.0) };
         let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
         let rent = if land && !self.lords.is_empty() { o.land_rent } else { 0.0 };
-        // As the pack first had it, the tithe came off every workshop's share,
-        // though only the land is tithed.
-        let tithe = if o.tithe_as_taken { self.tithe_from(s, w).map_or(0.0, |t| t.1) } else { o.tithe };
+        // Only what is tithed is short of the tithe: not crafts, nor the seat.
+        let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         (rent, (1.0 - rent - tithe).max(0.0) * o.capital_share)
     }
 
@@ -509,8 +508,7 @@ impl World {
         let made = self.per_worker(s, site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
         let (rent, capital) = self.dues(s, w);
         // What a worker can expect is what is left once the tithe has gone.
-        let as_taken = self.config.ownership.as_ref().is_some_and(|o| o.tithe_as_taken);
-        let tithe = if as_taken { self.tithe_from(s, w).map_or(0.0, |t| t.1) } else { 0.0 };
+        let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         let own = (1.0 - rent - tithe - capital).max(0.0) * (1.0 - self.config.labour.shared_income);
         (price - cost).max(0.0) * made * own * self.at_work_share()
     }

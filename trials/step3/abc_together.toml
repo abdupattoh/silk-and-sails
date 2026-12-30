@@ -1,0 +1,5 @@
+# 3a, 3b and 3c together (D-033).
+[market]
+reserve_output = 1.25
+stake_new_shops = true
+crafts_stop_on_cost = true

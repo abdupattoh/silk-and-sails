@@ -81,8 +81,24 @@ impl World {
             // Nobody works there yet; people drift in as it pays.
             town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0, kept: (0, 0.0) });
             let text = format!("{}: its first {} opens", town.name, self.config.recipes[r].name);
+            if self.config.market.stake_new_shops {
+                self.stake(s, at);
+            }
             self.tell(text);
         }
+    }
+
+    /// The owners put up what a new workshop needs for its first inputs, as far
+    /// as their purse goes.
+    fn stake(&mut self, s: usize, w: usize) {
+        let Some(owners) = self.owners(s) else { return };
+        let site = &self.settlements[s].sites[w];
+        let needed = crate::opening_stake(&self.config, site.recipe, site.capacity);
+        let town = &mut self.settlements[s];
+        let coin = needed.min(town.groups[owners].purse).min(town.household_cash).max(0.0);
+        town.groups[owners].purse -= coin;
+        town.household_cash -= coin;
+        town.sites[w].cash += coin;
     }
 
     /// Closes workshops too small to go on into the largest of their trade.

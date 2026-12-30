@@ -1352,7 +1352,8 @@ fn public_posts_are_paid_from_taxes_and_employ_people() {
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn a_watch_means_fewer_robberies() {
     let robberies = |share: f64| -> u32 {
-        (0..4)
+        // Sixteen maps: a few alone can go either way.
+        (0..16)
             .map(|seed| {
                 let mut c = pack(0);
                 c.seed = seed;

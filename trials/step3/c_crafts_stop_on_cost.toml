@@ -1,0 +1,3 @@
+# 3c: no price floor for work that buys inputs (D-033).
+[market]
+crafts_stop_on_cost = true
