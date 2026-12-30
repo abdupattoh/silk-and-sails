@@ -127,5 +127,5 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
-| `owners/` | under test | D-039 | Owners keep a week's food when the market's losses are called in, alone and with steps 4 and 5 | several |
+| `owners/` | under test | D-039 | Owners keep a week's food when the market's losses are called in, alone, with steps 4 and 5, and with those and a slightly lower normal death rate | several |
 | `step5/` | under test | D-037 | Step 5 in three parts, each alone and all together | several |

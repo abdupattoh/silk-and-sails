@@ -622,7 +622,7 @@ what = "Times the cheapest meal a tier's `diet` food may cost before less is eat
 file = "owners/"
 status = "under test"
 why = "D-039"
-note = "Owners keep a week's food when the market's losses are called in, alone and with steps 4 and 5"
+note = "Owners keep a week's food when the market's losses are called in, alone, with steps 4 and 5, and with those and a slightly lower normal death rate"
 
 [[trial]]
 file = "step5/"
