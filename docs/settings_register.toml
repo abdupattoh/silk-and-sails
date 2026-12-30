@@ -379,6 +379,11 @@ since = "v0.30.377"
 why = "D-051"
 
 [[setting]]
+key = "market.freight_waits"
+since = "v0.30.379"
+why = "D-051"
+
+[[setting]]
 key = "market.count_laytime"
 since = "v0.30.374"
 why = "D-051"

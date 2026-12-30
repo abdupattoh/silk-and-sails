@@ -1,10 +1,10 @@
-Version: v0.30.378
+Version: v0.30.379
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (130):
+Files here (132):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -120,6 +120,8 @@ Files here (130):
   trials/settlement/d_small_towns.toml
   trials/settlement/b_prices_less_by_wealth.toml
   trials/cargoes/a_on_the_road.toml
+  trials/cargoes/b_by_traders.toml
+  trials/cargoes/c_freight_that_pays.toml
   trials/living/e_household_at_seat.toml
   trials/living/f_town_crafts.toml
   trials/bonds/a_loose.toml
@@ -631,7 +633,7 @@ Order from D-032. Each step is done when the line says so.
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off** (trials/step6, D-042): fish and salt grow, wool does not, and people grow less (R-037, Q-051); by parts, only the salt works helps (R-038) |
 
-**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042 (**fits 1800, too few people by 1850**). Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044): **does not help** (R-043). **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. Numbers that miss the benchmarks we already have, freight and machines above all: trials/benchmarks (Q-060), R-058 to R-060. A [code review](reviews/2026-12-30-code-review-368.md) is worked in (D-049); its two guesses at why great towns decline, R-061. A [second](reviews/2026-12-30-code-review-372.md) as well (D-051): R-062, R-063. **Code, from the [architectural review](reviews/2026-12-30-architecture-372.md):** (1) split `lib.rs` and share one set of measures between the screens and the tools: **done**; (2) one way to move coin and stock; (3) orders and merchants' cargoes that wear roads, meet robbers and carry sickness: **built, off** (`market.cargoes_travel`; R-065, R-066); then cargoes that take a berth and pay the traders who have room for them. What waits to be run is in [run_queue.txt](run_queue.txt).
+**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042 (**fits 1800, too few people by 1850**). Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044): **does not help** (R-043). **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. Numbers that miss the benchmarks we already have, freight and machines above all: trials/benchmarks (Q-060), R-058 to R-060. A [code review](reviews/2026-12-30-code-review-368.md) is worked in (D-049); its two guesses at why great towns decline, R-061. A [second](reviews/2026-12-30-code-review-372.md) as well (D-051): R-062, R-063. **Code, from the [architectural review](reviews/2026-12-30-architecture-372.md):** (1) split `lib.rs` and share one set of measures between the screens and the tools: **done**; (2) one way to move coin and stock; (3) orders and merchants' cargoes that wear roads, meet robbers and carry sickness: **built, off** (`market.cargoes_travel`; R-065, R-066); then cargoes that take a berth and pay the traders who have room for them: **built, off** (`market.freight_waits`, D-052; R-067 to R-070), and with them the question whether that freight is too cheap (Q-061). What waits to be run is in [run_queue.txt](run_queue.txt).
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -1179,6 +1181,7 @@ Nothing at present.
 | Q-058 | Where should hunger, homelessness and begging fall? People without a roof are counted but it costs them nothing (`people.unhoused_deaths` is 0 in both packs; `trials/town_air.toml` sets 0.015), and those without work are the poorest of their trade, with no begging, poor house or parish relief beyond owners' alms and the realm's famine relief. About half of all villagers have no roof in 1450 against 2% in the great towns (2 worlds, not recorded): houses are built only with coin beyond 60 a head, which villagers never have, though peasants built their own. `own_hands` on building mends that, off (`trials/bonds/own_hands.toml`, R-047). The owner expects it to have been harder to starve in the country. The model agrees: 1.5 in 1,000 a year die of hunger in the villages against 7.3 in the great towns by 1870 (R-041). But in history dearth could also hit poor upland parishes hardest while towns kept grain in store: sources wanted before any of it is tuned |
 | Q-059 | Which sources stand behind the settings marked "broad" in `docs/settings_guide.toml`, and which "guess" can be given one? Written from general knowledge in v0.30.366; only births and deaths are tied to the benchmarks. Begin with those that move results most: `people.town_pull`, `market.coin_factor_min` and `_max`, `recipe.upgrade.gain`, `labour.shared_income`, `investment.workshops.payback_days` |
 | Q-060 | Where do the packs' numbers miss the figures already in `historical_benchmarks.md`? Compared in December 2026, by arithmetic on the packs: **freight** (section 5.1, wagon 20 a tonne-kilometre): mule 22 for 28–35, river barge 2.9 for 4–5, cog 0.8 for 1.0–1.4, steamer 0.3 for 0.4–0.6, train 0.3 for 3.0–4.5. **Machines** (3.2): spinning 3.6 times by 1870 for 10–40, weaving 3.6 for 4–8; this may be part of why output a head never grows (Q-052). **Hands:** 1.1 spinners to a weaver for 4–8; a baker in 1850 feeds half as many as a farmer for 4–6 times as many. **Iron:** 3 kg of wood and 4 kg of ore a kilo for 70–100 and 10–12. **Crises** besides hunger take under 1 in 1,000 a year for 3–6 (R-049). Trials in `trials/benchmarks/` for freight, baking and machines (R-058 to R-060). Spinners and iron need their prices set again too, so they wait. **R-058, R-059:** true freight costs change next to nothing in 1400 over 30 years. In 1850, with true baking, they bring town life 4 points nearer history without harm beyond noise, but may set grain prices further apart. Over centuries: R-060. Trains stood for weeks at market stalls and paid full cost there (review of v0.30.372): mended for R-060 and R-062. Canal barges still load at a stall of 40 a day, 7 to 8 days for a full one, which seems slow. R-062, with loading time counted, bears out R-059 |
+| Q-061 | Is ordered freight too cheap? `provision.freight` and `merchants.freight` pay 0.05 a day for a unit of bulk by road, a guess, while a full wagon costs its owner 0.10 in 1400 and 0.09 in 1850. Suppliers' people carry it at a loss they do not feel, so large towns are fed for less than it costs, which may be part of why they are too large (Q-055). At 0.15 traders take twice as much of it (not recorded). `trials/cargoes/c_freight_that_pays.toml`; R-067 to R-070 |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -3021,6 +3024,11 @@ pub struct Market {
     /// allow for what is lost.
     #[serde(default)]
     pub cargoes_travel: bool,
+    /// Days that ordered food and merchants' cargoes wait for a trader with
+    /// room to carry them for pay. After that, or always at 0, the supplier's
+    /// people take them.
+    #[serde(default)]
+    pub freight_waits: u64,
     /// A boat takes further goods for the same port, filling its hold until
     /// none pays.
     #[serde(default)]
@@ -5628,7 +5636,7 @@ use std::borrow::Cow;
 use crate::config::Event;
 use crate::rng::Rng;
 use crate::config::Post;
-use crate::{Place, Shipment, World};
+use crate::{Carrier, Place, Shipment, World};
 
 /// A misfortune under way.
 #[derive(Clone, Debug)]
@@ -5912,7 +5920,7 @@ impl World {
             Place::Road { from, to, left: 1 } => Some((from, to, 1.0)),
             _ => None,
         });
-        let cargoes = self.shipments.iter().filter(|x| self.config.market.cargoes_travel && x.arrives <= day);
+        let cargoes = self.shipments.iter().filter(|x| self.config.market.cargoes_travel && x.by == Carrier::Suppliers && x.arrives <= day);
         let coming: Vec<(usize, usize, f64)> = traders.chain(cargoes.map(|x| (x.from, x.to, self.loads(x).min(1.0)))).collect();
         for t in &self.troubles {
             let event = &self.config.events[t.kind];
@@ -5973,7 +5981,7 @@ impl World {
     /// Share of cargoes from one town to another that are not lost on the way.
     /// All of them, unless cargoes travel as traders do.
     pub(crate) fn arriving(&self, from: usize, to: usize) -> f64 {
-        if !self.config.market.cargoes_travel {
+        if !self.config.market.cargoes_travel && self.config.market.freight_waits == 0 {
             return 1.0;
         }
         let Some(mode) = self.carrier(from, to) else { return 1.0 };
@@ -5982,12 +5990,15 @@ impl World {
 
     /// Whether a cargo that should land today was taken on the way.
     pub(crate) fn cargo_lost(&mut self, x: &Shipment) -> bool {
+        if !self.config.market.cargoes_travel {
+            return false;
+        }
         let safe = self.arriving(x.from, x.to);
         let which = (x.good * 2 + usize::from(x.stored)) as u64;
         if safe >= 1.0 || Rng::keyed(self.luck, &[self.day, CARGO_LOST, x.from as u64, x.to as u64, which]).unit() < safe {
             return false;
         }
-        self.totals.lost[x.good] += x.amount;
+        self.lose(x);
         self.robberies += 1;
         true
     }
@@ -6007,6 +6018,9 @@ impl World {
         }
         self.traders[i].cargo = None;
         self.traders[i].extra.clear();
+        for x in self.hand_over(i) {
+            self.lose(&x);
+        }
         self.robberies += 1;
     }
 }
@@ -7563,7 +7577,7 @@ use opening::*;
 use production::*;
 pub use land::{Farmstead, Holding};
 pub use merchants::Merchants;
-pub use provision::Shipment;
+pub use provision::{Carrier, Shipment};
 mod works;
 mod kit;
 pub mod snap;
@@ -7906,6 +7920,8 @@ pub struct Trader {
     /// Further goods in a mixed cargo: good, amount and what a unit cost.
     /// Empty whenever `cargo` is.
     pub(crate) extra: Vec<(usize, f64, f64)>,
+    /// Goods carried for others for pay: the chief one and the bulk of all.
+    pub freight: Option<(usize, f64)>,
     /// Bulk still to be loaded or unloaded, while they wait where they are.
     pub handling: f64,
     /// Where they will set out for once loaded.
@@ -7924,6 +7940,16 @@ pub struct Trader {
 }
 
 impl Trader {
+    /// The chief good aboard, their own or others', if any.
+    pub fn carries(&self) -> Option<usize> {
+        self.cargo.or(self.freight).map(|c| c.0)
+    }
+
+    /// Bulk aboard that is others' goods.
+    pub fn freight_bulk(&self) -> f64 {
+        self.freight.map_or(0.0, |f| f.1)
+    }
+
     /// What a unit of the load cost.
     pub fn paid(&self) -> f64 {
         self.paid
@@ -8198,6 +8224,17 @@ impl World {
             + self.traders.iter().map(|t| t.cash).sum::<f64>()
             + self.treasury
             + self.lords.iter().map(|l| l.purse).sum::<f64>()
+            + self.freight_due()
+    }
+
+    /// Others' goods that a trader carries: good and amount.
+    pub fn freight_of(&self, i: usize) -> impl Iterator<Item = (usize, f64)> + '_ {
+        self.shipments.iter().filter(move |x| x.by == Carrier::Trader(i)).map(|x| (x.good, x.amount))
+    }
+
+    /// Coin put by to pay for freight that has not been delivered.
+    pub fn freight_due(&self) -> f64 {
+        self.shipments.iter().map(|x| x.fee).sum()
     }
 
     /// Units of a good in markets and packs.
@@ -9437,7 +9474,7 @@ mod tests {
 //! what a town eats in late winter. Where their own town runs short they send
 //! for a whole cargo from another's warehouse.
 
-use crate::{Move, Shipment, World};
+use crate::{Carrier, Shipment, World};
 
 /// What one town's merchants have between them.
 #[derive(Clone, Debug, Default)]
@@ -9548,10 +9585,8 @@ impl World {
             self.settlements[from].merchants.stock[g] -= amount;
             let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
             self.totals.spoiled[g] += amount - sound;
-            let sent = Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true };
-            // The carriers are the supplier's people.
+            let sent = Shipment { from, to, good: g, amount: sound, arrives: 0, stored: true, days, fee: carriage, by: Carrier::Waiting };
             self.send(sent);
-            self.settlements[from].household_cash += carriage;
             wanted -= amount;
         }
     }
@@ -9564,30 +9599,6 @@ impl World {
                 self.settlements[s].merchants.stock[g] -= lost;
                 self.totals.spoiled[g] += lost;
             }
-        }
-    }
-
-    /// Lands every cargo that has arrived, in the market or in the warehouse of
-    /// those who sent for it.
-    pub(crate) fn land_cargoes(&mut self) {
-        let day = self.day;
-        for x in std::mem::take(&mut self.shipments) {
-            if x.arrives > day {
-                self.shipments.push(x);
-                continue;
-            }
-            if self.settlements[x.from].outside.is_some() {
-                self.totals.ordered_abroad[x.good] += x.amount;
-            }
-            if self.cargo_lost(&x) {
-                continue;
-            }
-            match self.settlements[x.to].merchants.stock.get_mut(x.good).filter(|_| x.stored) {
-                Some(held) => *held += x.amount,
-                None => self.settlements[x.to].stock[x.good] += x.amount,
-            }
-            self.totals.shipped[x.good] += x.amount;
-            self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
         }
     }
 }
@@ -10071,6 +10082,7 @@ impl World {
                     cargo: None,
                     paid: 0.0,
                     extra: Vec::new(),
+                    freight: None,
                                         handling: 0.0,
                     bound: None,
                     busy: 0,
@@ -11422,7 +11434,7 @@ mod tithe {
 //! for what it earns, which crowds grain out, so a town past a certain size
 //! orders its food ahead from places with some to spare.
 
-use crate::World;
+use crate::{Move, World};
 
 /// Food ordered and on its way.
 #[derive(Clone, Debug)]
@@ -11434,6 +11446,22 @@ pub struct Shipment {
     pub arrives: u64,
     /// Bound for a merchant's warehouse rather than the market.
     pub stored: bool,
+    /// Days the supplier's people would take over the way.
+    pub days: u32,
+    /// Coin the buyer has put by for whoever carries it, until it is paid.
+    pub fee: f64,
+    pub by: Carrier,
+}
+
+/// Who has a shipment in hand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Carrier {
+    /// The supplier's own people: it lands on the day it `arrives`.
+    Suppliers,
+    /// Nobody yet: it waits for a trader until the day it `arrives`.
+    Waiting,
+    /// This trader, who lands it when they get there.
+    Trader(usize),
 }
 
 impl World {
@@ -11465,15 +11493,77 @@ impl World {
         self.carrier(x.from, x.to).map_or(0.0, |m| x.amount * self.config.goods[x.good].bulk / self.config.transports[m].capacity)
     }
 
-    /// Sends a cargo on its way.
-    pub(crate) fn send(&mut self, x: Shipment) {
+    /// Puts up a cargo for the traders to carry, or sends it on its way.
+    pub(crate) fn send(&mut self, mut x: Shipment) {
+        if self.config.market.freight_waits > 0 {
+            x.by = Carrier::Waiting;
+            x.arrives = self.day + self.config.market.freight_waits;
+        } else {
+            self.send_by_suppliers(&mut x);
+        }
+        self.shipments.push(x);
+    }
+
+    fn send_by_suppliers(&mut self, x: &mut Shipment) {
+        x.by = Carrier::Suppliers;
+        x.arrives = self.day + u64::from(x.days);
+        // Goods from over the sea are fetched by the city's own shippers.
+        let paid = if self.settlements[x.from].population > 0 || x.stored { x.from } else { x.to };
+        self.settlements[paid].household_cash += std::mem::take(&mut x.fee);
         if self.config.market.cargoes_travel {
-            let loads = self.loads(&x);
+            let loads = self.loads(x);
             if let Some(mode) = self.carrier(x.from, x.to) {
                 self.wear(mode, x.from, x.to, loads);
             }
         }
-        self.shipments.push(x);
+    }
+
+    /// Lands every cargo that the suppliers' people have brought, and sends
+    /// those on that no trader came for.
+    pub(crate) fn land_cargoes(&mut self) {
+        let day = self.day;
+        for mut x in std::mem::take(&mut self.shipments) {
+            match x.by {
+                Carrier::Suppliers if x.arrives <= day => {
+                    if !self.cargo_lost(&x) {
+                        self.land(&x);
+                    }
+                }
+                Carrier::Waiting if x.arrives <= day => {
+                    self.send_by_suppliers(&mut x);
+                    self.shipments.push(x);
+                }
+                _ => self.shipments.push(x),
+            }
+        }
+    }
+
+    /// Puts a cargo in the market, or in the warehouse of those who sent for it.
+    pub(crate) fn land(&mut self, x: &Shipment) {
+        match self.settlements[x.to].merchants.stock.get_mut(x.good).filter(|_| x.stored) {
+            Some(held) => *held += x.amount,
+            None => self.settlements[x.to].stock[x.good] += x.amount,
+        }
+        self.totals.shipped[x.good] += x.amount;
+        if self.settlements[x.from].outside.is_some() {
+            self.totals.ordered_abroad[x.good] += x.amount;
+        }
+        self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
+    }
+
+    /// Counts a cargo as taken by robbers or the sea. Freight is paid on
+    /// delivery, so the buyer keeps that coin.
+    pub(crate) fn lose(&mut self, x: &Shipment) {
+        self.totals.lost[x.good] += x.amount;
+        if self.settlements[x.from].outside.is_some() {
+            self.totals.ordered_abroad[x.good] += x.amount;
+        }
+        let buyer = &mut self.settlements[x.to];
+        if x.stored {
+            buyer.merchants.cash += x.fee;
+        } else {
+            buyer.market_cash += x.fee;
+        }
     }
 
     /// Food of a good on its way to a town.
@@ -11624,16 +11714,12 @@ impl World {
             }
             let carriage = freight * got;
             self.settlements[city].market_cash -= cost + carriage;
-            // The carriers are the supplier's people. Goods from over the sea
-            // are fetched by the city's own shippers.
-            let carriers = if self.settlements[from].population > 0 { from } else { city };
             wanted -= got;
             // Some spoils on the way.
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
-            let sent = Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false };
+            let sent = Shipment { from, to: city, good: g, amount: sound, arrives: 0, stored: false, days, fee: carriage, by: Carrier::Waiting };
             self.send(sent);
-            self.settlements[carriers].household_cash += carriage;
         }
     }
 }
@@ -11693,7 +11779,7 @@ mod carrying {
 
 #[cfg(test)]
 mod travelling {
-    use super::Shipment;
+    use super::{Carrier, Shipment};
     use crate::{Config, World};
 
     fn world(travel: bool, chance: f64) -> World {
@@ -11710,7 +11796,7 @@ mod travelling {
         let pairs = (0..n).flat_map(|a| (0..n).map(move |b| (a, b)));
         let by_road = |&(a, b): &(usize, usize)| a != b && w.carrier(a, b).is_some_and(|m| !w.config.transports[m].quay);
         let (from, to) = pairs.into_iter().find(by_road).expect("two towns joined by road");
-        Shipment { from, to, good: 0, amount: 10.0, arrives: w.day, stored: false }
+        Shipment { from, to, good: 0, amount: 10.0, arrives: w.day, stored: false, days: 2, fee: 0.0, by: Carrier::Suppliers }
     }
 
     #[test]
@@ -12157,6 +12243,8 @@ impl World {
         // Food on its way belongs to the town that ordered it.
         for x in &self.shipments {
             towns[x.to].capital[0] += x.amount * self.config.goods[x.good].base_price;
+            // Set aside for the carriers.
+            towns[x.to].coin[3] += x.fee;
         }
         for t in &self.traders {
             let town = &mut towns[t.home];
@@ -12164,7 +12252,8 @@ impl World {
             let transport = &self.config.transports[t.mode];
             town.fleet[t.mode] += transport.capacity;
             town.capital[2] += transport.price;
-            if t.cargo.is_some() {
+            town.hold_used += t.freight_bulk();
+            if t.carries().is_some() {
                 town.hold_room += transport.capacity;
             }
             for (g, amount, _) in t.lots() {
@@ -12349,6 +12438,9 @@ impl World {
 
 use super::*;
 
+/// In a list of what a trader might load: freight for others.
+const FREIGHT: usize = usize::MAX;
+
 impl World {
     pub(crate) fn act(&mut self, i: usize) {
         if self.traders[i].retired {
@@ -12394,10 +12486,16 @@ impl World {
                     self.to_owners(here, spent);
                     self.restake(i, here);
                 }
-                if self.traders[i].cargo.is_some() {
+                let freight = self.traders[i].freight.is_some();
+                if freight || self.traders[i].cargo.is_some() {
                     // Still waiting to unload.
                     self.pay(i, here, self.resting(self.traders[i].mode));
-                    if !self.sell(i, here) {
+                }
+                if freight && !self.unload_freight(i, here) {
+                    return;
+                }
+                if self.traders[i].cargo.is_some() {
+                    if !self.sell(i, here, freight) {
                         self.move_on(i, here);
                         return;
                     }
@@ -12427,7 +12525,7 @@ impl World {
     fn restake(&mut self, i: usize, here: usize) {
         let start = self.config.traders.starting_cash;
         let cash = self.traders[i].cash;
-        if cash >= start * 0.2 || self.traders[i].cargo.is_some() || self.rng.unit() >= NEWCOMER {
+        if cash >= start * 0.2 || self.traders[i].carries().is_some() || self.rng.unit() >= NEWCOMER {
             return;
         }
         let stake = start - cash;
@@ -12507,7 +12605,7 @@ impl World {
                 continue;
             }
             let made = (self.worth(i) - t.mark + t.spent) / days as f64;
-            let poor = made < living[t.home] && t.cargo.is_none() && t.handling <= 0.0;
+            let poor = made < living[t.home] && t.carries().is_none() && t.handling <= 0.0;
             if poor && self.settlements[here].outside.is_none() {
                 based[t.home].0 -= 1;
                 self.retire(i, here);
@@ -12563,7 +12661,7 @@ impl World {
     /// A new carrier of this town, with this coin in hand.
     pub(crate) fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
         let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
-        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), freight: None, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
         match self.traders.iter().position(|t| t.retired) {
             Some(i) => self.traders[i] = new,
             None => self.traders.push(new),
@@ -12617,7 +12715,7 @@ impl World {
         let cash = self.traders[i].cash + resale;
         let top = |o: Vec<(f64, usize, usize, f64)>| o.iter().map(|o| o.0).fold(0.0, f64::max);
         let known = self.traders[i].known.iter().map(|k| (k.0, &k.1));
-        let now = top(self.options(here, current, self.traders[i].cash, known));
+        let now = top(self.options(here, current, self.traders[i].cash, known)).max(top(self.freight_offers(here, current)));
         // A quiet day is no reason to sell up; a long quiet spell is.
         if now <= 0.0 && self.day - self.traders[i].busy < PATIENCE {
             return;
@@ -12629,7 +12727,7 @@ impl World {
                 continue;
             }
             let news = self.beats[mode][here].iter().map(|&t| (t, &self.gossip[here][t]));
-            let other = top(self.options(here, mode, cash - price, news));
+            let other = top(self.options(here, mode, cash - price, news)).max(top(self.freight_offers(here, mode)));
             if other > now * SWITCH_GAIN && other > best.map_or(0.0, |b| b.0) {
                 best = Some((other, mode));
             }
@@ -12659,8 +12757,14 @@ impl World {
                 self.gossip[here][*town] = report.clone();
             }
         }
-        if self.traders[i].cargo.is_some() {
-            self.sell(i, here);
+        let freight = self.traders[i].freight.is_some();
+        if freight && !self.unload_freight(i, here) {
+            return;
+        }
+        if freight || self.traders[i].cargo.is_some() {
+            if self.traders[i].cargo.is_some() {
+                self.sell(i, here, freight);
+            }
             // The day of arrival is a day's work.
             self.work_cargo(i, here);
         }
@@ -12724,9 +12828,8 @@ impl World {
     }
 
     /// Unloads and sells, if there is room. Returns false if the trader must
-    /// wait.
-    fn sell(&mut self, i: usize, here: usize) -> bool {
-        let mut claimed = false;
+    /// wait. `claimed` says that they have a stall or berth for the day already.
+    fn sell(&mut self, i: usize, here: usize, mut claimed: bool) -> bool {
         if self.traders[i].extra.is_empty() {
             return self.sell_lot(i, here, &mut claimed);
         }
@@ -13012,10 +13115,16 @@ impl World {
             .iter()
             .filter_map(|k| self.routes[mode].get(here, k.0).map(|r| (k.0, r.days, self.span(r))))
             .collect();
-        let options = self.options(here, mode, cash, self.traders[i].known.iter().map(|k| (k.0, &k.1)));
+        let mut options = self.options(here, mode, cash, self.traders[i].known.iter().map(|k| (k.0, &k.1)));
+        options.extend(self.freight_offers(here, mode));
 
         // Traders differ: the better an option, the likelier it is picked.
-        if let Some((_, to, g, worth)) = self.pick(&options) {
+        let choice = self.pick(&options);
+        if let Some((_, to, FREIGHT, _)) = choice {
+            if self.haul(i, here, to) {
+                return;
+            }
+        } else if let Some((_, to, g, worth)) = choice {
             if !self.claim(i, here) {
                 return; // No room to load today.
             }
@@ -13091,7 +13200,10 @@ impl World {
             if self.config.market.fetch_backhaul && fetch.is_some_and(|f| f.1 == to) && self.backhaul(i, here, to) {
                 return;
             }
-            self.set_out(i, here, to);
+            // Better than going there empty.
+            if !self.haul(i, here, to) {
+                self.set_out(i, here, to);
+            }
         }
     }
 
@@ -13149,18 +13261,8 @@ impl World {
             if self.config.market.mixed_cargo && self.config.transports[self.traders[i].mode].quay {
                 laden += self.fill_hold(i, here, to, g, laden, keep);
             }
-            // A load too large for the day keeps them here until it is in.
-            let day = self.handled_in_a_day(self.traders[i].mode, here);
-            if day > 0.0 {
-                self.traders[i].handling += laden;
-                if self.traders[i].handling > day {
-                    self.traders[i].handling -= day;
-                    self.traders[i].bound = Some(to);
-                    return true;
-                }
-                self.traders[i].handling = 0.0;
-            }
-            self.set_out(i, here, to);
+            laden += self.take_freight(i, here, to, (capacity - laden).max(0.0));
+            self.load_up(i, here, to, laden);
             return true;
         }
         // Not worth it after all: hand the goods back.
@@ -13168,6 +13270,115 @@ impl World {
         self.settlements[here].market_cash -= spent - owed;
         self.settlements[here].merchants.stock.get_mut(g).map(|held| *held += stored);
         false
+    }
+
+    /// Leaves with a load, once it is in: one too large for the day keeps them.
+    fn load_up(&mut self, i: usize, here: usize, to: usize, laden: f64) {
+        let day = self.handled_in_a_day(self.traders[i].mode, here);
+        if day > 0.0 {
+            self.traders[i].handling += laden;
+            if self.traders[i].handling > day {
+                self.traders[i].handling -= day;
+                self.traders[i].bound = Some(to);
+                return;
+            }
+            self.traders[i].handling = 0.0;
+        }
+        self.set_out(i, here, to);
+    }
+
+    /// What carrying others' goods from here would earn a day, for each town
+    /// they are bound for, as `options` tells it for a trader's own.
+    fn freight_offers(&self, here: usize, mode: usize) -> Vec<(f64, usize, usize, f64)> {
+        let mut bound: std::collections::BTreeMap<usize, (f64, f64)> = Default::default();
+        for x in self.shipments.iter().filter(|x| x.by == Carrier::Waiting && x.from == here) {
+            let all = bound.entry(x.to).or_default();
+            all.0 += x.amount * self.config.goods[x.good].bulk;
+            all.1 += x.fee;
+        }
+        let transport = &self.config.transports[mode];
+        let offer = |(to, (bulk, fee)): (usize, (f64, f64))| {
+            let span = self.span(self.routes[mode].get(here, to)?);
+            let load = bulk.min(transport.capacity);
+            let lay = self.laytime(mode, here, to, load);
+            let profit = fee * load / bulk.max(1e-9) - span * transport.cost_per_day - lay * self.resting(mode);
+            (profit > 0.0).then_some((profit / (span + lay), to, FREIGHT, 0.0))
+        };
+        bound.into_iter().filter_map(offer).collect()
+    }
+
+    /// Takes others' goods bound for a town aboard, as far as there is room.
+    /// Returns their bulk.
+    fn take_freight(&mut self, i: usize, here: usize, to: usize, room: f64) -> f64 {
+        if self.config.market.freight_waits == 0 {
+            return 0.0;
+        }
+        let (mut taken, mut chief) = (0.0, (0, 0.0));
+        for k in 0..self.shipments.len() {
+            let x = &mut self.shipments[k];
+            if x.by != Carrier::Waiting || x.from != here || x.to != to || room - taken <= 1e-6 {
+                continue;
+            }
+            let bulk = x.amount * self.config.goods[x.good].bulk;
+            let share = ((room - taken) / bulk.max(1e-9)).min(1.0);
+            if share < 1.0 {
+                // The rest waits for the next.
+                let mut rest = x.clone();
+                rest.amount *= 1.0 - share;
+                rest.fee *= 1.0 - share;
+                x.amount -= rest.amount;
+                x.fee -= rest.fee;
+                self.shipments.push(rest);
+            }
+            let x = &mut self.shipments[k];
+            x.by = Carrier::Trader(i);
+            taken += bulk * share;
+            if bulk * share > chief.1 {
+                chief = (x.good, bulk * share);
+            }
+        }
+        if taken > 0.0 {
+            self.traders[i].freight = Some((chief.0, taken));
+            self.settlements[here].loads += taken;
+        }
+        taken
+    }
+
+    /// Goes to a town with nothing but others' goods. False if there are none
+    /// for it, or no place to load.
+    fn haul(&mut self, i: usize, here: usize, to: usize) -> bool {
+        let offered = |x: &Shipment| x.by == Carrier::Waiting && x.from == here && x.to == to;
+        if !self.shipments.iter().any(offered) || !self.claim(i, here) {
+            return false;
+        }
+        let room = self.config.transports[self.traders[i].mode].capacity;
+        let laden = self.take_freight(i, here, to, room);
+        self.traders[i].busy = self.day;
+        self.load_up(i, here, to, laden);
+        true
+    }
+
+    /// The shipments a trader has aboard, which are theirs no longer.
+    pub(crate) fn hand_over(&mut self, i: usize) -> Vec<Shipment> {
+        if self.traders[i].freight.take().is_none() {
+            return Vec::new();
+        }
+        let (aboard, others) = std::mem::take(&mut self.shipments).into_iter().partition(|x| x.by == Carrier::Trader(i));
+        self.shipments = others;
+        aboard
+    }
+
+    /// Lands others' goods and is paid for them, if there is a place to unload.
+    fn unload_freight(&mut self, i: usize, here: usize) -> bool {
+        if !self.claim(i, here) {
+            return false;
+        }
+        self.traders[i].handling += self.traders[i].freight_bulk();
+        for x in self.hand_over(i) {
+            self.land(&x);
+            self.traders[i].cash += x.fee;
+        }
+        true
     }
 
     /// Adds other goods for the same port to a load already aboard, the most
@@ -13309,6 +13520,66 @@ impl World {
             }
         }
         options.last().copied()
+    }
+}
+
+#[cfg(test)]
+mod freight {
+    use super::*;
+
+    fn world() -> World {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.market.cargoes_travel = true;
+        c.market.freight_waits = 5;
+        (c.bandits.chance_per_day, c.bandits.sea_chance) = (0.0, 0.0);
+        World::new(c)
+    }
+
+    #[test]
+    fn a_trader_is_paid_for_what_they_deliver() {
+        let mut w = world();
+        let (i, from) = w.traders.iter().enumerate().find_map(|(i, t)| if let Place::At(s) = t.place { Some((i, s)) } else { None }).unwrap();
+        let mode = w.traders[i].mode;
+        let to = (0..w.settlements.len()).find(|&t| t != from && w.settlements[t].outside.is_none() && w.routes[mode].get(from, t).is_some()).unwrap();
+        // Twice what the vehicle holds.
+        let amount = 2.0 * w.config.transports[mode].capacity / w.config.goods[0].bulk;
+        w.shipments.clear();
+        w.send(Shipment { from, to, good: 0, amount, arrives: 0, stored: false, days: 3, fee: 10.0, by: Carrier::Waiting });
+        assert!(w.freight_offers(from, mode).iter().any(|o| o.1 == to));
+        let (coin, all, cash, stock) = (w.total_money(), w.goods_in_world(0), w.traders[i].cash, w.settlements[to].stock[0]);
+        (w.traders[i].cargo, w.settlements[from].stalls_used, w.settlements[from].berths_used) = (None, 0, 0);
+        assert!(w.haul(i, from, to));
+        assert_eq!(w.shipments.iter().filter(|x| x.by == Carrier::Waiting).map(|x| x.amount).sum::<f64>(), amount / 2.0);
+        (w.settlements[to].stalls_used, w.settlements[to].berths_used) = (0, 0);
+        assert!(w.unload_freight(i, to));
+        assert!((w.traders[i].cash - cash - 5.0).abs() < 1e-9);
+        assert!((w.settlements[to].stock[0] - stock - amount / 2.0).abs() < 1e-9);
+        assert!(w.traders[i].freight.is_none());
+        assert!((w.total_money() - coin).abs() < 1e-6 && (w.goods_in_world(0) - all).abs() < 1e-6);
+        // Nobody comes for the rest, so that the supplier's people take it.
+        w.day += 5;
+        w.land_cargoes();
+        assert!(w.shipments.iter().all(|x| x.by == Carrier::Suppliers && x.fee == 0.0));
+        assert!((w.total_money() - coin).abs() < 1e-6);
+    }
+
+    #[test]
+    fn traders_carry_freight_and_no_coin_goes_astray() {
+        let mut w = world();
+        let coin = w.total_money() - w.totals.minted;
+        let mut carried = 0;
+        for _ in 0..400 {
+            w.step();
+            carried += w.traders.iter().filter(|t| t.freight.is_some()).count();
+            for (i, t) in w.traders.iter().enumerate() {
+                let aboard: f64 = w.shipments.iter().filter(|x| x.by == Carrier::Trader(i)).map(|x| x.amount * w.config.goods[x.good].bulk).sum();
+                assert!((aboard - t.freight_bulk()).abs() < 1e-6);
+                assert!(aboard + t.lots().map(|(g, n, _)| n * w.config.goods[g].bulk).sum::<f64>() < w.config.transports[t.mode].capacity * 1.001);
+            }
+        }
+        assert!(carried > 0, "nobody carried freight");
+        assert!((w.total_money() - w.totals.minted - coin).abs() < 1e-3);
     }
 }
 
@@ -18987,7 +19258,7 @@ fn holders(w: &World) -> [f64; HOLDERS.len()] {
         held[4] += town.sites.iter().map(|x| x.cash).sum::<f64>();
         held[5] += town.merchants.cash;
     }
-    held[5] += w.traders.iter().map(|t| t.cash).sum::<f64>();
+    held[5] += w.traders.iter().map(|t| t.cash).sum::<f64>() + w.freight_due();
     held[7] = w.treasury + w.lords.iter().map(|l| l.purse).sum::<f64>();
     held
 }
@@ -19630,7 +19901,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         households += w.household_coin_gini();
         work.iter_mut().zip(w.hands_by_work()).for_each(|(a, b)| *a += b);
         for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
-            let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
+            let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum::<f64>() + t.freight_bulk();
             if held > 0.0 {
                 filled += held / w.config.transports[t.mode].capacity;
                 loaded += 1.0;
@@ -21466,7 +21737,7 @@ impl Dock {
                 carts += 1;
                 (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, crate::sprites::length(transport.craft()) * bu)
             };
-            later.vehicle(transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
+            later.vehicle(transport.craft(), t.carries().is_some(), pos, long, way, now, i, false);
         }
     }
 }
@@ -23199,8 +23470,8 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
 
     let (mut held, mut room, mut moving) = (0.0, 0.0, 0.0);
     for t in w.traders.iter().filter(|t| !t.retired && town.is_none_or(|s| t.home == s)) {
-        if t.cargo.is_some() {
-            held += t.shown().map(|(g, amount, _)| amount * c.goods[g].bulk).sum::<f64>();
+        if t.carries().is_some() {
+            held += t.freight_bulk() + t.shown().map(|(g, amount, _)| amount * c.goods[g].bulk).sum::<f64>();
             room += c.transports[t.mode].capacity;
             moving += 1.0;
         }
@@ -26384,7 +26655,9 @@ impl App {
             Place::At(s) => format!("In {}", name(s)),
             Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
         };
-        let lots: Vec<String> = t.shown().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
+        let own = t.shown().map(|(g, n, _)| real::named(&w.config, g, n));
+        let freight = w.freight_of(i).map(|(g, n)| format!("{} for others", real::named(&w.config, g, n)));
+        let lots: Vec<String> = own.chain(freight).collect();
         let cargo = if lots.is_empty() { "carrying nothing".to_string() } else { format!("carrying {}", lots.join(", ")) };
         let mut stop = false;
         egui::Window::new("following")
@@ -26631,15 +26904,15 @@ impl App {
                 continue;
             }
             *legs.entry((t.mode, from.min(to), from.max(to))).or_insert(0u32) += 1;
-            let color = t.cargo.map_or(EMPTY, |(g, _)| hex(&w.config.goods[g].color));
+            let color = t.carries().map_or(EMPTY, |g| hex(&w.config.goods[g].color));
             // Bigger vehicles are drawn bigger; boats are square.
             let transport = &w.config.transports[t.mode];
             // Small, and smaller still when empty, so that towns can be seen.
-            let size = (1.1 + (transport.capacity as f32).sqrt() * 0.25).min(4.5) * grow * if t.cargo.is_some() { 1.0 } else { 0.7 };
+            let size = (1.1 + (transport.capacity as f32).sqrt() * 0.25).min(4.5) * grow * if t.carries().is_some() { 1.0 } else { 0.7 };
             let Some((at, way)) = positions[i] else { continue };
             let pos = origin + at * tile;
             if area.expand(20.0).contains(pos) {
-                dots.push((i, pos, color, size, transport.craft(), way, t.cargo.map(|c| c.0)));
+                dots.push((i, pos, color, size, transport.craft(), way, t.carries()));
             }
         }
         // Water legs and railway lines in use, easing in and out likewise.
@@ -26688,7 +26961,7 @@ impl App {
         // Ordered food on its way: one boat or cart for each pair of towns.
         if unit * sprites::length(art::Craft::Cart) >= 4.0 {
             let mut run = std::collections::HashSet::new();
-            for x in &w.shipments {
+            for x in w.shipments.iter().filter(|x| x.by == sim_core::Carrier::Suppliers) {
                 if run.len() >= 40 || !run.insert((x.from, x.to)) {
                     continue;
                 }
@@ -30978,7 +31251,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let way = Vec2::new(if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 }, 0.3 * (art::jitter(i, 15) - 0.5));
                 (spot, bu * crate::sprites::length(craft), way)
             };
-            later.vehicle(craft, t.cargo.is_some(), pos, long, way, time, i, false);
+            later.vehicle(craft, t.carries().is_some(), pos, long, way, time, i, false);
             if follow == Some(i) {
                 later.over(move || {
                     painter.circle_stroke(pos, long * 0.7, Stroke::new(2.5, crate::PICKED));
@@ -30987,7 +31260,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             let r = long * 0.4;
             let body = Rect::from_center_size(pos, Vec2::splat(r * 2.2));
             if hits.over(body) {
-                let lots: Vec<String> = t.shown().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
+                let own = t.shown().map(|(g, n, _)| real::named(&w.config, g, n));
+                let freight = w.freight_of(i).map(|(g, n)| format!("{} for others", real::named(&w.config, g, n)));
+                let lots: Vec<String> = own.chain(freight).collect();
                 let cargo = if lots.is_empty() { "no load".to_string() } else { lots.join(", ") };
                 let card = Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
                     .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
@@ -33611,6 +33886,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Meals a day the land about a site must give for each person of the smallest town |
 | `market.cargoes_travel` | false | false | false | v0.30.377 | D-051 | Food ordered ahead and merchants' cargoes wear roads, can be robbed and can carry sickness, as traders' loads do. Buyers allow for the loss |
+| `market.freight_waits` | 0 | 0 | 0 | v0.30.379 | D-051 | Days ordered food and merchants' cargoes wait for a trader with room, who is paid on delivery. After that the supplier's people carry them. 0: always the supplier's people |
 | `market.count_laytime` | false | false | false | v0.30.374 | D-051 | Traders reckon with the days and cost of loading and unloading before they choose a trip |
 | `haulage.own_deposits` | false | false | false | v0.30.374 | D-051 | Woods and mines a town uses up are those on the land it holds, not all in the square about it |
 | `elite.at_seat` | 0.0 | 0.0 | 0.0 | v0.30.369 | D-049 | Of that, the share spent at the seat itself |
@@ -33701,6 +33977,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-052 | v0.30.379 | agent, on the [architectural review](reviews/2026-12-30-architecture-372.md) | Ordered food and merchants' cargoes can wait for a trader with room, who is paid on delivery: `market.freight_waits`, 0 (off). What nobody takes in that time goes with the supplier's people, as now. Buyers put the freight by, and keep it if the goods are lost. | fingerprints unchanged; not recorded, 8 years on one map: with 5 days traders take 3% in 1400 and 12% in 1850, two thirds of it by rail; R-067 to R-070 to run | current |
 | D-051 | v0.30.374 | agent, on the [code review](reviews/2026-12-30-code-review-372.md) and the [architectural review](reviews/2026-12-30-architecture-372.md) the owner sent | Trains load at their station. Three new settings, all without effect until set: `transport.at_rest` (1 everywhere), `market.count_laytime` and `haulage.own_deposits` (both off). Merged shops keep each upgrade, lords pay no patrols where nobody lives, and a deserted market's debt is paid from what is left there. Next in the code: `lib.rs` split and shared measures, without changing a fingerprint; then orders that travel as goods do, behind switches. | fingerprints unchanged; R-060, R-062 and R-063 to run. Since then: `lib.rs` split (v0.30.375) and measures shared (`measures.rs`). R-064, for `haulage.own_deposits`, was dropped: nothing runs out in either pack, so it changes nothing. First step of cargoes that travel (v0.30.377): `market.cargoes_travel`, off, with R-065 and R-066 to run; taken before the code for moving coin, as it bears on history and gives something to measure | current |
 | D-050 | v0.30.372 | owner: "Prioritizing llm/silk-and-sails-source.txt So Uploads Never Truncate Code" | Two generated files in place of one. The first has the code and the records in use, in the owner's order: how the repository works, engine, worlds, tests, app, then settings, decisions, the queue with the trials still to run, and the five newest results. The second has all else, and the first lists it, so that nothing looks missing. | [review](reviews/2026-12-30-bundle-split.md) | current |
 | D-049 | v0.30.369 | agent, on the [code review](reviews/2026-12-30-code-review-368.md) the owner sent | Faults found by the review are mended without a switch: a new village has its land before its stocks and hands are planned, and a ruin settled again keeps its quays, stations and dug-out mines. A workshop makes no more than it can pay the inputs of, where it could run into debt. `elite.at_seat` is read at last, and set to 0 in both packs, as they have always run; a half is only a trial (R-061). Output a head no longer takes off what goes into houses, works and tools. | tests; no run has yet compared before and after | current |
@@ -33855,6 +34132,11 @@ R-056-gate-m-more-villages | Gate M: more villages and smaller towns, with price
 R-055-gate-m-prices-by-wealth | Gate M: a town's wealth moves its prices from half to twice, over the 1400 candidate, deaths dated from sources and the salt works, 8 maps, 1400 to 1870 | target/abl/scorecard trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-066: what changes when ordered food and merchants' cargoes travel as goods do? (D-051)
 R-066-cargoes-travel-1850 | Orders and merchants' cargoes wear roads, are robbed and carry sickness, 1850, 30 years | target/abl/scorecard trials/cargoes/a_on_the_road.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+# R-067 to R-070: what if traders carry ordered food for pay, at the packs' rate and at one that pays? (D-052, Q-061)
+R-067-freight-by-traders | Traders carry orders and merchants' cargoes for pay, 1400, 30 years | target/abl/scorecard trials/cargoes/b_by_traders.toml --maps 8 --lucks 3
+R-068-freight-that-pays | The same, for freight that pays for the vehicle, 1400, 30 years | target/abl/scorecard trials/cargoes/c_freight_that_pays.toml --maps 8 --lucks 3
+R-069-freight-by-traders-1850 | Traders carry orders and merchants' cargoes for pay, 1850, 30 years | target/abl/scorecard trials/cargoes/b_by_traders.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-070-freight-that-pays-1850 | The same, for freight that pays for the vehicle, 1850, 30 years | target/abl/scorecard trials/cargoes/c_freight_that_pays.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-061: does coin at the lords' seats, or crafts kept to towns, stop the great towns' decline? (Q-052)
 R-061-seats-and-town-crafts | Half of what lords pay out spent at their seat, and weaving, smelting and smithing kept to larger towns, 1400 to 1870; compare R-060 | tools/try-each.sh "trials/living/e_household_at_seat.toml trials/living/f_town_crafts.toml" target/abl/diagnose --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-057: do lords, guilds and town law, not only pay, decide who moves to town? (Q-057, Q-054)
@@ -34672,6 +34954,30 @@ coin_factor_max = 2.0
 # sickness, as traders' loads do. Off in the packs until measured (R-065, R-066).
 [market]
 cargoes_travel = true
+
+===== FILE: trials/cargoes/b_by_traders.toml =====
+
+# As a_on_the_road.toml, and traders with room carry these cargoes for pay. Those that
+# no trader has taken in five days go with the supplier's people. Five is a guess.
+[market]
+cargoes_travel = true
+freight_waits = 5
+
+===== FILE: trials/cargoes/c_freight_that_pays.toml =====
+
+# As b_by_traders.toml, with freight that pays for the vehicle. The packs pay 0.05 a day
+# for a unit of bulk by road, half of what a full wagon costs its owner (1.0 for 10
+# units); other vehicles in proportion. 0.15 leaves half as much again for loading
+# time and empty ways back, which is a guess.
+[market]
+cargoes_travel = true
+freight_waits = 5
+
+[provision]
+freight = 0.15
+
+[merchants]
+freight = 0.15
 
 ===== FILE: trials/living/e_household_at_seat.toml =====
 

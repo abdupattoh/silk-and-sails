@@ -183,6 +183,8 @@ impl World {
         // Food on its way belongs to the town that ordered it.
         for x in &self.shipments {
             towns[x.to].capital[0] += x.amount * self.config.goods[x.good].base_price;
+            // Set aside for the carriers.
+            towns[x.to].coin[3] += x.fee;
         }
         for t in &self.traders {
             let town = &mut towns[t.home];
@@ -190,7 +192,8 @@ impl World {
             let transport = &self.config.transports[t.mode];
             town.fleet[t.mode] += transport.capacity;
             town.capital[2] += transport.price;
-            if t.cargo.is_some() {
+            town.hold_used += t.freight_bulk();
+            if t.carries().is_some() {
                 town.hold_room += transport.capacity;
             }
             for (g, amount, _) in t.lots() {

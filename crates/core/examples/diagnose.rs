@@ -178,7 +178,7 @@ fn holders(w: &World) -> [f64; HOLDERS.len()] {
         held[4] += town.sites.iter().map(|x| x.cash).sum::<f64>();
         held[5] += town.merchants.cash;
     }
-    held[5] += w.traders.iter().map(|t| t.cash).sum::<f64>();
+    held[5] += w.traders.iter().map(|t| t.cash).sum::<f64>() + w.freight_due();
     held[7] = w.treasury + w.lords.iter().map(|l| l.purse).sum::<f64>();
     held
 }

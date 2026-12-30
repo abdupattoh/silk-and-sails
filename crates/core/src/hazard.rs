@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use crate::config::Event;
 use crate::rng::Rng;
 use crate::config::Post;
-use crate::{Place, Shipment, World};
+use crate::{Carrier, Place, Shipment, World};
 
 /// A misfortune under way.
 #[derive(Clone, Debug)]
@@ -289,7 +289,7 @@ impl World {
             Place::Road { from, to, left: 1 } => Some((from, to, 1.0)),
             _ => None,
         });
-        let cargoes = self.shipments.iter().filter(|x| self.config.market.cargoes_travel && x.arrives <= day);
+        let cargoes = self.shipments.iter().filter(|x| self.config.market.cargoes_travel && x.by == Carrier::Suppliers && x.arrives <= day);
         let coming: Vec<(usize, usize, f64)> = traders.chain(cargoes.map(|x| (x.from, x.to, self.loads(x).min(1.0)))).collect();
         for t in &self.troubles {
             let event = &self.config.events[t.kind];
@@ -350,7 +350,7 @@ impl World {
     /// Share of cargoes from one town to another that are not lost on the way.
     /// All of them, unless cargoes travel as traders do.
     pub(crate) fn arriving(&self, from: usize, to: usize) -> f64 {
-        if !self.config.market.cargoes_travel {
+        if !self.config.market.cargoes_travel && self.config.market.freight_waits == 0 {
             return 1.0;
         }
         let Some(mode) = self.carrier(from, to) else { return 1.0 };
@@ -359,12 +359,15 @@ impl World {
 
     /// Whether a cargo that should land today was taken on the way.
     pub(crate) fn cargo_lost(&mut self, x: &Shipment) -> bool {
+        if !self.config.market.cargoes_travel {
+            return false;
+        }
         let safe = self.arriving(x.from, x.to);
         let which = (x.good * 2 + usize::from(x.stored)) as u64;
         if safe >= 1.0 || Rng::keyed(self.luck, &[self.day, CARGO_LOST, x.from as u64, x.to as u64, which]).unit() < safe {
             return false;
         }
-        self.totals.lost[x.good] += x.amount;
+        self.lose(x);
         self.robberies += 1;
         true
     }
@@ -384,6 +387,9 @@ impl World {
         }
         self.traders[i].cargo = None;
         self.traders[i].extra.clear();
+        for x in self.hand_over(i) {
+            self.lose(&x);
+        }
         self.robberies += 1;
     }
 }

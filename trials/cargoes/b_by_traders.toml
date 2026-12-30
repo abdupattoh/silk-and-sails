@@ -1,0 +1,5 @@
+# As a_on_the_road.toml, and traders with room carry these cargoes for pay. Those that
+# no trader has taken in five days go with the supplier's people. Five is a guess.
+[market]
+cargoes_travel = true
+freight_waits = 5

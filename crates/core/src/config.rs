@@ -1413,6 +1413,11 @@ pub struct Market {
     /// allow for what is lost.
     #[serde(default)]
     pub cargoes_travel: bool,
+    /// Days that ordered food and merchants' cargoes wait for a trader with
+    /// room to carry them for pay. After that, or always at 0, the supplier's
+    /// people take them.
+    #[serde(default)]
+    pub freight_waits: u64,
     /// A boat takes further goods for the same port, filling its hold until
     /// none pays.
     #[serde(default)]

@@ -397,7 +397,7 @@ impl Dock {
                 carts += 1;
                 (pos + Vec2::new(run.y, -run.x) * 0.4 * bu, run, crate::sprites::length(transport.craft()) * bu)
             };
-            later.vehicle(transport.craft(), t.cargo.is_some(), pos, long, way, now, i, false);
+            later.vehicle(transport.craft(), t.carries().is_some(), pos, long, way, now, i, false);
         }
     }
 }

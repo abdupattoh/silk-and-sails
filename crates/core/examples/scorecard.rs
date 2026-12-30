@@ -131,7 +131,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         households += w.household_coin_gini();
         work.iter_mut().zip(w.hands_by_work()).for_each(|(a, b)| *a += b);
         for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
-            let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
+            let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum::<f64>() + t.freight_bulk();
             if held > 0.0 {
                 filled += held / w.config.transports[t.mode].capacity;
                 loaded += 1.0;

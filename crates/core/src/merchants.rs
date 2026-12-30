@@ -3,7 +3,7 @@
 //! what a town eats in late winter. Where their own town runs short they send
 //! for a whole cargo from another's warehouse.
 
-use crate::{Move, Shipment, World};
+use crate::{Carrier, Shipment, World};
 
 /// What one town's merchants have between them.
 #[derive(Clone, Debug, Default)]
@@ -114,10 +114,8 @@ impl World {
             self.settlements[from].merchants.stock[g] -= amount;
             let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
             self.totals.spoiled[g] += amount - sound;
-            let sent = Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true };
-            // The carriers are the supplier's people.
+            let sent = Shipment { from, to, good: g, amount: sound, arrives: 0, stored: true, days, fee: carriage, by: Carrier::Waiting };
             self.send(sent);
-            self.settlements[from].household_cash += carriage;
             wanted -= amount;
         }
     }
@@ -130,30 +128,6 @@ impl World {
                 self.settlements[s].merchants.stock[g] -= lost;
                 self.totals.spoiled[g] += lost;
             }
-        }
-    }
-
-    /// Lands every cargo that has arrived, in the market or in the warehouse of
-    /// those who sent for it.
-    pub(crate) fn land_cargoes(&mut self) {
-        let day = self.day;
-        for x in std::mem::take(&mut self.shipments) {
-            if x.arrives > day {
-                self.shipments.push(x);
-                continue;
-            }
-            if self.settlements[x.from].outside.is_some() {
-                self.totals.ordered_abroad[x.good] += x.amount;
-            }
-            if self.cargo_lost(&x) {
-                continue;
-            }
-            match self.settlements[x.to].merchants.stock.get_mut(x.good).filter(|_| x.stored) {
-                Some(held) => *held += x.amount,
-                None => self.settlements[x.to].stock[x.good] += x.amount,
-            }
-            self.totals.shipped[x.good] += x.amount;
-            self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
         }
     }
 }

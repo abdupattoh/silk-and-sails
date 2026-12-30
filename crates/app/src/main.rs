@@ -1088,7 +1088,9 @@ impl App {
             Place::At(s) => format!("In {}", name(s)),
             Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
         };
-        let lots: Vec<String> = t.shown().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
+        let own = t.shown().map(|(g, n, _)| real::named(&w.config, g, n));
+        let freight = w.freight_of(i).map(|(g, n)| format!("{} for others", real::named(&w.config, g, n)));
+        let lots: Vec<String> = own.chain(freight).collect();
         let cargo = if lots.is_empty() { "carrying nothing".to_string() } else { format!("carrying {}", lots.join(", ")) };
         let mut stop = false;
         egui::Window::new("following")
@@ -1335,15 +1337,15 @@ impl App {
                 continue;
             }
             *legs.entry((t.mode, from.min(to), from.max(to))).or_insert(0u32) += 1;
-            let color = t.cargo.map_or(EMPTY, |(g, _)| hex(&w.config.goods[g].color));
+            let color = t.carries().map_or(EMPTY, |g| hex(&w.config.goods[g].color));
             // Bigger vehicles are drawn bigger; boats are square.
             let transport = &w.config.transports[t.mode];
             // Small, and smaller still when empty, so that towns can be seen.
-            let size = (1.1 + (transport.capacity as f32).sqrt() * 0.25).min(4.5) * grow * if t.cargo.is_some() { 1.0 } else { 0.7 };
+            let size = (1.1 + (transport.capacity as f32).sqrt() * 0.25).min(4.5) * grow * if t.carries().is_some() { 1.0 } else { 0.7 };
             let Some((at, way)) = positions[i] else { continue };
             let pos = origin + at * tile;
             if area.expand(20.0).contains(pos) {
-                dots.push((i, pos, color, size, transport.craft(), way, t.cargo.map(|c| c.0)));
+                dots.push((i, pos, color, size, transport.craft(), way, t.carries()));
             }
         }
         // Water legs and railway lines in use, easing in and out likewise.
@@ -1392,7 +1394,7 @@ impl App {
         // Ordered food on its way: one boat or cart for each pair of towns.
         if unit * sprites::length(art::Craft::Cart) >= 4.0 {
             let mut run = std::collections::HashSet::new();
-            for x in &w.shipments {
+            for x in w.shipments.iter().filter(|x| x.by == sim_core::Carrier::Suppliers) {
                 if run.len() >= 40 || !run.insert((x.from, x.to)) {
                     continue;
                 }

@@ -87,6 +87,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Meals a day the land about a site must give for each person of the smallest town |
 | `market.cargoes_travel` | false | false | false | v0.30.377 | D-051 | Food ordered ahead and merchants' cargoes wear roads, can be robbed and can carry sickness, as traders' loads do. Buyers allow for the loss |
+| `market.freight_waits` | 0 | 0 | 0 | v0.30.379 | D-051 | Days ordered food and merchants' cargoes wait for a trader with room, who is paid on delivery. After that the supplier's people carry them. 0: always the supplier's people |
 | `market.count_laytime` | false | false | false | v0.30.374 | D-051 | Traders reckon with the days and cost of loading and unloading before they choose a trip |
 | `haulage.own_deposits` | false | false | false | v0.30.374 | D-051 | Woods and mines a town uses up are those on the land it holds, not all in the square about it |
 | `elite.at_seat` | 0.0 | 0.0 | 0.0 | v0.30.369 | D-049 | Of that, the share spent at the seat itself |

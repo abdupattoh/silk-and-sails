@@ -554,8 +554,8 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
 
     let (mut held, mut room, mut moving) = (0.0, 0.0, 0.0);
     for t in w.traders.iter().filter(|t| !t.retired && town.is_none_or(|s| t.home == s)) {
-        if t.cargo.is_some() {
-            held += t.shown().map(|(g, amount, _)| amount * c.goods[g].bulk).sum::<f64>();
+        if t.carries().is_some() {
+            held += t.freight_bulk() + t.shown().map(|(g, amount, _)| amount * c.goods[g].bulk).sum::<f64>();
             room += c.transports[t.mode].capacity;
             moving += 1.0;
         }

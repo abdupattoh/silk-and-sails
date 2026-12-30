@@ -2,7 +2,7 @@
 //! for what it earns, which crowds grain out, so a town past a certain size
 //! orders its food ahead from places with some to spare.
 
-use crate::World;
+use crate::{Move, World};
 
 /// Food ordered and on its way.
 #[derive(Clone, Debug)]
@@ -14,6 +14,22 @@ pub struct Shipment {
     pub arrives: u64,
     /// Bound for a merchant's warehouse rather than the market.
     pub stored: bool,
+    /// Days the supplier's people would take over the way.
+    pub days: u32,
+    /// Coin the buyer has put by for whoever carries it, until it is paid.
+    pub fee: f64,
+    pub by: Carrier,
+}
+
+/// Who has a shipment in hand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Carrier {
+    /// The supplier's own people: it lands on the day it `arrives`.
+    Suppliers,
+    /// Nobody yet: it waits for a trader until the day it `arrives`.
+    Waiting,
+    /// This trader, who lands it when they get there.
+    Trader(usize),
 }
 
 impl World {
@@ -45,15 +61,77 @@ impl World {
         self.carrier(x.from, x.to).map_or(0.0, |m| x.amount * self.config.goods[x.good].bulk / self.config.transports[m].capacity)
     }
 
-    /// Sends a cargo on its way.
-    pub(crate) fn send(&mut self, x: Shipment) {
+    /// Puts up a cargo for the traders to carry, or sends it on its way.
+    pub(crate) fn send(&mut self, mut x: Shipment) {
+        if self.config.market.freight_waits > 0 {
+            x.by = Carrier::Waiting;
+            x.arrives = self.day + self.config.market.freight_waits;
+        } else {
+            self.send_by_suppliers(&mut x);
+        }
+        self.shipments.push(x);
+    }
+
+    fn send_by_suppliers(&mut self, x: &mut Shipment) {
+        x.by = Carrier::Suppliers;
+        x.arrives = self.day + u64::from(x.days);
+        // Goods from over the sea are fetched by the city's own shippers.
+        let paid = if self.settlements[x.from].population > 0 || x.stored { x.from } else { x.to };
+        self.settlements[paid].household_cash += std::mem::take(&mut x.fee);
         if self.config.market.cargoes_travel {
-            let loads = self.loads(&x);
+            let loads = self.loads(x);
             if let Some(mode) = self.carrier(x.from, x.to) {
                 self.wear(mode, x.from, x.to, loads);
             }
         }
-        self.shipments.push(x);
+    }
+
+    /// Lands every cargo that the suppliers' people have brought, and sends
+    /// those on that no trader came for.
+    pub(crate) fn land_cargoes(&mut self) {
+        let day = self.day;
+        for mut x in std::mem::take(&mut self.shipments) {
+            match x.by {
+                Carrier::Suppliers if x.arrives <= day => {
+                    if !self.cargo_lost(&x) {
+                        self.land(&x);
+                    }
+                }
+                Carrier::Waiting if x.arrives <= day => {
+                    self.send_by_suppliers(&mut x);
+                    self.shipments.push(x);
+                }
+                _ => self.shipments.push(x),
+            }
+        }
+    }
+
+    /// Puts a cargo in the market, or in the warehouse of those who sent for it.
+    pub(crate) fn land(&mut self, x: &Shipment) {
+        match self.settlements[x.to].merchants.stock.get_mut(x.good).filter(|_| x.stored) {
+            Some(held) => *held += x.amount,
+            None => self.settlements[x.to].stock[x.good] += x.amount,
+        }
+        self.totals.shipped[x.good] += x.amount;
+        if self.settlements[x.from].outside.is_some() {
+            self.totals.ordered_abroad[x.good] += x.amount;
+        }
+        self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
+    }
+
+    /// Counts a cargo as taken by robbers or the sea. Freight is paid on
+    /// delivery, so the buyer keeps that coin.
+    pub(crate) fn lose(&mut self, x: &Shipment) {
+        self.totals.lost[x.good] += x.amount;
+        if self.settlements[x.from].outside.is_some() {
+            self.totals.ordered_abroad[x.good] += x.amount;
+        }
+        let buyer = &mut self.settlements[x.to];
+        if x.stored {
+            buyer.merchants.cash += x.fee;
+        } else {
+            buyer.market_cash += x.fee;
+        }
     }
 
     /// Food of a good on its way to a town.
@@ -204,16 +282,12 @@ impl World {
             }
             let carriage = freight * got;
             self.settlements[city].market_cash -= cost + carriage;
-            // The carriers are the supplier's people. Goods from over the sea
-            // are fetched by the city's own shippers.
-            let carriers = if self.settlements[from].population > 0 { from } else { city };
             wanted -= got;
             // Some spoils on the way.
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
-            let sent = Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false };
+            let sent = Shipment { from, to: city, good: g, amount: sound, arrives: 0, stored: false, days, fee: carriage, by: Carrier::Waiting };
             self.send(sent);
-            self.settlements[carriers].household_cash += carriage;
         }
     }
 }
@@ -273,7 +347,7 @@ mod carrying {
 
 #[cfg(test)]
 mod travelling {
-    use super::Shipment;
+    use super::{Carrier, Shipment};
     use crate::{Config, World};
 
     fn world(travel: bool, chance: f64) -> World {
@@ -290,7 +364,7 @@ mod travelling {
         let pairs = (0..n).flat_map(|a| (0..n).map(move |b| (a, b)));
         let by_road = |&(a, b): &(usize, usize)| a != b && w.carrier(a, b).is_some_and(|m| !w.config.transports[m].quay);
         let (from, to) = pairs.into_iter().find(by_road).expect("two towns joined by road");
-        Shipment { from, to, good: 0, amount: 10.0, arrives: w.day, stored: false }
+        Shipment { from, to, good: 0, amount: 10.0, arrives: w.day, stored: false, days: 2, fee: 0.0, by: Carrier::Suppliers }
     }
 
     #[test]

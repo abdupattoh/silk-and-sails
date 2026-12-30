@@ -475,6 +475,7 @@ impl World {
                     cargo: None,
                     paid: 0.0,
                     extra: Vec::new(),
+                    freight: None,
                                         handling: 0.0,
                     bound: None,
                     busy: 0,

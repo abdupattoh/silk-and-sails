@@ -1,0 +1,13 @@
+# As b_by_traders.toml, with freight that pays for the vehicle. The packs pay 0.05 a day
+# for a unit of bulk by road, half of what a full wagon costs its owner (1.0 for 10
+# units); other vehicles in proportion. 0.15 leaves half as much again for loading
+# time and empty ways back, which is a guess.
+[market]
+cargoes_travel = true
+freight_waits = 5
+
+[provision]
+freight = 0.15
+
+[merchants]
+freight = 0.15

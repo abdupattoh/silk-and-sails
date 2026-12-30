@@ -39,7 +39,7 @@ use opening::*;
 use production::*;
 pub use land::{Farmstead, Holding};
 pub use merchants::Merchants;
-pub use provision::Shipment;
+pub use provision::{Carrier, Shipment};
 mod works;
 mod kit;
 pub mod snap;
@@ -382,6 +382,8 @@ pub struct Trader {
     /// Further goods in a mixed cargo: good, amount and what a unit cost.
     /// Empty whenever `cargo` is.
     pub(crate) extra: Vec<(usize, f64, f64)>,
+    /// Goods carried for others for pay: the chief one and the bulk of all.
+    pub freight: Option<(usize, f64)>,
     /// Bulk still to be loaded or unloaded, while they wait where they are.
     pub handling: f64,
     /// Where they will set out for once loaded.
@@ -400,6 +402,16 @@ pub struct Trader {
 }
 
 impl Trader {
+    /// The chief good aboard, their own or others', if any.
+    pub fn carries(&self) -> Option<usize> {
+        self.cargo.or(self.freight).map(|c| c.0)
+    }
+
+    /// Bulk aboard that is others' goods.
+    pub fn freight_bulk(&self) -> f64 {
+        self.freight.map_or(0.0, |f| f.1)
+    }
+
     /// What a unit of the load cost.
     pub fn paid(&self) -> f64 {
         self.paid
@@ -674,6 +686,17 @@ impl World {
             + self.traders.iter().map(|t| t.cash).sum::<f64>()
             + self.treasury
             + self.lords.iter().map(|l| l.purse).sum::<f64>()
+            + self.freight_due()
+    }
+
+    /// Others' goods that a trader carries: good and amount.
+    pub fn freight_of(&self, i: usize) -> impl Iterator<Item = (usize, f64)> + '_ {
+        self.shipments.iter().filter(move |x| x.by == Carrier::Trader(i)).map(|x| (x.good, x.amount))
+    }
+
+    /// Coin put by to pay for freight that has not been delivered.
+    pub fn freight_due(&self) -> f64 {
+        self.shipments.iter().map(|x| x.fee).sum()
     }
 
     /// Units of a good in markets and packs.

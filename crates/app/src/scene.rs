@@ -900,7 +900,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 let way = Vec2::new(if art::jitter(i, 14) < 0.5 { -1.0 } else { 1.0 }, 0.3 * (art::jitter(i, 15) - 0.5));
                 (spot, bu * crate::sprites::length(craft), way)
             };
-            later.vehicle(craft, t.cargo.is_some(), pos, long, way, time, i, false);
+            later.vehicle(craft, t.carries().is_some(), pos, long, way, time, i, false);
             if follow == Some(i) {
                 later.over(move || {
                     painter.circle_stroke(pos, long * 0.7, Stroke::new(2.5, crate::PICKED));
@@ -909,7 +909,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             let r = long * 0.4;
             let body = Rect::from_center_size(pos, Vec2::splat(r * 2.2));
             if hits.over(body) {
-                let lots: Vec<String> = t.shown().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
+                let own = t.shown().map(|(g, n, _)| real::named(&w.config, g, n));
+                let freight = w.freight_of(i).map(|(g, n)| format!("{} for others", real::named(&w.config, g, n)));
+                let lots: Vec<String> = own.chain(freight).collect();
                 let cargo = if lots.is_empty() { "no load".to_string() } else { lots.join(", ") };
                 let card = Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
                     .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))

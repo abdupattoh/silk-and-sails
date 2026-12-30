@@ -735,6 +735,12 @@ what = "Traders reckon with the days and cost of loading and unloading before th
 stands_for = "Charterparties of the age set lay days for loading and unloading, and demurrage to be paid beyond them, as time at the quay could cost as much as the voyage."
 basis = "broad"
 
+["market.freight_waits"]
+what = "Days ordered food and merchants' cargoes wait for a trader with room, who is paid on delivery. After that the supplier's people carry them. 0: always the supplier's people."
+stands_for = "Most bulk went by common carriers and shipmasters paid freight, who filled their holds with it between ventures of their own. Freight paid for cogs, fluits, canals and railways."
+higher = "Traders carry more of it, but it comes later."
+basis = "broad"
+
 ["market.cargoes_travel"]
 what = "Food ordered ahead and merchants' cargoes wear roads, can be robbed and can carry sickness, as traders' loads do. Buyers allow for the loss."
 stands_for = "Grain convoys and merchants' carts used the same roads and seas as pedlars. Cargo ships were taken by privateers, and plague came with grain and cloth."
