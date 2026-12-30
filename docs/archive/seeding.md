@@ -1,3 +1,7 @@
+> **Archived design or build note (v0.30.162–v0.30.264):** kept as history.
+> **Outcome:** Better seeding and resettlement (v0.30.163–165), tapered market debt (v0.30.170) and price elasticity 1.0 (v0.30.264) shipped.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
+
 # How a world is seeded
 
 The owner's audit of v0.30.160 (opening, rehearsal, sites, traders) and what

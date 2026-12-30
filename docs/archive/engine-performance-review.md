@@ -1,3 +1,7 @@
+> **Archived design or build note (v0.21–v0.23.0):** kept as history.
+> **Outcome:** Its findings were acted on or dropped by v0.23.0.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
+
 # Review of the engine and performance design
 
 Notes on [engine-performance-design.md](engine-performance-design.md), checked against the code at

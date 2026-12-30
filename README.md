@@ -240,8 +240,8 @@ Settings, decisions, measurements and how changes are judged: start at [docs/REA
 
 ### Design documents
 
-- [Engine and performance design](docs/engine-performance-design.md), and
-  [notes from checking it against the code](docs/engine-performance-review.md)
+- [Engine and performance design](docs/archive/engine-performance-design.md), and
+  [notes from checking it against the code](docs/archive/engine-performance-review.md)
 - [Jobs](docs/jobs-design.md)
 - [Ownership](docs/ownership.md)
 - [Public posts and taxes](docs/public-posts-and-taxes.md)

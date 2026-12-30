@@ -1,3 +1,7 @@
+> **Archived design or build note (v0.30.150–v0.30.234):** kept as history.
+> **Outcome:** Real headcounts and measures are on screen in the packs; `trials/real_1400.toml` stays experimental.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
+
 # Real-scale populations: review of the owner's design note
 
 Status: the town drawing, the engine guards and a food trial are done. Big cargoes now happen but are not yet usual.

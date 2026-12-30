@@ -1,3 +1,7 @@
+> **Archived design or build note (v0.30.161–v0.30.204):** kept as history.
+> **Outcome:** Haulage (v0.30.161), laytime (v0.30.195) and the street network (v0.30.199) shipped.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
+
 # Local transport
 
 ## Rules agreed

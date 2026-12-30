@@ -1,4 +1,6 @@
-> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+> **Archived design or build note (v0.30.220–v0.30.262):** kept as history.
+> **Outcome:** Status of the speed work as it stood then.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
 
 <!-- Received from the owner on v0.30.229; the text below is as written. -->
 

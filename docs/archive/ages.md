@@ -1,3 +1,7 @@
+> **Archived design or build note (early sketch):** kept as history.
+> **Outcome:** Superseded by `trials/continuous_1400_1870.toml`, the benchmarks and the decisions.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
+
 # The passing of the ages: design stub
 
 Status: proposal, for discussion. Nothing here is built. The decisions at the end

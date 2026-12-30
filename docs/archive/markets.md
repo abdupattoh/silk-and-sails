@@ -1,4 +1,6 @@
-> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+> **Archived design or build note (v0.30.199–v0.30.208):** kept as history.
+> **Outcome:** Period markets and goods yards shipped.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
 
 # Would a City Market Look Like This in 1400, 1600, or 1800?
 Status: historical and visual audit of v0.30.198 (Ackerfeld, 38,000 townsfolk, 100 m scale bar) against Northern and Central European urban markets in **1400**, **1600**, and **1800–1850**, with concrete rules for plan.rs, scene.rs, and assets/*.toml.

@@ -1,4 +1,6 @@
-> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+> **Archived design or build note (v0.30.220–v0.30.262):** kept as history.
+> **Outcome:** Turbo, year jumps and faster test builds shipped. Its square-root note no longer applies: elasticity went back to 1.0 in v0.30.264.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
 
 # Performance & Turbo Mode Options (`v0.30.220` Audit & SDE-2 Spec)
 

@@ -1,4 +1,6 @@
-> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+> **Archived design or build note (v0.30.208–v0.30.225):** kept as history.
+> **Outcome:** The street-level zoom shipped in three stages.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
 
 # Getting to an Attractive $50\text{ m}$ Zoom: Visual Audit, ROI & SDE-2 Implementation Guide
 

@@ -1,4 +1,6 @@
-> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+> **Archived design or build note (v0.30.179–v0.30.225):** kept as history.
+> **Outcome:** Continuous zoom and organic town drawing shipped.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
 
 # Next Steps: True-Scale Zoom (Dots to People) & Organic City Growth
 Status: architectural design and SDE-2 implementation specification against silk-and-sails **v0.30.178** and *Scale, units and historical ratios* (3 km tiles, 1:100 or real_scale headcounts).

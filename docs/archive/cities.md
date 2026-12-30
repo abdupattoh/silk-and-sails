@@ -1,3 +1,7 @@
+> **Archived design or build note (v0.30.134–v0.30.186):** kept as history.
+> **Outcome:** Town ranks, food orders, warehouse merchants, the tithe (v0.30.141), 1400 yarn crafts (v0.30.176) and quay prices (v0.30.186) were built.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
+
 # Cities
 
 Status: stage 1 of [ages.md](ages.md), under way.

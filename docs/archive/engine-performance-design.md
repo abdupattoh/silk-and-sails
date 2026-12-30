@@ -1,3 +1,7 @@
+> **Archived design or build note (v0.21–v0.23.0):** kept as history.
+> **Outcome:** Gauss-Legendre pricing, work by occupation and settings resolved once were built; removing `wealth()` was not.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
+
 # Silk and Sails: Economic Modeling Engine & Performance Design Document
 
 ## 1. Executive Summary & Design Goals

@@ -1,4 +1,6 @@
-> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+> **Archived design or build note (v0.30.186–v0.30.204):** kept as history.
+> **Outcome:** Fields and hamlets, laytime, the street network and growing quays shipped.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
 
 # Grounded Local Logistics: Quays, Markets, Countryside, Pacing & Street Transport
 Status: design & SDE-2 implementation specification updated against silk-and-sails **v0.30.187** (country.rs, ground.rs, plan.rs, townmap.rs, dock.rs, scene.rs, layout.rs, main.rs, lib.rs, labour.rs, people.rs, provision.rs, merchants.rs) and close-up inspection of a3.png (1400, 200 m) and c4.png (1850, 500 m).

@@ -1,3 +1,7 @@
+> **Archived design or build note (v0.30.239–v0.30.264):** kept as history.
+> **Outcome:** The trials it planned were run; what was switched on is in the settings page and decisions.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
+
 # Clamping Audit & High-ROI Changes for Historical Reality (v0.30.230)
 Status: complete source audit of crates/core/src/*.rs and packs/*.toml at **v0.30.230**. Separates legitimate physical bounds from compensating economic clamps, diagnoses *why* each clamp was originally needed, and ranks a safe, measurable ROI set of changes that improves historical reality while keeping runs smooth, fast, and stable.
 > **Checked against the code at v0.30.237** (the audit was written before the 2 km

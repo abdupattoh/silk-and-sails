@@ -22,8 +22,12 @@ The other files in this folder are design notes. They say what was intended
 when written, **not** what is built or switched on. Measurements inside them are
 older than the results folder and may be out of date.
 
-The one-file copy in `llm/` holds everything here, the archive included, which
-comes last and is marked `ARCHIVE` there. Do not read that copy alongside this
-repository (see CLAUDE.md).
+The one-file copy in `llm/` holds everything here except `archive/`. Do not read
+that copy alongside this repository (see CLAUDE.md).
+
+## Archived build notes
+
+In [archive/](archive/): finished design and build specs, old records and the
+frozen Claude Docs. They say what was intended when written, not what is on now.
 
 To see how the packs have changed: `git log --oneline -p -- packs/`.

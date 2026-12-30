@@ -1,4 +1,6 @@
-> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+> **Archived design or build note (v0.30.236–v0.30.285):** kept as history.
+> **Outcome:** The Flows page, headline cards and Pin here shipped.
+> **Current truth:** see [the index](../README.md), [settings](../settings.md) and [decisions](../decisions.md).
 
 # Silk and Sails (v0.30.236): UI Polish, Flows Page & Visual Analysis Spec
 Status: **Approved Direction + SDE-2 Implementation Specification** (audited against v0.30.236). All telemetry additions are strictly observational—zero random draws or economic rules change, so examples/speed.rs fingerprints and scorecard.rs outcomes remain bit-for-bit identical.
