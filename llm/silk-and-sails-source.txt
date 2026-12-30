@@ -1,4 +1,4 @@
-Version: v0.30.358
+Version: v0.30.359
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -55,6 +55,7 @@ Files:
   docs/results/R-037-candidate-and-step-6.md
   docs/results/R-038-step-6-parts.md
   docs/results/R-039-deaths-by-public-works.md
+  docs/results/R-040-gate-m-candidate.md
   docs/results/README.md
   docs/reviews/2026-12-30-core-loop-critique.md
   docs/reviews/2026-12-30-core-loop.md
@@ -1094,6 +1095,7 @@ Nothing at present.
 | Q-051 | Why do people multiply less with more fish and cheaper salt (step 6, R-037)? Every missed meal is for want of coin, not food, so supply alone may not help. A suspect: `coin_most = 4` lets markets abroad hold up to twice as much of our coin. By parts (R-038): the far fisheries do it, in all four worlds; for trade abroad the worlds disagree. A guess, not tested: cheap fish takes custom, and so income, from farms and bakers |
 | Q-052 | Why does life get no better after 1700, though farms, mills and looms do? With the public works, other needs met fall from 66% in 1700 to 56% in 1870 (R-039). It is not a want of goods: in 1870 almost nothing is short of stock, cloth and tools are cheaper than in 1700, and half the weavers and spinners stand idle, but 45% of the cloth and salt wanted goes unbought for want of coin, against 26–32%. Coin is struck to keep pace with people, so the coin a head should hold. The question is who holds it, which `diagnose` now prints (`coin a head held by`). R-041 measures it |
 | Q-053 | How many deaths did inoculation against smallpox spare, from about 1765 until vaccination? Sources disagree: a study of London finds no sign that it helped those born there, and vaccination is thought to have mattered more in towns; others credit it (search summaries, Q-049). The 4% off normal deaths in `trials/deaths/c_dated_from_sources.toml` is our guess, with no source. Kept open at the owner's suggestion. R-042 runs it at 4% and at nothing, to see whether the answer matters to the growth of 1750 to 1800; no value is to be chosen because it fits |
+| Q-054 | Why does the greatest town outgrow the rest so much more with steps 4 and 5 (R-040: 24.6 times the median town by 1870, against 11.4), and is it too much? History's urban share rises to 32–52% by 1870, but the benchmarks band no such ratio. With `diagnose --towns`, R-041 may show what draws people there |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it |
@@ -20377,6 +20379,102 @@ from over the sea: furs                2.5 a day, listed at most 45.0 a day
 from over the sea: timber             49.7 a day, listed at most 270.0 a day
 ```
 
+===== FILE: docs/results/R-040-gate-m-candidate.md =====
+
+# R-040: Gate M: the 1400 candidate against the pack as it is, 8 maps, 1400 to 1870
+
+- Build: v0.30.351, commit bcef500
+- Command: `target/abl/scorecard.s12 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --maps 8 --at 1430,1600,1750,1850,1870`
+
+```text
+laid under both sides: trials/continuous_1400_1870.toml
+laid under both sides: trials/ablation/textile_machines_only.toml
+packs/northern_1400.toml: 8 maps, 1 histories each, 30 years (to 1430), last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   +0.01 ±  0.01, up on 6, down on 2
+food needs met                                96.49% ±  0.22   with change   -0.30 ±  0.19, up on 3, down on 5  (noise)
+other needs met                               53.28% ±  1.34   with change   +8.79 ±  0.92, up on 8, down on 0
+hungry towns a year                            0.52  ±  0.09   with change   -0.07 ±  0.07, up on 3, down on 3  (noise)
+first towns deserted                           0.93% ±  0.61   with change   -0.46 ±  0.46, up on 0, down on 1  (noise)
+people in the country                         43.30% ±  0.83   with change   -0.27 ±  1.18, up on 3, down on 5  (noise)
+largest town over the median                  10.49x ±  0.61   with change   +2.61 ±  1.04, up on 6, down on 2
+grain price, dearest over cheapest month       2.01x ±  0.09   with change   -0.26 ±  0.06, up on 0, down on 8
+coin inequality (Gini)                         0.80  ±  0.01   with change   -0.02 ±  0.01, up on 2, down on 6  (noise)
+poorest tenth of towns, food                  90.59% ±  0.38   with change   +0.27 ±  0.50, up on 4, down on 4  (noise)
+cloth wanted that was had                     66.83% ±  1.75   with change   -5.26 ±  2.16, up on 2, down on 6
+tools wanted that were had                    42.51% ±  0.56   with change  +24.14 ±  3.52, up on 8, down on 0
+hold filled, loaded traders on the way        70.19% ±  0.56   with change   -3.50 ±  1.03, up on 1, down on 7
+other needs by value, food left out           61.10% ±  1.33   with change   +0.68 ±  1.24, up on 5, down on 3  (noise)
+coin Gini among households                     0.68  ±  0.01   with change   +0.03 ±  0.02, up on 5, down on 3  (noise)
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 200 years (to 1600), last 5 averaged
+people, times day 0                            1.79  ±  0.02   with change   -0.17 ±  0.03, up on 0, down on 8
+food needs met                                96.39% ±  0.18   with change   -0.35 ±  0.31, up on 4, down on 4  (noise)
+other needs met                               52.13% ±  1.88   with change  +10.22 ±  2.22, up on 8, down on 0
+hungry towns a year                            0.76  ±  0.09   with change   -0.22 ±  0.12, up on 2, down on 6  (noise)
+first towns deserted                           6.48% ±  1.82   with change   -0.93 ±  0.93, up on 1, down on 3  (noise)
+people in the country                         38.36% ±  0.62   with change   -1.50 ±  0.66, up on 2, down on 6
+largest town over the median                  10.66x ±  0.76   with change   +3.62 ±  1.13, up on 8, down on 0
+grain price, dearest over cheapest month       2.02x ±  0.10   with change   -0.46 ±  0.08, up on 0, down on 8
+coin inequality (Gini)                         0.81  ±  0.01   with change   -0.01 ±  0.01, up on 4, down on 4  (noise)
+poorest tenth of towns, food                  89.61% ±  0.45   with change   +1.19 ±  0.63, up on 6, down on 2  (noise)
+cloth wanted that was had                     66.48% ±  3.59   with change   -5.40 ±  4.01, up on 3, down on 5  (noise)
+tools wanted that were had                    41.15% ±  1.44   with change  +31.01 ±  2.60, up on 8, down on 0
+hold filled, loaded traders on the way        68.79% ±  1.44   with change   -1.36 ±  2.85, up on 4, down on 4  (noise)
+other needs by value, food left out           60.64% ±  2.48   with change   +1.39 ±  3.16, up on 5, down on 3  (noise)
+coin Gini among households                     0.69  ±  0.01   with change   +0.05 ±  0.01, up on 6, down on 2
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 350 years (to 1750), last 5 averaged
+people, times day 0                            2.47  ±  0.11   with change   -0.35 ±  0.12, up on 1, down on 7
+food needs met                                95.79% ±  0.22   with change   -0.43 ±  0.27, up on 2, down on 6  (noise)
+other needs met                               54.64% ±  1.71   with change   +8.89 ±  1.77, up on 8, down on 0
+hungry towns a year                            1.63  ±  0.31   with change   -0.88 ±  0.31, up on 0, down on 8
+first towns deserted                           7.87% ±  2.15   with change   +0.93 ±  1.16, up on 4, down on 2  (noise)
+people in the country                         37.06% ±  0.66   with change   -5.45 ±  1.14, up on 1, down on 7
+largest town over the median                   8.63x ±  0.79   with change   +7.47 ±  1.52, up on 8, down on 0
+grain price, dearest over cheapest month       1.90x ±  0.08   with change   -0.36 ±  0.08, up on 0, down on 8
+coin inequality (Gini)                         0.86  ±  0.01   with change   -0.12 ±  0.01, up on 0, down on 8
+poorest tenth of towns, food                  88.49% ±  0.44   with change   +2.29 ±  0.60, up on 8, down on 0
+cloth wanted that was had                     76.86% ±  1.29   with change  -16.02 ±  1.21, up on 0, down on 8
+tools wanted that were had                    34.76% ±  1.48   with change  +33.03 ±  2.19, up on 8, down on 0
+hold filled, loaded traders on the way        53.90% ±  1.41   with change   +7.01 ±  1.47, up on 7, down on 1
+other needs by value, food left out           66.67% ±  1.49   with change   -5.24 ±  1.27, up on 0, down on 8
+coin Gini among households                     0.71  ±  0.01   with change   -0.05 ±  0.02, up on 2, down on 6
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 450 years (to 1850), last 5 averaged
+people, times day 0                            2.87  ±  0.15   with change   -0.49 ±  0.18, up on 1, down on 7
+food needs met                                96.48% ±  0.32   with change   -0.37 ±  0.37, up on 3, down on 5  (noise)
+other needs met                               54.63% ±  1.93   with change   +9.80 ±  1.56, up on 8, down on 0
+hungry towns a year                            2.22  ±  0.49   with change   -1.67 ±  0.46, up on 0, down on 8
+first towns deserted                           8.80% ±  2.52   with change   +1.85 ±  1.71, up on 5, down on 3  (noise)
+people in the country                         34.27% ±  0.89   with change   -4.32 ±  1.29, up on 1, down on 7
+largest town over the median                  10.15x ±  1.40   with change   +8.80 ±  1.43, up on 8, down on 0
+grain price, dearest over cheapest month       2.26x ±  0.05   with change   -0.78 ±  0.05, up on 0, down on 8
+coin inequality (Gini)                         0.89  ±  0.01   with change   -0.13 ±  0.01, up on 0, down on 8
+poorest tenth of towns, food                  88.26% ±  1.01   with change   +2.88 ±  1.24, up on 5, down on 3
+cloth wanted that was had                     75.78% ±  0.70   with change  -14.04 ±  2.01, up on 0, down on 8
+tools wanted that were had                    29.83% ±  1.26   with change  +36.86 ±  1.30, up on 8, down on 0
+hold filled, loaded traders on the way        52.85% ±  1.09   with change   +7.15 ±  1.32, up on 8, down on 0
+other needs by value, food left out           65.67% ±  0.95   with change   -3.54 ±  1.44, up on 1, down on 7
+coin Gini among households                     0.72  ±  0.01   with change   -0.07 ±  0.01, up on 0, down on 8
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 470 years (to 1870), last 5 averaged
+people, times day 0                            3.06  ±  0.16   with change   -0.58 ±  0.20, up on 1, down on 7
+food needs met                                95.97% ±  0.21   with change   -0.65 ±  0.31, up on 1, down on 7
+other needs met                               52.59% ±  1.48   with change   +7.75 ±  1.71, up on 7, down on 1
+hungry towns a year                            2.02  ±  0.34   with change   -1.30 ±  0.37, up on 0, down on 8
+first towns deserted                           8.80% ±  2.52   with change   +1.85 ±  1.71, up on 5, down on 3  (noise)
+people in the country                         32.91% ±  1.03   with change   -3.83 ±  1.35, up on 0, down on 8
+largest town over the median                  11.36x ±  2.01   with change  +13.25 ±  2.65, up on 8, down on 0
+grain price, dearest over cheapest month       2.18x ±  0.10   with change   -0.69 ±  0.12, up on 0, down on 8
+coin inequality (Gini)                         0.89  ±  0.01   with change   -0.12 ±  0.01, up on 0, down on 8
+poorest tenth of towns, food                  88.69% ±  0.77   with change   +2.56 ±  1.05, up on 6, down on 2
+cloth wanted that was had                     73.62% ±  1.12   with change  -16.40 ±  2.21, up on 0, down on 8
+tools wanted that were had                    28.58% ±  1.30   with change  +32.30 ±  1.40, up on 8, down on 0
+hold filled, loaded traders on the way        52.08% ±  1.29   with change   +6.60 ±  1.09, up on 8, down on 0
+other needs by value, food left out           63.74% ±  0.88   with change   -6.15 ±  1.76, up on 1, down on 7
+coin Gini among households                     0.73  ±  0.01   with change   -0.05 ±  0.01, up on 1, down on 7
+```
+
 ===== FILE: docs/results/README.md =====
 
 # Results
@@ -20426,6 +20524,7 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-021](R-021-step5-spending.md) | v0.30.325 | Step 5 parts, what 1400 households spend on, 30 years, 4 worlds | Together: workers' food 76% (80% before), cloth 11.5%, tools 2.5% (0.5%), services 3.3%; services' workers 24% (29%); cloth price 1.84 times usual (3.20). Basket by value unchanged (61% against 60%). Owners still spend 29% on cloth and 12% on services | under test (D-037) |
 | [R-022](R-022-step5-1400.md) | v0.30.326 | Step 5 parts alone and together, 30 years, 8 maps (1400) | Together: tools had +27, hungry towns and desertion down, but grain swing −0.63 to about 1.39 (band 1.55–2.25) and household Gini +0.07 | not adopted yet, see R-023 |
 | [R-023](R-023-step5-470-years.md) | v0.30.327 | Step 5, and steps 4 and 5, over 470 years, 2 worlds each | **People grow 2.2 times by 1870 with step 5 and 1.6 with both**, against 3.0 as now and 3.7 with step 4 alone (R-018); history 4.4–5.4. Other needs +12 points with step 5, partly because fish left that count | not adopted; cause sought in R-024 |
+| [R-040](R-040-gate-m-candidate.md) | v0.30.351 | First gate M: the 1400 candidate (steps 4 and 5, D-043) against the pack as it is, in the continuous world with no falling deaths, 8 maps, 1400–1870 | **Better to 1750:** people 1.62 and 2.12 times by 1600 and 1750, inside history's 1.55–1.70 and 1.90–2.15, against 1.79 and 2.47, above it. Hungry towns down by half or more from 1750, tools +24 to +37 points, other needs +8 to +10, coin Gini lower from 1750. **Worse after:** 2.38 and 2.48 by 1850 and 1870 against 2.87 and 3.06, both far under history's 3.80–4.60 and 4.40–5.40. Cloth −14 to −16 from 1750, the largest town over the median doubles (11 to 25 times by 1870). Grain swing 1.75 in 1430, and 1.48 in 1850, inside its band where the pack's 2.26 is not | not passed as it stands: people move away from their band after 1800. Decided by R-049, with falling deaths under both sides |
 | [R-039](R-039-deaths-by-public-works.md) | v0.30.349 | Deaths cut by a dispensary from 1735 and piped water from 1825, alone and with the salt works, over the 1400 candidate, 470 years, 4 worlds each | **The boom after 1800 appears:** people 2.20, 2.65, 3.55 and 4.15 times by 1750, 1800, 1850 and 1870 (history 1.90–2.15, 2.50–2.90, 3.80–4.60, 4.40–5.40), against 2.48 by 1870 without. With salt 2.24, 2.71, 3.63, 4.26. Normal deaths 25.5, then 23.5, then 20.2 per 1,000 (24–27 and 20–23). Other needs fall to 56–58% by 1870; both works stand nearly everywhere within 25 years, faster than in history | best so far; not adopted |
 | [R-038](R-038-step-6-parts.md) | v0.30.347 | The four parts of step 6 apart, over the 1400 candidate, 1400–1750, 4 worlds each; compare R-037 | **Salt works:** 28% more made by 1750, price 2.8 to 1.0, other needs +4, people unchanged (2.19). **Far fisheries hold people back:** 1.69 by 1700 and 1.85 by 1750 against 1.93 and 2.16, fewer in all four worlds. Trade abroad: 1.91, but the worlds disagree, and imports do not make salt cheaper. Fibre: no more wool or cloth, 2.06 | salt goes on; the others set aside (Q-051) |
 | [R-037](R-037-candidate-and-step-6.md) | v0.30.346 | The 1400 candidate alone and with all of step 6, 470 years, 4 worlds each | **The candidate follows history to 1750** within a few hundredths: 1.31, 1.62, 1.93, 2.16 (1.20–1.30, 1.55–1.70, 1.65–1.85, 1.90–2.15); 2.48 by 1870. **Step 6 lifts supply but not people:** fish caught 2,100 to 4,500 a day, salt price 1.5 to 0.8, wool no higher; yet people 1.85 by 1750 and 2.01 by 1870, food met −0.7, other needs the same. One world of four stalls | step 6 not adopted; parts in R-038 |
@@ -20791,7 +20890,7 @@ Order from D-032. Each step is done when the line says so.
 | 2 | Tithe counted only where taken (Q-038) | done, v0.30.309 |
 | 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity. **Built, off:** near nil over 30 years (R-014, R-015) |
 | 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates. **Built, off:** `full_gain`, `any_order` (D-036); they spread farm and iron techniques and add a quarter more people by 1870, but no better living (R-018); nothing over 30 years (R-019, R-020) |
-| 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending. **Built, in no pack:** `diet`, `spend` (D-037), trials/step5. **Held back:** population grows less over the centuries (R-023, Q-046). With step 4 and owners keeping their food (D-039) it is 1.74 times by 1750 against 1.90–2.15 in history, and other needs 68% (R-029); with normal deaths at 25 per 1,000 it follows history to 1750 (R-030). **Not adopted:** the grain price swing in 1400 falls to 1.31, under its band (R-031, Q-050). **Candidate:** services three times the first cut pass it (R-035), with the pack's own death rate: `trials/owners/candidate.toml`. It follows history to 1750 (R-037). **Waits on the owner** |
+| 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending. **Built, in no pack:** `diet`, `spend` (D-037), trials/step5. **Held back:** population grows less over the centuries (R-023, Q-046). With step 4 and owners keeping their food (D-039) it is 1.74 times by 1750 against 1.90–2.15 in history, and other needs 68% (R-029); with normal deaths at 25 per 1,000 it follows history to 1750 (R-030). **Not adopted:** the grain price swing in 1400 falls to 1.31, under its band (R-031, Q-050). **Candidate:** services three times the first cut pass it (R-035), with the pack's own death rate: `trials/owners/candidate.toml`. It follows history to 1750 (R-037). **Gate M (R-040): not passed as it stands:** better to 1750, but too few people after 1800, where neither version has deaths that fall. R-049 sets the two side by side with them |
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off** (trials/step6, D-042): fish and salt grow, wool does not, and people grow less (R-037, Q-051); by parts, only the salt works helps (R-038) |
 
@@ -21294,6 +21393,8 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 # About 35 minutes for two versions of 4 worlds over 470 years,
 # and 70 for gate M on 8 maps.
 #
+# R-049: does the candidate pass gate M once deaths fall in both versions? (R-040) Decides steps 4 and 5
+R-049-gate-m-candidate-falling-deaths | Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-041: who holds the coin, and in which towns? (Q-052)
 R-041-who-holds-the-coin | Who holds the coin, and in which towns, 1450 to 1870, with the 1400 candidate, public works and salt works | target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/b_with_salt.toml
 # R-042: do deaths dated from sources still give the boom, and does inoculation matter? (Q-049, Q-053)

@@ -6,6 +6,8 @@
 # About 35 minutes for two versions of 4 worlds over 470 years,
 # and 70 for gate M on 8 maps.
 #
+# R-049: does the candidate pass gate M once deaths fall in both versions? (R-040) Decides steps 4 and 5
+R-049-gate-m-candidate-falling-deaths | Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-041: who holds the coin, and in which towns? (Q-052)
 R-041-who-holds-the-coin | Who holds the coin, and in which towns, 1450 to 1870, with the 1400 candidate, public works and salt works | target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/b_with_salt.toml
 # R-042: do deaths dated from sources still give the boom, and does inoculation matter? (Q-049, Q-053)
