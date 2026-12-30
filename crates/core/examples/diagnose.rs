@@ -45,7 +45,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         }
         let before = totals(&w);
         let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes] };
-        let (mut looks, mut towns) = (0.0, 0.0);
+        let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
             w.step();
             if w.day % EVERY != 0 {
