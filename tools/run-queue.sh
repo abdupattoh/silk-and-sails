@@ -2,7 +2,8 @@
 # Works through a list of measurements, one after another. Any number of
 # machines can share one list: each claims a run on the branch "runs" before
 # it starts, and puts the result there after. Finished runs are left out, so
-# it can be started again if it was cut short.
+# it can be started again if it was cut short. The run it was at then starts
+# again: a scorecard from the worlds it had finished, others from the beginning.
 #   nohup tools/run-queue.sh docs/run_queue.txt cloud >target/runs/queue.log 2>&1 &
 # The second word names the machine, for its claims; it is public. Each line of
 # the list: name | what is asked | command. "#" begins a remark. A program named
@@ -74,7 +75,13 @@ while :; do
     cargo build --release -q -p sim-core --example "$example" && cp "target/release/examples/$example" "$program"
   done
   echo "$(date -u +%H:%M) $name"
-  if eval "tools/record-run.sh $name \"$title\" -- $run"; then
+  eval "tools/record-run.sh $name \"$title\" -- $run"
+  code=$?
+  if [ $code -gt 128 ]; then
+    # Stopped from outside, which says nothing against the run.
+    echo "$(date -u +%H:%M) $name was stopped; start the queue again to go on"
+    exit $code
+  elif [ $code = 0 ]; then
     for try in 1 2 3 4 5; do
       look; put "$name.md" "docs/results/$name.md" "$me: $name" && break
       sleep $((try * 3))

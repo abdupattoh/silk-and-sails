@@ -1,4 +1,4 @@
-Version: v0.30.359
+Version: v0.30.360
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -21390,26 +21390,29 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 # different NAME for each. Before the first run on a new machine, check that
 # `cargo run -q --release -p sim-core --example speed | tail -2` gives the fingerprints
 # d57c9d15721b293e and 448351edc460b112: with others, its worlds are not ours.
+# If a machine stops, start the same command again, with the same NAME: a scorecard goes on from
+# the worlds it had finished, others begin their run again. That is why they are kept short.
 # About 35 minutes for two versions of 4 worlds over 470 years,
 # and 70 for gate M on 8 maps.
 #
 # R-049: does the candidate pass gate M once deaths fall in both versions? (R-040) Decides steps 4 and 5
-R-049-gate-m-candidate-falling-deaths | Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-049-gate-m-candidate-falling-deaths | Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870 | target/abl/scorecard.s17 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-041: who holds the coin, and in which towns? (Q-052)
 R-041-who-holds-the-coin | Who holds the coin, and in which towns, 1450 to 1870, with the 1400 candidate, public works and salt works | target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/b_with_salt.toml
 # R-042: do deaths dated from sources still give the boom, and does inoculation matter? (Q-049, Q-053)
 R-042-deaths-dated-from-sources | Falling deaths with dates from sources and the salt works, with inoculation sparing 4% and nothing, 1400 to 1870; compare R-039 and R-041 | tools/try-each.sh "- trials/deaths/d_no_inoculation.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
-# R-043: does coin that follows output, or reaches households, let life get better after 1700? (Q-052)
-R-043-coin-and-living | Coin that follows output, coin to households, both, and shops that keep less, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/a_coin_follows_output.toml trials/living/b_coin_to_households.toml trials/living/c_both.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+# R-043, R-050: does coin that follows output, or reaches households, let life get better after 1700? (Q-052)
+R-043-coin-and-living | Coin that follows output, and coin to households, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/a_coin_follows_output.toml trials/living/b_coin_to_households.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+R-050-coin-both-and-idle-shops | Coin that follows output and goes to households, and shops that keep less, over deaths dated from sources; compare R-042 and R-043 | tools/try-each.sh "trials/living/c_both.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-044: gate M for falling deaths and the salt works
-R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s17 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-045, R-046: may the 1850 pack have step 4 and owners who keep their food? (playbook)
-R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s16 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
-R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s16 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s17 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s17 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-047: hearths and town air, the parts the continuous trial still leaves out (Q-007, Q-039)
 R-047-hearth-and-town-air | Fuel on the hearth, and crowding deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-048: gate M for the salt works alone
-R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s17 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 
 ===== FILE: docs/settings.md =====
 
@@ -24066,8 +24069,13 @@ fn main() {
 //! Gate M, over centuries: `--at 1450,1600,1750` compares at each of those
 //! years within one run of each world, and `--base-layer FILE`, which can be
 //! given more than once, lays a trial under both sides.
+//!
+//! Each world's figures are kept in target/partial as it ends. If the run is cut
+//! short, the same command, program and files take up from there.
 
 use sim_core::{Config, World};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
@@ -24239,6 +24247,23 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     ]
 }
 
+/// One world's figures as kept on disk: the bits of each number, so that they come
+/// back exactly. Nothing if there are none, or not as many as there should be.
+fn kept(path: &PathBuf, checkpoints: usize) -> Option<Vec<Figures>> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let all: Vec<f64> = text.split_whitespace().map(|x| u64::from_str_radix(x, 16).ok().map(f64::from_bits)).collect::<Option<_>>()?;
+    (all.len() == checkpoints * FIGURES.len()).then(|| all.chunks(FIGURES.len()).map(|c| c.try_into().expect("a row of figures")).collect())
+}
+
+fn keep(path: &PathBuf, figures: &[Figures]) {
+    let text: Vec<String> = figures.iter().flatten().map(|x| format!("{:x}", x.to_bits())).collect();
+    // Whole or not at all.
+    let part = path.with_extension("part");
+    if std::fs::write(&part, text.join(" ")).and_then(|()| std::fs::rename(&part, path)).is_err() {
+        eprintln!("cannot keep {}; a run cut short would start again", path.display());
+    }
+}
+
 /// The mean and its standard error.
 fn mean(values: &[f64]) -> (f64, f64) {
     let n = values.len() as f64;
@@ -24289,6 +24314,13 @@ fn main() {
     let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (1..=maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
     let next = AtomicUsize::new(0);
     let done = Mutex::new(vec![Vec::new(); jobs.len()]);
+    // Another program, pack, trial or set of years is another run.
+    let mut hash = DefaultHasher::new();
+    std::env::current_exe().and_then(std::fs::read).expect("this program").hash(&mut hash);
+    (&base, &layers, change.as_ref().map(|p| read(p)), other.as_ref().map(|p| read(p)), &checkpoints).hash(&mut hash);
+    let partial = PathBuf::from(format!("target/partial/{:016x}", hash.finish()));
+    std::fs::create_dir_all(&partial).unwrap_or_else(|e| eprintln!("{}: {e}", partial.display()));
+    let resumed = AtomicUsize::new(0);
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
             scope.spawn(|| loop {
@@ -24297,12 +24329,23 @@ fn main() {
                 let mut config = arms[arm].clone();
                 config.seed = map;
                 config.luck_seed = (luck > 0).then_some(1000 * map + luck);
-                let figures = run(config, &checkpoints);
+                let path = partial.join(format!("{arm}-{map}-{luck}"));
+                let figures = if let Some(figures) = kept(&path, checkpoints.len()) {
+                    resumed.fetch_add(1, Ordering::SeqCst);
+                    figures
+                } else {
+                    let figures = run(config, &checkpoints);
+                    keep(&path, &figures);
+                    figures
+                };
                 done.lock().unwrap()[k] = figures;
             });
         }
     });
     let done = done.into_inner().unwrap();
+    if resumed.load(Ordering::SeqCst) > 0 {
+        println!("{} of {} worlds are from an earlier attempt that was cut short", resumed.load(Ordering::SeqCst), jobs.len());
+    }
     let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
     for path in &under {
         println!("laid under both sides: {path}");
@@ -24339,6 +24382,8 @@ fn main() {
             println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
         }
     }
+    // All told, so nothing is left to take up.
+    let _ = std::fs::remove_dir_all(&partial);
 }
 
 ===== FILE: crates/core/examples/speed.rs =====
@@ -27212,7 +27257,8 @@ echo "wrote $out"
 # Works through a list of measurements, one after another. Any number of
 # machines can share one list: each claims a run on the branch "runs" before
 # it starts, and puts the result there after. Finished runs are left out, so
-# it can be started again if it was cut short.
+# it can be started again if it was cut short. The run it was at then starts
+# again: a scorecard from the worlds it had finished, others from the beginning.
 #   nohup tools/run-queue.sh docs/run_queue.txt cloud >target/runs/queue.log 2>&1 &
 # The second word names the machine, for its claims; it is public. Each line of
 # the list: name | what is asked | command. "#" begins a remark. A program named
@@ -27284,7 +27330,13 @@ while :; do
     cargo build --release -q -p sim-core --example "$example" && cp "target/release/examples/$example" "$program"
   done
   echo "$(date -u +%H:%M) $name"
-  if eval "tools/record-run.sh $name \"$title\" -- $run"; then
+  eval "tools/record-run.sh $name \"$title\" -- $run"
+  code=$?
+  if [ $code -gt 128 ]; then
+    # Stopped from outside, which says nothing against the run.
+    echo "$(date -u +%H:%M) $name was stopped; start the queue again to go on"
+    exit $code
+  elif [ $code = 0 ]; then
     for try in 1 2 3 4 5; do
       look; put "$name.md" "docs/results/$name.md" "$me: $name" && break
       sleep $((try * 3))

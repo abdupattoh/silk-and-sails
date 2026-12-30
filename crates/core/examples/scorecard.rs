@@ -14,8 +14,13 @@
 //! Gate M, over centuries: `--at 1450,1600,1750` compares at each of those
 //! years within one run of each world, and `--base-layer FILE`, which can be
 //! given more than once, lays a trial under both sides.
+//!
+//! Each world's figures are kept in target/partial as it ends. If the run is cut
+//! short, the same command, program and files take up from there.
 
 use sim_core::{Config, World};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
@@ -187,6 +192,23 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     ]
 }
 
+/// One world's figures as kept on disk: the bits of each number, so that they come
+/// back exactly. Nothing if there are none, or not as many as there should be.
+fn kept(path: &PathBuf, checkpoints: usize) -> Option<Vec<Figures>> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let all: Vec<f64> = text.split_whitespace().map(|x| u64::from_str_radix(x, 16).ok().map(f64::from_bits)).collect::<Option<_>>()?;
+    (all.len() == checkpoints * FIGURES.len()).then(|| all.chunks(FIGURES.len()).map(|c| c.try_into().expect("a row of figures")).collect())
+}
+
+fn keep(path: &PathBuf, figures: &[Figures]) {
+    let text: Vec<String> = figures.iter().flatten().map(|x| format!("{:x}", x.to_bits())).collect();
+    // Whole or not at all.
+    let part = path.with_extension("part");
+    if std::fs::write(&part, text.join(" ")).and_then(|()| std::fs::rename(&part, path)).is_err() {
+        eprintln!("cannot keep {}; a run cut short would start again", path.display());
+    }
+}
+
 /// The mean and its standard error.
 fn mean(values: &[f64]) -> (f64, f64) {
     let n = values.len() as f64;
@@ -237,6 +259,13 @@ fn main() {
     let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (1..=maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
     let next = AtomicUsize::new(0);
     let done = Mutex::new(vec![Vec::new(); jobs.len()]);
+    // Another program, pack, trial or set of years is another run.
+    let mut hash = DefaultHasher::new();
+    std::env::current_exe().and_then(std::fs::read).expect("this program").hash(&mut hash);
+    (&base, &layers, change.as_ref().map(|p| read(p)), other.as_ref().map(|p| read(p)), &checkpoints).hash(&mut hash);
+    let partial = PathBuf::from(format!("target/partial/{:016x}", hash.finish()));
+    std::fs::create_dir_all(&partial).unwrap_or_else(|e| eprintln!("{}: {e}", partial.display()));
+    let resumed = AtomicUsize::new(0);
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
             scope.spawn(|| loop {
@@ -245,12 +274,23 @@ fn main() {
                 let mut config = arms[arm].clone();
                 config.seed = map;
                 config.luck_seed = (luck > 0).then_some(1000 * map + luck);
-                let figures = run(config, &checkpoints);
+                let path = partial.join(format!("{arm}-{map}-{luck}"));
+                let figures = if let Some(figures) = kept(&path, checkpoints.len()) {
+                    resumed.fetch_add(1, Ordering::SeqCst);
+                    figures
+                } else {
+                    let figures = run(config, &checkpoints);
+                    keep(&path, &figures);
+                    figures
+                };
                 done.lock().unwrap()[k] = figures;
             });
         }
     });
     let done = done.into_inner().unwrap();
+    if resumed.load(Ordering::SeqCst) > 0 {
+        println!("{} of {} worlds are from an earlier attempt that was cut short", resumed.load(Ordering::SeqCst), jobs.len());
+    }
     let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
     for path in &under {
         println!("laid under both sides: {path}");
@@ -287,4 +327,6 @@ fn main() {
             println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
         }
     }
+    // All told, so nothing is left to take up.
+    let _ = std::fs::remove_dir_all(&partial);
 }
