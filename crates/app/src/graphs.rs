@@ -410,6 +410,18 @@ fn compare(ui: &mut egui::Ui, w: &World, from: u64, other: &std::collections::Ve
     ui.add_space(10.0);
 }
 
+/// Draws a part of the page that may turn out wider than there is room for,
+/// without making all that follows as wide.
+fn penned<T>(ui: &mut egui::Ui, part: impl FnOnce(&mut egui::Ui) -> T) -> T {
+    let room = ui.available_rect_before_wrap();
+    let mut pen = ui.new_child(egui::UiBuilder::new().max_rect(room));
+    let out = part(&mut pen);
+    let mut used = pen.min_rect();
+    used.max.x = used.max.x.min(room.max.x);
+    ui.advance_cursor_after_rect(used);
+    out
+}
+
 impl Graphs {
     /// Keeps, returns to or drops a moment, as the page asked.
     pub fn pin(&mut self, w: &mut World, ledger: &mut Ledger, pinned: &mut Option<Box<(World, Ledger)>>) -> bool {
@@ -497,15 +509,15 @@ impl Graphs {
         let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             if !self.no_cards {
-                self.go_flows |= cards(ui, &seen.cards, &mut self.open);
+                self.go_flows |= penned(ui, |ui| cards(ui, &seen.cards, &mut self.open));
             }
             if let Some((from, other)) = &self.other {
-                compare(ui, w, *from, other);
+                penned(ui, |ui| compare(ui, w, *from, other));
             }
             charts(ui, w, seen, &mut self.sections, &mut self.wide_chart, &mut self.built_line);
             let year = w.config.seasons.year_days.max(360);
-            stories(ui, w, town, good, w.day.saturating_sub(self.window.days(year)), &mut self.stories);
-            picked = by_town(ui, w);
+            penned(ui, |ui| stories(ui, w, town, good, w.day.saturating_sub(self.window.days(year)), &mut self.stories));
+            picked = penned(ui, |ui| by_town(ui, w));
         });
         picked
     }
@@ -658,8 +670,11 @@ fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
                         ui.set_width(ui.available_width());
                         ui.style_mut().interaction.selectable_labels = false;
                         ui.horizontal(|ui| {
-                            ui.label(crate::theme::title(&style, card.title, 16.0));
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(if open[k] { "\u{25b4}" } else { "\u{25be}" }));
+                            // The mark first, so that a long title gives way to it.
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui.label(if open[k] { "\u{25b4}" } else { "\u{25be}" });
+                                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| ui.add(egui::Label::new(crate::theme::title(&style, card.title, 16.0)).truncate()));
+                            });
                         });
                         // Each on one line, cut short if need be: a line that
                         // wraps as a figure grows pushes all below it about.
@@ -785,16 +800,22 @@ fn figure(ui: &mut egui::Ui, color: Color32, line: bool, name: &str, value: &str
     ui.painter().text(at, egui::Align2::LEFT_CENTER, format!("{name} {value}"), font, ui.visuals().text_color());
 }
 
-fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack, wide: &mut Option<&'static str>) {
+/// `alone` where there is one chart to a row anyhow, so that none can be widened.
+fn stack(ui: &mut egui::Ui, seen: &Seen, chart: &Stack, alone: bool, wide: &mut Option<&'static str>) {
     let widened = *wide == Some(chart.id);
-    ui.horizontal(|ui| {
-        ui.label(crate::theme::title(&crate::theme::style(ui.ctx()), chart.title, 17.0));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.small_button(if widened { "Half width" } else { "Full width" }).clicked() {
-                *wide = (!widened).then_some(chart.id);
-            }
+    let title = crate::theme::title(&crate::theme::style(ui.ctx()), chart.title, 17.0);
+    if alone {
+        ui.label(title);
+    } else {
+        ui.horizontal(|ui| {
+            ui.label(title);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.small_button(if widened { "Half width" } else { "Full width" }).clicked() {
+                    *wide = (!widened).then_some(chart.id);
+                }
+            });
         });
-    });
+    }
     let mut drawn: Vec<BarChart> = Vec::new();
     for (k, (name, color)) in chart.parts.iter().enumerate() {
         // Solid, with a thin gap of page between neighbouring parts.
@@ -975,17 +996,19 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
             }
         }
         if k == 1 {
-            crate::goods::show(ui, &seen.traded);
+            penned(ui, |ui| crate::goods::show(ui, &seen.traded));
         }
         if k == 1 && !seen.balance.is_empty() {
-            balance(ui, &seen.balance);
+            penned(ui, |ui| balance(ui, &seen.balance));
         }
         for row in rows {
             let columns = if *wide == Some(stacks[row[0]].id) { 1 } else { across };
-            ui.columns(columns, |cols| {
-                for (col, &c) in cols.iter_mut().zip(&row) {
-                    stack(col, seen, &stacks[c], wide);
-                }
+            penned(ui, |ui| {
+                ui.columns(columns, |cols| {
+                    for (col, &c) in cols.iter_mut().zip(&row) {
+                        stack(col, seen, &stacks[c], across == 1, wide);
+                    }
+                });
             });
         }
     }
@@ -994,6 +1017,19 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_part_too_wide_does_not_widen_the_rest() {
+        let ctx = egui::Context::default();
+        let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.set_max_width(300.0);
+            let room = ui.available_width();
+            let top = ui.cursor().top();
+            penned(ui, |ui| ui.allocate_space(egui::Vec2::new(500.0, 40.0)));
+            assert_eq!(ui.available_width(), room);
+            assert!(ui.cursor().top() >= top + 40.0);
+        });
+    }
 
     #[test]
     fn a_bar_just_begun_shows_what_a_day_brings() {
