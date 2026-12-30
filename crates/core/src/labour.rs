@@ -521,7 +521,8 @@ impl World {
         // What a worker can expect is what is left once the tithe has gone.
         let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         let own = (1.0 - rent - tithe - capital).max(0.0) * (1.0 - self.config.labour.shared_income);
-        (price - cost).max(0.0) * made * own * self.at_work_share()
+        let (paid, spent) = self.at_the_stall(s, price, cost);
+        (paid - spent).max(0.0) * made * own * self.at_work_share()
     }
 
     pub(crate) fn change_trades(&mut self, s: usize) {
@@ -540,7 +541,14 @@ impl World {
             let goal = self.settlements[s].service_wanted[i] / per_worker / workforce;
             let gap = (goal - self.settlements[s].groups[sites + i].people) * share;
             if gap < 0.0 {
-                let room: Vec<f64> = (0..sites).map(|w| self.places(s, w)).collect();
+                let mut room: Vec<f64> = (0..sites).map(|w| self.places(s, w)).collect();
+                if self.config.labour.leavers_to_vacancies {
+                    let free: Vec<f64> = room.iter().enumerate().map(|(w, all)| (all - self.workers(s, w)).max(0.0)).collect();
+                    // Where every workshop is full they crowd in as they can.
+                    if free.iter().sum::<f64>() > 0.0 {
+                        room = free;
+                    }
+                }
                 let total: f64 = room.iter().sum();
                 if total > 0.0 {
                     let part: Vec<f64> = room.iter().map(|r| r / total).collect();
@@ -652,4 +660,56 @@ fn take_from(group: &mut Group, n: f64) -> (f64, f64) {
     group.people -= n;
     group.purse -= coin;
     (n, coin)
+}
+
+#[cfg(test)]
+mod crowded_crafts {
+    use super::*;
+    use crate::config::Config;
+
+    fn town(change: impl Fn(&mut Config)) -> (World, usize) {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        change(&mut c);
+        let w = World::new(c);
+        let s = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
+        (w, s)
+    }
+
+    /// How many join a workshop with no free place when servants are let go.
+    fn joined_a_full_shop(to_vacancies: bool) -> f64 {
+        let (mut w, s) = town(|c| c.labour.leavers_to_vacancies = to_vacancies);
+        let sites = w.settlements[s].sites.len();
+        w.settlements[s].groups[0].people = 2.0 * w.places(s, 0) / w.at_work_share();
+        w.settlements[s].groups[1].people = 0.0;
+        for i in 0..w.config.services.len() {
+            w.settlements[s].groups[sites + i].people = 50.0;
+            w.settlements[s].service_wanted[i] = 0.0;
+        }
+        let before = w.settlements[s].groups[0].people;
+        w.fill_services(s);
+        w.settlements[s].groups[0].people - before
+    }
+
+    #[test]
+    fn those_let_go_do_not_crowd_into_a_full_shop() {
+        assert!(joined_a_full_shop(false) > 0.1);
+        assert!(joined_a_full_shop(true).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_shop_stops_when_what_it_is_really_paid_does_not_cover_inputs() {
+        for real in [false, true] {
+            let (mut w, s) = town(|c| {
+                c.market.true_craft_margin = real;
+                c.market.crafts_stop_on_cost = true;
+            });
+            // The market owes a fifth of all it may.
+            let limit = w.config.market.credit_floats.unwrap() * w.config.market.market_coin_per_head * f64::from(w.settlements[s].population);
+            w.settlements[s].market_cash = -0.2 * limit;
+            let bread = w.config.good_index("bread").unwrap();
+            assert_eq!(w.worth_making(s, bread, 10.0, 8.0), !real);
+            assert!(w.worth_making(s, bread, 20.0, 8.0));
+        }
+    }
 }

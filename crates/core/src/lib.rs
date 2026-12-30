@@ -1616,12 +1616,18 @@ made_by: vec![0.0; config.recipes.len()],
         self.config.recipes[recipe].byproduct_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum()
     }
 
+    /// What a maker is really paid at a price and really pays for inputs.
+    pub(crate) fn at_the_stall(&self, s: usize, price: f64, cost: f64) -> (f64, f64) {
+        if self.config.market.true_craft_margin { (price * self.bid() * self.solvency(s), cost * self.ask()) } else { (price, cost) }
+    }
+
     fn worth_making(&self, s: usize, output: usize, price: f64, cost: f64) -> bool {
         let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
         // Work with nothing to pay for keeps the floor, or it would go on until
         // the store was full.
         let on_cost = self.config.market.crafts_stop_on_cost && cost > 0.0;
-        price * self.config.market.work_margin > cost && (on_cost || price > floor || self.laying_by(s, output))
+        let (paid, spent) = self.at_the_stall(s, price, cost);
+        paid * self.config.market.work_margin > spent && (on_cost || price > floor || self.laying_by(s, output))
     }
 
     fn consume(&mut self, s: usize) {

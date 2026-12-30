@@ -1,4 +1,4 @@
-Version: v0.30.340
+Version: v0.30.341
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -52,6 +52,7 @@ Files:
   docs/reviews/2026-12-30-core-loop.md
   docs/reviews/2026-12-30-decision-note-v308.md
   docs/reviews/2026-12-30-docs-audit.md
+  docs/reviews/2026-12-30-roadmap-playbook.md
   docs/roadmap.md
   docs/settings.md
   docs/settings_register.toml
@@ -98,6 +99,11 @@ Files:
   trials/ablation/stock_for_hands.toml
   trials/ablation/textile_machines_only.toml
   trials/age_of_sail.toml
+  trials/bread/a_fresh_shelf.toml
+  trials/bread/abc_together.toml
+  trials/bread/b_free_places.toml
+  trials/bread/c_true_margin.toml
+  trials/bread/with_steps_4_and_5.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/clamps/10_relief_by_group.toml
@@ -441,6 +447,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-041 | v0.30.341 | owner sent the roadmap playbook; agent reads it as the plan | Follow its order: market and craft fixes first, then step 6, falling deaths by public works, and gate M. First pass built as `labour.leavers_to_vacancies` and `market.true_craft_margin`, off, with `shelf_lives = 0.25` and `reserve_output = 1.25` as trials. Its promotion of steps 4 and 5 is held back: the 1400 grain swing fails (R-031), which it had not seen. | [playbook](reviews/2026-12-30-roadmap-playbook.md), R-030, R-031 | under test |
 | D-040 | v0.30.336 | owner | "We agreed that claude.md tells you to always list the version with the source bundle in every answer?" CLAUDE.md asked for the bundle in every reply but the version only "regularly"; it now asks for both in every reply, the version as the first line in the chat. Then: "Don't tell me to look inside the source bundle. I want it in the chat!" | CLAUDE.md | current |
 | D-039 | v0.30.333 | agent, under the owner's "Continue with ... Q-046" | `ownership.losses_spare_days`, in no pack yet: owners still pay first when a market is short of its float, but keep that many days of food; the rest comes out of what goes round the whole town. It feeds the owners, but over 350 years the hunger moves to craft households and food met in all hardly changes (R-029). Before, one day's shortfall could empty the owners' purses while other households held weeks of food (R-027). A trial keeps 7 days, a guess. | R-025, R-026, R-027 | under test |
 | D-038 | v0.30.329 | owner | "please mark in claude.md to always give a title with roadmap codes (i.e. Q-123 (Example-name-of-question) etc." Written into CLAUDE.md for D-, Q- and R- codes and roadmap steps; older text is left as it is. | CLAUDE.md | current |
@@ -1048,13 +1055,13 @@ Nothing at present.
 | Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) |
 | Q-039 | Which of hearth coal, crowding deaths from 1400 or late sewers caused the collapse in R-004 (R-010 clears the machines and markets) |
 | Q-040 | The benchmarks' Gini is of household wealth; ours is of coin only |
-| Q-041 | Imports lag although salt is cheap abroad (about 1× usual) and dear at home (3× in ports), with 7–9 cogs afloat and markets abroad holding twice their opening coin (R-016). Likely the ships take richer cargoes; not measured |
+| Q-041 | Imports lag although salt is cheap abroad (about 1× usual) and dear at home (3× in ports), with 7–9 cogs afloat and markets abroad holding twice their opening coin (R-016). Likely the ships take richer cargoes; not measured **Cause found in the code** (playbook): a market abroad holding twice its opening coin sells nothing, and London and Bruges were at 2.00 in R-016. Remedy open |
 | Q-042 | Iron miners are badly paid where ore is cheap: in 1850 ore sits at exactly `makers_price` (0.35) where the town does not use it (R-016). In 1400 they have no tool kit and are cheap even where the town uses ore: why is not known |
 | Q-046 | Why do people multiply far less over 470 years with step 5 (R-023), when food met is much the same and grain no dearer? And why does step 4 add people alone but take them away with step 5? No part does it alone (R-024 (Step 5 parts apart)): 4.0, 3.6 and 3.2 times by 1870 against 3.0 as now. Lead, not proven: food met is not quite the same. It is about 1 point lower with step 5 at most dates in R-023, and by the pack's birth and hunger rates one point costs 0.135% growth a year, or some 1.7 times fewer people over 400 years. That does not explain step 4 alone (R-018). Food met should be averaged over the whole run, with deaths by cause. R-025 (Who misses meals) confirms this with 4 worlds: hunger deaths 4.7 a year per 1,000 against 3.6 around 1700–1750. Owners, 15% of every town, go from 98.6% fed to 93.5%, which is most of the loss. Those owners go hungry because the market's shortfall comes out of their purses first (R-026 (Hungry owners), R-027 (Owners town by town)). But keeping them a week's food (D-039) only moves the hunger to craft households: food met in all stays a point lower (R-029 (Owners keep food, 350 years)). What remains: step 5 moves people from services (96–98% fed) to crafts (88–91% fed), which are the worst fed in every version. Since `deaths_per_year` was set to give the right growth with the food people had before, R-030 (Steps 4 and 5, 470 years) tried 0.025: growth then follows history from 1500 to 1750. The shift from services to crafts as the cause is likely, not tested by itself |
 | Q-050 | Why does the grain price swing in 1400 fall from 2.02 to 1.31 with steps 4 and 5 (R-031)? The smaller services do it: −0.38 alone, while fish as food and spending shares raise it (R-022). This keeps the combination out of the 1400 pack |
-| Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals |
-| Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? |
-| Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? |
+| Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices |
+| Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) |
+| Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) |
 | Q-045 | `coke blast` on the bloomery in the continuous trial is never bought: the coke furnaces have taken over and 87% of bloomeries stand idle (R-018). Drop it from the trial at the next change to that file |
 | Q-044 | How much of a 1400 diet was salted fish, and how much did households spend on salt? The step 5 trials guess a tenth of a commoner's meals and a fifth of a burgher's, and 3% and 2% of spending on salt |
 | Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
@@ -15250,6 +15257,62 @@ Filled in as the steps were carried out; see the end of this file.
 Also: the plan's version numbers for older features were replaced by the version in
 which the code first appears in the history.
 
+===== FILE: docs/reviews/2026-12-30-roadmap-playbook.md =====
+
+# Roadmap playbook, sent by the owner, audited by its writer at v0.30.336
+
+Condensed by the agent, with what was checked at v0.30.340. What it proposes is
+**not decided** until it has a row in [decisions](../decisions.md).
+
+## Promoting steps 4 and 5
+
+It would switch on in the 1400 pack `full_gain`, `any_order`, `diet`, `spend`, the
+smaller services, `losses_spare_days = 7` and `deaths_per_year = 0.025`, if R-030
+(Steps 4 and 5, 470 years) follows history to 1750 with other needs at 65–68%; and
+the engine switches in 1850 after a 30-year check there.
+
+- **Population: met** (1.29, 1.54, 1.84 and 2.13 times by 1500, 1600, 1700, 1750).
+  Other needs were 58–70%.
+- **Held back all the same:** it was written before R-031 (Steps 4 and 5, 30
+  years), where the 1400 grain swing fell to 1.31, under its band of 1.55–2.25,
+  which can veto. See Q-050 (Why the grain price swing shrinks).
+- With promotion, drop the unused `coke blast`, Q-045.
+
+## Causes it names, against the code
+
+| Claim | Verdict |
+| --- | --- |
+| Q-048 (Why town markets are short of coin): markets hold 4 days of bread and 5 of fish; about 27% of the food they buy rots after it is paid for | Stock days and rot are as said (17.5% and 14% a day). The sum fits R-029: about 5,330 meals bought a day against 3,900 eaten. That this is why markets fall short is **being measured** |
+| Ordering food for cities takes `carriage` from the market with no way to earn it back | The market does pay it (`provision.rs`); how much it matters is not measured |
+| Q-047 (Why crafts are the worst fed), A: people let go by services spread over all workshop places, full or not | True (`fill_services`) |
+| B: workshops weigh middle prices, not what they are paid and pay | True (`worth_making`, `prospect`) |
+| C: `reserve_output = 1000` makes a 1400 shop hoard coin for inputs at full size before it pays wages | True (`kept_back`); R-014 found little effect over 30 years |
+| D: crafts idle for want of inputs earn nothing that day | Likely; `wage_sweep` 0.25 is proposed for it, not yet tried |
+| Q-041 (Why salt and fish imports lag): a market abroad that holds twice its opening coin sells nothing | True (`abroad_wants`, `for_sale`), and R-016 saw London and Bruges at 2.00 |
+| Q-049 (Falling death rate): no public work in the 1400 pack or the continuous trial lowers normal deaths | True: `base_deaths` is set only in the 1850 pack and `trials/textile_sanitary.toml` |
+
+Its line numbers are not those of the files.
+
+## What it asks to be built, in order
+
+1. **Market and craft fixes, one change a trial.** `shelf_lives = 0.25`; free
+   places for those let go; true margins; `reserve_output = 1.25`. It expects
+   markets short on under 25% of town-days, bakers near 4% of people, crafts fed
+   94% or more. Built as `trials/bread/` (D-041).
+2. **Step 6 (Supply that answers price).** `elastic_supply` on markets abroad: the
+   daily amount grows with how far stock is from its aim, at most 4 times. Dated
+   trials: (a) fishery: herring buss 1520, cod fleet 1650, trawlers 1815;
+   (b) iron salt pans 1580, rock-salt mine 1670; (c) better sheep 1785, and raw
+   cotton from 1760, or flax or foreign wool, by sea.
+   *Agent's note:* `elastic_supply` alone would not lift the coin limit found for
+   Q-041, so that needs its own remedy.
+3. **Falling deaths by public works, never by the calendar.** `quarantine and
+   dispensary` from 1735 (normal deaths −8%, epidemics −25%); `piped water and
+   sewers` from 1825 (−14%, −40%). That gives 25, 23 and 19.8 per 1,000 against
+   24–27 and 20–23 in the benchmarks for the two later periods.
+4. **Gate M in the scorecard** (Q-035): base overlays, checkpoints within one run,
+   paired errors at each.
+
 ===== FILE: docs/roadmap.md =====
 
 <!-- Plans only. This file is the roadmap; the former Claude Doc is frozen. -->
@@ -15271,7 +15334,10 @@ Order from D-032. Each step is done when the line says so.
 | 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity. **Built, off:** near nil over 30 years (R-014, R-015) |
 | 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates. **Built, off:** `full_gain`, `any_order` (D-036); they spread farm and iron techniques and add a quarter more people by 1870, but no better living (R-018); nothing over 30 years (R-019, R-020) |
 | 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending. **Built, in no pack:** `diet`, `spend` (D-037), trials/step5. **Held back:** population grows less over the centuries (R-023, Q-046). With step 4 and owners keeping their food (D-039) it is 1.74 times by 1750 against 1.90–2.15 in history, and other needs 68% (R-029); with normal deaths at 25 per 1,000 it follows history to 1750 (R-030). **Not adopted:** the grain price swing in 1400 falls to 1.31, under its band (R-031, Q-050) |
+| 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Now** |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
+
+**After step 6 (D-041):** deaths that fall by dated public works (Q-049); then gate M.
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -15845,6 +15911,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `labour.shop_worth_opening` | 2.0 | 2.0 | 2.0 | v0.30.85 | Q-003 | Smallest workshop worth opening |
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
+| `market.true_craft_margin` | false | false | false | v0.30.341 | D-041 | Workshops weigh what they are really paid against what they really pay |
+| `labour.leavers_to_vacancies` | false | false | false | v0.30.341 | D-041 | Those let go by services take free places only |
 | `market.crafts_stop_on_cost` | false | false | false | v0.30.309 | D-033 | Work that buys inputs has no price floor; it stops when it no longer pays for them |
 | `market.stake_new_shops` | false | false | false | v0.30.309 | D-033 | Owners put up a new workshop's first coin for inputs |
 | `investment.workshops.full_gain` | false | false | false | v0.30.319 | D-036 | An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone |
@@ -15891,6 +15959,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `bread/` | under test | D-041 | Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5 | several |
 | `owners/` | under test | D-039 | Owners keep a week's food when the market's losses are called in, alone, with steps 4 and 5, and with those and a slightly lower normal death rate | several |
 | `step5/` | under test | D-037 | Step 5 in three parts, each alone and all together | several |
 
@@ -16475,6 +16544,18 @@ why = "D-025"
 note = "One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004)"
 
 [[setting]]
+key = "market.true_craft_margin"
+since = "v0.30.341"
+why = "D-041"
+what = "Workshops weigh what they are really paid against what they really pay"
+
+[[setting]]
+key = "labour.leavers_to_vacancies"
+since = "v0.30.341"
+why = "D-041"
+what = "Those let go by services take free places only"
+
+[[setting]]
 key = "market.crafts_stop_on_cost"
 since = "v0.30.309"
 why = "D-033"
@@ -16515,6 +16596,12 @@ key = "people.diet_dearer"
 since = "v0.30.325"
 why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "bread/"
+status = "under test"
+why = "D-041"
+note = "Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5"
 
 [[trial]]
 file = "owners/"
@@ -21396,6 +21483,79 @@ cloth = { daily = 45.0, price = 1.55 }
 salt = { daily = 70.0, price = 0.85 }
 furs = { daily = 15.0, price = 1.75 }
 
+===== FILE: trials/bread/a_fresh_shelf.toml =====
+
+# Markets stock a day of bread and fish, not four or five (Q-048).
+[market]
+shelf_lives = 0.25
+
+===== FILE: trials/bread/abc_together.toml =====
+
+# a, b and c, and wages paid sooner as in step3/a (Q-047, Q-048).
+[market]
+shelf_lives = 0.25
+true_craft_margin = true
+reserve_output = 1.25
+
+[labour]
+leavers_to_vacancies = true
+
+===== FILE: trials/bread/b_free_places.toml =====
+
+# Those let go by services take free places only (Q-047).
+[labour]
+leavers_to_vacancies = true
+
+===== FILE: trials/bread/c_true_margin.toml =====
+
+# Workshops weigh what they are really paid and pay (Q-047).
+[market]
+true_craft_margin = true
+
+===== FILE: trials/bread/with_steps_4_and_5.toml =====
+
+# abc_together over trials/owners/all_and_deaths.toml.
+# All of step 4 and step 5 (D-036, D-037).
+[[tier]]
+name = "burgher"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.2 }
+spend = { cloth = 15.0, tools = 6.0, salt = 2.0, services = 20.0 }
+
+[[tier]]
+name = "commoner"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.1 }
+spend = { cloth = 9.5, tools = 4.0, salt = 3.0, services = 5.5 }
+
+[[service]]
+name = "domestic service"
+demand = { burgher = 0.3, commoner = 0.05 }
+
+[[service]]
+name = "inns"
+demand = { burgher = 0.13, commoner = 0.04 }
+[investment.workshops]
+full_gain = true
+any_order = true
+
+# D-039: owners pay a market's losses first, but keep a week's food.
+[ownership]
+losses_spare_days = 7.0
+
+# Q-046: the pack's rate was set for the food people had before step 5. The
+# benchmarks give 25 to 29 per 1,000 for a normal year before 1700.
+[people]
+deaths_per_year = 0.025
+
+[market]
+shelf_lives = 0.25
+true_craft_margin = true
+reserve_output = 1.25
+
+[labour]
+leavers_to_vacancies = true
+
 ===== FILE: trials/bulk_ships.toml =====
 
 [merchants]
@@ -25610,6 +25770,10 @@ pub struct Labour {
     /// share of earnings is.
     #[serde(default)]
     pub owners_share_by_labour: bool,
+    /// Those whom services let go take up the free places in the town's
+    /// workshops. Off, they spread over all places, taken or not.
+    #[serde(default)]
+    pub leavers_to_vacancies: bool,
 }
 
 fn outgrown() -> f64 {
@@ -25935,6 +26099,11 @@ pub struct Market {
     /// inputs cheapen and hands make more.
     #[serde(default)]
     pub crafts_stop_on_cost: bool,
+    /// A workshop weighs what it is paid for its goods, after the market's cut
+    /// and what the market owes, against what it pays for inputs. Off, it goes
+    /// by the middle price of both.
+    #[serde(default)]
+    pub true_craft_margin: bool,
     /// The owners put up the coin a newly opened workshop needs to buy its
     /// first inputs. Needs `[ownership]`.
     #[serde(default)]
@@ -29608,7 +29777,8 @@ impl World {
         // What a worker can expect is what is left once the tithe has gone.
         let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         let own = (1.0 - rent - tithe - capital).max(0.0) * (1.0 - self.config.labour.shared_income);
-        (price - cost).max(0.0) * made * own * self.at_work_share()
+        let (paid, spent) = self.at_the_stall(s, price, cost);
+        (paid - spent).max(0.0) * made * own * self.at_work_share()
     }
 
     pub(crate) fn change_trades(&mut self, s: usize) {
@@ -29627,7 +29797,14 @@ impl World {
             let goal = self.settlements[s].service_wanted[i] / per_worker / workforce;
             let gap = (goal - self.settlements[s].groups[sites + i].people) * share;
             if gap < 0.0 {
-                let room: Vec<f64> = (0..sites).map(|w| self.places(s, w)).collect();
+                let mut room: Vec<f64> = (0..sites).map(|w| self.places(s, w)).collect();
+                if self.config.labour.leavers_to_vacancies {
+                    let free: Vec<f64> = room.iter().enumerate().map(|(w, all)| (all - self.workers(s, w)).max(0.0)).collect();
+                    // Where every workshop is full they crowd in as they can.
+                    if free.iter().sum::<f64>() > 0.0 {
+                        room = free;
+                    }
+                }
                 let total: f64 = room.iter().sum();
                 if total > 0.0 {
                     let part: Vec<f64> = room.iter().map(|r| r / total).collect();
@@ -29739,6 +29916,58 @@ fn take_from(group: &mut Group, n: f64) -> (f64, f64) {
     group.people -= n;
     group.purse -= coin;
     (n, coin)
+}
+
+#[cfg(test)]
+mod crowded_crafts {
+    use super::*;
+    use crate::config::Config;
+
+    fn town(change: impl Fn(&mut Config)) -> (World, usize) {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        change(&mut c);
+        let w = World::new(c);
+        let s = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
+        (w, s)
+    }
+
+    /// How many join a workshop with no free place when servants are let go.
+    fn joined_a_full_shop(to_vacancies: bool) -> f64 {
+        let (mut w, s) = town(|c| c.labour.leavers_to_vacancies = to_vacancies);
+        let sites = w.settlements[s].sites.len();
+        w.settlements[s].groups[0].people = 2.0 * w.places(s, 0) / w.at_work_share();
+        w.settlements[s].groups[1].people = 0.0;
+        for i in 0..w.config.services.len() {
+            w.settlements[s].groups[sites + i].people = 50.0;
+            w.settlements[s].service_wanted[i] = 0.0;
+        }
+        let before = w.settlements[s].groups[0].people;
+        w.fill_services(s);
+        w.settlements[s].groups[0].people - before
+    }
+
+    #[test]
+    fn those_let_go_do_not_crowd_into_a_full_shop() {
+        assert!(joined_a_full_shop(false) > 0.1);
+        assert!(joined_a_full_shop(true).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_shop_stops_when_what_it_is_really_paid_does_not_cover_inputs() {
+        for real in [false, true] {
+            let (mut w, s) = town(|c| {
+                c.market.true_craft_margin = real;
+                c.market.crafts_stop_on_cost = true;
+            });
+            // The market owes a fifth of all it may.
+            let limit = w.config.market.credit_floats.unwrap() * w.config.market.market_coin_per_head * f64::from(w.settlements[s].population);
+            w.settlements[s].market_cash = -0.2 * limit;
+            let bread = w.config.good_index("bread").unwrap();
+            assert_eq!(w.worth_making(s, bread, 10.0, 8.0), !real);
+            assert!(w.worth_making(s, bread, 20.0, 8.0));
+        }
+    }
 }
 
 ===== FILE: crates/core/src/land.rs =====
@@ -31762,12 +31991,18 @@ made_by: vec![0.0; config.recipes.len()],
         self.config.recipes[recipe].byproduct_ids.iter().map(|&(g, n)| self.price(s, g) * n).sum()
     }
 
+    /// What a maker is really paid at a price and really pays for inputs.
+    pub(crate) fn at_the_stall(&self, s: usize, price: f64, cost: f64) -> (f64, f64) {
+        if self.config.market.true_craft_margin { (price * self.bid() * self.solvency(s), cost * self.ask()) } else { (price, cost) }
+    }
+
     fn worth_making(&self, s: usize, output: usize, price: f64, cost: f64) -> bool {
         let floor = self.config.goods[output].base_price * self.config.market.work_floor * self.wealth(s, output);
         // Work with nothing to pay for keeps the floor, or it would go on until
         // the store was full.
         let on_cost = self.config.market.crafts_stop_on_cost && cost > 0.0;
-        price * self.config.market.work_margin > cost && (on_cost || price > floor || self.laying_by(s, output))
+        let (paid, spent) = self.at_the_stall(s, price, cost);
+        paid * self.config.market.work_margin > spent && (on_cost || price > floor || self.laying_by(s, output))
     }
 
     fn consume(&mut self, s: usize) {
@@ -33873,7 +34108,7 @@ impl World {
     }
 
     /// Buying price as a share of the going price.
-    fn ask(&self) -> f64 {
+    pub(crate) fn ask(&self) -> f64 {
         1.0 + self.config.market.margin / 2.0
     }
 

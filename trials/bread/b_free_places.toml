@@ -1,0 +1,3 @@
+# Those let go by services take free places only (Q-047).
+[labour]
+leavers_to_vacancies = true

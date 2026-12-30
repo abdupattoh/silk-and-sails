@@ -931,6 +931,10 @@ pub struct Labour {
     /// share of earnings is.
     #[serde(default)]
     pub owners_share_by_labour: bool,
+    /// Those whom services let go take up the free places in the town's
+    /// workshops. Off, they spread over all places, taken or not.
+    #[serde(default)]
+    pub leavers_to_vacancies: bool,
 }
 
 fn outgrown() -> f64 {
@@ -1256,6 +1260,11 @@ pub struct Market {
     /// inputs cheapen and hands make more.
     #[serde(default)]
     pub crafts_stop_on_cost: bool,
+    /// A workshop weighs what it is paid for its goods, after the market's cut
+    /// and what the market owes, against what it pays for inputs. Off, it goes
+    /// by the middle price of both.
+    #[serde(default)]
+    pub true_craft_margin: bool,
     /// The owners put up the coin a newly opened workshop needs to buy its
     /// first inputs. Needs `[ownership]`.
     #[serde(default)]

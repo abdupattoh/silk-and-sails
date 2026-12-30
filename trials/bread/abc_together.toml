@@ -1,0 +1,8 @@
+# a, b and c, and wages paid sooner as in step3/a (Q-047, Q-048).
+[market]
+shelf_lives = 0.25
+true_craft_margin = true
+reserve_output = 1.25
+
+[labour]
+leavers_to_vacancies = true

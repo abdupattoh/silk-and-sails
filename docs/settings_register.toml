@@ -577,6 +577,18 @@ why = "D-025"
 note = "One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004)"
 
 [[setting]]
+key = "market.true_craft_margin"
+since = "v0.30.341"
+why = "D-041"
+what = "Workshops weigh what they are really paid against what they really pay"
+
+[[setting]]
+key = "labour.leavers_to_vacancies"
+since = "v0.30.341"
+why = "D-041"
+what = "Those let go by services take free places only"
+
+[[setting]]
 key = "market.crafts_stop_on_cost"
 since = "v0.30.309"
 why = "D-033"
@@ -617,6 +629,12 @@ key = "people.diet_dearer"
 since = "v0.30.325"
 why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "bread/"
+status = "under test"
+why = "D-041"
+note = "Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5"
 
 [[trial]]
 file = "owners/"

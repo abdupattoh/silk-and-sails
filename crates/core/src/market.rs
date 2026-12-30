@@ -31,7 +31,7 @@ impl World {
     }
 
     /// Buying price as a share of the going price.
-    fn ask(&self) -> f64 {
+    pub(crate) fn ask(&self) -> f64 {
         1.0 + self.config.market.margin / 2.0
     }
 
