@@ -104,6 +104,10 @@ pub struct Outside {
     /// Days of sailing beyond the edge of the map.
     #[serde(default)]
     pub days_away: u32,
+    /// What it wants, offers and will take in coin grows as our own people
+    /// grow past their first number.
+    #[serde(default)]
+    pub scale_with_people: bool,
     pub goods: BTreeMap<String, Offer>,
 }
 

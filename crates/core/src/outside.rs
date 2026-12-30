@@ -109,12 +109,28 @@ impl World {
 
     /// The wide world makes and uses its goods, a day's worth at most.
     pub(crate) fn trade_abroad(&mut self) {
+        // How many times our first people there are now, never under one.
+        let grown = (self.settlements.iter().map(|t| f64::from(t.population)).sum::<f64>() / f64::from(self.first_people.max(1))).max(1.0);
+        let grown = if self.first_people == 0 { 1.0 } else { grown };
+        let review = self.day.is_multiple_of(30);
         for s in 0..self.settlements.len() {
             let Some(k) = self.settlements[s].outside else { continue };
+            let market = &self.config.outside[k];
+            let times = if market.scale_with_people { grown } else { 1.0 };
+            if market.scale_with_people && review {
+                let town = &mut self.settlements[s];
+                // It takes and holds more; no coin is made for it.
+                town.market_float = market.credit * times;
+                for (g, good) in self.config.goods.iter().enumerate() {
+                    if let Some(offer) = market.goods.get(&good.name) {
+                        town.target[g] = (offer.daily * times * self.config.market.stock_days).max(1.0);
+                    }
+                }
+            }
             for (g, good) in self.config.goods.iter().enumerate() {
                 let Some(offer) = self.config.outside[k].goods.get(&good.name) else { continue };
                 let town = &mut self.settlements[s];
-                let change = (town.target[g] - town.stock[g]).clamp(-offer.daily, offer.daily);
+                let change = (town.target[g] - town.stock[g]).clamp(-offer.daily * times, offer.daily * times);
                 town.stock[g] += change;
                 if change > 0.0 {
                     self.totals.made[g] += change;

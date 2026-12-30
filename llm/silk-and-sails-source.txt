@@ -1,4 +1,4 @@
-Version: v0.30.292
+Version: v0.30.293
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -93,6 +93,7 @@ Files:
   trials/real_1400.toml
   trials/river_current.toml
   trials/smithy_1400.toml
+  trials/textile_sanitary.toml
   trials/town_air.toml
   trials/uncap_crafts.toml
   trials/wage_smoothing.toml
@@ -10197,6 +10198,63 @@ name = "London"
 [outside.goods]
 tools = { price = 1.35, daily = 10.0 }
 
+===== FILE: trials/textile_sanitary.toml =====
+
+# Under test: dated textile machines, winter fodder, coal on the hearth, town
+# air with sewers from 1845, and overseas markets that grow with our people.
+# Lay over packs/northern_1400.toml and trials/continuous_1400_1870.toml.
+
+[[outside]]
+name = "*"
+scale_with_people = true
+
+[[recipe]]
+name = "spinner"
+upgrades = [
+  { name = "treadle spinning wheel", from_year = 1535, gain = 0.40, cost_days = 12.0, materials = { timber = 0.15 } },
+  { name = "spinning jenny and water frame", from_year = 1770, gain = 2.20, cost_days = 35.0, materials = { timber = 0.3, iron = 0.25, tools = 0.15 } },
+]
+
+[[recipe]]
+name = "weaver"
+upgrades = [
+  { name = "fulling stock", from_year = 1480, gain = 0.25, cost_days = 14.0, materials = { timber = 0.2 } },
+  { name = "flying shuttle", from_year = 1735, gain = 0.50, cost_days = 16.0, materials = { timber = 0.15, tools = 0.1 } },
+  { name = "power looms", from_year = 1805, gain = 1.80, cost_days = 40.0, materials = { iron = 0.35, tools = 0.25 } },
+]
+
+[[recipe]]
+name = "sheep pasture"
+upgrades = [
+  { name = "clover and winter roots", from_year = 1705, gain = 0.45, cost_days = 18.0, materials = { timber = 0.15 } },
+]
+
+[[tier]]
+name = "burgher"
+goods = { timber = 0.04 }
+instead = { timber = "coal" }
+
+[[tier]]
+name = "commoner"
+goods = { timber = 0.02 }
+instead = { timber = "coal" }
+
+# Crowded towns lose more than they bear until they can lay pipes.
+[people]
+crowding_from = 200
+crowding_deaths = 0.006
+deaths_per_year = 0.0235
+
+[[work]]
+name = "piped water and sewers"
+from_year = 1845
+min_people = 180
+coin_per_head = 16.0
+days = 720.0
+base_deaths = 0.25
+extra_deaths = 0.40
+materials = { iron = 0.35, tools = 0.10 }
+
 ===== FILE: trials/town_air.toml =====
 
 # Under test: crowded towns lose more than they bear. Lay over either pack.
@@ -12184,6 +12242,10 @@ pub struct Outside {
     /// Days of sailing beyond the edge of the map.
     #[serde(default)]
     pub days_away: u32,
+    /// What it wants, offers and will take in coin grows as our own people
+    /// grow past their first number.
+    #[serde(default)]
+    pub scale_with_people: bool,
     pub goods: BTreeMap<String, Offer>,
 }
 
@@ -21456,12 +21518,28 @@ impl World {
 
     /// The wide world makes and uses its goods, a day's worth at most.
     pub(crate) fn trade_abroad(&mut self) {
+        // How many times our first people there are now, never under one.
+        let grown = (self.settlements.iter().map(|t| f64::from(t.population)).sum::<f64>() / f64::from(self.first_people.max(1))).max(1.0);
+        let grown = if self.first_people == 0 { 1.0 } else { grown };
+        let review = self.day.is_multiple_of(30);
         for s in 0..self.settlements.len() {
             let Some(k) = self.settlements[s].outside else { continue };
+            let market = &self.config.outside[k];
+            let times = if market.scale_with_people { grown } else { 1.0 };
+            if market.scale_with_people && review {
+                let town = &mut self.settlements[s];
+                // It takes and holds more; no coin is made for it.
+                town.market_float = market.credit * times;
+                for (g, good) in self.config.goods.iter().enumerate() {
+                    if let Some(offer) = market.goods.get(&good.name) {
+                        town.target[g] = (offer.daily * times * self.config.market.stock_days).max(1.0);
+                    }
+                }
+            }
             for (g, good) in self.config.goods.iter().enumerate() {
                 let Some(offer) = self.config.outside[k].goods.get(&good.name) else { continue };
                 let town = &mut self.settlements[s];
-                let change = (town.target[g] - town.stock[g]).clamp(-offer.daily, offer.daily);
+                let change = (town.target[g] - town.stock[g]).clamp(-offer.daily * times, offer.daily * times);
                 town.stock[g] += change;
                 if change > 0.0 {
                     self.totals.made[g] += change;
@@ -22964,6 +23042,20 @@ fn a_mixed_cargo_is_all_accounted_for() {
         assert!(w.traders.iter().all(|t| t.cash >= -1e-6 && (t.cargo.is_some() || t.lots().count() == 0)));
     }
     assert!(most > 1, "no boat ever carried two goods");
+}
+
+#[test]
+fn dated_machines_and_sewers_wait_for_their_year() {
+    let layers = [include_str!("../../../../trials/continuous_1400_1870.toml"), include_str!("../../../../trials/textile_sanitary.toml")];
+    let c = Config::parse_layers(include_str!("../../../../packs/northern_1400.toml"), &layers).unwrap();
+    let sewers = c.works.iter().position(|w| w.name == "piped water and sewers").unwrap();
+    let mut w = World::new(c);
+    for _ in 0..400 {
+        w.step();
+    }
+    assert!(w.settlements.iter().all(|s| s.works.get(sewers).is_none_or(|&built| built == 0.0)), "sewers before 1845");
+    let looms = w.settlements.iter().flat_map(|s| &s.sites).filter(|x| w.config.recipes[x.recipe].name == "weaver");
+    assert!(looms.map(|x| x.tech).all(|taken| taken == 0), "a loom improved before 1480");
 }
 
 #[test]

@@ -77,6 +77,20 @@ fn a_mixed_cargo_is_all_accounted_for() {
 }
 
 #[test]
+fn dated_machines_and_sewers_wait_for_their_year() {
+    let layers = [include_str!("../../../../trials/continuous_1400_1870.toml"), include_str!("../../../../trials/textile_sanitary.toml")];
+    let c = Config::parse_layers(include_str!("../../../../packs/northern_1400.toml"), &layers).unwrap();
+    let sewers = c.works.iter().position(|w| w.name == "piped water and sewers").unwrap();
+    let mut w = World::new(c);
+    for _ in 0..400 {
+        w.step();
+    }
+    assert!(w.settlements.iter().all(|s| s.works.get(sewers).is_none_or(|&built| built == 0.0)), "sewers before 1845");
+    let looms = w.settlements.iter().flat_map(|s| &s.sites).filter(|x| w.config.recipes[x.recipe].name == "weaver");
+    assert!(looms.map(|x| x.tech).all(|taken| taken == 0), "a loom improved before 1480");
+}
+
+#[test]
 fn money_is_closed_and_goods_are_accounted_for() {
     for p in 0..PACKS.len() {
         let mut w = World::new(pack(p));
