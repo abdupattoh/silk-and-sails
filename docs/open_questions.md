@@ -42,6 +42,8 @@ Nothing at present.
 | Q-038 | Bug: `prospect` leaves the tithe out of expected land pay (`labour.rs`); effect not measured |
 | Q-039 | Which of hearth coal, crowding deaths from 1400 or late sewers caused the collapse in R-004 (R-010 clears the machines and markets) |
 | Q-040 | The benchmarks' Gini is of household wealth; ours is of coin only |
+| Q-041 | Why do buyers not import salt and fish when short (8 of 180 and 0.3 of 120 a day, R-012)? The review supposed the daily limit binds |
+| Q-042 | Why do 1850 iron mines not draw more hands while ore is bare in 85% of towns (R-012)? |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
 ## Closed by D-031
