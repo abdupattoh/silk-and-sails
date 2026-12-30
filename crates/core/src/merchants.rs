@@ -112,11 +112,12 @@ impl World {
             self.settlements[to].merchants.cash -= goods + carriage;
             self.settlements[from].merchants.cash += goods;
             self.settlements[from].merchants.stock[g] -= amount;
-            // The carriers are the supplier's people.
-            self.settlements[from].household_cash += carriage;
             let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
             self.totals.spoiled[g] += amount - sound;
-            self.shipments.push(Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true });
+            let sent = Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true };
+            // The carriers, where no trader takes it, are the supplier's people.
+            let left = self.hire(sent, carriage);
+            self.settlements[from].household_cash += left;
             wanted -= amount;
         }
     }

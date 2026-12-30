@@ -1,4 +1,4 @@
-Version: v0.30.293
+Version: v0.30.294
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -62,6 +62,7 @@ Files:
   trials/age_of_sail.toml
   trials/bulk_ships.toml
   trials/canals.toml
+  trials/charter.toml
   trials/clamps/10_relief_by_group.toml
   trials/clamps/11_winter_siting.toml
   trials/clamps/12_stock_for_hands.toml
@@ -9188,6 +9189,16 @@ share = 0.0
 cost = { plain = 1.2, fertile = 1.1, river = 1.0 }
 look = "barge"
 
+===== FILE: trials/charter.toml =====
+
+# Under test: idle traders sail the ordered cargoes, and keep coin by what a
+# hold of goods is worth.
+[provision]
+charter_carriers = true
+
+[traders]
+capital_by_value = 12.0
+
 ===== FILE: trials/clamps/10_relief_by_group.toml =====
 
 # Famine relief follows the hungry households, not hungry towns.
@@ -12631,6 +12642,10 @@ pub struct Traders {
     /// that is more than `starting_cash`.
     #[serde(default = "ten")]
     pub capital_per_load: f64,
+    /// What a unit of hold's cargo is worth: a trader keeps that much for each
+    /// before treating the town. Nought keeps to capital_per_load.
+    #[serde(default)]
+    pub capital_by_value: f64,
     /// Carriers set up where there is a trade to be had and give up where
     /// there is none. Absent, their number stays `count`.
     pub grow: Option<Grow>,
@@ -12944,6 +12959,10 @@ pub struct Export {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Provision {
+    /// Ordered cargoes are sailed by traders lying idle where they were
+    /// bought, who are paid the carriage.
+    #[serde(default)]
+    pub charter_carriers: bool,
     /// Towns of this many people order ahead.
     pub from_people: u32,
     /// A smaller town orders too where its own fields and waters give less
@@ -17912,6 +17931,8 @@ pub struct Trader {
     pub busy: u64,
     /// Good carried and how much of it.
     pub cargo: Option<(usize, f64)>,
+    /// Goods carried for those who ordered them: theirs, not the trader's.
+    pub freight: Option<(usize, f64)>,
     /// What a unit of the load cost.
     pub(crate) paid: f64,
     /// Further goods in a mixed cargo: good, amount and what a unit cost.
@@ -17941,6 +17962,11 @@ impl Trader {
     }
 
     /// Every good carried: which, how much and what a unit cost.
+    /// Everything on board, the trader's own and carried for others.
+    pub fn shown(&self) -> impl Iterator<Item = (usize, f64, f64)> + '_ {
+        self.lots().chain(self.freight.map(|(g, amount)| (g, amount, 0.0)))
+    }
+
     pub fn lots(&self) -> impl Iterator<Item = (usize, f64, f64)> + '_ {
         self.cargo.into_iter().map(|(g, n)| (g, n, self.paid)).chain(self.extra.iter().copied())
     }
@@ -18037,6 +18063,8 @@ pub struct Totals {
     pub imported: Vec<f64>,
     /// Part of `shipped` that was ordered from over the sea.
     pub ordered_abroad: Vec<f64>,
+    /// Of what was ordered, how much traders carried.
+    pub chartered: Vec<f64>,
     /// Taken by bandits or destroyed by misfortune.
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
@@ -18458,6 +18486,7 @@ impl World {
                     cargo: None,
                     paid: 0.0,
                     extra: Vec::new(),
+                    freight: None,
                     handling: 0.0,
                     bound: None,
                     busy: 0,
@@ -18511,6 +18540,7 @@ impl World {
                 exported: zero.clone(),
                 imported: zero.clone(),
                 ordered_abroad: zero.clone(),
+                chartered: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
                 minted: 0.0,
@@ -19329,7 +19359,9 @@ made_by: vec![0.0; config.recipes.len()],
             Place::At(here) => {
                 // Traders live off their savings too, and spend them locally.
                 let own = &self.config.transports[self.traders[i].mode];
-                let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * self.config.traders.capital_per_load * 1.5);
+                let by_value = self.config.traders.capital_by_value;
+                let per_load = if by_value > 0.0 { by_value } else { self.config.traders.capital_per_load };
+                let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * per_load * 1.5);
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
                 // Abroad there is nobody to treat, to stake a newcomer, or to
                 // change vehicles with.
@@ -19538,7 +19570,7 @@ made_by: vec![0.0; config.recipes.len()],
     /// A new carrier of this town, with this coin in hand.
     fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
         let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
-        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), freight: None, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
         match self.traders.iter().position(|t| t.retired) {
             Some(i) => self.traders[i] = new,
             None => self.traders.push(new),
@@ -19646,6 +19678,7 @@ made_by: vec![0.0; config.recipes.len()],
 
     fn arrive(&mut self, i: usize, here: usize) {
         self.traders[i].place = Place::At(here);
+        self.traders[i].freight = None;
         self.moves.push(Move::Arrived { town: here, trader: i });
         // Share what you have seen, where it is newer than the town's news.
         for (town, report) in &self.traders[i].known {
@@ -19686,7 +19719,7 @@ made_by: vec![0.0; config.recipes.len()],
     }
 
     /// Leaves for another town, telling whoever watches.
-    fn set_out(&mut self, i: usize, from: usize, to: usize) {
+    pub(crate) fn set_out(&mut self, i: usize, from: usize, to: usize) {
         self.depart(i, from, to);
         if matches!(self.traders[i].place, Place::Road { .. }) {
             self.moves.push(Move::Departed { town: from, trader: i });
@@ -21363,11 +21396,12 @@ impl World {
             self.settlements[to].merchants.cash -= goods + carriage;
             self.settlements[from].merchants.cash += goods;
             self.settlements[from].merchants.stock[g] -= amount;
-            // The carriers are the supplier's people.
-            self.settlements[from].household_cash += carriage;
             let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
             self.totals.spoiled[g] += amount - sound;
-            self.shipments.push(Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true });
+            let sent = Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true };
+            // The carriers, where no trader takes it, are the supplier's people.
+            let left = self.hire(sent, carriage);
+            self.settlements[from].household_cash += left;
             wanted -= amount;
         }
     }
@@ -21913,6 +21947,41 @@ impl World {
         (0..self.routes.len()).filter(|&m| self.routes[m].get(a, b).is_some()).min_by(|&x, &y| a_day(x).total_cmp(&a_day(y)))
     }
 
+    /// Sends an ordered cargo off: as much as fits aboard a trader lying idle
+    /// at the seller's, if one can take a quarter of it, and the rest by the
+    /// carriers who are nobody in particular. `paid` is the carriage for all of
+    /// it; what the trader does not earn is returned.
+    pub(crate) fn hire(&mut self, sent: Shipment, paid: f64) -> f64 {
+        let Shipment { from, to, good, amount, stored, .. } = sent;
+        if !self.config.provision.as_ref().is_some_and(|p| p.charter_carriers) || amount <= 1e-9 {
+            self.shipments.push(sent);
+            return paid;
+        }
+        let bulk = self.config.goods[good].bulk;
+        let hold = |i: usize| self.config.transports[self.traders[i].mode].capacity / bulk;
+        let free = |i: usize| {
+            let t = &self.traders[i];
+            !t.retired && matches!(t.place, crate::Place::At(x) if x == from) && t.handling <= 0.0 && t.bound.is_none() && t.lots().next().is_none() && self.routes[t.mode].get(from, to).is_some()
+        };
+        let chosen = (0..self.traders.len()).filter(|&i| free(i) && hold(i) >= amount * 0.25).max_by(|&a, &b| hold(a).total_cmp(&hold(b)).then(b.cmp(&a)));
+        let Some(i) = chosen else {
+            self.shipments.push(sent);
+            return paid;
+        };
+        let taken = amount.min(hold(i));
+        let days = self.routes[self.traders[i].mode].get(from, to).map_or(1, |r| r.days);
+        self.shipments.push(Shipment { from, to, good, amount: taken, arrives: self.day + u64::from(days), stored });
+        if amount - taken > 1e-9 {
+            self.shipments.push(Shipment { amount: amount - taken, ..sent });
+        }
+        let earned = paid * taken / amount;
+        self.traders[i].cash += earned;
+        self.traders[i].freight = Some((good, taken));
+        self.totals.chartered[good] += taken;
+        self.set_out(i, from, to);
+        paid - earned
+    }
+
     /// Food of a good on its way to a town.
     pub fn coming(&self, s: usize, g: usize) -> f64 {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
@@ -22064,12 +22133,13 @@ impl World {
             // The carriers are the supplier's people. Goods from over the sea
             // are fetched by the city's own shippers.
             let carriers = if self.settlements[from].population > 0 { from } else { city };
-            self.settlements[carriers].household_cash += carriage;
             wanted -= got;
             // Some spoils on the way.
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
-            self.shipments.push(Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false });
+            let sent = Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false };
+            let left = self.hire(sent, carriage);
+            self.settlements[carriers].household_cash += left;
         }
     }
 }
@@ -23078,6 +23148,25 @@ fn money_is_closed_and_goods_are_accounted_for() {
                 && s.stock.iter().all(|&x| x >= -1e-6)));
         }
     }
+}
+
+#[test]
+fn hired_traders_carry_orders_and_the_books_still_add_up() {
+    let c = Config::parse_layers(PACKS[0], &[include_str!("../../../../trials/charter.toml")]).unwrap();
+    let mut w = World::new(c);
+    let goods = w.config.goods.len();
+    let money = w.total_money() - w.totals.minted;
+    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
+    for _ in 0..1500 {
+        w.step();
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
+    }
+    for g in 0..goods {
+        let t = &w.totals;
+        let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
+        assert!((w.goods_in_world(g) - expected).abs() < 1e-4, "good {g}");
+    }
+    assert!(w.totals.chartered.iter().sum::<f64>() > 0.0, "nothing was carried by a trader");
 }
 
 #[test]
@@ -29024,7 +29113,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
     let (mut held, mut room, mut moving) = (0.0, 0.0, 0.0);
     for t in w.traders.iter().filter(|t| !t.retired && town.is_none_or(|s| t.home == s)) {
         if t.cargo.is_some() {
-            held += t.lots().map(|(g, amount, _)| amount * c.goods[g].bulk).sum::<f64>();
+            held += t.shown().map(|(g, amount, _)| amount * c.goods[g].bulk).sum::<f64>();
             room += c.transports[t.mode].capacity;
             moving += 1.0;
         }
@@ -32186,7 +32275,7 @@ impl App {
             Place::At(s) => format!("In {}", name(s)),
             Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
         };
-        let lots: Vec<String> = t.lots().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
+        let lots: Vec<String> = t.shown().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
         let cargo = if lots.is_empty() { "carrying nothing".to_string() } else { format!("carrying {}", lots.join(", ")) };
         let mut stop = false;
         egui::Window::new("following")
@@ -36616,7 +36705,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             let r = long * 0.4;
             let body = Rect::from_center_size(pos, Vec2::splat(r * 2.2));
             if hits.over(body) {
-                let lots: Vec<String> = t.lots().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
+                let lots: Vec<String> = t.shown().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
                 let cargo = if lots.is_empty() { "no load".to_string() } else { lots.join(", ") };
                 let card = Card::new(format!("A Trader's {}", title_case(&transport.name)), format!("out of {}", w.settlements[t.home].name))
                     .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))

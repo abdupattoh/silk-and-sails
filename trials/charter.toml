@@ -1,0 +1,7 @@
+# Under test: idle traders sail the ordered cargoes, and keep coin by what a
+# hold of goods is worth.
+[provision]
+charter_carriers = true
+
+[traders]
+capital_by_value = 12.0

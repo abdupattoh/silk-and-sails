@@ -493,6 +493,10 @@ pub struct Traders {
     /// that is more than `starting_cash`.
     #[serde(default = "ten")]
     pub capital_per_load: f64,
+    /// What a unit of hold's cargo is worth: a trader keeps that much for each
+    /// before treating the town. Nought keeps to capital_per_load.
+    #[serde(default)]
+    pub capital_by_value: f64,
     /// Carriers set up where there is a trade to be had and give up where
     /// there is none. Absent, their number stays `count`.
     pub grow: Option<Grow>,
@@ -806,6 +810,10 @@ pub struct Export {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Provision {
+    /// Ordered cargoes are sailed by traders lying idle where they were
+    /// bought, who are paid the carriage.
+    #[serde(default)]
+    pub charter_carriers: bool,
     /// Towns of this many people order ahead.
     pub from_people: u32,
     /// A smaller town orders too where its own fields and waters give less

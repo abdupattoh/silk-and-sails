@@ -1087,7 +1087,7 @@ impl App {
             Place::At(s) => format!("In {}", name(s)),
             Place::Road { from, to, left } => format!("{} to {}, {left} days to go", name(from), name(to)),
         };
-        let lots: Vec<String> = t.lots().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
+        let lots: Vec<String> = t.shown().map(|(g, n, _)| real::named(&w.config, g, n)).collect();
         let cargo = if lots.is_empty() { "carrying nothing".to_string() } else { format!("carrying {}", lots.join(", ")) };
         let mut stop = false;
         egui::Window::new("following")
