@@ -680,18 +680,17 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
 }
 
 /// A pier from the shore out into the water: planks laid across on piles,
-/// each a little different, a head to lie against on every other one, and
-/// goods waiting.
+/// each a little different, and goods waiting. No wider at its head: ships lie
+/// along it.
 fn pier(painter: &Painter, art: &Sprites, root: Pos2, way: Vec2, bu: f32, port: u8, seed: usize) {
     let side = way.rot90();
     let luck = |i: usize, salt: u32| art::jitter(seed * 101 + i, salt);
-    let (half, long) = if port == 0 { (0.16, 1.6) } else { (0.22, 2.7 + 0.7 * luck(0, 21)) };
-    let drop = Vec2::new(0.0, 0.3 * bu);
+    let (half, long) = if port == 0 { (0.16, 1.6) } else { (crate::dock::DECK, 2.7 + 0.7 * luck(0, 21)) };
+    let drop = Vec2::new(0.0, crate::dock::DROP * bu);
     let at = |along: f32, across: f32| root + way * along * bu + side * across * bu;
     let quad = |painter: &Painter, a: f32, b: f32, h: f32, by: Vec2, colour: Color32| {
         painter.add(Shape::convex_polygon(vec![at(a, -h) + by, at(b, -h) + by, at(b, h) + by, at(a, h) + by], colour, Stroke::NONE));
     };
-    let head = port > 0 && seed % 2 == 0;
     quad(painter, 0.0, long, half, drop * 1.3, Color32::from_black_alpha(55));
     // Piles stand out on either side and run down into the water.
     let piles = |painter: &Painter, along: f32, across: f32| {
@@ -713,20 +712,9 @@ fn pier(painter: &Painter, art: &Sprites, root: Pos2, way: Vec2, bu: f32, port: 
     };
     let under = Color32::from_rgb(92, 68, 44);
     quad(painter, 0.0, long, half, Vec2::ZERO, under);
-    if head {
-        quad(painter, long, long + 0.5, 0.5, Vec2::ZERO, under);
-    }
     let step = 0.1;
     for i in 0..(long / step) as usize {
         plank(painter, i as f32 * step + 0.015, (i + 1) as f32 * step - 0.012, half, i);
-    }
-    if head {
-        for h in [-0.5, 0.5] {
-            piles(painter, long + 0.35, h);
-        }
-        for i in 0..5 {
-            plank(painter, long + i as f32 * step, long + (i + 1) as f32 * step - 0.012, 0.5, 40 + i);
-        }
     }
     painter.line_segment([at(0.0, -half), at(long, -half)], Stroke::new((0.05 * bu).max(1.0), Color32::from_rgb(82, 58, 36)));
     painter.line_segment([at(0.0, half), at(long, half)], Stroke::new((0.05 * bu).max(1.0), Color32::from_rgb(82, 58, 36)));

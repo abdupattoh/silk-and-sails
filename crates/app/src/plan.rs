@@ -1406,7 +1406,8 @@ mod tests {
                     }
                     let mut along: Vec<f32> = Vec::new();
                     for bay in 0..4 {
-                        let stop = crate::dock::berth(&plan, bay, false);
+                        // The widest hull, for which there is least room.
+                        let stop = crate::dock::berth(&plan, bay, false, crate::dock::half_beam(sim_core::config::Craft::Ship));
                         along.push(stop.to_vec2().dot(plan.seaward.rot90()) / plan.bu);
                         for leg in crate::dock::way_in(&plan, stop).windows(2) {
                             for k in 0..=40 {
@@ -1419,6 +1420,35 @@ mod tests {
                     along.sort_by(f32::total_cmp);
                     assert!(along.windows(2).all(|x| x[1] - x[0] > 0.75), "lanes too close: {along:?}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_moored_ship_lies_clear_of_its_pier() {
+        let mut w = world();
+        w.settlements[0].berths = 24;
+        w.settlements[0].works.iter_mut().for_each(|x| *x = 1.0);
+        for (x, y) in [(-1.0, 0.0), (-0.9, -0.4), (-0.7, 0.7), (0.0, 1.0)] {
+            let sea = Vec2::new(x, y).normalized();
+            let coast = move |p: Vec2| p.dot(sea) > 250.0;
+            let plan = lay_out(&w, 0, &Site { water: Some(sea), wet: &coast, gates: Vec::new(), peak: 0, afield: 0.0 });
+            if !plan.harbour {
+                continue;
+            }
+            let side = plan.seaward.rot90();
+            for bay in 0..2 * plan.piers.len() {
+                let ship = crate::dock::berth(&plan, bay, false, 0.42);
+                let root = plan.piers[bay % plan.piers.len()];
+                let across = (ship - root).dot(side) / plan.bu;
+                // The hull as the tilted view shows it, past the deck's edge.
+                let hull = 0.42 * Vec2::new(side.x, side.y * crate::sprites::SQUASH).length();
+                assert!(across.abs() - hull >= crate::dock::DECK, "bay {bay}: {across}");
+                // Down the screen from the pier it is drawn over it; up, under.
+                let down = side.y * across.signum();
+                let depth = crate::dock::drawn_at(&plan, bay, ship);
+                assert!(down < 0.05 || depth > root.y, "bay {bay} is drawn under its pier");
+                assert!(down > -0.05 || depth < root.y, "bay {bay} is drawn over its pier");
             }
         }
     }

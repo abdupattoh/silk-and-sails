@@ -1,4 +1,4 @@
-Version: v0.30.380
+Version: v0.30.381
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -355,7 +355,9 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **Reviews and design notes the owner sends** are condensed into `docs/reviews/`, with what was
   checked and what was found, in the same turn. A verdict given only in chat is not recorded.
 - **Every decision of the owner's** goes into `docs/decisions.md` in the same step, in their words.
-- **Never give a record's code alone.** In replies and in new text, follow each decision (D-),
+- **Always give the name with a code. Never a record's code alone, in the chat above all:** every
+  time it is mentioned, in short notes while working, lists and tables too, not only the first time.
+  Before sending, look for `D-`, `Q-` and `R-` without a name. In new text as well, follow each decision (D-),
   question (Q-), result (R-) or roadmap step with a short title in brackets, as in
   "Q-046 (Why step 5 slows population growth)". The owner should not have to look one up.
 - **Anything unsure, unmeasured or half-remembered** goes into `docs/open_questions.md`.
@@ -21518,9 +21520,10 @@ impl Dock {
             let great = !matches!(craft, sim_core::config::Craft::Barge | sim_core::config::Craft::SteamBarge);
             let off_beach = transport.quay && plan.harbour && (c.bay >= 2 * piers || (plan.port == 0 && great));
             // The lane beside a pier that serves this bay.
+            let beam = half_beam(craft);
             let served = if c.bay < 2 * piers { c.bay } else if (c.bay - 2 * piers) % 2 == 0 { 0 } else { 2 * piers - 1 };
             let stop = match (transport.quay && plan.harbour, off_beach) {
-                (true, _) => berth(plan, c.bay, off_beach),
+                (true, _) => berth(plan, c.bay, off_beach, beam),
                 _ => stop,
             };
             // Callers are taken up a little way out.
@@ -21530,7 +21533,7 @@ impl Dock {
             let (from, to) = (near(from), near(to));
             // Where porters meet the boat: for a ship anchored out, where its
             // ferry comes ashore.
-            let shore_end = if off_beach { lane(plan, served) + seaward * 0.9 * bu } else { stop };
+            let shore_end = if off_beach { lane(plan, served, half_beam(sim_core::config::Craft::Barge)) + seaward * 0.9 * bu } else { stop };
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
                 let stop = shore_end;
@@ -21610,12 +21613,15 @@ impl Dock {
             let long = bu * crate::sprites::length(craft);
             // Alongside a quay: made fast to the pier beside, with a plank across
             // while goods are handled.
-            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && !off_beach && bu >= 18.0 && pos.distance(berth(plan, c.bay, false)) < 0.5 * bu);
+            let depth = if transport.quay && plan.harbour { drawn_at(plan, c.bay, pos) } else { pos.y };
+            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && !off_beach && bu >= 18.0 && pos.distance(berth(plan, c.bay, false, beam)) < 0.5 * bu);
             if let Some(&root) = beside {
                 let side = seaward.rot90();
-                let toward = side * ((root - pos).dot(side) * 0.6);
+                // To the edge of the deck.
+                let gap = (root - pos).dot(side);
+                let toward = side * (gap - gap.signum() * DECK * bu);
                 let (painter, working) = (later.painter, now >= start + arrive && now <= leaves);
-                later.add(pos.y - 0.05 * bu, move || {
+                later.add(depth - 0.02 * bu, move || {
                     let rope = eframe::egui::Stroke::new((0.02 * bu).max(1.0), Color32::from_rgb(96, 78, 52));
                     for end in [-1.0_f32, 1.0] {
                         let on = pos + seaward * end * long * 0.34;
@@ -21631,7 +21637,7 @@ impl Dock {
                     }
                 });
             }
-            later.vehicle(craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
+            later.vehicle_on(depth, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             if off_beach && !moving {
                 let phase = ((now - start) * 0.25).fract() as f32;
                 let out = 1.0 - (2.0 * phase - 1.0).abs();
@@ -21772,7 +21778,7 @@ fn cart_run(later: &mut Layer, plan: &Plan, store: usize, shed: Pos2, gone: f32,
 fn gangway(root: Pos2, seaward: Vec2, bu: f32, port: u8, boat: Pos2) -> Vec<Pos2> {
     let side = seaward.rot90();
     let across = (boat - root).dot(side);
-    if across.abs() > bu {
+    if across.abs() > 1.2 * bu {
         return vec![root];
     }
     // The shortest pier drawn for a port of this size, less a plank.
@@ -21899,24 +21905,52 @@ pub fn way_in(plan: &Plan, stop: Pos2) -> Vec<Pos2> {
     }
 }
 
+/// Half the width of a port's piers, in units of the models.
+pub const DECK: f32 = 0.22;
+/// How far below its deck a pier stands in the water, on the screen.
+pub const DROP: f32 = 0.3;
+
+/// Half the width of a hull, in units of the models.
+pub fn half_beam(craft: sim_core::config::Craft) -> f32 {
+    use sim_core::config::Craft;
+    if matches!(craft, Craft::Sail | Craft::Ship | Craft::Steam) { 0.42 } else { 0.32 }
+}
+
 /// How far from a pier's middle a boat lies to be made fast beside it, in
-/// units of the models on the screen. `side` points across the pier.
-fn beside(side: Vec2) -> f32 {
+/// units of the models on the screen. `out` points from the pier to the boat.
+fn beside(out: Vec2, beam: f32) -> f32 {
     // Half the deck, then half a hull, which the tilted view squeezes when it
-    // lies up or down the screen from the pier.
-    0.24 + 0.3 * Vec2::new(side.x, side.y * SQUASH).length()
+    // lies up or down the screen from the pier. On the near side the pier's
+    // piles come down the screen before there is open water.
+    DECK + 0.02 + beam * Vec2::new(out.x, out.y * SQUASH).length() + DROP * out.y.max(0.0)
+}
+
+/// How far down the screen a boat counts as being, for what is drawn first. A
+/// pier is drawn as one thing, where it meets the shore: a boat on its near
+/// side comes after it and one on its far side before, however far out it is.
+pub fn drawn_at(plan: &Plan, bay: usize, pos: Pos2) -> f32 {
+    let (n, side, bu) = (plan.piers.len(), plan.seaward.rot90(), plan.bu);
+    if bay >= 2 * n || (pos - plan.piers[bay % n]).dot(plan.seaward) > 6.0 * bu {
+        return pos.y;
+    }
+    let (root, down) = (plan.piers[bay % n].y, if bay < n { -side.y } else { side.y });
+    match down {
+        d if d > 0.05 => pos.y.max(root + 0.06 * bu),
+        d if d < -0.05 => pos.y.min(root - 0.06 * bu),
+        _ => pos.y,
+    }
 }
 
 /// The shore end of a bay's lane. Every bay has a straight lane of its own in
 /// from the sea, so that no boat ever crosses another's: the first two either
 /// side of each pier, the rest further out beyond the end piers. It starts
 /// where the water does, as far out as the coast comes there.
-pub fn lane(plan: &Plan, bay: usize) -> Pos2 {
+pub fn lane(plan: &Plan, bay: usize, beam: f32) -> Pos2 {
     let (piers, side, sea, bu) = (&plan.piers, plan.seaward.rot90(), plan.seaward, plan.bu);
     let n = piers.len().max(1);
     let (pier, off) = if bay < 2 * n {
-        let off = beside(side);
-        (piers[bay % n], if bay < n { -off } else { off })
+        let way = if bay < n { -1.0 } else { 1.0 };
+        (piers[bay % n], way * beside(side * way, beam))
     } else {
         let m = bay - 2 * n;
         let out = 0.6 + 1.2 * (m / 2 + 1) as f32;
@@ -21930,9 +21964,9 @@ pub fn lane(plan: &Plan, bay: usize) -> Pos2 {
 
 /// Where a boat lies in its lane. Ships that cannot come alongside a bare
 /// landing anchor well out.
-pub fn berth(plan: &Plan, bay: usize, anchored: bool) -> Pos2 {
+pub fn berth(plan: &Plan, bay: usize, anchored: bool, beam: f32) -> Pos2 {
     let out = if anchored { 6.4 } else if plan.port == 0 { 1.0 } else { 2.4 };
-    lane(plan, bay) + plan.seaward * out * plan.bu
+    lane(plan, bay, beam) + plan.seaward * out * plan.bu
 }
 
 /// A heading on the screen a share of the way round from one to another, the
@@ -24911,12 +24945,18 @@ impl<'a> Layer<'a> {
 
     #[allow(clippy::too_many_arguments)]
     pub fn vehicle(&mut self, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
+        self.vehicle_on(at.y, craft, loaded, at, long, way, time, seed, moving);
+    }
+
+    /// The same, drawn in turn as if at `depth` down the screen.
+    #[allow(clippy::too_many_arguments)]
+    pub fn vehicle_on(&mut self, depth: f32, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
         if self.left_out(at) {
             return;
         }
         let (art, painter) = (self.art, self.painter);
-        self.last = at.y;
-        self.add(at.y, move || art.vehicle(painter, craft, loaded, at, long, way, time, seed, moving));
+        self.last = depth;
+        self.add(depth, move || art.vehicle(painter, craft, loaded, at, long, way, time, seed, moving));
     }
 
     pub fn draw(&mut self, name: &'a str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
@@ -29064,7 +29104,8 @@ mod tests {
                     }
                     let mut along: Vec<f32> = Vec::new();
                     for bay in 0..4 {
-                        let stop = crate::dock::berth(&plan, bay, false);
+                        // The widest hull, for which there is least room.
+                        let stop = crate::dock::berth(&plan, bay, false, crate::dock::half_beam(sim_core::config::Craft::Ship));
                         along.push(stop.to_vec2().dot(plan.seaward.rot90()) / plan.bu);
                         for leg in crate::dock::way_in(&plan, stop).windows(2) {
                             for k in 0..=40 {
@@ -29077,6 +29118,35 @@ mod tests {
                     along.sort_by(f32::total_cmp);
                     assert!(along.windows(2).all(|x| x[1] - x[0] > 0.75), "lanes too close: {along:?}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_moored_ship_lies_clear_of_its_pier() {
+        let mut w = world();
+        w.settlements[0].berths = 24;
+        w.settlements[0].works.iter_mut().for_each(|x| *x = 1.0);
+        for (x, y) in [(-1.0, 0.0), (-0.9, -0.4), (-0.7, 0.7), (0.0, 1.0)] {
+            let sea = Vec2::new(x, y).normalized();
+            let coast = move |p: Vec2| p.dot(sea) > 250.0;
+            let plan = lay_out(&w, 0, &Site { water: Some(sea), wet: &coast, gates: Vec::new(), peak: 0, afield: 0.0 });
+            if !plan.harbour {
+                continue;
+            }
+            let side = plan.seaward.rot90();
+            for bay in 0..2 * plan.piers.len() {
+                let ship = crate::dock::berth(&plan, bay, false, 0.42);
+                let root = plan.piers[bay % plan.piers.len()];
+                let across = (ship - root).dot(side) / plan.bu;
+                // The hull as the tilted view shows it, past the deck's edge.
+                let hull = 0.42 * Vec2::new(side.x, side.y * crate::sprites::SQUASH).length();
+                assert!(across.abs() - hull >= crate::dock::DECK, "bay {bay}: {across}");
+                // Down the screen from the pier it is drawn over it; up, under.
+                let down = side.y * across.signum();
+                let depth = crate::dock::drawn_at(&plan, bay, ship);
+                assert!(down < 0.05 || depth > root.y, "bay {bay} is drawn under its pier");
+                assert!(down > -0.05 || depth < root.y, "bay {bay} is drawn over its pier");
             }
         }
     }
@@ -31069,18 +31139,17 @@ fn waterfront(painter: &Painter, art: &Sprites, plan: &plan::Plan, origin: Pos2,
 }
 
 /// A pier from the shore out into the water: planks laid across on piles,
-/// each a little different, a head to lie against on every other one, and
-/// goods waiting.
+/// each a little different, and goods waiting. No wider at its head: ships lie
+/// along it.
 fn pier(painter: &Painter, art: &Sprites, root: Pos2, way: Vec2, bu: f32, port: u8, seed: usize) {
     let side = way.rot90();
     let luck = |i: usize, salt: u32| art::jitter(seed * 101 + i, salt);
-    let (half, long) = if port == 0 { (0.16, 1.6) } else { (0.22, 2.7 + 0.7 * luck(0, 21)) };
-    let drop = Vec2::new(0.0, 0.3 * bu);
+    let (half, long) = if port == 0 { (0.16, 1.6) } else { (crate::dock::DECK, 2.7 + 0.7 * luck(0, 21)) };
+    let drop = Vec2::new(0.0, crate::dock::DROP * bu);
     let at = |along: f32, across: f32| root + way * along * bu + side * across * bu;
     let quad = |painter: &Painter, a: f32, b: f32, h: f32, by: Vec2, colour: Color32| {
         painter.add(Shape::convex_polygon(vec![at(a, -h) + by, at(b, -h) + by, at(b, h) + by, at(a, h) + by], colour, Stroke::NONE));
     };
-    let head = port > 0 && seed % 2 == 0;
     quad(painter, 0.0, long, half, drop * 1.3, Color32::from_black_alpha(55));
     // Piles stand out on either side and run down into the water.
     let piles = |painter: &Painter, along: f32, across: f32| {
@@ -31102,20 +31171,9 @@ fn pier(painter: &Painter, art: &Sprites, root: Pos2, way: Vec2, bu: f32, port: 
     };
     let under = Color32::from_rgb(92, 68, 44);
     quad(painter, 0.0, long, half, Vec2::ZERO, under);
-    if head {
-        quad(painter, long, long + 0.5, 0.5, Vec2::ZERO, under);
-    }
     let step = 0.1;
     for i in 0..(long / step) as usize {
         plank(painter, i as f32 * step + 0.015, (i + 1) as f32 * step - 0.012, half, i);
-    }
-    if head {
-        for h in [-0.5, 0.5] {
-            piles(painter, long + 0.35, h);
-        }
-        for i in 0..5 {
-            plank(painter, long + i as f32 * step, long + (i + 1) as f32 * step - 0.012, 0.5, 40 + i);
-        }
     }
     painter.line_segment([at(0.0, -half), at(long, -half)], Stroke::new((0.05 * bu).max(1.0), Color32::from_rgb(82, 58, 36)));
     painter.line_segment([at(0.0, half), at(long, half)], Stroke::new((0.05 * bu).max(1.0), Color32::from_rgb(82, 58, 36)));
@@ -34029,7 +34087,7 @@ Newest first.
 | D-041 | v0.30.341 | owner sent the roadmap playbook; agent reads it as the plan | Follow its order: market and craft fixes first, then step 6, falling deaths by public works, and gate M. First pass built as `labour.leavers_to_vacancies` and `market.true_craft_margin`, off, with `shelf_lives = 0.25` and `reserve_output = 1.25` as trials. Its promotion of steps 4 and 5 is held back: the 1400 grain swing fails (R-031), which it had not seen. **Result (R-034):** `shelf_lives = 0.25` leaves people worse fed and flattens the grain price; the two switches alone change nothing found in 30 years. None goes into a pack; steps 4 and 5 go on without them. | [playbook](reviews/2026-12-30-roadmap-playbook.md), R-030, R-031 | under test |
 | D-040 | v0.30.336 | owner | "We agreed that claude.md tells you to always list the version with the source bundle in every answer?" CLAUDE.md asked for the bundle in every reply but the version only "regularly"; it now asks for both in every reply, the version as the first line in the chat. Then: "Don't tell me to look inside the source bundle. I want it in the chat!" | CLAUDE.md | current |
 | D-039 | v0.30.333 | agent, under the owner's "Continue with ... Q-046" | `ownership.losses_spare_days`, in no pack yet: owners still pay first when a market is short of its float, but keep that many days of food; the rest comes out of what goes round the whole town. It feeds the owners, but over 350 years the hunger moves to craft households and food met in all hardly changes (R-029). Before, one day's shortfall could empty the owners' purses while other households held weeks of food (R-027). A trial keeps 7 days, a guess. | R-025, R-026, R-027 | under test |
-| D-038 | v0.30.329 | owner | "please mark in claude.md to always give a title with roadmap codes (i.e. Q-123 (Example-name-of-question) etc." Written into CLAUDE.md for D-, Q- and R- codes and roadmap steps; older text is left as it is. | CLAUDE.md | current |
+| D-038 | v0.30.329 | owner | "please mark in claude.md to always give a title with roadmap codes (i.e. Q-123 (Example-name-of-question) etc." Written into CLAUDE.md for D-, Q- and R- codes and roadmap steps; older text is left as it is. Said again at v0.30.380: "Please mark in Claude.md to _always_ supply names of items with codes r-062 etc in chat"; the rule now names every mention, short notes included. | CLAUDE.md | current |
 | D-037 | v0.30.325 | owner ("Continue with roadmap please"); agent designed it | Roadmap step 5 as pack data a tier may carry, in no pack yet: `diet` takes part of the meals as a named food, inside the day's meals; `spend` shares out the coin left after food by weight, services among them, instead of buying in alphabetical order. A trial also cuts 1400 servants and inns to the spending shares in the benchmarks. No saved-up purses, as the second review asked. | [reviews](reviews/2026-12-30-core-loop-critique.md) | under test |
 | D-036 | v0.30.319 | owner ("Go ahead please", to step 4); agent designed it | Roadmap step 4 as two switches, off until measured: `full_gain` counts all an upgrade adds, less rent and tithe, against the same 730 days; `any_order` lets an upgrade that does not pay hold up no other. Owners still pay, and still begin with what repays themselves soonest, so upgrades and enlargements compare as before. No repayment ledgers, as the second review asked. | [reviews](reviews/2026-12-30-core-loop-critique.md) | under test |
 | D-035 | v0.30.316 | owner (audit step 4) | Delete the rejected switches `charter_carriers` and `capital_by_value`, `trials/charter.toml` and their test (D-031 sunset rule; R-005, R-006 failed them). The code is in commit `1e84326` and earlier. Speed fingerprints unchanged. | R-005, R-006, D-027 | current |

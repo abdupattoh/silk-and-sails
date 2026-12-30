@@ -176,9 +176,10 @@ impl Dock {
             let great = !matches!(craft, sim_core::config::Craft::Barge | sim_core::config::Craft::SteamBarge);
             let off_beach = transport.quay && plan.harbour && (c.bay >= 2 * piers || (plan.port == 0 && great));
             // The lane beside a pier that serves this bay.
+            let beam = half_beam(craft);
             let served = if c.bay < 2 * piers { c.bay } else if (c.bay - 2 * piers) % 2 == 0 { 0 } else { 2 * piers - 1 };
             let stop = match (transport.quay && plan.harbour, off_beach) {
-                (true, _) => berth(plan, c.bay, off_beach),
+                (true, _) => berth(plan, c.bay, off_beach, beam),
                 _ => stop,
             };
             // Callers are taken up a little way out.
@@ -188,7 +189,7 @@ impl Dock {
             let (from, to) = (near(from), near(to));
             // Where porters meet the boat: for a ship anchored out, where its
             // ferry comes ashore.
-            let shore_end = if off_beach { lane(plan, served) + seaward * 0.9 * bu } else { stop };
+            let shore_end = if off_beach { lane(plan, served, half_beam(sim_core::config::Craft::Barge)) + seaward * 0.9 * bu } else { stop };
             // The porters' way from a good's store to where this one stands.
             let way_for = |g: usize| {
                 let stop = shore_end;
@@ -268,12 +269,15 @@ impl Dock {
             let long = bu * crate::sprites::length(craft);
             // Alongside a quay: made fast to the pier beside, with a plank across
             // while goods are handled.
-            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && !off_beach && bu >= 18.0 && pos.distance(berth(plan, c.bay, false)) < 0.5 * bu);
+            let depth = if transport.quay && plan.harbour { drawn_at(plan, c.bay, pos) } else { pos.y };
+            let beside = plan.piers.get(c.bay % plan.piers.len().max(1)).filter(|_| transport.quay && plan.harbour && plan.port > 0 && !moving && !off_beach && bu >= 18.0 && pos.distance(berth(plan, c.bay, false, beam)) < 0.5 * bu);
             if let Some(&root) = beside {
                 let side = seaward.rot90();
-                let toward = side * ((root - pos).dot(side) * 0.6);
+                // To the edge of the deck.
+                let gap = (root - pos).dot(side);
+                let toward = side * (gap - gap.signum() * DECK * bu);
                 let (painter, working) = (later.painter, now >= start + arrive && now <= leaves);
-                later.add(pos.y - 0.05 * bu, move || {
+                later.add(depth - 0.02 * bu, move || {
                     let rope = eframe::egui::Stroke::new((0.02 * bu).max(1.0), Color32::from_rgb(96, 78, 52));
                     for end in [-1.0_f32, 1.0] {
                         let on = pos + seaward * end * long * 0.34;
@@ -289,7 +293,7 @@ impl Dock {
                     }
                 });
             }
-            later.vehicle(craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
+            later.vehicle_on(depth, craft, aboard.is_some(), pos, long, way, now, c.trader, moving);
             if off_beach && !moving {
                 let phase = ((now - start) * 0.25).fract() as f32;
                 let out = 1.0 - (2.0 * phase - 1.0).abs();
@@ -430,7 +434,7 @@ fn cart_run(later: &mut Layer, plan: &Plan, store: usize, shed: Pos2, gone: f32,
 fn gangway(root: Pos2, seaward: Vec2, bu: f32, port: u8, boat: Pos2) -> Vec<Pos2> {
     let side = seaward.rot90();
     let across = (boat - root).dot(side);
-    if across.abs() > bu {
+    if across.abs() > 1.2 * bu {
         return vec![root];
     }
     // The shortest pier drawn for a port of this size, less a plank.
@@ -557,24 +561,52 @@ pub fn way_in(plan: &Plan, stop: Pos2) -> Vec<Pos2> {
     }
 }
 
+/// Half the width of a port's piers, in units of the models.
+pub const DECK: f32 = 0.22;
+/// How far below its deck a pier stands in the water, on the screen.
+pub const DROP: f32 = 0.3;
+
+/// Half the width of a hull, in units of the models.
+pub fn half_beam(craft: sim_core::config::Craft) -> f32 {
+    use sim_core::config::Craft;
+    if matches!(craft, Craft::Sail | Craft::Ship | Craft::Steam) { 0.42 } else { 0.32 }
+}
+
 /// How far from a pier's middle a boat lies to be made fast beside it, in
-/// units of the models on the screen. `side` points across the pier.
-fn beside(side: Vec2) -> f32 {
+/// units of the models on the screen. `out` points from the pier to the boat.
+fn beside(out: Vec2, beam: f32) -> f32 {
     // Half the deck, then half a hull, which the tilted view squeezes when it
-    // lies up or down the screen from the pier.
-    0.24 + 0.3 * Vec2::new(side.x, side.y * SQUASH).length()
+    // lies up or down the screen from the pier. On the near side the pier's
+    // piles come down the screen before there is open water.
+    DECK + 0.02 + beam * Vec2::new(out.x, out.y * SQUASH).length() + DROP * out.y.max(0.0)
+}
+
+/// How far down the screen a boat counts as being, for what is drawn first. A
+/// pier is drawn as one thing, where it meets the shore: a boat on its near
+/// side comes after it and one on its far side before, however far out it is.
+pub fn drawn_at(plan: &Plan, bay: usize, pos: Pos2) -> f32 {
+    let (n, side, bu) = (plan.piers.len(), plan.seaward.rot90(), plan.bu);
+    if bay >= 2 * n || (pos - plan.piers[bay % n]).dot(plan.seaward) > 6.0 * bu {
+        return pos.y;
+    }
+    let (root, down) = (plan.piers[bay % n].y, if bay < n { -side.y } else { side.y });
+    match down {
+        d if d > 0.05 => pos.y.max(root + 0.06 * bu),
+        d if d < -0.05 => pos.y.min(root - 0.06 * bu),
+        _ => pos.y,
+    }
 }
 
 /// The shore end of a bay's lane. Every bay has a straight lane of its own in
 /// from the sea, so that no boat ever crosses another's: the first two either
 /// side of each pier, the rest further out beyond the end piers. It starts
 /// where the water does, as far out as the coast comes there.
-pub fn lane(plan: &Plan, bay: usize) -> Pos2 {
+pub fn lane(plan: &Plan, bay: usize, beam: f32) -> Pos2 {
     let (piers, side, sea, bu) = (&plan.piers, plan.seaward.rot90(), plan.seaward, plan.bu);
     let n = piers.len().max(1);
     let (pier, off) = if bay < 2 * n {
-        let off = beside(side);
-        (piers[bay % n], if bay < n { -off } else { off })
+        let way = if bay < n { -1.0 } else { 1.0 };
+        (piers[bay % n], way * beside(side * way, beam))
     } else {
         let m = bay - 2 * n;
         let out = 0.6 + 1.2 * (m / 2 + 1) as f32;
@@ -588,9 +620,9 @@ pub fn lane(plan: &Plan, bay: usize) -> Pos2 {
 
 /// Where a boat lies in its lane. Ships that cannot come alongside a bare
 /// landing anchor well out.
-pub fn berth(plan: &Plan, bay: usize, anchored: bool) -> Pos2 {
+pub fn berth(plan: &Plan, bay: usize, anchored: bool, beam: f32) -> Pos2 {
     let out = if anchored { 6.4 } else if plan.port == 0 { 1.0 } else { 2.4 };
-    lane(plan, bay) + plan.seaward * out * plan.bu
+    lane(plan, bay, beam) + plan.seaward * out * plan.bu
 }
 
 /// A heading on the screen a share of the way round from one to another, the

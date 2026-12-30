@@ -67,12 +67,18 @@ impl<'a> Layer<'a> {
 
     #[allow(clippy::too_many_arguments)]
     pub fn vehicle(&mut self, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
+        self.vehicle_on(at.y, craft, loaded, at, long, way, time, seed, moving);
+    }
+
+    /// The same, drawn in turn as if at `depth` down the screen.
+    #[allow(clippy::too_many_arguments)]
+    pub fn vehicle_on(&mut self, depth: f32, craft: Craft, loaded: bool, at: Pos2, long: f32, way: Vec2, time: f64, seed: usize, moving: bool) {
         if self.left_out(at) {
             return;
         }
         let (art, painter) = (self.art, self.painter);
-        self.last = at.y;
-        self.add(at.y, move || art.vehicle(painter, craft, loaded, at, long, way, time, seed, moving));
+        self.last = depth;
+        self.add(depth, move || art.vehicle(painter, craft, loaded, at, long, way, time, seed, moving));
     }
 
     pub fn draw(&mut self, name: &'a str, heading: u8, at: Pos2, unit: f32, roll: f32, tint: Color32) {
