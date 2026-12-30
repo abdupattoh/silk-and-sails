@@ -848,7 +848,7 @@ impl App {
         for ((site, name), left) in town.sites.iter_mut().zip(names).zip(left) {
             let kg = w.config.scale.map(|s| s.bulk_kg * w.config.good_index(&w.config.recipes[site.recipe].output).map_or(1.0, |g| w.config.goods[g].bulk));
             ui.add(real::in_tonnes(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name), kg));
-            let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
+            let had: Vec<&str> = site.improvements(&w.config.recipes[site.recipe]).map(|u| u.name.as_str()).collect();
             let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
             let with = match left {
                 Some(x) => format!("{with}; {:.0}% of the deposit left", x * 100.0),
@@ -868,7 +868,7 @@ impl App {
                 let capacity: f64 = alike().map(|x| x.capacity).sum();
                 let busy = alike().map(|x| x.level * x.capacity).sum::<f64>() / capacity.max(1e-9);
                 let recipe = &w.config.recipes[kind];
-                let had: Vec<&str> = recipe.upgrades.iter().take(alike().map(|x| x.tech).max().unwrap_or(0)).map(|u| u.name.as_str()).collect();
+                let had: Vec<&str> = recipe.upgrades.iter().enumerate().filter(|(i, _)| alike().any(|x| x.has(*i))).map(|(_, u)| u.name.as_str()).collect();
                 let many = if count > 1 { format!(" ({count})") } else { String::new() };
                 spark::row(ui, format!("{}{many}: {:.0}% busy", recipe.name, busy * 100.0), true, &past.seen(KEPT + kind));
                 if !had.is_empty() {

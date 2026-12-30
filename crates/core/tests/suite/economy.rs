@@ -87,7 +87,7 @@ fn dated_machines_and_sewers_wait_for_their_year() {
     }
     assert!(w.settlements.iter().all(|s| s.works.get(sewers).is_none_or(|&built| built == 0.0)), "sewers before 1845");
     let looms = w.settlements.iter().flat_map(|s| &s.sites).filter(|x| w.config.recipes[x.recipe].name == "weaver");
-    assert!(looms.map(|x| x.tech).all(|taken| taken == 0), "a loom improved before 1480");
+    assert!(looms.map(|x| x.tech()).all(|taken| taken == 0), "a loom improved before 1480");
 }
 
 #[test]
@@ -669,7 +669,7 @@ fn a_trade_makes_no_more_than_its_people_can_work() {
             }
             for (k, site) in w.settlements[s].sites.iter().enumerate() {
                 // People may have been born since the day's work.
-                let better: f64 = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.gain).sum();
+                let better: f64 = site.improvements(&w.config.recipes[site.recipe]).map(|u| u.gain).sum();
                 assert!(site.made <= w.per_worker(s, site.recipe) * before[k] * (1.0 + better) * 1.01 + 1e-9);
             }
         }
@@ -1238,6 +1238,45 @@ fn investment_needs_owners_to_pay_for_it() {
     assert!(Config::parse(&text).is_err_and(|e| e.contains("needs [ownership]")));
 }
 
+/// Shops of one trade with each of its first two upgrades, after some years.
+fn farms_with(change: impl Fn(&mut Config)) -> [usize; 2] {
+    let mut c = pack(1);
+    change(&mut c);
+    let farm = c.recipes.iter().position(|r| r.name == "grain farm").unwrap();
+    let w = run(c, 1440);
+    [0, 1].map(|n| w.settlements.iter().flat_map(|t| &t.sites).filter(|x| x.recipe == farm && x.has(n)).count())
+}
+
+#[test]
+fn a_dear_upgrade_holds_up_the_next_only_in_strict_order() {
+    let farms = |any: bool| {
+        farms_with(|c| {
+            c.investment.as_mut().unwrap().workshops.any_order = any;
+            let farm = c.recipes.iter_mut().find(|r| r.name == "grain farm").unwrap();
+            farm.upgrades[0].cost_days = 1e6;
+            farm.upgrades[1].from_year = 0;
+            farm.upgrades[1].cost_days = 1.0;
+        })
+    };
+    assert_eq!(farms(false), [0, 0]);
+    let [first, second] = farms(true);
+    assert!(first == 0 && second > 0, "{first} and {second}");
+}
+
+#[test]
+fn an_upgrade_judged_on_all_it_adds_is_taken_sooner() {
+    let farms = |full: bool| {
+        farms_with(|c| {
+            let works = &mut c.investment.as_mut().unwrap().workshops;
+            works.full_gain = full;
+            // More than the owners' share repays, less than the whole does.
+            works.payback_days = 35.0;
+        })
+    };
+    assert_eq!(farms(false)[0], 0);
+    assert!(farms(true)[0] > 0);
+}
+
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn upgrades_are_paid_for_and_raise_output() {
@@ -1255,7 +1294,7 @@ fn upgrades_are_paid_for_and_raise_output() {
     let (mut with, mut without, mut had) = (0.0, 0.0, 0);
     for seed in 1..=4 {
         let w = run_with(true, seed);
-        had += w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.tech).sum::<usize>();
+        had += w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.tech()).sum::<usize>();
         with += made(&w);
         without += made(&run_with(false, seed));
     }

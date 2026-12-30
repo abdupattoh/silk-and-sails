@@ -129,7 +129,7 @@ fn a_technique_waits_for_its_year() {
     c.recipes[farm].upgrades.iter_mut().for_each(|u| u.cost_days = 0.01);
     c.seasons.year_days = 30;
     c.labour.settle_days = 0;
-    let improved = |w: &World| w.settlements.iter().flat_map(|t| &t.sites).any(|x| x.recipe == farm && x.tech > 0);
+    let improved = |w: &World| w.settlements.iter().flat_map(|t| &t.sites).any(|x| x.recipe == farm && x.tech() > 0);
     let mut w = World::new(c);
     while w.year() < first {
         assert!(!improved(&w), "improved by {}", w.year());

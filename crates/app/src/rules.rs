@@ -244,8 +244,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                         let r = &w.config.recipes[site.recipe];
                         let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
                         let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
-                        let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
-                        let next = r.upgrades.get(site.tech).filter(|u| u.from_year > w.year());
+                        let had: String = site.improvements(r).map(|u| format!(", {}", u.name)).collect();
+                        let next = r.upgrades.iter().enumerate().find(|(i, _)| !site.has(*i)).map(|x| x.1).filter(|u| u.from_year > w.year());
                         let shop = ui.label(format!("{}{had}", w.shop_name(town, k)));
                         if let Some(next) = next {
                             shop.on_hover_text(format!("Next: {}, from {}", next.name, next.from_year));

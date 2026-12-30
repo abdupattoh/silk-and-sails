@@ -967,6 +967,15 @@ pub struct WorkshopWorks {
     pub cost_days: f64,
     /// Not built unless the owners' share would repay it within this.
     pub payback_days: f64,
+    /// An upgrade need only repay within that time from all it adds, whoever
+    /// gets it, less the lord's rent and tithe. It is still the owners who pay,
+    /// and they still begin with what repays themselves soonest.
+    #[serde(default)]
+    pub full_gain: bool,
+    /// Upgrades may be taken in any order, so that one which does not pay
+    /// holds up no other.
+    #[serde(default)]
+    pub any_order: bool,
     pub wear_per_day: f64,
     #[serde(default)]
     pub materials: BTreeMap<String, f64>,

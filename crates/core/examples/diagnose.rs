@@ -34,6 +34,8 @@ struct Window {
     /// Per kind of workshop: shops, and shops with at least 1, 2 and 3 upgrades,
     /// and what the land would allow a day.
     gear: Vec<[f64; 5]>,
+    /// Per kind of workshop, the share of its shops with each upgrade.
+    named: Vec<Vec<f64>>,
     gini: [f64; 2],
 }
 
@@ -58,7 +60,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             w.step();
         }
         let before = totals(&w);
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], gini: [0.0; 2] };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2] };
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
             w.step();
@@ -91,7 +93,10 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                     let gear = &mut sum.gear[site.recipe];
                     gear[0] += 1.0;
                     for n in 1..=3 {
-                        gear[n] += f64::from(u8::from(site.tech >= n));
+                        gear[n] += f64::from(u8::from(site.tech() >= n));
+                    }
+                    for (n, had) in sum.named[site.recipe].iter_mut().enumerate() {
+                        *had += f64::from(u8::from(site.has(n)));
                     }
                     gear[4] += w.land_room(s, site.recipe).unwrap_or(0.0);
                     let row = &mut sum.works[site.recipe];
@@ -129,6 +134,9 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         }
         // Shops and land are averaged over the looks; upgrades are a share of
         // all the shops seen.
+        for (row, named) in sum.gear.iter().zip(&mut sum.named) {
+            named.iter_mut().for_each(|had| *had /= row[0].max(1.0));
+        }
         for row in &mut sum.gear {
             for n in 1..=3 {
                 row[n] /= row[0].max(1.0);
@@ -231,6 +239,10 @@ fn main() {
             }
             let land = if recipe.land.is_empty() { "-".into() } else { format!("{:.0}", x(4)) };
             println!("{:<16} {:>6.0} {:>5.0} {:>5.0} {:>5.0} {land:>10}", recipe.name, x(0), 100.0 * x(1), 100.0 * x(2), 100.0 * x(3));
+            for (n, upgrade) in recipe.upgrades.iter().enumerate() {
+                let since = if upgrade.from_year > 0 { format!(", from {}", upgrade.from_year) } else { String::new() };
+                println!("    {}{since}: {:.0}% of them", upgrade.name, 100.0 * mean(&|w| w.named[r][n]));
+            }
         }
         for (g, good) in config.goods.iter().enumerate() {
             let x = |k: usize| mean(&|w| w.abroad[g][k]);

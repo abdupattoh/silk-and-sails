@@ -1,0 +1,3 @@
+# 4b: one upgrade that does not pay holds up no other (D-036).
+[investment.workshops]
+any_order = true

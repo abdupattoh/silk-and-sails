@@ -288,7 +288,7 @@ impl World {
             if let Some(kit) = &recipe.kit {
                 t.capital[0] += site.kit * price(kit.good_id);
             }
-            t.upgrades += site.tech as u32;
+            t.upgrades += site.tech() as u32;
             t.upgrades_possible += recipe.upgrades.len() as u32;
         }
         if let Some(plan) = &config.investment {
@@ -301,7 +301,7 @@ impl World {
                 let size = site.capacity.min(self.per_worker(s, site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
                 let base = price(recipe.output_id);
                 built += site.added * base * plan.workshops.cost_days;
-                built += recipe.upgrades.iter().take(site.tech).map(|u| u.cost_days * base * size).sum::<f64>();
+                built += site.improvements(recipe).map(|u| u.cost_days * base * size).sum::<f64>();
             }
             t.capital[3] = built;
         }

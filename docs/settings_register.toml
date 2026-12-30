@@ -5,7 +5,7 @@
 # that explains it.
 
 # Optional settings that are numbers or content of a pack, not switches.
-not_rules = ["Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export"]
+not_rules = ["Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export", "WorkshopWorks.materials"]
 
 [[setting]]
 key = "market.mixed_cargo"
@@ -587,3 +587,21 @@ file = "step3/"
 status = "under test"
 why = "D-033"
 note = "Step 3 in three parts, each alone and all together"
+
+[[setting]]
+key = "investment.workshops.full_gain"
+since = "v0.30.319"
+why = "D-036"
+what = "An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone"
+
+[[setting]]
+key = "investment.workshops.any_order"
+since = "v0.30.319"
+why = "D-036"
+what = "Upgrades may be taken in any order"
+
+[[trial]]
+file = "step4/"
+status = "under test"
+why = "D-036"
+note = "Step 4 in two parts, each alone and both together"

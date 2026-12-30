@@ -106,6 +106,13 @@ impl World {
         (seat != s && self.settlements[seat].population > 0).then_some((seat, share))
     }
 
+    /// The share of a trade's earnings that stays with those who work and own
+    /// it, after the lord's rent and tithe.
+    pub(crate) fn kept_share_of(&self, s: usize, w: usize) -> f64 {
+        let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
+        (1.0 - self.dues(s, w).0 - tithe).max(0.0)
+    }
+
     pub(crate) fn owners_share_of(&self, s: usize, w: usize) -> f64 {
         self.dues(s, w).1
     }

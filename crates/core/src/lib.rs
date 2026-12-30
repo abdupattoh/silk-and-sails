@@ -165,9 +165,9 @@ pub struct Site {
     natural: f64,
     /// Part of the capacity that owners have paid to add.
     pub added: f64,
-    /// Upgrades completed, and how far along the next one is, from 0 to 1.
-    pub tech: usize,
-    pub upgrading: f64,
+    /// How far along each of the recipe's upgrades is, from 0 to 1, in the
+    /// recipe's order. Those not begun may be left out.
+    pub(crate) gear: Vec<f64>,
     /// Inputs laid by, in the recipe's order, and output held back.
     pub(crate) larder: Vec<f64>,
     pub unsold: f64,
@@ -176,6 +176,21 @@ pub struct Site {
 }
 
 impl Site {
+    /// Whether an upgrade is finished, by its place in the recipe's list.
+    pub fn has(&self, upgrade: usize) -> bool {
+        self.gear.get(upgrade).is_some_and(|&x| x >= 1.0)
+    }
+
+    /// Upgrades finished.
+    pub fn tech(&self) -> usize {
+        self.gear.iter().filter(|&&x| x >= 1.0).count()
+    }
+
+    /// The upgrades finished, of the recipe this workshop follows.
+    pub fn improvements<'a>(&'a self, recipe: &'a config::Recipe) -> impl Iterator<Item = &'a config::Upgrade> {
+        recipe.upgrades.iter().enumerate().filter(|(i, _)| self.has(*i)).map(|x| x.1)
+    }
+
     /// Moves a share of this workshop's money and goods to another.
     pub(crate) fn halve(&mut self) {
         for x in [&mut self.capacity, &mut self.natural, &mut self.added, &mut self.cash, &mut self.kit, &mut self.made, &mut self.unsold, &mut self.owed] {
@@ -193,8 +208,8 @@ impl Site {
         self.made += other.made;
         self.unsold += other.unsold;
         self.owed += other.owed;
-        if other.tech > self.tech {
-            (self.tech, self.upgrading) = (other.tech, other.upgrading);
+        if other.tech() > self.tech() {
+            self.gear = other.gear;
         }
         self.larder.resize(self.larder.len().max(other.larder.len()), 0.0);
         self.larder.iter_mut().zip(other.larder).for_each(|(a, b)| *a += b);
@@ -891,8 +906,7 @@ impl World {
                             kit: 0.0,
                             natural: capacity,
                             added: 0.0,
-                            tech: 0,
-                            upgrading: 0.0,
+                            gear: Vec::new(),
                             larder: Vec::new(),
                             unsold: 0.0,
                             owed: 0.0,

@@ -706,7 +706,7 @@ fn by_town(ui: &mut egui::Ui, w: &World) -> Option<usize> {
                 ui.label(format!("{:.0}%", t.fed * 100.0));
                 ui.label(format!("{:.0}", head_coin * t.household_cash / f64::from(t.population)));
                 ui.label(format!("{}", t.sites.len()));
-                ui.label(format!("{}", t.sites.iter().map(|x| x.tech).sum::<usize>()));
+                ui.label(format!("{}", t.sites.iter().map(|x| x.tech()).sum::<usize>()));
                 ui.end_row();
             }
         });

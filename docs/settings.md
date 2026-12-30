@@ -82,6 +82,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
 | `market.crafts_stop_on_cost` | false | false | false | v0.30.309 | D-033 | Work that buys inputs has no price floor; it stops when it no longer pays for them |
 | `market.stake_new_shops` | false | false | false | v0.30.309 | D-033 | Owners put up a new workshop's first coin for inputs |
+| `investment.workshops.full_gain` | false | false | false | v0.30.319 | D-036 | An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone |
+| `investment.workshops.any_order` | false | false | false | v0.30.319 | D-036 | Upgrades may be taken in any order |
 
 ## Parts of the model a pack may leave out
 
@@ -122,3 +124,4 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `wage_smoothing.toml` | off | Q-009 | Food needs fell 4 points | labour: shared_income; market: wage_sweep |
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
+| `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |

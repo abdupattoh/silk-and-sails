@@ -9,7 +9,7 @@ use std::path::PathBuf;
 const PACKS: [&str; 2] = ["northern_1400", "steam_1850"];
 
 /// Structs of config.rs whose optional fields change how the world behaves.
-const RULE_STRUCTS: [&str; 11] = ["Market", "Labour", "Dealing", "Provision", "Export", "People", "Tax", "Traders", "Ownership", "MapConfig", "Outside"];
+const RULE_STRUCTS: [&str; 12] = ["WorkshopWorks", "Market", "Labour", "Dealing", "Provision", "Export", "People", "Tax", "Traders", "Ownership", "MapConfig", "Outside"];
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

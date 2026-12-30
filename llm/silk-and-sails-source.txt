@@ -1,4 +1,4 @@
-Version: v0.30.318
+Version: v0.30.319
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -119,6 +119,9 @@ Files:
   trials/step3/abc_together.toml
   trials/step3/b_stake_new_shops.toml
   trials/step3/c_crafts_stop_on_cost.toml
+  trials/step4/a_full_gain.toml
+  trials/step4/ab_together.toml
+  trials/step4/b_any_order.toml
   trials/textile_sanitary.toml
   trials/town_air.toml
   trials/uncap_crafts.toml
@@ -410,6 +413,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-036 | v0.30.319 | owner ("Go ahead please", to step 4); agent designed it | Roadmap step 4 as two switches, off until measured: `full_gain` counts all an upgrade adds, less rent and tithe, against the same 730 days; `any_order` lets an upgrade that does not pay hold up no other. Owners still pay, and still begin with what repays themselves soonest, so upgrades and enlargements compare as before. No repayment ledgers, as the second review asked. | [reviews](reviews/2026-12-30-core-loop-critique.md) | under test |
 | D-035 | v0.30.316 | owner (audit step 4) | Delete the rejected switches `charter_carriers` and `capital_by_value`, `trials/charter.toml` and their test (D-031 sunset rule; R-005, R-006 failed them). The code is in commit `1e84326` and earlier. Speed fingerprints unchanged. | R-005, R-006, D-027 | current |
 | D-034 | v0.30.313 | owner | "Please do exactly these steps for docs. We don't need archive in llm bundle, reversing my earlier decision." The steps are the docs audit: archive finished specs, refresh four primers, sync records, delete `charter_carriers` and `capital_by_value`, new README and in-app rule text. Reverses the earlier wish to have the archive in the bundle. | [audit](reviews/2026-12-30-docs-audit.md) | current |
 | D-033 | v0.30.309 | owner | "Approved. Make the tithe fix the unconditional rule (no switch retained) and move straight into Step 3." Step 3 in three parts, each measured alone, then together. 3c keeps the price floor for work with no inputs. Two behaviour tests widened to more seeds, thresholds unchanged. | [R-011](results/R-011-tithe-as-taken.md), [R-013](results/R-013-after-tithe-fix.md) | current |
@@ -3645,6 +3649,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
 | `market.crafts_stop_on_cost` | false | false | false | v0.30.309 | D-033 | Work that buys inputs has no price floor; it stops when it no longer pays for them |
 | `market.stake_new_shops` | false | false | false | v0.30.309 | D-033 | Owners put up a new workshop's first coin for inputs |
+| `investment.workshops.full_gain` | false | false | false | v0.30.319 | D-036 | An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone |
+| `investment.workshops.any_order` | false | false | false | v0.30.319 | D-036 | Upgrades may be taken in any order |
 
 ## Parts of the model a pack may leave out
 
@@ -3685,6 +3691,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `wage_smoothing.toml` | off | Q-009 | Food needs fell 4 points | labour: shared_income; market: wage_sweep |
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
+| `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
 
 ===== FILE: docs/settings_register.toml =====
 
@@ -3695,7 +3702,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 # that explains it.
 
 # Optional settings that are numbers or content of a pack, not switches.
-not_rules = ["Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export"]
+not_rules = ["Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export", "WorkshopWorks.materials"]
 
 [[setting]]
 key = "market.mixed_cargo"
@@ -4277,6 +4284,24 @@ file = "step3/"
 status = "under test"
 why = "D-033"
 note = "Step 3 in three parts, each alone and all together"
+
+[[setting]]
+key = "investment.workshops.full_gain"
+since = "v0.30.319"
+why = "D-036"
+what = "An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone"
+
+[[setting]]
+key = "investment.workshops.any_order"
+since = "v0.30.319"
+why = "D-036"
+what = "Upgrades may be taken in any order"
+
+[[trial]]
+file = "step4/"
+status = "under test"
+why = "D-036"
+note = "Step 4 in two parts, each alone and both together"
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -5423,6 +5448,8 @@ struct Window {
     /// Per kind of workshop: shops, and shops with at least 1, 2 and 3 upgrades,
     /// and what the land would allow a day.
     gear: Vec<[f64; 5]>,
+    /// Per kind of workshop, the share of its shops with each upgrade.
+    named: Vec<Vec<f64>>,
     gini: [f64; 2],
 }
 
@@ -5447,7 +5474,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             w.step();
         }
         let before = totals(&w);
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], gini: [0.0; 2] };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2] };
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
             w.step();
@@ -5480,7 +5507,10 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                     let gear = &mut sum.gear[site.recipe];
                     gear[0] += 1.0;
                     for n in 1..=3 {
-                        gear[n] += f64::from(u8::from(site.tech >= n));
+                        gear[n] += f64::from(u8::from(site.tech() >= n));
+                    }
+                    for (n, had) in sum.named[site.recipe].iter_mut().enumerate() {
+                        *had += f64::from(u8::from(site.has(n)));
                     }
                     gear[4] += w.land_room(s, site.recipe).unwrap_or(0.0);
                     let row = &mut sum.works[site.recipe];
@@ -5518,6 +5548,9 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         }
         // Shops and land are averaged over the looks; upgrades are a share of
         // all the shops seen.
+        for (row, named) in sum.gear.iter().zip(&mut sum.named) {
+            named.iter_mut().for_each(|had| *had /= row[0].max(1.0));
+        }
         for row in &mut sum.gear {
             for n in 1..=3 {
                 row[n] /= row[0].max(1.0);
@@ -5620,6 +5653,10 @@ fn main() {
             }
             let land = if recipe.land.is_empty() { "-".into() } else { format!("{:.0}", x(4)) };
             println!("{:<16} {:>6.0} {:>5.0} {:>5.0} {:>5.0} {land:>10}", recipe.name, x(0), 100.0 * x(1), 100.0 * x(2), 100.0 * x(3));
+            for (n, upgrade) in recipe.upgrades.iter().enumerate() {
+                let since = if upgrade.from_year > 0 { format!(", from {}", upgrade.from_year) } else { String::new() };
+                println!("    {}{since}: {:.0}% of them", upgrade.name, 100.0 * mean(&|w| w.named[r][n]));
+            }
         }
         for (g, good) in config.goods.iter().enumerate() {
             let x = |k: usize| mean(&|w| w.abroad[g][k]);
@@ -9969,6 +10006,26 @@ stake_new_shops = true
 [market]
 crafts_stop_on_cost = true
 
+===== FILE: trials/step4/a_full_gain.toml =====
+
+# 4a: an upgrade is judged on all it adds, less rent and tithe, instead of the
+# owners' share alone (D-036).
+[investment.workshops]
+full_gain = true
+
+===== FILE: trials/step4/ab_together.toml =====
+
+# 4a and 4b together (D-036).
+[investment.workshops]
+full_gain = true
+any_order = true
+
+===== FILE: trials/step4/b_any_order.toml =====
+
+# 4b: one upgrade that does not pay holds up no other (D-036).
+[investment.workshops]
+any_order = true
+
 ===== FILE: trials/textile_sanitary.toml =====
 
 # Under test: dated textile machines, winter fodder, coal on the hearth, town
@@ -12876,6 +12933,15 @@ pub struct WorkshopWorks {
     pub cost_days: f64,
     /// Not built unless the owners' share would repay it within this.
     pub payback_days: f64,
+    /// An upgrade need only repay within that time from all it adds, whoever
+    /// gets it, less the lord's rent and tithe. It is still the owners who pay,
+    /// and they still begin with what repays themselves soonest.
+    #[serde(default)]
+    pub full_gain: bool,
+    /// Upgrades may be taken in any order, so that one which does not pay
+    /// holds up no other.
+    #[serde(default)]
+    pub any_order: bool,
     pub wear_per_day: f64,
     #[serde(default)]
     pub materials: BTreeMap<String, f64>,
@@ -15368,8 +15434,7 @@ impl World {
                     kit: 0.0,
                     natural: capacity,
                     added: 0.0,
-                    tech: 0,
-                    upgrading: 0.0,
+                    gear: Vec::new(),
                     larder: Vec::new(),
                     unsold: 0.0,
                     owed: 0.0,
@@ -15896,8 +15961,21 @@ enum Want {
     Berth,
     Store(usize, f64),
     Workshop(usize, f64),
-    /// The share of the upgrade still to build.
-    Upgrade(usize, f64),
+    /// The workshop, which of its upgrades, and the share still to build.
+    Upgrade(usize, usize, f64),
+}
+
+/// An upgrade worth paying for.
+struct Better {
+    /// Days until the owners' own share repays it.
+    payback: f64,
+    workshop: usize,
+    upgrade: usize,
+    /// The share still to build.
+    left: f64,
+    /// For the whole of it.
+    coin: f64,
+    materials: Vec<(usize, f64)>,
 }
 
 impl World {
@@ -15936,10 +16014,10 @@ impl World {
                 }
             }
             // A larger workshop or a better one, whichever repays sooner.
-            let improve = better.as_ref().is_some_and(|b| larger.is_none_or(|l| b.0 < l.0));
+            let improve = better.as_ref().is_some_and(|b| larger.is_none_or(|l| b.payback < l.0));
             match (&better, larger) {
-                (Some((_, w, coin, materials)), _) if improve => {
-                    wants.push((Want::Upgrade(*w, 1.0 - town.sites[*w].upgrading), *coin, materials));
+                (Some(b), _) if improve => {
+                    wants.push((Want::Upgrade(b.workshop, b.upgrade, b.left), b.coin, &b.materials));
                 }
                 (_, Some((_, w, more, cost))) => wants.push((Want::Workshop(w, more), cost, &plan.workshops.material_ids)),
                 _ => {}
@@ -15947,7 +16025,7 @@ impl World {
             for (want, each, materials) in wants {
                 let size = match want {
                     Want::Stall | Want::Berth => 1.0,
-                    Want::Store(_, more) | Want::Workshop(_, more) | Want::Upgrade(_, more) => more,
+                    Want::Store(_, more) | Want::Workshop(_, more) | Want::Upgrade(_, _, more) => more,
                 };
                 // Stalls and berths come whole; the rest can be built in part.
                 let whole = matches!(want, Want::Stall | Want::Berth);
@@ -15974,13 +16052,15 @@ impl World {
                         town.sites[w].added += built;
                         self.retarget(s);
                     }
-                    Want::Upgrade(w, _) => {
+                    Want::Upgrade(w, u, _) => {
                         let site = &mut town.sites[w];
-                        site.upgrading += built;
-                        if site.upgrading >= 1.0 - 1e-6 {
-                            site.upgrading = 0.0;
-                            site.tech += 1;
-                            let done = &self.config.recipes[site.recipe].upgrades[site.tech - 1];
+                        if site.gear.len() <= u {
+                            site.gear.resize(u + 1, 0.0);
+                        }
+                        site.gear[u] += built;
+                        if site.gear[u] >= 1.0 - 1e-6 {
+                            site.gear[u] = 1.0;
+                            let done = &self.config.recipes[site.recipe].upgrades[u];
                             let text = format!("{}: {} at the {}", town.name, done.name, self.config.recipes[site.recipe].name);
                             self.tell(text);
                             self.retarget(s);
@@ -16000,16 +16080,20 @@ impl World {
         self.config.scenery.year + self.day.checked_div(self.config.seasons.year_days).unwrap_or(0) as i64
     }
 
-    /// The upgrade that would repay the owners soonest: days to repay, the
-    /// workshop, and the coin and materials for the whole of it.
-    fn best_upgrade(&self, s: usize) -> Option<(f64, usize, f64, Vec<(usize, f64)>)> {
-        let payback_most = self.config.investment.as_ref()?.workshops.payback_days;
+    /// The upgrade that would repay the owners soonest, of those that repay
+    /// soon enough.
+    fn best_upgrade(&self, s: usize) -> Option<Better> {
+        let plan = &self.config.investment.as_ref()?.workshops;
         let town = &self.settlements[s];
-        let mut best: Option<(f64, usize, f64, Vec<(usize, f64)>)> = None;
+        let year = self.year();
+        let mut best: Option<Better> = None;
         for (w, site) in town.sites.iter().enumerate() {
             let recipe = &self.config.recipes[site.recipe];
-            let Some(upgrade) = recipe.upgrades.get(site.tech) else { continue };
-            if upgrade.from_year > self.year() {
+            let open = |u: &usize| recipe.upgrades[*u].from_year <= year;
+            let missing = (0..recipe.upgrades.len()).filter(|&u| !site.has(u));
+            // In strict order, only the next one counts, known yet or not.
+            let choices: Vec<usize> = missing.take(if plan.any_order { usize::MAX } else { 1 }).filter(open).collect();
+            if choices.is_empty() {
                 continue;
             }
             let g = recipe.output_id;
@@ -16021,19 +16105,25 @@ impl World {
                 continue;
             }
             let output = (site.capacity * site.level).min(self.per_worker(s, site.recipe) * self.workers(s, w)) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
-            let gain = upgrade.gain * output * (price - cost) * self.owners_share_of(s, w);
             // Gear is bought for the hands there are, not for empty places,
             // though never for less than a quarter of the works.
             let size = site.capacity.min(self.per_worker(s, site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
-            let coin = upgrade.cost_days * self.config.goods[g].base_price * size;
-            let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * size)).collect();
-            let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
-            if gain <= 0.0 {
-                continue;
-            }
-            let payback = all * (1.0 - site.upgrading) / gain;
-            if payback <= payback_most && best.as_ref().is_none_or(|b| payback < b.0) {
-                best = Some((payback, w, coin, materials));
+            let ours = self.owners_share_of(s, w);
+            let counted = if plan.full_gain { self.kept_share_of(s, w) } else { ours };
+            for u in choices {
+                let upgrade = &recipe.upgrades[u];
+                let gain = upgrade.gain * output * (price - cost) * ours;
+                if gain <= 0.0 {
+                    continue;
+                }
+                let coin = upgrade.cost_days * self.config.goods[g].base_price * size;
+                let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * size)).collect();
+                let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
+                let left = 1.0 - site.gear.get(u).copied().unwrap_or(0.0);
+                let payback = all * left / gain;
+                if payback * (ours / counted) <= plan.payback_days && best.as_ref().is_none_or(|b| payback < b.payback) {
+                    best = Some(Better { payback, workshop: w, upgrade: u, left, coin, materials });
+                }
             }
         }
         best
@@ -16184,8 +16274,7 @@ impl World {
     /// How much more the workshop makes for the upgrades it has had.
     pub(crate) fn tech_factor(&self, s: usize, w: usize) -> f64 {
         let site = &self.settlements[s].sites[w];
-        let upgrades = &self.config.recipes[site.recipe].upgrades;
-        1.0 + upgrades.iter().take(site.tech).map(|u| u.gain).sum::<f64>()
+        1.0 + site.improvements(&self.config.recipes[site.recipe]).map(|u| u.gain).sum::<f64>()
     }
 
     /// Tools in use wear out, and the workshop buys what it is short of.
@@ -16346,6 +16435,13 @@ impl World {
         }
         let seat = self.lords[self.landlord(s)?].seat;
         (seat != s && self.settlements[seat].population > 0).then_some((seat, share))
+    }
+
+    /// The share of a trade's earnings that stays with those who work and own
+    /// it, after the lord's rent and tithe.
+    pub(crate) fn kept_share_of(&self, s: usize, w: usize) -> f64 {
+        let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
+        (1.0 - self.dues(s, w).0 - tithe).max(0.0)
     }
 
     pub(crate) fn owners_share_of(&self, s: usize, w: usize) -> f64 {
@@ -17455,9 +17551,9 @@ pub struct Site {
     natural: f64,
     /// Part of the capacity that owners have paid to add.
     pub added: f64,
-    /// Upgrades completed, and how far along the next one is, from 0 to 1.
-    pub tech: usize,
-    pub upgrading: f64,
+    /// How far along each of the recipe's upgrades is, from 0 to 1, in the
+    /// recipe's order. Those not begun may be left out.
+    pub(crate) gear: Vec<f64>,
     /// Inputs laid by, in the recipe's order, and output held back.
     pub(crate) larder: Vec<f64>,
     pub unsold: f64,
@@ -17466,6 +17562,21 @@ pub struct Site {
 }
 
 impl Site {
+    /// Whether an upgrade is finished, by its place in the recipe's list.
+    pub fn has(&self, upgrade: usize) -> bool {
+        self.gear.get(upgrade).is_some_and(|&x| x >= 1.0)
+    }
+
+    /// Upgrades finished.
+    pub fn tech(&self) -> usize {
+        self.gear.iter().filter(|&&x| x >= 1.0).count()
+    }
+
+    /// The upgrades finished, of the recipe this workshop follows.
+    pub fn improvements<'a>(&'a self, recipe: &'a config::Recipe) -> impl Iterator<Item = &'a config::Upgrade> {
+        recipe.upgrades.iter().enumerate().filter(|(i, _)| self.has(*i)).map(|x| x.1)
+    }
+
     /// Moves a share of this workshop's money and goods to another.
     pub(crate) fn halve(&mut self) {
         for x in [&mut self.capacity, &mut self.natural, &mut self.added, &mut self.cash, &mut self.kit, &mut self.made, &mut self.unsold, &mut self.owed] {
@@ -17483,8 +17594,8 @@ impl Site {
         self.made += other.made;
         self.unsold += other.unsold;
         self.owed += other.owed;
-        if other.tech > self.tech {
-            (self.tech, self.upgrading) = (other.tech, other.upgrading);
+        if other.tech() > self.tech() {
+            self.gear = other.gear;
         }
         self.larder.resize(self.larder.len().max(other.larder.len()), 0.0);
         self.larder.iter_mut().zip(other.larder).for_each(|(a, b)| *a += b);
@@ -18181,8 +18292,7 @@ impl World {
                             kit: 0.0,
                             natural: capacity,
                             added: 0.0,
-                            tech: 0,
-                            upgrading: 0.0,
+                            gear: Vec::new(),
                             larder: Vec::new(),
                             unsold: 0.0,
                             owed: 0.0,
@@ -22021,8 +22131,7 @@ impl World {
                 kit: 0.0,
                 natural: capacity,
                 added: 0.0,
-                tech: 0,
-                upgrading: 0.0,
+                gear: Vec::new(),
                 larder: Vec::new(),
                 unsold: 0.0,
                 owed: 0.0,
@@ -22412,7 +22521,7 @@ impl World {
             if let Some(kit) = &recipe.kit {
                 t.capital[0] += site.kit * price(kit.good_id);
             }
-            t.upgrades += site.tech as u32;
+            t.upgrades += site.tech() as u32;
             t.upgrades_possible += recipe.upgrades.len() as u32;
         }
         if let Some(plan) = &config.investment {
@@ -22425,7 +22534,7 @@ impl World {
                 let size = site.capacity.min(self.per_worker(s, site.recipe) * self.workers(s, w)).max(site.capacity * 0.25);
                 let base = price(recipe.output_id);
                 built += site.added * base * plan.workshops.cost_days;
-                built += recipe.upgrades.iter().take(site.tech).map(|u| u.cost_days * base * size).sum::<f64>();
+                built += site.improvements(recipe).map(|u| u.cost_days * base * size).sum::<f64>();
             }
             t.capital[3] = built;
         }
@@ -22777,7 +22886,7 @@ fn a_technique_waits_for_its_year() {
     c.recipes[farm].upgrades.iter_mut().for_each(|u| u.cost_days = 0.01);
     c.seasons.year_days = 30;
     c.labour.settle_days = 0;
-    let improved = |w: &World| w.settlements.iter().flat_map(|t| &t.sites).any(|x| x.recipe == farm && x.tech > 0);
+    let improved = |w: &World| w.settlements.iter().flat_map(|t| &t.sites).any(|x| x.recipe == farm && x.tech() > 0);
     let mut w = World::new(c);
     while w.year() < first {
         assert!(!improved(&w), "improved by {}", w.year());
@@ -22918,7 +23027,7 @@ fn dated_machines_and_sewers_wait_for_their_year() {
     }
     assert!(w.settlements.iter().all(|s| s.works.get(sewers).is_none_or(|&built| built == 0.0)), "sewers before 1845");
     let looms = w.settlements.iter().flat_map(|s| &s.sites).filter(|x| w.config.recipes[x.recipe].name == "weaver");
-    assert!(looms.map(|x| x.tech).all(|taken| taken == 0), "a loom improved before 1480");
+    assert!(looms.map(|x| x.tech()).all(|taken| taken == 0), "a loom improved before 1480");
 }
 
 #[test]
@@ -23500,7 +23609,7 @@ fn a_trade_makes_no_more_than_its_people_can_work() {
             }
             for (k, site) in w.settlements[s].sites.iter().enumerate() {
                 // People may have been born since the day's work.
-                let better: f64 = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.gain).sum();
+                let better: f64 = site.improvements(&w.config.recipes[site.recipe]).map(|u| u.gain).sum();
                 assert!(site.made <= w.per_worker(s, site.recipe) * before[k] * (1.0 + better) * 1.01 + 1e-9);
             }
         }
@@ -24069,6 +24178,45 @@ fn investment_needs_owners_to_pay_for_it() {
     assert!(Config::parse(&text).is_err_and(|e| e.contains("needs [ownership]")));
 }
 
+/// Shops of one trade with each of its first two upgrades, after some years.
+fn farms_with(change: impl Fn(&mut Config)) -> [usize; 2] {
+    let mut c = pack(1);
+    change(&mut c);
+    let farm = c.recipes.iter().position(|r| r.name == "grain farm").unwrap();
+    let w = run(c, 1440);
+    [0, 1].map(|n| w.settlements.iter().flat_map(|t| &t.sites).filter(|x| x.recipe == farm && x.has(n)).count())
+}
+
+#[test]
+fn a_dear_upgrade_holds_up_the_next_only_in_strict_order() {
+    let farms = |any: bool| {
+        farms_with(|c| {
+            c.investment.as_mut().unwrap().workshops.any_order = any;
+            let farm = c.recipes.iter_mut().find(|r| r.name == "grain farm").unwrap();
+            farm.upgrades[0].cost_days = 1e6;
+            farm.upgrades[1].from_year = 0;
+            farm.upgrades[1].cost_days = 1.0;
+        })
+    };
+    assert_eq!(farms(false), [0, 0]);
+    let [first, second] = farms(true);
+    assert!(first == 0 && second > 0, "{first} and {second}");
+}
+
+#[test]
+fn an_upgrade_judged_on_all_it_adds_is_taken_sooner() {
+    let farms = |full: bool| {
+        farms_with(|c| {
+            let works = &mut c.investment.as_mut().unwrap().workshops;
+            works.full_gain = full;
+            // More than the owners' share repays, less than the whole does.
+            works.payback_days = 35.0;
+        })
+    };
+    assert_eq!(farms(false)[0], 0);
+    assert!(farms(true)[0] > 0);
+}
+
 #[test]
 #[cfg_attr(not(feature = "slow-tests"), ignore = "slow")]
 fn upgrades_are_paid_for_and_raise_output() {
@@ -24086,7 +24234,7 @@ fn upgrades_are_paid_for_and_raise_output() {
     let (mut with, mut without, mut had) = (0.0, 0.0, 0);
     for seed in 1..=4 {
         let w = run_with(true, seed);
-        had += w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.tech).sum::<usize>();
+        had += w.settlements.iter().flat_map(|t| &t.sites).map(|x| x.tech()).sum::<usize>();
         with += made(&w);
         without += made(&run_with(false, seed));
     }
@@ -25330,7 +25478,7 @@ use std::path::PathBuf;
 const PACKS: [&str; 2] = ["northern_1400", "steam_1850"];
 
 /// Structs of config.rs whose optional fields change how the world behaves.
-const RULE_STRUCTS: [&str; 11] = ["Market", "Labour", "Dealing", "Provision", "Export", "People", "Tax", "Traders", "Ownership", "MapConfig", "Outside"];
+const RULE_STRUCTS: [&str; 12] = ["WorkshopWorks", "Market", "Labour", "Dealing", "Provision", "Export", "People", "Tax", "Traders", "Ownership", "MapConfig", "Outside"];
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -29245,7 +29393,7 @@ fn by_town(ui: &mut egui::Ui, w: &World) -> Option<usize> {
                 ui.label(format!("{:.0}%", t.fed * 100.0));
                 ui.label(format!("{:.0}", head_coin * t.household_cash / f64::from(t.population)));
                 ui.label(format!("{}", t.sites.len()));
-                ui.label(format!("{}", t.sites.iter().map(|x| x.tech).sum::<usize>()));
+                ui.label(format!("{}", t.sites.iter().map(|x| x.tech()).sum::<usize>()));
                 ui.end_row();
             }
         });
@@ -32014,7 +32162,7 @@ impl App {
         for ((site, name), left) in town.sites.iter_mut().zip(names).zip(left) {
             let kg = w.config.scale.map(|s| s.bulk_kg * w.config.good_index(&w.config.recipes[site.recipe].output).map_or(1.0, |g| w.config.goods[g].bulk));
             ui.add(real::in_tonnes(Slider::new(&mut site.capacity, 0.0..=1200.0).logarithmic(true).text(name), kg));
-            let had: Vec<&str> = w.config.recipes[site.recipe].upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
+            let had: Vec<&str> = site.improvements(&w.config.recipes[site.recipe]).map(|u| u.name.as_str()).collect();
             let with = if had.is_empty() { String::new() } else { format!(", with {}", had.join(", ")) };
             let with = match left {
                 Some(x) => format!("{with}; {:.0}% of the deposit left", x * 100.0),
@@ -32034,7 +32182,7 @@ impl App {
                 let capacity: f64 = alike().map(|x| x.capacity).sum();
                 let busy = alike().map(|x| x.level * x.capacity).sum::<f64>() / capacity.max(1e-9);
                 let recipe = &w.config.recipes[kind];
-                let had: Vec<&str> = recipe.upgrades.iter().take(alike().map(|x| x.tech).max().unwrap_or(0)).map(|u| u.name.as_str()).collect();
+                let had: Vec<&str> = recipe.upgrades.iter().enumerate().filter(|(i, _)| alike().any(|x| x.has(*i))).map(|(_, u)| u.name.as_str()).collect();
                 let many = if count > 1 { format!(" ({count})") } else { String::new() };
                 spark::row(ui, format!("{}{many}: {:.0}% busy", recipe.name, busy * 100.0), true, &past.seen(KEPT + kind));
                 if !had.is_empty() {
@@ -35469,8 +35617,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                         let r = &w.config.recipes[site.recipe];
                         let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
                         let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
-                        let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
-                        let next = r.upgrades.get(site.tech).filter(|u| u.from_year > w.year());
+                        let had: String = site.improvements(r).map(|u| format!(", {}", u.name)).collect();
+                        let next = r.upgrades.iter().enumerate().find(|(i, _)| !site.has(*i)).map(|x| x.1).filter(|u| u.from_year > w.year());
                         let shop = ui.label(format!("{}{had}", w.shop_name(town, k)));
                         if let Some(next) = next {
                             shop.on_hover_text(format!("Next: {}, from {}", next.name, next.from_year));
@@ -36954,7 +37102,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 if matches!(r.look, Look::Saltpan) {
                     buildings::saltpan(painter, plot, good.icon, &good.color, coat, busy, drawn, &light);
                 } else {
-                    works(painter, art, plot, r.look, bu, busy, site.tech, &light);
+                    works(painter, art, plot, r.look, bu, busy, site.tech(), &light);
                     let coat = hex(coat);
                     for h in 0..drawn {
                         let step = ((light.time * 5.0) as f32 + h as f32).sin() * busy;
@@ -36979,7 +37127,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                         .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
                         .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
                 }
-                let had: Vec<&str> = r.upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
+                let had: Vec<&str> = site.improvements(r).map(|u| u.name.as_str()).collect();
                 if !had.is_empty() {
                     card = card.note(format!("Improved with {}.", had.join(", ")));
                 }

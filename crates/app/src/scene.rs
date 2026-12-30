@@ -1129,7 +1129,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 if matches!(r.look, Look::Saltpan) {
                     buildings::saltpan(painter, plot, good.icon, &good.color, coat, busy, drawn, &light);
                 } else {
-                    works(painter, art, plot, r.look, bu, busy, site.tech, &light);
+                    works(painter, art, plot, r.look, bu, busy, site.tech(), &light);
                     let coat = hex(coat);
                     for h in 0..drawn {
                         let step = ((light.time * 5.0) as f32 + h as f32).sin() * busy;
@@ -1154,7 +1154,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                         .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
                         .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
                 }
-                let had: Vec<&str> = r.upgrades.iter().take(site.tech).map(|u| u.name.as_str()).collect();
+                let had: Vec<&str> = site.improvements(r).map(|u| u.name.as_str()).collect();
                 if !had.is_empty() {
                     card = card.note(format!("Improved with {}.", had.join(", ")));
                 }

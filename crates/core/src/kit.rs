@@ -33,8 +33,7 @@ impl World {
     /// How much more the workshop makes for the upgrades it has had.
     pub(crate) fn tech_factor(&self, s: usize, w: usize) -> f64 {
         let site = &self.settlements[s].sites[w];
-        let upgrades = &self.config.recipes[site.recipe].upgrades;
-        1.0 + upgrades.iter().take(site.tech).map(|u| u.gain).sum::<f64>()
+        1.0 + site.improvements(&self.config.recipes[site.recipe]).map(|u| u.gain).sum::<f64>()
     }
 
     /// Tools in use wear out, and the workshop buys what it is short of.

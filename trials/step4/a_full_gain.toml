@@ -1,0 +1,4 @@
+# 4a: an upgrade is judged on all it adds, less rent and tithe, instead of the
+# owners' share alone (D-036).
+[investment.workshops]
+full_gain = true
