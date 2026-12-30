@@ -1,4 +1,4 @@
-Version: v0.30.360
+Version: v0.30.361
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -21396,7 +21396,7 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 # and 70 for gate M on 8 maps.
 #
 # R-049: does the candidate pass gate M once deaths fall in both versions? (R-040) Decides steps 4 and 5
-R-049-gate-m-candidate-falling-deaths | Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870 | target/abl/scorecard.s17 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-049-gate-m-candidate-falling-deaths | Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-041: who holds the coin, and in which towns? (Q-052)
 R-041-who-holds-the-coin | Who holds the coin, and in which towns, 1450 to 1870, with the 1400 candidate, public works and salt works | target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/b_with_salt.toml
 # R-042: do deaths dated from sources still give the boom, and does inoculation matter? (Q-049, Q-053)
@@ -21405,14 +21405,14 @@ R-042-deaths-dated-from-sources | Falling deaths with dates from sources and the
 R-043-coin-and-living | Coin that follows output, and coin to households, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/a_coin_follows_output.toml trials/living/b_coin_to_households.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 R-050-coin-both-and-idle-shops | Coin that follows output and goes to households, and shops that keep less, over deaths dated from sources; compare R-042 and R-043 | tools/try-each.sh "trials/living/c_both.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-044: gate M for falling deaths and the salt works
-R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s17 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-045, R-046: may the 1850 pack have step 4 and owners who keep their food? (playbook)
-R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s17 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
-R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s17 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s18 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s18 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-047: hearths and town air, the parts the continuous trial still leaves out (Q-007, Q-039)
 R-047-hearth-and-town-air | Fuel on the hearth, and crowding deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-048: gate M for the salt works alone
-R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s17 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 
 ===== FILE: docs/settings.md =====
 
@@ -24083,7 +24083,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 22] = [
+const FIGURES: [(&str, &str); 25] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -24106,6 +24106,9 @@ const FIGURES: [(&str, &str); 22] = [
     ("died of hunger a year per 1,000", ""),
     ("died of sickness and calamity per 1,000", ""),
     ("died otherwise a year per 1,000", ""),
+    ("people in towns of 5,000 and more", "%"),
+    ("largest town, thousands", ""),
+    ("grain price between towns, p90 over p10", "x"),
 ];
 
 /// Land work that is not farming, herding, hunting or fishing.
@@ -24161,6 +24164,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     };
     let lives_before = lives(w);
     let mut work = [0.0; 3];
+    let (mut spread, mut spreads) = (0.0, 0.0);
     for day in from + 1..=until {
         w.step();
         if day % 30 != 0 {
@@ -24195,6 +24199,13 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
             }
         }
         if let Some(g) = grain {
+            let mut asked: Vec<f64> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population > 0).map(|s| w.price(s, g)).collect();
+            asked.sort_by(f64::total_cmp);
+            let at = |share: f64| asked[((asked.len() - 1) as f64 * share).round() as usize];
+            if asked.len() > 1 && at(0.1) > 0.0 {
+                spread += at(0.9) / at(0.1);
+                spreads += 1.0;
+            }
             let (value, mouths) = w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).fold((0.0, 0.0), |(v, n), (s, t)| {
                 let heads = f64::from(t.population);
                 (v + heads * w.price(s, g), n + heads)
@@ -24212,6 +24223,13 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     let deserted = here.iter().filter(|&&s| w.settlements[s].population == 0).count() as f64;
     let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
     let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
+    // Those out on the farmsteads do not live in the town.
+    let mut within: Vec<f64> = w.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
+    for f in w.farmsteads() {
+        within[f.town] -= f.people;
+    }
+    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+    let urban: f64 = within.iter().filter(|&&n| n * head >= 5000.0).sum();
     let swings: Vec<f64> = prices
         .iter()
         .filter(|y| !y.is_empty())
@@ -24244,6 +24262,9 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         rate(1),
         rate(2),
         rate(3),
+        100.0 * urban / now.max(1.0),
+        within.iter().copied().fold(0.0, f64::max) * head / 1000.0,
+        spread / f64::max(spreads, 1.0),
     ]
 }
 
@@ -27266,6 +27287,8 @@ echo "wrote $out"
 # the trial files of waiting runs alone. A machine that will not come back
 # leaves its claim behind: take it back with
 #   tools/run-queue.sh --release NAME
+# To see who does what, and bring the results of every machine into docs/results:
+#   tools/run-queue.sh --collect
 cd "$(dirname "$0")/.." || exit 1
 branch=refs/heads/runs
 seen=refs/remotes/origin/runs
@@ -27294,6 +27317,17 @@ put() {
 
 if [ "$1" = --release ]; then
   look; put "$2.claim" "" "Release $2"; exit
+fi
+if [ "$1" = --collect ]; then
+  look
+  for f in $(git ls-tree --name-only "$seen"); do
+    name=${f%.*}
+    case $f in
+      *.claim) on_branch "$name.md" || echo "under way on $(git show "$seen:$f"): $name" ;;
+      *.md) [ -e "docs/results/$f" ] || { git show "$seen:$f" > "docs/results/$f"; echo "new: $name"; } ;;
+    esac
+  done
+  exit
 fi
 list=$1
 me=${2:?a name for this machine}

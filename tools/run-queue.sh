@@ -11,6 +11,8 @@
 # the trial files of waiting runs alone. A machine that will not come back
 # leaves its claim behind: take it back with
 #   tools/run-queue.sh --release NAME
+# To see who does what, and bring the results of every machine into docs/results:
+#   tools/run-queue.sh --collect
 cd "$(dirname "$0")/.." || exit 1
 branch=refs/heads/runs
 seen=refs/remotes/origin/runs
@@ -39,6 +41,17 @@ put() {
 
 if [ "$1" = --release ]; then
   look; put "$2.claim" "" "Release $2"; exit
+fi
+if [ "$1" = --collect ]; then
+  look
+  for f in $(git ls-tree --name-only "$seen"); do
+    name=${f%.*}
+    case $f in
+      *.claim) on_branch "$name.md" || echo "under way on $(git show "$seen:$f"): $name" ;;
+      *.md) [ -e "docs/results/$f" ] || { git show "$seen:$f" > "docs/results/$f"; echo "new: $name"; } ;;
+    esac
+  done
+  exit
 fi
 list=$1
 me=${2:?a name for this machine}

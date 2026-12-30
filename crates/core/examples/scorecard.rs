@@ -28,7 +28,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 22] = [
+const FIGURES: [(&str, &str); 25] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -51,6 +51,9 @@ const FIGURES: [(&str, &str); 22] = [
     ("died of hunger a year per 1,000", ""),
     ("died of sickness and calamity per 1,000", ""),
     ("died otherwise a year per 1,000", ""),
+    ("people in towns of 5,000 and more", "%"),
+    ("largest town, thousands", ""),
+    ("grain price between towns, p90 over p10", "x"),
 ];
 
 /// Land work that is not farming, herding, hunting or fishing.
@@ -106,6 +109,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     };
     let lives_before = lives(w);
     let mut work = [0.0; 3];
+    let (mut spread, mut spreads) = (0.0, 0.0);
     for day in from + 1..=until {
         w.step();
         if day % 30 != 0 {
@@ -140,6 +144,13 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
             }
         }
         if let Some(g) = grain {
+            let mut asked: Vec<f64> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population > 0).map(|s| w.price(s, g)).collect();
+            asked.sort_by(f64::total_cmp);
+            let at = |share: f64| asked[((asked.len() - 1) as f64 * share).round() as usize];
+            if asked.len() > 1 && at(0.1) > 0.0 {
+                spread += at(0.9) / at(0.1);
+                spreads += 1.0;
+            }
             let (value, mouths) = w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).fold((0.0, 0.0), |(v, n), (s, t)| {
                 let heads = f64::from(t.population);
                 (v + heads * w.price(s, g), n + heads)
@@ -157,6 +168,13 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     let deserted = here.iter().filter(|&&s| w.settlements[s].population == 0).count() as f64;
     let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
     let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
+    // Those out on the farmsteads do not live in the town.
+    let mut within: Vec<f64> = w.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
+    for f in w.farmsteads() {
+        within[f.town] -= f.people;
+    }
+    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+    let urban: f64 = within.iter().filter(|&&n| n * head >= 5000.0).sum();
     let swings: Vec<f64> = prices
         .iter()
         .filter(|y| !y.is_empty())
@@ -189,6 +207,9 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         rate(1),
         rate(2),
         rate(3),
+        100.0 * urban / now.max(1.0),
+        within.iter().copied().fold(0.0, f64::max) * head / 1000.0,
+        spread / f64::max(spreads, 1.0),
     ]
 }
 
