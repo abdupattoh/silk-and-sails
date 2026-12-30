@@ -1,0 +1,17 @@
+# As a_more_villages.toml, with market towns of 3,000 to 5,000 within the walls and
+# smaller ports, as that still leaves a third in towns of 5,000 and more (Q-055).
+[map]
+settlements = 58
+
+[[map.rank]]
+name = "great port"
+population = [180, 280]
+
+[[map.rank]]
+name = "market town"
+population = [60, 90]
+
+[[map.rank]]
+name = "village"
+count = 49
+population = [40, 70]

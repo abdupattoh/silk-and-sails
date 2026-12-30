@@ -1,0 +1,5 @@
+# A town's wealth alone moves its prices no more than twofold from the poorest town to
+# the richest, as the whole gap in grain prices was 1.6 to 2.4 times about 1400 (Q-056).
+[market]
+coin_factor_min = 0.7
+coin_factor_max = 1.4

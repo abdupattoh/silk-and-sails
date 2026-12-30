@@ -1,0 +1,5 @@
+# A town's wealth moves its prices by half as much, in ratio: from half the usual to
+# twice, where the pack lets it go from a quarter to four times (Q-056).
+[market]
+coin_factor_min = 0.5
+coin_factor_max = 2.0

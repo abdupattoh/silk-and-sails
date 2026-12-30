@@ -655,6 +655,12 @@ why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
 
 [[trial]]
+file = "settlement/"
+status = "under test"
+why = "D-045"
+note = "As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056)"
+
+[[trial]]
 file = "living/"
 status = "under test"
 why = "D-044"
