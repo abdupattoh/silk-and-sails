@@ -40,6 +40,14 @@ struct Window {
     /// Share of household spending on each good, and last on services: those
     /// who work, then owners.
     spending: [Vec<f64>; 2],
+    /// Share of meals missed as there was no food on sale, and for want of coin.
+    missed: [f64; 2],
+    /// People and meals had, by what they live on: land, crafts, services, and
+    /// owning.
+    fed_by: [[f64; 2]; 4],
+    /// Births, then deaths of hunger, of sickness and calamity, and others, a
+    /// year for each thousand people.
+    vital: [f64; 4],
 }
 
 /// Land work that is not farming, herding, hunting or fishing.
@@ -63,9 +71,14 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             w.step();
         }
         let before = totals(&w);
+        let vital = |w: &World| {
+            let all = |f: &dyn Fn(&sim_core::Settlement) -> f64| w.settlements.iter().map(f).sum::<f64>();
+            [all(&|t| f64::from(t.born)), all(&|t| t.deaths_by[0]), all(&|t| t.deaths_by[1]), all(&|t| t.deaths_by[2])]
+        };
+        let vital_before = vital(&w);
         let spent = |w: &World, k: usize| [w.totals.spent[k].clone(), vec![w.totals.spent_services[k]]].concat();
         let spent_before = [spent(&w, 0), spent(&w, 1)];
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default() };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4] };
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
             w.step();
@@ -81,6 +94,17 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                 towns += 1.0;
                 sum.people += people;
                 sum.food += town.fed * people;
+                sum.missed[0] += town.missed_no_food;
+                sum.missed[1] += town.missed_no_money;
+                for (k, group) in town.groups.iter().enumerate() {
+                    let kind = match town.sites.get(k) {
+                        _ if w.owners(s) == Some(k) => 3,
+                        Some(site) => usize::from(w.config.recipes[site.recipe].land.is_empty()),
+                        None => 2,
+                    };
+                    sum.fed_by[kind][0] += group.people;
+                    sum.fed_by[kind][1] += group.people * group.fed;
+                }
                 sum.other += town.supplied * people;
                 for g in 0..goods {
                     sum.goods[g][4] += w.price(s, g) / w.config.goods[g].base_price;
@@ -177,8 +201,13 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             sum.spending[k] = paid.iter().map(|x| x / all).collect();
         }
         sum.food /= sum.people.max(1.0);
+        sum.missed.iter_mut().for_each(|v| *v /= sum.people.max(1.0));
         sum.other /= sum.people.max(1.0);
         sum.people /= looks;
+        let years = days / year_days as f64;
+        for (rate, (now, then)) in sum.vital.iter_mut().zip(vital(&w).iter().zip(vital_before)) {
+            *rate = 1000.0 * (now - then) / years / sum.people.max(1.0);
+        }
         out.push(sum);
     }
     out
@@ -216,6 +245,13 @@ fn main() {
     for c in 0..at.len() {
         let mean = |f: &dyn Fn(&Window) -> f64| runs.iter().map(|r| f(&r[c])).sum::<f64>() / n;
         println!("\n=== {} ({seeds} worlds, last {window} years): {:.0} people, food {:.1}%, other needs {:.1}%", runs[0][c].year, mean(&|w| w.people), 100.0 * mean(&|w| w.food), 100.0 * mean(&|w| w.other));
+        let each: Vec<String> = runs.iter().map(|r| format!("{:.0} ({:.1}%)", r[c].people, 100.0 * r[c].food)).collect();
+        println!("each world, people (food met): {}", each.join(", "));
+        println!("meals missed: {:.1}% for lack of food on sale, {:.1}% for lack of coin", 100.0 * mean(&|w| w.missed[0]), 100.0 * mean(&|w| w.missed[1]));
+        let v = |k: usize| mean(&|w| w.vital[k]);
+        println!("a year per 1,000: born {:.1}; died of hunger {:.1}, of sickness and calamity {:.1}, otherwise {:.1}", v(0), v(1), v(2), v(3));
+        let fed = |k: usize| 100.0 * mean(&|w| w.fed_by[k][1] / w.fed_by[k][0].max(1e-9));
+        println!("food met by living: land {:.1}%, crafts {:.1}%, services {:.1}%, owners {:.1}%", fed(0), fed(1), fed(2), fed(3));
         println!("{:<14} {:>8} {:>8} {:>6} {:>8} {:>8} {:>6} {:>7}", "good", "want/d", "made/d", "had%", "no coin%", "no stk%", "bare%", "price x");
         for (g, good) in config.goods.iter().enumerate() {
             let x = |k: usize| mean(&|w| w.goods[g][k]);
