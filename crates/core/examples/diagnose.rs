@@ -54,7 +54,7 @@ struct Window {
     /// meals had, days of food their takings buy, and days their purse buys.
     owners: [[f64; 4]; 4],
     /// People living where each public work stands.
-    works: Vec<f64>,
+    built: Vec<f64>,
 }
 
 /// Land work that is not farming, herding, hunting or fishing.
@@ -85,8 +85,8 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         let vital_before = vital(&w);
         let spent = |w: &World, k: usize| [w.totals.spent[k].clone(), vec![w.totals.spent_services[k]]].concat();
         let spent_before = [spent(&w, 0), spent(&w, 1)];
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], works: Vec::new() };
-        sum.works = vec![0.0; w.config.works.len()];
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new() };
+        sum.built = vec![0.0; w.config.works.len()];
         sum.hungry = vec![[0.0; 2]; w.config.recipes.len() + w.config.services.len() + 1];
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
@@ -103,7 +103,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                 towns += 1.0;
                 sum.people += people;
                 sum.food += town.fed * people;
-                for (have, &built) in sum.works.iter_mut().zip(&town.works) {
+                for (have, &built) in sum.built.iter_mut().zip(&town.works) {
                     *have += if built >= 1.0 { people } else { 0.0 };
                 }
                 sum.missed[0] += town.missed_no_food;
@@ -277,7 +277,7 @@ fn main() {
         let v = |k: usize| mean(&|w| w.vital[k]);
         println!("a year per 1,000: born {:.1}; died of hunger {:.1}, of sickness and calamity {:.1}, otherwise {:.1}", v(0), v(1), v(2), v(3));
         let peopled = mean(&|w| w.hungry.iter().map(|h| h[0]).sum::<f64>()).max(1e-9);
-        let stand: Vec<String> = config.works.iter().enumerate().map(|(i, x)| format!("{} {:.0}%", x.name, 100.0 * mean(&|w| w.works[i]) / peopled)).collect();
+        let stand: Vec<String> = config.works.iter().enumerate().map(|(i, x)| format!("{} {:.0}%", x.name, 100.0 * mean(&|w| w.built[i]) / peopled)).collect();
         println!("people living where it stands: {}", stand.join(", "));
         let fed = |k: usize| 100.0 * mean(&|w| w.fed_by[k][1] / w.fed_by[k][0].max(1e-9));
         println!("food met by living: land {:.1}%, crafts {:.1}%, services {:.1}%, owners {:.1}%", fed(0), fed(1), fed(2), fed(3));
