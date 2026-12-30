@@ -37,6 +37,9 @@ Nothing at present.
 | Q-023 | Results before v0.30.296 keep no command or raw output, and are not all in version order |
 | Q-024 | Finland and Spain region packs have no target bands |
 | Q-034 | No historical source for floors on food met, other needs, cloth and tools met, poorest tenth, hold fill. Famine frequency and welfare ratios are places to look. |
+| Q-036 | The [core loop review](reviews/2026-12-30-core-loop.md) claims not yet checked: fish, wool and salt limits; upgrades rarely built; new crafts starved of wages; services oversized |
+| Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) |
+| Q-038 | Bug: `prospect` leaves the tithe out of expected land pay (`labour.rs`); effect not measured |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
 ## Closed by D-031

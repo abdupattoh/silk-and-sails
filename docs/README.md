@@ -14,6 +14,7 @@ disagree, the one higher in this table wins, and the disagreement is noted in
 | How a change is judged | [tuning_rubric.md](tuning_rubric.md) | only with the owner's approval |
 | What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md) | only with the owner's approval |
 | What is unknown, unmeasured or unexplained | [open_questions.md](open_questions.md) | as found and as closed |
+| What reviewers have claimed | [reviews/](reviews/) | claims to check, never decisions |
 | What is planned | [roadmap.md](roadmap.md) | plans only |
 | Old record, for history | [archive/](archive/) | frozen; never the current answer |
 

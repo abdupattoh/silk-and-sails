@@ -17,6 +17,7 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 | First towns deserted | 1.2% | at most 3% | in | 0.0% | at most 1.5% | in |
 | Poorest tenth of towns, food | 89.5% | at least 88% | in | 88.2% | at least 93% | **low** |
 | Grain price, dearest / cheapest month | 1.99× | 1.55–2.15× | in | 1.50× | 1.15–1.50× | at the edge |
+| Coin inequality (Gini) | 0.79 | 0.35–0.55 | **high** | not listed here | 0.50–0.68 | see R-006 |
 
 Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q-019).
 
@@ -30,3 +31,4 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-004](R-004-textile-470y.md) | v0.30.296 | Textile machines and sewers over 470 years | Population collapses | D-027 |
 | [R-005](R-005-scorecard-1400.md) | v0.30.294 | Four switches; hired carriers (1400) | Both fail | D-026, D-027 |
 | [R-006](R-006-scorecard-1850-and-splits.md) | v0.30.294 | The same on 1850; carriers split | All fail | D-026, D-027 |
+| [R-007](R-007-switches-alone-1400.md) | v0.30.300 | Each of the four switches alone (1400) | `stock_for_hands` widens the grain swing (+0.42) and costs the poorest tenth (−1.0); `share_goods_budget` moves 16 points to tools and 10 from cloth; the other two are noise | waits for 1850 and gate M |

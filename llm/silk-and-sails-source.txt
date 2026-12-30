@@ -1,4 +1,4 @@
-Version: v0.30.302
+Version: v0.30.303
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -31,7 +31,9 @@ Files:
   docs/results/R-004-textile-470y.md
   docs/results/R-005-scorecard-1400.md
   docs/results/R-006-scorecard-1850-and-splits.md
+  docs/results/R-007-switches-alone-1400.md
   docs/results/README.md
+  docs/reviews/2026-12-30-core-loop.md
   docs/roadmap.md
   docs/seeding.md
   docs/settings.md
@@ -464,6 +466,7 @@ disagree, the one higher in this table wins, and the disagreement is noted in
 | How a change is judged | [tuning_rubric.md](tuning_rubric.md) | only with the owner's approval |
 | What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md) | only with the owner's approval |
 | What is unknown, unmeasured or unexplained | [open_questions.md](open_questions.md) | as found and as closed |
+| What reviewers have claimed | [reviews/](reviews/) | claims to check, never decisions |
 | What is planned | [roadmap.md](roadmap.md) | plans only |
 | Old record, for history | [archive/](archive/) | frozen; never the current answer |
 
@@ -1964,6 +1967,9 @@ Nothing at present.
 | Q-023 | Results before v0.30.296 keep no command or raw output, and are not all in version order |
 | Q-024 | Finland and Spain region packs have no target bands |
 | Q-034 | No historical source for floors on food met, other needs, cloth and tools met, poorest tenth, hold fill. Famine frequency and welfare ratios are places to look. |
+| Q-036 | The [core loop review](reviews/2026-12-30-core-loop.md) claims not yet checked: fish, wool and salt limits; upgrades rarely built; new crafts starved of wages; services oversized |
+| Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) |
+| Q-038 | Bug: `prospect` leaves the tithe out of expected land pay (`labour.rs`); effect not measured |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
 ## Closed by D-031
@@ -3031,6 +3037,80 @@ poorest tenth of towns, food                  89.54% ±  0.55   with change   -0
 spread of people between maps 0.033, between histories on one map 0.010
 ```
 
+===== FILE: docs/results/R-007-switches-alone-1400.md =====
+
+# R-007: Each of the four switches alone, 30 years, 1400
+
+- Build: v0.30.300, commit b1a4ee5
+- Command: `sh -c B=./target/abl/scorecard; for o in share_goods_budget demand_substitutes stock_for_hands free_craft_scale; do echo "== $1 $o"; $B trials/ablation/$o.toml --pack packs/$1.toml --maps 8 --lucks 3 --years 30 2>&1 | tail -16; done x northern_1400`
+
+```text
+== northern_1400 share_goods_budget
+packs/northern_1400.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   -0.00 ±  0.01, up on 3, down on 5  (noise)
+food needs met                                96.37% ±  0.15   with change   -0.13 ±  0.10, up on 3, down on 5  (noise)
+other needs met                               52.89% ±  1.50   with change   +1.22 ±  0.64, up on 6, down on 2  (noise)
+hungry towns a year                            0.82  ±  0.12   with change   +0.15 ±  0.07, up on 6, down on 2
+first towns deserted                           1.23% ±  0.52   with change   -0.46 ±  0.40, up on 1, down on 3  (noise)
+people in the country                         43.89% ±  0.75   with change   +0.09 ±  0.60, up on 5, down on 3  (noise)
+largest town over the median                  10.23x ±  0.45   with change   -0.46 ±  0.43, up on 3, down on 5  (noise)
+grain price, dearest over cheapest month       1.99x ±  0.09   with change   +0.04 ±  0.02, up on 6, down on 2
+coin inequality (Gini)                         0.79  ±  0.01   with change   +0.00 ±  0.00, up on 4, down on 4  (noise)
+poorest tenth of towns, food                  89.54% ±  0.55   with change   -0.57 ±  0.36, up on 3, down on 5  (noise)
+cloth wanted that was had                     65.97% ±  2.62   with change  -10.00 ±  1.64, up on 0, down on 8
+tools wanted that were had                    42.62% ±  0.70   with change  +15.76 ±  0.67, up on 8, down on 0
+hold filled, loaded traders on the way        68.89% ±  0.53   with change   -0.51 ±  0.17, up on 1, down on 7
+spread of people between maps 0.033, between histories on one map 0.010
+== northern_1400 demand_substitutes
+packs/northern_1400.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   +0.00 ±  0.01, up on 3, down on 5  (noise)
+food needs met                                96.37% ±  0.15   with change   +0.03 ±  0.08, up on 4, down on 4  (noise)
+other needs met                               52.89% ±  1.50   with change   +0.31 ±  0.74, up on 5, down on 3  (noise)
+hungry towns a year                            0.82  ±  0.12   with change   +0.08 ±  0.04, up on 6, down on 2  (noise)
+first towns deserted                           1.23% ±  0.52   with change   -0.31 ±  0.39, up on 1, down on 2  (noise)
+people in the country                         43.89% ±  0.75   with change   -0.21 ±  0.74, up on 5, down on 3  (noise)
+largest town over the median                  10.23x ±  0.45   with change   +0.30 ±  0.30, up on 6, down on 2  (noise)
+grain price, dearest over cheapest month       1.99x ±  0.09   with change   -0.02 ±  0.02, up on 4, down on 4  (noise)
+coin inequality (Gini)                         0.79  ±  0.01   with change   +0.00 ±  0.00, up on 4, down on 4  (noise)
+poorest tenth of towns, food                  89.54% ±  0.55   with change   -0.21 ±  0.25, up on 4, down on 4  (noise)
+cloth wanted that was had                     65.97% ±  2.62   with change   +1.12 ±  1.06, up on 6, down on 2  (noise)
+tools wanted that were had                    42.62% ±  0.70   with change   +0.26 ±  0.24, up on 5, down on 3  (noise)
+hold filled, loaded traders on the way        68.89% ±  0.53   with change   -1.06 ±  0.44, up on 1, down on 7
+spread of people between maps 0.033, between histories on one map 0.010
+== northern_1400 stock_for_hands
+packs/northern_1400.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   -0.00 ±  0.00, up on 3, down on 5  (noise)
+food needs met                                96.37% ±  0.15   with change   +0.02 ±  0.14, up on 3, down on 5  (noise)
+other needs met                               52.89% ±  1.50   with change   +0.47 ±  0.65, up on 5, down on 3  (noise)
+hungry towns a year                            0.82  ±  0.12   with change   +0.18 ±  0.06, up on 7, down on 1
+first towns deserted                           1.23% ±  0.52   with change   +0.15 ±  0.43, up on 2, down on 2  (noise)
+people in the country                         43.89% ±  0.75   with change   -0.11 ±  0.57, up on 5, down on 3  (noise)
+largest town over the median                  10.23x ±  0.45   with change   -0.99 ±  0.48, up on 3, down on 5
+grain price, dearest over cheapest month       1.99x ±  0.09   with change   +0.42 ±  0.04, up on 8, down on 0
+coin inequality (Gini)                         0.79  ±  0.01   with change   +0.00 ±  0.00, up on 6, down on 2  (noise)
+poorest tenth of towns, food                  89.54% ±  0.55   with change   -1.03 ±  0.32, up on 1, down on 7
+cloth wanted that was had                     65.97% ±  2.62   with change   -2.48 ±  1.01, up on 1, down on 7
+tools wanted that were had                    42.62% ±  0.70   with change   -1.32 ±  0.49, up on 2, down on 6
+hold filled, loaded traders on the way        68.89% ±  0.53   with change   -0.63 ±  0.54, up on 3, down on 5  (noise)
+spread of people between maps 0.033, between histories on one map 0.010
+== northern_1400 free_craft_scale
+packs/northern_1400.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   +0.00 ±  0.00, up on 1, down on 0  (noise)
+food needs met                                96.37% ±  0.15   with change   -0.08 ±  0.08, up on 0, down on 1  (noise)
+other needs met                               52.89% ±  1.50   with change   -0.28 ±  0.28, up on 0, down on 1  (noise)
+hungry towns a year                            0.82  ±  0.12   with change   +0.04 ±  0.04, up on 1, down on 0  (noise)
+first towns deserted                           1.23% ±  0.52   with change   +0.15 ±  0.15, up on 1, down on 0  (noise)
+people in the country                         43.89% ±  0.75   with change   -0.38 ±  0.38, up on 0, down on 1  (noise)
+largest town over the median                  10.23x ±  0.45   with change   -0.18 ±  0.18, up on 0, down on 1  (noise)
+grain price, dearest over cheapest month       1.99x ±  0.09   with change   -0.01 ±  0.01, up on 0, down on 1  (noise)
+coin inequality (Gini)                         0.79  ±  0.01   with change   -0.00 ±  0.00, up on 0, down on 1  (noise)
+poorest tenth of towns, food                  89.54% ±  0.55   with change   -0.18 ±  0.18, up on 0, down on 1  (noise)
+cloth wanted that was had                     65.97% ±  2.62   with change   -0.09 ±  0.09, up on 0, down on 1  (noise)
+tools wanted that were had                    42.62% ±  0.70   with change   -0.08 ±  0.08, up on 0, down on 1  (noise)
+hold filled, loaded traders on the way        68.89% ±  0.53   with change   -0.03 ±  0.03, up on 0, down on 1  (noise)
+spread of people between maps 0.033, between histories on one map 0.010
+```
+
 ===== FILE: docs/results/README.md =====
 
 # Results
@@ -3052,6 +3132,7 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 | First towns deserted | 1.2% | at most 3% | in | 0.0% | at most 1.5% | in |
 | Poorest tenth of towns, food | 89.5% | at least 88% | in | 88.2% | at least 93% | **low** |
 | Grain price, dearest / cheapest month | 1.99× | 1.55–2.15× | in | 1.50× | 1.15–1.50× | at the edge |
+| Coin inequality (Gini) | 0.79 | 0.35–0.55 | **high** | not listed here | 0.50–0.68 | see R-006 |
 
 Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q-019).
 
@@ -3065,6 +3146,53 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-004](R-004-textile-470y.md) | v0.30.296 | Textile machines and sewers over 470 years | Population collapses | D-027 |
 | [R-005](R-005-scorecard-1400.md) | v0.30.294 | Four switches; hired carriers (1400) | Both fail | D-026, D-027 |
 | [R-006](R-006-scorecard-1850-and-splits.md) | v0.30.294 | The same on 1850; carriers split | All fail | D-026, D-027 |
+| [R-007](R-007-switches-alone-1400.md) | v0.30.300 | Each of the four switches alone (1400) | `stock_for_hands` widens the grain swing (+0.42) and costs the poorest tenth (−1.0); `share_goods_budget` moves 16 points to tools and 10 from cloth; the other two are noise | waits for 1850 and gate M |
+
+===== FILE: docs/reviews/2026-12-30-core-loop.md =====
+
+# Review: why living standards stay stuck (at v0.30.302)
+
+A separate model (Opus) read the code and records and ran nothing; the owner
+approved the review. **Its findings are claims, not decisions or measurements.**
+
+## Checked against the code or records afterwards
+
+| Claim | Check |
+| --- | --- |
+| "Other needs met" adds up physical units | True (`lib.rs`, `consume`). From R-003 wants in 1402: salted fish 63%, salt 25%, cloth 11%, tools 1.5% |
+| "No coin" means only that stock was left on the stall | True (`note_shortage`) |
+| The pay a worker expects from land leaves out the tithe that is then taken | True (`labour.rs`, `prospect` against `earn`). Effect not measured |
+| An upgrade must repay from the owners' share alone, and upgrades go strictly in order | True (`invest.rs`). How often they happen is not measured |
+| Fish landings stop growing | True in R-003: 1,276 salted against 3,935 wanted in 1870 |
+
+The other claims are not yet checked.
+
+## Findings, ranked by the reviewer
+
+1. **The living-standard figure mostly counts salted fish.** It should be reported good by good, with a basket weighted by historical spending and fish counted as food.
+2. **Fish, wool and salt hit fixed land and import limits** while people grow 3.8 times. The 78% target for 1870 cannot be reached as things stand. Fix in pack data: dated far fisheries, fodder and salt sources; outside supply that answers price.
+3. **The payback rule blocks most technology.** Only the owners' 3.75–4% of a gain counts, against a 730-day limit, and one unaffordable step blocks every later one. R-003 and R-004 may never have tested the machines. Most valuable missing number: workshops by upgrade level.
+4. **Household spending runs alphabetically and unmet wants vanish.** Replace with spending shares by category (pack data) that carry unspent clothing and tool money forward. Services are sized above the food bill; history says 3–8% of spending.
+5. **A new craft fills a cash reserve before paying any wage,** so its workers leave.
+6. **Expected land pay omits the tithe,** overstating it by about 28% in 1400 and 41% in 1850.
+7. **Will break before 2000:** makers nearly stop below 0.3 of base price; baskets, shares and base prices fixed for all time; births answer only to food; coin follows head count only; economy constants in `lib.rs`.
+
+It found no coin leak and judged the basic design (local markets, households from the bottom up) sound.
+
+## Switches, in its view
+
+Delete `charter_carriers` and `capital_by_value` now; `demand_substitutes` and `stock_for_hands` if 1850 agrees with 1400; do not judge `free_craft_scale` until finding 3 is fixed; replace `share_goods_budget` rather than delete it.
+
+## Records and rubric, in its view
+
+- "Other needs" is a main reason to make a change in the rubric, yet its band has no source. Stop steering by it.
+- R-003 does not say that population runs ahead of history (about 2.8 times in 1750), which the sourced bands can veto.
+- Gini (0.79 against 0.35–0.55) is far outside its sourced band and missing from the results table.
+- R-004 should not count against textile machines until upgrade counts are known.
+
+## Its order of work
+
+Print per-good results, upgrade levels, limits and work by sector; fix the tithe; fix who gains from investment; replace the budget rule; add dated supply for fish, wool and salt; only then rerun 470 years.
 
 ===== FILE: docs/roadmap.md =====
 
