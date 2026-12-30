@@ -84,9 +84,10 @@ at_commit() {
 while :; do
   line=""
   look
-  git fetch -q origin main 2>/dev/null
-  main=$(git rev-parse refs/remotes/origin/main)
-  git show "$main:docs/run_queue.txt" > target/queue/list
+  # Spelled out, as a clone may keep no copy of main.
+  git fetch -q origin +refs/heads/main:refs/remotes/origin/main 2>/dev/null
+  main=$(git rev-parse -q --verify refs/remotes/origin/main) && git show "$main:docs/run_queue.txt" > target/queue/list ||
+    { echo "$(date -u +%H:%M) cannot reach main; trying again in a minute"; sleep 60; continue; }
   while IFS= read -r l; do
     case $l in "#"* | "") continue ;; esac
     name=$(echo "$l" | cut -d'|' -f1 | tr -d ' ')
