@@ -118,7 +118,8 @@ A trader sells a load only down to `sell_floor` times what it cost, then carries
 waits, up to `patience_days`. Workshops can keep stockrooms (`stockroom_days`, off). A recipe can
 have a `deposit` that runs out (off). Recipes can also yield `byproducts` and take `substitutes`,
 a tier can accept one good `instead` of another, and `craft_intake` limits how fast crafts take
-learners; no shipped pack uses these yet. A town that grows opens kinds of workshop it lacked.
+learners; of these the shipped packs use only `substitutes`, for 1400 weavers, who take wool
+where there is no yarn. A town that grows opens kinds of workshop it lacked.
 
 **House building** spends only coin a household holds above `keep_per_head` (in `houses`), or
 above the tax allowance if that is not given. Markets stock materials for houses still to be built.
@@ -219,14 +220,12 @@ Towns still share news as a town-by-town table, which would need trimming in the
 - Some crafts, such as toolmaking, can sit with almost no earnings for years.
 - In 1400 only about half of the needs other than food are met.
 - Moves happen at once: the journey costs money but takes no time.
-- New towns stay small, deserted towns are never resettled, and new towns gain trades only slowly.
-- The number of traders does not change with population.
-- Rivers are as fast upstream as down.
+- New towns stay small and gain trades only slowly.
+- Rivers are as fast upstream as down in the shipped packs.
 
 ### Not modelled yet
 
-Congestion on roads, shops between market and household, several warehouses a town, bridges, loading
-time, and training in professions.
+Congestion on roads, shops between market and household, several warehouses a town, bridges, and training in professions.
 
 ### Design documents
 

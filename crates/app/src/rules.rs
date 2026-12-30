@@ -390,7 +390,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Traders => {
-            ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. Their number does not change.");
+            ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. More set up where trading would repay them, and those who cannot make a living give up.");
             ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. A market pays a little less than it asks, and a lot costs the area under its price curve, so the last units of a big load fetch far less than the first. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home. Now and then one with nothing to do takes up a town they have only heard talk of, in place of one on their round.");
             ui.label("A load is not sold far below what it cost until patience runs out. Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
             let based = w.traders.iter().filter(|t| !t.retired && t.home == town).count();
@@ -454,7 +454,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Buying a load or selling one takes a market stall, or a harbour berth for a boat, for that day. A trader turned away waits, paying running cost while goods spoil.");
             now(ui, &format!("{name} now"));
             ui.label(format!("Stalls {} of {} used, berths {} of {}, {} turned away", s.stalls_used, s.stalls, s.berths_used, s.berths, s.queued));
-            ui.weak("A town is laid out with room for its first people (set in the pack); more stalls and berths are added as it grows.");
+            ui.weak("A town is laid out with room for its first people (set in the pack). Owners build more stalls and berths where traders have been turned away.");
             let s = &mut w.settlements[town];
             settings(ui, |ui| {
                 setting(ui, "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
