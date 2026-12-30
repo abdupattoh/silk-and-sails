@@ -10,6 +10,10 @@
 //! Options: `--pack FILE` (default packs/northern_1400.toml), `--maps N`
 //! (default 8), `--lucks K` (histories of misfortune on each map, default 1),
 //! `--years N` (default 30).
+//!
+//! Gate M, over centuries: `--at 1450,1600,1750` compares at each of those
+//! years within one run of each world, and `--base-layer FILE`, which can be
+//! given more than once, lays a trial under both sides.
 
 use sim_core::{Config, World};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -39,21 +43,37 @@ const FIGURES: [(&str, &str); 15] = [
 
 type Figures = [f64; FIGURES.len()];
 
-fn run(config: Config, years: u64) -> Figures {
+/// The figures at the end of each of these many years, in rising order.
+fn run(config: Config, checkpoints: &[u64]) -> Vec<Figures> {
     // A town no larger than the pack's smallest rank counts as country.
     let village = config.map.ranks.iter().map(|r| r.population[1]).min().unwrap_or(2000);
     let mut w = World::new(config);
     let here: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).collect();
     let start: f64 = here.iter().map(|&s| f64::from(w.settlements[s].population)).sum();
+    let mut gone = 0;
+    let mut all = Vec::with_capacity(checkpoints.len());
+    for &years in checkpoints {
+        let from = (365 * years.saturating_sub(WINDOW)).max(gone);
+        while gone < from {
+            w.step();
+            gone += 1;
+        }
+        all.push(look(&mut w, &here, start, village, from, 365 * years));
+        gone = 365 * years;
+    }
+    all
+}
+
+/// Steps from one day to another and takes the figures over them.
+fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, until: u64) -> Figures {
     let grain = w.config.good_index("grain");
-    let from = 365 * years.saturating_sub(WINDOW);
     let (mut people, mut fed, mut other, mut hungry, mut gini, mut tail, mut samples) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     let mut prices = vec![Vec::new(); WINDOW as usize];
     // What was wanted and gone without of cloth and tools, as the window opens.
     let shortfall = |w: &World, name: &str| {
         w.config.good_index(name).map_or((0.0, 0.0), |g| (w.totals.wanted_goods[g], w.totals.short_no_coin[g] + w.totals.short_no_stock[g]))
     };
-    let mut before = [(0.0, 0.0); 2];
+    let before = [shortfall(w, "cloth"), shortfall(w, "tools")];
     let (mut filled, mut loaded, mut households) = (0.0, 0.0, 0.0);
     // Wanted and gone without of every everyday good that is not food, at usual
     // prices.
@@ -64,14 +84,10 @@ fn run(config: Config, years: u64) -> Figures {
             (wanted + price * w.totals.wanted_goods[g], short + price * (w.totals.short_no_coin[g] + w.totals.short_no_stock[g]))
         })
     };
-    let mut basket_before = (0.0, 0.0);
-    for day in 1..=365 * years {
+    let basket_before = basket(w);
+    for day in from + 1..=until {
         w.step();
-        if day == from {
-            before = [shortfall(&w, "cloth"), shortfall(&w, "tools")];
-            basket_before = basket(&w);
-        }
-        if day <= from || day % 30 != 0 {
+        if day % 30 != 0 {
             continue;
         }
         let snap = w.snapshot();
@@ -127,10 +143,10 @@ fn run(config: Config, years: u64) -> Figures {
         swings.iter().sum::<f64>() / swings.len().max(1) as f64,
         gini / samples,
         100.0 * tail / samples,
-        had(before[0], shortfall(&w, "cloth")),
-        had(before[1], shortfall(&w, "tools")),
+        had(before[0], shortfall(w, "cloth")),
+        had(before[1], shortfall(w, "tools")),
         100.0 * filled / f64::max(loaded, 1.0),
-        had(basket_before, basket(&w)),
+        had(basket_before, basket(w)),
         households / samples,
     ]
 }
@@ -144,7 +160,8 @@ fn mean(values: &[f64]) -> (f64, f64) {
 }
 
 fn main() {
-    let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30);
+    let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30u64);
+    let (mut under, mut at) = (Vec::new(), Vec::<i64>::new());
     // A whole pack to set against the first, in place of a change laid over it.
     let mut other = None;
     let mut args = std::env::args().skip(1);
@@ -156,21 +173,34 @@ fn main() {
             "--maps" => maps = value().parse().expect("a number"),
             "--lucks" => lucks = value().parse().expect("a number"),
             "--years" => years = value().parse().expect("a number"),
+            "--base-layer" => under.push(value()),
+            "--at" => at = value().split(',').map(|y| y.trim().parse().expect("a year")).collect(),
             _ => change = Some(arg),
         }
     }
     let read = |path: &str| std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
     let base = read(&pack);
-    let mut arms = vec![Config::parse(&base).expect("the pack")];
+    let layers: Vec<String> = under.iter().map(|path| read(path)).collect();
+    let layered = |over: Option<&str>| Config::parse_layers(&base, &layers.iter().map(String::as_str).chain(over).collect::<Vec<_>>());
+    let mut arms = vec![layered(None).expect("the pack and what is laid over it")];
     if let Some(path) = &change {
-        arms.push(Config::parse_region(&base, &read(path)).expect("the change"));
+        arms.push(layered(Some(&read(path))).expect("the change"));
     }
     if let Some(path) = &other {
         arms.push(Config::parse(&read(path)).expect("the other pack"));
     }
+    let opens = arms[0].scenery.year;
+    at.sort_unstable();
+    at.dedup();
+    let checkpoints: Vec<u64> = if at.is_empty() {
+        vec![years]
+    } else {
+        at.iter().map(|&year| u64::try_from(year - opens).ok().filter(|&n| n > 0).expect("--at needs years after the pack opens")).collect()
+    };
+    assert!(checkpoints.windows(2).all(|p| p[1] - p[0] >= WINDOW), "--at needs years at least {WINDOW} apart");
     let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (1..=maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
     let next = AtomicUsize::new(0);
-    let done = Mutex::new(vec![[0.0; FIGURES.len()]; jobs.len()]);
+    let done = Mutex::new(vec![Vec::new(); jobs.len()]);
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
             scope.spawn(|| loop {
@@ -179,38 +209,46 @@ fn main() {
                 let mut config = arms[arm].clone();
                 config.seed = map;
                 config.luck_seed = (luck > 0).then_some(1000 * map + luck);
-                let figures = run(config, years);
+                let figures = run(config, &checkpoints);
                 done.lock().unwrap()[k] = figures;
             });
         }
     });
     let done = done.into_inner().unwrap();
     let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
-    println!("{pack}: {maps} maps, {lucks} histories each, {years} years, last {WINDOW} averaged");
-    for (f, (name, unit)) in FIGURES.iter().enumerate() {
-        // A map's histories are averaged, as they are not maps of their own.
-        let by_map = |arm: usize| -> Vec<f64> {
-            done[arm * runs..(arm + 1) * runs].chunks(per_map).map(|c| c.iter().map(|r| r[f]).sum::<f64>() / per_map as f64).collect()
-        };
-        let first = by_map(0);
-        let (m, se) = mean(&first);
-        print!("{name:42} {m:8.2}{unit:1} ± {se:5.2}");
-        if arms.len() > 1 {
-            let second = by_map(1);
-            let differences: Vec<f64> = second.iter().zip(&first).map(|(b, a)| b - a).collect();
-            let (d, se) = mean(&differences);
-            let up = differences.iter().filter(|&&x| x > 0.0).count();
-            let down = differences.iter().filter(|&&x| x < 0.0).count();
-            let verdict = if d.abs() > 2.0 * se { "" } else { "  (noise)" };
-            print!("   with change {:+7.2} ± {se:5.2}, up on {up}, down on {down}{verdict}", d);
-        }
-        println!();
+    for path in &under {
+        println!("laid under both sides: {path}");
     }
-    if lucks > 1 {
-        // Which moves people more: the land, or what befalls it.
-        let people: Vec<Vec<f64>> = done[..runs].chunks(per_map).map(|c| c.iter().map(|r| r[0]).collect()).collect();
-        let between = mean(&people.iter().map(|m| mean(m).0).collect::<Vec<_>>());
-        let within = people.iter().map(|m| mean(m).1 * (per_map as f64).sqrt()).sum::<f64>() / people.len() as f64;
-        println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
+    for (date, years) in checkpoints.iter().enumerate() {
+        if date > 0 {
+            println!();
+        }
+        println!("{pack}: {maps} maps, {lucks} histories each, {years} years (to {}), last {WINDOW} averaged", opens + *years as i64);
+        for (f, (name, unit)) in FIGURES.iter().enumerate() {
+            // A map's histories are averaged, as they are not maps of their own.
+            let by_map = |arm: usize| -> Vec<f64> {
+                done[arm * runs..(arm + 1) * runs].chunks(per_map).map(|c| c.iter().map(|r| r[date][f]).sum::<f64>() / per_map as f64).collect()
+            };
+            let first = by_map(0);
+            let (m, se) = mean(&first);
+            print!("{name:42} {m:8.2}{unit:1} ± {se:5.2}");
+            if arms.len() > 1 {
+                let second = by_map(1);
+                let differences: Vec<f64> = second.iter().zip(&first).map(|(b, a)| b - a).collect();
+                let (d, se) = mean(&differences);
+                let up = differences.iter().filter(|&&x| x > 0.0).count();
+                let down = differences.iter().filter(|&&x| x < 0.0).count();
+                let verdict = if d.abs() > 2.0 * se { "" } else { "  (noise)" };
+                print!("   with change {:+7.2} ± {se:5.2}, up on {up}, down on {down}{verdict}", d);
+            }
+            println!();
+        }
+        if lucks > 1 {
+            // Which moves people more: the land, or what befalls it.
+            let people: Vec<Vec<f64>> = done[..runs].chunks(per_map).map(|c| c.iter().map(|r: &Vec<Figures>| r[date][0]).collect()).collect();
+            let between = mean(&people.iter().map(|m| mean(m).0).collect::<Vec<_>>());
+            let within = people.iter().map(|m| mean(m).1 * (per_map as f64).sqrt()).sum::<f64>() / people.len() as f64;
+            println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
+        }
     }
 }

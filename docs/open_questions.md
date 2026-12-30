@@ -52,7 +52,7 @@ Nothing at present.
 | Q-045 | `coke blast` on the bloomery in the continuous trial is never bought: the coke furnaces have taken over and 87% of bloomeries stand idle (R-018). Drop it from the trial at the next change to that file |
 | Q-044 | How much of a 1400 diet was salted fish, and how much did households spend on salt? The step 5 trials guess a tenth of a commoner's meals and a fifth of a burgher's, and 3% and 2% of spending on salt |
 | Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
-| Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
+| Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors **Built** in v0.30.351: `scorecard --at 1450,1600,... --base-layer FILE`. The rubric still says it cannot be run; that line waits on the owner |
 
 ## Closed by D-031
 
