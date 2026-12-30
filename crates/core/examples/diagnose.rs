@@ -3,10 +3,12 @@
 //!
 //! Usage: cargo run --release -p sim-core --example diagnose -- PACK [OVERLAY...]
 //! Options: `--seeds N` (4), `--years N` (30), `--window N` (5),
-//! `--at 1600,1870` (calendar years to report at, the run going to the last).
+//! `--at 1600,1870` (calendar years to report at, the run going to the last),
+//! `--towns all,small,large,upland,port,new` (these kinds of town side by side
+//! as well, in the figures that are kept for each town).
 
 use sim_core::config::Config;
-use sim_core::World;
+use sim_core::{Terrain, World};
 
 /// Days between looks.
 const EVERY: u64 = 10;
@@ -59,6 +61,90 @@ struct Window {
     held: [f64; HOLDERS.len()],
     /// Coin households spend a day: those who work, then owners.
     outlay: [f64; 2],
+    kinds: [Kind; KINDS.len()],
+}
+
+/// Kinds of town to set side by side. A town stays in the kind it began in, so
+/// that a village that grows is not lost to the villages.
+const KINDS: [&str; 6] = ["all", "small", "large", "upland", "port", "new"];
+
+fn kinds(w: &World, s: usize, opening: usize) -> [bool; KINDS.len()] {
+    let town = &w.settlements[s];
+    if s >= opening {
+        return [true, false, false, false, false, true];
+    }
+    let village = w.config.map.ranks.iter().map(|r| r.population[1]).min().unwrap_or(150);
+    let tiles = &w.holdings[s].tiles;
+    let high = tiles.iter().filter(|&&t| matches!(w.map.at(t), Terrain::Hills | Terrain::Mountain)).count();
+    let small = town.population <= village;
+    [true, small, !small, 3 * high >= tiles.len().max(1), town.harbour, false]
+}
+
+const MEASURES: [&str; 20] = [
+    "towns", "deserted %", "people", "people, x day 0", "food met %", "other needs met %", "missed for coin, % of meals",
+    "born per 1,000", "died of hunger", "died otherwise", "owners, % of people", "shops nearly idle %",
+    "food price x", "other prices x", "coin a head: who work", "owners", "markets", "markets' debts", "workshops", "town chests",
+];
+
+/// Sums for one kind of town over a window. The first four are of the state at
+/// the looks, the rest weigh towns by their people unless `show` says not.
+#[derive(Clone, Copy, Default)]
+struct Kind {
+    looks: f64,
+    began: f64,
+    x: [f64; MEASURES.len()],
+    shops: f64,
+    markets: f64,
+}
+
+impl Kind {
+    fn add(&mut self, w: &World, s: usize) {
+        let town = &w.settlements[s];
+        let people = f64::from(town.population);
+        self.x[0] += 1.0;
+        self.began += f64::from(town.founders);
+        if town.population == 0 {
+            self.x[1] += 1.0;
+            return;
+        }
+        self.x[2] += people;
+        self.x[4] += town.fed * people;
+        self.x[5] += town.supplied * people;
+        self.x[6] += town.missed_no_money;
+        self.x[10] += w.owners(s).map_or(0.0, |k| town.groups[k].people);
+        self.shops += town.sites.len() as f64;
+        self.x[11] += town.sites.iter().filter(|x| x.level <= 0.15).count() as f64;
+        self.markets += 1.0;
+        let over = |food: bool| {
+            let kind: Vec<f64> = (0..town.stock.len()).filter(|&g| town.used[g] && (w.config.goods[g].food > 0.0) == food).map(|g| w.price(s, g) / w.config.goods[g].base_price).collect();
+            kind.iter().sum::<f64>() / kind.len().max(1) as f64
+        };
+        self.x[12] += over(true);
+        self.x[13] += over(false);
+        let own = w.owners(s).map_or(0.0, |k| town.groups[k].purse);
+        self.x[14] += town.household_cash - own;
+        self.x[15] += own;
+        self.x[16] += town.market_cash.max(0.0);
+        self.x[17] += town.market_cash.min(0.0);
+        self.x[18] += town.sites.iter().map(|x| x.cash).sum::<f64>();
+        self.x[19] += town.treasury;
+    }
+
+    /// The measures as `MEASURES` names them.
+    fn show(&self) -> [f64; MEASURES.len()] {
+        let (looks, people) = (self.looks.max(1.0), self.x[2].max(1.0));
+        std::array::from_fn(|i| match i {
+            0 | 2 => self.x[i] / looks,
+            1 => 100.0 * self.x[1] / self.x[0].max(1.0),
+            3 => self.x[2] / self.began.max(1.0),
+            4..=6 | 10 => 100.0 * self.x[i] / people,
+            // Already a year for each thousand.
+            7..=9 => self.x[i],
+            11 => 100.0 * self.x[i] / self.shops.max(1.0),
+            12 | 13 => self.x[i] / self.markets.max(1.0),
+            _ => self.x[i] / people,
+        })
+    }
 }
 
 const HOLDERS: [&str; 9] = ["those who work", "owners", "markets", "markets' debts", "workshops", "traders", "town chests", "lords and realm", "abroad"];
@@ -99,6 +185,18 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
     let start = w.config.scenery.year;
     let (goods, recipes) = (w.config.goods.len(), w.config.recipes.len());
     let mut out = Vec::new();
+    let opening = w.settlements.len();
+    let kind_of: Vec<_> = (0..opening).map(|s| kinds(&w, s, opening)).collect();
+    let kind_of = |w: &World, s: usize| kind_of.get(s).copied().unwrap_or_else(|| kinds(w, s, opening));
+    let lives = |w: &World| -> [[f64; 3]; KINDS.len()] {
+        let mut sums = [[0.0; 3]; KINDS.len()];
+        for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()) {
+            for (sum, _) in sums.iter_mut().zip(kind_of(w, s)).filter(|(_, is)| *is) {
+                *sum = [sum[0] + f64::from(t.born), sum[1] + t.deaths_by[0], sum[2] + t.deaths_by[1] + t.deaths_by[2]];
+            }
+        }
+        sums
+    };
     for &year in at {
         let end = (year - start).max(1) as u64 * year_days;
         let begin = end.saturating_sub(window * year_days).max(w.day);
@@ -111,9 +209,10 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             [all(&|t| f64::from(t.born)), all(&|t| t.deaths_by[0]), all(&|t| t.deaths_by[1]), all(&|t| t.deaths_by[2])]
         };
         let vital_before = vital(&w);
+        let lives_before = lives(&w);
         let spent = |w: &World, k: usize| [w.totals.spent[k].clone(), vec![w.totals.spent_services[k]]].concat();
         let spent_before = [spent(&w, 0), spent(&w, 1)];
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new(), held: [0.0; HOLDERS.len()], outlay: [0.0; 2] };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new(), held: [0.0; HOLDERS.len()], outlay: [0.0; 2], kinds: [Kind::default(); KINDS.len()] };
         sum.built = vec![0.0; w.config.works.len()];
         sum.hungry = vec![[0.0; 2]; w.config.recipes.len() + w.config.services.len() + 1];
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
@@ -123,6 +222,10 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                 continue;
             }
             looks += 1.0;
+            sum.kinds.iter_mut().for_each(|k| k.looks += 1.0);
+            for s in (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()) {
+                sum.kinds.iter_mut().zip(kind_of(&w, s)).filter(|(_, is)| *is).for_each(|(k, _)| k.add(&w, s));
+            }
             let held = holders(&w);
             debug_assert!((held.iter().sum::<f64>() - w.total_money()).abs() < 1.0);
             sum.held.iter_mut().zip(held).for_each(|(all, x)| *all += x);
@@ -264,6 +367,11 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         sum.other /= sum.people.max(1.0);
         sum.people /= looks;
         let years = days / year_days as f64;
+        for (kind, (now, then)) in sum.kinds.iter_mut().zip(lives(&w).iter().zip(lives_before)) {
+            for i in 0..3 {
+                kind.x[7 + i] = 1000.0 * (now[i] - then[i]) / years / (kind.x[2] / looks).max(1.0);
+            }
+        }
         for (rate, (now, then)) in sum.vital.iter_mut().zip(vital(&w).iter().zip(vital_before)) {
             *rate = 1000.0 * (now - then) / years / sum.people.max(1.0);
         }
@@ -274,12 +382,14 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
 
 fn main() {
     let (mut files, mut at, mut seeds, mut years, mut window) = (Vec::new(), Vec::new(), 4u64, 30i64, 5u64);
+    let mut towns: Vec<usize> = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut next = || args.next().expect("a value after the option");
         match arg.as_str() {
             "--seeds" => seeds = next().parse().expect("a number"),
             "--years" => years = next().parse().expect("a number"),
+            "--towns" => towns = next().split(',').map(|k| KINDS.iter().position(|x| *x == k.trim()).unwrap_or_else(|| panic!("--towns takes {}", KINDS.join(", ")))).collect(),
             "--window" => window = next().parse().expect("a number"),
             "--at" => at = next().split(',').map(|y| y.trim().parse::<i64>().expect("a year")).collect(),
             _ => files.push(std::fs::read_to_string(&arg).unwrap_or_else(|e| panic!("{arg}: {e}"))),
@@ -306,6 +416,17 @@ fn main() {
         println!("\n=== {} ({seeds} worlds, last {window} years): {:.0} people, food {:.1}%, other needs {:.1}%", runs[0][c].year, mean(&|w| w.people), 100.0 * mean(&|w| w.food), 100.0 * mean(&|w| w.other));
         let each: Vec<String> = runs.iter().map(|r| format!("{:.0} ({:.1}%)", r[c].people, 100.0 * r[c].food)).collect();
         println!("each world, people (food met): {}", each.join(", "));
+        if !towns.is_empty() {
+            // A world with no such town, or none left, has nothing to say of it.
+            println!("{:<30}{}", "kinds of town, as they began", towns.iter().map(|&k| format!("{:>10}", KINDS[k])).collect::<String>());
+            for (i, name) in MEASURES.iter().enumerate() {
+                let row = towns.iter().map(|&k| {
+                    let has: Vec<f64> = runs.iter().map(|r| r[c].kinds[k]).filter(|x| if i < 2 { x.looks > 0.0 } else { x.x[2] > 0.0 }).map(|x| x.show()[i]).collect();
+                    if has.is_empty() || (i == 3 && KINDS[k] == "new") { format!("{:>10}", "-") } else { format!("{:>10.*}", if i == 3 { 2 } else { 1 }, has.iter().sum::<f64>() / has.len() as f64) }
+                });
+                println!("{name:<30}{}", row.collect::<String>());
+            }
+        }
         println!("meals missed: {:.1}% for lack of food on sale, {:.1}% for lack of coin", 100.0 * mean(&|w| w.missed[0]), 100.0 * mean(&|w| w.missed[1]));
         let v = |k: usize| mean(&|w| w.vital[k]);
         println!("a year per 1,000: born {:.1}; died of hunger {:.1}, of sickness and calamity {:.1}, otherwise {:.1}", v(0), v(1), v(2), v(3));
