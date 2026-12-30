@@ -1,4 +1,4 @@
-Version: v0.30.335
+Version: v0.30.336
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -437,6 +437,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-040 | v0.30.336 | owner | "We agreed that claude.md tells you to always list the version with the source bundle in every answer?" CLAUDE.md asked for the bundle in every reply but the version only "regularly"; it now asks for both in every reply, the version in the text and in the bundle's caption. | CLAUDE.md | current |
 | D-039 | v0.30.333 | agent, under the owner's "Continue with ... Q-046" | `ownership.losses_spare_days`, in no pack yet: owners still pay first when a market is short of its float, but keep that many days of food; the rest comes out of what goes round the whole town. It feeds the owners, but over 350 years the hunger moves to craft households and food met in all hardly changes (R-029). Before, one day's shortfall could empty the owners' purses while other households held weeks of food (R-027). A trial keeps 7 days, a guess. | R-025, R-026, R-027 | under test |
 | D-038 | v0.30.329 | owner | "please mark in claude.md to always give a title with roadmap codes (i.e. Q-123 (Example-name-of-question) etc." Written into CLAUDE.md for D-, Q- and R- codes and roadmap steps; older text is left as it is. | CLAUDE.md | current |
 | D-037 | v0.30.325 | owner ("Continue with roadmap please"); agent designed it | Roadmap step 5 as pack data a tier may carry, in no pack yet: `diet` takes part of the meals as a named food, inside the day's meals; `spend` shares out the coin left after food by weight, services among them, instead of buying in alphabetical order. A trial also cuts 1400 servants and inns to the spending shares in the benchmarks. No saved-up purses, as the second review asked. | [reviews](reviews/2026-12-30-core-loop-critique.md) | under test |
@@ -15573,7 +15574,8 @@ the code is, before the slow steps.
    `llm/silk-and-sails-source.txt`.
 3. Then do the slow work: tests, measurements, `./build-web.sh`, screenshots. Commit fixes the
    same way.
-4. Say in your replies, regularly, which version has been reached (`llm/VERSION.txt`).
+4. State the version reached (`llm/VERSION.txt`) in the text of **every** reply, however short, and in
+   the caption of the attached bundle.
 5. Attach the latest `llm/silk-and-sails-source.txt` to **every** reply (the owner's standing request),
    after the last commit of the turn, so its version is the one you report.
 
