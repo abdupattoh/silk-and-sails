@@ -1,0 +1,55 @@
+# Falling deaths with the dates the sources give, in place of the playbook's
+# (Q-049), and trials/step6/b_salt.toml. Compare b_with_salt.toml.
+# Smallpox was about a tenth of deaths, more in towns, and minor by 1850: here
+# inoculation, whose worth is disputed, spares 4% and vaccination 8%. Sewers come
+# with the Public Health Act of 1848, to larger places, at the playbook's cost.
+[[work]]
+name = "quarantine of ships and houses"
+from_year = 1720
+min_people = 70
+coin_per_head = 2.0
+days = 180.0
+extra_deaths = 0.25
+
+[[work]]
+name = "general inoculation"
+from_year = 1765
+min_people = 40
+coin_per_head = 2.0
+days = 180.0
+base_deaths = 0.04
+
+[[work]]
+name = "vaccination and dispensary"
+from_year = 1800
+min_people = 40
+coin_per_head = 3.0
+days = 360.0
+base_deaths = 0.08
+materials = { timber = 0.15 }
+
+[[work]]
+name = "piped water and sewers"
+from_year = 1850
+min_people = 200
+coin_per_head = 14.0
+days = 1080.0
+base_deaths = 0.08
+extra_deaths = 0.40
+materials = { iron = 0.25, tools = 0.08 }
+
+[[recipe]]
+name = "salt pan"
+upgrades = [
+  { name = "iron evaporation pans", from_year = 1580, gain = 0.45, cost_days = 12.0, materials = { iron = 0.15 } },
+]
+
+[[recipe]]
+name = "rock-salt mine"
+from_year = 1670
+look = "mine"
+workers = "salt miners"
+output = "salt"
+land = { hills = 4.0, mountain = 6.0 }
+per_head = 0.4
+per_worker = 14.0

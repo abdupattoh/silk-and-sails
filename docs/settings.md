@@ -131,7 +131,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
-| `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6 | several |
+| `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |
 | `step6/` | under test | D-042 | Step 6 in four parts, each alone and all together: trade abroad, far fisheries, salt, fibre | several |
 | `bread/` | under test | D-041 | Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5 | several |
 | `owners/` | under test | D-039 | Owners keep a week's food when the market's losses are called in, alone, with steps 4 and 5, and with those and a slightly lower normal death rate | several |

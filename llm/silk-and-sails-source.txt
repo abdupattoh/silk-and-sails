@@ -1,4 +1,4 @@
-Version: v0.30.354
+Version: v0.30.355
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -139,6 +139,7 @@ Files:
   trials/cotton_1850.toml
   trials/deaths/a_public_works.toml
   trials/deaths/b_with_salt.toml
+  trials/deaths/c_dated_from_sources.toml
   trials/decrees_1618.toml
   trials/farm_tools.toml
   trials/forest_limits.toml
@@ -1083,7 +1084,7 @@ Nothing at present.
 | Q-052 | Why does life get no better after 1700, though farms, mills and looms do? With the public works, other needs met fall from 66% in 1700 to 56% in 1870 (R-039). It is not a want of goods: in 1870 almost nothing is short of stock, cloth and tools are cheaper than in 1700, and half the weavers and spinners stand idle, but 45% of the cloth and salt wanted goes unbought for want of coin, against 26–32%. Coin is struck to keep pace with people, so the coin a head should hold. The question is who holds it, which `diagnose` now prints (`coin a head held by`). R-041 measures it |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained |
-| Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: their dates and effects are not checked against sources, nearly every town has them within 25 years, and other needs fall as people multiply |
+| Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it |
 | Q-045 | `coke blast` on the bloomery in the continuous trial is never bought: the coke furnaces have taken over and 87% of bloomeries stand idle (R-018). Drop it from the trial at the next change to that file |
 | Q-044 | How much of a 1400 diet was salted fish, and how much did households spend on salt? The step 5 trials guess a tenth of a commoner's meals and a fifth of a burgher's, and 3% and 2% of spending on salt |
 | Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
@@ -20782,7 +20783,7 @@ Order from D-032. Each step is done when the line says so.
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off** (trials/step6, D-042): fish and salt grow, wool does not, and people grow less (R-037, Q-051); by parts, only the salt works helps (R-038) |
 
-**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041.
+**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042.
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -21406,7 +21407,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
-| `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6 | several |
+| `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |
 | `step6/` | under test | D-042 | Step 6 in four parts, each alone and all together: trade abroad, far fisheries, salt, fibre | several |
 | `bread/` | under test | D-041 | Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5 | several |
 | `owners/` | under test | D-039 | Owners keep a week's food when the market's losses are called in, alone, with steps 4 and 5, and with those and a slightly lower normal death rate | several |
@@ -22062,7 +22063,7 @@ what = "Times the cheapest meal a tier's `diet` food may cost before less is eat
 file = "deaths/"
 status = "under test"
 why = "D-041"
-note = "Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6"
+note = "Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850"
 
 [[trial]]
 file = "step6/"
@@ -27774,6 +27775,64 @@ min_people = 100
 coin_per_head = 14.0
 days = 540.0
 base_deaths = 0.14
+extra_deaths = 0.40
+materials = { iron = 0.25, tools = 0.08 }
+
+[[recipe]]
+name = "salt pan"
+upgrades = [
+  { name = "iron evaporation pans", from_year = 1580, gain = 0.45, cost_days = 12.0, materials = { iron = 0.15 } },
+]
+
+[[recipe]]
+name = "rock-salt mine"
+from_year = 1670
+look = "mine"
+workers = "salt miners"
+output = "salt"
+land = { hills = 4.0, mountain = 6.0 }
+per_head = 0.4
+per_worker = 14.0
+
+===== FILE: trials/deaths/c_dated_from_sources.toml =====
+
+# Falling deaths with the dates the sources give, in place of the playbook's
+# (Q-049), and trials/step6/b_salt.toml. Compare b_with_salt.toml.
+# Smallpox was about a tenth of deaths, more in towns, and minor by 1850: here
+# inoculation, whose worth is disputed, spares 4% and vaccination 8%. Sewers come
+# with the Public Health Act of 1848, to larger places, at the playbook's cost.
+[[work]]
+name = "quarantine of ships and houses"
+from_year = 1720
+min_people = 70
+coin_per_head = 2.0
+days = 180.0
+extra_deaths = 0.25
+
+[[work]]
+name = "general inoculation"
+from_year = 1765
+min_people = 40
+coin_per_head = 2.0
+days = 180.0
+base_deaths = 0.04
+
+[[work]]
+name = "vaccination and dispensary"
+from_year = 1800
+min_people = 40
+coin_per_head = 3.0
+days = 360.0
+base_deaths = 0.08
+materials = { timber = 0.15 }
+
+[[work]]
+name = "piped water and sewers"
+from_year = 1850
+min_people = 200
+coin_per_head = 14.0
+days = 1080.0
+base_deaths = 0.08
 extra_deaths = 0.40
 materials = { iron = 0.25, tools = 0.08 }
 

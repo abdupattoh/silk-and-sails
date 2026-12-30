@@ -646,7 +646,7 @@ what = "Times the cheapest meal a tier's `diet` food may cost before less is eat
 file = "deaths/"
 status = "under test"
 why = "D-041"
-note = "Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6"
+note = "Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850"
 
 [[trial]]
 file = "step6/"
