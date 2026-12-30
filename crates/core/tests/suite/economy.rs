@@ -1267,10 +1267,11 @@ fn a_dear_upgrade_holds_up_the_next_only_in_strict_order() {
 fn an_upgrade_judged_on_all_it_adds_is_taken_sooner() {
     let farms = |full: bool| {
         farms_with(|c| {
+            // The whole repays within weeks; a share this small never would.
+            c.ownership.as_mut().unwrap().capital_share = 0.01;
             let works = &mut c.investment.as_mut().unwrap().workshops;
             works.full_gain = full;
-            // More than the owners' share repays, less than the whole does.
-            works.payback_days = 35.0;
+            works.payback_days = 200.0;
         })
     };
     assert_eq!(farms(false)[0], 0);
