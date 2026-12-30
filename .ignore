@@ -1,3 +1,4 @@
-# Keeps search tools (ripgrep and the like) out of the generated one-file copy.
-# Git still tracks it.
+# Keeps search tools (ripgrep and the like) out of the generated copies.
+# Git still tracks them.
 llm/silk-and-sails-source.txt
+llm/silk-and-sails-records.txt

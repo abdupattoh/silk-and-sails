@@ -1,9 +1,11 @@
 # Working on this repository
 
-**Never read or search `llm/`** (except `llm/VERSION.txt`). `silk-and-sails-source.txt` is a
-generated copy of the other files, for the owner: reading it counts everything twice and may show an
-older build. It is written by the commit hook; never edit it. `.ignore` keeps search tools out of it;
-with plain `grep` or `find`, leave it out yourself.
+**Never read or search `llm/`** (except `llm/VERSION.txt`). Its two text files are generated copies of
+the other files, for the owner: reading them counts everything twice and may show an older build.
+They are written by the commit hook; never edit them. `.ignore` keeps search tools out of them; with
+plain `grep` or `find`, leave them out yourself. `silk-and-sails-source.txt` has the code and the
+records in use, the most important first; `silk-and-sails-records.txt` has old results, the settings
+guide, finished trials, reviews and art (D-050).
 
 The owner reads the code through `llm/silk-and-sails-source.txt`, so it must be ready as soon as
 the code is, before the slow steps.
@@ -18,7 +20,8 @@ the code is, before the slow steps.
    however short. Never leave it, or anything else the owner needs to know, to be found in the
    attached bundle or its caption.
 5. Attach the latest `llm/silk-and-sails-source.txt` to **every** reply (the owner's standing request),
-   after the last commit of the turn, so its version is the one you report.
+   after the last commit of the turn, so its version is the one you report. Attach
+   `llm/silk-and-sails-records.txt` only when asked, or when the reply is about what is in it.
 
 ## Records: the repository is the only source of truth
 

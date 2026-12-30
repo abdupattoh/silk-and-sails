@@ -117,7 +117,9 @@ Headless diagnostic and calibration runners in `crates/core/examples/`:
 
 Source bundling (`tools/bundle-source.sh`, run automatically by `build-web.sh` and the optional
 `git config core.hooksPath tools/hooks` pre-commit hook) writes `llm/silk-and-sails-source.txt`
-and `llm/VERSION.txt` (excluding `docs/archive/`).
+(the code and the records in use, the most important first), `llm/silk-and-sails-records.txt` (old
+results, the settings guide, finished trials, reviews, art) and `llm/VERSION.txt`. Neither has
+`docs/archive/`.
 
 ## Known rough edges (under active work)
 

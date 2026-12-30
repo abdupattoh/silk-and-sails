@@ -604,7 +604,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "living/"
 status = "under test"
 why = "D-044"
-note = "Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041)"
+note = "Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041). None of them helps (R-043). Still to run: spending at the seat and crafts kept to towns (R-061)"
 
 [[trial]]
 file = "deaths/"

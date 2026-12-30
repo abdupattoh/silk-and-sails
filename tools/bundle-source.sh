@@ -1,10 +1,17 @@
-#!/bin/sh
-# Gathers everything written for this repository (but for docs/archive) into one text file, for
-# pasting or uploading to an assistant that cannot read GitHub.
+#!/usr/bin/env bash
+# Gathers what is written for this repository into two text files, for pasting or
+# uploading to an assistant that cannot read GitHub:
+#   llm/silk-and-sails-source.txt   the code, and the records in use, what matters
+#                                   most first, as a reader may cut off the end
+#   llm/silk-and-sails-records.txt  old results, the settings guide, finished
+#                                   trials, reviews, art and lists of names
+# The first lists what is in the second. Neither has docs/archive, pictures, fonts,
+# Cargo.lock or the generated picture table.
 # Run by build-web.sh, and by the commit hook in tools/hooks.
-set -e
+set -euo pipefail
 cd "$(dirname "$0")/.."
-out=llm/silk-and-sails-source.txt
+source=llm/silk-and-sails-source.txt
+records=llm/silk-and-sails-records.txt
 mkdir -p llm
 # The same version the page shows: major.minor from Cargo.toml and the number
 # of commits. With changes waiting, this is the commit about to be made.
@@ -16,32 +23,82 @@ fi
 [ "$(git rev-parse --is-shallow-repository)" = false ] || count='?'
 version="v$base.$count"
 echo "$version" > llm/VERSION.txt
+
 # Only files git tracks, so that a stray local file is never published.
-files=$( (git ls-files) |
-  grep -v -e '^llm/' -e '^docs/archive/' -e '^Cargo\.lock$' -e '\.png$' -e '\.ttf$' -e '^crates/app/src/sheets\.rs$' |
-  LC_ALL=C sort -u |
-  awk '/^README\.md$/ { print "0 " $0; next }
-       /^docs\//      { print "1 " $0; next }
-       /^packs\//     { print "3 " $0; next }
-       /^crates\/core\/src\// { print "4 " $0; next }
-       /^crates\/core\/tests\// { print "5 " $0; next }
-       /^crates\/app\// { print "6 " $0; next }
-       { print "2 " $0 }' |
-  LC_ALL=C sort | cut -d' ' -f2-)
-{
-  echo "Version: $version"
-  echo "Silk and Sails: all the source of this repository in one file."
-  echo "A bottom-up trade and economy simulator in Rust, shown as a web page."
-  echo "Each file starts with a line of the form ===== FILE: path ====="
-  echo "Order: README, design notes, build files, settings packs, engine, tests, app."
-  echo "Left out: docs/archive (old records), Cargo.lock, built output, pictures and their table, and third-party libraries."
-  echo
-  echo "Files:"
-  for f in $files; do [ -f "$f" ] && echo "  $f"; done
-  for f in $files; do
-    [ -f "$f" ] || continue
+mapfile -t tracked < <(git ls-files | LC_ALL=C sort |
+  grep -v -e '^llm/' -e '^docs/archive/' -e '^Cargo\.lock$' -e '\.\(png\|jpg\|ico\|wasm\|ttf\)$' -e '^crates/app/src/sheets\.rs$')
+declare -A placed=()
+first=()
+
+# Puts the tracked files that match a pattern next, once each. A `*` stops at a
+# slash; `**` does not.
+add() {
+  local want f
+  for want in "$@"; do
+    want=$(printf '%s' "$want" | sed 's/[.]/\\./g; s/\*\*/@/g; s/\*/[^\/]*/g; s/@/.*/g')
+    for f in "${tracked[@]}"; do
+      if [[ -z ${placed[$f]:-} && -f $f && $f =~ ^$want$ ]]; then
+        placed[$f]=1
+        first+=("$f")
+      fi
+    done
+  done
+}
+
+# 1. How the repository works, what is asked and what history says.
+add CLAUDE.md README.md Cargo.toml docs/README.md docs/roadmap.md docs/open_questions.md \
+  docs/tuning_rubric.md docs/historical_benchmarks.md docs/units.md
+# 2. The engine.
+add crates/core/Cargo.toml 'crates/core/src/*.rs'
+# 3. The worlds.
+add 'packs/*.toml' 'regions/*.toml'
+# 4. Tests and measuring programs.
+add 'crates/core/tests/**' 'crates/core/examples/*.rs'
+# 5. The app.
+add crates/app/Cargo.toml 'crates/app/src/*.rs' 'assets/*.toml'
+# 6. What is on and why, and the work under way.
+add docs/settings.md docs/decisions.md docs/results/README.md docs/run_queue.txt \
+  'tools/*.sh' 'tools/hooks/*' build-web.sh .github/workflows/pages.yml
+# The trials of runs that have no result yet.
+while IFS='|' read -r name _ command; do
+  case $name in '#'* | '') continue ;; esac
+  [ -e "docs/results/${name// /}.md" ] && continue
+  for trial in $(grep -o 'trials/[A-Za-z0-9_./-]*\.toml' <<< "$command"); do add "$trial"; done
+done < docs/run_queue.txt
+# Last, as they are long: the newest results.
+mapfile -t newest < <(printf '%s\n' "${tracked[@]}" | grep '^docs/results/R-' | sort -rV | head -n 5)
+add "${newest[@]}"
+
+rest=()
+for f in "${tracked[@]}"; do
+  [[ -n ${placed[$f]:-} || ! -f $f ]] || rest+=("$f")
+done
+
+files() {
+  local f
+  for f in "$@"; do
     printf '\n===== FILE: %s =====\n\n' "$f"
     cat "$f"
   done
-} > "$out"
-echo "Wrote $out ($(wc -c < "$out") bytes)"
+}
+{
+  echo "Version: $version"
+  echo "Silk and Sails: the source of this repository in one file, the most important first."
+  echo "A bottom-up trade and economy simulator in Rust, shown as a web page."
+  echo "Each file starts with a line of the form ===== FILE: path ====="
+  echo "Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries."
+  printf '\nFiles here (%d):\n' "${#first[@]}"
+  printf '  %s\n' "${first[@]}"
+  printf '\nNot here, but in %s (%d). They exist, and are not missing:\n' "$records" "${#rest[@]}"
+  printf '  %s\n' "${rest[@]}"
+  files "${first[@]}"
+} > "$source"
+{
+  echo "Version: $version"
+  echo "Silk and Sails: old results, the settings guide, finished trials, reviews, art and names."
+  echo "The code is in $source. Each file starts with a line of the form ===== FILE: path ====="
+  printf '\nFiles here (%d):\n' "${#rest[@]}"
+  printf '  %s\n' "${rest[@]}"
+  files "${rest[@]}"
+} > "$records"
+echo "Wrote $source (${#first[@]} files, $(($(wc -c < "$source") / 1024)) KB) and $records (${#rest[@]} files, $(($(wc -c < "$records") / 1024)) KB)"
