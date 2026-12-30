@@ -14,12 +14,12 @@ Order from D-032. Each step is done when the line says so.
 | --- | --- | --- |
 | 1 | Measures: upgrades adopted, land limits, imports, work by sector, basket by value, households' Gini | reported by `diagnose` (done, v0.30.305) |
 | 2 | Tithe counted only where taken (Q-038) | done, v0.30.309 |
-| 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity |
+| 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity. **Built, off:** near nil over 30 years (R-014, R-015) |
 | 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates |
 | 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
 
-**Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches (first `charter_carriers`, `capital_by_value`); benchmarks to 2000; falling births, and money that follows output.
+**Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 

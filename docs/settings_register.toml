@@ -38,18 +38,6 @@ why = "D-026"
 what = "Owners may grow a landless craft past its share a head"
 
 [[setting]]
-key = "provision.charter_carriers"
-since = "v0.30.294"
-why = "D-027"
-what = "Idle traders are hired to carry ordered cargoes"
-
-[[setting]]
-key = "traders.capital_by_value"
-since = "v0.30.294"
-why = "D-027"
-what = "Traders keep coin by what a hold of goods is worth (0 = off)"
-
-[[setting]]
 key = "outside.scale_with_people"
 since = "v0.30.293"
 why = "D-027"
@@ -479,12 +467,6 @@ file = "canals.toml"
 status = "off"
 why = "Q-009"
 note = "The one with a clear gain (+1.8 other needs); dated too early in the trial"
-
-[[trial]]
-file = "charter.toml"
-status = "off"
-why = "D-027"
-note = "Failed 30 years (R-005, R-006)"
 
 [[trial]]
 file = "clamps/"

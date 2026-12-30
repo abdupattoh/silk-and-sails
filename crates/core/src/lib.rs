@@ -412,8 +412,6 @@ pub struct Trader {
     pub busy: u64,
     /// Good carried and how much of it.
     pub cargo: Option<(usize, f64)>,
-    /// Goods carried for those who ordered them: theirs, not the trader's.
-    pub freight: Option<(usize, f64)>,
     /// What a unit of the load cost.
     pub(crate) paid: f64,
     /// Further goods in a mixed cargo: good, amount and what a unit cost.
@@ -443,9 +441,8 @@ impl Trader {
     }
 
     /// Every good carried: which, how much and what a unit cost.
-    /// Everything on board, the trader's own and carried for others.
     pub fn shown(&self) -> impl Iterator<Item = (usize, f64, f64)> + '_ {
-        self.lots().chain(self.freight.map(|(g, amount)| (g, amount, 0.0)))
+        self.lots()
     }
 
     pub fn lots(&self) -> impl Iterator<Item = (usize, f64, f64)> + '_ {
@@ -544,8 +541,6 @@ pub struct Totals {
     pub imported: Vec<f64>,
     /// Part of `shipped` that was ordered from over the sea.
     pub ordered_abroad: Vec<f64>,
-    /// Of what was ordered, how much traders carried.
-    pub chartered: Vec<f64>,
     /// Taken by bandits or destroyed by misfortune.
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
@@ -967,8 +962,7 @@ impl World {
                     cargo: None,
                     paid: 0.0,
                     extra: Vec::new(),
-                    freight: None,
-                    handling: 0.0,
+                                        handling: 0.0,
                     bound: None,
                     busy: 0,
                     known: beats[mode][home].iter().map(|&t| (t, base.clone())).collect(),
@@ -1021,7 +1015,6 @@ impl World {
                 exported: zero.clone(),
                 imported: zero.clone(),
                 ordered_abroad: zero.clone(),
-                chartered: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
                 minted: 0.0,
@@ -1851,8 +1844,7 @@ made_by: vec![0.0; config.recipes.len()],
             Place::At(here) => {
                 // Traders live off their savings too, and spend them locally.
                 let own = &self.config.transports[self.traders[i].mode];
-                let by_value = self.config.traders.capital_by_value;
-                let per_load = if by_value > 0.0 { by_value } else { self.config.traders.capital_per_load };
+                let per_load = self.config.traders.capital_per_load;
                 let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * per_load * 1.5);
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
                 // Abroad there is nobody to treat, to stake a newcomer, or to
@@ -2062,7 +2054,7 @@ made_by: vec![0.0; config.recipes.len()],
     /// A new carrier of this town, with this coin in hand.
     fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
         let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
-        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), freight: None, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
         match self.traders.iter().position(|t| t.retired) {
             Some(i) => self.traders[i] = new,
             None => self.traders.push(new),
@@ -2170,7 +2162,6 @@ made_by: vec![0.0; config.recipes.len()],
 
     fn arrive(&mut self, i: usize, here: usize) {
         self.traders[i].place = Place::At(here);
-        self.traders[i].freight = None;
         self.moves.push(Move::Arrived { town: here, trader: i });
         // Share what you have seen, where it is newer than the town's news.
         for (town, report) in &self.traders[i].known {

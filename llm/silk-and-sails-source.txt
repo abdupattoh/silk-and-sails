@@ -1,4 +1,4 @@
-Version: v0.30.315
+Version: v0.30.316
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -84,7 +84,6 @@ Files:
   trials/age_of_sail.toml
   trials/bulk_ships.toml
   trials/canals.toml
-  trials/charter.toml
   trials/clamps/10_relief_by_group.toml
   trials/clamps/11_winter_siting.toml
   trials/clamps/12_stock_for_hands.toml
@@ -501,6 +500,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-035 | v0.30.316 | owner (audit step 4) | Delete the rejected switches `charter_carriers` and `capital_by_value`, `trials/charter.toml` and their test (D-031 sunset rule; R-005, R-006 failed them). The code is in commit `1e84326` and earlier. Speed fingerprints unchanged. | R-005, R-006, D-027 | current |
 | D-034 | v0.30.313 | owner | "Please do exactly these steps for docs. We don't need archive in llm bundle, reversing my earlier decision." The steps are the docs audit: archive finished specs, refresh four primers, sync records, delete `charter_carriers` and `capital_by_value`, new README and in-app rule text. Reverses the earlier wish to have the archive in the bundle. | [audit](reviews/2026-12-30-docs-audit.md) | current |
 | D-033 | v0.30.309 | owner | "Approved. Make the tithe fix the unconditional rule (no switch retained) and move straight into Step 3." Step 3 in three parts, each measured alone, then together. 3c keeps the price floor for work with no inputs. Two behaviour tests widened to more seeds, thresholds unchanged. | [R-011](results/R-011-tithe-as-taken.md), [R-013](results/R-013-after-tithe-fix.md) | current |
 | D-032 | v0.30.305 | owner sent a second review; agent reads it as the plan | Sent in reply to "Do you approve that five-step plan…?". The agent takes the review's six-step order as the plan: (1) measures first; (2) fix both tithe bugs; (3) craft working money and the work floor; (4) investment payback and upgrade order; (5) household basket and service size; (6) fixed resource and import limits, then 470 years. **Correct this if the review was only for information.** | [second review](reviews/2026-12-30-core-loop-critique.md) | current |
@@ -3143,12 +3143,12 @@ Order from D-032. Each step is done when the line says so.
 | --- | --- | --- |
 | 1 | Measures: upgrades adopted, land limits, imports, work by sector, basket by value, households' Gini | reported by `diagnose` (done, v0.30.305) |
 | 2 | Tithe counted only where taken (Q-038) | done, v0.30.309 |
-| 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity |
+| 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity. **Built, off:** near nil over 30 years (R-014, R-015) |
 | 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates |
 | 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
 
-**Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches (first `charter_carriers`, `capital_by_value`); benchmarks to 2000; falling births, and money that follows output.
+**Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
@@ -3656,8 +3656,6 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
 | `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
-| `provision.charter_carriers` | false | false | false | v0.30.294 | D-027 | Idle traders are hired to carry ordered cargoes |
-| `traders.capital_by_value` | 0.0 | 0.0 | 0.0 | v0.30.294 | D-027 | Traders keep coin by what a hold of goods is worth (0 = off) |
 | `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
 | `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
 | `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |
@@ -3745,7 +3743,6 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `age_of_sail.toml` | trial only | D-025 | Part of the continuous world; not in a shipped pack | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; scenery: year; transport ×1; work ×1 |
 | `bulk_ships.toml` | off | Q-009 | 1400 noise; 1850 slightly more hungry towns | merchants: sell_to_ships |
 | `canals.toml` | off | Q-009 | The one with a clear gain (+1.8 other needs); dated too early in the trial | transport ×1; work ×1 |
-| `charter.toml` | off | D-027 | Failed 30 years (R-005, R-006) | provision: charter_carriers; traders: capital_by_value |
 | `clamps/` | history | D-022 | One file per clamp trial; the winners were switched on by D-023 | several |
 | `continuous_1400_1870.toml` | trial only | D-025 | One world from 1400 to 1870 (R-003) | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; transport ×5; work ×2 |
 | `cotton_1850.toml` | off | D-013 | Owner's cotton-mill plan, tried and not adopted | elite: goods; good ×2; merchants: goods; outside ×3; recipe ×1; tier ×2 |
@@ -3805,18 +3802,6 @@ key = "labour.free_craft_scale"
 since = "v0.30.289"
 why = "D-026"
 what = "Owners may grow a landless craft past its share a head"
-
-[[setting]]
-key = "provision.charter_carriers"
-since = "v0.30.294"
-why = "D-027"
-what = "Idle traders are hired to carry ordered cargoes"
-
-[[setting]]
-key = "traders.capital_by_value"
-since = "v0.30.294"
-why = "D-027"
-what = "Traders keep coin by what a hold of goods is worth (0 = off)"
 
 [[setting]]
 key = "outside.scale_with_people"
@@ -4248,12 +4233,6 @@ file = "canals.toml"
 status = "off"
 why = "Q-009"
 note = "The one with a clear gain (+1.8 other needs); dated too early in the trial"
-
-[[trial]]
-file = "charter.toml"
-status = "off"
-why = "D-027"
-note = "Failed 30 years (R-005, R-006)"
 
 [[trial]]
 file = "clamps/"
@@ -9030,16 +9009,6 @@ share = 0.0
 cost = { plain = 1.2, fertile = 1.1, river = 1.0 }
 look = "barge"
 
-===== FILE: trials/charter.toml =====
-
-# Under test: idle traders sail the ordered cargoes, and keep coin by what a
-# hold of goods is worth.
-[provision]
-charter_carriers = true
-
-[traders]
-capital_by_value = 12.0
-
 ===== FILE: trials/clamps/10_relief_by_group.toml =====
 
 # Famine relief follows the hungry households, not hungry towns.
@@ -12509,10 +12478,6 @@ pub struct Traders {
     /// that is more than `starting_cash`.
     #[serde(default = "ten")]
     pub capital_per_load: f64,
-    /// What a unit of hold's cargo is worth: a trader keeps that much for each
-    /// before treating the town. Nought keeps to capital_per_load.
-    #[serde(default)]
-    pub capital_by_value: f64,
     /// Carriers set up where there is a trade to be had and give up where
     /// there is none. Absent, their number stays `count`.
     pub grow: Option<Grow>,
@@ -12826,10 +12791,6 @@ pub struct Export {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Provision {
-    /// Ordered cargoes are sailed by traders lying idle where they were
-    /// bought, who are paid the carriage.
-    #[serde(default)]
-    pub charter_carriers: bool,
     /// Towns of this many people order ahead.
     pub from_people: u32,
     /// A smaller town orders too where its own fields and waters give less
@@ -17817,8 +17778,6 @@ pub struct Trader {
     pub busy: u64,
     /// Good carried and how much of it.
     pub cargo: Option<(usize, f64)>,
-    /// Goods carried for those who ordered them: theirs, not the trader's.
-    pub freight: Option<(usize, f64)>,
     /// What a unit of the load cost.
     pub(crate) paid: f64,
     /// Further goods in a mixed cargo: good, amount and what a unit cost.
@@ -17848,9 +17807,8 @@ impl Trader {
     }
 
     /// Every good carried: which, how much and what a unit cost.
-    /// Everything on board, the trader's own and carried for others.
     pub fn shown(&self) -> impl Iterator<Item = (usize, f64, f64)> + '_ {
-        self.lots().chain(self.freight.map(|(g, amount)| (g, amount, 0.0)))
+        self.lots()
     }
 
     pub fn lots(&self) -> impl Iterator<Item = (usize, f64, f64)> + '_ {
@@ -17949,8 +17907,6 @@ pub struct Totals {
     pub imported: Vec<f64>,
     /// Part of `shipped` that was ordered from over the sea.
     pub ordered_abroad: Vec<f64>,
-    /// Of what was ordered, how much traders carried.
-    pub chartered: Vec<f64>,
     /// Taken by bandits or destroyed by misfortune.
     pub lost: Vec<f64>,
     /// Part of `eaten` that went to lords.
@@ -18372,8 +18328,7 @@ impl World {
                     cargo: None,
                     paid: 0.0,
                     extra: Vec::new(),
-                    freight: None,
-                    handling: 0.0,
+                                        handling: 0.0,
                     bound: None,
                     busy: 0,
                     known: beats[mode][home].iter().map(|&t| (t, base.clone())).collect(),
@@ -18426,7 +18381,6 @@ impl World {
                 exported: zero.clone(),
                 imported: zero.clone(),
                 ordered_abroad: zero.clone(),
-                chartered: zero.clone(),
                 lost: zero.clone(),
                 lordly: zero,
                 minted: 0.0,
@@ -19256,8 +19210,7 @@ made_by: vec![0.0; config.recipes.len()],
             Place::At(here) => {
                 // Traders live off their savings too, and spend them locally.
                 let own = &self.config.transports[self.traders[i].mode];
-                let by_value = self.config.traders.capital_by_value;
-                let per_load = if by_value > 0.0 { by_value } else { self.config.traders.capital_per_load };
+                let per_load = self.config.traders.capital_per_load;
                 let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * per_load * 1.5);
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
                 // Abroad there is nobody to treat, to stake a newcomer, or to
@@ -19467,7 +19420,7 @@ made_by: vec![0.0; config.recipes.len()],
     /// A new carrier of this town, with this coin in hand.
     fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
         let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
-        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), freight: None, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
         match self.traders.iter().position(|t| t.retired) {
             Some(i) => self.traders[i] = new,
             None => self.traders.push(new),
@@ -19575,7 +19528,6 @@ made_by: vec![0.0; config.recipes.len()],
 
     fn arrive(&mut self, i: usize, here: usize) {
         self.traders[i].place = Place::At(here);
-        self.traders[i].freight = None;
         self.moves.push(Move::Arrived { town: here, trader: i });
         // Share what you have seen, where it is newer than the town's news.
         for (town, report) in &self.traders[i].known {
@@ -21322,9 +21274,9 @@ impl World {
             let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
             self.totals.spoiled[g] += amount - sound;
             let sent = Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true };
-            // The carriers, where no trader takes it, are the supplier's people.
-            let left = self.hire(sent, carriage);
-            self.settlements[from].household_cash += left;
+            // The carriers are the supplier's people.
+            self.shipments.push(sent);
+            self.settlements[from].household_cash += carriage;
             wanted -= amount;
         }
     }
@@ -21870,41 +21822,6 @@ impl World {
         (0..self.routes.len()).filter(|&m| self.routes[m].get(a, b).is_some()).min_by(|&x, &y| a_day(x).total_cmp(&a_day(y)))
     }
 
-    /// Sends an ordered cargo off: as much as fits aboard a trader lying idle
-    /// at the seller's, if one can take a quarter of it, and the rest by the
-    /// carriers who are nobody in particular. `paid` is the carriage for all of
-    /// it; what the trader does not earn is returned.
-    pub(crate) fn hire(&mut self, sent: Shipment, paid: f64) -> f64 {
-        let Shipment { from, to, good, amount, stored, .. } = sent;
-        if !self.config.provision.as_ref().is_some_and(|p| p.charter_carriers) || amount <= 1e-9 {
-            self.shipments.push(sent);
-            return paid;
-        }
-        let bulk = self.config.goods[good].bulk;
-        let hold = |i: usize| self.config.transports[self.traders[i].mode].capacity / bulk;
-        let free = |i: usize| {
-            let t = &self.traders[i];
-            !t.retired && matches!(t.place, crate::Place::At(x) if x == from) && t.handling <= 0.0 && t.bound.is_none() && t.lots().next().is_none() && self.routes[t.mode].get(from, to).is_some()
-        };
-        let chosen = (0..self.traders.len()).filter(|&i| free(i) && hold(i) >= amount * 0.25).max_by(|&a, &b| hold(a).total_cmp(&hold(b)).then(b.cmp(&a)));
-        let Some(i) = chosen else {
-            self.shipments.push(sent);
-            return paid;
-        };
-        let taken = amount.min(hold(i));
-        let days = self.routes[self.traders[i].mode].get(from, to).map_or(1, |r| r.days);
-        self.shipments.push(Shipment { from, to, good, amount: taken, arrives: self.day + u64::from(days), stored });
-        if amount - taken > 1e-9 {
-            self.shipments.push(Shipment { amount: amount - taken, ..sent });
-        }
-        let earned = paid * taken / amount;
-        self.traders[i].cash += earned;
-        self.traders[i].freight = Some((good, taken));
-        self.totals.chartered[good] += taken;
-        self.set_out(i, from, to);
-        paid - earned
-    }
-
     /// Food of a good on its way to a town.
     pub fn coming(&self, s: usize, g: usize) -> f64 {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
@@ -22061,8 +21978,8 @@ impl World {
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
             let sent = Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false };
-            let left = self.hire(sent, carriage);
-            self.settlements[carriers].household_cash += left;
+            self.shipments.push(sent);
+            self.settlements[carriers].household_cash += carriage;
         }
     }
 }
@@ -23100,25 +23017,6 @@ fn money_is_closed_and_goods_are_accounted_for() {
                 && s.stock.iter().all(|&x| x >= -1e-6)));
         }
     }
-}
-
-#[test]
-fn hired_traders_carry_orders_and_the_books_still_add_up() {
-    let c = Config::parse_layers(PACKS[0], &[include_str!("../../../../trials/charter.toml")]).unwrap();
-    let mut w = World::new(c);
-    let goods = w.config.goods.len();
-    let money = w.total_money() - w.totals.minted;
-    let start: Vec<f64> = (0..goods).map(|g| w.goods_in_world(g)).collect();
-    for _ in 0..1500 {
-        w.step();
-        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-4, "money drifted on day {}", w.day);
-    }
-    for g in 0..goods {
-        let t = &w.totals;
-        let expected = start[g] + t.made[g] - t.used[g] - t.eaten[g] - t.spoiled[g] - t.lost[g];
-        assert!((w.goods_in_world(g) - expected).abs() < 1e-4, "good {g}");
-    }
-    assert!(w.totals.chartered.iter().sum::<f64>() > 0.0, "nothing was carried by a trader");
 }
 
 #[test]

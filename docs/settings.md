@@ -17,8 +17,6 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
 | `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
-| `provision.charter_carriers` | false | false | false | v0.30.294 | D-027 | Idle traders are hired to carry ordered cargoes |
-| `traders.capital_by_value` | 0.0 | 0.0 | 0.0 | v0.30.294 | D-027 | Traders keep coin by what a hold of goods is worth (0 = off) |
 | `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
 | `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
 | `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |
@@ -106,7 +104,6 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `age_of_sail.toml` | trial only | D-025 | Part of the continuous world; not in a shipped pack | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; scenery: year; transport ×1; work ×1 |
 | `bulk_ships.toml` | off | Q-009 | 1400 noise; 1850 slightly more hungry towns | merchants: sell_to_ships |
 | `canals.toml` | off | Q-009 | The one with a clear gain (+1.8 other needs); dated too early in the trial | transport ×1; work ×1 |
-| `charter.toml` | off | D-027 | Failed 30 years (R-005, R-006) | provision: charter_carriers; traders: capital_by_value |
 | `clamps/` | history | D-022 | One file per clamp trial; the winners were switched on by D-023 | several |
 | `continuous_1400_1870.toml` | trial only | D-025 | One world from 1400 to 1870 (R-003) | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; transport ×5; work ×2 |
 | `cotton_1850.toml` | off | D-013 | Owner's cotton-mill plan, tried and not adopted | elite: goods; good ×2; merchants: goods; outside ×3; recipe ×1; tier ×2 |

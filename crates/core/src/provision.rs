@@ -39,41 +39,6 @@ impl World {
         (0..self.routes.len()).filter(|&m| self.routes[m].get(a, b).is_some()).min_by(|&x, &y| a_day(x).total_cmp(&a_day(y)))
     }
 
-    /// Sends an ordered cargo off: as much as fits aboard a trader lying idle
-    /// at the seller's, if one can take a quarter of it, and the rest by the
-    /// carriers who are nobody in particular. `paid` is the carriage for all of
-    /// it; what the trader does not earn is returned.
-    pub(crate) fn hire(&mut self, sent: Shipment, paid: f64) -> f64 {
-        let Shipment { from, to, good, amount, stored, .. } = sent;
-        if !self.config.provision.as_ref().is_some_and(|p| p.charter_carriers) || amount <= 1e-9 {
-            self.shipments.push(sent);
-            return paid;
-        }
-        let bulk = self.config.goods[good].bulk;
-        let hold = |i: usize| self.config.transports[self.traders[i].mode].capacity / bulk;
-        let free = |i: usize| {
-            let t = &self.traders[i];
-            !t.retired && matches!(t.place, crate::Place::At(x) if x == from) && t.handling <= 0.0 && t.bound.is_none() && t.lots().next().is_none() && self.routes[t.mode].get(from, to).is_some()
-        };
-        let chosen = (0..self.traders.len()).filter(|&i| free(i) && hold(i) >= amount * 0.25).max_by(|&a, &b| hold(a).total_cmp(&hold(b)).then(b.cmp(&a)));
-        let Some(i) = chosen else {
-            self.shipments.push(sent);
-            return paid;
-        };
-        let taken = amount.min(hold(i));
-        let days = self.routes[self.traders[i].mode].get(from, to).map_or(1, |r| r.days);
-        self.shipments.push(Shipment { from, to, good, amount: taken, arrives: self.day + u64::from(days), stored });
-        if amount - taken > 1e-9 {
-            self.shipments.push(Shipment { amount: amount - taken, ..sent });
-        }
-        let earned = paid * taken / amount;
-        self.traders[i].cash += earned;
-        self.traders[i].freight = Some((good, taken));
-        self.totals.chartered[good] += taken;
-        self.set_out(i, from, to);
-        paid - earned
-    }
-
     /// Food of a good on its way to a town.
     pub fn coming(&self, s: usize, g: usize) -> f64 {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
@@ -230,8 +195,8 @@ impl World {
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
             let sent = Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false };
-            let left = self.hire(sent, carriage);
-            self.settlements[carriers].household_cash += left;
+            self.shipments.push(sent);
+            self.settlements[carriers].household_cash += carriage;
         }
     }
 }

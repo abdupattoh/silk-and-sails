@@ -115,9 +115,9 @@ impl World {
             let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
             self.totals.spoiled[g] += amount - sound;
             let sent = Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true };
-            // The carriers, where no trader takes it, are the supplier's people.
-            let left = self.hire(sent, carriage);
-            self.settlements[from].household_cash += left;
+            // The carriers are the supplier's people.
+            self.shipments.push(sent);
+            self.settlements[from].household_cash += carriage;
             wanted -= amount;
         }
     }
