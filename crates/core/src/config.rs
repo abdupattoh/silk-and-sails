@@ -859,6 +859,10 @@ pub struct Labour {
     pub change_share: f64,
     /// Share of a trade's earnings that goes round the whole town.
     pub shared_income: f64,
+    /// Owners may enlarge a craft that needs no land up to what all the town's
+    /// workers could man, not only to a multiple of its share a head.
+    #[serde(default)]
+    pub free_craft_scale: bool,
     /// The most of a household's coin left after goods that it spends on
     /// services in a day.
     pub service_budget: f64,
@@ -1277,6 +1281,14 @@ pub struct Market {
     /// none pays.
     #[serde(default)]
     pub mixed_cargo: bool,
+    /// Coin short of the whole basket of everyday goods is split across it, so
+    /// that none goes without because others were bought before it.
+    #[serde(default)]
+    pub share_goods_budget: bool,
+    /// A town short of a workshop's usual input also aims to stock what can
+    /// stand in for it.
+    #[serde(default)]
+    pub demand_substitutes: bool,
     /// What traders take out of a town counts as demand there, averaged over
     /// this many days. 0 leaves it out.
     #[serde(default)]

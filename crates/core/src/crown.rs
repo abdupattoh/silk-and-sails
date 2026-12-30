@@ -72,6 +72,27 @@ impl World {
         }
     }
 
+    /// Where a workshop's usual input is short, the town wants what stands in
+    /// for it too, in step with the shortfall.
+    fn demand_stand_ins(&self, s: usize, works: &[(usize, f64)], demand: &mut [f64]) {
+        let town = &self.settlements[s];
+        for &(r, capacity) in works {
+            let recipe = &self.config.recipes[r];
+            for (&(g, need), stand_in) in recipe.input_ids.iter().zip(&recipe.substitute_ids) {
+                let Some((other, rate)) = *stand_in else { continue };
+                let aim = town.target.get(g).copied().unwrap_or(0.0).max(1.0);
+                let held = town.stock.get(g).copied().unwrap_or(0.0);
+                // What is made in the town comes in daily, and needs less by.
+                let covered = if works.iter().any(|w| self.config.recipes[w.0].output_id == g) {
+                    (held / (aim * 0.5)).clamp(0.25, 1.0)
+                } else {
+                    (held / aim).clamp(0.0, 1.0)
+                };
+                demand[other] += capacity * need * rate * (1.0 - covered);
+            }
+        }
+    }
+
     /// The stock a town's market aims for, lords' demand included, and which
     /// goods it has any use for.
     pub(crate) fn retarget(&mut self, s: usize) {
@@ -101,6 +122,9 @@ impl World {
             })
             .collect();
         let mut demand = daily_use(&self.config, town.population, town.houses, &works, &town.taste);
+        if self.config.market.demand_substitutes {
+            self.demand_stand_ins(s, &works, &mut demand);
+        }
         for lord in self.lords.iter().filter(|l| l.seat == s) {
             for (g, daily) in demand.iter_mut().enumerate() {
                 *daily += self.craving(lord, g);

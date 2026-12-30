@@ -524,6 +524,12 @@ pub struct Totals {
     pub made: Vec<f64>,
     pub used: Vec<f64>,
     pub eaten: Vec<f64>,
+    /// Everyday goods households wanted, the usual amount of them, and what
+    /// they went without: with the goods on the stall and no coin, or with
+    /// none to be had. Only counted, never acted on.
+    pub wanted_goods: Vec<f64>,
+    pub short_no_coin: Vec<f64>,
+    pub short_no_stock: Vec<f64>,
     pub spoiled: Vec<f64>,
     pub shipped: Vec<f64>,
     /// Sold to and bought from the markets over the sea.
@@ -997,6 +1003,9 @@ impl World {
                 made: zero.clone(),
                 used: zero.clone(),
                 eaten: zero.clone(),
+                wanted_goods: zero.clone(),
+                short_no_coin: zero.clone(),
+                short_no_stock: zero.clone(),
                 spoiled: zero.clone(),
                 shipped: zero.clone(),
                 exported: zero.clone(),
@@ -1661,26 +1670,21 @@ made_by: vec![0.0; config.recipes.len()],
             // With coin to spare, a household buys more than the usual.
             let usual: f64 = self.config.tiers[t].good_ids.iter().map(|&(g, n)| count * n * self.asking(s, g)).sum();
             let more = self.comfort_for(budget, usual);
-            for k in 0..self.config.tiers[t].good_ids.len() {
-                let (mut g, per_head) = self.config.tiers[t].good_ids[k];
-                // Buy what meets the same want for less, if it is to be had.
-                if let Some(other) = self.config.tiers[t].swap_ids[k] {
-                    let stock = &self.settlements[s].stock;
-                    if (lent && self.config.goods[g].meat) || (stock[other] > 1e-6 && (stock[g] <= 1e-6 || self.asking(s, other) < self.asking(s, g))) {
-                        g = other;
-                    }
-                }
-                // With nothing to take its place, a household goes without.
-                if lent && self.config.goods[g].meat {
-                    continue;
-                }
-                let wanted = count * per_head;
-                let (got, spent) = self.take(s, g, wanted * more, budget);
-                budget -= spent;
-                self.totals.eaten[g] += got;
-                // Needs are met by the usual amount; the rest is extra.
+            if self.config.market.share_goods_budget {
+                let (wanted, got) = self.buy_shared(s, t, count, more, lent, &mut budget);
                 goods_wanted += wanted;
-                goods_got += got.min(wanted);
+                goods_got += got;
+            } else {
+                for k in 0..self.config.tiers[t].good_ids.len() {
+                    let Some((g, wanted)) = self.wanted_good(s, t, k, count, lent) else { continue };
+                    let (got, spent) = self.take(s, g, wanted * more, budget);
+                    budget -= spent;
+                    self.totals.eaten[g] += got;
+                    // Needs are met by the usual amount; the rest is extra.
+                    goods_wanted += wanted;
+                    goods_got += got.min(wanted);
+                    self.note_shortage(s, g, wanted, got);
+                }
             }
             self.settlements[s].household_cash -= start - budget;
             self.settlements[s].groups[w].purse -= start - budget;
@@ -1695,6 +1699,65 @@ made_by: vec![0.0; config.recipes.len()],
         town.missed_no_money = no_money;
         town.fed = if meals_wanted > 0.0 { meals_eaten / meals_wanted } else { 1.0 };
         town.supplied = if goods_wanted > 0.0 { goods_got / goods_wanted } else { 1.0 };
+    }
+
+    /// The `k`th everyday good of a tier as these households would buy it now,
+    /// and the usual amount of it. Nothing where they go without it in Lent.
+    fn wanted_good(&self, s: usize, t: usize, k: usize, count: f64, lent: bool) -> Option<(usize, f64)> {
+        let tier = &self.config.tiers[t];
+        let (mut g, per_head) = tier.good_ids[k];
+        // Buy what meets the same want for less, if it is to be had.
+        if let Some(other) = tier.swap_ids[k] {
+            let stock = &self.settlements[s].stock;
+            if (lent && self.config.goods[g].meat) || (stock[other] > 1e-6 && (stock[g] <= 1e-6 || self.asking(s, other) < self.asking(s, g))) {
+                g = other;
+            }
+        }
+        // With nothing to take its place, a household goes without.
+        (!(lent && self.config.goods[g].meat)).then_some((g, count * per_head))
+    }
+
+    /// Counts what of the usual amount was not had, and why.
+    fn note_shortage(&mut self, s: usize, g: usize, wanted: f64, got: f64) {
+        self.totals.wanted_goods[g] += wanted;
+        let unmet = (wanted - got).max(0.0);
+        if unmet > 1e-9 {
+            // What is still on the stall was not to be had for this coin.
+            let on_stall = self.settlements[s].stock[g].max(0.0).min(unmet);
+            self.totals.short_no_coin[g] += on_stall;
+            self.totals.short_no_stock[g] += unmet - on_stall;
+        }
+    }
+
+    /// Buys a tier's everyday goods, each with its share of the coin where
+    /// there is not enough for all, then spends what is left over on those
+    /// still short. Returns the usual amount wanted and how much of it was had.
+    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, budget: &mut f64) -> (f64, f64) {
+        let basket: Vec<(usize, f64)> = (0..self.config.tiers[t].good_ids.len()).filter_map(|k| self.wanted_good(s, t, k, count, lent)).collect();
+        let cost: Vec<f64> = basket.iter().map(|&(g, wanted)| wanted * more * self.asking(s, g)).collect();
+        let (all, start): (f64, f64) = (cost.iter().sum(), *budget);
+        let mut got = vec![0.0; basket.len()];
+        for (k, &(g, wanted)) in basket.iter().enumerate() {
+            let most = if start >= all || all <= 1e-9 { *budget } else { (start * cost[k] / all).min(*budget) };
+            let (amount, spent) = self.take(s, g, wanted * more, most);
+            *budget -= spent;
+            got[k] += amount;
+        }
+        for (k, &(g, wanted)) in basket.iter().enumerate() {
+            if *budget > 1e-6 && got[k] < wanted {
+                let (amount, spent) = self.take(s, g, wanted - got[k], *budget);
+                *budget -= spent;
+                got[k] += amount;
+            }
+        }
+        let (mut wanted_all, mut had) = (0.0, 0.0);
+        for (&(g, wanted), &amount) in basket.iter().zip(&got) {
+            self.totals.eaten[g] += amount;
+            wanted_all += wanted;
+            had += amount.min(wanted);
+            self.note_shortage(s, g, wanted, amount);
+        }
+        (wanted_all, had)
     }
 
     /// Workshops and the market pass spare cash back to households.

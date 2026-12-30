@@ -173,6 +173,12 @@ impl World {
             }
             // Land cannot be made: a farm can only fill what it has.
             let mut most = (site.capacity - site.added) * plan.most_times;
+            if recipe.land.is_empty() && self.config.labour.free_craft_scale {
+                // As large as every worker in the town could man.
+                let all = f64::from(town.population) * self.config.labour.workforce * self.per_worker(s, site.recipe);
+                let others = self.alike(s, w).map(|x| x.capacity).sum::<f64>() - site.capacity;
+                most = most.max(all - others);
+            }
             if !recipe.land.is_empty() {
                 let land = self.holdings[s].land[site.recipe];
                 // The trade's other workshops have their part of it already.

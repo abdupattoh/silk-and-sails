@@ -1,0 +1,9 @@
+# Under test: shared household budget, stand-in inputs asked for, workshops
+# stocked for ready hands, and crafts that owners can grow past a share a head.
+[market]
+share_goods_budget = true
+demand_substitutes = true
+stock_for_hands = true
+
+[labour]
+free_craft_scale = true
