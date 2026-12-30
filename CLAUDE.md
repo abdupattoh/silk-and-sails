@@ -37,6 +37,9 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **Reviews and design notes the owner sends** are condensed into `docs/reviews/`, with what was
   checked and what was found, in the same turn. A verdict given only in chat is not recorded.
 - **Every decision of the owner's** goes into `docs/decisions.md` in the same step, in their words.
+- **Never give a record's code alone.** In replies and in new text, follow each decision (D-),
+  question (Q-), result (R-) or roadmap step with a short title in brackets, as in
+  "Q-046 (Why step 5 slows population growth)". The owner should not have to look one up.
 - **Anything unsure, unmeasured or half-remembered** goes into `docs/open_questions.md`.
 - The repository is public: leave out names, addresses and other personal details.
 

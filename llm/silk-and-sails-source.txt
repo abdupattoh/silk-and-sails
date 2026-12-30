@@ -1,4 +1,4 @@
-Version: v0.30.328
+Version: v0.30.329
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -425,6 +425,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-038 | v0.30.329 | owner | "please mark in claude.md to always give a title with roadmap codes (i.e. Q-123 (Example-name-of-question) etc." Written into CLAUDE.md for D-, Q- and R- codes and roadmap steps; older text is left as it is. | CLAUDE.md | current |
 | D-037 | v0.30.325 | owner ("Continue with roadmap please"); agent designed it | Roadmap step 5 as pack data a tier may carry, in no pack yet: `diet` takes part of the meals as a named food, inside the day's meals; `spend` shares out the coin left after food by weight, services among them, instead of buying in alphabetical order. A trial also cuts 1400 servants and inns to the spending shares in the benchmarks. No saved-up purses, as the second review asked. | [reviews](reviews/2026-12-30-core-loop-critique.md) | under test |
 | D-036 | v0.30.319 | owner ("Go ahead please", to step 4); agent designed it | Roadmap step 4 as two switches, off until measured: `full_gain` counts all an upgrade adds, less rent and tithe, against the same 730 days; `any_order` lets an upgrade that does not pay hold up no other. Owners still pay, and still begin with what repays themselves soonest, so upgrades and enlargements compare as before. No repayment ledgers, as the second review asked. | [reviews](reviews/2026-12-30-core-loop-critique.md) | under test |
 | D-035 | v0.30.316 | owner (audit step 4) | Delete the rejected switches `charter_carriers` and `capital_by_value`, `trials/charter.toml` and their test (D-031 sunset rule; R-005, R-006 failed them). The code is in commit `1e84326` and earlier. Speed fingerprints unchanged. | R-005, R-006, D-027 | current |
@@ -9631,6 +9632,9 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **Reviews and design notes the owner sends** are condensed into `docs/reviews/`, with what was
   checked and what was found, in the same turn. A verdict given only in chat is not recorded.
 - **Every decision of the owner's** goes into `docs/decisions.md` in the same step, in their words.
+- **Never give a record's code alone.** In replies and in new text, follow each decision (D-),
+  question (Q-), result (R-) or roadmap step with a short title in brackets, as in
+  "Q-046 (Why step 5 slows population growth)". The owner should not have to look one up.
 - **Anything unsure, unmeasured or half-remembered** goes into `docs/open_questions.md`.
 - The repository is public: leave out names, addresses and other personal details.
 
