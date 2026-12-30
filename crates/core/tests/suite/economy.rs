@@ -2143,3 +2143,19 @@ fn bonds_hold_villagers_only_while_they_last() {
     assert_eq!(w.tied(village), 0.0);
     assert!(into_towns(&w) > 0, "once free, some go to town");
 }
+
+#[test]
+fn country_people_can_build_their_own_houses() {
+    let roofless = |own_hands: f64| {
+        let mut c = pack(0);
+        c.services.iter_mut().filter_map(|x| x.houses.as_mut()).for_each(|h| h.own_hands = own_hands);
+        let mut w = World::new(c);
+        for _ in 0..365 * 5 {
+            w.step();
+        }
+        let size = w.config.people.house_size;
+        w.settlements.iter().map(|t| (f64::from(t.population) - t.houses * size).max(0.0)).sum::<f64>()
+    };
+    let (hired, own) = (roofless(0.0), roofless(0.1));
+    assert!(own < hired * 0.6, "{own} against {hired} without a roof");
+}

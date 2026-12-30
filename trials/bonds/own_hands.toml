@@ -1,0 +1,5 @@
+# Country people build and keep up their own houses, a tenth of those they lack each
+# month (Q-058). The tenth is a guess.
+[[service]]
+name = "building"
+houses = { own_hands = 0.1 }

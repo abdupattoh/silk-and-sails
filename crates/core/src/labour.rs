@@ -299,7 +299,7 @@ impl World {
     pub(crate) fn build(&mut self, s: usize) {
         for i in 0..self.config.services.len() {
             let Some(h) = self.config.services[i].houses.as_ref() else { continue };
-            let (per_house, to_build, share) = (h.upkeep, h.build, h.budget);
+            let (per_house, to_build, share, own_hands) = (h.upkeep, h.build, h.budget, h.own_hands);
             let town = &self.settlements[s];
             let upkeep = town.houses * per_house;
             let short = (f64::from(town.population) / self.config.people.house_size - town.houses).max(0.0);
@@ -341,8 +341,16 @@ impl World {
             }
             let town = &mut self.settlements[s];
             town.upkept = if upkeep > 0.0 { (done / upkeep).min(1.0) } else { 1.0 };
+            if own_hands > 0.0 {
+                // As many as live by the land.
+                let country: f64 = town.sites.iter().zip(&town.groups).filter(|(x, _)| !self.config.recipes[x.recipe].land.is_empty()).map(|(_, g)| g.people).sum();
+                let share = (country / f64::from(town.population.max(1))).clamp(0.0, 1.0);
+                town.upkept = town.upkept.max(share);
+                town.houses += short * share * own_hands / 30.0;
+            }
             town.houses -= town.houses * self.config.people.house_decay_per_day * (1.0 - town.upkept);
-            town.houses += ((done - upkeep).max(0.0) / to_build).min(short);
+            let still = (f64::from(town.population) / self.config.people.house_size - town.houses).max(0.0);
+            town.houses += ((done - upkeep).max(0.0) / to_build).min(if own_hands > 0.0 { still } else { short });
             self.note_service(s, i, afforded, done);
         }
     }

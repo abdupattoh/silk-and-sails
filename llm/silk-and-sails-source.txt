@@ -1,4 +1,4 @@
-Version: v0.30.364
+Version: v0.30.365
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -114,6 +114,7 @@ Files:
   trials/age_of_sail.toml
   trials/bonds/a_loose.toml
   trials/bonds/b_strict.toml
+  trials/bonds/own_hands.toml
   trials/bread/a_fresh_shelf.toml
   trials/bread/abc_together.toml
   trials/bread/b_free_places.toml
@@ -484,7 +485,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
-| D-046 | v0.30.364 | owner: "Perhaps consider that control of rural migration was not fully economic. I.e feudalism, class etc." | Built as `policies.bonds`, off in every pack: dated law and custom that ties a share of villagers to the land, who then leave only when destitute, and has towns turn away a share of newcomers. A place of `free_from_people` heads or more is a town, whose own people are free. The older `policies.serfdom` holds everybody everywhere, townspeople too, for all time; it stays for the Controls. Trials in `trials/bonds/`. | R-041, Q-057 | under test |
+| D-046 | v0.30.364 | owner: "Perhaps consider that control of rural migration was not fully economic. I.e feudalism, class etc." | Built as `policies.bonds`, off in every pack: dated law and custom that ties a share of villagers to the land, who then leave only when destitute, and has towns turn away a share of newcomers. A place of `free_from_people` heads or more is a town, whose own people are free. The older `policies.serfdom` holds everybody everywhere, townspeople too, for all time; it stays for the Controls. Trials in `trials/bonds/`. With it, `own_hands` on building: country people put up and keep their own houses without coin (Q-058). | R-041, Q-057 | under test |
 | D-045 | v0.30.362 | agent, under the owner's "Continue with roadmap please, code while tests run" | The scorecard now reports two sourced measures it had left out, which can veto a change by the rubric: the share of people in towns of 5,000 and more, and grain prices between towns. Both are far outside their bands in the 1400 pack as it is, so two trials are set up, in no pack: `trials/settlement/`. | Q-055, Q-056 | under test |
 | D-044 | v0.30.357 | agent, under the owner's "Code and note tests to run, if we are not gated. We can run tests all night" | Two settings on the mint, off in every pack, against Q-052 (Why life gets no better after 1700): `follow_output` strikes coin to keep pace with what is made at usual prices, net of rot and what is worked up, and `to_households` sends new coin round by heads, not to three lords. This is "money that follows output" of D-031, brought forward. Runs that wait are listed in [run_queue.txt](run_queue.txt) and worked through by `tools/run-queue.sh`. | R-039, Q-052 | under test |
 | D-043 | v0.30.345 | owner | "it feels like services should be a small issue". Read as: no more tuning of services. The better of the two sizes already running (three or four times the first cut) is taken, and work goes on to step 6. **Taken:** three times (R-035, R-036). | R-032, R-035, R-036 | current |
@@ -1108,7 +1109,7 @@ Nothing at present.
 | Q-055 | How should people be spread over towns and villages in 1400? The pack opens with 3 ports of 400–600 heads, 6 market towns and only 18 villages, so 46% live in towns of 5,000 and more, against 10–14% in the benchmarks, and the largest holds some 52,000 against 15,000–35,000 (seen once the scorecard reported them, v0.30.361). No record says the sizes were chosen for a reason. On 4 maps over 15 years, not recorded, as many people in 43 or 49 smaller villages cut deaths of hunger by about 60% and put 3 points more to farming, but cost 9–14 points of cloth, and still left about 30% in such towns. `trials/settlement/`; R-053, R-056 |
 | Q-056 | Why does grain cost 5 times as much in the dearest tenth of towns as in the cheapest (p90 over p10), against 1.6–2.4 in the benchmarks about 1400? Much of it is `coin_factor_min` and `coin_factor_max`: a town's coin against its opening coin moves all its prices from a quarter to four times. No record says why so wide. On 4 maps over 15 years, not recorded, half to twice brings it to 2.9 with 4 points more cloth, and 0.7 to 1.4 to 2.3 with 4 points fewer tools. R-051, R-052, R-054, R-055 |
 | Q-057 | How far did lords, guilds and town law keep country people from moving to towns, and when? Until D-046 nothing did: 0.2% of every smaller place left each month for a town at least twice its size, if that was tolerably fed, even when life there was worse (R-041). `trials/bonds/` has broad dates (villeinage to about 1550, manorial bonds until 1807 on the Baltic shore, poor law after) with shares that are guesses. West of the Elbe most were free far earlier, so one table does not fit every region. R-057 asks whether the answer matters to town growth |
-| Q-058 | Where should hunger, homelessness and begging fall? People without a roof are counted but it costs them nothing (`people.unhoused_deaths` is 0 in both packs; `trials/town_air.toml` sets 0.015), and those without work are the poorest of their trade, with no begging, poor house or parish relief beyond owners' alms and the realm's famine relief. The owner expects it to have been harder to starve in the country. The model agrees: 1.5 in 1,000 a year die of hunger in the villages against 7.3 in the great towns by 1870 (R-041). But in history dearth could also hit poor upland parishes hardest while towns kept grain in store: sources wanted before any of it is tuned |
+| Q-058 | Where should hunger, homelessness and begging fall? People without a roof are counted but it costs them nothing (`people.unhoused_deaths` is 0 in both packs; `trials/town_air.toml` sets 0.015), and those without work are the poorest of their trade, with no begging, poor house or parish relief beyond owners' alms and the realm's famine relief. About half of all villagers have no roof in 1450 against 2% in the great towns (2 worlds, not recorded): houses are built only with coin beyond 60 a head, which villagers never have, though peasants built their own. `own_hands` on building mends that, off (`trials/bonds/own_hands.toml`, R-047). The owner expects it to have been harder to starve in the country. The model agrees: 1.5 in 1,000 a year die of hunger in the villages against 7.3 in the great towns by 1870 (R-041). But in history dearth could also hit poor upland parishes hardest while towns kept grain in store: sources wanted before any of it is tuned |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it |
@@ -21868,7 +21869,7 @@ R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt wo
 R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s18 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s18 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-047: hearths and town air, the parts the continuous trial still leaves out (Q-007, Q-039)
-R-047-hearth-and-town-air | Fuel on the hearth, and crowding deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+R-047-hearth-and-town-air | Country people building their own houses, then with fuel on the hearth, and with crowding and homeless deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "- trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose.s21 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml trials/bonds/own_hands.toml
 # R-048: gate M for the salt works alone
 R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-055, R-056: gate M for prices by wealth, and for more villages (Q-055, Q-056)
@@ -22012,7 +22013,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
-| `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057) | several |
+| `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
 | `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041) | several |
 | `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |
@@ -22683,7 +22684,7 @@ what = "Times the cheapest meal a tier's `diet` food may cost before less is eat
 file = "bonds/"
 status = "under test"
 why = "D-046"
-note = "Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057)"
+note = "Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058)"
 
 [[trial]]
 file = "settlement/"
@@ -28068,6 +28069,14 @@ until_year = 1867
 bound = 0.0
 turned_away = 0.2
 
+===== FILE: trials/bonds/own_hands.toml =====
+
+# Country people build and keep up their own houses, a tenth of those they lack each
+# month (Q-058). The tenth is a guess.
+[[service]]
+name = "building"
+houses = { own_hands = 0.1 }
+
 ===== FILE: trials/bread/a_fresh_shelf.toml =====
 
 # Markets stock a day of bread and fish, not four or five (Q-048).
@@ -32905,6 +32914,11 @@ pub struct Houses {
     /// Coin a head left unspent on houses; the tax allowance if not given.
     #[serde(default)]
     pub keep_per_head: Option<f64>,
+    /// Share of the houses country people lack that they put up themselves each
+    /// month, of wood and clay from the land, without coin. They keep them up
+    /// too. 0 leaves all building to those who can pay.
+    #[serde(default)]
+    pub own_hands: f64,
     /// `materials` by good.
     #[serde(skip)]
     pub(crate) material_ids: Vec<(usize, f64)>,
@@ -33581,6 +33595,9 @@ impl Config {
             }
             if x.per_load <= 0.0 && x.fee_meals <= 0.0 {
                 return Err(format!("service {}: fee_meals must be positive", x.name));
+            }
+            if x.houses.as_ref().is_some_and(|h| !(0.0..=1.0).contains(&h.own_hands)) {
+                return Err(format!("service {}: own_hands must be from 0 to 1", x.name));
             }
             if let Some(h) = &x.houses {
                 if !(h.upkeep > 0.0 && h.build > 0.0 && (0.0..=1.0).contains(&h.budget) && h.keep_per_head.is_none_or(|x| x >= 0.0) && h.materials.values().all(|&n| n > 0.0)) {
@@ -36635,7 +36652,7 @@ impl World {
     pub(crate) fn build(&mut self, s: usize) {
         for i in 0..self.config.services.len() {
             let Some(h) = self.config.services[i].houses.as_ref() else { continue };
-            let (per_house, to_build, share) = (h.upkeep, h.build, h.budget);
+            let (per_house, to_build, share, own_hands) = (h.upkeep, h.build, h.budget, h.own_hands);
             let town = &self.settlements[s];
             let upkeep = town.houses * per_house;
             let short = (f64::from(town.population) / self.config.people.house_size - town.houses).max(0.0);
@@ -36677,8 +36694,16 @@ impl World {
             }
             let town = &mut self.settlements[s];
             town.upkept = if upkeep > 0.0 { (done / upkeep).min(1.0) } else { 1.0 };
+            if own_hands > 0.0 {
+                // As many as live by the land.
+                let country: f64 = town.sites.iter().zip(&town.groups).filter(|(x, _)| !self.config.recipes[x.recipe].land.is_empty()).map(|(_, g)| g.people).sum();
+                let share = (country / f64::from(town.population.max(1))).clamp(0.0, 1.0);
+                town.upkept = town.upkept.max(share);
+                town.houses += short * share * own_hands / 30.0;
+            }
             town.houses -= town.houses * self.config.people.house_decay_per_day * (1.0 - town.upkept);
-            town.houses += ((done - upkeep).max(0.0) / to_build).min(short);
+            let still = (f64::from(town.population) / self.config.people.house_size - town.houses).max(0.0);
+            town.houses += ((done - upkeep).max(0.0) / to_build).min(if own_hands > 0.0 { still } else { short });
             self.note_service(s, i, afforded, done);
         }
     }
@@ -45294,6 +45319,22 @@ fn bonds_hold_villagers_only_while_they_last() {
     }
     assert_eq!(w.tied(village), 0.0);
     assert!(into_towns(&w) > 0, "once free, some go to town");
+}
+
+#[test]
+fn country_people_can_build_their_own_houses() {
+    let roofless = |own_hands: f64| {
+        let mut c = pack(0);
+        c.services.iter_mut().filter_map(|x| x.houses.as_mut()).for_each(|h| h.own_hands = own_hands);
+        let mut w = World::new(c);
+        for _ in 0..365 * 5 {
+            w.step();
+        }
+        let size = w.config.people.house_size;
+        w.settlements.iter().map(|t| (f64::from(t.population) - t.houses * size).max(0.0)).sum::<f64>()
+    };
+    let (hired, own) = (roofless(0.0), roofless(0.1));
+    assert!(own < hired * 0.6, "{own} against {hired} without a roof");
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====

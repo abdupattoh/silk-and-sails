@@ -1081,6 +1081,11 @@ pub struct Houses {
     /// Coin a head left unspent on houses; the tax allowance if not given.
     #[serde(default)]
     pub keep_per_head: Option<f64>,
+    /// Share of the houses country people lack that they put up themselves each
+    /// month, of wood and clay from the land, without coin. They keep them up
+    /// too. 0 leaves all building to those who can pay.
+    #[serde(default)]
+    pub own_hands: f64,
     /// `materials` by good.
     #[serde(skip)]
     pub(crate) material_ids: Vec<(usize, f64)>,
@@ -1757,6 +1762,9 @@ impl Config {
             }
             if x.per_load <= 0.0 && x.fee_meals <= 0.0 {
                 return Err(format!("service {}: fee_meals must be positive", x.name));
+            }
+            if x.houses.as_ref().is_some_and(|h| !(0.0..=1.0).contains(&h.own_hands)) {
+                return Err(format!("service {}: own_hands must be from 0 to 1", x.name));
             }
             if let Some(h) = &x.houses {
                 if !(h.upkeep > 0.0 && h.build > 0.0 && (0.0..=1.0).contains(&h.budget) && h.keep_per_head.is_none_or(|x| x >= 0.0) && h.materials.values().all(|&n| n > 0.0)) {

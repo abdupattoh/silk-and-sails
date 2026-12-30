@@ -658,7 +658,7 @@ what = "Times the cheapest meal a tier's `diet` food may cost before less is eat
 file = "bonds/"
 status = "under test"
 why = "D-046"
-note = "Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057)"
+note = "Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058)"
 
 [[trial]]
 file = "settlement/"
