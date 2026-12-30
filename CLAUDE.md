@@ -33,6 +33,9 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
   Never edit an old result.
 - **Judging:** `docs/tuning_rubric.md` says which gate applies. Do not change it or the benchmarks
   without the owner's approval.
+- **Every setting is explained, with its history,** in `docs/settings_guide.toml`: what it does, what
+  it stands for (often many causes in one number), and how well founded it is. The app shows it. Why
+  a pack, region or trial has its own value goes in that file's `[notes]`. Never call a guess sourced.
 - **Changing a pack or adding a switch:** add the decision to `docs/decisions.md`, set `since` and
   `why` in `docs/settings_register.toml`, then
   `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::`.

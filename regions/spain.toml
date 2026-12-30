@@ -96,3 +96,14 @@ name = "*"
 [outside.goods]
 wine = { price = 1.8, daily = 90.0 }
 "olive oil" = { price = 1.8, daily = 45.0 }
+
+# Why these values, here. What each setting means is in docs/settings_guide.toml.
+[notes]
+"map.terrain.sea_west" = "The Atlantic."
+"map.terrain.sea_south" = "The Gulf of Cádiz and the Mediterranean."
+"map.terrain.hills" = "Broken high country: good for flocks and vines, poor for carts."
+"map.terrain.mountains" = "Ranges that cut the plateau into basins, each with its own prices."
+"map.terrain.forest_from" = "Dry country, long grazed and little wooded."
+"map.terrain.rivers" = "Few rivers carried boats far inland, so the interior lived by mule and ox cart."
+"map.terrain.cleared_shores" = "The river plains near the coast were the best farmed."
+"seasons.depth" = "Mild winters. Drought, not frost, was the danger here, and the model has no dry season yet."

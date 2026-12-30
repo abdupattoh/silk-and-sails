@@ -813,3 +813,13 @@ tools = { price = 1.6, daily = 20.0 }
 iron = { price = 1.3, daily = 20.0 }
 grain = { price = 0.7, daily = 150.0 }
 timber = { price = 0.8, daily = 40.0 }
+
+# Why these values, here. What each setting means is in docs/settings_guide.toml.
+[notes]
+"people.town_pull" = "Three times that of 1400: serfdom, guild entry and settlement laws were gone or going, and mills and mines took unskilled hands."
+"people.hunger_deaths_per_year" = "Milder than in 1400: poor relief, potatoes, and grain by rail and steamer. 1846 and 1847 still killed."
+"ownership.capital_share" = "Mills, mines and engines belonged to owners, not to those who worked them."
+"bandits.chance_per_day" = "A tenth of that in 1400: standing police and settled states."
+"market.berth_bulk_per_day" = "Steam cranes, docks and longshore gangs."
+"market.stall_bulk_per_day" = "Goods yards and wholesale halls."
+"traders.starting_cash" = "A larger firm than the pedlar of 1400."

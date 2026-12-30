@@ -645,6 +645,7 @@ impl eframe::App for App {
         self.top_bar(ui);
         self.pages(ui);
         let ctx = ui.ctx().clone();
+        rules::keep_notes(&ctx, &self.world.config);
         rules::show(&ctx, &mut self.rules, &mut self.world, self.town, self.good);
         let mut report = std::mem::take(&mut self.report);
         report.show(&ctx, || self.state());

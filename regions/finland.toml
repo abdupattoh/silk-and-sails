@@ -116,3 +116,17 @@ goods = ["rye", "barley"]
 name = "*"
 [outside.goods]
 tar = { price = 2.0, daily = 60.0 }
+
+# Why these values, here. What each setting means is in docs/settings_guide.toml.
+[notes]
+"map.terrain.sea_west" = "The Gulf of Bothnia."
+"map.terrain.sea_south" = "The Gulf of Finland and the archipelago."
+"map.terrain.hills" = "Low country, worn flat by ice."
+"map.terrain.mountains" = "Hardly any but in the far north, off this map."
+"map.terrain.forest_from" = "Most of the land was still wooded, with burnt-over clearings for rye."
+"map.terrain.lakes" = "Lakes cover about a tenth of Finland."
+"map.terrain.rivers" = "Few long rivers: the lakes were the roads, by boat in summer and sledge in winter."
+"map.terrain.cleared_shores" = "The south-west coast and river mouths were the old farmed land."
+"seasons.length" = "Five months or more of snow, and a growing season short enough for frost to take the harvest, as in 1695 to 1697 and 1867."
+"recipe.winter (rye farm)" = "Fields lie under snow; what is made is threshing and stored grain."
+"recipe.winter (fishery)" = "Ice on the water, though nets were set under it."

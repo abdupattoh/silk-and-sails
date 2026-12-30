@@ -531,14 +531,14 @@ impl App {
                 ui.selectable_value(&mut app.good, g, &good.name);
             });
         }
-        ui.add(Slider::new(&mut c.goods[app.good].spoil, 0.0..=0.5).text("lost per day"));
+        rules::explained(ui.add(Slider::new(&mut c.goods[app.good].spoil, 0.0..=0.5).text("lost per day")), "good.spoil");
         });
 
         self.section(ui, "Markets", Topic::Prices, false, |app, ui| {
         let c = &mut app.world.config;
-        ui.add(Slider::new(&mut c.market.toll, 0.0..=20.0).text("toll per unit"));
-        ui.add(Slider::new(&mut c.market.price_elasticity, 0.3..=2.0).text("price sensitivity"));
-        ui.checkbox(&mut c.market.instant_news, "instant news of all markets");
+        rules::explained(ui.add(Slider::new(&mut c.market.toll, 0.0..=20.0).text("toll per unit")), "market.toll");
+        rules::explained(ui.add(Slider::new(&mut c.market.price_elasticity, 0.3..=2.0).text("price sensitivity")), "market.price_elasticity");
+        rules::explained(ui.checkbox(&mut c.market.instant_news, "instant news of all markets"), "market.instant_news");
         });
 
         self.section(ui, "Transport", Topic::Transport, true, |app, ui| {
@@ -551,12 +551,12 @@ impl App {
         let kg = c.scale.map(|s| s.bulk_kg);
         let t = &mut c.transports[app.vehicle];
         ui.add(real::in_tonnes(Slider::new(&mut t.capacity, 0.5..=2500.0).logarithmic(true).text("load"), kg));
-        ui.add(Slider::new(&mut t.cost_per_day, 0.0..=50.0).text("cost per day"));
-        ui.add(Slider::new(&mut t.price, 0.0..=5000.0).text("price"));
+        rules::explained(ui.add(Slider::new(&mut t.cost_per_day, 0.0..=50.0).text("cost per day")), "transport.cost_per_day");
+        rules::explained(ui.add(Slider::new(&mut t.price, 0.0..=5000.0).text("price")), "transport.price");
         });
         self.section(ui, "Traders", Topic::Traders, false, |app, ui| {
         let c = &mut app.world.config;
-        ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders at the start"));
+        rules::explained(ui.add(Slider::new(&mut c.traders.count, 0..=5000).text("traders at the start")), "traders.count");
         ui.small("Trader count applies on Restart.");
         });
         self.section(ui, "Tracks and roads", Topic::Roads, false, Self::roads);
@@ -599,7 +599,7 @@ impl App {
             road as f64 * km
         ));
         let roads = &mut self.world.config.roads;
-        ui.add(Slider::new(&mut roads.fade_per_day, 0.0..=0.2).text("traffic fades"));
+        rules::explained(ui.add(Slider::new(&mut roads.fade_per_day, 0.0..=0.2).text("traffic fades")), "roads.fade_per_day");
     }
 
     fn people(&mut self, ui: &mut egui::Ui) {
@@ -607,24 +607,24 @@ impl App {
         let total = real::people(&self.world.config, f64::from(total));
         ui.small(format!("{total} people in {} settlements", self.world.settlements.iter().filter(|t| t.outside.is_none()).count()));
         let f = &mut self.world.config.founding;
-        ui.add(Slider::new(&mut f.chance, 0.0..=0.05).text("found new towns"));
+        rules::explained(ui.add(Slider::new(&mut f.chance, 0.0..=0.05).text("found new towns")), "founding.chance");
         let p = &mut self.world.config.people;
-        ui.add(Slider::new(&mut p.move_share, 0.0..=0.3).text("weigh moving"));
-        ui.add(Slider::new(&mut p.better_by, 0.0..=0.5).text("better fed by"));
-        ui.add(Slider::new(&mut p.house_cost, 0.0..=1000.0).text("house cost"));
-        ui.add(Slider::new(&mut p.travel_cost_per_day, 0.0..=10.0).text("travel a day"));
-        ui.add(Slider::new(&mut p.destitute_share, 0.0..=1.0).text("leave with nothing"));
-        ui.add(Slider::new(&mut p.hunger_deaths_per_year, 0.0..=0.5).text("hunger deaths"));
+        rules::explained(ui.add(Slider::new(&mut p.move_share, 0.0..=0.3).text("weigh moving")), "people.move_share");
+        rules::explained(ui.add(Slider::new(&mut p.better_by, 0.0..=0.5).text("better fed by")), "people.better_by");
+        rules::explained(ui.add(Slider::new(&mut p.house_cost, 0.0..=1000.0).text("house cost")), "people.house_cost");
+        rules::explained(ui.add(Slider::new(&mut p.travel_cost_per_day, 0.0..=10.0).text("travel a day")), "people.travel_cost_per_day");
+        rules::explained(ui.add(Slider::new(&mut p.destitute_share, 0.0..=1.0).text("leave with nothing")), "people.destitute_share");
+        rules::explained(ui.add(Slider::new(&mut p.hunger_deaths_per_year, 0.0..=0.5).text("hunger deaths")), "people.hunger_deaths_per_year");
     }
 
     fn crown(&mut self, ui: &mut egui::Ui) {
         let w = &mut self.world;
         let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
         ui.small(format!("lords hold {} coin", real::coin(purses)));
-        ui.add(Slider::new(&mut w.config.tax.town_rate, 0.0..=0.05).text("town rate, at most"));
-        ui.add(Slider::new(&mut w.config.tax.lord_rate, 0.0..=0.02).text("lord's levy"));
-        ui.add(Slider::new(&mut w.config.tax.realm_rate, 0.0..=0.02).text("realm's tax"));
-        ui.add(Slider::new(&mut w.config.tax.relief_share, 0.0..=1.0).text("back as relief"));
+        rules::explained(ui.add(Slider::new(&mut w.config.tax.town_rate, 0.0..=0.05).text("town rate, at most")), "tax.town_rate");
+        rules::explained(ui.add(Slider::new(&mut w.config.tax.lord_rate, 0.0..=0.02).text("lord's levy")), "tax.lord_rate");
+        rules::explained(ui.add(Slider::new(&mut w.config.tax.realm_rate, 0.0..=0.02).text("realm's tax")), "tax.realm_rate");
+        rules::explained(ui.add(Slider::new(&mut w.config.tax.relief_share, 0.0..=1.0).text("back as relief")), "tax.relief_share");
         ui.separator();
     }
 
@@ -641,7 +641,7 @@ impl App {
         if w.config.seasons.year_days > 0 {
             ui.small(format!("year {}, {season}", w.day / w.config.seasons.year_days + 1));
         }
-        ui.add(Slider::new(&mut w.config.bandits.chance_per_day, 0.0..=0.05).text("banditry"));
+        rules::explained(ui.add(Slider::new(&mut w.config.bandits.chance_per_day, 0.0..=0.05).text("banditry")), "bandits.chance_per_day");
         ui.small(format!("{} robberies so far", w.robberies));
         ui.label("News");
         for news in w.news.iter().rev().take(8) {

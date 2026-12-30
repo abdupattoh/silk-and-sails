@@ -2,6 +2,7 @@
 //! each switched on or off while the world runs.
 
 use crate::real;
+use crate::rules::explained;
 use eframe::egui::{Color32, Slider, Ui};
 use sim_core::World;
 
@@ -16,7 +17,7 @@ pub fn show(ui: &mut Ui, w: &mut World) {
     let red = Color32::from_rgb(170, 30, 30);
     if w.config.goods.iter().any(|g| g.meat) {
         let mut lent = w.config.policies.lent_days > 0;
-        if ui.checkbox(&mut lent, "Lent: no meat in early spring").changed() {
+        if explained(ui.checkbox(&mut lent, "Lent: no meat in early spring"), "policies.lent_days").changed() {
             w.config.policies.lent_days = if lent { LENT_DAYS } else { 0 };
         }
         if w.is_lent() {
@@ -26,7 +27,7 @@ pub fn show(ui: &mut Ui, w: &mut World) {
     }
 
     let mut guild = w.config.policies.bannmeile_people > 0;
-    if ui.checkbox(&mut guild, "Guild privilege: crafts in towns only").changed() {
+    if explained(ui.checkbox(&mut guild, "Guild privilege: crafts in towns only"), "policies.bannmeile_people").changed() {
         w.config.policies.bannmeile_people = if guild { GUILD_PEOPLE } else { 0 };
         w.config.labour.craft_intake = if guild { GUILD_INTAKE } else { 0.0 };
     }
@@ -34,21 +35,21 @@ pub fn show(ui: &mut Ui, w: &mut World) {
         let people = real::people(&w.config, f64::from(w.config.policies.bannmeile_people));
         ui.small(format!("no new craft, and no work at an old one, below {people} people"));
     }
-    ui.checkbox(&mut w.config.policies.serfdom, "Serfdom: a lord's people may not leave");
+    explained(ui.checkbox(&mut w.config.policies.serfdom, "Serfdom: a lord's people may not leave"), "policies.serfdom");
     ui.small("only the destitute still slip away");
 
     let mut capped = w.config.policies.food_price_cap > 0.0;
-    if ui.checkbox(&mut capped, "Bread price ceiling").changed() {
+    if explained(ui.checkbox(&mut capped, "Bread price ceiling"), "policies.food_price_cap").changed() {
         w.config.policies.food_price_cap = if capped { PRICE_CAP } else { 0.0 };
     }
     if capped {
         ui.add(Slider::new(&mut w.config.policies.food_price_cap, 1.0..=4.0).text("times the usual price"));
     }
-    ui.add(Slider::new(&mut w.config.tax.duty, 0.0..=0.15).text("gate duty"));
+    explained(ui.add(Slider::new(&mut w.config.tax.duty, 0.0..=0.15).text("gate duty")), "tax.duty");
 
     let ports: Vec<String> = w.config.outside.iter().map(|o| o.name.clone()).collect();
     if !ports.is_empty() {
-        ui.label("Embargo");
+        explained(ui.label("Embargo"), "policies.embargoed");
         ui.horizontal_wrapped(|ui| {
             for name in ports {
                 let listed = &mut w.config.policies.embargoed;
@@ -67,7 +68,7 @@ pub fn show(ui: &mut Ui, w: &mut World) {
         ui.label("War");
         let year = w.year();
         let mut great = w.config.policies.great_war.is_some();
-        if ui.checkbox(&mut great, "Great war: thirty years from now").changed() {
+        if explained(ui.checkbox(&mut great, "Great war: thirty years from now"), "policies.great_war").changed() {
             w.config.policies.great_war = great.then_some([year, year + WAR_YEARS]);
         }
         if ui.button("Start a war now").clicked() {

@@ -5,6 +5,7 @@
 It is current at whichever commit you are reading (version in `llm/VERSION.txt`).
 `since` is when the packs' value was last set, or for a setting no pack names, when it appeared.
 `why` points to [decisions.md](decisions.md) (D-) or [open_questions.md](open_questions.md) (Q-).
+What each setting stands for in history, and how well founded it is: [settings_guide.toml](settings_guide.toml).
 
 ## Rules and switches
 
@@ -58,7 +59,7 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `people.own_labour` | 0.5 | 0.5 | 0.0 | v0.30.75 | Q-003 | Saving for households that build their own house |
 | `people.alms` | 0.002 | 0.002 | 0.0 | v0.30.75 | Q-003 | Alms to the poor |
 | `people.crowding_from` | 0 | 0 | 0 | v0.30.277 | D-025 | Town size above which crowding kills (0 = off) |
-| `people.crowding_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Extra deaths in crowded towns (0 = off) |
+| `people.crowding_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Deaths added in crowded towns |
 | `people.unhoused_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Extra deaths without a roof (0 = off) |
 | `tax.works_per_head` | 0.04 | 0.04 | 0.0 | v0.30.74 | Q-003 | Coin a head a day set aside for public works |
 | `tax.duty` | 0.0 | 0.0 | 0.0 | v0.30.75 | Q-003 | Town duty on what a load fetches (0 = off) |
@@ -66,13 +67,13 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `tax.relief_by_group` | false | false | false | v0.30.266 | Q-009 | Relief goes to the hungry trades |
 | `traders.capital_per_load` | 2.0 | 2.0 | 10.0 | v0.30.179 | D-017 | Coin a trader keeps for each unit of hold |
 | `traders.sell_floor` | 1.0 | 1.0 | 0.0 | v0.30.71 | Q-003 | A load is not sold below this share of cost |
-| `map.winter_food` | false | false | false | v0.30.266 | Q-009 | Villages are sited for winter food |
+| `map.winter_food` | false | false | false | v0.30.266 | Q-009 | Judge a site's food by the whole year, not by midsummer |
 | `market.stall_bulk_per_day` | 40.0 | 500.0 | 0.0 | 1400 v0.30.195; 1850 v0.30.237 | D-030 | Bulk a stall loads or unloads in a day (loading takes time) |
 | `market.berth_bulk_per_day` | 500.0 | 1500.0 | 0.0 | 1400 v0.30.195; 1850 v0.30.237 | D-030 | Bulk a berth loads or unloads in a day |
 | `market.household_coin_per_head` | 80.0 | 80.0 | 80.0 | v0.30.150 | Q-003 | Coin households open with |
 | `market.workshop_cash` | 300.0 | 300.0 | 300.0 | v0.30.150 | Q-003 | Coin a workshop opens with |
-| `tax.town_rate` | 0.1 | 0.1 | 0.0 | v0.30.68 | Q-003 | Town tax on spare coin, at most |
-| `tax.lord_rate` | 0.002 | 0.001 | 0.0 | v0.30.67 | Q-003 | Lord's levy on spare coin |
+| `tax.town_rate` | 0.1 | 0.1 | 0.0 | v0.30.68 | Q-003 | Most a town takes each day. It takes only what its posts cost |
+| `tax.lord_rate` | 0.002 | 0.001 | 0.0 | v0.30.67 | Q-003 | Share a town's lord takes each day besides rent |
 | `traders.patience_days` | 20 | 20 | 0 | v0.30.71 | Q-003 | Days a trader holds a load for a better price |
 | `merchants.payout_days` | 30 | 30 | 30 | v0.30.169 | Q-003 | How often merchants pay out |
 | `people.alms_below` | 5.0 | 5.0 | 0.0 | v0.30.75 | Q-003 | Fed share below which alms are given |
@@ -84,7 +85,7 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `labour.shop_dwindled` | 0.4 | 0.4 | 0.4 | v0.30.85 | Q-003 | When a workshop closes |
 | `labour.shop_worth_opening` | 2.0 | 2.0 | 2.0 | v0.30.85 | Q-003 | Smallest workshop worth opening |
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
-| `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
+| `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Meals a day the land about a site must give for each person of the smallest town |
 | `market.true_craft_margin` | false | false | false | v0.30.341 | D-041 | Workshops weigh what they are really paid against what they really pay |
 | `labour.leavers_to_vacancies` | false | false | false | v0.30.341 | D-041 | Those let go by services take free places only |
 | `market.crafts_stop_on_cost` | false | false | false | v0.30.309 | D-033 | Work that buys inputs has no price floor; it stops when it no longer pays for them |

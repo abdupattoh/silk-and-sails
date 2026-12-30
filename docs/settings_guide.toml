@@ -1,0 +1,1944 @@
+# What every setting means, for people. The app shows it ("How it works", and on
+# pointing at a setting), docs/settings.md takes its descriptions from it, and
+# crates/core/tests/suite/records.rs fails if a setting has no entry here.
+#
+# Edit freely. The meaning of a setting is the same in every pack and region, so
+# it is told once, here. Why a pack, a region or a trial has the VALUE it has is
+# told in that file, in its [notes] table, by the same key.
+#
+# what       what the engine does with it
+# stands_for the history behind it. One number often stands for many causes at once.
+# higher     what a higher value brings (optional)
+# basis      how well founded the packs' values are:
+#            "sourced"  from docs/historical_benchmarks.md
+#            "broad"    general historical knowledge; no source noted yet
+#            "guess"    an estimate, or tuned until the outcome looked right
+#            "engine"   a device of the model, with no counterpart in history
+#
+# good, recipe, tier, transport, work, service, store, event, outside and map.rank
+# are lists: each good, craft and so on has its own value.
+
+# ---- The world and its scale ----
+
+["seed"]
+what = "Which map and which run of chance."
+stands_for = "None: every seed is another province that might have been."
+basis = "engine"
+
+["luck_seed"]
+what = "Seeds the misfortunes apart from the map."
+stands_for = "The same land under other fortunes: what was geography and what was luck."
+basis = "engine"
+
+["scale.people_per_head"]
+what = "Real people for each one in the model."
+stands_for = "A province of some hundred thousand is too many to follow one by one."
+higher = "Coarser, faster worlds."
+basis = "engine"
+
+["scale.bulk_kg"]
+what = "Kilos in one unit of bulk."
+stands_for = "A common measure for barrels, bales and bolts."
+basis = "engine"
+
+["scenery.year"]
+what = "The year the world opens in."
+stands_for = "Decides which crafts, vehicles and works are known, and which laws are in force."
+basis = "broad"
+
+["map.width"]
+what = "Tiles from west to east."
+stands_for = "A province about the size of Belgium or Pomerania (historical_benchmarks.md, section 1)."
+basis = "engine"
+
+["map.height"]
+what = "Tiles from north to south."
+stands_for = "See map.width."
+basis = "engine"
+
+["map.km_per_tile"]
+what = "Kilometres to a tile."
+stands_for = "Two kilometres is about half an hour's walk, near enough to tell one parish's fields from the next."
+basis = "engine"
+
+["map.settlements"]
+what = "Places the world opens with, when no ranks are given."
+stands_for = "Market districts of about a day's cart journey across, not every hamlet: the smallest places stand for a market village and the hamlets about it."
+higher = "More and smaller markets."
+basis = "broad"
+
+["map.population"]
+what = "Smallest and largest place at the start, when no ranks are given."
+stands_for = "The spread from market village to chief port."
+basis = "broad"
+
+["map.food_land"]
+what = "Meals a day the land about a site must give for each person of the smallest town."
+stands_for = "People settled where they could feed themselves; barren sites were left empty until trade could feed them."
+higher = "Fewer towns on poor ground."
+basis = "guess"
+
+["map.winter_food"]
+what = "Judge a site's food by the whole year, not by midsummer."
+stands_for = "Settlers judged land by whether it carried them through the winter."
+basis = "guess"
+
+["map.terrain.sea_west"]
+what = "Share of the width that is sea, to the west."
+stands_for = "The lie of a region's coast."
+higher = "More ports, less land."
+basis = "guess"
+
+["map.terrain.sea_south"]
+what = "Share of the height that is sea, to the south."
+stands_for = "The lie of a region's coast."
+higher = "More ports, less land."
+basis = "guess"
+
+["map.terrain.hills"]
+what = "Height above which land is hills."
+stands_for = "How rugged a region is: pasture, ore and slow roads against ploughland."
+higher = "Flatter land."
+basis = "guess"
+
+["map.terrain.mountains"]
+what = "Height above which land is mountain."
+stands_for = "See map.terrain.hills."
+higher = "Fewer mountains."
+basis = "guess"
+
+["map.terrain.forest_from"]
+what = "Wood noise above which forest grows."
+stands_for = "How far clearance had gone by the opening year."
+higher = "Less woodland."
+basis = "guess"
+
+["map.terrain.lakes"]
+what = "Share of the inland that is lake, roughly."
+stands_for = "Glaciated country such as Finland or Masuria against dry plateaus."
+higher = "More lakes."
+basis = "guess"
+
+["map.terrain.rivers"]
+what = "Rivers on the map."
+stands_for = "Rivers were the cheap roads of the interior, at a fraction of the cost of carting."
+higher = "More inland trade by water."
+basis = "guess"
+
+["map.terrain.cleared_shores"]
+what = "Low ground near water is farmed, and ports are sited by fields."
+stands_for = "Shores and valleys were cleared first in forest countries."
+basis = "guess"
+
+["map.rank.count"]
+what = "How many places of this rank there are."
+stands_for = "The pyramid of places: one or two chief ports, some market towns and many villages. Too few villages make the country too urban (Q-055)."
+basis = "broad"
+
+["map.rank.population"]
+what = "Smallest and largest place of this rank at the start."
+stands_for = "See map.rank.count. In 1400 only 10 to 14% of people lived in places of 5,000 or more (historical_benchmarks.md, section 2)."
+basis = "broad"
+
+["map.rank.port"]
+what = "This rank takes the sites with most water about them first."
+stands_for = "The greatest towns stood at harbours and river mouths, because bulk goods could only be brought far by water."
+basis = "broad"
+
+# ---- Goods ----
+
+["good.base_price"]
+what = "The usual price, before scarcity and wealth move it."
+stands_for = "Stands for all it usually took to make and bring the good: labour, land, materials and skill. Only the ratios between goods matter."
+higher = "Dearer against other goods."
+basis = "broad"
+
+["good.spoil"]
+what = "Share lost each day."
+stands_for = "Rot, mice, damp, moths and pilfering together. Fish and bread kept days or weeks; grain, cloth and iron kept years."
+higher = "More waste, less long trade and storage."
+basis = "broad"
+
+["good.bulk"]
+what = "Room a unit takes in a vehicle or store."
+stands_for = "Weight and volume. Cheap bulky goods could not bear land carriage far; furs and cloth could."
+higher = "Costlier to carry."
+basis = "broad"
+
+["good.food"]
+what = "Meals in a unit. 0 is not food."
+stands_for = "Calories: one meal here is a day's food for one person."
+basis = "broad"
+
+["good.meat"]
+what = "Not eaten in Lent."
+stands_for = "The church's fasts kept fish in demand and butchers idle for weeks in spring."
+basis = "broad"
+
+["good.measure.kg"]
+what = "Kilos in the measure the trade counted by."
+stands_for = "Period measures such as the barrel or the piece varied from town to town; one figure stands for them. It changes only what is shown."
+basis = "broad"
+
+# ---- Work and the land ----
+
+["recipe.inputs"]
+what = "Units of each good used for a unit of output."
+stands_for = "The craft's usual consumption, waste included, averaged over good masters and bad."
+higher = "Costlier to make."
+basis = "broad"
+
+["recipe.byproducts"]
+what = "Other goods the same work yields."
+stands_for = "Hides with meat, for example: joint products that made some trades pay."
+basis = "broad"
+
+["recipe.substitutes"]
+what = "Goods that can stand in for an input, and how many do for one."
+stands_for = "Makers used what was at hand, such as other fuels where charcoal was dear."
+basis = "broad"
+
+["recipe.land"]
+what = "Output for each tile of a kind nearby."
+stands_for = "Yield of an average year at the opening technique: soil, seed, fallow, manure and rights of use in one figure."
+higher = "More food or material from the same land."
+basis = "broad"
+
+["recipe.winter"]
+what = "Share of summer output still made in the depth of winter."
+stands_for = "Frost, short days and iced-in water. Indoor crafts went on, fields and fisheries mostly did not."
+higher = "A gentler winter."
+basis = "broad"
+
+["recipe.min_people"]
+what = "Smallest town that takes the trade up."
+stands_for = "A specialised craft needs enough customers and fellow craftsmen; guild rights also kept some to towns."
+higher = "The craft gathers in fewer, larger towns."
+basis = "broad"
+
+["recipe.per_head"]
+what = "Most a place can make, for each person in it."
+stands_for = "Skill, custom, tools and rights that limit how far a town can turn to one trade."
+higher = "Towns can specialise further."
+basis = "guess"
+
+["recipe.per_worker"]
+what = "Units one worker makes in a day."
+stands_for = "Labour productivity at the opening technique, averaged over the year, with slack days, holy days and helpers all counted in."
+higher = "Fewer hands needed."
+basis = "broad"
+
+["recipe.deposit"]
+what = "Days of full work the ground holds on each tile. 0 never runs out."
+stands_for = "Shallow seams, bog ore and old woods were worked out, and the trade moved on."
+higher = "Longer-lived mines and woods."
+basis = "guess"
+
+["recipe.regrow"]
+what = "Share of a day's full work that grows back each day."
+stands_for = "Coppicing: a managed wood was cut again after a decade or two."
+higher = "Woods recover sooner."
+basis = "guess"
+
+["recipe.from_year"]
+what = "First calendar year anyone knows how to do it."
+stands_for = "Spread of knowledge. One date stands for a craft's slow arrival in the region, which came decades after its first invention elsewhere."
+higher = "Later arrival."
+basis = "broad"
+
+["recipe.kit.good"]
+what = "The good its workers use as tools."
+stands_for = "Iron tools were a large outlay for a household and wore out in use."
+basis = "broad"
+
+["recipe.kit.need"]
+what = "Units a fully equipped worker holds."
+stands_for = "Ploughshares, axes, saws, looms' ironwork and the rest of a trade's gear, counted as one good."
+higher = "More demand for tools."
+basis = "guess"
+
+["recipe.kit.life_days"]
+what = "Days a unit of tools lasts in use."
+stands_for = "Wear, breakage and the smith's repairs together; worn iron was reforged, so true loss was slower than wear."
+higher = "Less demand for tools."
+basis = "guess"
+
+["recipe.kit.bare"]
+what = "Share of full output made with no tools of trade iron."
+stands_for = "Peasants also had wooden ploughs, spades and flails they made themselves, so work without bought iron was poor but not nothing."
+higher = "Iron matters less."
+basis = "guess"
+
+["recipe.upgrade.from_year"]
+what = "First year the improvement can be had."
+stands_for = "When it was in use in the region, not when it was first invented. Owners still decide whether and where it is built."
+higher = "Later arrival."
+basis = "broad"
+
+["recipe.upgrade.gain"]
+what = "Added to output, as a share of the unimproved output."
+stands_for = "One figure for a bundle of changes: a new rotation meant clover, enclosure, drainage and livestock together."
+higher = "Faster growth of output."
+basis = "guess"
+
+["recipe.upgrade.cost_days"]
+what = "Coin for each unit of daily capacity, in days of the output's usual price."
+stands_for = "Buildings, machines, lost harvests while changing over, and the learning."
+higher = "Slower uptake."
+basis = "guess"
+
+["recipe.upgrade.materials"]
+what = "Goods needed for each unit of daily capacity."
+stands_for = "Timber, iron and brick for mills, drains and engines."
+higher = "Slower uptake where materials are dear."
+basis = "guess"
+
+["labour.workforce"]
+what = "Share of a town's people who work."
+stands_for = "Men, most women and older children, less infants, the old and the sick. By-employments such as winter spinning are not counted apart."
+higher = "More output a head."
+basis = "broad"
+
+["labour.change_share"]
+what = "Most of a poorly paid trade that leaves it at one review."
+stands_for = "Apprenticeship, guild entry, tools, tenancy and family habit all slowed changes of trade."
+higher = "Workers follow pay sooner."
+basis = "guess"
+
+["labour.shared_income"]
+what = "Share of a trade's earnings that goes round the town."
+stands_for = "Kin, credit between neighbours, custom, common rights, and masters feeding their servants spread earnings far beyond those who earned them."
+higher = "More even incomes within a town."
+basis = "guess"
+
+["labour.service_budget"]
+what = "Most of a household's coin left after goods that it spends on services in a day."
+stands_for = "Carters, innkeepers, clergy, teachers and servants lived on what others could spare."
+higher = "More people in services."
+basis = "guess"
+
+["labour.settle_days"]
+what = "Days a new world is rehearsed."
+stands_for = "None: it starts trades near the size they would settle at, instead of making the first years a shake-out."
+basis = "engine"
+
+["labour.shop_hands"]
+what = "Hands that make a workshop."
+stands_for = "Craft shops held a master, a few journeymen and apprentices; one figure also covers farms and mines, which were larger."
+higher = "Fewer, larger workshops."
+basis = "broad"
+
+["labour.shop_most"]
+what = "Most workshops of a kind in a town."
+stands_for = "Limits how finely the model divides a trade."
+basis = "engine"
+
+["labour.shop_outgrown"]
+what = "When another workshop opens."
+stands_for = "A successful master's journeymen setting up for themselves."
+basis = "engine"
+
+["labour.shop_dwindled"]
+what = "When a workshop closes."
+stands_for = "Failed shops taken over by their neighbours."
+basis = "engine"
+
+["labour.shop_worth_opening"]
+what = "Smallest workshop worth opening."
+stands_for = "A new trade needs a living for the master and helpers before anyone risks it."
+higher = "New trades arrive later."
+basis = "guess"
+
+["labour.starved_share"]
+what = "Share of hands below which a trade is starved."
+stands_for = "People in a dying trade left it even for uncertain work."
+higher = "More leave failing trades."
+basis = "guess"
+
+["labour.stockroom_days"]
+what = "Days of stock a workshop holds back (0 = off)."
+stands_for = "Better-off masters could wait for a good price; poor ones sold at once."
+higher = "Steadier work."
+basis = "guess"
+
+["labour.craft_intake"]
+what = "Limit on how fast crafts take learners (0 = off)."
+stands_for = "Apprenticeship of several years, and guilds that limited pupils for each master."
+higher = "Crafts grow faster."
+basis = "guess"
+
+["labour.free_craft_scale"]
+what = "Owners may grow a landless craft past its share a head."
+stands_for = "Merchant capital that gathered many hands to one trade, as in cloth and mining towns."
+basis = "guess"
+
+["labour.owners_share_by_labour"]
+what = "Owners' share follows labour."
+stands_for = "Owners who live from capital rather than from the common purse of the town."
+basis = "guess"
+
+["labour.leavers_to_vacancies"]
+what = "Those let go by services take free places only."
+stands_for = "Word of a free place travels quickly within a town."
+basis = "guess"
+
+["seasons.year_days"]
+what = "Days in a year. 0 for no seasons."
+stands_for = "The farming year: harvest in autumn, hungry gap in spring."
+basis = "engine"
+
+["seasons.length"]
+what = "How long winter is. 1 is even with summer."
+stands_for = "Latitude and the cold centuries of the Little Ice Age."
+higher = "A longer hungry season."
+basis = "broad"
+
+["seasons.depth"]
+what = "How hard winter bites. 0 is none at all."
+stands_for = "Frozen ground, iced harbours and snowed-up roads in one figure."
+higher = "A harder winter."
+basis = "broad"
+
+["haulage.haul"]
+what = "Share of a hand's output spent carrying a unit of bulk for a day."
+stands_for = "The time peasants and their teams lost on the way to field and market."
+higher = "Land far from town is worth less."
+basis = "guess"
+
+["haulage.km_per_day"]
+what = "A cart's going on open ground."
+stands_for = "An ox or horse cart on dry unmade roads made some 20 to 30 km a day."
+higher = "Farther fields can be used."
+basis = "broad"
+
+["haulage.cost"]
+what = "Difficulty of each kind of ground for hauling, against open country."
+stands_for = "Mud, slopes and lack of bridges; water stands far lower because boats carried the same load with far fewer hands and beasts."
+higher = "Harder ground."
+basis = "guess"
+
+# ---- Markets and prices ----
+
+["market.price_elasticity"]
+what = "How hard prices answer scarcity."
+stands_for = "How sharply buyers bid up a short harvest. Gregory King's old rule had grain prices rise far more than in step with a shortfall."
+higher = "Sharper dearth prices."
+basis = "guess"
+
+["market.toll"]
+what = "Coin taken on each unit sold in a market."
+stands_for = "Market tolls, weighing fees and stallage together."
+higher = "Less petty trade."
+basis = "guess"
+
+["market.stall_bulk_per_day"]
+what = "Bulk a stall loads or unloads in a day (loading takes time)."
+stands_for = "How fast carts were unloaded, weighed and sold."
+higher = "More trade through each stall."
+basis = "guess"
+
+["market.berth_bulk_per_day"]
+what = "Bulk a berth loads or unloads in a day."
+stands_for = "Lighters, cranes, porters and tides. Steam-age quays were several times faster, hence the higher 1850 value."
+higher = "More trade through each berth."
+basis = "guess"
+
+["market.margin"]
+what = "Gap between what a market asks and what it pays, as a share of the price."
+stands_for = "The dealer's living: risk, waiting, spoilage and bargaining strength."
+higher = "Towns trade less with each other."
+basis = "broad"
+
+["market.demand_days"]
+what = "Days over which a town's demand follows what it eats."
+stands_for = "Habit: diets change slowly."
+higher = "Slower to change."
+basis = "engine"
+
+["market.novelty_share"]
+what = "Share of meals for which every food is stocked, eaten or not."
+stands_for = "Dealers kept a little of everything in case of dearth or feast."
+higher = "Foods stocked more alike."
+basis = "guess"
+
+["market.instant_news"]
+what = "Everyone knows every price at once. Off, news travels with traders."
+stands_for = "Off is history: news went at the speed of a rider or a ship until the telegraph."
+basis = "engine"
+
+["market.stock_days"]
+what = "Days of use a market aims to hold."
+stands_for = "Working stock of merchants, bakers and town granaries."
+higher = "Steadier prices, more coin tied up."
+basis = "guess"
+
+["market.shelf_lives"]
+what = "Holds no more than this many times the days a good takes to spoil."
+stands_for = "Nobody lays in fish they cannot sell in time."
+basis = "guess"
+
+["market.reserve_output"]
+what = "A workshop keeps cash for the inputs of this many times what it last made."
+stands_for = "Working capital, and how readily a master got materials on credit."
+higher = "Shops recover faster."
+basis = "guess"
+
+["market.min_stock"]
+what = "Least a market aims to hold."
+stands_for = "None: keeps tiny markets from wild prices."
+basis = "engine"
+
+["market.scarcity_min"]
+what = "Lowest that plenty can push a price, against usual."
+stands_for = "Even in a glut a good fetched something, for feed or fuel."
+basis = "engine"
+
+["market.scarcity_max"]
+what = "Highest that want can push a price, against usual."
+stands_for = "In the worst famines grain rose to several times its usual price before people simply went without."
+higher = "Dearer famines."
+basis = "broad"
+
+["market.glut_from"]
+what = "Times its aim at which a market is glutted."
+stands_for = "How far a town could store or use a surplus before it went to waste."
+basis = "guess"
+
+["market.glut_full"]
+what = "Times its aim at which more is worth nothing."
+stands_for = "See market.glut_from."
+basis = "guess"
+
+["market.worthless_price"]
+what = "Price of what nobody can use, against the usual price."
+stands_for = "None: keeps prices above nought."
+basis = "engine"
+
+["market.makers_price"]
+what = "Least paid to makers in a glut, against the usual price."
+stands_for = "The living below which craftsmen and peasants would not sell."
+higher = "Makers are better sheltered."
+basis = "guess"
+
+["market.reserve_price"]
+what = "Below this share of the usual price sellers hold back."
+stands_for = "Sellers wait for a better day while they can afford to."
+higher = "Firmer prices in a glut."
+basis = "guess"
+
+["market.work_floor"]
+what = "Below this share of the usual price makers stop work."
+stands_for = "Work not worth doing is left; the hands go to the field, the wood or idleness."
+higher = "Earlier stoppages."
+basis = "guess"
+
+["market.crafts_stop_on_cost"]
+what = "Work that buys inputs has no price floor; it stops when it no longer pays for them."
+stands_for = "A master who must buy materials reckons cost first."
+basis = "guess"
+
+["market.true_craft_margin"]
+what = "Workshops weigh what they are really paid against what they really pay."
+stands_for = "A master's own reckoning of what is left after tolls and debts."
+basis = "guess"
+
+["market.stake_new_shops"]
+what = "Owners put up a new workshop's first coin for inputs."
+stands_for = "Merchants and kin who lent a new master the first stock, as in the putting-out trades."
+basis = "guess"
+
+["market.work_margin"]
+what = "Inputs may cost up to this share of what the work sells for."
+stands_for = "What a master needs over materials to live."
+higher = "Crafts bear dearer inputs."
+basis = "guess"
+
+["market.coin_factor_min"]
+what = "Lowest a poor town's purse can push its prices."
+stands_for = "Poor inland towns had low prices because coin was scarce there. Too wide a range between least and most drives towns' grain prices too far apart (Q-056)."
+higher = "Prices nearer alike."
+basis = "guess"
+
+["market.coin_factor_max"]
+what = "Highest a rich town's purse can push its prices."
+stands_for = "Rich ports were dear places to live. See market.coin_factor_min."
+higher = "Dearer rich towns."
+basis = "guess"
+
+["market.market_coin_per_head"]
+what = "Coin each inhabitant's market has when the world begins."
+stands_for = "Merchants' ready money and the credit they had with each other."
+higher = "Easier trade at the start."
+basis = "guess"
+
+["market.household_coin_per_head"]
+what = "Coin households open with."
+stands_for = "Coin in purses and chests around 1400, when silver was short across Europe."
+higher = "Higher prices all round."
+basis = "guess"
+
+["market.workshop_cash"]
+what = "Coin a workshop opens with."
+stands_for = "A master's ready money."
+basis = "guess"
+
+["market.people_per_stall"]
+what = "People for each market stall at the start."
+stands_for = "How large a market place a town had been granted and had built."
+higher = "Crowded markets."
+basis = "guess"
+
+["market.people_per_berth"]
+what = "People for each berth at the start."
+stands_for = "See market.people_per_stall."
+higher = "Crowded quays."
+basis = "guess"
+
+["market.min_stalls"]
+what = "Fewest stalls a town has."
+stands_for = "Even a village green held a few carts."
+basis = "guess"
+
+["market.min_berths"]
+what = "Fewest berths a harbour has."
+stands_for = "A beach or jetty."
+basis = "guess"
+
+["market.mixed_cargo"]
+what = "A boat fills its hold with further goods for the same port."
+stands_for = "Ships' masters loaded for many merchants at once; a full hold of one good was the exception."
+basis = "broad"
+
+["market.share_goods_budget"]
+what = "Coin short of the whole basket is split across all goods."
+stands_for = "Households went short of a little of everything rather than all of one thing."
+basis = "guess"
+
+["market.demand_substitutes"]
+what = "A town short of an input also stocks its stand-in."
+stands_for = "Dealers stocked second-best fuels and materials when the best ran short."
+basis = "guess"
+
+["market.stock_for_hands"]
+what = "Markets stock for the hands there are, not only what was made."
+stands_for = "Dealers supplied idle workshops in hope of trade."
+basis = "guess"
+
+["market.demand_as_worked"]
+what = "Markets aim at what workshops use now (1400 only)."
+stands_for = "Dealers ordered by what shops used of late, not by what they might use."
+basis = "guess"
+
+["market.hold_winter_store"]
+what = "Markets keep the winter barn store (1400 only)."
+stands_for = "Barns and granaries filled at harvest had to last until the next."
+basis = "broad"
+
+["market.sub_day_routes"]
+what = "Trips are charged by true length, not whole days."
+stands_for = "None: a matter of exact reckoning."
+basis = "engine"
+
+["market.least_people_priced"]
+what = "Smallest town size used in pricing (1 = no floor)."
+stands_for = "None: a matter of exact reckoning."
+basis = "engine"
+
+["market.room_grows"]
+what = "Free stalls and berths as a town grows."
+stands_for = "Off is nearer history: market halls and quays were built and paid for."
+basis = "guess"
+
+["market.freight_by_vehicle"]
+what = "Food orders and merchants pay by the vehicle that does the run."
+stands_for = "Water carriage cost a small fraction of land carriage, so who could be fed depended on the river or coast."
+basis = "broad"
+
+["market.credit_floats"]
+what = "A market in debt pays less, down to nothing at this many floats."
+stands_for = "Bills of exchange, running accounts and trust between merchants, which stretched scarce coin many times over."
+higher = "Trade halts less often for want of coin."
+basis = "guess"
+
+["market.unpaid"]
+what = "What a market without coin does (credit, consign or wait)."
+stands_for = "Whether sellers gave credit, sent goods on commission or waited for coin."
+basis = "guess"
+
+["market.consign_spoils_own"]
+what = "Under consignment, spoilage falls on the sender."
+stands_for = "In commission trade the owner bore the risk until sale."
+basis = "broad"
+
+["market.keep_floats"]
+what = "Floats of coin a market keeps before paying the town."
+stands_for = "The working balance a merchant kept rather than spent."
+higher = "Less coin in the town's hands."
+basis = "guess"
+
+["market.sweep"]
+what = "Share of spare market coin paid to the town a day."
+stands_for = "How soon dealers' earnings were spent in the town."
+higher = "Coin returns to households sooner."
+basis = "guess"
+
+["market.wage_sweep"]
+what = "Share of a workshop's spare coin paid out a day (1 = all at once, the old rule)."
+stands_for = "Whether wages were paid daily or a shop's takings kept against bad weeks."
+higher = "Coin returns to households sooner."
+basis = "guess"
+
+["market.offtake_days"]
+what = "Loads count as demand (0 = off)."
+stands_for = "Dealers learned to stock for the carriers who came to load."
+higher = "More export trade."
+basis = "guess"
+
+["market.own_food"]
+what = "Makers keep food for their own table (0 = off)."
+stands_for = "Peasants ate first and sold what was left; most food never saw a market."
+higher = "Villages safer, towns hungrier in dearth."
+basis = "broad"
+
+["market.export_demand"]
+what = "Overseas demand counts as a port's own (0 = off)."
+stands_for = "Port merchants who bought for foreign orders."
+higher = "More export trade."
+basis = "guess"
+
+["market.poor_sell_cheaper"]
+what = "Poor towns sell surplus cheaper."
+stands_for = "Rent, tax and debt forced poor places to sell after harvest at low prices."
+basis = "guess"
+
+["market.outside_news_daily"]
+what = "News from abroad daily."
+stands_for = "Merchants' letters, regular only from the age of posts."
+basis = "engine"
+
+["market.fetch_backhaul"]
+what = "Loads taken on fetching trips."
+stands_for = "Carriers rarely went out empty if they could help it."
+basis = "broad"
+
+# ---- Merchants, granaries and stores ----
+
+["merchants.from_people"]
+what = "Towns of this many people have merchants."
+stands_for = "Wholesale merchants lived in towns with a chartered market and enough custom."
+higher = "Fewer trading towns."
+basis = "guess"
+
+["merchants.goods"]
+what = "What merchants deal in."
+stands_for = "Goods that keep: grain, salt, wool, metal."
+basis = "broad"
+
+["merchants.stake_per_head"]
+what = "Coin for each inhabitant put up to start the merchants."
+stands_for = "Family fortunes and partnerships that began the great houses."
+higher = "Larger dealings."
+basis = "guess"
+
+["merchants.buy_below"]
+what = "They buy under this share of the usual price."
+stands_for = "The merchant's patience: buy at harvest, sell in spring."
+higher = "They buy more often."
+basis = "guess"
+
+["merchants.buy_above_target"]
+what = "Merchants buy above this share of a market target."
+stands_for = "Town law forbade buying up food before townspeople had their fill (forestalling and regrating)."
+higher = "Merchants wait for real plenty."
+basis = "guess"
+
+["merchants.sell_to_ships"]
+what = "Ships and trains load from merchants' stores."
+stands_for = "Wholesale from the warehouse to the ship."
+basis = "guess"
+
+["merchants.sell_above"]
+what = "They sell over this share of the usual price."
+stands_for = "See merchants.buy_below."
+higher = "They hold longer."
+basis = "guess"
+
+["merchants.memory_days"]
+what = "Days over which the usual price is reckoned."
+stands_for = "A merchant remembered some harvests, not only the last."
+higher = "Slower to follow change."
+basis = "guess"
+
+["merchants.hold_days"]
+what = "Days of the town's use they will hold."
+stands_for = "Capital and barn room set against the risk of rot, fire and seizure."
+higher = "Milder dearths."
+basis = "guess"
+
+["merchants.lot_days"]
+what = "Days of use bought or sold in a day."
+stands_for = "None: keeps one purchase from moving the whole market."
+basis = "engine"
+
+["merchants.cargo_days"]
+what = "Days of use sent for in one cargo."
+stands_for = "A shipload was worth sending for; a sack was not."
+higher = "Fewer, larger cargoes."
+basis = "guess"
+
+["merchants.order_days"]
+what = "How often they look for a cargo."
+stands_for = "How often letters went out."
+basis = "engine"
+
+["merchants.freight"]
+what = "Coin to carry a unit of bulk for a day."
+stands_for = "Carriers' hire, tolls on the way and loss in transit."
+higher = "Dearer long trade."
+basis = "guess"
+
+["merchants.payout_days"]
+what = "How often merchants pay out."
+stands_for = "Merchants' households spent, built and married on the profits."
+higher = "Coin leaves the town's trade later."
+basis = "guess"
+
+["provision.from_people"]
+what = "Smallest town that orders food (1850 value: see Q-004)."
+stands_for = "Large towns sent buyers out into the country and kept town granaries; small ones lived from their own fields."
+higher = "Fewer towns buy ahead."
+basis = "broad"
+
+["provision.deficit_below"]
+what = "Small hungry towns order food too (0 = off)."
+stands_for = "Upland and mining places lived on grain brought in."
+higher = "More places buy ahead."
+basis = "guess"
+
+["provision.cover_days"]
+what = "Days of food a town tries to hold or have coming."
+stands_for = "Town granaries and bakers' stocks."
+higher = "Safer large towns, emptier country."
+basis = "guess"
+
+["provision.order_days"]
+what = "The gap is ordered over this many days."
+stands_for = "None: smooths orders."
+basis = "engine"
+
+["provision.keep_days"]
+what = "Days of its own use a supplier will not part with."
+stands_for = "Villages and lords who stopped grain leaving in dearth."
+higher = "Country is safer, towns hungrier."
+basis = "guess"
+
+["provision.freight"]
+what = "Coin to carry a unit of bulk for a day."
+stands_for = "See merchants.freight."
+higher = "Dearer food in towns."
+basis = "guess"
+
+["provision.goods"]
+what = "The foods ordered."
+stands_for = "Grain above all, and salted fish."
+basis = "broad"
+
+["provision.export.reserve_days"]
+what = "Days of its own use a supplier keeps before exporting."
+stands_for = "Export bans and unease whenever grain ran short at home."
+higher = "Less grain leaves."
+basis = "guess"
+
+["provision.export.cargo_days"]
+what = "Days of overseas demand the quays gather."
+stands_for = "Baltic granaries that filled over winter for the spring fleet."
+higher = "Larger stores for export."
+basis = "guess"
+
+["provision.export.quay_prices"]
+what = "A glut on a quay sells at a price ships can pay."
+stands_for = "Grain on the quay was priced for Amsterdam, not for the townspeople."
+basis = "guess"
+
+["store.goods"]
+what = "What is kept there."
+stands_for = "Barns, cellars and yards suited different goods."
+basis = "broad"
+
+["store.space_per_head"]
+what = "Room for each inhabitant."
+stands_for = "Barns, lofts and cellars of every household counted together."
+higher = "Harvests last longer."
+basis = "guess"
+
+["store.least"]
+what = "Least room a town has."
+stands_for = "None: keeps the smallest places working."
+basis = "engine"
+
+["store.spoil_factor"]
+what = "Share of the usual spoiling that happens there."
+stands_for = "Raised floors, dry lofts, cats and salt."
+higher = "More waste."
+basis = "guess"
+
+["store.keep_days"]
+what = "Days of use makers try to lay by, whatever the price."
+stands_for = "Peasants filled the barn before they sold: safety came before profit."
+higher = "Milder springs, less sold at harvest."
+basis = "guess"
+
+# ---- Carriers and roads ----
+
+["transport.from_year"]
+what = "First year a trader can buy one."
+stands_for = "When it was in common use in the region, which lagged behind its invention."
+higher = "Later arrival."
+basis = "broad"
+
+["transport.capacity"]
+what = "Load units it carries."
+stands_for = "The usual vessel or wagon of its day, not the largest."
+higher = "Cheaper bulk trade."
+basis = "broad"
+
+["transport.km_per_day"]
+what = "Kilometres a day in good going."
+stands_for = "Stops, nights, tides and waiting for wind are counted in."
+higher = "Wider markets."
+basis = "broad"
+
+["transport.cost_per_day"]
+what = "Coin a day under way."
+stands_for = "Crew, fodder, repairs, tolls and the risk that insurance came to cover."
+higher = "Goods travel less far."
+basis = "guess"
+
+["transport.price"]
+what = "Coin to buy one."
+stands_for = "A ship was owned in shares by many, because few could pay for one alone."
+higher = "Fewer carriers."
+basis = "guess"
+
+["transport.share"]
+what = "Share of traders who start with one."
+stands_for = "The mix of pedlars, carters and shipmasters at the opening year."
+basis = "guess"
+
+["transport.quay"]
+what = "Loads at a harbour rather than at the market gate."
+basis = "broad"
+
+["transport.downstream"]
+what = "Cost of a step down a river, against still water."
+stands_for = "The current did the work."
+higher = "Less river trade."
+basis = "guess"
+
+["transport.upstream"]
+what = "Cost of a step up a river, against still water."
+stands_for = "Hauling by men or horses from the bank took several times as long."
+higher = "Less trade inland."
+basis = "guess"
+
+["transport.needs"]
+what = "A work both towns must have built, as a railway needs stations."
+stands_for = "Railways and canals joined only the places that paid for them."
+basis = "broad"
+
+["transport.cost"]
+what = "Difficulty of each kind of ground. Ground left out cannot be crossed."
+stands_for = "Mud, slopes, fords and forest."
+higher = "Harder going."
+basis = "guess"
+
+["traders.count"]
+what = "Traders the world opens with."
+stands_for = "One stands for a whole firm of carriers, not one person."
+higher = "More trade at first."
+basis = "guess"
+
+["traders.starting_cash"]
+what = "Coin a trader starts with."
+stands_for = "Savings, a dowry or a partner's stake."
+higher = "Bolder trade at first."
+basis = "guess"
+
+["traders.markets_known"]
+what = "Towns on a trader's round."
+stands_for = "What one person could keep track of by letters, kin and fairs."
+higher = "Better matched prices."
+basis = "guess"
+
+["traders.wander"]
+what = "Chance a day that an idle trader tries a town they have heard of."
+stands_for = "Curiosity and rumour that opened new routes."
+higher = "Routes change sooner."
+basis = "guess"
+
+["traders.sell_floor"]
+what = "A load is not sold below this share of cost."
+stands_for = "A merchant hates to sell at a loss."
+higher = "Goods wait longer for a buyer."
+basis = "guess"
+
+["traders.patience_days"]
+what = "Days a trader holds a load for a better price."
+stands_for = "Keep, spoilage and creditors end every wait."
+higher = "Longer waits."
+basis = "guess"
+
+["traders.capital_per_load"]
+what = "Coin a trader keeps for each unit of hold."
+stands_for = "Working capital was needed in step with the vessel."
+higher = "Fuller loads."
+basis = "guess"
+
+["traders.grow.review_days"]
+what = "Days between reviews."
+stands_for = "None."
+basis = "engine"
+
+["traders.grow.payback_days"]
+what = "A new carrier is staked where it would repay vehicle and load within this many days."
+stands_for = "Shares in ships were expected to pay well, as many were lost."
+higher = "More carriers."
+basis = "guess"
+
+["traders.grow.judged_days"]
+what = "Days over which a carrier is judged."
+stands_for = "How long a family could live on savings."
+higher = "Carriers hold on longer."
+basis = "guess"
+
+["traders.grow.living_meals"]
+what = "A living, in meals a day at the price of the cheapest food."
+stands_for = "Food for the carrier and part of a household, little more."
+higher = "Fewer carriers."
+basis = "broad"
+
+["roads.fade_per_day"]
+what = "Share of traffic forgotten each day."
+stands_for = "Ruts wash out and brambles close a way nobody uses."
+higher = "Fewer lasting roads."
+basis = "guess"
+
+["roads.review_days"]
+what = "Days between reviews."
+stands_for = "None."
+basis = "engine"
+
+["roads.track_traffic"]
+what = "Traffic that makes a track."
+stands_for = "Most roads were worn, not built, and kept up by those who lived beside them."
+higher = "Fewer tracks."
+basis = "guess"
+
+["roads.road_traffic"]
+what = "Traffic that makes a road."
+stands_for = "Road duty, and later turnpikes that charged those who used them."
+higher = "Fewer roads."
+basis = "guess"
+
+["roads.track_cost"]
+what = "Difficulty on a track, against open country."
+higher = "Worse tracks."
+basis = "guess"
+
+["roads.road_cost"]
+what = "Difficulty on a road, against open country."
+stands_for = "Unpaved roads were poor in wet months; metalled ones came in the 18th century."
+higher = "Worse roads."
+basis = "guess"
+
+["bandits.chance_per_day"]
+what = "Chance each day that a land trader is robbed in open country."
+stands_for = "Highwaymen, disbanded soldiers and feuding knights. Order improved greatly between 1400 and 1850, hence the lower later value."
+higher = "Less land trade."
+basis = "guess"
+
+["bandits.road_safety"]
+what = "Share of that a fully worn road removes."
+stands_for = "Company, inns and patrols on busy roads."
+higher = "Safer busy roads."
+basis = "guess"
+
+["bandits.coin_taken"]
+what = "Share of coin taken."
+stands_for = "What a robber found, and what stayed hidden."
+higher = "Costlier robberies."
+basis = "guess"
+
+["bandits.sea_chance"]
+what = "Chance each day that a boat is taken."
+stands_for = "Piracy such as the Victual Brothers' in the Baltic about 1400, and privateers in wartime."
+higher = "Less sea trade."
+basis = "guess"
+
+# ---- People: births, deaths and moving ----
+
+["people.births_per_year"]
+what = "Births a year in a well-fed town, as a share of its people."
+stands_for = "Age at marriage, the share who never married, nursing and household formation. In north-west Europe people married late, which held births at some 30 to 38 in 1,000 (historical_benchmarks.md, section 2)."
+higher = "Faster growth."
+basis = "sourced"
+
+["people.deaths_per_year"]
+what = "Ordinary deaths a year, as a share of the people."
+stands_for = "All the usual sickness, childbirth, accident and age, infants above all. Hunger, plague and war come on top (historical_benchmarks.md, section 2)."
+higher = "Slower growth."
+basis = "sourced"
+
+["people.hunger_deaths_per_year"]
+what = "Added to the death rate where there is no food at all."
+stands_for = "Most famine dead were killed by the fevers that travelled with hunger, not by starving outright. Poor relief and railways made this milder by 1850."
+higher = "Deadlier dearths."
+basis = "broad"
+
+["people.memory_days"]
+what = "Days over which a town's reputation for food is formed."
+stands_for = "How long people went by what they had heard."
+higher = "Slower to react."
+basis = "guess"
+
+["people.review_days"]
+what = "Days between households weighing up a move."
+stands_for = "Leases and hirings mostly ran by the year, so real moves clustered at Michaelmas or Martinmas."
+basis = "engine"
+
+["people.move_share"]
+what = "Share of a discontented town that weighs up a move each time."
+stands_for = "Kin, land, debts and fear of the road held most people where they were."
+higher = "More movement."
+basis = "guess"
+
+["people.group"]
+what = "People who move together."
+stands_for = "A family."
+basis = "engine"
+
+["people.content"]
+what = "Share of meals above which nobody thinks of leaving."
+stands_for = "Hunger, not hope of gain, drove the poorest to move."
+higher = "More leave."
+basis = "guess"
+
+["people.better_by"]
+what = "How much better fed another town must be."
+stands_for = "The gain that would outweigh leaving home."
+higher = "Fewer move."
+basis = "guess"
+
+["people.town_pull"]
+what = "Pull of larger towns on movers."
+stands_for = "Everything besides food that drew young people to town: service, apprenticeship, marriage, company, charity and freedom from a lord. Early towns buried more than they baptised, and lived on this stream."
+higher = "Faster town growth."
+basis = "guess"
+
+["people.wage_pull"]
+what = "Move only for comparable wages."
+stands_for = "Whether movers judged by pay. Many went for freedom or kin, or had no true picture of town wages."
+basis = "guess"
+
+["people.hear_days"]
+what = "Days' walk within which households hear of a town."
+stands_for = "Most moves in early modern Europe were short, under a day or two's walk."
+higher = "Longer moves."
+basis = "guess"
+
+["people.travel_cost_per_day"]
+what = "Coin a day on the road."
+stands_for = "Bread, lodging and lost pay."
+higher = "Fewer poor movers."
+basis = "guess"
+
+["people.destitute_share"]
+what = "Chance that a group which cannot pay leaves anyway."
+stands_for = "Vagrants and runaways, whom town and parish tried to turn back."
+higher = "More vagrants."
+basis = "guess"
+
+["people.house_size"]
+what = "People to a house."
+stands_for = "Households of four to six were usual in north-west Europe: parents, children and servants."
+higher = "Fewer houses."
+basis = "broad"
+
+["people.house_cost"]
+what = "Coin for a new house."
+stands_for = "Materials and carpenters' pay, less what neighbours did for nothing."
+higher = "Movers stay away."
+basis = "guess"
+
+["people.empty_house_cost"]
+what = "Coin for a house standing empty."
+stands_for = "After the plague empty holdings went for little, which drew tenants."
+basis = "guess"
+
+["people.house_decay_per_day"]
+what = "Share of empty houses lost each day."
+stands_for = "Timber and thatch rot within a few years without a fire inside; deserted villages vanished in a generation."
+higher = "Ruins vanish sooner."
+basis = "guess"
+
+["people.own_labour"]
+what = "Saving for households that build their own house."
+stands_for = "Peasants raised their own frames with neighbours' help."
+higher = "More of the poor can settle."
+basis = "guess"
+
+["people.comfort_most"]
+what = "Most a well-off household buys, against its usual goods."
+stands_for = "The larger wardrobes and fuller tables of those who prospered."
+higher = "More demand for crafts."
+basis = "guess"
+
+["people.comfort_plenty"]
+what = "Times the cost of the usual goods a budget must be before it buys more."
+stands_for = "Thrift, sumptuary laws and little to buy."
+higher = "Savings pile up."
+basis = "guess"
+
+["people.diet_dearer"]
+what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)."
+stands_for = "People held to their customary bread, beer and meat until the price forced coarser food on them."
+higher = "Diets hold longer."
+basis = "guess"
+
+["people.alms"]
+what = "Alms to the poor."
+stands_for = "Church teaching, guild chests, almshouses and gifts at the door. Beggars and poorhouses are not drawn apart yet (Q-058)."
+higher = "The poor are better fed."
+basis = "guess"
+
+["people.alms_below"]
+what = "Fed share below which alms are given."
+stands_for = "Whom a community counted as poor and deserving."
+higher = "More are helped."
+basis = "guess"
+
+["people.alms_meals"]
+what = "Alms counted in meals (0 = in coin)."
+stands_for = "See people.alms_below."
+higher = "More are helped."
+basis = "guess"
+
+["people.crowding_from"]
+what = "Town size above which crowding kills (0 = off)."
+stands_for = "Filth, bad wells and close quarters: large towns before clean water killed more than were born in them."
+higher = "Only the largest towns are deadly."
+basis = "broad"
+
+["people.crowding_deaths"]
+what = "Deaths added in crowded towns."
+stands_for = "See people.crowding_from."
+higher = "Deadlier towns."
+basis = "guess"
+
+["people.unhoused_deaths"]
+what = "Extra deaths without a roof (0 = off)."
+stands_for = "Cold, wet and sickness among those sleeping in barns, porches and streets (Q-058)."
+higher = "Homelessness kills more."
+basis = "guess"
+
+["founding.chance"]
+what = "Chance, each time households weigh moving, that a town sends out a party."
+stands_for = "Land hunger, lords and locators who offered years free of rent."
+higher = "Faster settlement."
+basis = "guess"
+
+["founding.hungry_times"]
+what = "How many times likelier a hungry town is to send one."
+stands_for = "Dearth pushed younger sons out to clear land."
+basis = "guess"
+
+["founding.min_town"]
+what = "Smallest town to send one."
+basis = "guess"
+
+["founding.party"]
+what = "People in a party."
+stands_for = "A dozen or two households commonly shared out a new village."
+basis = "guess"
+
+["founding.range_tiles"]
+what = "How far they go."
+stands_for = "Within reach of kin and the old market."
+higher = "Wider settlement."
+basis = "guess"
+
+["founding.spacing_tiles"]
+what = "Least distance to any other town."
+stands_for = "Market law often kept rival markets a few hours' walk apart."
+higher = "Fewer new towns."
+basis = "broad"
+
+["founding.food_margin"]
+what = "Food the land must offer, against what the party eats."
+stands_for = "A margin for bad years, rent and seed."
+higher = "Only good land is settled."
+basis = "guess"
+
+["founding.coin_per_head"]
+what = "Coin each settler needs beyond the journey."
+stands_for = "A year's food, seed, tools and a beast before the first harvest."
+higher = "Fewer settlements."
+basis = "guess"
+
+["founding.max_towns"]
+what = "Most settlements on the map."
+stands_for = "None: keeps the run quick."
+basis = "engine"
+
+# ---- Wealth, owners and new building ----
+
+["tier.share"]
+what = "Share of the people in this class."
+stands_for = "Burghers and masters were a small part of a town, commoners the rest; the middle class grew by 1850."
+basis = "broad"
+
+["tier.means"]
+what = "How much of the coin the class holds, against others."
+stands_for = "Inheritance, office, land and trade."
+higher = "A more unequal town."
+basis = "guess"
+
+["tier.meals"]
+what = "Meals a head wanted in a day."
+stands_for = "Food, with some of it as drink and waste."
+higher = "More food needed."
+basis = "broad"
+
+["tier.goods"]
+what = "Goods a head wanted in a day besides food."
+stands_for = "A usual year's cloth, tools, salt, beer and fuel spread over its days."
+higher = "More demand for crafts."
+basis = "guess"
+
+["tier.instead"]
+what = "A wanted good that another meets as well."
+stands_for = "Coal for firewood, cotton for wool: the cheaper won."
+basis = "broad"
+
+["tier.diet"]
+what = "Part of the meals taken as a particular food though another is cheaper."
+stands_for = "Custom, fasting rules and taste."
+basis = "guess"
+
+["tier.spend"]
+what = "How coin left after food is shared out."
+stands_for = "Budgets of the time: clothing and fuel first, comforts later."
+basis = "guess"
+
+["ownership.owners"]
+what = "The class that owns instead of working a trade."
+stands_for = "Burghers and merchants in 1400, the middle class and millowners in 1850."
+basis = "broad"
+
+["ownership.capital_share"]
+what = "The owners' share of what workshops and land earn."
+stands_for = "Small while craftsmen owned their tools, large once mills, mines and engines were owned by others. That is why 1400 and 1850 differ."
+higher = "More unequal, more invested."
+basis = "broad"
+
+["ownership.land_rent"]
+what = "The lords' share of what land earns."
+stands_for = "Rents, dues and labour service put into coin."
+higher = "Richer lords."
+basis = "guess"
+
+["ownership.tithe"]
+what = "Share of village land earnings sent to the lord's town."
+stands_for = "The church's tenth, with great landowners' rents spent where they lived."
+higher = "Towns gain from the country."
+basis = "broad"
+
+["ownership.losses_from_owners_only"]
+what = "Market losses fall on owners alone."
+stands_for = "Merchants bore their own failures; the poor were not called on."
+basis = "guess"
+
+["ownership.losses_spare_days"]
+what = "Days of food owners keep when a market's losses are called in (0 = none)."
+stands_for = "Bankruptcy custom left a debtor enough to live."
+higher = "Owners are spared more."
+basis = "guess"
+
+["investment.review_days"]
+what = "Days between reviews."
+stands_for = "None."
+basis = "engine"
+
+["investment.reserve_per_head"]
+what = "Coin an owner keeps before building."
+stands_for = "Dowries, bad years and standing came before profit."
+higher = "Less building."
+basis = "guess"
+
+["investment.most_spent"]
+what = "Share of the rest put in at one review."
+stands_for = "Caution: few staked a fortune on one mill."
+higher = "Faster building."
+basis = "guess"
+
+["investment.workshops.step"]
+what = "Growth at a time, as a share of the workshop."
+stands_for = "None."
+basis = "engine"
+
+["investment.workshops.most_times"]
+what = "Most a workshop can grow to, against its first size."
+stands_for = "Water, site, skill and guild limits."
+higher = "Larger works."
+basis = "guess"
+
+["investment.workshops.cost_days"]
+what = "Coin for each unit of daily output, in days of its price."
+stands_for = "Buildings, gear and stock."
+higher = "Less building."
+basis = "guess"
+
+["investment.workshops.payback_days"]
+what = "Not built unless it repays within this many days."
+stands_for = "Interest, risk and how far ahead people dared to plan. Security of property and cheaper credit lengthened it over the centuries."
+higher = "More is built."
+basis = "guess"
+
+["investment.workshops.full_gain"]
+what = "An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone."
+stands_for = "An owner who counts all an improvement brings, not only their own share."
+basis = "guess"
+
+["investment.workshops.any_order"]
+what = "Upgrades may be taken in any order."
+stands_for = "Improvements were picked up piecemeal."
+basis = "guess"
+
+["investment.workshops.wear_per_day"]
+what = "Share of what was added that wears away each day."
+stands_for = "Decay and breakage."
+higher = "Less capital stands."
+basis = "guess"
+
+["investment.workshops.materials"]
+what = "Goods needed for the work."
+basis = "guess"
+
+["investment.stores.full"]
+what = "How full stores are before they are enlarged."
+higher = "Later building."
+basis = "guess"
+
+["investment.stores.step"]
+what = "Share of usual room added at a time."
+stands_for = "None."
+basis = "engine"
+
+["investment.stores.cost"]
+what = "Coin for each load of room."
+stands_for = "Timber-framed granaries, later brick warehouses."
+higher = "Less storage."
+basis = "guess"
+
+["investment.stores.wear_per_day"]
+what = "Share of what was added that wears away each day."
+stands_for = "Decay and fire."
+basis = "guess"
+
+["investment.stores.materials"]
+what = "Goods needed for the work."
+basis = "guess"
+
+["investment.room.turned_a_day"]
+what = "Traders turned away a day before a stall or berth is added."
+stands_for = "Complaint and lost tolls moved a town to build."
+higher = "Later building."
+basis = "guess"
+
+["investment.room.stall_cost"]
+what = "Coin for a stall."
+basis = "guess"
+
+["investment.room.berth_cost"]
+what = "Coin for a berth."
+stands_for = "Piles, planking and dredging."
+basis = "guess"
+
+["investment.room.materials"]
+what = "Goods needed for the work."
+basis = "guess"
+
+["mint.pace"]
+what = "Share of the coin that is wanting struck each month."
+stands_for = "New silver from the mines and trade, against coin worn, hoarded or sent east. Real supply came in waves: scarce about 1400 to 1460, plentiful after 1540."
+higher = "Prices hold steadier as people multiply."
+basis = "guess"
+
+["mint.follow_output"]
+what = "New coin keeps pace with what is made, where that grows faster than people."
+stands_for = "Coin, bills and later banknotes that grew with trade."
+basis = "guess"
+
+["mint.to_households"]
+what = "Share of new coin that goes round all households, by heads, not to the lords (0 = none)."
+stands_for = "Who first had new money: silver came through mints, princes and merchants, seldom to every household."
+higher = "More coin among the poor."
+basis = "guess"
+
+# ---- Lords, taxes and law ----
+
+["tax.realm_rate"]
+what = "Share of spare coin the realm takes each day."
+stands_for = "Royal and princely taxes, and what of them came back in dearth."
+higher = "More relief, less spending."
+basis = "guess"
+
+["tax.lord_rate"]
+what = "Share a town's lord takes each day besides rent."
+stands_for = "Tallage, fines, mill and oven dues."
+higher = "Richer lords."
+basis = "guess"
+
+["tax.town_rate"]
+what = "Most a town takes each day. It takes only what its posts cost."
+stands_for = "Town rates and excise on beer and bread."
+higher = "Better kept towns."
+basis = "guess"
+
+["tax.free_per_head"]
+what = "Coin a head that is never taxed."
+stands_for = "What a household needs to live; collectors rarely got blood from a stone."
+higher = "The poor are spared."
+basis = "guess"
+
+["tax.relief_share"]
+what = "Part of the realm's takings returned to hungry towns."
+stands_for = "Princes' granaries and remitted taxes. Usually far less than all of it, so the packs are generous."
+higher = "Milder famines."
+basis = "guess"
+
+["tax.relief_by_group"]
+what = "Relief goes to the hungry trades."
+stands_for = "Parish relief that knew its own poor."
+basis = "guess"
+
+["tax.works_per_head"]
+what = "Coin a head a day set aside for public works."
+stands_for = "Building funds from tolls, gifts, indulgences and legacies."
+higher = "Works are built sooner."
+basis = "guess"
+
+["tax.duty"]
+what = "Town duty on what a load fetches (0 = off)."
+stands_for = "Gate and market duties on goods brought in."
+higher = "Less trade."
+basis = "broad"
+
+["tax.poll"]
+what = "Poll tax (0 = off)."
+stands_for = "Poll taxes such as England's of 1377 to 1381, which fell alike on rich and poor and helped to cause a rising."
+higher = "The poor are squeezed."
+basis = "guess"
+
+["work.from_year"]
+what = "First year it can be taken on."
+stands_for = "When such works came into use in the region."
+higher = "Later arrival."
+basis = "broad"
+
+["work.min_people"]
+what = "Only towns of this many people take it on."
+stands_for = "What a community could bear and had need of."
+higher = "Fewer towns have it."
+basis = "guess"
+
+["work.coin_per_head"]
+what = "Builders' pay for each inhabitant."
+stands_for = "A generation's gifts and taxes for a cathedral, a few years' for a well."
+higher = "Slower to build."
+basis = "guess"
+
+["work.materials"]
+what = "Goods for each inhabitant."
+stands_for = "Stone, timber, brick and iron."
+higher = "Slower to build."
+basis = "guess"
+
+["work.days"]
+what = "Fewest days it can be built in."
+stands_for = "Building seasons, scarce masters and money that ran out."
+higher = "Slower to build."
+basis = "guess"
+
+["work.stalls"]
+what = "Market stalls it gives."
+basis = "guess"
+
+["work.berths"]
+what = "Harbour berths it gives."
+basis = "guess"
+
+["work.handling"]
+what = "How many times as fast ships are loaded once it stands."
+stands_for = "Cranes, stone quays and sheds."
+higher = "More sea trade."
+basis = "guess"
+
+["work.stores_lost"]
+what = "Share it takes off stores lost."
+stands_for = "Stone walls and flood banks against fire and water."
+higher = "Safer stores."
+basis = "guess"
+
+["work.extra_deaths"]
+what = "Share it takes off deaths from sickness."
+stands_for = "Quarantine and clean water in an epidemic."
+higher = "Milder epidemics."
+basis = "guess"
+
+["work.paves"]
+what = "It lays the streets in stone."
+basis = "broad"
+
+["work.base_deaths"]
+what = "Share of ordinary deaths spared once built."
+stands_for = "One number may stand for a cluster of changes: with inoculation and vaccination also came nursing, food and changes in the diseases themselves (Q-053, Q-049)."
+higher = "People live longer."
+basis = "guess"
+
+["work.harbour"]
+what = "Only a town on water takes it on."
+basis = "broad"
+
+["work.stock_days"]
+what = "More days of use its market can sit on without the price falling."
+stands_for = "Staple rights and warehouses that made a town the place where goods were gathered."
+higher = "Stronger staple towns."
+basis = "guess"
+
+["work.room"]
+what = "Share more room in every store."
+basis = "guess"
+
+["work.draw"]
+what = "Share more strongly that it draws newcomers."
+stands_for = "Shrines, schools, fairs and work."
+higher = "Faster growth there."
+basis = "guess"
+
+["elite.lords"]
+what = "Lords in the world."
+stands_for = "Princes, bishops and great families, each standing for a whole lordship with its court."
+basis = "broad"
+
+["elite.goods"]
+what = "Units each lord wants in a day."
+stands_for = "A court's table, wardrobe and gifts."
+higher = "More luxury trade."
+basis = "guess"
+
+["elite.fashion_days"]
+what = "Days a fashion lasts."
+stands_for = "Fashions at courts changed over months or years."
+basis = "guess"
+
+["elite.favourite_times"]
+what = "How much more is wanted of the good in fashion."
+basis = "guess"
+
+["elite.household_share"]
+what = "Share of a lord's purse paid out daily where they sit."
+stands_for = "Servants, builders, musicians and guards."
+higher = "Lords' coin returns sooner."
+basis = "guess"
+
+["elite.at_seat"]
+what = "Of that, the share spent at the seat itself."
+stands_for = "Residence towns lived from the court; the rest went to estates."
+higher = "Larger seats."
+basis = "guess"
+
+["elite.patrol_share"]
+what = "Share of a lord's purse spent on patrols each day."
+stands_for = "The peace that lords owed those who paid tolls."
+higher = "Safer roads."
+basis = "guess"
+
+["elite.patrol_cost"]
+what = "What a day of patrols costs for each town."
+basis = "guess"
+
+["elite.patrol_cut"]
+what = "Share of robberies full patrols stop."
+higher = "Safer roads."
+basis = "guess"
+
+["service.per_worker"]
+what = "Times one worker can serve in a day."
+higher = "Fewer hands in services."
+basis = "guess"
+
+["service.fee_meals"]
+what = "What one serving costs, in meals of the cheapest food."
+stands_for = "Day wages measured in bread, which held steadier than wages in coin."
+higher = "Dearer services."
+basis = "guess"
+
+["service.demand"]
+what = "Servings a head wants in a day, by class."
+stands_for = "Inns, schooling, washing, healing and prayer."
+higher = "More people in services."
+basis = "guess"
+
+["service.per_load"]
+what = "Servings for each unit loaded or unloaded."
+stands_for = "Porters and carters at gate and quay."
+higher = "More porters."
+basis = "guess"
+
+["service.street_fee"]
+what = "Coin a workshop pays for each load carried a kilometre through its town."
+stands_for = "Carting through crowded streets."
+higher = "Large towns are dearer to work in."
+basis = "guess"
+
+["service.houses.upkeep"]
+what = "Days' work a house needs each day to stay sound."
+stands_for = "Thatch, daub and timbers renewed every decade or two."
+higher = "More building work."
+basis = "guess"
+
+["service.houses.build"]
+what = "Days' work to build a house."
+stands_for = "A modest timber-framed house; cottages took far less, burgher houses far more."
+higher = "Slower rebuilding."
+basis = "guess"
+
+["service.houses.materials"]
+what = "Goods used in a day's work."
+basis = "guess"
+
+["service.houses.budget"]
+what = "Most of spare household coin spent on houses in a day."
+higher = "Faster building."
+basis = "guess"
+
+["service.houses.keep_per_head"]
+what = "Coin a head left unspent on houses."
+stands_for = "People ate before they built."
+higher = "The poor build less."
+basis = "guess"
+
+["service.houses.own_hands"]
+what = "Share of the houses country people lack that they put up themselves each month, without coin."
+stands_for = "Peasants built with neighbours, of wood and clay from the common, and paid no builder."
+higher = "Villages are rehoused sooner."
+basis = "guess"
+
+["service.post.per_head"]
+what = "Servings a day for each inhabitant."
+stands_for = "How many watchmen, physicians and wardens a town kept."
+higher = "Costlier posts."
+basis = "guess"
+
+["service.post.bandits"]
+what = "Share a full post takes off robberies."
+stands_for = "The watch at the gates."
+basis = "guess"
+
+["service.post.stores_lost"]
+what = "Share a full post takes off stores lost."
+stands_for = "Fire watch and buckets."
+basis = "guess"
+
+["service.post.extra_deaths"]
+what = "Share a full post takes off deaths from sickness."
+stands_for = "Town physicians, pest houses and shut gates."
+basis = "guess"
+
+["policies.lent_days"]
+what = "Days at the start of each year when no meat is eaten."
+stands_for = "Lent, with the year's other fasts left out. In Protestant lands it lapsed after the Reformation."
+higher = "More fish, less meat."
+basis = "broad"
+
+["policies.bannmeile_people"]
+what = "Crafts that make no food are barred below this many heads."
+stands_for = "The Bannmeile: a town's guilds forbade rival craftsmen in the country about it."
+higher = "Crafts kept to larger towns."
+basis = "broad"
+
+["policies.serfdom"]
+what = "A lord's people leave only when destitute, everywhere and for all time."
+stands_for = "Too blunt for any real country: use policies.bonds, which has dates and shares."
+basis = "guess"
+
+["policies.food_price_cap"]
+what = "Most food sells for, in times its usual price. 0 for no ceiling."
+stands_for = "The assize of bread and dearth ceilings, which kept food cheap and often scarce."
+higher = "A looser ceiling."
+basis = "broad"
+
+["policies.embargoed"]
+what = "Markets over the sea with which there is no trade."
+stands_for = "Hanseatic blockades and the Continental System."
+basis = "broad"
+
+["policies.great_war"]
+what = "First and last year of a great war."
+stands_for = "A Thirty Years' War, in which some German lands lost a third or more of their people, most to sickness and hunger."
+basis = "broad"
+
+["policies.free_from_people"]
+what = "From this many heads a place is a town."
+stands_for = "Town law: \"town air makes free\" after a year and a day."
+higher = "Fewer free places."
+basis = "guess"
+
+["policies.bonds.from_year"]
+what = "First year the bond holds."
+stands_for = "See policies.bonds.bound."
+basis = "broad"
+
+["policies.bonds.until_year"]
+what = "First year it no longer holds. 0 for never."
+stands_for = "Villeinage faded in the west by about 1500, while east of the Elbe a second serfdom lasted until reforms from 1807."
+higher = "Holds longer."
+basis = "broad"
+
+["policies.bonds.bound"]
+what = "Share of villagers tied to the land, who leave only when destitute."
+stands_for = "One figure for serfdom, labour service, unpaid dues, the need for a lord's leave, and family claims on land."
+higher = "Slower town growth."
+basis = "guess"
+
+["policies.bonds.turned_away"]
+what = "Share of newcomers a town turns away."
+stands_for = "One figure for burgher fees, guild entry, religion, legitimacy rules and poor laws that sent strangers back."
+higher = "Slower town growth."
+basis = "guess"
+
+# ---- Misfortunes ----
+
+["event.per_year"]
+what = "How often one happens somewhere, on average."
+stands_for = "Records name the great ones; small fires and floods went unwritten."
+higher = "A harsher world."
+basis = "guess"
+
+["event.days"]
+what = "How long it lasts."
+stands_for = "A plague summer, a siege, a wet season."
+basis = "guess"
+
+["event.radius_tiles"]
+what = "How far it reaches."
+higher = "Wider harm."
+basis = "guess"
+
+["event.output"]
+what = "Output of these goods is multiplied while it lasts."
+stands_for = "Rust, murrain, drowned fields and trampled corn."
+higher = "Milder."
+basis = "guess"
+
+["event.extra_deaths"]
+what = "Deaths a year added while it lasts."
+stands_for = "In a bad outbreak plague took a tenth to a third of a town."
+higher = "Deadlier."
+basis = "guess"
+
+["event.treasury_levy"]
+what = "Share of a town's chest seized each day for the army."
+stands_for = "Contributions and ransoms paid to keep troops outside the walls."
+higher = "Poorer towns after war."
+basis = "guess"
+
+["event.peril_times"]
+what = "Roads and seas near it are this many times as dangerous."
+stands_for = "Soldiers and deserters on the roads."
+higher = "Less trade."
+basis = "guess"
+
+["event.male_deaths"]
+what = "Its dead are mostly men of fighting age."
+basis = "broad"
+
+["event.stores_lost"]
+what = "Share of stored goods destroyed at once."
+stands_for = "Fire, flood and plunder."
+higher = "Dearth follows."
+basis = "guess"
+
+["event.near"]
+what = "Strikes only towns with this ground in reach."
+stands_for = "Floods need a river or a coast."
+basis = "broad"
+
+["event.muster"]
+what = "Share of hands called away."
+stands_for = "Militia, forced labour and wagon service."
+higher = "Less is made."
+basis = "guess"
+
+["event.levy"]
+what = "Share of spare coin taken each day besides."
+stands_for = "War taxes, which often outlived the war."
+basis = "guess"
+
+["event.killed"]
+what = "Share of people killed at once."
+higher = "Deadlier."
+basis = "guess"
+
+["event.houses_lost"]
+what = "Share of houses destroyed."
+stands_for = "Whole timber towns burnt in a night; brick and tile rules came after."
+basis = "guess"
+
+["event.spreads"]
+what = "Chance that a trader from a stricken town brings it along."
+stands_for = "Plague moved along trade routes with goods, rats, fleas and people."
+higher = "Wider epidemics."
+basis = "guess"
+
+# ---- Markets beyond the map ----
+
+["outside.credit"]
+what = "Coin it can pay out beyond what has come back to it."
+stands_for = "The purse of a Bruges, Lübeck or Amsterdam as seen from here."
+higher = "Larger exports."
+basis = "guess"
+
+["outside.days_away"]
+what = "Days of sailing beyond the edge of the map."
+higher = "Less trade."
+basis = "broad"
+
+["outside.scale_with_people"]
+what = "Overseas markets grow as our people do."
+stands_for = "Europe's markets grew along with our own province."
+basis = "guess"
+
+["outside.elastic_supply"]
+what = "Markets abroad make or use more a day the further their stock is from its aim (0 = off)."
+stands_for = "Distant regions that ploughed more when prices rose."
+higher = "Markets abroad answer faster."
+basis = "guess"
+
+["outside.coin_most"]
+what = "Times its credit in coin at which a market abroad stops selling to us."
+stands_for = "A trading partner does not pile up another's coin for ever."
+basis = "guess"
+
+["outside.goods.price"]
+what = "Price there, against the usual price."
+stands_for = "What each region was good or poor at making."
+higher = "Wanted more there."
+basis = "guess"
+
+["outside.goods.daily"]
+what = "Units a day it can make or use."
+stands_for = "How deep that market was."
+higher = "More trade."
+basis = "guess"

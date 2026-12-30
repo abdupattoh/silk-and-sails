@@ -24,6 +24,10 @@ impl Default for Scenery {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    /// Why this pack, region or trial has the values it has, by setting. What a
+    /// setting means anywhere is in docs/settings_guide.toml.
+    #[serde(default)]
+    pub notes: BTreeMap<String, String>,
     /// Laws and customs that override the market. All off by default.
     #[serde(default)]
     pub policies: Policies,

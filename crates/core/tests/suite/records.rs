@@ -3,7 +3,7 @@
 //! `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::` to
 //! rewrite docs/settings.md.
 
-use sim_core::Config;
+use sim_core::{guide, Config};
 use std::path::PathBuf;
 
 const PACKS: [&str; 2] = ["northern_1400", "steam_1850"];
@@ -31,33 +31,12 @@ fn text<'a>(row: &'a toml::Table, key: &str) -> &'a str {
     row.get(key).and_then(toml::Value::as_str).unwrap_or_else(|| panic!("a row without `{key}`: {row:?}"))
 }
 
-/// The value at `path` in a config's pretty debug form.
 fn value(debug: &str, path: &str) -> String {
-    let lines: Vec<&str> = debug.lines().collect();
-    let indent = |l: &str| l.len() - l.trim_start().len();
-    let (mut from, mut to) = (0, lines.len());
-    let mut names = path.split('.').peekable();
-    while let Some(name) = names.next() {
-        let field = |l: &str| l.trim_start().split_once(':').is_some_and(|(n, _)| n.chars().all(|c| c.is_alphanumeric() || c == '_'));
-        let Some(depth) = lines[from..to].iter().filter(|l| field(l)).map(|l| indent(l)).min() else {
-            return "section absent".into();
-        };
-        let at = (from..to).find(|&i| indent(lines[i]) == depth && lines[i].trim_start().starts_with(&format!("{name}:"))).unwrap_or_else(|| panic!("no field `{name}` in `{path}`"));
-        let end = (at + 1..to).find(|&i| indent(lines[i]) <= depth).unwrap_or(to);
-        let said = lines[at].split_once(':').expect("a field").1.trim().trim_end_matches(',');
-        if names.peek().is_none() {
-            return match said {
-                "None" => "none".into(),
-                "Some(" => lines[at + 1].trim().trim_end_matches(',').into(),
-                other => other.into(),
-            };
-        }
-        if said == "None" {
-            return "section absent".into();
-        }
-        (from, to) = (at + 1, end);
-    }
-    unreachable!("an empty path")
+    guide::value(debug, path).unwrap_or_else(|| panic!("no single value for `{path}`"))
+}
+
+fn told(key: &str) -> &'static guide::Entry {
+    guide::guide().entries.get(key).unwrap_or_else(|| panic!("`{key}` is not in docs/settings_guide.toml"))
 }
 
 /// The pack with one key taken out, to see what the engine takes in its place.
@@ -89,7 +68,8 @@ fn settings_page() -> String {
          [settings_register.toml](settings_register.toml) by `crates/core/tests/suite/records.rs`.\n\
          It is current at whichever commit you are reading (version in `llm/VERSION.txt`).\n\
          `since` is when the packs' value was last set, or for a setting no pack names, when it appeared.\n\
-         `why` points to [decisions.md](decisions.md) (D-) or [open_questions.md](open_questions.md) (Q-).\n\n\
+         `why` points to [decisions.md](decisions.md) (D-) or [open_questions.md](open_questions.md) (Q-).\n\
+         What each setting stands for in history, and how well founded it is: [settings_guide.toml](settings_guide.toml).\n\n\
          ## Rules and switches\n\n\
          Outside-market settings show only in trial files. \"default\" is what the engine takes if a pack says nothing.\n\n\
          | Setting | 1400 | 1850 | default | since | why | What it does |\n| --- | --- | --- | --- | --- | --- | --- |\n",
@@ -101,7 +81,7 @@ fn settings_page() -> String {
         } else {
             (value(&debug[0], key), value(&debug[1], key), default_of(&sources[0], key))
         };
-        out += &format!("| `{key}` | {a} | {b} | {d} | {} | {} | {} |\n", text(row, "since"), text(row, "why"), text(row, "what"));
+        out += &format!("| `{key}` | {a} | {b} | {d} | {} | {} | {} |\n", text(row, "since"), text(row, "why"), told(key).what.trim_end_matches('.'));
     }
     out += "\n## Parts of the model a pack may leave out\n\n| Section | 1400 | 1850 | since | why |\n| --- | --- | --- | --- | --- |\n";
     for row in rows(&register, "section") {
@@ -195,5 +175,103 @@ fn every_reference_in_the_records_leads_somewhere() {
             name.push('/');
         }
         assert!(listed.contains(&name), "trials/{name} has no row in the register");
+    }
+}
+
+/// Structs of config.rs, by where a pack writes them.
+const PLACES: [(&str, &str); 42] = [
+    ("Scenery", "scenery"), ("Config", ""), ("Outside", "outside"), ("Offer", "outside.goods"), ("MapConfig", "map"),
+    ("Land", "map.terrain"), ("Rank", "map.rank"), ("Scale", "scale"), ("Good", "good"), ("Measure", "good.measure"),
+    ("Recipe", "recipe"), ("Upgrade", "recipe.upgrade"), ("Kit", "recipe.kit"), ("Tier", "tier"), ("Transport", "transport"),
+    ("Traders", "traders"), ("Grow", "traders.grow"), ("Roads", "roads"), ("People", "people"), ("Founding", "founding"),
+    ("Tax", "tax"), ("Work", "work"), ("Elite", "elite"), ("Mint", "mint"), ("Haulage", "haulage"), ("Dealing", "merchants"),
+    ("Export", "provision.export"), ("Provision", "provision"), ("Seasons", "seasons"), ("Bandits", "bandits"),
+    ("Labour", "labour"), ("Ownership", "ownership"), ("Investment", "investment"), ("WorkshopWorks", "investment.workshops"),
+    ("StoreWorks", "investment.stores"), ("RoomWorks", "investment.room"), ("Houses", "service.houses"), ("Service", "service"),
+    ("Post", "service.post"), ("Store", "store"), ("Policies", "policies"), ("Market", "market"),
+];
+const MORE_PLACES: [(&str, &str); 2] = [("Bond", "policies.bonds"), ("Event", "event")];
+
+/// Every setting there is, as a pack writes it. Names, pictures and parts that
+/// only hold others are left out.
+fn all_settings() -> Vec<String> {
+    let looks = ["name", "names", "color", "icon", "look", "drawn", "drawn_size", "assets", "style", "one", "many", "output", "workers", "measure", "kit", "upgrades", "notes"];
+    let (mut place, mut hidden, mut found, mut unknown) = (None, false, Vec::new(), Vec::new());
+    for line in read("crates/core/src/config.rs").lines() {
+        if let Some(rest) = line.strip_prefix("pub struct ") {
+            let name = rest.split(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
+            place = PLACES.iter().chain(&MORE_PLACES).find(|p| p.0 == name).map(|p| p.1);
+            if place.is_none() {
+                unknown.push(name.to_string());
+            }
+        } else if line.starts_with('}') {
+            place = Some("-");
+        } else if line.trim_start().starts_with("#[serde(skip") {
+            hidden = true;
+        } else if let Some((name, kind)) = line.strip_prefix("    pub ").and_then(|l| l.split_once(": ")) {
+            let holds = |kind: &str| PLACES.iter().chain(&MORE_PLACES).any(|p| kind.contains(&format!("<{}>", p.0)) || kind.contains(&format!(", {}>", p.0)) || kind == format!("{},", p.0));
+            let output_that_counts = place == Some("event") && name == "output";
+            if let Some(place) = place.filter(|p| *p != "-" && !hidden && (!looks.contains(&name) || output_that_counts)) {
+                if place.is_empty() && !["seed", "luck_seed"].contains(&name) {
+                    assert!(holds(kind) || name == "style", "Config.{name}: is it a setting?");
+                } else if !holds(kind) {
+                    found.push(if place.is_empty() { name.to_string() } else { format!("{place}.{name}") });
+                }
+            }
+            hidden = false;
+        }
+    }
+    assert!(unknown.is_empty(), "say where a pack writes {unknown:?}, in PLACES");
+    found
+}
+
+#[test]
+fn every_setting_is_explained() {
+    let guide = guide::read(&read("docs/settings_guide.toml")).expect("the guide");
+    let all = all_settings();
+    let missing: Vec<&String> = all.iter().filter(|k| !guide.entries.contains_key(*k)).collect();
+    assert!(missing.is_empty(), "say what these do and what history they stand for, in docs/settings_guide.toml: {missing:?}");
+    let gone: Vec<&String> = guide.entries.keys().filter(|k| !all.contains(k)).collect();
+    assert!(gone.is_empty(), "docs/settings_guide.toml explains settings there are not: {gone:?}");
+    let silent: Vec<&String> = guide.entries.iter().filter(|(_, e)| e.what.is_empty() || e.stands_for.is_empty() && e.higher.is_empty() && e.basis != guide::Basis::Broad && e.basis != guide::Basis::Guess).map(|(k, _)| k).collect();
+    assert!(silent.is_empty(), "too little said of {silent:?}");
+}
+
+#[test]
+fn notes_are_on_real_settings_and_regions_explain_theirs() {
+    let files = |folder: &str| -> Vec<PathBuf> {
+        let mut open = vec![root().join(folder)];
+        let mut found = Vec::new();
+        while let Some(at) = open.pop() {
+            for entry in std::fs::read_dir(at).expect("a folder") {
+                let path = entry.expect("a file").path();
+                if path.is_dir() {
+                    open.push(path);
+                } else if path.extension().is_some_and(|e| e == "toml") {
+                    found.push(path);
+                }
+            }
+        }
+        found
+    };
+    for folder in ["packs", "regions", "trials"] {
+        for path in files(folder) {
+            let table: toml::Table = std::fs::read_to_string(&path).expect("read").parse().expect("toml");
+            let notes = table.get("notes").and_then(toml::Value::as_table).cloned().unwrap_or_default();
+            for key in notes.keys() {
+                assert!(guide::guide().entries.contains_key(guide::noted(key)), "{}: a note on `{key}`, which is no setting", path.display());
+            }
+            if folder == "regions" {
+                // Goods, crafts and names say themselves; numbers of the whole land do not.
+                let mut open: Vec<(String, &toml::Value)> = table.iter().filter(|(k, _)| *k != "notes").map(|(k, v)| (k.clone(), v)).collect();
+                while let Some((key, value)) = open.pop() {
+                    if let toml::Value::Table(t) = value {
+                        open.extend(t.iter().map(|(k, v)| (format!("{key}.{k}"), v)));
+                    } else if guide::guide().entries.contains_key(&key) {
+                        assert!(notes.contains_key(&key), "{}: say why this region has its own `{key}`, in [notes]", path.display());
+                    }
+                }
+            }
+        }
     }
 }

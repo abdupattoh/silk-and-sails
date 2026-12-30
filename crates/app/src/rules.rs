@@ -23,10 +23,11 @@ pub enum Topic {
     Hazards,
     Stores,
     Decrees,
+    Settings,
 }
 
 impl Topic {
-    const ALL: [Topic; 14] = [
+    const ALL: [Topic; 15] = [
         Topic::Prices,
         Topic::Goods,
         Topic::Industries,
@@ -41,6 +42,7 @@ impl Topic {
         Topic::Hazards,
         Topic::Stores,
         Topic::Decrees,
+        Topic::Settings,
     ];
 
     fn title(self) -> &'static str {
@@ -59,6 +61,7 @@ impl Topic {
             Topic::Hazards => "Seasons, troubles and bandits",
             Topic::Stores => "Granaries and warehouses",
             Topic::Decrees => "Decrees and crises",
+            Topic::Settings => "Every setting, explained",
         }
     }
 
@@ -78,6 +81,7 @@ impl Topic {
             Topic::Hazards => "Winter, sudden misfortunes and robbers on the road.",
             Topic::Stores => "A market holds only what there is room for.",
             Topic::Decrees => "Laws, customs and wars that override the market.",
+            Topic::Settings => "What each number does, and the history it stands for.",
         }
     }
 }
@@ -93,16 +97,59 @@ pub fn heading(ui: &mut Ui, open: &mut Option<Topic>, text: &str, topic: Topic) 
     }
 }
 
-fn setting<N: egui::emath::Numeric>(ui: &mut Ui, label: &str, value: &mut N, range: std::ops::RangeInclusive<f64>, speed: f64) {
-    ui.label(label);
+/// The packs', region's and trial's own notes, for this frame's explanations.
+type Notes = std::sync::Arc<std::collections::BTreeMap<String, String>>;
+
+fn notes_id() -> egui::Id {
+    egui::Id::unique("notes on settings")
+}
+
+/// Keeps the notes at hand for `about`, if they have changed.
+pub fn keep_notes(ctx: &egui::Context, config: &Config) {
+    let held = ctx.data(|d| d.get_temp::<Notes>(notes_id()));
+    if held.is_none_or(|n| *n != config.notes) {
+        ctx.data_mut(|d| d.insert_temp(notes_id(), Notes::new(config.notes.clone())));
+    }
+}
+
+/// What a setting does and the history it stands for, as told in
+/// docs/settings_guide.toml and in the notes of the pack and region.
+pub fn about(ui: &mut Ui, key: &str) {
+    let Some(entry) = guide::guide().entries.get(key) else { return };
+    ui.label(&entry.what);
+    if !entry.stands_for.is_empty() {
+        ui.label(format!("In history: {}", entry.stands_for));
+    }
+    if !entry.higher.is_empty() {
+        ui.label(format!("Higher: {}", entry.higher));
+    }
+    if let Some(notes) = ui.data(|d| d.get_temp::<Notes>(notes_id())) {
+        for (k, note) in notes.iter().filter(|(k, _)| guide::noted(k) == key) {
+            let which = k.strip_prefix(key).unwrap_or("");
+            ui.label(format!("The value here{which}: {note}"));
+        }
+    }
+    ui.weak(format!("{}. {key}", entry.basis.text()));
+}
+
+/// Explains a control when it is pointed at.
+pub fn explained(response: egui::Response, key: &str) -> egui::Response {
+    response.on_hover_ui(|ui| {
+        ui.set_max_width(320.0);
+        about(ui, key);
+    })
+}
+
+fn setting<N: egui::emath::Numeric>(ui: &mut Ui, key: &str, label: &str, value: &mut N, range: std::ops::RangeInclusive<f64>, speed: f64) {
+    explained(ui.label(label), key);
     let range = N::from_f64(*range.start())..=N::from_f64(*range.end());
-    ui.add(DragValue::new(value).range(range).speed(speed).clamp_existing_to_range(false));
+    explained(ui.add(DragValue::new(value).range(range).speed(speed).clamp_existing_to_range(false)), key);
     ui.end_row();
 }
 
 fn settings(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     ui.add_space(6.0);
-    ui.strong("Settings (drag or click to change)");
+    ui.strong("Settings (drag or click to change; point at one for its history)");
     egui::Grid::new("settings").striped(true).show(ui, add);
 }
 
@@ -119,6 +166,7 @@ fn fixed(ui: &mut Ui, text: String) {
 /// The window. `town` and `good` are what is selected on the page.
 pub fn show(ctx: &egui::Context, open: &mut Option<Topic>, world: &mut World, town: usize, good: usize) {
     let Some(mut topic) = *open else { return };
+    keep_notes(ctx, &world.config);
     let mut stays = true;
     let screen = ctx.content_rect().size();
     // On a narrow screen the pages are picked from a list above the text.
@@ -192,26 +240,26 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.weak("All of these are set in the pack, and apply at once. Aims are worked out again as towns are reviewed.");
             let m = &mut w.config.market;
             settings(ui, |ui| {
-                setting(ui, "price sensitivity", &mut m.price_elasticity, 0.1..=3.0, 0.01);
-                setting(ui, "toll per unit sold", &mut m.toll, 0.0..=100.0, 0.1);
-                setting(ui, "dealer's margin (ask over pay)", &mut m.margin, 0.0..=0.9, 0.005);
-                setting(ui, "days of eating that shape demand", &mut m.demand_days, 1.0..=1000.0, 1.0);
-                setting(ui, "least stocked of each food (1: alike)", &mut m.novelty_share, 0.0..=1.0, 0.01);
-                setting(ui, "days of use a market aims to hold", &mut m.stock_days, 1.0..=365.0, 0.5);
-                setting(ui, "but at most x days to spoil", &mut m.shelf_lives, 0.1..=10.0, 0.1);
-                setting(ui, "workshops keep input cash for x output", &mut m.reserve_output, 1.0..=1000.0, 0.05);
-                setting(ui, "least aim, units", &mut m.min_stock, 0.1..=10000.0, 1.0);
-                setting(ui, "least scarcity factor", &mut m.scarcity_min, 0.001..=1.0, 0.01);
-                setting(ui, "most scarcity factor", &mut m.scarcity_max, 1.0..=100.0, 0.1);
-                setting(ui, "glut starts at, x aim", &mut m.glut_from, 1.0..=100.0, 0.1);
-                setting(ui, "glut worthless at, x aim", &mut m.glut_full, 1.1..=200.0, 0.1);
-                setting(ui, "price of the unusable, x base", &mut m.worthless_price, 0.0001..=1.0, 0.001);
-                setting(ui, "most paid by makers, x base", &mut m.makers_price, 0.0..=2.0, 0.01);
-                setting(ui, "reserve price, x base", &mut m.reserve_price, 0.0..=2.0, 0.01);
-                setting(ui, "makers stop under, x base", &mut m.work_floor, 0.0..=2.0, 0.01);
-                setting(ui, "inputs may cost, x price", &mut m.work_margin, 0.1..=2.0, 0.01);
-                setting(ui, "least wealth factor", &mut m.coin_factor_min, 0.01..=1.0, 0.01);
-                setting(ui, "most wealth factor", &mut m.coin_factor_max, 1.0..=100.0, 0.1);
+                setting(ui, "market.price_elasticity", "price sensitivity", &mut m.price_elasticity, 0.1..=3.0, 0.01);
+                setting(ui, "market.toll", "toll per unit sold", &mut m.toll, 0.0..=100.0, 0.1);
+                setting(ui, "market.margin", "dealer's margin (ask over pay)", &mut m.margin, 0.0..=0.9, 0.005);
+                setting(ui, "market.demand_days", "days of eating that shape demand", &mut m.demand_days, 1.0..=1000.0, 1.0);
+                setting(ui, "market.novelty_share", "least stocked of each food (1: alike)", &mut m.novelty_share, 0.0..=1.0, 0.01);
+                setting(ui, "market.stock_days", "days of use a market aims to hold", &mut m.stock_days, 1.0..=365.0, 0.5);
+                setting(ui, "market.shelf_lives", "but at most x days to spoil", &mut m.shelf_lives, 0.1..=10.0, 0.1);
+                setting(ui, "market.reserve_output", "workshops keep input cash for x output", &mut m.reserve_output, 1.0..=1000.0, 0.05);
+                setting(ui, "market.min_stock", "least aim, units", &mut m.min_stock, 0.1..=10000.0, 1.0);
+                setting(ui, "market.scarcity_min", "least scarcity factor", &mut m.scarcity_min, 0.001..=1.0, 0.01);
+                setting(ui, "market.scarcity_max", "most scarcity factor", &mut m.scarcity_max, 1.0..=100.0, 0.1);
+                setting(ui, "market.glut_from", "glut starts at, x aim", &mut m.glut_from, 1.0..=100.0, 0.1);
+                setting(ui, "market.glut_full", "glut worthless at, x aim", &mut m.glut_full, 1.1..=200.0, 0.1);
+                setting(ui, "market.worthless_price", "price of the unusable, x base", &mut m.worthless_price, 0.0001..=1.0, 0.001);
+                setting(ui, "market.makers_price", "most paid by makers, x base", &mut m.makers_price, 0.0..=2.0, 0.01);
+                setting(ui, "market.reserve_price", "reserve price, x base", &mut m.reserve_price, 0.0..=2.0, 0.01);
+                setting(ui, "market.work_floor", "makers stop under, x base", &mut m.work_floor, 0.0..=2.0, 0.01);
+                setting(ui, "market.work_margin", "inputs may cost, x price", &mut m.work_margin, 0.1..=2.0, 0.01);
+                setting(ui, "market.coin_factor_min", "least wealth factor", &mut m.coin_factor_min, 0.01..=1.0, 0.01);
+                setting(ui, "market.coin_factor_max", "most wealth factor", &mut m.coin_factor_max, 1.0..=100.0, 0.1);
             });
         }
         Topic::Goods => {
@@ -225,9 +273,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ));
             let g = &mut w.config.goods[good];
             settings(ui, |ui| {
-                setting(ui, "base price", &mut g.base_price, 0.1..=1000.0, 0.1);
-                setting(ui, "share spoiling a day", &mut g.spoil, 0.0..=1.0, 0.001);
-                setting(ui, "room per unit", &mut g.bulk, 0.05..=20.0, 0.05);
+                setting(ui, "good.base_price", "base price", &mut g.base_price, 0.1..=1000.0, 0.1);
+                setting(ui, "good.spoil", "share spoiling a day", &mut g.spoil, 0.0..=1.0, 0.001);
+                setting(ui, "good.bulk", "room per unit", &mut g.bulk, 0.05..=20.0, 0.05);
             });
         }
         Topic::Industries => {
@@ -266,12 +314,12 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let l = &mut w.config.labour;
             let haulage = &mut w.config.haulage;
             settings(ui, |ui| {
-                setting(ui, "work margin (price x this beats inputs)", &mut m.work_margin, 0.1..=2.0, 0.01);
-                setting(ui, "work floor, x base price", &mut m.work_floor, 0.0..=2.0, 0.01);
-                setting(ui, "input cash kept, x inputs of output", &mut m.reserve_output, 1.0..=1000.0, 0.05);
-                setting(ui, "hands at which a workshop splits", &mut l.shop_hands, 0.0..=10000.0, 1.0);
+                setting(ui, "market.work_margin", "work margin (price x this beats inputs)", &mut m.work_margin, 0.1..=2.0, 0.01);
+                setting(ui, "market.work_floor", "work floor, x base price", &mut m.work_floor, 0.0..=2.0, 0.01);
+                setting(ui, "market.reserve_output", "input cash kept, x inputs of output", &mut m.reserve_output, 1.0..=1000.0, 0.05);
+                setting(ui, "labour.shop_hands", "hands at which a workshop splits", &mut l.shop_hands, 0.0..=10000.0, 1.0);
                 if let Some(h) = haulage {
-                    setting(ui, "cost of hauling from the land", &mut h.haul, 0.0..=10.0, 0.01);
+                    setting(ui, "haulage.haul", "cost of hauling from the land", &mut h.haul, 0.0..=10.0, 0.01);
                 }
             });
         }
@@ -310,24 +358,24 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             }
             let l = &mut w.config.labour;
             settings(ui, |ui| {
-                setting(ui, "share of people who work", &mut l.workforce, 0.05..=1.0, 0.01);
-                setting(ui, "most leaving a poor trade", &mut l.change_share, 0.0..=1.0, 0.01);
-                setting(ui, "share of earnings that goes round", &mut l.shared_income, 0.0..=1.0, 0.01);
-                setting(ui, "spare coin spent on services", &mut l.service_budget, 0.0..=1.0, 0.01);
+                setting(ui, "labour.workforce", "share of people who work", &mut l.workforce, 0.05..=1.0, 0.01);
+                setting(ui, "labour.change_share", "most leaving a poor trade", &mut l.change_share, 0.0..=1.0, 0.01);
+                setting(ui, "labour.shared_income", "share of earnings that goes round", &mut l.shared_income, 0.0..=1.0, 0.01);
+                setting(ui, "labour.service_budget", "spare coin spent on services", &mut l.service_budget, 0.0..=1.0, 0.01);
                 if let Some(o) = &mut w.config.ownership {
-                    setting(ui, "owners' share of earnings", &mut o.capital_share, 0.0..=1.0, 0.01);
-                    setting(ui, "lords' rent from the land", &mut o.land_rent, 0.0..=1.0, 0.01);
-                setting(ui, "tithes to the lord's seat", &mut o.tithe, 0.0..=0.5, 0.01);
+                    setting(ui, "ownership.capital_share", "owners' share of earnings", &mut o.capital_share, 0.0..=1.0, 0.01);
+                    setting(ui, "ownership.land_rent", "lords' rent from the land", &mut o.land_rent, 0.0..=1.0, 0.01);
+                setting(ui, "ownership.tithe", "tithes to the lord's seat", &mut o.tithe, 0.0..=0.5, 0.01);
                 }
             });
             let p = &mut w.config.people;
             settings(ui, |ui| {
-                setting(ui, "births a year (share)", &mut p.births_per_year, 0.0..=1.0, 0.001);
-                setting(ui, "deaths a year (share)", &mut p.deaths_per_year, 0.0..=1.0, 0.001);
-                setting(ui, "extra deaths with no food", &mut p.hunger_deaths_per_year, 0.0..=5.0, 0.005);
-                setting(ui, "days of memory", &mut p.memory_days, 1.0..=1000.0, 1.0);
-                setting(ui, "most goods the well-off buy (x usual)", &mut p.comfort_most, 1.0..=10.0, 0.1);
-                setting(ui, "budget over usual cost before more", &mut p.comfort_plenty, 0.1..=100.0, 0.1);
+                setting(ui, "people.births_per_year", "births a year (share)", &mut p.births_per_year, 0.0..=1.0, 0.001);
+                setting(ui, "people.deaths_per_year", "deaths a year (share)", &mut p.deaths_per_year, 0.0..=1.0, 0.001);
+                setting(ui, "people.hunger_deaths_per_year", "extra deaths with no food", &mut p.hunger_deaths_per_year, 0.0..=5.0, 0.005);
+                setting(ui, "people.memory_days", "days of memory", &mut p.memory_days, 1.0..=1000.0, 1.0);
+                setting(ui, "people.comfort_most", "most goods the well-off buy (x usual)", &mut p.comfort_most, 1.0..=10.0, 0.1);
+                setting(ui, "people.comfort_plenty", "budget over usual cost before more", &mut p.comfort_plenty, 0.1..=100.0, 0.1);
             });
         }
         Topic::Moving => {
@@ -366,18 +414,18 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             }
             let p = &mut w.config.people;
             settings(ui, |ui| {
-                setting(ui, "days between weighing up", &mut p.review_days, 1.0..=365.0, 1.0);
-                setting(ui, "share weighing it up", &mut p.move_share, 0.0..=1.0, 0.005);
-                setting(ui, "people in a group", &mut p.group, 1.0..=100.0, 1.0);
-                setting(ui, "content above (share fed)", &mut p.content, 0.0..=1.0, 0.01);
-                setting(ui, "must be better fed by", &mut p.better_by, 0.0..=1.0, 0.01);
-                setting(ui, "hear of towns within (days)", &mut p.hear_days, 1.0..=365.0, 1.0);
-                setting(ui, "travel, coin a day", &mut p.travel_cost_per_day, 0.0..=100.0, 0.1);
-                setting(ui, "people to a house", &mut p.house_size, 1.0..=50.0, 0.1);
-                setting(ui, "new house, coin", &mut p.house_cost, 0.0..=10000.0, 1.0);
-                setting(ui, "empty house, coin", &mut p.empty_house_cost, 0.0..=10000.0, 1.0);
-                setting(ui, "empty houses lost a day", &mut p.house_decay_per_day, 0.0..=1.0, 0.0001);
-                setting(ui, "chance of leaving with nothing", &mut p.destitute_share, 0.0..=1.0, 0.01);
+                setting(ui, "people.review_days", "days between weighing up", &mut p.review_days, 1.0..=365.0, 1.0);
+                setting(ui, "people.move_share", "share weighing it up", &mut p.move_share, 0.0..=1.0, 0.005);
+                setting(ui, "people.group", "people in a group", &mut p.group, 1.0..=100.0, 1.0);
+                setting(ui, "people.content", "content above (share fed)", &mut p.content, 0.0..=1.0, 0.01);
+                setting(ui, "people.better_by", "must be better fed by", &mut p.better_by, 0.0..=1.0, 0.01);
+                setting(ui, "people.hear_days", "hear of towns within (days)", &mut p.hear_days, 1.0..=365.0, 1.0);
+                setting(ui, "people.travel_cost_per_day", "travel, coin a day", &mut p.travel_cost_per_day, 0.0..=100.0, 0.1);
+                setting(ui, "people.house_size", "people to a house", &mut p.house_size, 1.0..=50.0, 0.1);
+                setting(ui, "people.house_cost", "new house, coin", &mut p.house_cost, 0.0..=10000.0, 1.0);
+                setting(ui, "people.empty_house_cost", "empty house, coin", &mut p.empty_house_cost, 0.0..=10000.0, 1.0);
+                setting(ui, "people.house_decay_per_day", "empty houses lost a day", &mut p.house_decay_per_day, 0.0..=1.0, 0.0001);
+                setting(ui, "people.destitute_share", "chance of leaving with nothing", &mut p.destitute_share, 0.0..=1.0, 0.01);
             });
         }
         Topic::Founding => {
@@ -397,15 +445,15 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label(format!("{} settlements, at most {}", w.settlements.iter().filter(|t| t.outside.is_none()).count(), f.max_towns));
             let f = &mut w.config.founding;
             settings(ui, |ui| {
-                setting(ui, "chance each time", &mut f.chance, 0.0..=1.0, 0.0005);
-                setting(ui, "times likelier if hungry", &mut f.hungry_times, 0.0..=100.0, 0.1);
-                setting(ui, "smallest town to send one", &mut f.min_town, 1.0..=10000.0, 1.0);
-                setting(ui, "people in a party", &mut f.party, 1.0..=1000.0, 1.0);
-                setting(ui, "how far, tiles", &mut f.range_tiles, 1.0..=500.0, 0.5);
-                setting(ui, "apart from others, tiles", &mut f.spacing_tiles, 1.0..=100.0, 0.5);
-                setting(ui, "food land must give, x need", &mut f.food_margin, 0.0..=20.0, 0.1);
-                setting(ui, "spare coin needed a head", &mut f.coin_per_head, 0.0..=10000.0, 1.0);
-                setting(ui, "most settlements", &mut f.max_towns, 1.0..=200.0, 1.0);
+                setting(ui, "founding.chance", "chance each time", &mut f.chance, 0.0..=1.0, 0.0005);
+                setting(ui, "founding.hungry_times", "times likelier if hungry", &mut f.hungry_times, 0.0..=100.0, 0.1);
+                setting(ui, "founding.min_town", "smallest town to send one", &mut f.min_town, 1.0..=10000.0, 1.0);
+                setting(ui, "founding.party", "people in a party", &mut f.party, 1.0..=1000.0, 1.0);
+                setting(ui, "founding.range_tiles", "how far, tiles", &mut f.range_tiles, 1.0..=500.0, 0.5);
+                setting(ui, "founding.spacing_tiles", "apart from others, tiles", &mut f.spacing_tiles, 1.0..=100.0, 0.5);
+                setting(ui, "founding.food_margin", "food land must give, x need", &mut f.food_margin, 0.0..=20.0, 0.1);
+                setting(ui, "founding.coin_per_head", "spare coin needed a head", &mut f.coin_per_head, 0.0..=10000.0, 1.0);
+                setting(ui, "founding.max_towns", "most settlements", &mut f.max_towns, 1.0..=200.0, 1.0);
             });
         }
         Topic::Traders => {
@@ -424,25 +472,25 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let m = &mut w.config.market;
             let kg = w.config.scale.map(|s| s.bulk_kg);
             settings(ui, |ui| {
-                setting(ui, "traders (on Restart)", &mut t.count, 0.0..=100000.0, 5.0);
-                setting(ui, "starting coin (on Restart)", &mut t.starting_cash, 1.0..=100000.0, 1.0);
-                setting(ui, "towns on a round", &mut t.markets_known, 1.0..=200.0, 0.2);
-                setting(ui, "chance of swapping in a fresh town", &mut t.wander, 0.0..=1.0, 0.001);
-                setting(ui, "sell at no less than this times cost", &mut t.sell_floor, 0.0..=3.0, 0.01);
-                setting(ui, "days before selling at any price", &mut t.patience_days, 0.0..=1000.0, 1.0);
-                setting(ui, "coin kept per unit of hold", &mut t.capital_per_load, 0.0..=10000.0, 1.0);
-                for (label, value) in [("a berth works a day", &mut m.berth_bulk_per_day), ("a stall works a day", &mut m.stall_bulk_per_day)] {
-                    ui.label(label);
+                setting(ui, "traders.count", "traders (on Restart)", &mut t.count, 0.0..=100000.0, 5.0);
+                setting(ui, "traders.starting_cash", "starting coin (on Restart)", &mut t.starting_cash, 1.0..=100000.0, 1.0);
+                setting(ui, "traders.markets_known", "towns on a round", &mut t.markets_known, 1.0..=200.0, 0.2);
+                setting(ui, "traders.wander", "chance of swapping in a fresh town", &mut t.wander, 0.0..=1.0, 0.001);
+                setting(ui, "traders.sell_floor", "sell at no less than this times cost", &mut t.sell_floor, 0.0..=3.0, 0.01);
+                setting(ui, "traders.patience_days", "days before selling at any price", &mut t.patience_days, 0.0..=1000.0, 1.0);
+                setting(ui, "traders.capital_per_load", "coin kept per unit of hold", &mut t.capital_per_load, 0.0..=10000.0, 1.0);
+                for (key, label, value) in [("market.berth_bulk_per_day", "a berth works a day", &mut m.berth_bulk_per_day), ("market.stall_bulk_per_day", "a stall works a day", &mut m.stall_bulk_per_day)] {
+                    explained(ui.label(label), key);
                     let drag = DragValue::new(value).speed(1.0).range(0.0..=100000.0).clamp_existing_to_range(false);
                     ui.add(real::drag_in_tonnes(drag, kg));
                     ui.end_row();
                 }
                 if let Some(g) = &mut t.grow {
-                    setting(ui, "a living, meals a day", &mut g.living_meals, 0.0..=1000.0, 0.5);
-                    setting(ui, "days to repay a new carrier", &mut g.payback_days, 1.0..=10000.0, 5.0);
-                    setting(ui, "days a carrier is judged over", &mut g.judged_days, 1.0..=10000.0, 5.0);
+                    setting(ui, "traders.grow.living_meals", "a living, meals a day", &mut g.living_meals, 0.0..=1000.0, 0.5);
+                    setting(ui, "traders.grow.payback_days", "days to repay a new carrier", &mut g.payback_days, 1.0..=10000.0, 5.0);
+                    setting(ui, "traders.grow.judged_days", "days a carrier is judged over", &mut g.judged_days, 1.0..=10000.0, 5.0);
                 }
-                ui.label("instant news of all markets");
+                explained(ui.label("instant news of all markets"), "market.instant_news");
                 ui.checkbox(&mut m.instant_news, "");
                 ui.end_row();
             });
@@ -454,8 +502,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let fleet = w.history.back().map(|d| d.fleet.clone()).unwrap_or_default();
             egui::Grid::new("fleet").striped(true).show(ui, |ui| {
                 let kg = w.config.scale.map(|s| s.bulk_kg);
-                for h in ["", "owners", "load", "km a day", "coin a day", "price"] {
-                    ui.small(h);
+                for (h, key) in [("", ""), ("owners", "transport.share"), ("load", "transport.capacity"), ("km a day", "transport.km_per_day"), ("coin a day", "transport.cost_per_day"), ("price", "transport.price")] {
+                    explained(ui.small(h), key);
                 }
                 ui.end_row();
                 for (m, t) in w.config.transports.iter_mut().enumerate() {
@@ -474,12 +522,12 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Every land journey adds traffic to the tiles it crosses, and traffic fades each day. Now and then, tiles with enough become tracks or roads, which make the ground easier. A way is kept until traffic falls below half of what made it. Routes are then worked out again.");
             let r = &mut w.config.roads;
             settings(ui, |ui| {
-                setting(ui, "share of traffic fading a day", &mut r.fade_per_day, 0.0..=0.99, 0.002);
-                setting(ui, "days between reviews", &mut r.review_days, 1.0..=365.0, 1.0);
-                setting(ui, "traffic to make a track", &mut r.track_traffic, 1.0..=100000.0, 5.0);
-                setting(ui, "traffic to make a road", &mut r.road_traffic, 1.0..=100000.0, 5.0);
-                setting(ui, "difficulty on a track", &mut r.track_cost, 0.05..=1.0, 0.01);
-                setting(ui, "difficulty on a road", &mut r.road_cost, 0.05..=1.0, 0.01);
+                setting(ui, "roads.fade_per_day", "share of traffic fading a day", &mut r.fade_per_day, 0.0..=0.99, 0.002);
+                setting(ui, "roads.review_days", "days between reviews", &mut r.review_days, 1.0..=365.0, 1.0);
+                setting(ui, "roads.track_traffic", "traffic to make a track", &mut r.track_traffic, 1.0..=100000.0, 5.0);
+                setting(ui, "roads.road_traffic", "traffic to make a road", &mut r.road_traffic, 1.0..=100000.0, 5.0);
+                setting(ui, "roads.track_cost", "difficulty on a track", &mut r.track_cost, 0.05..=1.0, 0.01);
+                setting(ui, "roads.road_cost", "difficulty on a road", &mut r.road_cost, 0.05..=1.0, 0.01);
             });
         }
         Topic::Crowding => {
@@ -495,15 +543,15 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label(format!("A berth here works {} a day", real::load(&w.config, w.config.market.berth_bulk_per_day * speed)));
             let s = &mut w.settlements[town];
             settings(ui, |ui| {
-                setting(ui, "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
-                setting(ui, "harbour berths here", &mut s.berths, 0.0..=100000.0, 1.0);
+                setting(ui, "market.people_per_stall", "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
+                setting(ui, "market.people_per_berth", "harbour berths here", &mut s.berths, 0.0..=100000.0, 1.0);
             });
             let toll = &mut w.config.market.toll;
             let investment = &mut w.config.investment;
             settings(ui, |ui| {
-                setting(ui, "toll per unit sold", toll, 0.0..=100.0, 0.1);
+                setting(ui, "market.toll", "toll per unit sold", toll, 0.0..=100.0, 0.1);
                 if let Some(i) = investment {
-                    setting(ui, "turned away a day before owners build", &mut i.room.turned_a_day, 0.0..=100.0, 0.05);
+                    setting(ui, "investment.room.turned_a_day", "turned away a day before owners build", &mut i.room.turned_a_day, 0.0..=100.0, 0.05);
                 }
             });
         }
@@ -527,18 +575,18 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label(format!("Each lord wants daily: {}", wants.join(", ")));
             let (tax, elite) = (&mut w.config.tax, &mut w.config.elite);
             settings(ui, |ui| {
-                setting(ui, "town rate a day, at most", &mut tax.town_rate, 0.0..=0.3, 0.0005);
-                setting(ui, "lord's levy a day", &mut tax.lord_rate, 0.0..=0.3, 0.0005);
-                setting(ui, "realm's tax a day", &mut tax.realm_rate, 0.0..=0.3, 0.0005);
-                setting(ui, "coin a head never taxed", &mut tax.free_per_head, 0.0..=100000.0, 1.0);
-                setting(ui, "town's duty on what a load fetches", &mut tax.duty, 0.0..=0.5, 0.005);
-                setting(ui, "realm's poll tax, coin a head a day", &mut tax.poll, 0.0..=5.0, 0.01);
-                setting(ui, "coin a head a day set aside for works", &mut tax.works_per_head, 0.0..=5.0, 0.01);
-                setting(ui, "share of realm tax kept for relief", &mut tax.relief_share, 0.0..=1.0, 0.01);
-                setting(ui, "days a fashion lasts", &mut elite.fashion_days, 1.0..=10000.0, 1.0);
-                setting(ui, "times more of it wanted", &mut elite.favourite_times, 0.0..=20.0, 0.1);
-                setting(ui, "share of purse paid to servants", &mut elite.household_share, 0.0..=1.0, 0.001);
-                setting(ui, "of that, spent at the lord's seat", &mut elite.at_seat, 0.0..=1.0, 0.05);
+                setting(ui, "tax.town_rate", "town rate a day, at most", &mut tax.town_rate, 0.0..=0.3, 0.0005);
+                setting(ui, "tax.lord_rate", "lord's levy a day", &mut tax.lord_rate, 0.0..=0.3, 0.0005);
+                setting(ui, "tax.realm_rate", "realm's tax a day", &mut tax.realm_rate, 0.0..=0.3, 0.0005);
+                setting(ui, "tax.free_per_head", "coin a head never taxed", &mut tax.free_per_head, 0.0..=100000.0, 1.0);
+                setting(ui, "tax.duty", "town's duty on what a load fetches", &mut tax.duty, 0.0..=0.5, 0.005);
+                setting(ui, "tax.poll", "realm's poll tax, coin a head a day", &mut tax.poll, 0.0..=5.0, 0.01);
+                setting(ui, "tax.works_per_head", "coin a head a day set aside for works", &mut tax.works_per_head, 0.0..=5.0, 0.01);
+                setting(ui, "tax.relief_share", "share of realm tax kept for relief", &mut tax.relief_share, 0.0..=1.0, 0.01);
+                setting(ui, "elite.fashion_days", "days a fashion lasts", &mut elite.fashion_days, 1.0..=10000.0, 1.0);
+                setting(ui, "elite.favourite_times", "times more of it wanted", &mut elite.favourite_times, 0.0..=20.0, 0.1);
+                setting(ui, "elite.household_share", "share of purse paid to servants", &mut elite.household_share, 0.0..=1.0, 0.001);
+                setting(ui, "elite.at_seat", "of that, spent at the lord's seat", &mut elite.at_seat, 0.0..=1.0, 0.05);
             });
         }
         Topic::Hazards => {
@@ -558,23 +606,24 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let (b, events, elite) = (&mut w.config.bandits, &mut w.config.events, &mut w.config.elite);
             let seasons = &mut w.config.seasons;
             settings(ui, |ui| {
-                setting(ui, "days in a year (0: no seasons)", &mut seasons.year_days, 0.0..=10000.0, 1.0);
-                setting(ui, "how deep winter is", &mut seasons.depth, 0.0..=2.0, 0.01);
-                setting(ui, "how long winter is", &mut seasons.length, 0.0..=2.0, 0.01);
-                setting(ui, "chance of robbery a day", &mut b.chance_per_day, 0.0..=1.0, 0.0002);
-                setting(ui, "share of it a road removes", &mut b.road_safety, 0.0..=1.0, 0.01);
-                setting(ui, "share of coin taken", &mut b.coin_taken, 0.0..=1.0, 0.01);
-                setting(ui, "chance of piracy a day", &mut b.sea_chance, 0.0..=1.0, 0.0002);
-                setting(ui, "lord's purse spent on patrols", &mut elite.patrol_share, 0.0..=1.0, 0.001);
-                setting(ui, "share of robberies patrols stop", &mut elite.patrol_cut, 0.0..=1.0, 0.01);
+                setting(ui, "seasons.year_days", "days in a year (0: no seasons)", &mut seasons.year_days, 0.0..=10000.0, 1.0);
+                setting(ui, "seasons.depth", "how deep winter is", &mut seasons.depth, 0.0..=2.0, 0.01);
+                setting(ui, "seasons.length", "how long winter is", &mut seasons.length, 0.0..=2.0, 0.01);
+                setting(ui, "bandits.chance_per_day", "chance of robbery a day", &mut b.chance_per_day, 0.0..=1.0, 0.0002);
+                setting(ui, "bandits.road_safety", "share of it a road removes", &mut b.road_safety, 0.0..=1.0, 0.01);
+                setting(ui, "bandits.coin_taken", "share of coin taken", &mut b.coin_taken, 0.0..=1.0, 0.01);
+                setting(ui, "bandits.sea_chance", "chance of piracy a day", &mut b.sea_chance, 0.0..=1.0, 0.0002);
+                setting(ui, "elite.patrol_share", "lord's purse spent on patrols", &mut elite.patrol_share, 0.0..=1.0, 0.001);
+                setting(ui, "elite.patrol_cut", "share of robberies patrols stop", &mut elite.patrol_cut, 0.0..=1.0, 0.01);
                 for e in events.iter_mut() {
-                    setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
+                    setting(ui, "event.per_year", &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
                 }
             });
         }
         Topic::Decrees => {
             ui.label("None of these comes of buying and selling. In Lent no meat is eaten, and households turn to fish. Guild privilege bars crafts from small places. Serfdom holds people on a lord's land. A price ceiling keeps food cheap here and sends the grain ships elsewhere. An embargo shuts a port over the sea. War takes men from their work, an army takes what it finds in the town's chest, and the roads grow dangerous; in a great war, wars and camp sickness come four times as often.");
         }
+        Topic::Settings => every_setting(ui, &w.config),
         Topic::Stores => {
             ui.label("Each market has a few kinds of store with limited room. It buys only what fits: workshops stop, and a trader keeps the rest and takes it elsewhere. Some stores keep goods better. Makers go on filling a granary for winter even when the price is poor.");
             now(ui, &format!("{name} now"));
@@ -586,12 +635,75 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             settings(ui, |ui| {
                 for k in stores.iter_mut() {
                     let name = k.name.clone();
-                    setting(ui, &format!("{name}: room a head"), &mut k.space_per_head, 0.0..=10000.0, 0.5);
-                    setting(ui, &format!("{name}: share of spoiling"), &mut k.spoil_factor, 0.0..=10.0, 0.01);
-                    setting(ui, &format!("{name}: days laid by"), &mut k.keep_days, 0.0..=1000.0, 1.0);
+                    setting(ui, "store.space_per_head", &format!("{name}: room a head"), &mut k.space_per_head, 0.0..=10000.0, 0.5);
+                    setting(ui, "store.spoil_factor", &format!("{name}: share of spoiling"), &mut k.spoil_factor, 0.0..=10.0, 0.01);
+                    setting(ui, "store.keep_days", &format!("{name}: days laid by"), &mut k.keep_days, 0.0..=1000.0, 1.0);
                 }
             });
             ui.weak("Room a head takes effect as towns are resized.");
         }
+    }
+}
+
+/// Every setting there is, by part, with its value now.
+fn every_setting(ui: &mut Ui, config: &Config) {
+    ui.label("One number often stands for many causes at once. Each is told here, with how well founded it is, so that guesses can be told from facts.");
+    ui.hyperlink_to("Change these texts on GitHub", "https://github.com/abdupattoh/silk-and-sails/blob/main/docs/settings_guide.toml");
+    let id = egui::Id::unique("find a setting");
+    let mut find: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    ui.horizontal(|ui| {
+        ui.label("Find");
+        if ui.add(egui::TextEdit::singleline(&mut find).hint_text("plague, toll, guild ...")).changed() {
+            ui.data_mut(|d| d.insert_temp(id, find.clone()));
+        }
+    });
+    let sought = find.trim().to_lowercase();
+    let guide = guide::guide();
+    // The config is written out in full to read values from it, so only now and then.
+    let debug = || -> std::sync::Arc<String> {
+        let id = egui::Id::unique("settings written out");
+        let now = ui.input(|i| i.time);
+        if let Some((at, text)) = ui.data(|d| d.get_temp::<(f64, std::sync::Arc<String>)>(id)) {
+            if now - at < 2.0 {
+                return text;
+            }
+        }
+        let text = std::sync::Arc::new(format!("{config:#?}"));
+        ui.data_mut(|d| d.insert_temp(id, (now, text.clone())));
+        text
+    };
+    let mut any = false;
+    let debug = debug();
+    for (part, keys) in &guide.parts {
+        let keys: Vec<&String> = keys
+            .iter()
+            .filter(|k| {
+                let e = &guide.entries[*k];
+                sought.is_empty() || [k.as_str(), &e.what, &e.stands_for, &e.higher].iter().any(|t| t.to_lowercase().contains(&sought))
+            })
+            .collect();
+        if keys.is_empty() {
+            continue;
+        }
+        any = true;
+        let title = format!("{part} ({})", keys.len());
+        egui::CollapsingHeader::new(title).id_salt(part).open((!sought.is_empty()).then_some(true)).show(ui, |ui| {
+            for key in keys {
+                let value = match guide::value(&debug, key).as_deref() {
+                    None => "one for each".to_string(),
+                    Some("section absent" | "none") => "not in this world".into(),
+                    Some("true") => "on".into(),
+                    Some("false") => "off".into(),
+                    Some(v) if v.chars().count() > 60 => v.chars().take(57).chain("...".chars()).collect(),
+                    Some(v) => v.trim_end_matches(".0").into(),
+                };
+                ui.add_space(4.0);
+                ui.strong(format!("{key}: {value}"));
+                about(ui, key);
+            }
+        });
+    }
+    if !any {
+        ui.label("Nothing by that name.");
     }
 }
