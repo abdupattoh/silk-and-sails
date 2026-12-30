@@ -1,0 +1,4 @@
+# People move to a town of their own accord only where a day's work buys about as much
+# as at home or more (Q-054). Off in the packs: noise over 30 years (D-029).
+[people]
+wage_pull = true

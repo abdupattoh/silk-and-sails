@@ -69,6 +69,16 @@ impl World {
         (((ax - bx).pow(2) + (ay - by).pow(2)) as f64).sqrt() <= radius
     }
 
+    /// The land a town digs or fells for a trade: the square about it, or only
+    /// what it holds of it.
+    pub(crate) fn ground(&self, s: usize, r: &crate::config::Recipe) -> f64 {
+        if self.config.haulage.as_ref().is_some_and(|h| h.own_deposits) {
+            self.holdings[s].tiles.iter().filter_map(|&t| r.land.get(&self.map.at(t))).sum()
+        } else {
+            self.map.around(self.settlements[s].tile).filter_map(|t| r.land.get(&t)).sum()
+        }
+    }
+
     /// Share of a town's deposit still in the ground, where it can run out.
     pub fn deposit_left(&self, s: usize, recipe: usize) -> Option<f64> {
         let r = &self.config.recipes[recipe];
@@ -76,7 +86,7 @@ impl World {
             return None;
         }
         let town = &self.settlements[s];
-        let land: f64 = self.map.around(town.tile).filter_map(|t| r.land.get(&t)).sum();
+        let land = self.ground(s, r);
         Some((1.0 - town.dug[recipe] / (land * r.deposit).max(1e-9)).clamp(0.0, 1.0))
     }
 

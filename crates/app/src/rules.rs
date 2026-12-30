@@ -150,6 +150,13 @@ fn setting<N: egui::emath::Numeric>(ui: &mut Ui, key: &str, label: &str, value: 
     ui.end_row();
 }
 
+/// A number of one town's, which is no setting of the pack's.
+fn by_hand(ui: &mut Ui, label: &str, value: &mut u32, about: &str) {
+    ui.label(label).on_hover_text(about);
+    ui.add(DragValue::new(value).range(0..=100_000)).on_hover_text(about);
+    ui.end_row();
+}
+
 fn settings(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     ui.add_space(6.0);
     ui.strong("Settings (drag or click to change; point at one for its history)");
@@ -220,7 +227,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         Topic::Prices => {
             ui.label("A market is a dealer with its own stock and coin. It aims to hold some days of local demand; the deeper it is, the less one load moves its price. Its price is the base price, raised when stock is below that aim and lowered when above, then scaled by how much coin the town holds compared with the start.");
             ui.label("Demand is what households, workshops and lords there use. A town that only makes a good pays no more than a dealer's share of the base price, whatever its wealth. A market pays next to nothing for a great glut, or for a good nobody there uses or makes, but never sells to a trader below its reserve price.");
-            ui.label("Coin only changes hands, save what a pack strikes new as its people increase. A market may buy on credit. Each day households get a fifth of its spare coin, or help to clear its debts.");
+            ui.label(format!("Coin only changes hands, save what a pack strikes new as its people increase. A market may buy on credit. Each day households get {:.0}% of its spare coin, or help to clear its debts.", w.config.market.sweep * 100.0));
             let g = &w.config.goods[good];
             now(ui, &format!("{} in {name} now", g.name));
             let scarcity = w.scarcity(town, good);
@@ -271,8 +278,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let t = &w.totals;
             let of = |x: f64| real::goods(&w.config, good, x);
             ui.label(format!(
-                "Since the start: made {}, eaten {}, used in workshops {}, spoiled {}, carried between towns {}",
-                of(t.made[good]), of(t.eaten[good]), of(t.used[good]), of(t.spoiled[good]), of(t.shipped[good])
+                "Since the start: made {}, eaten {}, used in workshops {}, in building, tools and by markets abroad {}, spoiled {}, carried between towns {}",
+                of(t.made[good]), of(t.eaten[good]), of(t.worked_up[good]), of((t.used[good] - t.worked_up[good]).max(0.0)), of(t.spoiled[good]), of(t.shipped[good])
             ));
             let g = &mut w.config.goods[good];
             settings(ui, |ui| {
@@ -546,8 +553,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label(format!("A berth here works {} a day", real::load(&w.config, w.config.market.berth_bulk_per_day * speed)));
             let s = &mut w.settlements[town];
             settings(ui, |ui| {
-                setting(ui, "market.people_per_stall", "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
-                setting(ui, "market.people_per_berth", "harbour berths here", &mut s.berths, 0.0..=100000.0, 1.0);
+                by_hand(ui, "market stalls here", &mut s.stalls, "Places for carts and mules in this town. More: fewer wait to sell and load. The pack lays them out by the number of people.");
+                by_hand(ui, "harbour berths here", &mut s.berths, "Places for boats and ships in this town. More: fewer wait at the quay. The pack lays them out by the number of people.");
             });
             let toll = &mut w.config.market.toll;
             let investment = &mut w.config.investment;

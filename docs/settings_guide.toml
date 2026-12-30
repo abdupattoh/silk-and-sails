@@ -420,6 +420,11 @@ stands_for = "An ox or horse cart on dry unmade roads made some 20 to 30 km a da
 higher = "Farther fields can be used."
 basis = "broad"
 
+["haulage.own_deposits"]
+what = "Woods and mines a town uses up are those on the land it holds, not all in the square about it."
+stands_for = "Rights to wood, pasture and ore belonged to a manor, parish or town, so that neighbours did not each have the whole."
+basis = "guess"
+
 ["haulage.cost"]
 what = "Difficulty of each kind of ground for hauling, against open country."
 stands_for = "Mud, slopes and lack of bridges; water stands far lower because boats carried the same load with far fewer hands and beasts."
@@ -725,6 +730,11 @@ what = "News from abroad daily."
 stands_for = "Merchants' letters, regular only from the age of posts."
 basis = "engine"
 
+["market.count_laytime"]
+what = "Traders reckon with the days and cost of loading and unloading before they choose a trip."
+stands_for = "Charterparties of the age set lay days for loading and unloading, and demurrage to be paid beyond them, as time at the quay could cost as much as the voyage."
+basis = "broad"
+
 ["market.fetch_backhaul"]
 what = "Loads taken on fetching trips."
 stands_for = "Carriers rarely went out empty if they could help it."
@@ -925,6 +935,12 @@ stands_for = "Crew, fodder, repairs, tolls and the risk that insurance came to c
 higher = "Goods travel less far."
 source = "A tonne-kilometre, with a wagon on a dirt road at 20: mule 28 to 35, river barge 4 to 5, cog 1.0 to 1.4, steamer 0.4 to 0.6, train 3.0 to 4.5 (section 5.1). Ours: mule 22, barge 2.9, cog 0.8, steamer 0.3, train 0.3, so rail is some ten times too cheap (Q-060)."
 basis = "misfit"
+
+["transport.at_rest"]
+what = "Share of a day's running cost spent while loading, unloading or waiting."
+stands_for = "Coal, fodder and wear of the track or hull are spent on the way; crew, upkeep and the coin tied up go on at the quay or station."
+higher = "Slow loading costs more, above all for ships and trains."
+basis = "guess"
 
 ["transport.price"]
 what = "Coin to buy one."

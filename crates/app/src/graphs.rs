@@ -181,11 +181,13 @@ fn average(tallies: &[&Tally]) -> Tally {
 }
 
 /// Turns the running totals of each bar into units carried a day since the
-/// bar before; the first has none before it.
-fn carried_a_day(bars: &mut [(f64, Tally)], days: u64) {
+/// bar before; the first has none before it. `ends` is the last day counted in
+/// each: a bar just begun covers fewer days than the rest.
+fn carried_a_day(bars: &mut [(f64, Tally)], ends: &[u64]) {
     let mut before: Vec<f64> = Vec::new();
     let mut abroad = [0.0; 3];
-    for bar in bars {
+    for (k, bar) in bars.iter_mut().enumerate() {
+        let days = ends[k] - ends[k.saturating_sub(1)];
         let totals = [bar.1.internal, bar.1.exported, bar.1.imported];
         let [a, b, c] = std::array::from_fn(|i| if before.is_empty() { 0.0 } else { (totals[i] - abroad[i]).max(0.0) / days.max(1) as f64 });
         (bar.1.internal, bar.1.exported, bar.1.imported) = (a, b, c);
@@ -230,7 +232,7 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         .unwrap_or_else(|| now.clone());
     let span = kept.last().map_or(0, |l| l.0 - kept[0].0);
     let wide = w.snap_days * (span / w.snap_days / BARS + 1);
-    let mut bars = Vec::new();
+    let (mut bars, mut ends) = (Vec::new(), Vec::new());
     let mut i = 0;
     while i < kept.len() {
         // Bars are laid on fixed stretches of days, so they do not flicker.
@@ -239,9 +241,10 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         let group: Vec<&Tally> = kept[i..end].iter().map(|k| &k.1).collect();
         // Dated in calendar years.
         bars.push((w.config.scenery.year as f64 + (slot as f64 + 0.5) * wide as f64 / year as f64, average(&group)));
+        ends.push(kept[end - 1].0);
         i = end;
     }
-    carried_a_day(&mut bars, wide);
+    carried_a_day(&mut bars, &ends);
     let mut now = now;
     now.shipped = bars.last().map_or_else(Vec::new, |b| b.1.shipped.clone());
     (now.internal, now.exported, now.imported) = bars.last().map_or((0.0, 0.0, 0.0), |b| (b.1.internal, b.1.exported, b.1.imported));
@@ -985,5 +988,25 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
                 }
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bar_just_begun_shows_what_a_day_brings() {
+        // 5 units a day throughout; the last bar has only begun.
+        let bar = |day: u64| {
+            let mut tally = Tally::default();
+            tally.shipped = vec![5.0 * day as f64];
+            (0.0, tally)
+        };
+        let ends = [90, 180, 190];
+        let mut bars: Vec<(f64, Tally)> = ends.iter().map(|&d| bar(d)).collect();
+        carried_a_day(&mut bars, &ends);
+        assert_eq!(bars[1].1.shipped, [5.0]);
+        assert_eq!(bars[2].1.shipped, [5.0]);
     }
 }

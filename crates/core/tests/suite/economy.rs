@@ -1896,6 +1896,7 @@ fn the_real_scale_trial_feeds_its_towns() {
 fn hauled_land_is_held_once_and_far_fields_yield_less() {
     let mut c = pack(0);
     c.haulage = Some(sim_core::config::Haulage {
+        own_deposits: false,
         haul: 0.1,
         km_per_day: 24.0,
         cost: [Terrain::Plain, Terrain::Fertile, Terrain::Forest, Terrain::Hills, Terrain::Mountain, Terrain::River, Terrain::Sea].into_iter().map(|t| (t, 1.0)).collect(),

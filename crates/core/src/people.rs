@@ -79,7 +79,9 @@ impl World {
                     (site.made, site.level) = (0.0, 0.0);
                 }
                 town.household_cash += std::mem::take(&mut town.treasury);
-                let held = town.market_cash.max(0.0);
+                // The market's debts are met first, or whoever settles here
+                // again would have a market that cannot pay for their grain.
+                let held = town.market_cash.max(-town.household_cash.max(0.0));
                 town.market_cash -= held;
                 town.household_cash += held;
             }

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 const PACKS: [&str; 2] = ["northern_1400", "steam_1850"];
 
 /// Structs of config.rs whose optional fields change how the world behaves.
-const RULE_STRUCTS: [&str; 12] = ["WorkshopWorks", "Market", "Labour", "Dealing", "Provision", "Export", "People", "Tax", "Traders", "Ownership", "MapConfig", "Outside"];
+const RULE_STRUCTS: [&str; 18] = ["Houses", "Policies", "Elite", "Recipe", "Transport", "Haulage", "WorkshopWorks", "Market", "Labour", "Dealing", "Provision", "Export", "People", "Tax", "Traders", "Ownership", "MapConfig", "Outside"];
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -83,6 +83,15 @@ fn settings_page() -> String {
                 value(&format!("{:#?}", c.outside[0]), key.trim_start_matches("outside."))
             };
             (at(0), at(1), at(0))
+        } else if let Some(name) = key.strip_prefix("service.houses.") {
+            // Of the one service that looks after houses.
+            let at = |i: usize| {
+                let c = Config::parse(&sources[i]).expect("a pack");
+                let houses = c.services.iter().find_map(|x| x.houses.clone()).expect("builders");
+                value(&format!("{houses:#?}"), name)
+            };
+            let none = if name == "own_hands" { "0.0" } else { "none" };
+            (at(0), at(1), none.to_string())
         } else {
             (value(&debug[0], key), value(&debug[1], key), default_of(&sources[0], key))
         };

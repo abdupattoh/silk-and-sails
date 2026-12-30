@@ -86,6 +86,18 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.shop_worth_opening` | 2.0 | 2.0 | 2.0 | v0.30.85 | Q-003 | Smallest workshop worth opening |
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Meals a day the land about a site must give for each person of the smallest town |
+| `market.count_laytime` | false | false | false | v0.30.374 | D-051 | Traders reckon with the days and cost of loading and unloading before they choose a trip |
+| `haulage.own_deposits` | false | false | false | v0.30.374 | D-051 | Woods and mines a town uses up are those on the land it holds, not all in the square about it |
+| `elite.at_seat` | 0.0 | 0.0 | 0.0 | v0.30.369 | D-049 | Of that, the share spent at the seat itself |
+| `elite.patrol_share` | 0.02 | 0.02 | 0.0 | v0.30.103 | Q-059 | Share of a lord's purse spent on patrols each day |
+| `elite.patrol_cost` | 2.0 | 2.0 | 0.0 | v0.30.103 | Q-059 | What a day of patrols costs for each town |
+| `elite.patrol_cut` | 0.4 | 0.4 | 0.0 | v0.30.103 | Q-059 | Share of robberies full patrols stop |
+| `service.houses.own_hands` | 0.0 | 0.0 | 0.0 | v0.30.365 | Q-058 | Share of the houses country people lack that they put up themselves each month, without coin |
+| `service.houses.keep_per_head` | none | 5.0 | none | v0.30.81 | Q-059 | Coin a head left unspent on houses |
+| `policies.free_from_people` | 0 | 0 | - | v0.30.364 | D-046 | From this many heads a place is a town |
+| `policies.bannmeile_people` | 0 | 0 | - | v0.30.267 | Q-059 | Crafts that make no food are barred below this many heads |
+| `policies.serfdom` | false | false | - | v0.30.267 | D-046 | A lord's people leave only when destitute, everywhere and for all time |
+| `policies.food_price_cap` | 0.0 | 0.0 | - | v0.30.267 | Q-059 | Most food sells for, in times its usual price. 0 for no ceiling |
 | `market.true_craft_margin` | false | false | false | v0.30.341 | D-041 | Workshops weigh what they are really paid against what they really pay |
 | `labour.leavers_to_vacancies` | false | false | false | v0.30.341 | D-041 | Those let go by services take free places only |
 | `market.crafts_stop_on_cost` | false | false | false | v0.30.309 | D-033 | Work that buys inputs has no price floor; it stops when it no longer pays for them |

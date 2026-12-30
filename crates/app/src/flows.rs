@@ -59,7 +59,7 @@ struct Ribbon {
     mode: usize,
     /// Tonnes or coin a day.
     a_day: f64,
-    /// Units a day, the largest first.
+    /// The same of each good, the largest first.
     goods: Vec<(usize, f64)>,
 }
 
@@ -70,13 +70,10 @@ fn tonnes(w: &World, g: usize) -> f64 {
 
 fn ribbon(w: &World, state: &State, picked: usize, days: u64, from: usize, to: usize, c: &Corridor) -> Option<Ribbon> {
     let days = days.max(1) as f64;
-    let mut goods: Vec<(usize, f64)> = c.goods.iter().enumerate().filter(|(g, x)| x.0 > 0.0 && state.filter.counts(w, *g, picked)).map(|(g, x)| (g, x.0 / days)).collect();
-    let a_day: f64 = if state.by_value {
-        goods.iter().map(|&(g, _)| c.goods[g].1 / days).sum()
-    } else {
-        goods.iter().map(|&(g, n)| n * tonnes(w, g)).sum()
-    };
-    goods.sort_by(|a, b| (b.1 * tonnes(w, b.0)).total_cmp(&(a.1 * tonnes(w, a.0))));
+    let of = |g: usize, x: &(f64, f64)| if state.by_value { x.1 / days } else { x.0 / days * tonnes(w, g) };
+    let mut goods: Vec<(usize, f64)> = c.goods.iter().enumerate().filter(|(g, x)| x.0 > 0.0 && state.filter.counts(w, *g, picked)).map(|(g, x)| (g, of(g, x))).collect();
+    let a_day: f64 = goods.iter().map(|x| x.1).sum();
+    goods.sort_by(|a, b| b.1.total_cmp(&a.1));
     (a_day >= 0.01).then_some(Ribbon { from, to, mode: c.mode, a_day, goods })
 }
 
@@ -342,7 +339,7 @@ impl App {
                         Stretch { line: (0..=4).map(|i| point(step as f32 + i as f32 / 4.0)).collect(), a_day: 0.0, goods: vec![0.0; w.config.goods.len()], routes: Vec::new() }
                     });
                     stretch.a_day += r.a_day;
-                    r.goods.iter().for_each(|&(g, n)| stretch.goods[g] += n * tonnes(w, g));
+                    r.goods.iter().for_each(|&(g, n)| stretch.goods[g] += n);
                     stretch.routes.push(k);
                 }
             }
@@ -393,7 +390,7 @@ impl App {
                     let distance = off(line, p);
                     if distance <= wide + 5.0 {
                         let mut lines = vec![amount(w, &self.flows, x.a_day)];
-                        lines.extend(goods.iter().take(4).map(|&(g, t)| format!("{}: {} t a day", w.config.goods[g].name, real::compact(t))));
+                        lines.extend(goods.iter().take(4).map(|&(g, t)| format!("{}: {}", w.config.goods[g].name, amount(w, &self.flows, t))));
                         lines.extend(x.routes.iter().take(3).map(|&k| format!("{} \u{2192} {}", w.settlements[ribbons[k].from].name, w.settlements[ribbons[k].to].name)));
                         if x.routes.len() > 3 {
                             lines.push(format!("and {} more routes", x.routes.len() - 3));

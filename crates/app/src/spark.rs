@@ -27,14 +27,15 @@ impl Past {
 
     /// A running total as so much a day over the half year up to each count:
     /// people come and go by the hundred, too few in ten days to draw.
-    pub fn rate(&self, what: Kept) -> Vec<f64> {
+    /// `each` is how many one of the counted stands for.
+    pub fn rate(&self, what: Kept, each: f64) -> Vec<f64> {
         let at = what as usize;
         let of = |t: &Tally| t.seen.get(at).copied().unwrap_or(0.0);
         self.0
             .iter()
             .filter_map(|now| {
                 let then = self.0.iter().find(|x| x.0 + 180 >= now.0)?;
-                (now.0 >= then.0 + 5).then(|| (of(&now.1) - of(&then.1)) / (now.0 - then.0) as f64)
+                (now.0 >= then.0 + 5).then(|| each * (of(&now.1) - of(&then.1)) / (now.0 - then.0) as f64)
             })
             .collect()
     }
@@ -58,7 +59,7 @@ pub fn line(ui: &mut egui::Ui, wide: f32, values: &[f64]) {
     let points = shown.iter().enumerate().map(|(i, &v)| Pos2::new(rect.left() + rect.width() * i as f32 / last, rect.bottom() - 1.0 - (rect.height() - 2.0) * ((v - base) / span) as f32)).collect();
     let colour = ui.visuals().text_color();
     ui.painter().add(egui::Shape::line(points, egui::Stroke::new(1.2, colour)));
-    response.on_hover_text(format!("Over the years kept: from {low:.1} to {top:.1}"));
+    response.on_hover_text(format!("Over the years kept: from {} to {}", crate::real::compact(low), crate::real::compact(top)));
 }
 
 /// A figure in words with its line at the right hand.

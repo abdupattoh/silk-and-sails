@@ -169,3 +169,19 @@ impl World {
         }
     }
 }
+
+#[cfg(test)]
+mod merging {
+    use crate::{Config, World};
+
+    #[test]
+    fn shops_that_merge_keep_what_either_had() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        let w = World::new(c);
+        let (mut a, mut b) = (w.settlements[0].sites[0].clone(), w.settlements[0].sites[0].clone());
+        (a.gear, b.gear) = (vec![1.0], vec![0.4, 1.0]);
+        a.absorb(b);
+        assert_eq!(a.gear, [1.0, 1.0]);
+    }
+}

@@ -205,6 +205,9 @@ impl World {
             town.berths += work.berths;
         }
         town.dug = old.dug;
+        let room = 1.0 + self.built(id, |w| w.room);
+        let town = &mut self.settlements[id];
+        town.space.iter_mut().for_each(|x| *x *= room);
         town.stock = old.stock;
         town.merchants = old.merchants;
         town.treasury += old.treasury;

@@ -336,7 +336,8 @@ impl World {
                 self.settlements[seat].household_cash += here;
                 wages -= here;
             }
-            let held: Vec<usize> = (0..self.settlements.len()).filter(|&t| self.landlord(t) == Some(l)).collect();
+            // Nobody patrols, or serves, where nobody lives.
+            let held: Vec<usize> = (0..self.settlements.len()).filter(|&t| self.settlements[t].population > 0 && self.landlord(t) == Some(l)).collect();
             // Patrols on the lord's lands, whose pay is spent there.
             let bill = elite.patrol_cost * held.len() as f64;
             let paid = bill.min(self.lords[l].purse * elite.patrol_share).max(0.0);

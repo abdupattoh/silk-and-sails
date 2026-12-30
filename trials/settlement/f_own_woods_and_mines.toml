@@ -1,0 +1,3 @@
+# Woods and mines run out by the land a town holds, not by the square about it.
+[haulage]
+own_deposits = true

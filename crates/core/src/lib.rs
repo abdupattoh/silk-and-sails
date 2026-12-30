@@ -210,9 +210,9 @@ impl Site {
         self.made += other.made;
         self.unsold += other.unsold;
         self.owed += other.owed;
-        if other.tech() > self.tech() {
-            self.gear = other.gear;
-        }
+        // Each may have paid for what the other has not.
+        self.gear.resize(self.gear.len().max(other.gear.len()), 0.0);
+        self.gear.iter_mut().zip(other.gear).for_each(|(a, b)| *a = a.max(b));
         self.larder.resize(self.larder.len().max(other.larder.len()), 0.0);
         self.larder.iter_mut().zip(other.larder).for_each(|(a, b)| *a += b);
     }
@@ -1255,6 +1255,16 @@ made_by: vec![0.0; config.recipes.len()],
         }
     }
 
+    /// One day. The order says who comes first where there is not enough:
+    ///
+    /// 1. Misfortunes, roads, and what rots.
+    /// 2. Markets abroad, goods that arrive, orders of food, and merchants, who so
+    ///    have first pick of the shelves.
+    /// 3. Each town in turn: work, then eating and buying, building and wages. Wages
+    ///    take spare coin from the market before traders sell to it.
+    /// 4. Traders, in a new order each day, with what is left.
+    /// 5. Taxes, new coin, investment, new carriers and shops.
+    /// 6. Births, deaths and moves; then the day is recorded.
     pub fn step(&mut self) {
         self.day += 1;
         self.moves.clear();
@@ -1465,7 +1475,7 @@ made_by: vec![0.0; config.recipes.len()],
     fn regrow(&mut self, s: usize) {
         for (r, recipe) in self.config.recipes.iter().enumerate() {
             if recipe.deposit > 0.0 && recipe.regrow > 0.0 && self.settlements[s].dug[r] > 0.0 {
-                let ground: f64 = self.map.around(self.settlements[s].tile).filter_map(|t| recipe.land.get(&t)).sum();
+                let ground = self.ground(s, recipe);
                 self.settlements[s].dug[r] = (self.settlements[s].dug[r] - ground * recipe.regrow).max(0.0);
             }
         }
@@ -1931,7 +1941,7 @@ made_by: vec![0.0; config.recipes.len()],
                 }
             }
             Place::At(here) if self.traders[i].handling > 0.0 => {
-                self.pay(i, here, self.upkeep(i));
+                self.pay(i, here, self.resting(self.traders[i].mode));
                 self.work_cargo(i, here);
                 if self.traders[i].handling <= 0.0 {
                     if let Some(to) = self.traders[i].bound.take() {
@@ -1956,7 +1966,7 @@ made_by: vec![0.0; config.recipes.len()],
                 }
                 if self.traders[i].cargo.is_some() {
                     // Still waiting to unload.
-                    self.pay(i, here, self.upkeep(i));
+                    self.pay(i, here, self.resting(self.traders[i].mode));
                     if !self.sell(i, here) {
                         self.move_on(i, here);
                         return;
@@ -2276,12 +2286,16 @@ made_by: vec![0.0; config.recipes.len()],
 
     /// Bulk that can be loaded or unloaded in a day for one of this vehicle's
     /// kind here, or nothing if it takes no time.
-    fn handled_in_a_day(&self, i: usize, here: usize) -> f64 {
+    pub(crate) fn handled_in_a_day(&self, mode: usize, here: usize) -> f64 {
         let m = &self.config.market;
-        if !self.config.transports[self.traders[i].mode].quay {
-            return m.stall_bulk_per_day;
-        }
+        let transport = &self.config.transports[mode];
         let town = &self.settlements[here];
+        if !transport.quay {
+            // Trains load at their station, not at a market stall.
+            let own = |x: &(&config::Work, &f64)| *x.1 >= 1.0 && transport.needs.as_ref() == Some(&x.0.name);
+            let speed = if transport.needs.is_none() { 1.0 } else { self.config.works.iter().zip(&town.works).find(own).map_or(1.0, |x| x.0.handling.max(1.0)) };
+            return m.stall_bulk_per_day * speed;
+        }
         let speed = self
             .config
             .works
@@ -2293,8 +2307,28 @@ made_by: vec![0.0; config.recipes.len()],
         m.berth_bulk_per_day * speed
     }
 
+    /// The days a vehicle stands while so much is loaded at one town and
+    /// unloaded at another, where traders reckon with that.
+    pub(crate) fn laytime(&self, mode: usize, from: usize, to: usize, bulk: f64) -> f64 {
+        if !self.config.market.count_laytime {
+            return 0.0;
+        }
+        let days = |s: usize| {
+            let day = self.handled_in_a_day(mode, s);
+            if day > 0.0 { (bulk / day).ceil() } else { 0.0 }
+        };
+        // It leaves on the day the last is in.
+        (days(from) - 1.0).max(0.0) + days(to)
+    }
+
+    /// What a day at rest costs.
+    fn resting(&self, mode: usize) -> f64 {
+        let t = &self.config.transports[mode];
+        t.cost_per_day * t.at_rest
+    }
+
     fn work_cargo(&mut self, i: usize, here: usize) {
-        let day = self.handled_in_a_day(i, here);
+        let day = self.handled_in_a_day(self.traders[i].mode, here);
         let left = &mut self.traders[i].handling;
         *left = if day > 0.0 { (*left - day).max(0.0) } else { 0.0 };
     }
@@ -2372,7 +2406,7 @@ made_by: vec![0.0; config.recipes.len()],
             self.pay_porters(here, toll);
         }
         self.settlements[here].loads += taken * self.config.goods[g].bulk;
-        if self.handled_in_a_day(i, here) > 0.0 {
+        if self.handled_in_a_day(self.traders[i].mode, here) > 0.0 {
             self.traders[i].handling += taken * self.config.goods[g].bulk;
         }
         self.totals.shipped[g] += taken;
@@ -2550,9 +2584,10 @@ made_by: vec![0.0; config.recipes.len()],
                 }
                 // A big load in a small market fetches less.
                 let worth = (fetched * self.glut(to, g, there, units * survive) - toll) * survive * safe;
-                let profit = (worth - price) * units - trip_cost;
+                let lay = self.laytime(mode, here, to, units * good.bulk);
+                let profit = (worth - price) * units - trip_cost - lay * self.resting(mode);
                 if profit > 0.0 {
-                    options.push((profit / span, to, g, worth));
+                    options.push((profit / (span + lay), to, g, worth));
                 }
             }
         }
@@ -2674,8 +2709,9 @@ made_by: vec![0.0; config.recipes.len()],
                 // way home with the load.
                 let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
                 let sell = sell * self.glut(here, g, &here_now, units * survive);
-                let profit = ((sell - toll) * survive * safe - buy) * units - 2.0 * trip_cost;
-                let rate = profit / (2.0 * span);
+                let lay = self.laytime(mode, from, here, units * good.bulk);
+                let profit = ((sell - toll) * survive * safe - buy) * units - 2.0 * trip_cost - lay * self.resting(mode);
+                let rate = profit / (2.0 * span + lay);
                 if rate > fetch.map_or(0.0, |f| f.0) {
                     fetch = Some((rate, from));
                 }
@@ -2736,6 +2772,8 @@ made_by: vec![0.0; config.recipes.len()],
                 self.settlements[here].merchants.stock[g] -= stored;
             }
         }
+        let mode = self.traders[i].mode;
+        let cover = cover + self.laytime(mode, here, to, bought * self.config.goods[g].bulk) * self.resting(mode);
         if bought > 0.0 && worth * bought - spent > cover {
             self.settlements[here].merchants.cash += owed;
             self.traders[i].cash -= spent;
@@ -2757,7 +2795,7 @@ made_by: vec![0.0; config.recipes.len()],
                 laden += self.fill_hold(i, here, to, g, laden, keep);
             }
             // A load too large for the day keeps them here until it is in.
-            let day = self.handled_in_a_day(i, here);
+            let day = self.handled_in_a_day(self.traders[i].mode, here);
             if day > 0.0 {
                 self.traders[i].handling += laden;
                 if self.traders[i].handling > day {

@@ -32,11 +32,12 @@ impl World {
         ways.map(|(t, days, span)| (rate * a_day(t) / road * span, days)).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
     }
 
-    /// The transport that carries an order between two towns: the cheapest to
-    /// run for what it holds.
+    /// The transport that carries an order between two towns: the cheapest over
+    /// the whole way for what it holds, as `carriage` prices it.
     pub fn carrier(&self, a: usize, b: usize) -> Option<usize> {
         let a_day = |m: usize| self.config.transports[m].cost_per_day / self.config.transports[m].capacity;
-        (0..self.routes.len()).filter(|&m| self.routes[m].get(a, b).is_some()).min_by(|&x, &y| a_day(x).total_cmp(&a_day(y)))
+        let whole = |m: usize| self.routes[m].get(a, b).map(|r| (m, a_day(m) * self.span(r), r.days));
+        (0..self.routes.len()).filter_map(whole).min_by(|x, y| x.1.total_cmp(&y.1).then(x.2.cmp(&y.2))).map(|x| x.0)
     }
 
     /// Food of a good on its way to a town.
@@ -198,5 +199,58 @@ impl World {
             self.shipments.push(sent);
             self.settlements[carriers].household_cash += carriage;
         }
+    }
+}
+
+#[cfg(test)]
+mod carrying {
+    use crate::{Config, World};
+
+    fn world(change: impl Fn(&mut Config)) -> World {
+        let mut c = Config::parse(include_str!("../../../packs/steam_1850.toml")).unwrap();
+        c.labour.settle_days = 0;
+        change(&mut c);
+        World::new(c)
+    }
+
+    #[test]
+    fn orders_go_by_the_vehicle_they_are_priced_by() {
+        // Trains dear by the day, but quick.
+        let mut w = world(|c| c.transports.iter_mut().filter(|t| t.name == "train").for_each(|t| t.cost_per_day = 225.0));
+        for routes in &mut w.routes {
+            routes.open.fill(true);
+        }
+        let train = w.config.transports.iter().position(|t| t.name == "train").unwrap();
+        let towns = w.settlements.len();
+        let mut by_train = 0;
+        for (a, b) in (0..towns).flat_map(|a| (0..towns).map(move |b| (a, b))).filter(|(a, b)| a != b) {
+            let Some(m) = w.carrier(a, b) else { continue };
+            by_train += usize::from(m == train);
+            let cost = |m: usize| w.routes[m].get(a, b).map(|r| w.config.transports[m].cost_per_day / w.config.transports[m].capacity * w.span(r));
+            assert!((0..w.routes.len()).filter_map(cost).all(|x| x >= cost(m).unwrap() - 1e-12));
+        }
+        assert!(by_train > 0, "no order goes by train");
+    }
+
+    #[test]
+    fn a_station_loads_trains_faster_and_nothing_else() {
+        let mut w = world(|c| {
+            c.works.iter_mut().filter(|x| x.name == "station").for_each(|x| x.handling = 12.5);
+            c.market.stall_bulk_per_day = 40.0;
+            c.market.count_laytime = true;
+        });
+        let mode = |w: &World, name: &str| w.config.transports.iter().position(|t| t.name == name).unwrap();
+        let (train, wagon) = (mode(&w, "train"), mode(&w, "wagon"));
+        let station = w.config.works.iter().position(|x| x.name == "station").unwrap();
+        w.settlements[0].works[station] = 0.0;
+        assert_eq!(w.handled_in_a_day(train, 0), 40.0);
+        w.settlements[0].works[station] = 1.0;
+        w.settlements[1].works[station] = 1.0;
+        assert_eq!(w.handled_in_a_day(train, 0), 500.0);
+        assert_eq!(w.handled_in_a_day(wagon, 0), 40.0);
+        // Three days in, leaving on the third, and three out.
+        assert_eq!(w.laytime(train, 0, 1, 1200.0), 5.0);
+        w.config.market.count_laytime = false;
+        assert_eq!(w.laytime(train, 0, 1, 1200.0), 0.0);
     }
 }

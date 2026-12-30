@@ -741,6 +741,7 @@ impl App {
         let out = self.towns_on_map.afield(self.town);
         let past = Past::of(&self.world, self.town);
         let w = &mut self.world;
+        let next = w.next_work(self.town);
         let town = &mut w.settlements[self.town];
         ui.horizontal(|ui| {
             ui.heading(&town.name);
@@ -753,10 +754,10 @@ impl App {
         let c = &w.config;
         let many = |n: f64| real::people(c, n);
         if c.scale.is_some() {
-            spark::row(ui, format!("Town and district: {} people, {} households", many(town.population.into()), many(town.houses)), false, &past.line(|t| t.people));
+            spark::row(ui, format!("Town and district: {} people, {} households", many(town.population.into()), many(town.houses)), false, &past.line(|t| t.people * real::each(&w.config)));
             ui.small("A house is drawn for each household in town, until a town is so large that they crowd.");
         } else {
-            spark::row(ui, format!("{} people, {:.0} houses", town.population, town.houses), false, &past.line(|t| t.people));
+            spark::row(ui, format!("{} people, {:.0} houses", town.population, town.houses), false, &past.line(|t| t.people * real::each(&w.config)));
         }
         if w.config.investment.is_some() {
             let workshops: f64 = town.sites.iter().map(|x| x.added).sum();
@@ -774,10 +775,10 @@ impl App {
             ui.small(format!("started with {}", many(town.founders.into())));
         }
         // The lines show how many a day, so that a bad year stands out.
-        spark::row(ui, format!("born {}", many(town.born.into())), true, &past.rate(Kept::Born));
-        spark::row(ui, format!("died {}", many(town.died.into())), true, &past.rate(Kept::Died));
-        spark::row(ui, format!("moved in {}", many(town.moved_in.into())), true, &past.rate(Kept::MovedIn));
-        spark::row(ui, format!("moved out {}", many(town.moved_out.into())), true, &past.rate(Kept::MovedOut));
+        spark::row(ui, format!("born {}", many(town.born.into())), true, &past.rate(Kept::Born, real::each(&w.config)));
+        spark::row(ui, format!("died {}", many(town.died.into())), true, &past.rate(Kept::Died, real::each(&w.config)));
+        spark::row(ui, format!("moved in {}", many(town.moved_in.into())), true, &past.rate(Kept::MovedIn, real::each(&w.config)));
+        spark::row(ui, format!("moved out {}", many(town.moved_out.into())), true, &past.rate(Kept::MovedOut, real::each(&w.config)));
         if out >= 1.0 {
             ui.small(format!("{} live on farmsteads, {} in the town", many(out), many(f64::from(town.population) - out)));
         }
@@ -798,7 +799,7 @@ impl App {
         }
         spark::row(ui, format!("Household coin {}", real::coin(town.household_cash)), false, &past.seen(Kept::Coin as usize));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
-        let building = (0..w.config.works.len()).find(|&k| town.works[k] < 1.0 && town.population >= w.config.works[k].min_people).map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
+        let building = next.map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
         if !built.is_empty() {
             ui.small(format!("built: {}", built.join(", ")));
         }
@@ -806,7 +807,7 @@ impl App {
             ui.small(text);
         }
         let [to_town, to_lord, to_realm] = town.levies;
-        spark::row(ui, format!("tax paid: town {}, lord {}, realm {}", real::coin(to_town), real::coin(to_lord), real::coin(to_realm)), true, &past.rate(Kept::Tax));
+        spark::row(ui, format!("tax paid: town {}, lord {}, realm {}", real::coin(to_town), real::coin(to_lord), real::coin(to_realm)), true, &past.rate(Kept::Tax, 1.0));
         if town.relief_got >= 0.5 {
             ui.small(format!("relief received {}", real::coin(town.relief_got)));
         }

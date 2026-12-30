@@ -34,11 +34,19 @@ cost_per_day = 5.25
 [[transport]]
 name = "steam barge"
 cost_per_day = 33.6
+at_rest = 0.5
 
 [[transport]]
 name = "steamer"
 cost_per_day = 66.0
+at_rest = 0.5
 
 [[transport]]
 name = "train"
 cost_per_day = 225.0
+at_rest = 0.2
+
+# Those costs are for the way itself. Coal and wear of the track are not spent at a
+# station or quay, where loading takes days; the shares are guesses.
+[market]
+count_laytime = true

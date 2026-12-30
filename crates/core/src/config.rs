@@ -459,6 +459,10 @@ pub struct Transport {
     pub capacity: f64,
     pub km_per_day: f64,
     pub cost_per_day: f64,
+    /// Share of that spent while it is loaded, unloaded or waits: a ship at the
+    /// quay burns no coal.
+    #[serde(default = "one")]
+    pub at_rest: f64,
     pub price: f64,
     /// Share of traders who start with one.
     pub share: f64,
@@ -708,7 +712,8 @@ pub struct Work {
     pub stalls: u32,
     #[serde(default)]
     pub berths: u32,
-    /// How many times as fast ships are loaded and unloaded once it stands.
+    /// How many times as fast ships are loaded and unloaded once it stands, or
+    /// the vehicles that need this work, as trains do a station.
     #[serde(default)]
     pub handling: f64,
     #[serde(default)]
@@ -795,6 +800,10 @@ pub struct Haulage {
     pub km_per_day: f64,
     /// Difficulty per terrain; terrain not listed cannot be crossed.
     pub cost: BTreeMap<Terrain, f64>,
+    /// Woods and mines are as large as the land a town holds, not as the square
+    /// about it, which neighbours may share.
+    #[serde(default)]
+    pub own_deposits: bool,
 }
 
 /// How merchants deal from their warehouses.
@@ -1395,6 +1404,10 @@ pub struct Market {
     /// A trader going to fetch a load takes what pays its own handling there.
     #[serde(default)]
     pub fetch_backhaul: bool,
+    /// Traders reckon with the days that loading and unloading will take, and
+    /// what those cost.
+    #[serde(default)]
+    pub count_laytime: bool,
     /// A boat takes further goods for the same port, filling its hold until
     /// none pays.
     #[serde(default)]
@@ -1747,6 +1760,9 @@ impl Config {
         }
         if self.merchants.as_ref().is_some_and(|m| !(m.payout_days > 0 && above(m.lot_days) && least(m.hold_days) && above(m.cargo_days) && least(m.freight) && least(m.buy_above_target))) {
             return Err("merchants: payout_days, lot_days and cargo_days must be positive, and nothing negative".into());
+        }
+        if self.transports.iter().any(|t| !share(t.at_rest)) {
+            return Err("transport: at_rest must be from 0 to 1".into());
         }
         let d = &self.market;
         if !(d.credit_floats.is_none_or(above) && share(d.sweep) && share(d.own_food) && least(d.keep_floats) && d.least_people_priced >= 1) {

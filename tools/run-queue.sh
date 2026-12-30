@@ -67,6 +67,7 @@ mkdir -p target/queue target/runs
 
 # Whether the run is done, under way on another machine, or failed on this commit.
 taken() {
+  git cat-file -e "$main:docs/results/$1.md" 2>/dev/null && return 0
   on_branch "$1.md" && return 0
   [ "$(cat "target/queue/$1.failed" 2>/dev/null)" = "$main" ] && return 0
   on_branch "$1.claim" && [ "$(git show "$seen:$1.claim")" != "$me" ]
@@ -113,7 +114,8 @@ while :; do
       # Straight to the file run, so that no older program can stand in for it.
       (cd "$tree" && cargo build --release -q -p sim-core --example "$example" && cp "$CARGO_TARGET_DIR/release/examples/$example" "$program") || code=1
     done
-    rm -f "$tree/docs/results/$name.md"
+    # Left there if it was cut short before the result was sent off.
+    git -C "$tree" ls-files --error-unmatch "docs/results/$name.md" >/dev/null 2>&1 || rm -f "$tree/docs/results/$name.md"
     # The command comes from our own list, and is split and unquoted here once.
     [ $code = 0 ] && { eval "set -- $run"; (cd "$tree" && exec tools/record-run.sh "$name" "$title" -- "$@"); code=$?; }
   fi

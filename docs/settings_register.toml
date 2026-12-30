@@ -6,7 +6,7 @@
 # docs/settings_guide.toml.
 
 # Optional settings that are numbers or content of a pack, not switches.
-not_rules = ["Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export", "WorkshopWorks.materials"]
+not_rules = ["Recipe.inputs", "Recipe.byproducts", "Recipe.substitutes", "Recipe.land", "Recipe.winter", "Recipe.min_people", "Recipe.deposit", "Recipe.regrow", "Recipe.workers", "Recipe.kit", "Recipe.upgrades", "Recipe.from_year", "Recipe.look", "Transport.from_year", "Transport.at_rest", "Transport.quay", "Transport.downstream", "Transport.upstream", "Transport.needs", "Transport.look", "Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export", "WorkshopWorks.materials"]
 
 [[setting]]
 key = "market.mixed_cargo"
@@ -372,6 +372,66 @@ why = "Q-003"
 key = "map.food_land"
 since = "v0.30.163"
 why = "D-012"
+
+[[setting]]
+key = "market.count_laytime"
+since = "v0.30.374"
+why = "D-051"
+
+[[setting]]
+key = "haulage.own_deposits"
+since = "v0.30.374"
+why = "D-051"
+
+[[setting]]
+key = "elite.at_seat"
+since = "v0.30.369"
+why = "D-049"
+
+[[setting]]
+key = "elite.patrol_share"
+since = "v0.30.103"
+why = "Q-059"
+
+[[setting]]
+key = "elite.patrol_cost"
+since = "v0.30.103"
+why = "Q-059"
+
+[[setting]]
+key = "elite.patrol_cut"
+since = "v0.30.103"
+why = "Q-059"
+
+[[setting]]
+key = "service.houses.own_hands"
+since = "v0.30.365"
+why = "Q-058"
+
+[[setting]]
+key = "service.houses.keep_per_head"
+since = "v0.30.81"
+why = "Q-059"
+
+[[setting]]
+key = "policies.free_from_people"
+since = "v0.30.364"
+why = "D-046"
+
+[[setting]]
+key = "policies.bannmeile_people"
+since = "v0.30.267"
+why = "Q-059"
+
+[[setting]]
+key = "policies.serfdom"
+since = "v0.30.267"
+why = "D-046"
+
+[[setting]]
+key = "policies.food_price_cap"
+since = "v0.30.267"
+why = "Q-059"
 
 [[section]]
 key = "merchants"

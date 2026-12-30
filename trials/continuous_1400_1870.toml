@@ -132,5 +132,7 @@ name = "station"
 from_year = 1835
 min_people = 90
 coin_per_head = 8.0
+# Goods yards load 500 a day, as in the 1850 pack, not 40 as at a stall of 1400.
+handling = 12.5
 materials = { iron = 0.05, timber = 0.1 }
 days = 150.0
