@@ -7,6 +7,9 @@ cd "$(dirname "$0")/.."
 name=$1; title=$2; shift 3
 out="docs/results/$name.md"
 [ ! -e "$out" ] || { echo "$out exists; results are never overwritten" >&2; exit 1; }
+# Kept out of docs/ until it is whole, so that no half-written result is there.
+mkdir -p target/runs
+part="target/runs/$name.md"
 dirty=""
 [ -z "$(git status --porcelain -- crates packs trials regions)" ] || dirty=" plus uncommitted changes"
 {
@@ -18,5 +21,6 @@ dirty=""
   echo '```text'
   "$@" 2>&1
   echo '```'
-} > "$out"
+} > "$part"
+mv "$part" "$out"
 echo "wrote $out"
