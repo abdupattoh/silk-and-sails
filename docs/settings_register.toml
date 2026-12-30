@@ -38,6 +38,18 @@ why = "D-026"
 what = "Owners may grow a landless craft past its share a head"
 
 [[setting]]
+key = "outside.elastic_supply"
+since = "v0.30.345"
+why = "D-042"
+what = "Markets abroad make or use more a day the further their stock is from its aim (0 = off)"
+
+[[setting]]
+key = "outside.coin_most"
+since = "v0.30.345"
+why = "D-042"
+what = "Times its credit in coin at which a market abroad stops selling to us"
+
+[[setting]]
 key = "outside.scale_with_people"
 since = "v0.30.293"
 why = "D-027"
@@ -629,6 +641,12 @@ key = "people.diet_dearer"
 since = "v0.30.325"
 why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "step6/"
+status = "under test"
+why = "D-042"
+note = "Step 6 in four parts, each alone and all together: trade abroad, far fisheries, salt, fibre"
 
 [[trial]]
 file = "bread/"

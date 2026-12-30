@@ -1,0 +1,17 @@
+# Iron pans, and rock salt from the hills; figures from the playbook, not checked.
+# Lay over the continuous trial and ablation/textile_machines_only.toml.
+[[recipe]]
+name = "salt pan"
+upgrades = [
+  { name = "iron evaporation pans", from_year = 1580, gain = 0.45, cost_days = 12.0, materials = { iron = 0.15 } },
+]
+
+[[recipe]]
+name = "rock-salt mine"
+from_year = 1670
+look = "mine"
+workers = "salt miners"
+output = "salt"
+land = { hills = 4.0, mountain = 6.0 }
+per_head = 0.4
+per_worker = 14.0

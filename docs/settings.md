@@ -17,6 +17,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
 | `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
+| `outside.elastic_supply` | false | false | false | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
+| `outside.coin_most` | false | false | false | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
 | `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
 | `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
 | `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |
@@ -129,6 +131,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `step6/` | under test | D-042 | Step 6 in four parts, each alone and all together: trade abroad, far fisheries, salt, fibre | several |
 | `bread/` | under test | D-041 | Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5 | several |
 | `owners/` | under test | D-039 | Owners keep a week's food when the market's losses are called in, alone, with steps 4 and 5, and with those and a slightly lower normal death rate | several |
 | `step5/` | under test | D-037 | Step 5 in three parts, each alone and all together | several |

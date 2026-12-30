@@ -75,14 +75,15 @@ impl World {
     }
 
     /// The coin an outside market will still take for its goods. It gathers no
-    /// more than twice what it opened with, so trade with it can run out of
+    /// more than so many times what it opened with (twice, usually), so trade with it can run out of
     /// balance only by its credit, either way.
     pub(crate) fn abroad_wants(&self, s: usize) -> f64 {
         if self.is_embargoed(s) {
             return 0.0;
         }
         let town = &self.settlements[s];
-        (2.0 * town.market_float - town.market_cash).max(0.0)
+        let most = town.outside.map_or(2.0, |k| self.config.outside[k].coin_most);
+        (most * town.market_float - town.market_cash).max(0.0)
     }
 
     /// Units a market has to sell: all it holds, unless it is abroad and has
@@ -130,7 +131,14 @@ impl World {
             for (g, good) in self.config.goods.iter().enumerate() {
                 let Some(offer) = self.config.outside[k].goods.get(&good.name) else { continue };
                 let town = &mut self.settlements[s];
-                let change = (town.target[g] - town.stock[g]).clamp(-offer.daily * times, offer.daily * times);
+                let mut most = offer.daily * times;
+                let elastic = self.config.outside[k].elastic_supply;
+                if elastic > 0.0 {
+                    let (aim, held) = (town.target[g].max(1.0), town.stock[g].max(1.0));
+                    let away = (aim / held).max(held / aim);
+                    most *= (1.0 + elastic * (away - 1.0)).min(4.0);
+                }
+                let change = (town.target[g] - town.stock[g]).clamp(-most, most);
                 town.stock[g] += change;
                 if change > 0.0 {
                     self.totals.made[g] += change;
@@ -156,6 +164,43 @@ impl World {
                     known.1 = report.clone();
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod supply_that_answers {
+    use super::*;
+    use crate::config::{Config, Outside};
+
+    fn abroad(change: impl Fn(&mut Outside)) -> (World, usize, usize) {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.outside.iter_mut().for_each(change);
+        let w = World::new(c);
+        let s = w.settlements.iter().position(|t| t.name == "Bruges").unwrap();
+        let salt = w.config.good_index("salt").unwrap();
+        (w, s, salt)
+    }
+
+    #[test]
+    fn a_market_drained_of_salt_makes_more_of_it() {
+        let made = |elastic: f64| {
+            let (mut w, s, salt) = abroad(|o| o.elastic_supply = elastic);
+            let left = w.settlements[s].target[salt] / 2.0;
+            w.settlements[s].stock[salt] = left;
+            w.trade_abroad();
+            w.settlements[s].stock[salt] - left
+        };
+        assert!((made(1.0) - 2.0 * made(0.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_market_full_of_coin_sells_only_if_it_may_hold_more() {
+        for (most, sells) in [(2.0, false), (4.0, true)] {
+            let (mut w, s, salt) = abroad(|o| o.coin_most = most);
+            w.settlements[s].market_cash = 2.0 * w.settlements[s].market_float;
+            assert_eq!(w.for_sale(s, salt) > 0.0, sells);
         }
     }
 }

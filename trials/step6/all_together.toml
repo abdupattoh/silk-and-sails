@@ -1,0 +1,42 @@
+# 0, a, b and c of step 6 together.
+[[outside]]
+name = "*"
+elastic_supply = 1.0
+coin_most = 4.0
+
+[[recipe]]
+name = "fishery"
+upgrades = [
+  { name = "herring buss", from_year = 1520, gain = 0.45, cost_days = 10.0, materials = { timber = 0.25, salt = 0.1 } },
+  { name = "Grand Banks cod fleet", from_year = 1650, gain = 0.65, cost_days = 18.0, materials = { timber = 0.4, tools = 0.1 } },
+  { name = "beam trawlers", from_year = 1815, gain = 0.80, cost_days = 24.0, materials = { timber = 0.3, iron = 0.15, tools = 0.1 } },
+]
+
+[[recipe]]
+name = "salt pan"
+upgrades = [
+  { name = "iron evaporation pans", from_year = 1580, gain = 0.45, cost_days = 12.0, materials = { iron = 0.15 } },
+]
+
+[[recipe]]
+name = "rock-salt mine"
+from_year = 1670
+look = "mine"
+workers = "salt miners"
+output = "salt"
+land = { hills = 4.0, mountain = 6.0 }
+per_head = 0.4
+per_worker = 14.0
+
+[[recipe]]
+name = "sheep pasture"
+upgrades = [
+  { name = "clover and winter roots", from_year = 1705, gain = 0.45, cost_days = 18.0, materials = { timber = 0.15 } },
+  { name = "Bakewell breeds and oilcake", from_year = 1785, gain = 0.60, cost_days = 16.0 },
+]
+
+[[outside]]
+name = "Amsterdam & Seville"
+
+[outside.goods]
+wool = { price = 0.75, daily = 180.0 }

@@ -108,7 +108,19 @@ pub struct Outside {
     /// grow past their first number.
     #[serde(default)]
     pub scale_with_people: bool,
+    /// It makes or uses more in a day the further its stock is from what it
+    /// aims to hold: 1 doubles the day's amount where stock is at half its
+    /// aim. Never above four times. 0 keeps to `daily`.
+    #[serde(default)]
+    pub elastic_supply: f64,
+    /// It sells to us until it holds this many times its credit in coin.
+    #[serde(default = "coin_most")]
+    pub coin_most: f64,
     pub goods: BTreeMap<String, Offer>,
+}
+
+fn coin_most() -> f64 {
+    2.0
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -1633,6 +1645,9 @@ impl Config {
         for o in &self.outside {
             if !(o.credit >= 0.0 && o.credit.is_finite() && o.days_away <= 1000) {
                 return Err(format!("outside {}: credit and days_away cannot be negative", o.name));
+            }
+            if !(o.elastic_supply >= 0.0 && o.elastic_supply.is_finite() && o.coin_most >= 1.0 && o.coin_most.is_finite()) {
+                return Err(format!("outside {}: elastic_supply cannot be negative, nor coin_most under 1", o.name));
             }
             for (name, offer) in &o.goods {
                 if self.good_index(name).is_none() || !(offer.price > 0.0 && offer.price.is_finite() && offer.daily > 0.0 && offer.daily.is_finite()) {

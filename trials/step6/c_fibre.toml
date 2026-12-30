@@ -1,0 +1,15 @@
+# Better sheep, and cheap wool from over the sea; figures from the playbook, not checked.
+# The foreign wool is offered in every year, as an offer has no date.
+# Lay over the continuous trial and ablation/textile_machines_only.toml.
+[[recipe]]
+name = "sheep pasture"
+upgrades = [
+  { name = "clover and winter roots", from_year = 1705, gain = 0.45, cost_days = 18.0, materials = { timber = 0.15 } },
+  { name = "Bakewell breeds and oilcake", from_year = 1785, gain = 0.60, cost_days = 16.0 },
+]
+
+[[outside]]
+name = "Amsterdam & Seville"
+
+[outside.goods]
+wool = { price = 0.75, daily = 180.0 }

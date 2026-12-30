@@ -1,4 +1,4 @@
-Version: v0.30.344
+Version: v0.30.345
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -159,6 +159,11 @@ Files:
   trials/step5/b_spending_shares.toml
   trials/step5/c_smaller_services.toml
   trials/step5/with_step4.toml
+  trials/step6/0_trade_abroad.toml
+  trials/step6/a_far_fisheries.toml
+  trials/step6/all_together.toml
+  trials/step6/b_salt.toml
+  trials/step6/c_fibre.toml
   trials/textile_sanitary.toml
   trials/town_air.toml
   trials/uncap_crafts.toml
@@ -451,6 +456,8 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-043 | v0.30.345 | owner | "it feels like services should be a small issue". Read as: no more tuning of services. The better of the two sizes already running (three or four times the first cut) is taken, and work goes on to step 6. | R-032, R-035, R-036 | current |
+| D-042 | v0.30.345 | agent, following D-041 | Roadmap step 6 (Supply that answers price) as data and two settings on markets abroad, in no pack: `elastic_supply` from the playbook, and `coin_most`, since a market holding twice its credit sells nothing however short we are (Q-041). Dated upgrades for fisheries, salt pans and sheep, a rock-salt mine, and foreign wool are trials. | [playbook](reviews/2026-12-30-roadmap-playbook.md), R-016 | under test |
 | D-041 | v0.30.341 | owner sent the roadmap playbook; agent reads it as the plan | Follow its order: market and craft fixes first, then step 6, falling deaths by public works, and gate M. First pass built as `labour.leavers_to_vacancies` and `market.true_craft_margin`, off, with `shelf_lives = 0.25` and `reserve_output = 1.25` as trials. Its promotion of steps 4 and 5 is held back: the 1400 grain swing fails (R-031), which it had not seen. **Result (R-034):** `shelf_lives = 0.25` leaves people worse fed and flattens the grain price; the two switches alone change nothing found in 30 years. None goes into a pack; steps 4 and 5 go on without them. | [playbook](reviews/2026-12-30-roadmap-playbook.md), R-030, R-031 | under test |
 | D-040 | v0.30.336 | owner | "We agreed that claude.md tells you to always list the version with the source bundle in every answer?" CLAUDE.md asked for the bundle in every reply but the version only "regularly"; it now asks for both in every reply, the version as the first line in the chat. Then: "Don't tell me to look inside the source bundle. I want it in the chat!" | CLAUDE.md | current |
 | D-039 | v0.30.333 | agent, under the owner's "Continue with ... Q-046" | `ownership.losses_spare_days`, in no pack yet: owners still pay first when a market is short of its float, but keep that many days of food; the rest comes out of what goes round the whole town. It feeds the owners, but over 350 years the hunger moves to craft households and food met in all hardly changes (R-029). Before, one day's shortfall could empty the owners' purses while other households held weeks of food (R-027). A trial keeps 7 days, a guess. | R-025, R-026, R-027 | under test |
@@ -15661,7 +15668,7 @@ Order from D-032. Each step is done when the line says so.
 | 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates. **Built, off:** `full_gain`, `any_order` (D-036); they spread farm and iron techniques and add a quarter more people by 1870, but no better living (R-018); nothing over 30 years (R-019, R-020) |
 | 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending. **Built, in no pack:** `diet`, `spend` (D-037), trials/step5. **Held back:** population grows less over the centuries (R-023, Q-046). With step 4 and owners keeping their food (D-039) it is 1.74 times by 1750 against 1.90–2.15 in history, and other needs 68% (R-029); with normal deaths at 25 per 1,000 it follows history to 1750 (R-030). **Not adopted:** the grain price swing in 1400 falls to 1.31, under its band (R-031, Q-050) |
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
-| 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
+| 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off, to be measured:** trials/step6 (D-042) |
 
 **After step 6 (D-041):** deaths that fall by dated public works (Q-049); then gate M.
 
@@ -16173,6 +16180,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
 | `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
+| `outside.elastic_supply` | false | false | false | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
+| `outside.coin_most` | false | false | false | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
 | `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
 | `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
 | `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |
@@ -16285,6 +16294,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `step6/` | under test | D-042 | Step 6 in four parts, each alone and all together: trade abroad, far fisheries, salt, fibre | several |
 | `bread/` | under test | D-041 | Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5 | several |
 | `owners/` | under test | D-039 | Owners keep a week's food when the market's losses are called in, alone, with steps 4 and 5, and with those and a slightly lower normal death rate | several |
 | `step5/` | under test | D-037 | Step 5 in three parts, each alone and all together | several |
@@ -16329,6 +16339,18 @@ key = "labour.free_craft_scale"
 since = "v0.30.289"
 why = "D-026"
 what = "Owners may grow a landless craft past its share a head"
+
+[[setting]]
+key = "outside.elastic_supply"
+since = "v0.30.345"
+why = "D-042"
+what = "Markets abroad make or use more a day the further their stock is from its aim (0 = off)"
+
+[[setting]]
+key = "outside.coin_most"
+since = "v0.30.345"
+why = "D-042"
+what = "Times its credit in coin at which a market abroad stops selling to us"
 
 [[setting]]
 key = "outside.scale_with_people"
@@ -16922,6 +16944,12 @@ key = "people.diet_dearer"
 since = "v0.30.325"
 why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "step6/"
+status = "under test"
+why = "D-042"
+note = "Step 6 in four parts, each alone and all together: trade abroad, far fisheries, salt, fibre"
 
 [[trial]]
 file = "bread/"
@@ -23261,6 +23289,110 @@ demand = { burgher = 0.13, commoner = 0.04 }
 full_gain = true
 any_order = true
 
+===== FILE: trials/step6/0_trade_abroad.toml =====
+
+# Markets abroad make more when drained, and take more of our coin (Q-041).
+# Lay over the continuous trial and ablation/textile_machines_only.toml.
+[[outside]]
+name = "*"
+elastic_supply = 1.0
+coin_most = 4.0
+
+===== FILE: trials/step6/a_far_fisheries.toml =====
+
+# Dated far fisheries; gains from the playbook, not checked.
+# Lay over the continuous trial and ablation/textile_machines_only.toml.
+[[recipe]]
+name = "fishery"
+upgrades = [
+  { name = "herring buss", from_year = 1520, gain = 0.45, cost_days = 10.0, materials = { timber = 0.25, salt = 0.1 } },
+  { name = "Grand Banks cod fleet", from_year = 1650, gain = 0.65, cost_days = 18.0, materials = { timber = 0.4, tools = 0.1 } },
+  { name = "beam trawlers", from_year = 1815, gain = 0.80, cost_days = 24.0, materials = { timber = 0.3, iron = 0.15, tools = 0.1 } },
+]
+
+===== FILE: trials/step6/all_together.toml =====
+
+# 0, a, b and c of step 6 together.
+[[outside]]
+name = "*"
+elastic_supply = 1.0
+coin_most = 4.0
+
+[[recipe]]
+name = "fishery"
+upgrades = [
+  { name = "herring buss", from_year = 1520, gain = 0.45, cost_days = 10.0, materials = { timber = 0.25, salt = 0.1 } },
+  { name = "Grand Banks cod fleet", from_year = 1650, gain = 0.65, cost_days = 18.0, materials = { timber = 0.4, tools = 0.1 } },
+  { name = "beam trawlers", from_year = 1815, gain = 0.80, cost_days = 24.0, materials = { timber = 0.3, iron = 0.15, tools = 0.1 } },
+]
+
+[[recipe]]
+name = "salt pan"
+upgrades = [
+  { name = "iron evaporation pans", from_year = 1580, gain = 0.45, cost_days = 12.0, materials = { iron = 0.15 } },
+]
+
+[[recipe]]
+name = "rock-salt mine"
+from_year = 1670
+look = "mine"
+workers = "salt miners"
+output = "salt"
+land = { hills = 4.0, mountain = 6.0 }
+per_head = 0.4
+per_worker = 14.0
+
+[[recipe]]
+name = "sheep pasture"
+upgrades = [
+  { name = "clover and winter roots", from_year = 1705, gain = 0.45, cost_days = 18.0, materials = { timber = 0.15 } },
+  { name = "Bakewell breeds and oilcake", from_year = 1785, gain = 0.60, cost_days = 16.0 },
+]
+
+[[outside]]
+name = "Amsterdam & Seville"
+
+[outside.goods]
+wool = { price = 0.75, daily = 180.0 }
+
+===== FILE: trials/step6/b_salt.toml =====
+
+# Iron pans, and rock salt from the hills; figures from the playbook, not checked.
+# Lay over the continuous trial and ablation/textile_machines_only.toml.
+[[recipe]]
+name = "salt pan"
+upgrades = [
+  { name = "iron evaporation pans", from_year = 1580, gain = 0.45, cost_days = 12.0, materials = { iron = 0.15 } },
+]
+
+[[recipe]]
+name = "rock-salt mine"
+from_year = 1670
+look = "mine"
+workers = "salt miners"
+output = "salt"
+land = { hills = 4.0, mountain = 6.0 }
+per_head = 0.4
+per_worker = 14.0
+
+===== FILE: trials/step6/c_fibre.toml =====
+
+# Better sheep, and cheap wool from over the sea; figures from the playbook, not checked.
+# The foreign wool is offered in every year, as an offer has no date.
+# Lay over the continuous trial and ablation/textile_machines_only.toml.
+[[recipe]]
+name = "sheep pasture"
+upgrades = [
+  { name = "clover and winter roots", from_year = 1705, gain = 0.45, cost_days = 18.0, materials = { timber = 0.15 } },
+  { name = "Bakewell breeds and oilcake", from_year = 1785, gain = 0.60, cost_days = 16.0 },
+]
+
+[[outside]]
+name = "Amsterdam & Seville"
+
+[outside.goods]
+wool = { price = 0.75, daily = 180.0 }
+
 ===== FILE: trials/textile_sanitary.toml =====
 
 # Under test: dated textile machines, winter fodder, coal on the hearth, town
@@ -25309,7 +25441,19 @@ pub struct Outside {
     /// grow past their first number.
     #[serde(default)]
     pub scale_with_people: bool,
+    /// It makes or uses more in a day the further its stock is from what it
+    /// aims to hold: 1 doubles the day's amount where stock is at half its
+    /// aim. Never above four times. 0 keeps to `daily`.
+    #[serde(default)]
+    pub elastic_supply: f64,
+    /// It sells to us until it holds this many times its credit in coin.
+    #[serde(default = "coin_most")]
+    pub coin_most: f64,
     pub goods: BTreeMap<String, Offer>,
+}
+
+fn coin_most() -> f64 {
+    2.0
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -26834,6 +26978,9 @@ impl Config {
         for o in &self.outside {
             if !(o.credit >= 0.0 && o.credit.is_finite() && o.days_away <= 1000) {
                 return Err(format!("outside {}: credit and days_away cannot be negative", o.name));
+            }
+            if !(o.elastic_supply >= 0.0 && o.elastic_supply.is_finite() && o.coin_most >= 1.0 && o.coin_most.is_finite()) {
+                return Err(format!("outside {}: elastic_supply cannot be negative, nor coin_most under 1", o.name));
             }
             for (name, offer) in &o.goods {
                 if self.good_index(name).is_none() || !(offer.price > 0.0 && offer.price.is_finite() && offer.daily > 0.0 && offer.daily.is_finite()) {
@@ -34838,14 +34985,15 @@ impl World {
     }
 
     /// The coin an outside market will still take for its goods. It gathers no
-    /// more than twice what it opened with, so trade with it can run out of
+    /// more than so many times what it opened with (twice, usually), so trade with it can run out of
     /// balance only by its credit, either way.
     pub(crate) fn abroad_wants(&self, s: usize) -> f64 {
         if self.is_embargoed(s) {
             return 0.0;
         }
         let town = &self.settlements[s];
-        (2.0 * town.market_float - town.market_cash).max(0.0)
+        let most = town.outside.map_or(2.0, |k| self.config.outside[k].coin_most);
+        (most * town.market_float - town.market_cash).max(0.0)
     }
 
     /// Units a market has to sell: all it holds, unless it is abroad and has
@@ -34893,7 +35041,14 @@ impl World {
             for (g, good) in self.config.goods.iter().enumerate() {
                 let Some(offer) = self.config.outside[k].goods.get(&good.name) else { continue };
                 let town = &mut self.settlements[s];
-                let change = (town.target[g] - town.stock[g]).clamp(-offer.daily * times, offer.daily * times);
+                let mut most = offer.daily * times;
+                let elastic = self.config.outside[k].elastic_supply;
+                if elastic > 0.0 {
+                    let (aim, held) = (town.target[g].max(1.0), town.stock[g].max(1.0));
+                    let away = (aim / held).max(held / aim);
+                    most *= (1.0 + elastic * (away - 1.0)).min(4.0);
+                }
+                let change = (town.target[g] - town.stock[g]).clamp(-most, most);
                 town.stock[g] += change;
                 if change > 0.0 {
                     self.totals.made[g] += change;
@@ -34919,6 +35074,43 @@ impl World {
                     known.1 = report.clone();
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod supply_that_answers {
+    use super::*;
+    use crate::config::{Config, Outside};
+
+    fn abroad(change: impl Fn(&mut Outside)) -> (World, usize, usize) {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.outside.iter_mut().for_each(change);
+        let w = World::new(c);
+        let s = w.settlements.iter().position(|t| t.name == "Bruges").unwrap();
+        let salt = w.config.good_index("salt").unwrap();
+        (w, s, salt)
+    }
+
+    #[test]
+    fn a_market_drained_of_salt_makes_more_of_it() {
+        let made = |elastic: f64| {
+            let (mut w, s, salt) = abroad(|o| o.elastic_supply = elastic);
+            let left = w.settlements[s].target[salt] / 2.0;
+            w.settlements[s].stock[salt] = left;
+            w.trade_abroad();
+            w.settlements[s].stock[salt] - left
+        };
+        assert!((made(1.0) - 2.0 * made(0.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_market_full_of_coin_sells_only_if_it_may_hold_more() {
+        for (most, sells) in [(2.0, false), (4.0, true)] {
+            let (mut w, s, salt) = abroad(|o| o.coin_most = most);
+            w.settlements[s].market_cash = 2.0 * w.settlements[s].market_float;
+            assert_eq!(w.for_sale(s, salt) > 0.0, sells);
         }
     }
 }

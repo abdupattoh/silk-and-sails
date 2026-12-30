@@ -1,0 +1,9 @@
+# Dated far fisheries; gains from the playbook, not checked.
+# Lay over the continuous trial and ablation/textile_machines_only.toml.
+[[recipe]]
+name = "fishery"
+upgrades = [
+  { name = "herring buss", from_year = 1520, gain = 0.45, cost_days = 10.0, materials = { timber = 0.25, salt = 0.1 } },
+  { name = "Grand Banks cod fleet", from_year = 1650, gain = 0.65, cost_days = 18.0, materials = { timber = 0.4, tools = 0.1 } },
+  { name = "beam trawlers", from_year = 1815, gain = 0.80, cost_days = 24.0, materials = { timber = 0.3, iron = 0.15, tools = 0.1 } },
+]
