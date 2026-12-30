@@ -15,6 +15,8 @@ the code is, before the slow steps.
 3. Then do the slow work: tests, measurements, `./build-web.sh`, screenshots. Commit fixes the
    same way.
 4. Say in your replies, regularly, which version has been reached (`llm/VERSION.txt`).
+5. Attach the latest `llm/silk-and-sails-source.txt` to **every** reply (the owner's standing request),
+   after the last commit of the turn, so its version is the one you report.
 
 ## Records: the repository is the only source of truth
 
