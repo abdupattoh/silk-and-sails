@@ -1,0 +1,13 @@
+# Great towns that lose more than they bear, as before piped water and sewers: 5 to 15 in
+# 1,000 a year above 15,000 people (benchmarks, section 2.2; Q-062). Counted from 18,000 in
+# a town and its farmsteads, some 14,000 to 16,000 within: 6 more deaths in 1,000 at 36,000
+# and 12 from 54,000. Sewers end three quarters of it; that share is a guess.
+# From 10,000, over plague as in history, people fell to 0.63 times by 1600 on 4 maps, as
+# half of them live in such towns against 10 to 14% in history. Fix that first (Q-055).
+[people]
+crowding_from = 180
+crowding_deaths = 0.006
+
+[[work]]
+name = "piped water and sewers"
+crowding_deaths = 0.75

@@ -1,0 +1,6 @@
+# Plague that no physician, well or monastery holds back. In the packs these halve it in the
+# great towns and leave the villages the whole of it, so that it moves people to town
+# (Q-062). Lay over e_plague_as_in_history.toml.
+[[event]]
+name = "plague"
+past_care = true

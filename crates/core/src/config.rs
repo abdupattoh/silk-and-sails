@@ -743,6 +743,9 @@ pub struct Work {
     /// Share of ordinary deaths, not just a sickness's, spared once built.
     #[serde(default)]
     pub base_deaths: f64,
+    /// Share of the deaths of crowding spared once built, besides that.
+    #[serde(default)]
+    pub crowding_deaths: f64,
     /// Only a town on water takes it on.
     #[serde(default)]
     pub harbour: bool,
@@ -1294,6 +1297,9 @@ pub struct Event {
     /// Chance that a trader arriving from a stricken town brings it along.
     #[serde(default)]
     pub spreads: f64,
+    /// No physician, well or other care keeps it out or makes it milder.
+    #[serde(default)]
+    pub past_care: bool,
 }
 
 impl Event {

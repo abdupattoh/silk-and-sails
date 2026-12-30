@@ -159,12 +159,11 @@ impl World {
 
     /// Deaths a year, as a share, added by troubles here.
     pub fn extra_deaths(&self, s: usize) -> f64 {
-        let added: f64 = self.troubles
-            .iter()
-            .filter(|t| self.reaches(t, s))
-            .map(|t| self.config.events[t.kind].extra_deaths)
-            .sum();
-        added * self.unguarded(s, |p| p.extra_deaths)
+        let added = |past_care: bool| -> f64 {
+            let here = self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| &self.config.events[t.kind]);
+            here.filter(|e| e.past_care == past_care).map(|e| e.extra_deaths).sum()
+        };
+        added(false) * self.unguarded(s, |p| p.extra_deaths) + added(true)
     }
 
     /// Ends old troubles and may start new ones.
@@ -310,7 +309,8 @@ impl World {
                 // Physicians and clean water keep some of it out.
                 let nth = arrivals.entry((t.kind, to)).or_default();
                 *nth += 1;
-                if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * chance * self.unguarded(to, |p| p.extra_deaths) {
+                let open = if event.past_care { 1.0 } else { self.unguarded(to, |p| p.extra_deaths) };
+                if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * chance * open {
                     caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great, carried_from: Some(from) });
                 }
             }

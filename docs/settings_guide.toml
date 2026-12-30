@@ -1652,6 +1652,13 @@ basis = "guess"
 what = "It lays the streets in stone."
 basis = "broad"
 
+["work.crowding_deaths"]
+what = "Share of the deaths of crowding spared once built, besides what it spares of all ordinary deaths."
+stands_for = "Piped water and sewers: great towns came to bear more than they buried from the 1870s."
+higher = "Healthier great towns."
+source = "The balance of births in towns turns positive once piped water and sewers arrive (section 2.2)."
+basis = "guess"
+
 ["work.base_deaths"]
 what = "Share of ordinary deaths spared once built."
 stands_for = "One number may stand for a cluster of changes: with inoculation and vaccination also came nursing, food and changes in the diseases themselves (Q-053, Q-049)."
@@ -1888,6 +1895,11 @@ basis = "broad"
 ["event.until_year"]
 what = "Year from which none breaks out or spreads. 0: never."
 stands_for = "Plague left north-western Europe between about 1670 and 1720, for reasons still argued over."
+basis = "broad"
+
+["event.past_care"]
+what = "Whether physicians, wells and other care do nothing against it."
+stands_for = "Bubonic plague before modern medicine: no care of the time cured it, and towns with physicians died as others did."
 basis = "broad"
 
 ["event.days"]

@@ -1,0 +1,5 @@
+# Room to found villages, and to settle deserted ones again. The packs stop at 40 places,
+# the ruins counted, so that a world opening with 58 (d_small_towns.toml) never founds one
+# and never takes up again one that plague emptied; the others get there by 1700 (Q-055).
+[founding]
+max_towns = 90

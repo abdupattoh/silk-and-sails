@@ -1,0 +1,22 @@
+# More and smaller villages than d_small_towns.toml, so that one that grows by two thirds is
+# still a village and not a town of 5,000; a little larger market towns, which alone have
+# weavers and smiths (Q-055). Lay over d_small_towns.toml and f_crafts_in_market_towns.toml.
+[map]
+settlements = 74
+
+[[map.rank]]
+name = "market town"
+population = [75, 110]
+
+[[map.rank]]
+name = "village"
+count = 65
+population = [25, 45]
+
+[[recipe]]
+name = "weaver"
+min_people = 75
+
+[[recipe]]
+name = "smithy"
+min_people = 75

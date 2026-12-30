@@ -56,3 +56,39 @@ fn plague_travels_with_traders() {
     }
     assert!(w.news.iter().any(|n| n.text.starts_with("plague reaches")), "{:?}", w.news.iter().map(|n| &n.text).collect::<Vec<_>>());
 }
+
+#[test]
+fn care_holds_back_a_sickness_but_not_one_past_care() {
+    let dead = |past_care: bool, cared_for: bool| {
+        let mut w = only("plague", 1000.0);
+        w.config.events[0].past_care = past_care;
+        w.step();
+        let s = w.troubles[0].town;
+        if cared_for {
+            let well = w.config.works.iter().position(|x| x.extra_deaths > 0.0).unwrap();
+            w.settlements[s].works[well] = 1.0;
+        } else {
+            w.settlements[s].works.iter_mut().for_each(|x| *x = 0.0);
+        }
+        w.extra_deaths(s)
+    };
+    assert!(dead(false, true) < dead(false, false));
+    assert_eq!(dead(true, true), dead(true, false));
+}
+
+#[test]
+fn sewers_end_the_deaths_of_crowding() {
+    let dead = |spared: f64| {
+        let mut w = only("fire", 0.0);
+        w.config.people.crowding_from = 50;
+        w.config.people.crowding_deaths = 0.05;
+        w.config.works[0].crowding_deaths = spared;
+        w.settlements.iter_mut().for_each(|t| t.works[0] = 1.0);
+        for _ in 0..365 {
+            w.step();
+        }
+        w.settlements.iter().map(|t| t.deaths_by[1]).sum::<f64>()
+    };
+    let (crowded, sewered) = (dead(0.0), dead(1.0));
+    assert!(crowded > 10.0 && sewered < crowded / 10.0, "{crowded} {sewered}");
+}
