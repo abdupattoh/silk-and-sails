@@ -15,7 +15,7 @@ Order from D-032. Each step is done when the line says so.
 | 1 | Measures: upgrades adopted, land limits, imports, work by sector, basket by value, households' Gini | reported by `diagnose` (done, v0.30.305) |
 | 2 | Tithe counted only where taken (Q-038) | done, v0.30.309 |
 | 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity. **Built, off:** near nil over 30 years (R-014, R-015) |
-| 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates |
+| 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates. **Built, off:** `full_gain`, `any_order` (D-036); being measured in R-018 to R-020 |
 | 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
 

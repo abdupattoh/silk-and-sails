@@ -1,4 +1,4 @@
-Version: v0.30.320
+Version: v0.30.321
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -75,6 +75,7 @@ Files:
   tools/hooks/pre-commit
   tools/real_scale.py
   tools/record-run.sh
+  tools/try-each.sh
   trials/ablation/demand_substitutes.toml
   trials/ablation/free_craft_scale.toml
   trials/ablation/from_people_300.toml
@@ -3072,7 +3073,7 @@ Order from D-032. Each step is done when the line says so.
 | 1 | Measures: upgrades adopted, land limits, imports, work by sector, basket by value, households' Gini | reported by `diagnose` (done, v0.30.305) |
 | 2 | Tithe counted only where taken (Q-038) | done, v0.30.309 |
 | 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity. **Built, off:** near nil over 30 years (R-014, R-015) |
-| 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates |
+| 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates. **Built, off:** `full_gain`, `any_order` (D-036); being measured in R-018 to R-020 |
 | 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
 
@@ -8802,6 +8803,24 @@ dirty=""
   echo '```'
 } > "$out"
 echo "wrote $out"
+
+===== FILE: tools/try-each.sh =====
+
+#!/bin/sh
+# Runs one command once per overlay file, all at the same time, and prints what
+# each said in turn. "-" stands for no overlay.
+#   tools/try-each.sh "a.toml b.toml -" command ... (the overlay goes last)
+overlays=$1; shift
+tmp=$(mktemp -d)
+n=0
+for o in $overlays; do
+  n=$((n + 1))
+  if [ "$o" = - ]; then "$@" > "$tmp/$n" 2>&1 & else "$@" "$o" > "$tmp/$n" 2>&1 & fi
+done
+wait
+n=0
+for o in $overlays; do n=$((n + 1)); echo "== $o"; cat "$tmp/$n"; done
+rm -r "$tmp"
 
 ===== FILE: trials/ablation/demand_substitutes.toml =====
 
