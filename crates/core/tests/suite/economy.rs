@@ -2090,3 +2090,33 @@ fn barges_go_faster_down_a_river_than_up() {
     assert_eq!(barge(false), 0, "still water goes one way as fast as the other");
     assert!(barge(true) > 0, "no journey differs with the current");
 }
+
+/// A settled little world whose coin follows output, or people, for some years.
+fn minted(follow_output: bool, to_households: f64) -> World {
+    let mut c = pack(1);
+    c.mint = Some(sim_core::config::Mint { pace: 0.2, follow_output, to_households });
+    // Hands that make half as much again from the second year on.
+    let mut w = World::new(c);
+    let coin = w.total_money() - w.totals.minted;
+    for day in 0..365 * 4 {
+        if day == 400 {
+            w.config.recipes.iter_mut().for_each(|r| r.per_worker *= 1.5);
+        }
+        w.step();
+        assert!((w.total_money() - w.totals.minted - coin).abs() < 1e-3, "coin drifted on day {}", w.day);
+    }
+    w
+}
+
+#[test]
+fn coin_can_follow_what_is_made() {
+    let (by_heads, by_output) = (minted(false, 0.0), minted(true, 0.0));
+    assert!(by_output.output_grown() > 1.02, "output grew {}", by_output.output_grown());
+    assert!(by_output.totals.minted > by_heads.totals.minted, "{} against {}", by_output.totals.minted, by_heads.totals.minted);
+}
+
+#[test]
+fn new_coin_can_go_to_every_household() {
+    let w = minted(true, 1.0);
+    assert!(w.totals.minted > 0.0);
+}

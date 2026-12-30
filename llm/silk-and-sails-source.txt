@@ -1,4 +1,4 @@
-Version: v0.30.356
+Version: v0.30.357
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -63,6 +63,7 @@ Files:
   docs/reviews/2026-12-30-roadmap-playbook.md
   docs/reviews/2026-12-30-scorecard-options.md
   docs/roadmap.md
+  docs/run_queue.txt
   docs/settings.md
   docs/settings_register.toml
   docs/tools-and-technology.md
@@ -100,6 +101,7 @@ Files:
   tools/hooks/pre-commit
   tools/real_scale.py
   tools/record-run.sh
+  tools/run-queue.sh
   tools/try-each.sh
   trials/ablation/demand_substitutes.toml
   trials/ablation/free_craft_scale.toml
@@ -145,6 +147,10 @@ Files:
   trials/farm_tools.toml
   trials/forest_limits.toml
   trials/hearth_fuel.toml
+  trials/living/a_coin_follows_output.toml
+  trials/living/b_coin_to_households.toml
+  trials/living/c_both.toml
+  trials/living/d_idle_shops_keep_less.toml
   trials/meat_1400.toml
   trials/mixed_cargo.toml
   trials/owners/a_week_kept.toml
@@ -153,6 +159,8 @@ Files:
   trials/owners/all_services_x3.toml
   trials/owners/all_services_x4.toml
   trials/owners/candidate.toml
+  trials/owners/steam_1850.toml
+  trials/owners/steam_1850_upgrades.toml
   trials/owners/with_step5.toml
   trials/owners/with_steps_4_and_5.toml
   trials/real_1400.toml
@@ -427,6 +435,7 @@ disagree, the one higher in this table wins, and the disagreement is noted in
 | What is switched on, since when, and why | [settings.md](settings.md) | generated; a test fails if out of step |
 | Why it is that way, and who decided | [decisions.md](decisions.md) | add only |
 | What was measured | [results/](results/README.md) | new file per experiment, never edited |
+| What waits to be measured | [run_queue.txt](run_queue.txt) | worked through by `tools/run-queue.sh`; add lines, drop them once indexed |
 | How a change is judged | [tuning_rubric.md](tuning_rubric.md) | only with the owner's approval |
 | What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md) | only with the owner's approval |
 | What is unknown, unmeasured or unexplained | [open_questions.md](open_questions.md) | as found and as closed |
@@ -467,6 +476,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-044 | v0.30.357 | agent, under the owner's "Code and note tests to run, if we are not gated. We can run tests all night" | Two settings on the mint, off in every pack, against Q-052 (Why life gets no better after 1700): `follow_output` strikes coin to keep pace with what is made at usual prices, net of rot and what is worked up, and `to_households` sends new coin round by heads, not to three lords. This is "money that follows output" of D-031, brought forward. Runs that wait are listed in [run_queue.txt](run_queue.txt) and worked through by `tools/run-queue.sh`. | R-039, Q-052 | under test |
 | D-043 | v0.30.345 | owner | "it feels like services should be a small issue". Read as: no more tuning of services. The better of the two sizes already running (three or four times the first cut) is taken, and work goes on to step 6. **Taken:** three times (R-035, R-036). | R-032, R-035, R-036 | current |
 | D-042 | v0.30.345 | agent, following D-041 | Roadmap step 6 (Supply that answers price) as data and two settings on markets abroad, in no pack: `elastic_supply` from the playbook, and `coin_most`, since a market holding twice its credit sells nothing however short we are (Q-041). Dated upgrades for fisheries, salt pans and sheep, a rock-salt mine, and foreign wool are trials. | [playbook](reviews/2026-12-30-roadmap-playbook.md), R-016 | under test |
 | D-041 | v0.30.341 | owner sent the roadmap playbook; agent reads it as the plan | Follow its order: market and craft fixes first, then step 6, falling deaths by public works, and gate M. First pass built as `labour.leavers_to_vacancies` and `market.true_craft_margin`, off, with `shelf_lives = 0.25` and `reserve_output = 1.25` as trials. Its promotion of steps 4 and 5 is held back: the 1400 grain swing fails (R-031), which it had not seen. **Result (R-034):** `shelf_lives = 0.25` leaves people worse fed and flattens the grain price; the two switches alone change nothing found in 30 years. None goes into a pack; steps 4 and 5 go on without them. | [playbook](reviews/2026-12-30-roadmap-playbook.md), R-030, R-031 | under test |
@@ -20785,7 +20795,7 @@ Order from D-032. Each step is done when the line says so.
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off** (trials/step6, D-042): fish and salt grow, wool does not, and people grow less (R-037, Q-051); by parts, only the salt works helps (R-038) |
 
-**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042.
+**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042. Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044), R-043. What waits to be run is in [run_queue.txt](run_queue.txt).
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -21274,6 +21284,28 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 **Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Why ships sail empty (measured, v0.30.280): they carry one good, and a full hold is far more than a port can absorb; coin is a second limit. Proposed next: mixed cargoes, then dated canals, the 1400 to 1870 world and PR F. Mixed cargoes are in and on (v0.30.283). The 1400 to 1870 world runs as a trial: coin holds and each technology is taken up, but other needs fall from about 45% to 30-37% and people grow less than history. Why other needs fall is measured (mostly cloth output not keeping pace with people). More pasture does not help (tested). Cloth chain traced: wool is short, pastures lack shepherds and wool is not carried well to weaving towns. Next: find why wool does not move and why shepherding stops short, then PR F (archipelagos, silver trial); the two screen items (war bands and newly known ways on the charts, a market in debt said as such: done, v0.30.285).
 
 
+===== FILE: docs/run_queue.txt =====
+
+# Measurements waiting to be run, in order (tools/run-queue.sh). Those with a file in
+# docs/results are done. About 35 minutes for two versions of 4 worlds over 470 years,
+# and 70 for gate M on 8 maps.
+#
+# R-041: who holds the coin, and in which towns? (Q-052)
+R-041-who-holds-the-coin | Who holds the coin, and in which towns, 1450 to 1870, with the 1400 candidate, public works and salt works | target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/b_with_salt.toml
+# R-042: do deaths dated from sources still give the boom, and does inoculation matter? (Q-049, Q-053)
+R-042-deaths-dated-from-sources | Falling deaths with dates from sources and the salt works, with inoculation sparing 4% and nothing, 1400 to 1870; compare R-039 and R-041 | tools/try-each.sh "- trials/deaths/d_no_inoculation.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+# R-043: does coin that follows output, or reaches households, let life get better after 1700? (Q-052)
+R-043-coin-and-living | Coin that follows output, coin to households, both, and shops that keep less, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/a_coin_follows_output.toml trials/living/b_coin_to_households.toml trials/living/c_both.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+# R-044: gate M for falling deaths and the salt works
+R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s15 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+# R-045, R-046: may the 1850 pack have step 4 and owners who keep their food? (playbook)
+R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s15 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s15 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+# R-047: hearths and town air, the parts the continuous trial still leaves out (Q-007, Q-039)
+R-047-hearth-and-town-air | Fuel on the hearth, and crowding deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+# R-048: gate M for the salt works alone
+R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s15 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+
 ===== FILE: docs/settings.md =====
 
 # Current settings
@@ -21328,6 +21360,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `labour.craft_intake` | 0.0 | 0.0 | 0.0 | v0.30.76 | Q-003 | Limit on how fast crafts take learners (0 = off) |
 | `ownership.losses_from_owners_only` | false | false | false | v0.30.239 | Q-003 | Market losses fall on owners alone |
 | `ownership.losses_spare_days` | 0.0 | 0.0 | 0.0 | v0.30.333 | D-039 | Days of food owners keep when a market's losses are called in (0 = none) |
+| `mint.follow_output` | false | false | false | v0.30.357 | D-044 | New coin keeps pace with what is made, where that grows faster than people |
+| `mint.to_households` | 0.0 | 0.0 | 0.0 | v0.30.357 | D-044 | Share of new coin that goes round all households, by heads, not to the lords (0 = none) |
 | `ownership.tithe` | 0.2 | 0.2 | 0.0 | v0.30.141 | Q-003 | Share of village land earnings sent to the lord's town |
 | `people.wage_pull` | false | false | false | v0.30.186 | D-029 | Move only for comparable wages |
 | `people.town_pull` | 0.002 | 0.006 | 0.0 | v0.30.91 | Q-003 | Pull of larger towns on movers |
@@ -21409,6 +21443,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin | several |
 | `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |
 | `step6/` | under test | D-042 | Step 6 in four parts, each alone and all together: trade abroad, far fisheries, salt, fibre | several |
 | `bread/` | under test | D-041 | Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5 | several |
@@ -21653,6 +21688,18 @@ key = "ownership.losses_spare_days"
 since = "v0.30.333"
 why = "D-039"
 what = "Days of food owners keep when a market's losses are called in (0 = none)"
+
+[[setting]]
+key = "mint.follow_output"
+since = "v0.30.357"
+why = "D-044"
+what = "New coin keeps pace with what is made, where that grows faster than people"
+
+[[setting]]
+key = "mint.to_households"
+since = "v0.30.357"
+why = "D-044"
+what = "Share of new coin that goes round all households, by heads, not to the lords (0 = none)"
 
 [[setting]]
 key = "ownership.tithe"
@@ -22060,6 +22107,12 @@ key = "people.diet_dearer"
 since = "v0.30.325"
 why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "living/"
+status = "under test"
+why = "D-044"
+note = "Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin"
 
 [[trial]]
 file = "deaths/"
@@ -23269,6 +23322,8 @@ struct Window {
     /// Coin households spend a day: those who work, then owners.
     outlay: [f64; 2],
     kinds: [Kind; KINDS.len()],
+    /// What the world makes, in times its first year, and coin struck so far.
+    grown: [f64; 2],
 }
 
 /// Kinds of town to set side by side. A town stays in the kind it began in, so
@@ -23419,7 +23474,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         let lives_before = lives(&w);
         let spent = |w: &World, k: usize| [w.totals.spent[k].clone(), vec![w.totals.spent_services[k]]].concat();
         let spent_before = [spent(&w, 0), spent(&w, 1)];
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new(), held: [0.0; HOLDERS.len()], outlay: [0.0; 2], kinds: [Kind::default(); KINDS.len()] };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new(), held: [0.0; HOLDERS.len()], outlay: [0.0; 2], kinds: [Kind::default(); KINDS.len()], grown: [0.0; 2] };
         sum.built = vec![0.0; w.config.works.len()];
         sum.hungry = vec![[0.0; 2]; w.config.recipes.len() + w.config.services.len() + 1];
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
@@ -23582,6 +23637,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         for (rate, (now, then)) in sum.vital.iter_mut().zip(vital(&w).iter().zip(vital_before)) {
             *rate = 1000.0 * (now - then) / years / sum.people.max(1.0);
         }
+        sum.grown = [w.output_grown(), w.totals.minted];
         out.push(sum);
     }
     out
@@ -23692,6 +23748,7 @@ fn main() {
         let held: Vec<String> = HOLDERS.iter().enumerate().map(|(k, who)| format!("{who} {:.1}", mean(&|w| w.held[k]) / heads)).collect();
         println!("coin a head held by: {}; all {:.1}", held.join(", "), mean(&|w| w.held.iter().sum::<f64>()) / heads);
         println!("coin a head spent by households a day: those who work {:.3}, owners {:.3}", mean(&|w| w.outlay[0]) / heads, mean(&|w| w.outlay[1]) / heads);
+        println!("made in a year at usual prices, x the first year: {:.2}; coin struck so far, a head: {:.1}", mean(&|w| w.grown[0]), mean(&|w| w.grown[1]) / heads);
         println!("coin Gini: everyone {:.2}, households only {:.2}", mean(&|w| w.gini[0]), mean(&|w| w.gini[1]));
         println!("{:<16} {:>6} {:>5} {:>5} {:>5} {:>10}", "upgrades", "shops", "1+%", "2+%", "3+%", "land/d");
         for (r, recipe) in config.recipes.iter().enumerate() {
@@ -27008,6 +27065,31 @@ dirty=""
 mv "$part" "$out"
 echo "wrote $out"
 
+===== FILE: tools/run-queue.sh =====
+
+#!/bin/sh
+# Works through a list of measurements, one after another, and leaves out those
+# already in docs/results, so that it can be started again if it was cut short.
+#   nohup tools/run-queue.sh docs/run_queue.txt >target/runs/queue.log 2>&1 &
+# Each line: name | what is asked | command. "#" begins a remark. A line can be
+# added while it works. Programs under test are copied to target/abl first, so
+# that work on the code can go on; leave the trial files of waiting runs alone.
+cd "$(dirname "$0")/.."
+list=$1
+while :; do
+  line=""
+  while IFS= read -r l; do
+    case $l in "#"* | "") continue ;; esac
+    name=$(echo "$l" | cut -d'|' -f1 | tr -d ' ')
+    [ -e "docs/results/$name.md" ] || [ -e "target/runs/$name.failed" ] || { line=$l; break; }
+  done < "$list"
+  [ -n "$line" ] || break
+  title=$(echo "$line" | cut -d'|' -f2 | sed 's/^ *//;s/ *$//')
+  echo "$(date -u +%H:%M) $name"
+  eval "tools/record-run.sh $name \"$title\" -- $(echo "$line" | cut -d'|' -f3-)" || touch "target/runs/$name.failed"
+done
+echo "$(date -u +%H:%M) done"
+
 ===== FILE: tools/try-each.sh =====
 
 #!/bin/sh
@@ -27963,6 +28045,31 @@ name = "commoner"
 goods = { timber = 0.02 }
 instead = { timber = "coal" }
 
+===== FILE: trials/living/a_coin_follows_output.toml =====
+
+# Coin struck to keep pace with what is made, not only with people (Q-052).
+[mint]
+follow_output = true
+
+===== FILE: trials/living/b_coin_to_households.toml =====
+
+# New coin goes to the households of every town, by heads, not to three lords (Q-052).
+[mint]
+to_households = 1.0
+
+===== FILE: trials/living/c_both.toml =====
+
+# a and b together (Q-052).
+[mint]
+follow_output = true
+to_households = 1.0
+
+===== FILE: trials/living/d_idle_shops_keep_less.toml =====
+
+# Workshops keep coin for the inputs of what they last made, not of all their room (Q-052).
+[market]
+reserve_output = 1.25
+
 ===== FILE: trials/meat_1400.toml =====
 
 # Under test: meat from the sheep pastures, left alone for 46 days of Lent.
@@ -28202,6 +28309,24 @@ any_order = true
 # D-039: owners pay a market's losses first, but keep a week's food.
 [ownership]
 losses_spare_days = 7.0
+
+===== FILE: trials/owners/steam_1850.toml =====
+
+# Upgrades by full gain, in any order (step 4, D-036), and owners who keep a week's
+# food (D-039), for the 1850 pack. Lay over packs/steam_1850.toml.
+[investment.workshops]
+full_gain = true
+any_order = true
+
+[ownership]
+losses_spare_days = 7.0
+
+===== FILE: trials/owners/steam_1850_upgrades.toml =====
+
+# The upgrades of steam_1850.toml alone.
+[investment.workshops]
+full_gain = true
+any_order = true
 
 ===== FILE: trials/owners/with_step5.toml =====
 
@@ -31591,6 +31716,14 @@ pub struct Elite {
 pub struct Mint {
     /// Share of what is wanting that is struck each month.
     pub pace: f64,
+    /// Coin keeps pace with what the world makes, where that has grown by more
+    /// than its people, so that better tools do not only make prices fall.
+    #[serde(default)]
+    pub follow_output: bool,
+    /// Share of new coin that goes round the households of every town, by
+    /// heads. The rest goes to the lords.
+    #[serde(default)]
+    pub to_households: f64,
 }
 
 /// Carrying what the land yields to market.
@@ -32233,8 +32366,8 @@ impl Config {
 
     fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
-        if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace)) {
-            return Err("mint: pace must be from 0 to 1".into());
+        if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace) || !(0.0..=1.0).contains(&m.to_households)) {
+            return Err("mint: pace and to_households must be from 0 to 1".into());
         }
         if let Some(h) = &c.haulage {
             if !(h.haul >= 0.0 && h.km_per_day > 0.0 && h.cost.values().all(|&x| x > 0.0)) {
@@ -32947,22 +33080,62 @@ impl World {
     /// began with, so that prices do not fall without end as it fills. It goes
     /// to the lords, who spend it.
     pub(crate) fn mint(&mut self) {
-        let Some(pace) = self.config.mint.as_ref().map(|m| m.pace) else { return };
+        let Some(mint) = self.config.mint.clone() else { return };
+        self.reckon_output();
         if !self.day.is_multiple_of(30) || self.first_people == 0 || self.lords.is_empty() {
             return;
         }
         let people: u32 = self.settlements.iter().map(|s| s.population).sum();
-        let more = f64::from(people) - f64::from(self.first_people);
+        // So many heads more, or so much more made as so many heads would.
+        let heads = if mint.follow_output { f64::from(people).max(self.output_grown() * f64::from(self.first_people)) } else { f64::from(people) };
+        let more = heads - f64::from(self.first_people);
         let per_head = (self.total_money() - self.totals.minted) / f64::from(self.first_people);
-        let coin = (per_head * more - self.totals.minted) * pace;
+        let coin = (per_head * more - self.totals.minted) * mint.pace;
         if coin <= 0.0 {
             return;
         }
-        let each = coin / self.lords.len() as f64;
+        let round = if people > 0 { coin * mint.to_households } else { 0.0 };
+        if round > 0.0 {
+            for s in 0..self.settlements.len() {
+                let town = &mut self.settlements[s];
+                town.household_cash += round * f64::from(town.population) / f64::from(people);
+                self.settle(s);
+            }
+        }
+        let each = (coin - round) / self.lords.len() as f64;
         for lord in &mut self.lords {
             lord.purse += each;
         }
         self.totals.minted += coin;
+    }
+
+    /// All made so far at usual prices, less what was worked up or rotted.
+    pub(crate) fn output_so_far(&self) -> f64 {
+        let t = &self.totals;
+        self.config.goods.iter().enumerate().map(|(g, good)| good.base_price * (t.made[g] - t.used[g] - t.spoiled[g])).sum()
+    }
+
+    /// Takes stock of what the world made, once a year.
+    fn reckon_output(&mut self) {
+        let year = self.config.seasons.year_days.max(1);
+        if self.day < self.output.since + year {
+            return;
+        }
+        let now = self.output_so_far();
+        let made = now - self.output.before;
+        if self.output.first <= 0.0 {
+            self.output.first = made;
+            self.output.lately = made;
+        } else {
+            self.output.lately += (made - self.output.lately) * 0.2;
+        }
+        self.output.before = now;
+        self.output.since = self.day;
+    }
+
+    /// What the world makes lately, in times its first year.
+    pub fn output_grown(&self) -> f64 {
+        if self.output.first > 0.0 { self.output.lately / self.output.first } else { 1.0 }
     }
 
     /// One day of collecting and spending.
@@ -36462,6 +36635,7 @@ impl Founding {
             world.take_up(*trial, &people, &wanted, &levels);
         }
         world.first_people = world.settlements.iter().map(|s| s.population).sum();
+        world.output = Output { before: world.output_so_far(), since: world.day, ..Output::default() };
         world.keep_snap();
         world
     }
@@ -36939,6 +37113,17 @@ pub struct Totals {
     pub minted: f64,
 }
 
+/// What the world makes in a year at usual prices, net of what is worked up and
+/// what rots: in its first year, and lately, smoothed over about five.
+#[derive(Clone, Copy, Default)]
+struct Output {
+    first: f64,
+    lately: f64,
+    /// The running total when this year began, and the day it did.
+    before: f64,
+    since: u64,
+}
+
 #[derive(Clone)]
 pub struct World {
     pub config: Config,
@@ -36976,6 +37161,7 @@ pub struct World {
     spared: std::collections::BTreeMap<(usize, usize), u64>,
     /// People at the start, against which more coin is struck.
     first_people: u32,
+    output: Output,
     /// Set only while the traders act.
     quiet: Option<Quiet>,
     /// Food ordered by the large towns and not yet arrived.
@@ -37378,6 +37564,7 @@ impl World {
             spared: Default::default(),
             quiet: None,
             first_people: 0,
+            output: Output::default(),
             shipments: Vec::new(),
             holdings: Vec::new(),
             tile_days: Vec::new(),
@@ -44119,6 +44306,36 @@ fn barges_go_faster_down_a_river_than_up() {
     };
     assert_eq!(barge(false), 0, "still water goes one way as fast as the other");
     assert!(barge(true) > 0, "no journey differs with the current");
+}
+
+/// A settled little world whose coin follows output, or people, for some years.
+fn minted(follow_output: bool, to_households: f64) -> World {
+    let mut c = pack(1);
+    c.mint = Some(sim_core::config::Mint { pace: 0.2, follow_output, to_households });
+    // Hands that make half as much again from the second year on.
+    let mut w = World::new(c);
+    let coin = w.total_money() - w.totals.minted;
+    for day in 0..365 * 4 {
+        if day == 400 {
+            w.config.recipes.iter_mut().for_each(|r| r.per_worker *= 1.5);
+        }
+        w.step();
+        assert!((w.total_money() - w.totals.minted - coin).abs() < 1e-3, "coin drifted on day {}", w.day);
+    }
+    w
+}
+
+#[test]
+fn coin_can_follow_what_is_made() {
+    let (by_heads, by_output) = (minted(false, 0.0), minted(true, 0.0));
+    assert!(by_output.output_grown() > 1.02, "output grew {}", by_output.output_grown());
+    assert!(by_output.totals.minted > by_heads.totals.minted, "{} against {}", by_output.totals.minted, by_heads.totals.minted);
+}
+
+#[test]
+fn new_coin_can_go_to_every_household() {
+    let w = minted(true, 1.0);
+    assert!(w.totals.minted > 0.0);
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====

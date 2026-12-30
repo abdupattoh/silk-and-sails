@@ -50,6 +50,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `labour.craft_intake` | 0.0 | 0.0 | 0.0 | v0.30.76 | Q-003 | Limit on how fast crafts take learners (0 = off) |
 | `ownership.losses_from_owners_only` | false | false | false | v0.30.239 | Q-003 | Market losses fall on owners alone |
 | `ownership.losses_spare_days` | 0.0 | 0.0 | 0.0 | v0.30.333 | D-039 | Days of food owners keep when a market's losses are called in (0 = none) |
+| `mint.follow_output` | false | false | false | v0.30.357 | D-044 | New coin keeps pace with what is made, where that grows faster than people |
+| `mint.to_households` | 0.0 | 0.0 | 0.0 | v0.30.357 | D-044 | Share of new coin that goes round all households, by heads, not to the lords (0 = none) |
 | `ownership.tithe` | 0.2 | 0.2 | 0.0 | v0.30.141 | Q-003 | Share of village land earnings sent to the lord's town |
 | `people.wage_pull` | false | false | false | v0.30.186 | D-029 | Move only for comparable wages |
 | `people.town_pull` | 0.002 | 0.006 | 0.0 | v0.30.91 | Q-003 | Pull of larger towns on movers |
@@ -131,6 +133,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
+| `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin | several |
 | `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |
 | `step6/` | under test | D-042 | Step 6 in four parts, each alone and all together: trade abroad, far fisheries, salt, fibre | several |
 | `bread/` | under test | D-041 | Less bread and fish left to rot, and three causes of poor craft pay, apart, together, and with steps 4 and 5 | several |

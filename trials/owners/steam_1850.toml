@@ -1,0 +1,8 @@
+# Upgrades by full gain, in any order (step 4, D-036), and owners who keep a week's
+# food (D-039), for the 1850 pack. Lay over packs/steam_1850.toml.
+[investment.workshops]
+full_gain = true
+any_order = true
+
+[ownership]
+losses_spare_days = 7.0

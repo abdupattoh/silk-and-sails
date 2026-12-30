@@ -190,22 +190,62 @@ impl World {
     /// began with, so that prices do not fall without end as it fills. It goes
     /// to the lords, who spend it.
     pub(crate) fn mint(&mut self) {
-        let Some(pace) = self.config.mint.as_ref().map(|m| m.pace) else { return };
+        let Some(mint) = self.config.mint.clone() else { return };
+        self.reckon_output();
         if !self.day.is_multiple_of(30) || self.first_people == 0 || self.lords.is_empty() {
             return;
         }
         let people: u32 = self.settlements.iter().map(|s| s.population).sum();
-        let more = f64::from(people) - f64::from(self.first_people);
+        // So many heads more, or so much more made as so many heads would.
+        let heads = if mint.follow_output { f64::from(people).max(self.output_grown() * f64::from(self.first_people)) } else { f64::from(people) };
+        let more = heads - f64::from(self.first_people);
         let per_head = (self.total_money() - self.totals.minted) / f64::from(self.first_people);
-        let coin = (per_head * more - self.totals.minted) * pace;
+        let coin = (per_head * more - self.totals.minted) * mint.pace;
         if coin <= 0.0 {
             return;
         }
-        let each = coin / self.lords.len() as f64;
+        let round = if people > 0 { coin * mint.to_households } else { 0.0 };
+        if round > 0.0 {
+            for s in 0..self.settlements.len() {
+                let town = &mut self.settlements[s];
+                town.household_cash += round * f64::from(town.population) / f64::from(people);
+                self.settle(s);
+            }
+        }
+        let each = (coin - round) / self.lords.len() as f64;
         for lord in &mut self.lords {
             lord.purse += each;
         }
         self.totals.minted += coin;
+    }
+
+    /// All made so far at usual prices, less what was worked up or rotted.
+    pub(crate) fn output_so_far(&self) -> f64 {
+        let t = &self.totals;
+        self.config.goods.iter().enumerate().map(|(g, good)| good.base_price * (t.made[g] - t.used[g] - t.spoiled[g])).sum()
+    }
+
+    /// Takes stock of what the world made, once a year.
+    fn reckon_output(&mut self) {
+        let year = self.config.seasons.year_days.max(1);
+        if self.day < self.output.since + year {
+            return;
+        }
+        let now = self.output_so_far();
+        let made = now - self.output.before;
+        if self.output.first <= 0.0 {
+            self.output.first = made;
+            self.output.lately = made;
+        } else {
+            self.output.lately += (made - self.output.lately) * 0.2;
+        }
+        self.output.before = now;
+        self.output.since = self.day;
+    }
+
+    /// What the world makes lately, in times its first year.
+    pub fn output_grown(&self) -> f64 {
+        if self.output.first > 0.0 { self.output.lately / self.output.first } else { 1.0 }
     }
 
     /// One day of collecting and spending.

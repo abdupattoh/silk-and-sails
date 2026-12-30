@@ -62,6 +62,8 @@ struct Window {
     /// Coin households spend a day: those who work, then owners.
     outlay: [f64; 2],
     kinds: [Kind; KINDS.len()],
+    /// What the world makes, in times its first year, and coin struck so far.
+    grown: [f64; 2],
 }
 
 /// Kinds of town to set side by side. A town stays in the kind it began in, so
@@ -212,7 +214,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         let lives_before = lives(&w);
         let spent = |w: &World, k: usize| [w.totals.spent[k].clone(), vec![w.totals.spent_services[k]]].concat();
         let spent_before = [spent(&w, 0), spent(&w, 1)];
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new(), held: [0.0; HOLDERS.len()], outlay: [0.0; 2], kinds: [Kind::default(); KINDS.len()] };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], named: w.config.recipes.iter().map(|r| vec![0.0; r.upgrades.len()]).collect(), gini: [0.0; 2], spending: Default::default(), missed: [0.0; 2], fed_by: [[0.0; 2]; 4], vital: [0.0; 4], hungry: Vec::new(), owners: [[0.0; 4]; 4], built: Vec::new(), held: [0.0; HOLDERS.len()], outlay: [0.0; 2], kinds: [Kind::default(); KINDS.len()], grown: [0.0; 2] };
         sum.built = vec![0.0; w.config.works.len()];
         sum.hungry = vec![[0.0; 2]; w.config.recipes.len() + w.config.services.len() + 1];
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
@@ -375,6 +377,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         for (rate, (now, then)) in sum.vital.iter_mut().zip(vital(&w).iter().zip(vital_before)) {
             *rate = 1000.0 * (now - then) / years / sum.people.max(1.0);
         }
+        sum.grown = [w.output_grown(), w.totals.minted];
         out.push(sum);
     }
     out
@@ -485,6 +488,7 @@ fn main() {
         let held: Vec<String> = HOLDERS.iter().enumerate().map(|(k, who)| format!("{who} {:.1}", mean(&|w| w.held[k]) / heads)).collect();
         println!("coin a head held by: {}; all {:.1}", held.join(", "), mean(&|w| w.held.iter().sum::<f64>()) / heads);
         println!("coin a head spent by households a day: those who work {:.3}, owners {:.3}", mean(&|w| w.outlay[0]) / heads, mean(&|w| w.outlay[1]) / heads);
+        println!("made in a year at usual prices, x the first year: {:.2}; coin struck so far, a head: {:.1}", mean(&|w| w.grown[0]), mean(&|w| w.grown[1]) / heads);
         println!("coin Gini: everyone {:.2}, households only {:.2}", mean(&|w| w.gini[0]), mean(&|w| w.gini[1]));
         println!("{:<16} {:>6} {:>5} {:>5} {:>5} {:>10}", "upgrades", "shops", "1+%", "2+%", "3+%", "land/d");
         for (r, recipe) in config.recipes.iter().enumerate() {

@@ -771,6 +771,14 @@ pub struct Elite {
 pub struct Mint {
     /// Share of what is wanting that is struck each month.
     pub pace: f64,
+    /// Coin keeps pace with what the world makes, where that has grown by more
+    /// than its people, so that better tools do not only make prices fall.
+    #[serde(default)]
+    pub follow_output: bool,
+    /// Share of new coin that goes round the households of every town, by
+    /// heads. The rest goes to the lords.
+    #[serde(default)]
+    pub to_households: f64,
 }
 
 /// Carrying what the land yields to market.
@@ -1413,8 +1421,8 @@ impl Config {
 
     fn finish(mut c: Config) -> Result<Config, String> {
         c.check()?;
-        if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace)) {
-            return Err("mint: pace must be from 0 to 1".into());
+        if c.mint.as_ref().is_some_and(|m| !(0.0..=1.0).contains(&m.pace) || !(0.0..=1.0).contains(&m.to_households)) {
+            return Err("mint: pace and to_households must be from 0 to 1".into());
         }
         if let Some(h) = &c.haulage {
             if !(h.haul >= 0.0 && h.km_per_day > 0.0 && h.cost.values().all(|&x| x > 0.0)) {

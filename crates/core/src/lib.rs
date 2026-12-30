@@ -91,6 +91,7 @@ impl Founding {
             world.take_up(*trial, &people, &wanted, &levels);
         }
         world.first_people = world.settlements.iter().map(|s| s.population).sum();
+        world.output = Output { before: world.output_so_far(), since: world.day, ..Output::default() };
         world.keep_snap();
         world
     }
@@ -568,6 +569,17 @@ pub struct Totals {
     pub minted: f64,
 }
 
+/// What the world makes in a year at usual prices, net of what is worked up and
+/// what rots: in its first year, and lately, smoothed over about five.
+#[derive(Clone, Copy, Default)]
+struct Output {
+    first: f64,
+    lately: f64,
+    /// The running total when this year began, and the day it did.
+    before: f64,
+    since: u64,
+}
+
 #[derive(Clone)]
 pub struct World {
     pub config: Config,
@@ -605,6 +617,7 @@ pub struct World {
     spared: std::collections::BTreeMap<(usize, usize), u64>,
     /// People at the start, against which more coin is struck.
     first_people: u32,
+    output: Output,
     /// Set only while the traders act.
     quiet: Option<Quiet>,
     /// Food ordered by the large towns and not yet arrived.
@@ -1007,6 +1020,7 @@ impl World {
             spared: Default::default(),
             quiet: None,
             first_people: 0,
+            output: Output::default(),
             shipments: Vec::new(),
             holdings: Vec::new(),
             tile_days: Vec::new(),

@@ -1,0 +1,4 @@
+# The upgrades of steam_1850.toml alone.
+[investment.workshops]
+full_gain = true
+any_order = true

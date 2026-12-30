@@ -236,6 +236,18 @@ why = "D-039"
 what = "Days of food owners keep when a market's losses are called in (0 = none)"
 
 [[setting]]
+key = "mint.follow_output"
+since = "v0.30.357"
+why = "D-044"
+what = "New coin keeps pace with what is made, where that grows faster than people"
+
+[[setting]]
+key = "mint.to_households"
+since = "v0.30.357"
+why = "D-044"
+what = "Share of new coin that goes round all households, by heads, not to the lords (0 = none)"
+
+[[setting]]
 key = "ownership.tithe"
 since = "v0.30.141"
 why = "Q-003"
@@ -641,6 +653,12 @@ key = "people.diet_dearer"
 since = "v0.30.325"
 why = "D-037"
 what = "Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet)"
+
+[[trial]]
+file = "living/"
+status = "under test"
+why = "D-044"
+note = "Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin"
 
 [[trial]]
 file = "deaths/"
