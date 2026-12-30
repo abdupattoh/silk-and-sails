@@ -1,5 +1,9 @@
-# Measurements waiting to be run, in order (tools/run-queue.sh). Those with a file in
-# docs/results are done. About 35 minutes for two versions of 4 worlds over 470 years,
+# Measurements waiting to be run, in order. Those with a file in docs/results are done.
+# Any number of machines can work on it: tools/run-queue.sh docs/run_queue.txt NAME, with a
+# different NAME for each. Before the first run on a new machine, check that
+# `cargo run -q --release -p sim-core --example speed | tail -2` gives the fingerprints
+# d57c9d15721b293e and 448351edc460b112: with others, its worlds are not ours.
+# About 35 minutes for two versions of 4 worlds over 470 years,
 # and 70 for gate M on 8 maps.
 #
 # R-041: who holds the coin, and in which towns? (Q-052)
@@ -9,11 +13,11 @@ R-042-deaths-dated-from-sources | Falling deaths with dates from sources and the
 # R-043: does coin that follows output, or reaches households, let life get better after 1700? (Q-052)
 R-043-coin-and-living | Coin that follows output, coin to households, both, and shops that keep less, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/a_coin_follows_output.toml trials/living/b_coin_to_households.toml trials/living/c_both.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-044: gate M for falling deaths and the salt works
-R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s15 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-045, R-046: may the 1850 pack have step 4 and owners who keep their food? (playbook)
-R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s15 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
-R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s15 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s16 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s16 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-047: hearths and town air, the parts the continuous trial still leaves out (Q-007, Q-039)
 R-047-hearth-and-town-air | Fuel on the hearth, and crowding deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-048: gate M for the salt works alone
-R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s15 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870

@@ -30,7 +30,7 @@ Nothing at present.
 | Q-011 | `market.consign_spoils_own` was never measured on its own |
 | Q-017 | Four switches were only tested together. Which one harms the poorest tenth, and which raises the 1400 grain swing, is not known. |
 | Q-018 | Why the population collapses in the textile trial is not isolated (suspect: crowding deaths from 1400, sewers only from 1845) |
-| Q-019 | The 30-year scorecard does not report cloth and tools met, workforce by sector or hold fill, which the benchmarks band |
+| Q-019 | The 30-year scorecard does not report cloth and tools met, workforce by sector or hold fill, which the benchmarks band **Closed** in v0.30.358: it now reports all of them, and births and deaths by cause |
 | Q-020 | 470-year runs used 2 worlds, not the 4 asked for, and have no error bars |
 | Q-021 | The hired-carrier rule takes only traders already in the seller's town, not those arriving within a day as the audit suggested |
 | Q-022 | The benchmark figures have not been checked against their sources |

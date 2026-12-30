@@ -1,4 +1,4 @@
-Version: v0.30.357
+Version: v0.30.358
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -1076,7 +1076,7 @@ Nothing at present.
 | Q-011 | `market.consign_spoils_own` was never measured on its own |
 | Q-017 | Four switches were only tested together. Which one harms the poorest tenth, and which raises the 1400 grain swing, is not known. |
 | Q-018 | Why the population collapses in the textile trial is not isolated (suspect: crowding deaths from 1400, sewers only from 1845) |
-| Q-019 | The 30-year scorecard does not report cloth and tools met, workforce by sector or hold fill, which the benchmarks band |
+| Q-019 | The 30-year scorecard does not report cloth and tools met, workforce by sector or hold fill, which the benchmarks band **Closed** in v0.30.358: it now reports all of them, and births and deaths by cause |
 | Q-020 | 470-year runs used 2 worlds, not the 4 asked for, and have no error bars |
 | Q-021 | The hired-carrier rule takes only traders already in the seller's town, not those arriving within a day as the audit suggested |
 | Q-022 | The benchmark figures have not been checked against their sources |
@@ -21286,8 +21286,12 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 
 ===== FILE: docs/run_queue.txt =====
 
-# Measurements waiting to be run, in order (tools/run-queue.sh). Those with a file in
-# docs/results are done. About 35 minutes for two versions of 4 worlds over 470 years,
+# Measurements waiting to be run, in order. Those with a file in docs/results are done.
+# Any number of machines can work on it: tools/run-queue.sh docs/run_queue.txt NAME, with a
+# different NAME for each. Before the first run on a new machine, check that
+# `cargo run -q --release -p sim-core --example speed | tail -2` gives the fingerprints
+# d57c9d15721b293e and 448351edc460b112: with others, its worlds are not ours.
+# About 35 minutes for two versions of 4 worlds over 470 years,
 # and 70 for gate M on 8 maps.
 #
 # R-041: who holds the coin, and in which towns? (Q-052)
@@ -21297,14 +21301,14 @@ R-042-deaths-dated-from-sources | Falling deaths with dates from sources and the
 # R-043: does coin that follows output, or reaches households, let life get better after 1700? (Q-052)
 R-043-coin-and-living | Coin that follows output, coin to households, both, and shops that keep less, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/a_coin_follows_output.toml trials/living/b_coin_to_households.toml trials/living/c_both.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-044: gate M for falling deaths and the salt works
-R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s15 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-045, R-046: may the 1850 pack have step 4 and owners who keep their food? (playbook)
-R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s15 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
-R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s15 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s16 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s16 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-047: hearths and town air, the parts the continuous trial still leaves out (Q-007, Q-039)
 R-047-hearth-and-town-air | Fuel on the hearth, and crowding deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-048: gate M for the salt works alone
-R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s15 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s16 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 
 ===== FILE: docs/settings.md =====
 
@@ -23970,7 +23974,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 15] = [
+const FIGURES: [(&str, &str); 22] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -23986,7 +23990,17 @@ const FIGURES: [(&str, &str); 15] = [
     ("hold filled, loaded traders on the way", "%"),
     ("other needs by value, food left out", "%"),
     ("coin Gini among households", ""),
+    ("work: farming and fishing", "%"),
+    ("work: industry, mining, forestry", "%"),
+    ("work: services and carrying", "%"),
+    ("born a year per 1,000", ""),
+    ("died of hunger a year per 1,000", ""),
+    ("died of sickness and calamity per 1,000", ""),
+    ("died otherwise a year per 1,000", ""),
 ];
+
+/// Land work that is not farming, herding, hunting or fishing.
+const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
 
 type Figures = [f64; FIGURES.len()];
 
@@ -24032,6 +24046,12 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         })
     };
     let basket_before = basket(w);
+    // Everyone counts, in towns founded or left since too.
+    let lives = |w: &World| {
+        w.settlements.iter().fold([0.0; 4], |a, t| [a[0] + f64::from(t.born), a[1] + t.deaths_by[0], a[2] + t.deaths_by[1], a[3] + t.deaths_by[2]])
+    };
+    let lives_before = lives(w);
+    let mut work = [0.0; 3];
     for day in from + 1..=until {
         w.step();
         if day % 30 != 0 {
@@ -24049,6 +24069,15 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
         households += w.household_coin_gini();
+        work[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
+        for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
+            work[2] += (0..w.config.services.len()).map(|i| w.serving(s, i)).sum::<f64>();
+            for (k, site) in town.sites.iter().enumerate() {
+                let r = &w.config.recipes[site.recipe];
+                let farming = !r.land.is_empty() && !DUG_OR_FELLED.contains(&r.output.as_str());
+                work[usize::from(!farming)] += w.workers(s, k);
+            }
+        }
         for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
             let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
             if held > 0.0 {
@@ -24079,6 +24108,10 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         .filter(|y| !y.is_empty())
         .map(|y| y.iter().copied().fold(0.0, f64::max) / y.iter().copied().fold(f64::MAX, f64::min))
         .collect();
+    let hands = work.iter().sum::<f64>().max(1.0) / 100.0;
+    let person_years = (people / samples).max(1.0) * (until - from) as f64 / 365.0 / 1000.0;
+    let (lived, then) = (lives(w), lives_before);
+    let rate = |k: usize| (lived[k] - then[k]) / person_years;
     [
         people / samples / start,
         100.0 * fed / samples,
@@ -24095,6 +24128,13 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         100.0 * filled / f64::max(loaded, 1.0),
         had(basket_before, basket(w)),
         households / samples,
+        work[0] / hands,
+        work[1] / hands,
+        work[2] / hands,
+        rate(0),
+        rate(1),
+        rate(2),
+        rate(3),
     ]
 }
 
@@ -27068,27 +27108,91 @@ echo "wrote $out"
 ===== FILE: tools/run-queue.sh =====
 
 #!/bin/sh
-# Works through a list of measurements, one after another, and leaves out those
-# already in docs/results, so that it can be started again if it was cut short.
-#   nohup tools/run-queue.sh docs/run_queue.txt >target/runs/queue.log 2>&1 &
-# Each line: name | what is asked | command. "#" begins a remark. A line can be
-# added while it works. Programs under test are copied to target/abl first, so
-# that work on the code can go on; leave the trial files of waiting runs alone.
-cd "$(dirname "$0")/.."
+# Works through a list of measurements, one after another. Any number of
+# machines can share one list: each claims a run on the branch "runs" before
+# it starts, and puts the result there after. Finished runs are left out, so
+# it can be started again if it was cut short.
+#   nohup tools/run-queue.sh docs/run_queue.txt cloud >target/runs/queue.log 2>&1 &
+# The second word names the machine, for its claims; it is public. Each line of
+# the list: name | what is asked | command. "#" begins a remark. A program named
+# target/abl/... that is not there is built from the code as it stands. Leave
+# the trial files of waiting runs alone. A machine that will not come back
+# leaves its claim behind: take it back with
+#   tools/run-queue.sh --release NAME
+cd "$(dirname "$0")/.." || exit 1
+branch=refs/heads/runs
+seen=refs/remotes/origin/runs
+
+look() { git fetch -q origin "+$branch:$seen" 2>/dev/null; }
+on_branch() { git cat-file -e "$seen:$1" 2>/dev/null; }
+
+# Puts a file on the branch, or takes it off if no file is given, without
+# touching the work at hand. Fails if another machine got there first.
+put() {
+  tree=$(
+    GIT_INDEX_FILE=$(mktemp -u); export GIT_INDEX_FILE
+    if git rev-parse -q --verify "$seen" >/dev/null; then git read-tree "$seen"; else git read-tree --empty; fi
+    if [ -n "$2" ]; then
+      git update-index --add --cacheinfo "100644,$(git hash-object -w "$2"),$1"
+    else
+      git update-index --force-remove "$1"
+    fi
+    git write-tree
+    rm -f "$GIT_INDEX_FILE"
+  )
+  parent=$(git rev-parse -q --verify "$seen") && parent="-p $parent"
+  # shellcheck disable=SC2086
+  commit=$(git commit-tree $parent -m "$3" "$tree") && git push -q origin "$commit:$branch" 2>/dev/null
+}
+
+if [ "$1" = --release ]; then
+  look; put "$2.claim" "" "Release $2"; exit
+fi
 list=$1
+me=${2:?a name for this machine}
+mkdir -p target/runs target/abl
+
+# Whether the run is done, or under way on another machine.
+taken() {
+  [ -e "docs/results/$1.md" ] || [ -e "target/runs/$1.failed" ] || on_branch "$1.md" && return 0
+  on_branch "$1.claim" && [ "$(git show "$seen:$1.claim")" != "$me" ]
+}
+
 while :; do
   line=""
+  look
   while IFS= read -r l; do
     case $l in "#"* | "") continue ;; esac
     name=$(echo "$l" | cut -d'|' -f1 | tr -d ' ')
-    [ -e "docs/results/$name.md" ] || [ -e "target/runs/$name.failed" ] || { line=$l; break; }
+    taken "$name" || { line=$l; break; }
   done < "$list"
   [ -n "$line" ] || break
+  if ! on_branch "$name.claim"; then
+    echo "$me" > target/runs/claim
+    # Lost the race, or no way through: look again, and after five tries run it unclaimed.
+    if put "$name.claim" target/runs/claim "$me takes $name"; then tries=0; else
+      tries=$((${tries:-0} + 1)); [ $tries -ge 5 ] || { sleep 3; continue; }
+      echo "$name runs unclaimed"
+    fi
+  fi
   title=$(echo "$line" | cut -d'|' -f2 | sed 's/^ *//;s/ *$//')
+  run=$(echo "$line" | cut -d'|' -f3-)
+  for program in $(echo "$run" | grep -o 'target/abl/[a-z]*\.[a-z0-9]*' | sort -u); do
+    [ -x "$program" ] && continue
+    example=$(basename "$program" | cut -d. -f1)
+    cargo build --release -q -p sim-core --example "$example" && cp "target/release/examples/$example" "$program"
+  done
   echo "$(date -u +%H:%M) $name"
-  eval "tools/record-run.sh $name \"$title\" -- $(echo "$line" | cut -d'|' -f3-)" || touch "target/runs/$name.failed"
+  if eval "tools/record-run.sh $name \"$title\" -- $run"; then
+    for try in 1 2 3 4 5; do
+      look; put "$name.md" "docs/results/$name.md" "$me: $name" && break
+      sleep $((try * 3))
+    done
+  else
+    touch "target/runs/$name.failed"
+  fi
 done
-echo "$(date -u +%H:%M) done"
+echo "$(date -u +%H:%M) nothing left to take"
 
 ===== FILE: tools/try-each.sh =====
 

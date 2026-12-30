@@ -23,7 +23,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 15] = [
+const FIGURES: [(&str, &str); 22] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -39,7 +39,17 @@ const FIGURES: [(&str, &str); 15] = [
     ("hold filled, loaded traders on the way", "%"),
     ("other needs by value, food left out", "%"),
     ("coin Gini among households", ""),
+    ("work: farming and fishing", "%"),
+    ("work: industry, mining, forestry", "%"),
+    ("work: services and carrying", "%"),
+    ("born a year per 1,000", ""),
+    ("died of hunger a year per 1,000", ""),
+    ("died of sickness and calamity per 1,000", ""),
+    ("died otherwise a year per 1,000", ""),
 ];
+
+/// Land work that is not farming, herding, hunting or fishing.
+const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
 
 type Figures = [f64; FIGURES.len()];
 
@@ -85,6 +95,12 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         })
     };
     let basket_before = basket(w);
+    // Everyone counts, in towns founded or left since too.
+    let lives = |w: &World| {
+        w.settlements.iter().fold([0.0; 4], |a, t| [a[0] + f64::from(t.born), a[1] + t.deaths_by[0], a[2] + t.deaths_by[1], a[3] + t.deaths_by[2]])
+    };
+    let lives_before = lives(w);
+    let mut work = [0.0; 3];
     for day in from + 1..=until {
         w.step();
         if day % 30 != 0 {
@@ -102,6 +118,15 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
         households += w.household_coin_gini();
+        work[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
+        for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
+            work[2] += (0..w.config.services.len()).map(|i| w.serving(s, i)).sum::<f64>();
+            for (k, site) in town.sites.iter().enumerate() {
+                let r = &w.config.recipes[site.recipe];
+                let farming = !r.land.is_empty() && !DUG_OR_FELLED.contains(&r.output.as_str());
+                work[usize::from(!farming)] += w.workers(s, k);
+            }
+        }
         for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
             let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
             if held > 0.0 {
@@ -132,6 +157,10 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         .filter(|y| !y.is_empty())
         .map(|y| y.iter().copied().fold(0.0, f64::max) / y.iter().copied().fold(f64::MAX, f64::min))
         .collect();
+    let hands = work.iter().sum::<f64>().max(1.0) / 100.0;
+    let person_years = (people / samples).max(1.0) * (until - from) as f64 / 365.0 / 1000.0;
+    let (lived, then) = (lives(w), lives_before);
+    let rate = |k: usize| (lived[k] - then[k]) / person_years;
     [
         people / samples / start,
         100.0 * fed / samples,
@@ -148,6 +177,13 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         100.0 * filled / f64::max(loaded, 1.0),
         had(basket_before, basket(w)),
         households / samples,
+        work[0] / hands,
+        work[1] / hands,
+        work[2] / hands,
+        rate(0),
+        rate(1),
+        rate(2),
+        rate(3),
     ]
 }
 
