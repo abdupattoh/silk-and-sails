@@ -1618,6 +1618,7 @@ made_by: vec![0.0; config.recipes.len()],
         // daily, so that none is always last.
         let trades = self.settlements[s].groups.len();
         let mut service = self.service_day(s);
+        let mut short = vec![0.0; self.config.goods.len()];
         for turn in 0..trades {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
@@ -1682,7 +1683,7 @@ made_by: vec![0.0; config.recipes.len()],
             let usual: f64 = self.config.tiers[t].good_ids.iter().map(|&(g, n)| count * n * self.asking(s, g)).sum();
             let more = self.comfort_for(budget, usual);
             if self.config.market.share_goods_budget {
-                let (wanted, got) = self.buy_shared(s, t, count, more, lent, &mut budget);
+                let (wanted, got) = self.buy_shared(s, t, count, more, lent, &mut budget, &mut short);
                 goods_wanted += wanted;
                 goods_got += got;
             } else {
@@ -1694,7 +1695,7 @@ made_by: vec![0.0; config.recipes.len()],
                     // Needs are met by the usual amount; the rest is extra.
                     goods_wanted += wanted;
                     goods_got += got.min(wanted);
-                    self.note_shortage(s, g, wanted, got);
+                    self.note_shortage(g, wanted, got, &mut short);
                 }
             }
             self.settlements[s].household_cash -= start - budget;
@@ -1703,6 +1704,7 @@ made_by: vec![0.0; config.recipes.len()],
         }
         self.settlements[s].groups[w].fed = if own_wanted > 0.0 { own_eaten / own_wanted } else { 1.0 };
         }
+        self.tally_shortages(s, &short);
         self.acquire_taste(s, &meals_of);
         self.note_services(s, service);
         let town = &mut self.settlements[s];
@@ -1729,11 +1731,17 @@ made_by: vec![0.0; config.recipes.len()],
     }
 
     /// Counts what of the usual amount was not had, and why.
-    fn note_shortage(&mut self, s: usize, g: usize, wanted: f64, got: f64) {
+    fn note_shortage(&mut self, g: usize, wanted: f64, got: f64, short: &mut [f64]) {
         self.totals.wanted_goods[g] += wanted;
-        let unmet = (wanted - got).max(0.0);
-        if unmet > 1e-9 {
-            // What is still on the stall was not to be had for this coin.
+        short[g] += (wanted - got).max(0.0);
+    }
+
+    /// Why a town's households went short, once they have all shopped. What is
+    /// still on the stall was not to be had for their coin; the rest was not
+    /// there. Counted once for the town, so that one heap of goods is not set
+    /// against every trade's shortage in turn.
+    fn tally_shortages(&mut self, s: usize, short: &[f64]) {
+        for (g, &unmet) in short.iter().enumerate() {
             let on_stall = self.settlements[s].stock[g].max(0.0).min(unmet);
             self.totals.short_no_coin[g] += on_stall;
             self.totals.short_no_stock[g] += unmet - on_stall;
@@ -1743,7 +1751,7 @@ made_by: vec![0.0; config.recipes.len()],
     /// Buys a tier's everyday goods, each with its share of the coin where
     /// there is not enough for all, then spends what is left over on those
     /// still short. Returns the usual amount wanted and how much of it was had.
-    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, budget: &mut f64) -> (f64, f64) {
+    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, budget: &mut f64, short: &mut [f64]) -> (f64, f64) {
         let basket: Vec<(usize, f64)> = (0..self.config.tiers[t].good_ids.len()).filter_map(|k| self.wanted_good(s, t, k, count, lent)).collect();
         let cost: Vec<f64> = basket.iter().map(|&(g, wanted)| wanted * more * self.asking(s, g)).collect();
         let (all, start): (f64, f64) = (cost.iter().sum(), *budget);
@@ -1766,7 +1774,7 @@ made_by: vec![0.0; config.recipes.len()],
             self.totals.eaten[g] += amount;
             wanted_all += wanted;
             had += amount.min(wanted);
-            self.note_shortage(s, g, wanted, amount);
+            self.note_shortage(g, wanted, amount, short);
         }
         (wanted_all, had)
     }
@@ -2950,5 +2958,38 @@ mod shared_budget {
     fn a_tight_budget_still_reaches_the_last_good() {
         let (alone, shared) = (tools_bought(false), tools_bought(true));
         assert!(shared > alone * 1.2 && shared > 0.0, "{shared} shared, {alone} in turn");
+    }
+}
+
+#[cfg(test)]
+mod tithe {
+    use super::*;
+
+    /// Owners' share of a craft and of village land, with the tithe counted
+    /// where the pack's switch says.
+    fn owners_shares(as_taken: bool) -> (f64, f64) {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.ownership.as_mut().unwrap().tithe_as_taken = as_taken;
+        let w = World::new(c);
+        let of = |land: bool| {
+            (0..w.settlements.len())
+                .flat_map(|s| (0..w.settlements[s].sites.len()).map(move |k| (s, k)))
+                .find(|&(s, k)| {
+                    let r = &w.config.recipes[w.settlements[s].sites[k].recipe];
+                    !r.land.is_empty() == land && w.settlements[s].outside.is_none()
+                })
+                .map(|(s, k)| w.owners_share_of(s, k))
+                .unwrap()
+        };
+        (of(false), of(true))
+    }
+
+    #[test]
+    fn only_the_land_pays_tithe_once_the_switch_is_on() {
+        let o = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap().ownership.unwrap();
+        let (craft, land) = owners_shares(true);
+        assert!((craft - o.capital_share).abs() < 1e-12, "a craft pays no tithe: {craft}");
+        assert!(land < craft, "land still pays rent and may pay tithe: {land}");
+        assert!(owners_shares(false).0 < craft, "as first written, crafts were tithed too");
     }
 }

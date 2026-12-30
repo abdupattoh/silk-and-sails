@@ -8,13 +8,18 @@ Dec 26, 2026 · by the owner
 
 Plans only. Decisions are in [decisions.md](decisions.md), measurements in [results](results/README.md), what is switched on in [settings.md](settings.md), gaps in [open_questions.md](open_questions.md).
 
-**Now:** one change at a time (R-007 to R-010). Then build gate M in the scorecard, with work by sector (Q-035, Q-019), and judge the four switches by it.
+Order from D-032. Each step is done when the line says so.
 
-**Next, in order (D-031):**
-1. Make the long-run world the main one, with 1400, 1690 and 1850 as start points over one set of goods and laws; retire the separate 1850 pack.
-2. Delete each rejected trial switch once tried alone.
-3. Sourced benchmarks for 1910, 1950 and 2000, before any 20th-century recipes.
-4. Design falling births, and money and credit that follow output, so the world does not explode after 1880. Later: services traded between towns, electricity, oil, fertiliser, air.
+| Step | Work | Done when |
+| --- | --- | --- |
+| 1 | Measures: upgrades adopted, land limits, imports, work by sector, basket by value, households' Gini | reported by `diagnose` (done, v0.30.305) |
+| 2 | Tithe counted only where taken (Q-038) | measured alone on both packs, then made the rule |
+| 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity |
+| 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates |
+| 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending |
+| 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
+
+**Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches (first `charter_carriers`, `capital_by_value`); benchmarks to 2000; falling births, and money that follows output.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 

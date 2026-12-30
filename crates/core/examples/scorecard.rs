@@ -19,7 +19,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 13] = [
+const FIGURES: [(&str, &str); 15] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -33,6 +33,8 @@ const FIGURES: [(&str, &str); 13] = [
     ("cloth wanted that was had", "%"),
     ("tools wanted that were had", "%"),
     ("hold filled, loaded traders on the way", "%"),
+    ("other needs by value, food left out", "%"),
+    ("coin Gini among households", ""),
 ];
 
 type Figures = [f64; FIGURES.len()];
@@ -52,11 +54,22 @@ fn run(config: Config, years: u64) -> Figures {
         w.config.good_index(name).map_or((0.0, 0.0), |g| (w.totals.wanted_goods[g], w.totals.short_no_coin[g] + w.totals.short_no_stock[g]))
     };
     let mut before = [(0.0, 0.0); 2];
-    let (mut filled, mut loaded) = (0.0, 0.0);
+    let (mut filled, mut loaded, mut households) = (0.0, 0.0, 0.0);
+    // Wanted and gone without of every everyday good that is not food, at usual
+    // prices.
+    let basket = |w: &World| {
+        let everyday = |g: usize| w.config.tiers.iter().any(|t| t.goods.contains_key(&w.config.goods[g].name));
+        (0..w.config.goods.len()).filter(|&g| w.config.goods[g].food == 0.0 && everyday(g)).fold((0.0, 0.0), |(wanted, short), g| {
+            let price = w.config.goods[g].base_price;
+            (wanted + price * w.totals.wanted_goods[g], short + price * (w.totals.short_no_coin[g] + w.totals.short_no_stock[g]))
+        })
+    };
+    let mut basket_before = (0.0, 0.0);
     for day in 1..=365 * years {
         w.step();
         if day == from {
             before = [shortfall(&w, "cloth"), shortfall(&w, "tools")];
+            basket_before = basket(&w);
         }
         if day <= from || day % 30 != 0 {
             continue;
@@ -72,6 +85,7 @@ fn run(config: Config, years: u64) -> Figures {
         let worst = towns.len().div_ceil(10);
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
+        households += w.household_coin_gini();
         for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
             let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
             if held > 0.0 {
@@ -116,6 +130,8 @@ fn run(config: Config, years: u64) -> Figures {
         had(before[0], shortfall(&w, "cloth")),
         had(before[1], shortfall(&w, "tools")),
         100.0 * filled / f64::max(loaded, 1.0),
+        had(basket_before, basket(&w)),
+        households / samples,
     ]
 }
 

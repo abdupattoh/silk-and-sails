@@ -24,11 +24,25 @@ struct Window {
     /// Per kind of workshop: shop-looks, made a day, held back by hands, by
     /// the share a head, by inputs, standing nearly idle.
     works: Vec<[f64; 6]>,
+    /// Basket met by value at usual prices, food left out.
+    basket: f64,
+    /// Workers a day on the land for food and fibre, in industry, and in
+    /// services and carrying.
+    sector: [f64; 3],
+    /// Per good: brought from over the sea a day, and the most that could be.
+    abroad: Vec<[f64; 2]>,
+    /// Per kind of workshop: shops, and shops with at least 1, 2 and 3 upgrades,
+    /// and what the land would allow a day.
+    gear: Vec<[f64; 5]>,
+    gini: [f64; 2],
 }
 
-fn totals(w: &World) -> [Vec<f64>; 4] {
+/// Land work that is not farming, herding, hunting or fishing.
+const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
+
+fn totals(w: &World) -> [Vec<f64>; 5] {
     let t = &w.totals;
-    [t.wanted_goods.clone(), t.made.clone(), t.short_no_coin.clone(), t.short_no_stock.clone()]
+    [t.wanted_goods.clone(), t.made.clone(), t.short_no_coin.clone(), t.short_no_stock.clone(), t.imported.clone()]
 }
 
 fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
@@ -44,7 +58,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             w.step();
         }
         let before = totals(&w);
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes] };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], gini: [0.0; 2] };
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
             w.step();
@@ -52,6 +66,9 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                 continue;
             }
             looks += 1.0;
+            sum.gini[0] += w.coin_gini();
+            sum.gini[1] += w.household_coin_gini();
+            sum.sector[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
             for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
                 let people = f64::from(town.population);
                 towns += 1.0;
@@ -64,8 +81,19 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                         sum.goods[g][5] += 1.0;
                     }
                 }
+                for i in 0..w.config.services.len() {
+                    sum.sector[2] += w.serving(s, i);
+                }
                 for (k, site) in town.sites.iter().enumerate() {
                     let r = &w.config.recipes[site.recipe];
+                    let farming = !r.land.is_empty() && !DUG_OR_FELLED.contains(&r.output.as_str());
+                    sum.sector[usize::from(!farming)] += w.workers(s, k);
+                    let gear = &mut sum.gear[site.recipe];
+                    gear[0] += 1.0;
+                    for n in 1..=3 {
+                        gear[n] += f64::from(u8::from(site.tech >= n));
+                    }
+                    gear[4] += w.land_room(s, site.recipe).unwrap_or(0.0);
                     let row = &mut sum.works[site.recipe];
                     row[0] += 1.0;
                     row[1] += site.made;
@@ -98,6 +126,37 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         }
         for row in &mut sum.works {
             row[1] /= looks;
+        }
+        // Shops and land are averaged over the looks; upgrades are a share of
+        // all the shops seen.
+        for row in &mut sum.gear {
+            for n in 1..=3 {
+                row[n] /= row[0].max(1.0);
+            }
+            row[0] /= looks;
+            row[4] /= looks;
+        }
+        sum.sector.iter_mut().for_each(|v| *v /= looks);
+        sum.gini.iter_mut().for_each(|v| *v /= looks);
+        let mut dear = vec![0.0; goods];
+        for tier in &w.config.tiers {
+            for name in tier.goods.keys() {
+                if let Some(g) = w.config.good_index(name).filter(|&g| w.config.goods[g].food == 0.0) {
+                    dear[g] = w.config.goods[g].base_price;
+                }
+            }
+        }
+        let (mut had, mut all) = (0.0, 0.0);
+        for g in 0..goods {
+            let wanted = after[0][g] - before[0][g];
+            let short = after[2][g] - before[2][g] + after[3][g] - before[3][g];
+            had += (wanted - short) * dear[g];
+            all += wanted * dear[g];
+        }
+        sum.basket = had / f64::max(all, 1e-9);
+        for (g, good) in w.config.goods.iter().enumerate() {
+            let cap: f64 = w.config.outside.iter().filter_map(|m| m.goods.get(&good.name)).map(|o| o.daily).sum();
+            sum.abroad[g] = [(after[4][g] - before[4][g]) / days, cap];
         }
         sum.food /= sum.people.max(1.0);
         sum.other /= sum.people.max(1.0);
@@ -158,6 +217,26 @@ fn main() {
                 continue;
             }
             println!("{:<16} {:>8.1} {:>7.0} {:>9.0} {:>7.0} {:>6.0}", recipe.name, x(1), 100.0 * x(2) / looks, 100.0 * x(3) / looks, 100.0 * x(4) / looks, 100.0 * x(5) / looks);
+        }
+        println!("basket met by value, food left out: {:.1}%", 100.0 * mean(&|w| w.basket));
+        let workers: f64 = (0..3).map(|k| mean(&|w| w.sector[k])).sum();
+        let share = |k: usize| 100.0 * mean(&|w| w.sector[k]) / workers.max(1e-9);
+        println!("work: farming and fishing {:.0}%, industry mining and forestry {:.0}%, services and carrying {:.0}%", share(0), share(1), share(2));
+        println!("coin Gini: everyone {:.2}, households only {:.2}", mean(&|w| w.gini[0]), mean(&|w| w.gini[1]));
+        println!("{:<16} {:>6} {:>5} {:>5} {:>5} {:>10}", "upgrades", "shops", "1+%", "2+%", "3+%", "land/d");
+        for (r, recipe) in config.recipes.iter().enumerate() {
+            let x = |k: usize| mean(&|w| w.gear[r][k]);
+            if x(0) < 0.01 || (recipe.upgrades.is_empty() && recipe.land.is_empty()) {
+                continue;
+            }
+            let land = if recipe.land.is_empty() { "-".into() } else { format!("{:.0}", x(4)) };
+            println!("{:<16} {:>6.0} {:>5.0} {:>5.0} {:>5.0} {land:>10}", recipe.name, x(0), 100.0 * x(1), 100.0 * x(2), 100.0 * x(3));
+        }
+        for (g, good) in config.goods.iter().enumerate() {
+            let x = |k: usize| mean(&|w| w.abroad[g][k]);
+            if x(1) > 0.0 {
+                println!("from over the sea: {:<14} {:>8.1} a day, listed at most {:.1} a day", good.name, x(0), x(1));
+            }
         }
     }
 }

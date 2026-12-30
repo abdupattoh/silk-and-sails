@@ -1,4 +1,4 @@
-Version: v0.30.304
+Version: v0.30.305
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -32,7 +32,11 @@ Files:
   docs/results/R-005-scorecard-1400.md
   docs/results/R-006-scorecard-1850-and-splits.md
   docs/results/R-007-switches-alone-1400.md
+  docs/results/R-008-switches-alone-1850.md
+  docs/results/R-009-1850-food-orders-300.md
+  docs/results/R-010-textile-machines-only-470y.md
   docs/results/README.md
+  docs/reviews/2026-12-30-core-loop-critique.md
   docs/reviews/2026-12-30-core-loop.md
   docs/roadmap.md
   docs/seeding.md
@@ -113,6 +117,7 @@ Files:
   trials/river_current.toml
   trials/smithy_1400.toml
   trials/textile_sanitary.toml
+  trials/tithe_as_taken.toml
   trials/town_air.toml
   trials/uncap_crafts.toml
   trials/wage_smoothing.toml
@@ -967,6 +972,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-032 | v0.30.305 | owner sent a second review; agent reads it as the plan | Sent in reply to "Do you approve that five-step plan…?". The agent takes the review's six-step order as the plan: (1) measures first; (2) fix both tithe bugs; (3) craft working money and the work floor; (4) investment payback and upgrade order; (5) household basket and service size; (6) fixed resource and import limits, then 470 years. **Correct this if the review was only for information.** | [second review](reviews/2026-12-30-core-loop-critique.md) | current |
 | D-031 | v0.30.301 | owner, adopting a review | "go with what the reviewer said. Floors must be rooted in history (we're not doing modern sympathy models for poor people for example) … we don't want to over optimize for local minima … We are looking for a strong engine that works for centuries." Adopts the review's band rule, four tiers, give-and-take, grain guard bands, multi-century gate, try-each-alone rule, switch sunset, long-run world and benchmarks to 2000, lean docs. Agent's readings, open to correction: unsourced floors flag but do not veto; 1.5 points taken of the review's 1.0 and 1.5. | [rubric](tuning_rubric.md) | current |
 | D-030 | v0.30.195–197 | agent, on the roadmap | Loading takes time: stalls and berths handle a set bulk a day | no 30-year figure moved beyond noise ([archive](archive/research_record.md)) | current; values: [Q-003](open_questions.md) |
 | D-029 | v0.30.186 | agent | `people.wage_pull` left off: every 30-year figure within noise | [archive](archive/research_record.md), v0.30.186 | current |
@@ -1970,6 +1976,8 @@ Nothing at present.
 | Q-036 | The [core loop review](reviews/2026-12-30-core-loop.md) claims not yet checked: fish, wool and salt limits; upgrades rarely built; new crafts starved of wages; services oversized |
 | Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) |
 | Q-038 | Bug: `prospect` leaves the tithe out of expected land pay (`labour.rs`); effect not measured |
+| Q-039 | Which of hearth coal, crowding deaths from 1400 or late sewers caused the collapse in R-004 (R-010 clears the machines and markets) |
+| Q-040 | The benchmarks' Gini is of household wealth; ours is of coin only |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
 ## Closed by D-031
@@ -3111,6 +3119,274 @@ hold filled, loaded traders on the way        68.89% ±  0.53   with change   -0
 spread of people between maps 0.033, between histories on one map 0.010
 ```
 
+===== FILE: docs/results/R-008-switches-alone-1850.md =====
+
+# R-008: Each of the four switches alone, 30 years, 1850
+
+- Build: v0.30.302, commit 76b1621
+- Command: `sh -c B=./target/abl/scorecard; for o in share_goods_budget demand_substitutes stock_for_hands free_craft_scale; do echo "== $1 $o"; $B trials/ablation/$o.toml --pack packs/$1.toml --maps 8 --lucks 3 --years 30 2>&1 | tail -16; done x steam_1850`
+
+```text
+== steam_1850 share_goods_budget
+packs/steam_1850.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.26  ±  0.01   with change   -0.01 ±  0.00, up on 2, down on 6
+food needs met                                94.79% ±  0.24   with change   -0.10 ±  0.16, up on 3, down on 5  (noise)
+other needs met                               54.46% ±  3.20   with change   -1.81 ±  0.79, up on 3, down on 5
+hungry towns a year                            0.94  ±  0.11   with change   +0.14 ±  0.09, up on 7, down on 1  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.43% ±  0.85   with change   +1.00 ±  0.63, up on 6, down on 2  (noise)
+largest town over the median                  21.48x ±  3.21   with change   +1.32 ±  0.88, up on 5, down on 3  (noise)
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   -0.02 ±  0.03, up on 4, down on 4  (noise)
+coin inequality (Gini)                         0.83  ±  0.01   with change   +0.01 ±  0.01, up on 5, down on 3  (noise)
+poorest tenth of towns, food                  88.18% ±  0.31   with change   -0.65 ±  0.35, up on 3, down on 5  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    29.33% ±  3.86   with change   +0.08 ±  0.77, up on 4, down on 4  (noise)
+hold filled, loaded traders on the way        48.88% ±  2.27   with change   +0.01 ±  1.00, up on 3, down on 5  (noise)
+spread of people between maps 0.023, between histories on one map 0.018
+== steam_1850 demand_substitutes
+packs/steam_1850.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.26  ±  0.01   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+food needs met                                94.79% ±  0.24   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+other needs met                               54.46% ±  3.20   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+hungry towns a year                            0.94  ±  0.11   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.43% ±  0.85   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+largest town over the median                  21.48x ±  3.21   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+coin inequality (Gini)                         0.83  ±  0.01   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+poorest tenth of towns, food                  88.18% ±  0.31   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    29.33% ±  3.86   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+hold filled, loaded traders on the way        48.88% ±  2.27   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+spread of people between maps 0.023, between histories on one map 0.018
+== steam_1850 stock_for_hands
+packs/steam_1850.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.26  ±  0.01   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+food needs met                                94.79% ±  0.24   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+other needs met                               54.46% ±  3.20   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+hungry towns a year                            0.94  ±  0.11   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.43% ±  0.85   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+largest town over the median                  21.48x ±  3.21   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+coin inequality (Gini)                         0.83  ±  0.01   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+poorest tenth of towns, food                  88.18% ±  0.31   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    29.33% ±  3.86   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+hold filled, loaded traders on the way        48.88% ±  2.27   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+spread of people between maps 0.023, between histories on one map 0.018
+== steam_1850 free_craft_scale
+packs/steam_1850.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.26  ±  0.01   with change   -0.00 ±  0.00, up on 2, down on 4  (noise)
+food needs met                                94.79% ±  0.24   with change   -0.05 ±  0.03, up on 2, down on 4  (noise)
+other needs met                               54.46% ±  3.20   with change   +0.08 ±  0.28, up on 3, down on 3  (noise)
+hungry towns a year                            0.94  ±  0.11   with change   +0.03 ±  0.02, up on 4, down on 2  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.43% ±  0.85   with change   +0.12 ±  0.20, up on 4, down on 2  (noise)
+largest town over the median                  21.48x ±  3.21   with change   +0.88 ±  0.81, up on 4, down on 2  (noise)
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   -0.02 ±  0.03, up on 4, down on 2  (noise)
+coin inequality (Gini)                         0.83  ±  0.01   with change   +0.00 ±  0.00, up on 3, down on 3  (noise)
+poorest tenth of towns, food                  88.18% ±  0.31   with change   -0.26 ±  0.09, up on 0, down on 6
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    29.33% ±  3.86   with change   -0.26 ±  0.43, up on 3, down on 3  (noise)
+hold filled, loaded traders on the way        48.88% ±  2.27   with change   +0.49 ±  0.27, up on 5, down on 1  (noise)
+spread of people between maps 0.023, between histories on one map 0.018
+```
+
+===== FILE: docs/results/R-009-1850-food-orders-300.md =====
+
+# R-009: 1850 ports of 300 and over may order food (Q-004)
+
+- Build: v0.30.304, commit 7e515a3
+- Command: `./target/abl/scorecard trials/ablation/from_people_300.toml --pack packs/steam_1850.toml --maps 8 --lucks 3 --years 30`
+
+```text
+packs/steam_1850.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.26  ±  0.01   with change   +0.01 ±  0.01, up on 5, down on 3  (noise)
+food needs met                                94.79% ±  0.24   with change   -0.39 ±  0.23, up on 2, down on 6  (noise)
+other needs met                               54.46% ±  3.20   with change   -7.66 ±  2.32, up on 0, down on 8
+hungry towns a year                            0.94  ±  0.11   with change   -0.06 ±  0.11, up on 5, down on 3  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.43% ±  0.85   with change   -0.81 ±  0.83, up on 3, down on 5  (noise)
+largest town over the median                  21.48x ±  3.21   with change   +3.69 ±  2.37, up on 5, down on 3  (noise)
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   +0.02 ±  0.04, up on 4, down on 4  (noise)
+coin inequality (Gini)                         0.83  ±  0.01   with change   -0.02 ±  0.01, up on 2, down on 6
+poorest tenth of towns, food                  88.18% ±  0.31   with change   -0.39 ±  0.41, up on 4, down on 4  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    29.33% ±  3.86   with change   -2.64 ±  1.79, up on 3, down on 5  (noise)
+hold filled, loaded traders on the way        48.88% ±  2.27   with change   +0.17 ±  1.82, up on 4, down on 4  (noise)
+spread of people between maps 0.023, between histories on one map 0.018
+```
+
+===== FILE: docs/results/R-010-textile-machines-only-470y.md =====
+
+# R-010: Textile machines and growing markets without coal, crowding or sewers, 470 years
+
+- Build: v0.30.304, commit 7e515a3
+- Command: `./target/abl/diagnose packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml --years 470 --seeds 2 --window 2 --at 1402,1600,1750,1850,1870`
+
+```text
+
+=== 1402 (2 worlds, last 2 years): 3840 people, food 95.2%, other needs 51.9%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   4079.2      -        0        0      0    1.26
+bread               0.0   3228.2      -        0        0      0    1.08
+fresh fish          0.0   1149.3      -        0        0     26    3.06
+salt              412.8    435.8     59       29       12     21    2.63
+salted fish      1046.5    618.4     45       50        4      8    2.70
+wool                0.0    205.5      -        0        0      1    1.26
+cloth             184.3    153.5     77       19        4      8    2.23
+yarn                0.0    167.9      -        0        0     20    0.81
+iron ore            0.0     35.5      -        0        0      6    0.55
+iron                0.0     14.6      -        0        0     42    0.42
+tools              24.6     12.2     40       59        0      2    0.94
+furs                0.0     33.7      -        0        0     10    0.26
+timber              0.0     86.9      -        0        0      0    0.61
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         4009.3      38         0       0      0
+bakery             3256.5      49        51       0      0
+fishery            1153.9       0         0       0      0
+salt pan            432.0      12         0       0      1
+salter              580.1      27        22      43      7
+sheep pasture       205.2      79         0       0      1
+weaver              133.0      51        45       0      3
+spinner             169.4      68         7       1     24
+iron mine            34.7      57         0       0     35
+bloomery             14.1      62         0       1     37
+smithy               11.4      54         0       0     46
+trapper              33.4      66         0       0     30
+woodcutter           80.0      96         0       0      1
+
+=== 1600 (2 worlds, last 2 years): 7605 people, food 96.3%, other needs 48.0%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   8793.7      -        0        0      0    1.37
+bread               0.0   5743.6      -        0        0      0    1.20
+fresh fish          0.0   2104.9      -        0        0     17    3.13
+salt              817.4    842.5     56       30       14     28    3.34
+salted fish      2072.1   1145.2     42       49        9     20    3.42
+wool                0.0    231.4      -        0        0     35    3.58
+cloth             365.0    231.5     60       18       22     23    3.55
+yarn                0.0    207.9      -        0        0     50    2.61
+iron ore            0.0     42.5      -        0        0      4    1.05
+iron                0.0     21.1      -        0        0     18    0.97
+tools              48.7     20.4     39       60        1      3    1.16
+furs                0.0     28.4      -        0        0     75    0.32
+timber              0.0     86.1      -        0        0      0    1.16
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         8769.5      39         0       0      0
+bakery             5750.0      64        20       0      8
+fishery            2105.4       9         0       0      0
+salt pan            838.7      25         0       0      0
+salter             1135.5      28        22      38     11
+sheep pasture       230.8      48         0       0      0
+weaver              161.5      39        17      35      5
+spinner             212.4      40         8      36     14
+iron mine            42.2      87         0       0      7
+bloomery             21.2      55         0       1     44
+smithy               19.5      52         0       0     47
+trapper              28.4      92         0       0      0
+woodcutter           85.2      92         0       0      0
+
+=== 1750 (2 worlds, last 2 years): 11193 people, food 94.2%, other needs 46.6%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  13223.6      -        0        0      0    1.26
+bread               0.0   8262.6      -        0        0      0    1.12
+fresh fish          0.0   2225.3      -        0        0     22    3.07
+salt             1203.2   1134.1     57       39        4      9    2.35
+salted fish      3050.1   1499.3     38       61        2      3    2.64
+wool                0.0    362.3      -        0        0     24    2.75
+cloth             537.3    422.7     72       26        2      4    2.04
+yarn                0.0    340.1      -        0        0     26    2.07
+iron ore            0.0     52.2      -        0        0      1    0.61
+iron                0.0     23.7      -        0        0      8    0.43
+tools              71.6     22.7     30       70        0      0    0.46
+coal                0.0     29.2      -        0        0     16    0.39
+furs                0.0     50.1      -        0        0     38    0.28
+timber              0.0    232.1      -        0        0      0    0.85
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        13160.9      16         0       0      0
+bakery             8241.8      48        33       0     11
+fishery            2224.4       2         0       0      0
+salt pan            946.6       2         0       0      0
+salter             1444.6      37        18      28     15
+sheep pasture       355.5      32         0       0      0
+weaver              252.2      44        16      13     20
+spinner             342.3      47         8      24     16
+iron mine            51.9      87         0       0      3
+bloomery              1.8      14         0       0     86
+smithy               22.7      55         0       0     45
+coal pit             28.6      59         0       0     40
+coke furnace         21.5      44         1       0     55
+trapper              49.9      82         0       0      5
+woodcutter          162.2      87         0       0      0
+
+=== 1850 (2 worlds, last 2 years): 13935 people, food 94.4%, other needs 45.0%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  16633.1      -        0        0      0    1.08
+bread               0.0  10613.9      -        0        0      0    0.94
+fresh fish          0.0   2233.4      -        0        0     28    2.77
+salt             1497.9   1336.6     57       39        4      8    1.87
+salted fish      3797.1   1679.5     35       63        2      4    2.25
+wool                0.0    393.2      -        0        0     28    2.49
+cloth             668.8    576.6     71       27        3      5    1.79
+yarn                0.0    432.3      -        0        0     16    1.82
+iron ore            0.0     53.2      -        0        0      0    0.40
+iron                0.0     23.7      -        0        0      4    0.27
+tools              89.2     25.6     25       75        0      1    0.31
+coal                0.0     22.9      -        0        0      8    0.31
+furs                0.0     72.7      -        0        0     26    0.23
+timber              0.0    539.9      -        0        0      0    0.70
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        16472.9       4         0       0      0
+bakery            10612.4      28        51       0     13
+fishery            2234.7       0         0       0      0
+salt pan            961.8       0         0       0      0
+salter             1535.2      26        17      31     22
+sheep pasture       381.2      22         0       0      0
+weaver              291.5      28        31       8     28
+spinner             428.6      31        15      26     25
+iron mine            52.8      67         0       0     12
+bloomery              1.2       3         0       0     97
+smithy               25.4      34         0       0     65
+coal pit             21.8      36         0       0     63
+coke furnace         21.2      30         1       0     69
+trapper              67.6      57         0       0     21
+woodcutter          379.0      71         0       0      1
+
+=== 1870 (2 worlds, last 2 years): 14671 people, food 95.4%, other needs 44.4%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  17731.4      -        0        0      0    0.97
+bread               0.0  11689.5      -        0        0      0    0.84
+fresh fish          0.0   2236.2      -        0        0     29    2.76
+salt             1577.1   1387.0     57       39        4      9    1.82
+salted fish      3997.7   1647.4     34       64        2      5    2.23
+wool                0.0    349.8      -        0        0     37    2.70
+cloth             704.2    574.7     71       26        4      7    1.94
+yarn                0.0    369.7      -        0        0     28    2.11
+iron ore            0.0     47.1      -        0        0      0    0.39
+iron                0.0     20.3      -        0        0      5    0.27
+tools              93.9     22.8     26       74        0      0    0.27
+coal                0.0     26.4      -        0        0      9    0.34
+furs                0.0     91.9      -        0        0     31    0.26
+timber              0.0    554.4      -        0        0      0    0.60
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        17598.9       4         0       0      0
+bakery            11671.8      27        52       0     12
+fishery            2236.2       0         0       0      0
+salt pan            963.3       0         0       0      0
+salter             1522.3      23        17      32     23
+sheep pasture       324.9      24         0       0      0
+weaver              251.7      23        27      19     26
+spinner             357.6      26        16      35     19
+iron mine            46.0      77         0       0      6
+bloomery              1.8       4         0       0     96
+smithy               22.3      35         0       0     65
+coal pit             24.8      32         0       0     66
+coke furnace         17.5      23         1       0     76
+trapper              88.7      61         0       0     12
+woodcutter          372.7      74         0       0      0
+```
+
 ===== FILE: docs/results/README.md =====
 
 # Results
@@ -3146,7 +3422,44 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-004](R-004-textile-470y.md) | v0.30.296 | Textile machines and sewers over 470 years | Population collapses | D-027 |
 | [R-005](R-005-scorecard-1400.md) | v0.30.294 | Four switches; hired carriers (1400) | Both fail | D-026, D-027 |
 | [R-006](R-006-scorecard-1850-and-splits.md) | v0.30.294 | The same on 1850; carriers split | All fail | D-026, D-027 |
-| [R-007](R-007-switches-alone-1400.md) | v0.30.300 | Each of the four switches alone (1400) | `stock_for_hands` widens the grain swing (+0.42) and costs the poorest tenth (−1.0); `share_goods_budget` moves 16 points to tools and 10 from cloth; the other two are noise | waits for 1850 and gate M |
+| [R-007](R-007-switches-alone-1400.md) | v0.30.300 | Each of the four switches alone (1400) | `stock_for_hands` widens the grain swing (+0.42) and costs the poorest tenth (−1.0); `share_goods_budget` moves 16 points to tools and 10 from cloth; the other two are noise | waits for gate M |
+| [R-008](R-008-switches-alone-1850.md) | v0.30.300 | Each of the four switches alone (1850) | `demand_substitutes` and `stock_for_hands` change nothing at all; `share_goods_budget` costs other needs (−1.8); `free_craft_scale` slightly costs the poorest tenth (−0.3) | waits for gate M |
+| [R-009](R-009-1850-food-orders-300.md) | v0.30.300 | Do smaller 1850 ports fare better if they may order food? (Q-004) | No: other needs −7.7, food no better | setting left as it is |
+| [R-010](R-010-textile-machines-only-470y.md) | v0.30.300 | Textile machines and growing markets alone, 470 years (Q-018) | No collapse: 14,671 people in 1870 (14,442 without), cloth had 71% (38%), other needs 44% (34%). 2 worlds | the collapse in R-004 came from coal, crowding or sewers |
+
+===== FILE: docs/reviews/2026-12-30-core-loop-critique.md =====
+
+# Second review: a check of the core loop review (at v0.30.304)
+
+Sent by the owner. **Claims, not measurements.** Condensed here by the agent, as
+the rubric asks for lean docs. It agrees with most of the
+[first review](2026-12-30-core-loop.md) and changes some of its fixes.
+
+## New claims, checked in the code
+
+| Claim | Check |
+| --- | --- |
+| `dues` takes the tithe off every workshop's owners, though only land away from a seat is tithed | True; owners of crafts got 4% in place of 5% (1400), 28% in place of 35% (1850) |
+| "No coin" counts the same goods on the stall again for every trade that went short | True; now counted once for a town |
+| The coin Gini counts lords' chests and carriers' cargo money as if a household's | True; a households-only figure is now reported beside it |
+| 1400 services ask for 1.235 meals' worth a head a day | As the first review found |
+| `continuous_1400_1870.toml` prices convertible husbandry at 16 days, the 1400 pack at 0.5 | True |
+
+Its line numbers do not match the files. It calls the work floor a fixed day-0
+price; in fact it is scaled by the town's money level, though not by
+productivity, so its point stands. Not checked: that `stock_for_hands` raised the
+grain swing by way of the bakery.
+
+## Where it differs from the first review
+
+- Judge upgrades on the full private gain, or let working farmers and guilds pay; heavy machines may carry a higher capital share. No repayment ledgers.
+- Shrink 1400 commoner services and spend by target shares; no saved-up purses by category.
+- Do not rely on the coin Gini for a veto until it measures what history measures (household net worth).
+- Do not delete `stock_for_hands` before finding why it moved grain. Delete `charter_carriers` and `capital_by_value` now.
+
+## Its order
+
+The six steps in D-032.
 
 ===== FILE: docs/reviews/2026-12-30-core-loop.md =====
 
@@ -3315,13 +3628,18 @@ Dec 26, 2026 · by the owner
 
 Plans only. Decisions are in [decisions.md](decisions.md), measurements in [results](results/README.md), what is switched on in [settings.md](settings.md), gaps in [open_questions.md](open_questions.md).
 
-**Now:** one change at a time (R-007 to R-010). Then build gate M in the scorecard, with work by sector (Q-035, Q-019), and judge the four switches by it.
+Order from D-032. Each step is done when the line says so.
 
-**Next, in order (D-031):**
-1. Make the long-run world the main one, with 1400, 1690 and 1850 as start points over one set of goods and laws; retire the separate 1850 pack.
-2. Delete each rejected trial switch once tried alone.
-3. Sourced benchmarks for 1910, 1950 and 2000, before any 20th-century recipes.
-4. Design falling births, and money and credit that follow output, so the world does not explode after 1880. Later: services traded between towns, electricity, oil, fertiliser, air.
+| Step | Work | Done when |
+| --- | --- | --- |
+| 1 | Measures: upgrades adopted, land limits, imports, work by sector, basket by value, households' Gini | reported by `diagnose` (done, v0.30.305) |
+| 2 | Tithe counted only where taken (Q-038) | measured alone on both packs, then made the rule |
+| 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity |
+| 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates |
+| 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending |
+| 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat |
+
+**Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches (first `charter_carriers`, `capital_by_value`); benchmarks to 2000; falling births, and money that follows output.
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
@@ -3985,6 +4303,7 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `labour.shop_worth_opening` | 2.0 | 2.0 | 2.0 | v0.30.85 | Q-003 | Smallest workshop worth opening |
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
+| `ownership.tithe_as_taken` | false | false | false | v0.30.305 | D-032 | Takes the tithe only off what the land earns away from a lord's seat, both from owners' share and from the pay a worker expects (Q-038) |
 
 ## Parts of the model a pack may leave out
 
@@ -4025,6 +4344,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `uncap_crafts.toml` | off | D-026 | Failed the gate (R-002, R-003, R-005, R-006) | labour: free_craft_scale; market: demand_substitutes, share_goods_budget, stock_for_hands |
 | `wage_smoothing.toml` | off | Q-009 | Food needs fell 4 points | labour: shared_income; market: wage_sweep |
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
+| `tithe_as_taken.toml` | under test | D-032 | The tithe fix, to be compared map by map before it becomes the rule | ownership: tithe_as_taken |
 
 ===== FILE: docs/settings_register.toml =====
 
@@ -4617,6 +4937,18 @@ file = "ablation/"
 status = "under test"
 why = "D-025"
 note = "One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004)"
+
+[[setting]]
+key = "ownership.tithe_as_taken"
+since = "v0.30.305"
+why = "D-032"
+what = "Takes the tithe only off what the land earns away from a lord's seat, both from owners' share and from the pay a worker expects (Q-038)"
+
+[[trial]]
+file = "tithe_as_taken.toml"
+status = "under test"
+why = "D-032"
+note = "The tithe fix, to be compared map by map before it becomes the rule"
 
 ===== FILE: docs/tools-and-technology.md =====
 
@@ -5737,11 +6069,25 @@ struct Window {
     /// Per kind of workshop: shop-looks, made a day, held back by hands, by
     /// the share a head, by inputs, standing nearly idle.
     works: Vec<[f64; 6]>,
+    /// Basket met by value at usual prices, food left out.
+    basket: f64,
+    /// Workers a day on the land for food and fibre, in industry, and in
+    /// services and carrying.
+    sector: [f64; 3],
+    /// Per good: brought from over the sea a day, and the most that could be.
+    abroad: Vec<[f64; 2]>,
+    /// Per kind of workshop: shops, and shops with at least 1, 2 and 3 upgrades,
+    /// and what the land would allow a day.
+    gear: Vec<[f64; 5]>,
+    gini: [f64; 2],
 }
 
-fn totals(w: &World) -> [Vec<f64>; 4] {
+/// Land work that is not farming, herding, hunting or fishing.
+const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
+
+fn totals(w: &World) -> [Vec<f64>; 5] {
     let t = &w.totals;
-    [t.wanted_goods.clone(), t.made.clone(), t.short_no_coin.clone(), t.short_no_stock.clone()]
+    [t.wanted_goods.clone(), t.made.clone(), t.short_no_coin.clone(), t.short_no_stock.clone(), t.imported.clone()]
 }
 
 fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
@@ -5757,7 +6103,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             w.step();
         }
         let before = totals(&w);
-        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes] };
+        let mut sum = Window { year, people: 0.0, food: 0.0, other: 0.0, goods: vec![[0.0; 6]; goods], works: vec![[0.0; 6]; recipes], basket: 0.0, sector: [0.0; 3], abroad: vec![[0.0; 2]; goods], gear: vec![[0.0; 5]; recipes], gini: [0.0; 2] };
         let (mut looks, mut towns) = (0.0f64, 0.0f64);
         while w.day < end {
             w.step();
@@ -5765,6 +6111,9 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                 continue;
             }
             looks += 1.0;
+            sum.gini[0] += w.coin_gini();
+            sum.gini[1] += w.household_coin_gini();
+            sum.sector[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
             for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
                 let people = f64::from(town.population);
                 towns += 1.0;
@@ -5777,8 +6126,19 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                         sum.goods[g][5] += 1.0;
                     }
                 }
+                for i in 0..w.config.services.len() {
+                    sum.sector[2] += w.serving(s, i);
+                }
                 for (k, site) in town.sites.iter().enumerate() {
                     let r = &w.config.recipes[site.recipe];
+                    let farming = !r.land.is_empty() && !DUG_OR_FELLED.contains(&r.output.as_str());
+                    sum.sector[usize::from(!farming)] += w.workers(s, k);
+                    let gear = &mut sum.gear[site.recipe];
+                    gear[0] += 1.0;
+                    for n in 1..=3 {
+                        gear[n] += f64::from(u8::from(site.tech >= n));
+                    }
+                    gear[4] += w.land_room(s, site.recipe).unwrap_or(0.0);
                     let row = &mut sum.works[site.recipe];
                     row[0] += 1.0;
                     row[1] += site.made;
@@ -5811,6 +6171,37 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         }
         for row in &mut sum.works {
             row[1] /= looks;
+        }
+        // Shops and land are averaged over the looks; upgrades are a share of
+        // all the shops seen.
+        for row in &mut sum.gear {
+            for n in 1..=3 {
+                row[n] /= row[0].max(1.0);
+            }
+            row[0] /= looks;
+            row[4] /= looks;
+        }
+        sum.sector.iter_mut().for_each(|v| *v /= looks);
+        sum.gini.iter_mut().for_each(|v| *v /= looks);
+        let mut dear = vec![0.0; goods];
+        for tier in &w.config.tiers {
+            for name in tier.goods.keys() {
+                if let Some(g) = w.config.good_index(name).filter(|&g| w.config.goods[g].food == 0.0) {
+                    dear[g] = w.config.goods[g].base_price;
+                }
+            }
+        }
+        let (mut had, mut all) = (0.0, 0.0);
+        for g in 0..goods {
+            let wanted = after[0][g] - before[0][g];
+            let short = after[2][g] - before[2][g] + after[3][g] - before[3][g];
+            had += (wanted - short) * dear[g];
+            all += wanted * dear[g];
+        }
+        sum.basket = had / f64::max(all, 1e-9);
+        for (g, good) in w.config.goods.iter().enumerate() {
+            let cap: f64 = w.config.outside.iter().filter_map(|m| m.goods.get(&good.name)).map(|o| o.daily).sum();
+            sum.abroad[g] = [(after[4][g] - before[4][g]) / days, cap];
         }
         sum.food /= sum.people.max(1.0);
         sum.other /= sum.people.max(1.0);
@@ -5871,6 +6262,26 @@ fn main() {
                 continue;
             }
             println!("{:<16} {:>8.1} {:>7.0} {:>9.0} {:>7.0} {:>6.0}", recipe.name, x(1), 100.0 * x(2) / looks, 100.0 * x(3) / looks, 100.0 * x(4) / looks, 100.0 * x(5) / looks);
+        }
+        println!("basket met by value, food left out: {:.1}%", 100.0 * mean(&|w| w.basket));
+        let workers: f64 = (0..3).map(|k| mean(&|w| w.sector[k])).sum();
+        let share = |k: usize| 100.0 * mean(&|w| w.sector[k]) / workers.max(1e-9);
+        println!("work: farming and fishing {:.0}%, industry mining and forestry {:.0}%, services and carrying {:.0}%", share(0), share(1), share(2));
+        println!("coin Gini: everyone {:.2}, households only {:.2}", mean(&|w| w.gini[0]), mean(&|w| w.gini[1]));
+        println!("{:<16} {:>6} {:>5} {:>5} {:>5} {:>10}", "upgrades", "shops", "1+%", "2+%", "3+%", "land/d");
+        for (r, recipe) in config.recipes.iter().enumerate() {
+            let x = |k: usize| mean(&|w| w.gear[r][k]);
+            if x(0) < 0.01 || (recipe.upgrades.is_empty() && recipe.land.is_empty()) {
+                continue;
+            }
+            let land = if recipe.land.is_empty() { "-".into() } else { format!("{:.0}", x(4)) };
+            println!("{:<16} {:>6.0} {:>5.0} {:>5.0} {:>5.0} {land:>10}", recipe.name, x(0), 100.0 * x(1), 100.0 * x(2), 100.0 * x(3));
+        }
+        for (g, good) in config.goods.iter().enumerate() {
+            let x = |k: usize| mean(&|w| w.abroad[g][k]);
+            if x(1) > 0.0 {
+                println!("from over the sea: {:<14} {:>8.1} a day, listed at most {:.1} a day", good.name, x(0), x(1));
+            }
         }
     }
 }
@@ -5954,7 +6365,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 13] = [
+const FIGURES: [(&str, &str); 15] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -5968,6 +6379,8 @@ const FIGURES: [(&str, &str); 13] = [
     ("cloth wanted that was had", "%"),
     ("tools wanted that were had", "%"),
     ("hold filled, loaded traders on the way", "%"),
+    ("other needs by value, food left out", "%"),
+    ("coin Gini among households", ""),
 ];
 
 type Figures = [f64; FIGURES.len()];
@@ -5987,11 +6400,22 @@ fn run(config: Config, years: u64) -> Figures {
         w.config.good_index(name).map_or((0.0, 0.0), |g| (w.totals.wanted_goods[g], w.totals.short_no_coin[g] + w.totals.short_no_stock[g]))
     };
     let mut before = [(0.0, 0.0); 2];
-    let (mut filled, mut loaded) = (0.0, 0.0);
+    let (mut filled, mut loaded, mut households) = (0.0, 0.0, 0.0);
+    // Wanted and gone without of every everyday good that is not food, at usual
+    // prices.
+    let basket = |w: &World| {
+        let everyday = |g: usize| w.config.tiers.iter().any(|t| t.goods.contains_key(&w.config.goods[g].name));
+        (0..w.config.goods.len()).filter(|&g| w.config.goods[g].food == 0.0 && everyday(g)).fold((0.0, 0.0), |(wanted, short), g| {
+            let price = w.config.goods[g].base_price;
+            (wanted + price * w.totals.wanted_goods[g], short + price * (w.totals.short_no_coin[g] + w.totals.short_no_stock[g]))
+        })
+    };
+    let mut basket_before = (0.0, 0.0);
     for day in 1..=365 * years {
         w.step();
         if day == from {
             before = [shortfall(&w, "cloth"), shortfall(&w, "tools")];
+            basket_before = basket(&w);
         }
         if day <= from || day % 30 != 0 {
             continue;
@@ -6007,6 +6431,7 @@ fn run(config: Config, years: u64) -> Figures {
         let worst = towns.len().div_ceil(10);
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
+        households += w.household_coin_gini();
         for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
             let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
             if held > 0.0 {
@@ -6051,6 +6476,8 @@ fn run(config: Config, years: u64) -> Figures {
         had(before[0], shortfall(&w, "cloth")),
         had(before[1], shortfall(&w, "tools")),
         100.0 * filled / f64::max(loaded, 1.0),
+        had(basket_before, basket(&w)),
+        households / samples,
     ]
 }
 
@@ -10158,6 +10585,12 @@ base_deaths = 0.25
 extra_deaths = 0.40
 materials = { iron = 0.35, tools = 0.10 }
 
+===== FILE: trials/tithe_as_taken.toml =====
+
+# The tithe counted only where it is taken (D-032, Q-038).
+[ownership]
+tithe_as_taken = true
+
 ===== FILE: trials/town_air.toml =====
 
 # Under test: crowded towns lose more than they bear. Lay over either pack.
@@ -12984,6 +13417,10 @@ pub struct Ownership {
     /// that is spent at its lord's seat, where church and landowners live.
     #[serde(default)]
     pub tithe: f64,
+    /// Count the tithe only where it is taken: off what land away from the
+    /// lord's seat earns, both in what owners get and in what a worker expects.
+    #[serde(default)]
+    pub tithe_as_taken: bool,
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,
@@ -16463,7 +16900,10 @@ impl World {
         let Some(o) = &self.config.ownership else { return (0.0, 0.0) };
         let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
         let rent = if land && !self.lords.is_empty() { o.land_rent } else { 0.0 };
-        (rent, (1.0 - rent - o.tithe).max(0.0) * o.capital_share)
+        // As the pack first had it, the tithe came off every workshop's share,
+        // though only the land is tithed.
+        let tithe = if o.tithe_as_taken { self.tithe_from(s, w).map_or(0.0, |t| t.1) } else { o.tithe };
+        (rent, (1.0 - rent - tithe).max(0.0) * o.capital_share)
     }
 
     /// Where a trade's tithe goes and what share it is: only what the land
@@ -16479,6 +16919,12 @@ impl World {
 
     pub(crate) fn owners_share_of(&self, s: usize, w: usize) -> f64 {
         self.dues(s, w).1
+    }
+
+    /// The most a day that a town's land would let an industry make, or `None`
+    /// for work that needs no land. For measuring only.
+    pub fn land_room(&self, s: usize, recipe: usize) -> Option<f64> {
+        (!self.config.recipes[recipe].land.is_empty()).then(|| self.holdings[s].land[recipe])
     }
 
     /// Workers busy giving a service on the last day.
@@ -16872,7 +17318,10 @@ impl World {
         }
         let made = self.per_worker(s, site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
         let (rent, capital) = self.dues(s, w);
-        let own = (1.0 - rent - capital) * (1.0 - self.config.labour.shared_income);
+        // What a worker can expect is what is left once the tithe has gone.
+        let as_taken = self.config.ownership.as_ref().is_some_and(|o| o.tithe_as_taken);
+        let tithe = if as_taken { self.tithe_from(s, w).map_or(0.0, |t| t.1) } else { 0.0 };
+        let own = (1.0 - rent - tithe - capital).max(0.0) * (1.0 - self.config.labour.shared_income);
         (price - cost).max(0.0) * made * own * self.at_work_share()
     }
 
@@ -19029,6 +19478,7 @@ made_by: vec![0.0; config.recipes.len()],
         // daily, so that none is always last.
         let trades = self.settlements[s].groups.len();
         let mut service = self.service_day(s);
+        let mut short = vec![0.0; self.config.goods.len()];
         for turn in 0..trades {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
@@ -19093,7 +19543,7 @@ made_by: vec![0.0; config.recipes.len()],
             let usual: f64 = self.config.tiers[t].good_ids.iter().map(|&(g, n)| count * n * self.asking(s, g)).sum();
             let more = self.comfort_for(budget, usual);
             if self.config.market.share_goods_budget {
-                let (wanted, got) = self.buy_shared(s, t, count, more, lent, &mut budget);
+                let (wanted, got) = self.buy_shared(s, t, count, more, lent, &mut budget, &mut short);
                 goods_wanted += wanted;
                 goods_got += got;
             } else {
@@ -19105,7 +19555,7 @@ made_by: vec![0.0; config.recipes.len()],
                     // Needs are met by the usual amount; the rest is extra.
                     goods_wanted += wanted;
                     goods_got += got.min(wanted);
-                    self.note_shortage(s, g, wanted, got);
+                    self.note_shortage(g, wanted, got, &mut short);
                 }
             }
             self.settlements[s].household_cash -= start - budget;
@@ -19114,6 +19564,7 @@ made_by: vec![0.0; config.recipes.len()],
         }
         self.settlements[s].groups[w].fed = if own_wanted > 0.0 { own_eaten / own_wanted } else { 1.0 };
         }
+        self.tally_shortages(s, &short);
         self.acquire_taste(s, &meals_of);
         self.note_services(s, service);
         let town = &mut self.settlements[s];
@@ -19140,11 +19591,17 @@ made_by: vec![0.0; config.recipes.len()],
     }
 
     /// Counts what of the usual amount was not had, and why.
-    fn note_shortage(&mut self, s: usize, g: usize, wanted: f64, got: f64) {
+    fn note_shortage(&mut self, g: usize, wanted: f64, got: f64, short: &mut [f64]) {
         self.totals.wanted_goods[g] += wanted;
-        let unmet = (wanted - got).max(0.0);
-        if unmet > 1e-9 {
-            // What is still on the stall was not to be had for this coin.
+        short[g] += (wanted - got).max(0.0);
+    }
+
+    /// Why a town's households went short, once they have all shopped. What is
+    /// still on the stall was not to be had for their coin; the rest was not
+    /// there. Counted once for the town, so that one heap of goods is not set
+    /// against every trade's shortage in turn.
+    fn tally_shortages(&mut self, s: usize, short: &[f64]) {
+        for (g, &unmet) in short.iter().enumerate() {
             let on_stall = self.settlements[s].stock[g].max(0.0).min(unmet);
             self.totals.short_no_coin[g] += on_stall;
             self.totals.short_no_stock[g] += unmet - on_stall;
@@ -19154,7 +19611,7 @@ made_by: vec![0.0; config.recipes.len()],
     /// Buys a tier's everyday goods, each with its share of the coin where
     /// there is not enough for all, then spends what is left over on those
     /// still short. Returns the usual amount wanted and how much of it was had.
-    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, budget: &mut f64) -> (f64, f64) {
+    fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, budget: &mut f64, short: &mut [f64]) -> (f64, f64) {
         let basket: Vec<(usize, f64)> = (0..self.config.tiers[t].good_ids.len()).filter_map(|k| self.wanted_good(s, t, k, count, lent)).collect();
         let cost: Vec<f64> = basket.iter().map(|&(g, wanted)| wanted * more * self.asking(s, g)).collect();
         let (all, start): (f64, f64) = (cost.iter().sum(), *budget);
@@ -19177,7 +19634,7 @@ made_by: vec![0.0; config.recipes.len()],
             self.totals.eaten[g] += amount;
             wanted_all += wanted;
             had += amount.min(wanted);
-            self.note_shortage(s, g, wanted, amount);
+            self.note_shortage(g, wanted, amount, short);
         }
         (wanted_all, had)
     }
@@ -20361,6 +20818,39 @@ mod shared_budget {
     fn a_tight_budget_still_reaches_the_last_good() {
         let (alone, shared) = (tools_bought(false), tools_bought(true));
         assert!(shared > alone * 1.2 && shared > 0.0, "{shared} shared, {alone} in turn");
+    }
+}
+
+#[cfg(test)]
+mod tithe {
+    use super::*;
+
+    /// Owners' share of a craft and of village land, with the tithe counted
+    /// where the pack's switch says.
+    fn owners_shares(as_taken: bool) -> (f64, f64) {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.ownership.as_mut().unwrap().tithe_as_taken = as_taken;
+        let w = World::new(c);
+        let of = |land: bool| {
+            (0..w.settlements.len())
+                .flat_map(|s| (0..w.settlements[s].sites.len()).map(move |k| (s, k)))
+                .find(|&(s, k)| {
+                    let r = &w.config.recipes[w.settlements[s].sites[k].recipe];
+                    !r.land.is_empty() == land && w.settlements[s].outside.is_none()
+                })
+                .map(|(s, k)| w.owners_share_of(s, k))
+                .unwrap()
+        };
+        (of(false), of(true))
+    }
+
+    #[test]
+    fn only_the_land_pays_tithe_once_the_switch_is_on() {
+        let o = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap().ownership.unwrap();
+        let (craft, land) = owners_shares(true);
+        assert!((craft - o.capital_share).abs() < 1e-12, "a craft pays no tithe: {craft}");
+        assert!(land < craft, "land still pays rent and may pay tithe: {land}");
+        assert!(owners_shares(false).0 < craft, "as first written, crafts were tithed too");
     }
 }
 
@@ -22604,6 +23094,12 @@ impl World {
         let lords = self.lords.iter().map(|l| (1.0, l.purse));
         let traders = self.traders.iter().map(|t| (1.0, t.cash));
         gini(groups.chain(lords).chain(traders).collect())
+    }
+
+    /// The same among working and owning households only, leaving out the
+    /// lords' chests and the cargo money of carriers.
+    pub fn household_coin_gini(&self) -> f64 {
+        gini(self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9))).collect())
     }
 }
 

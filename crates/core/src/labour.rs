@@ -90,7 +90,10 @@ impl World {
         let Some(o) = &self.config.ownership else { return (0.0, 0.0) };
         let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
         let rent = if land && !self.lords.is_empty() { o.land_rent } else { 0.0 };
-        (rent, (1.0 - rent - o.tithe).max(0.0) * o.capital_share)
+        // As the pack first had it, the tithe came off every workshop's share,
+        // though only the land is tithed.
+        let tithe = if o.tithe_as_taken { self.tithe_from(s, w).map_or(0.0, |t| t.1) } else { o.tithe };
+        (rent, (1.0 - rent - tithe).max(0.0) * o.capital_share)
     }
 
     /// Where a trade's tithe goes and what share it is: only what the land
@@ -106,6 +109,12 @@ impl World {
 
     pub(crate) fn owners_share_of(&self, s: usize, w: usize) -> f64 {
         self.dues(s, w).1
+    }
+
+    /// The most a day that a town's land would let an industry make, or `None`
+    /// for work that needs no land. For measuring only.
+    pub fn land_room(&self, s: usize, recipe: usize) -> Option<f64> {
+        (!self.config.recipes[recipe].land.is_empty()).then(|| self.holdings[s].land[recipe])
     }
 
     /// Workers busy giving a service on the last day.
@@ -499,7 +508,10 @@ impl World {
         }
         let made = self.per_worker(s, site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
         let (rent, capital) = self.dues(s, w);
-        let own = (1.0 - rent - capital) * (1.0 - self.config.labour.shared_income);
+        // What a worker can expect is what is left once the tithe has gone.
+        let as_taken = self.config.ownership.as_ref().is_some_and(|o| o.tithe_as_taken);
+        let tithe = if as_taken { self.tithe_from(s, w).map_or(0.0, |t| t.1) } else { 0.0 };
+        let own = (1.0 - rent - tithe - capital).max(0.0) * (1.0 - self.config.labour.shared_income);
         (price - cost).max(0.0) * made * own * self.at_work_share()
     }
 

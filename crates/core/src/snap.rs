@@ -369,4 +369,10 @@ impl World {
         let traders = self.traders.iter().map(|t| (1.0, t.cash));
         gini(groups.chain(lords).chain(traders).collect())
     }
+
+    /// The same among working and owning households only, leaving out the
+    /// lords' chests and the cargo money of carriers.
+    pub fn household_coin_gini(&self) -> f64 {
+        gini(self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9))).collect())
+    }
 }

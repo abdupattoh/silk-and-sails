@@ -82,6 +82,7 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `labour.shop_worth_opening` | 2.0 | 2.0 | 2.0 | v0.30.85 | Q-003 | Smallest workshop worth opening |
 | `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
 | `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
+| `ownership.tithe_as_taken` | false | false | false | v0.30.305 | D-032 | Takes the tithe only off what the land earns away from a lord's seat, both from owners' share and from the pay a worker expects (Q-038) |
 
 ## Parts of the model a pack may leave out
 
@@ -122,3 +123,4 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `uncap_crafts.toml` | off | D-026 | Failed the gate (R-002, R-003, R-005, R-006) | labour: free_craft_scale; market: demand_substitutes, share_goods_budget, stock_for_hands |
 | `wage_smoothing.toml` | off | Q-009 | Food needs fell 4 points | labour: shared_income; market: wage_sweep |
 | `ablation/` | under test | D-025 | One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004) | several |
+| `tithe_as_taken.toml` | under test | D-032 | The tithe fix, to be compared map by map before it becomes the rule | ownership: tithe_as_taken |

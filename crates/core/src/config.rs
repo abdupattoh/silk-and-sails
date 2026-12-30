@@ -943,6 +943,10 @@ pub struct Ownership {
     /// that is spent at its lord's seat, where church and landowners live.
     #[serde(default)]
     pub tithe: f64,
+    /// Count the tithe only where it is taken: off what land away from the
+    /// lord's seat earns, both in what owners get and in what a worker expects.
+    #[serde(default)]
+    pub tithe_as_taken: bool,
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,

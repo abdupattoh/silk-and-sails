@@ -587,3 +587,15 @@ file = "ablation/"
 status = "under test"
 why = "D-025"
 note = "One change at a time, to find what in a bundle does what (Q-017, Q-018, Q-004)"
+
+[[setting]]
+key = "ownership.tithe_as_taken"
+since = "v0.30.305"
+why = "D-032"
+what = "Takes the tithe only off what the land earns away from a lord's seat, both from owners' share and from the pay a worker expects (Q-038)"
+
+[[trial]]
+file = "tithe_as_taken.toml"
+status = "under test"
+why = "D-032"
+note = "The tithe fix, to be compared map by map before it becomes the rule"
