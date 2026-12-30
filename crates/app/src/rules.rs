@@ -234,29 +234,32 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("Each settlement works the land within its reach, losing a share of bulky or perishable harvests on the way in, and runs workshops for crafts. A workshop works when its price, times the work margin, beats the cost of its inputs (using a substitute when the main one is short), and the price is above the work floor, which moves with the town's coin. Farms also go on filling granaries ahead of winter. Daily output is limited by land or what is left in a mine or wood, the hands at work (better gear counts), inputs in stock, store room and coin.");
             ui.label("Where a trade uses tools, they wear out as it makes things and are replaced from earnings above the coin it keeps back; without them it makes less. A town that grows large enough opens crafts it lacked, a busy workshop splits in two, and dwindling ones merge again.");
             now(ui, &format!("In {name} now"));
-            egui::Grid::new("sites").striped(true).show(ui, |ui| {
-                for h in ["", "made / capacity", "price", "input cost", "coin", "tools", "left"] {
-                    ui.small(h);
-                }
-                ui.end_row();
-                for (k, site) in s.sites.iter().enumerate() {
-                    let r = &w.config.recipes[site.recipe];
-                    let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
-                    let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
-                    let mut had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
-                    if let Some(next) = r.upgrades.get(site.tech).filter(|u| u.from_year > w.year()) {
-                        had.push_str(&format!(" ({} from {})", next.name, next.from_year));
+            egui::ScrollArea::horizontal().id_salt("sites").show(ui, |ui| {
+                egui::Grid::new("sites").striped(true).show(ui, |ui| {
+                    for h in ["", "made / capacity", "price", "input cost", "coin", "tools", "left"] {
+                        ui.small(h);
                     }
-                    ui.label(format!("{}{had}", w.shop_name(town, k)));
-                    let output = w.config.good_index(&r.output).unwrap_or(0);
-                    ui.label(format!("{} / {}", real::goods(&w.config, output, site.made), real::goods(&w.config, output, site.capacity)));
-                    ui.label(format!("{:.1} a {}", real::price(&w.config, output, price(&r.output)), real::priced(&w.config, output)));
-                    ui.label(format!("{cost:.1}"));
-                    ui.label(crate::real::coin(site.cash));
-                    ui.label(r.kit.as_ref().map_or_else(String::new, |_| format!("{:.0}%", w.equipped(town, k) * 100.0)));
-                    ui.label(w.deposit_left(town, site.recipe).map_or_else(String::new, |x| format!("{:.0}%", x * 100.0)));
                     ui.end_row();
-                }
+                    for (k, site) in s.sites.iter().enumerate() {
+                        let r = &w.config.recipes[site.recipe];
+                        let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
+                        let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
+                        let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
+                        let next = r.upgrades.get(site.tech).filter(|u| u.from_year > w.year());
+                        let shop = ui.label(format!("{}{had}", w.shop_name(town, k)));
+                        if let Some(next) = next {
+                            shop.on_hover_text(format!("Next: {}, from {}", next.name, next.from_year));
+                        }
+                        let output = w.config.good_index(&r.output).unwrap_or(0);
+                        ui.label(format!("{} / {}", real::goods(&w.config, output, site.made), real::goods(&w.config, output, site.capacity)));
+                        ui.label(format!("{:.1} a {}", real::price(&w.config, output, price(&r.output)), real::priced(&w.config, output)));
+                        ui.label(format!("{cost:.1}"));
+                        ui.label(crate::real::coin(site.cash));
+                        ui.label(r.kit.as_ref().map_or_else(String::new, |_| format!("{:.0}%", w.equipped(town, k) * 100.0)));
+                        ui.label(w.deposit_left(town, site.recipe).map_or_else(String::new, |x| format!("{:.0}%", x * 100.0)));
+                        ui.end_row();
+                    }
+                });
             });
             fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day.", INVESTMENT * 100.0));
             let m = &mut w.config.market;
