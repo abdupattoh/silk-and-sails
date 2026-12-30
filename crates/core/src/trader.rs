@@ -1,0 +1,961 @@
+//! Traders and their vehicles: what they load, where they go, what they sell,
+//! and how many of them there are.
+
+use super::*;
+
+impl World {
+    pub(crate) fn act(&mut self, i: usize) {
+        if self.traders[i].retired {
+            return;
+        }
+        match self.traders[i].place {
+            Place::Road { from, to, left } => {
+                let mut due = self.upkeep(i);
+                if self.config.market.sub_day_routes {
+                    if let Some(route) = self.routes[self.traders[i].mode].get(from, to) {
+                        due *= route.span / f64::from(route.days.max(1));
+                    }
+                }
+                self.pay(i, to, due);
+                self.waylay(i);
+                if left > 1 {
+                    self.traders[i].place = Place::Road { from, to, left: left - 1 };
+                } else {
+                    self.arrive(i, to);
+                }
+            }
+            Place::At(here) if self.traders[i].handling > 0.0 => {
+                self.pay(i, here, self.resting(self.traders[i].mode));
+                self.work_cargo(i, here);
+                if self.traders[i].handling <= 0.0 {
+                    if let Some(to) = self.traders[i].bound.take() {
+                        self.set_out(i, here, to);
+                    }
+                }
+            }
+            Place::At(here) => {
+                // Traders live off their savings too, and spend them locally.
+                let own = &self.config.transports[self.traders[i].mode];
+                let per_load = self.config.traders.capital_per_load;
+                let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * per_load * 1.5);
+                let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
+                // Abroad there is nobody to treat, to stake a newcomer, or to
+                // change vehicles with.
+                let abroad = self.settlements[here].outside.is_some();
+                if !abroad {
+                    let spent = self.pay(i, here, treat);
+                    self.traders[i].spent += spent;
+                    self.to_owners(here, spent);
+                    self.restake(i, here);
+                }
+                if self.traders[i].cargo.is_some() {
+                    // Still waiting to unload.
+                    self.pay(i, here, self.resting(self.traders[i].mode));
+                    if !self.sell(i, here) {
+                        self.move_on(i, here);
+                        return;
+                    }
+                }
+                if !abroad && self.rng.unit() < RETHINK {
+                    self.rethink(i, here);
+                }
+                self.decide(i, here);
+            }
+        }
+    }
+
+    /// Moves coins from a trader to a town's households, never below zero.
+    pub(crate) fn pay(&mut self, i: usize, town: usize, amount: f64) -> f64 {
+        let paid = amount.min(self.traders[i].cash).max(0.0);
+        self.traders[i].cash -= paid;
+        // What a voyage costs abroad is spent by the crew's own households, so
+        // that only trade in goods moves a market's coin.
+        let home = self.traders[i].home;
+        let town = if self.settlements[town].outside.is_some() { home } else { town };
+        self.settlements[town].household_cash += paid;
+        paid
+    }
+
+    /// A trader too poor to travel may be succeeded by a newcomer, staked by
+    /// the town's households.
+    fn restake(&mut self, i: usize, here: usize) {
+        let start = self.config.traders.starting_cash;
+        let cash = self.traders[i].cash;
+        if cash >= start * 0.2 || self.traders[i].cargo.is_some() || self.rng.unit() >= NEWCOMER {
+            return;
+        }
+        let stake = start - cash;
+        // Where there are owners, they stake the newcomer from their own purse.
+        let can = match self.owners(here) {
+            Some(k) => self.settlements[here].groups[k].purse >= stake * 2.0 && self.settlements[here].household_cash >= stake,
+            None => self.settlements[here].household_cash > stake * 10.0,
+        };
+        if can {
+            if let Some(k) = self.owners(here) {
+                self.settlements[here].groups[k].purse -= stake;
+            }
+            self.settlements[here].household_cash -= stake;
+            self.traders[i].cash = start;
+            self.traders[i].home = here;
+            // The newcomer starts small.
+            self.traders[i].mode = 0;
+            let t = &mut self.traders[i];
+            (t.mark, t.marked, t.spent) = (start + self.config.transports[0].price, self.day, 0.0);
+            self.traders[i].known = self.beats[0][here]
+                .iter()
+                .map(|&t| (t, self.gossip[here][t].clone()))
+                .collect();
+        }
+    }
+
+    /// Carriers now in the trade.
+    pub fn carriers(&self) -> usize {
+        self.traders.iter().filter(|t| !t.retired).count()
+    }
+
+    /// Coin a carrier of this kind sets out with.
+    fn stake_of(&self, mode: usize) -> f64 {
+        let t = &self.config.traders;
+        t.starting_cash.max(self.config.transports[mode].capacity * t.capital_per_load)
+    }
+
+    /// Coin, load at what it cost, and vehicle.
+    pub(crate) fn worth(&self, i: usize) -> f64 {
+        let t = &self.traders[i];
+        t.cash + t.lots().map(|(_, amount, paid)| amount * paid).sum::<f64>() + self.config.transports[t.mode].price
+    }
+
+    /// Coin a day that keeps a carrier at home here.
+    pub(crate) fn living(&self, s: usize, meals: f64) -> f64 {
+        let food = (0..self.config.goods.len())
+            .filter(|&g| self.config.goods[g].food > 0.0)
+            .map(|g| self.price(s, g) / self.config.goods[g].food)
+            .fold(f64::INFINITY, f64::min);
+        if food.is_finite() { food * meals } else { 0.0 }
+    }
+
+    /// Carriers that have not made a living give up, and owners set up new ones
+    /// where those there are have been doing well.
+    pub(crate) fn fleet(&mut self) {
+        let Some(grow) = self.config.traders.grow.clone() else { return };
+        if self.day % grow.review_days.max(1) != 0 {
+            return;
+        }
+        let towns = self.settlements.len();
+        // Those of each town, and what they have lately made a day.
+        let mut based = vec![(0usize, 0.0, 0.0); towns];
+        for (i, t) in self.traders.iter().enumerate().filter(|t| !t.1.retired) {
+            based[t.home].0 += 1;
+            let days = self.day.saturating_sub(t.marked);
+            if days >= grow.judged_days / 2 {
+                based[t.home].1 += (self.worth(i) - t.mark + t.spent) / days as f64;
+                based[t.home].2 += 1.0;
+            }
+        }
+        let living: Vec<f64> = (0..towns).map(|s| self.living(s, grow.living_meals)).collect();
+        for i in 0..self.traders.len() {
+            let t = &self.traders[i];
+            let Place::At(here) = t.place else { continue };
+            let days = self.day.saturating_sub(t.marked);
+            if t.retired || days < grow.judged_days {
+                continue;
+            }
+            let made = (self.worth(i) - t.mark + t.spent) / days as f64;
+            let poor = made < living[t.home] && t.cargo.is_none() && t.handling <= 0.0;
+            if poor && self.settlements[here].outside.is_none() {
+                based[t.home].0 -= 1;
+                self.retire(i, here);
+            } else {
+                let worth = self.worth(i);
+                let t = &mut self.traders[i];
+                (t.mark, t.marked, t.spent) = (worth, self.day, 0.0);
+            }
+        }
+        for s in 0..towns {
+            let town = &self.settlements[s];
+            if town.outside.is_some() || town.population == 0 {
+                continue;
+            }
+            let Some(k) = self.owners(s) else { continue };
+            let (count, made, judged) = based[s];
+            // What those of the town have made a day, over what keeps them.
+            // A town with none has nothing to judge by but the news, and tries
+            // one.
+            let spare = if count == 0 { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
+            if spare <= 0.0 {
+                continue;
+            }
+            // The vehicle that would repay soonest what it and its load cost.
+            let mut best: Option<(f64, usize)> = None;
+            for mode in 0..self.config.transports.len() {
+                let own = &self.config.transports[mode];
+                if own.from_year > self.year() || self.beats[mode][s].is_empty() {
+                    continue;
+                }
+                let cost = own.price + self.stake_of(mode);
+                let news = self.beats[mode][s].iter().map(|&t| (t, &self.gossip[s][t]));
+                let day = self.options(s, mode, self.stake_of(mode), news).iter().map(|o| o.0).fold(0.0, f64::max);
+                if day * grow.payback_days > cost && spare * grow.payback_days > cost && best.is_none_or(|b| day / cost > b.0) {
+                    best = Some((day / cost, mode));
+                }
+            }
+            let Some((_, mode)) = best else { continue };
+            let (price, stake) = (self.config.transports[mode].price, self.stake_of(mode));
+            let town = &mut self.settlements[s];
+            let owners = &mut town.groups[k];
+            if owners.purse - self.config.investment.as_ref().map_or(0.0, |p| p.reserve_per_head) * owners.people < price + stake || town.household_cash < price + stake {
+                continue;
+            }
+            // The stake leaves with the carrier; the price of the vehicle is
+            // earned by those in town who build it.
+            owners.purse -= price + stake;
+            town.household_cash -= stake;
+            self.set_up(s, mode, stake);
+        }
+    }
+
+    /// A new carrier of this town, with this coin in hand.
+    pub(crate) fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
+        let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        match self.traders.iter().position(|t| t.retired) {
+            Some(i) => self.traders[i] = new,
+            None => self.traders.push(new),
+        }
+    }
+
+    /// Gives up the trade, taking the coin home to where they stand.
+    pub(crate) fn retire(&mut self, i: usize, here: usize) {
+        let t = &mut self.traders[i];
+        t.retired = true;
+        let coin = std::mem::take(&mut t.cash);
+        self.settlements[here].household_cash += coin;
+        self.to_owners(here, coin);
+    }
+
+    pub(crate) fn upkeep(&self, i: usize) -> f64 {
+        self.config.transports[self.traders[i].mode].cost_per_day
+    }
+
+    /// Takes a place at the market or quay for today, if one is free.
+    fn claim(&mut self, i: usize, here: usize) -> bool {
+        let quay = self.config.transports[self.traders[i].mode].quay;
+        let town = &mut self.settlements[here];
+        let (used, room) = if quay {
+            (&mut town.berths_used, town.berths)
+        } else {
+            (&mut town.stalls_used, town.stalls)
+        };
+        if *used < room {
+            *used += 1;
+            true
+        } else {
+            town.queued += 1;
+            self.moves.push(Move::Queued { town: here, trader: i });
+            if quay {
+                town.turned_from_berths += 1;
+            } else {
+                town.turned_from_stalls += 1;
+            }
+            false
+        }
+    }
+
+    /// Sells an old vehicle and buys a better one, if the trade on offer
+    /// here justifies it. Money moves to and from the town.
+    fn rethink(&mut self, i: usize, here: usize) {
+        self.learn(i, here);
+        let current = self.traders[i].mode;
+        let resale = (self.config.transports[current].price * RESALE)
+            .min(self.settlements[here].household_cash);
+        let cash = self.traders[i].cash + resale;
+        let top = |o: Vec<(f64, usize, usize, f64)>| o.iter().map(|o| o.0).fold(0.0, f64::max);
+        let known = self.traders[i].known.iter().map(|k| (k.0, &k.1));
+        let now = top(self.options(here, current, self.traders[i].cash, known));
+        // A quiet day is no reason to sell up; a long quiet spell is.
+        if now <= 0.0 && self.day - self.traders[i].busy < PATIENCE {
+            return;
+        }
+        let mut best: Option<(f64, usize)> = None;
+        for mode in (0..self.config.transports.len()).filter(|&m| m != current && self.config.transports[m].from_year <= self.year()) {
+            let price = self.config.transports[mode].price;
+            if price > cash {
+                continue;
+            }
+            let news = self.beats[mode][here].iter().map(|&t| (t, &self.gossip[here][t]));
+            let other = top(self.options(here, mode, cash - price, news));
+            if other > now * SWITCH_GAIN && other > best.map_or(0.0, |b| b.0) {
+                best = Some((other, mode));
+            }
+        }
+        if let Some((_, mode)) = best {
+            let price = self.config.transports[mode].price;
+            self.traders[i].cash = cash - price;
+            self.traders[i].mode = mode;
+            self.traders[i].home = here;
+            self.traders[i].busy = self.day;
+            self.traders[i].known = self.beats[mode][here]
+                .iter()
+                .map(|&t| (t, self.gossip[here][t].clone()))
+                .collect();
+            self.learn(i, here);
+            self.settlements[here].household_cash += price - resale;
+            self.to_owners(here, price - resale);
+        }
+    }
+
+    fn arrive(&mut self, i: usize, here: usize) {
+        self.traders[i].place = Place::At(here);
+        self.moves.push(Move::Arrived { town: here, trader: i });
+        // Share what you have seen, where it is newer than the town's news.
+        for (town, report) in &self.traders[i].known {
+            if report.day > self.gossip[here][*town].day {
+                self.gossip[here][*town] = report.clone();
+            }
+        }
+        if self.traders[i].cargo.is_some() {
+            self.sell(i, here);
+            // The day of arrival is a day's work.
+            self.work_cargo(i, here);
+        }
+    }
+
+    /// Bulk that can be loaded or unloaded in a day for one of this vehicle's
+    /// kind here, or nothing if it takes no time.
+    pub(crate) fn handled_in_a_day(&self, mode: usize, here: usize) -> f64 {
+        let m = &self.config.market;
+        let transport = &self.config.transports[mode];
+        let town = &self.settlements[here];
+        if !transport.quay {
+            // Trains load at their station, not at a market stall.
+            let own = |x: &(&config::Work, &f64)| *x.1 >= 1.0 && transport.needs.as_ref() == Some(&x.0.name);
+            let speed = if transport.needs.is_none() { 1.0 } else { self.config.works.iter().zip(&town.works).find(own).map_or(1.0, |x| x.0.handling.max(1.0)) };
+            return m.stall_bulk_per_day * speed;
+        }
+        let speed = self
+            .config
+            .works
+            .iter()
+            .zip(&town.works)
+            .filter(|(_, done)| **done >= 1.0)
+            .map(|(work, _)| work.handling)
+            .fold(1.0, f64::max);
+        m.berth_bulk_per_day * speed
+    }
+
+    /// The days a vehicle stands while so much is loaded at one town and
+    /// unloaded at another, where traders reckon with that.
+    pub(crate) fn laytime(&self, mode: usize, from: usize, to: usize, bulk: f64) -> f64 {
+        if !self.config.market.count_laytime {
+            return 0.0;
+        }
+        let days = |s: usize| {
+            let day = self.handled_in_a_day(mode, s);
+            if day > 0.0 { (bulk / day).ceil() } else { 0.0 }
+        };
+        // It leaves on the day the last is in.
+        (days(from) - 1.0).max(0.0) + days(to)
+    }
+
+    /// What a day at rest costs.
+    fn resting(&self, mode: usize) -> f64 {
+        let t = &self.config.transports[mode];
+        t.cost_per_day * t.at_rest
+    }
+
+    fn work_cargo(&mut self, i: usize, here: usize) {
+        let day = self.handled_in_a_day(self.traders[i].mode, here);
+        let left = &mut self.traders[i].handling;
+        *left = if day > 0.0 { (*left - day).max(0.0) } else { 0.0 };
+    }
+
+    /// Leaves for another town, telling whoever watches.
+    fn set_out(&mut self, i: usize, from: usize, to: usize) {
+        self.depart(i, from, to);
+        if matches!(self.traders[i].place, Place::Road { .. }) {
+            self.moves.push(Move::Departed { town: from, trader: i });
+        }
+    }
+
+    /// Unloads and sells, if there is room. Returns false if the trader must
+    /// wait.
+    fn sell(&mut self, i: usize, here: usize) -> bool {
+        let mut claimed = false;
+        if self.traders[i].extra.is_empty() {
+            return self.sell_lot(i, here, &mut claimed);
+        }
+        let lots: Vec<_> = self.traders[i].lots().collect();
+        self.traders[i].extra.clear();
+        let mut kept = Vec::new();
+        for (g, amount, paid) in lots {
+            (self.traders[i].cargo, self.traders[i].paid) = (Some((g, amount)), paid);
+            self.sell_lot(i, here, &mut claimed);
+            kept.extend(self.traders[i].cargo.map(|(g, amount)| (g, amount, paid)));
+        }
+        let t = &mut self.traders[i];
+        let mut kept = kept.into_iter();
+        t.cargo = None;
+        if let Some((g, amount, paid)) = kept.next() {
+            (t.cargo, t.paid) = (Some((g, amount)), paid);
+        }
+        t.extra = kept.collect();
+        t.cargo.is_none()
+    }
+
+    /// Sells what the market will take of one good, taking a stall or berth if
+    /// the trader has none yet.
+    fn sell_lot(&mut self, i: usize, here: usize, claimed: &mut bool) -> bool {
+        let Some((g, amount)) = self.traders[i].cargo else { return true };
+        // The market takes what it has room for; the rest stays in the pack.
+        let taken = amount.min(self.room_for(here, g));
+        let taken = taken.min(self.worth_selling(i, here, g, taken));
+        let pays_for = self.can_pay_for(here, g);
+        let taken = taken.min(pays_for);
+        // One with nothing to unload takes up no stall or berth.
+        if taken <= 0.0 && amount > 1e-6 {
+            return false;
+        }
+        if !*claimed && !self.claim(i, here) {
+            return false;
+        }
+        *claimed = true;
+        let left = amount - taken;
+        self.traders[i].cargo = (left > 1e-6).then_some((g, left));
+        // A crumb too small to carry on goes in too.
+        let taken = if left > 1e-6 || pays_for < amount { taken } else { amount };
+        if taken <= 0.0 {
+            return false;
+        }
+        let earned = self.give(here, g, taken);
+        self.traders[i].cash += earned;
+        if self.settlements[here].outside.is_some() {
+            self.totals.exported[g] += taken;
+        }
+        // No duty of ours is raised abroad.
+        let rate = if self.settlements[here].outside.is_some() { 0.0 } else { self.config.tax.duty };
+        let duty = self.pay(i, here, earned * rate);
+        // Paid to the townsfolk by `pay`, then taken into the town's purse.
+        self.settlements[here].household_cash -= duty;
+        self.settlements[here].treasury += duty;
+        if self.settlements[here].outside.is_none() {
+            let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
+            self.pay_porters(here, toll);
+        }
+        self.settlements[here].loads += taken * self.config.goods[g].bulk;
+        if self.handled_in_a_day(self.traders[i].mode, here) > 0.0 {
+            self.traders[i].handling += taken * self.config.goods[g].bulk;
+        }
+        self.totals.shipped[g] += taken;
+        if taken > 0.0 {
+            self.moves.push(Move::Unloaded { town: here, trader: i, good: g, amount: taken });
+        }
+        self.traders[i].cargo.is_none()
+    }
+
+    /// How many units a market has the coin to buy. Unlimited on credit.
+    pub(crate) fn can_pay_for(&self, s: usize, g: usize) -> f64 {
+        let town = &self.settlements[s];
+        if self.config.market.unpaid == Unpaid::Credit || town.outside.is_some() {
+            return f64::INFINITY;
+        }
+        town.market_cash.max(0.0) / (self.price(s, g) * self.bid()).max(1e-9)
+    }
+
+    /// How much of a load can be sold here before the price falls below the
+    /// least its trader will take.
+    fn worth_selling(&self, i: usize, here: usize, g: usize, load: f64) -> f64 {
+        let trader = &self.traders[i];
+        let floor = self.config.traders.sell_floor * trader.paid;
+        if floor <= 0.0 || self.day.saturating_sub(trader.busy) >= self.config.traders.patience_days {
+            return load;
+        }
+        let stock = self.settlements[here].stock[g];
+        let fetches = |more: f64| self.price_at(here, g, stock + more) * self.bid() * self.solvency(here);
+        if fetches(load) >= floor {
+            return load;
+        }
+        let (mut low, mut high) = (0.0, load);
+        for _ in 0..12 {
+            let middle = (low + high) / 2.0;
+            if fetches(middle) >= floor {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        low
+    }
+
+    /// A trader who cannot unload takes the load on to the best other market
+    /// they know of.
+    fn move_on(&mut self, i: usize, here: usize) {
+        let Some((g, _)) = self.traders[i].cargo else { return };
+        if self.rng.unit() >= EAGERNESS {
+            return;
+        }
+        self.learn(i, here);
+        let mode = self.traders[i].mode;
+        let best = self.traders[i]
+            .known
+            .iter()
+            .filter(|k| k.0 != here && self.routes[mode].get(here, k.0).is_some())
+            .max_by(|a, b| {
+                let extra = &self.traders[i].extra;
+                if extra.is_empty() {
+                    return a.1.prices[g].total_cmp(&b.1.prices[g]);
+                }
+                let fetches = |r: &Report| self.traders[i].lots().map(|(g, n, _)| n * r.prices[g]).sum::<f64>();
+                fetches(&a.1).total_cmp(&fetches(&b.1))
+            })
+            .map(|k| k.0);
+        if let Some(to) = best {
+            self.set_out(i, here, to);
+        }
+    }
+
+    pub(crate) fn prices(&self, town: usize) -> Vec<f64> {
+        (0..self.config.goods.len()).map(|g| self.price(town, g)).collect()
+    }
+
+    /// Updates what a trader knows from where they stand.
+    fn learn(&mut self, i: usize, here: usize) {
+        let day = self.day;
+        for k in 0..self.traders[i].known.len() {
+            let town = self.traders[i].known[k].0;
+            let fresh = if town == here || self.config.market.instant_news {
+                Report { prices: self.prices(town).into(), stocks: self.settlements[town].stock.as_slice().into(), day }
+            } else if self.gossip[here][town].day > self.traders[i].known[k].1.day {
+                self.gossip[here][town].clone()
+            } else {
+                continue;
+            };
+            self.traders[i].known[k].1 = fresh;
+        }
+    }
+
+    fn depart(&mut self, i: usize, from: usize, to: usize) {
+        let mode = self.traders[i].mode;
+        if let Some(route) = self.routes[mode].get(from, to) {
+            let transport = &self.config.transports[mode];
+            // Boats and trains wear no road.
+            if !transport.quay && transport.needs.is_none() {
+                for &tile in &route.path {
+                    self.map.traffic[tile] += 1.0;
+                }
+            }
+            self.traders[i].place = Place::Road { from, to, left: route.days };
+        }
+    }
+
+    /// For each destination and good: what would a full load earn per day,
+    /// allowing for what spoils on the way and for the load's own effect on
+    /// the price? Returns (profit per day, town, good, worth per unit).
+    fn options<'a>(
+        &'a self,
+        here: usize,
+        mode: usize,
+        cash: f64,
+        news: impl Iterator<Item = (usize, &'a Report)>,
+    ) -> Vec<(f64, usize, usize, f64)> {
+        let transport = &self.config.transports[mode];
+        let toll = self.config.market.toll;
+        let mut options = Vec::new();
+        // The same whichever way the trader goes.
+        let asking: Vec<f64> = (0..self.config.goods.len()).map(|g| self.asking(here, g)).collect();
+        for (to, there) in news {
+            let Some((days, span)) = self.routes[mode].get(here, to).map(|r| (r.days, self.span(r))) else { continue };
+            // The chance of arriving with the load.
+            let safe = self.safe_over(self.peril(mode, here, to), days, span);
+            let trip_cost = span * transport.cost_per_day;
+            for (g, good) in self.config.goods.iter().enumerate() {
+                let price = asking[g];
+                let fetched = there.prices[g] * self.bid() * CAUTION;
+                // Little spoils on the way at best, so a spread that does not
+                // pay even so is not worth a closer look.
+                if (fetched - toll) * safe <= price {
+                    continue;
+                }
+                let affordable = (cash - trip_cost).max(0.0) / price;
+                let units = (transport.capacity / good.bulk)
+                    .min(affordable)
+                    .min(self.for_sale(here, g))
+                    .min(self.to_spare(here, to, g));
+                let survive = (1.0 - good.spoil).powi(days as i32);
+                // Not worth working out if even the price as heard is too low.
+                if (fetched - toll) * survive * safe <= price {
+                    continue;
+                }
+                // A big load in a small market fetches less.
+                let worth = (fetched * self.glut(to, g, there, units * survive) - toll) * survive * safe;
+                let lay = self.laytime(mode, here, to, units * good.bulk);
+                let profit = (worth - price) * units - trip_cost - lay * self.resting(mode);
+                if profit > 0.0 {
+                    options.push((profit / (span + lay), to, g, worth));
+                }
+            }
+        }
+        options
+    }
+
+    /// The length of a trip as its costs and takings reckon it.
+    pub(crate) fn span(&self, route: &map::Route) -> f64 {
+        if self.config.market.sub_day_routes {
+            route.span
+        } else {
+            f64::from(route.days)
+        }
+    }
+
+    /// The chance of coming through a trip with this peril a day.
+    fn safe_over(&self, peril: f64, days: u32, span: f64) -> f64 {
+        if self.config.market.sub_day_routes {
+            (1.0 - peril).powf(span)
+        } else {
+            (1.0 - peril).powi(days as i32)
+        }
+    }
+
+    /// Counts a load a trader takes out of a town.
+    fn note_taken(&mut self, here: usize, g: usize, units: f64) {
+        if self.config.market.offtake_days > 0.0 && self.settlements[here].outside.is_none() {
+            let goods = self.config.goods.len();
+            let town = &mut self.settlements[here];
+            town.taken.resize(goods, 0.0);
+            town.taken[g] += units;
+        }
+    }
+
+    /// Folds the day's loads into each town's usual off-take.
+    pub(crate) fn average_offtake(&mut self) {
+        let days = self.config.market.offtake_days;
+        if days <= 0.0 {
+            return;
+        }
+        let goods = self.config.goods.len();
+        for town in self.settlements.iter_mut().filter(|t| t.outside.is_none()) {
+            town.taken.resize(goods, 0.0);
+            town.offtake.resize(goods, 0.0);
+            for (usual, today) in town.offtake.iter_mut().zip(&mut town.taken) {
+                *usual += (std::mem::take(today) - *usual) / days.max(1.0);
+            }
+        }
+    }
+
+    fn decide(&mut self, i: usize, here: usize) {
+        // One whose home village has emptied settles where they now stand.
+        if self.settlements[self.traders[i].home].population == 0 && self.settlements[here].population > 0 {
+            self.traders[i].home = here;
+        }
+        self.learn(i, here);
+        let goods = self.config.goods.len();
+        let prices = self.prices(here);
+        let toll = self.config.market.toll;
+        let mode = self.traders[i].mode;
+        let capacity = self.config.transports[mode].capacity;
+        let daily = self.config.transports[mode].cost_per_day;
+        let cash = self.traders[i].cash;
+        // Towns on the beat that can be reached from here.
+        let markets: Vec<(usize, u32, f64)> = self.traders[i]
+            .known
+            .iter()
+            .filter_map(|k| self.routes[mode].get(here, k.0).map(|r| (k.0, r.days, self.span(r))))
+            .collect();
+        let options = self.options(here, mode, cash, self.traders[i].known.iter().map(|k| (k.0, &k.1)));
+
+        // Traders differ: the better an option, the likelier it is picked.
+        if let Some((_, to, g, worth)) = self.pick(&options) {
+            if !self.claim(i, here) {
+                return; // No room to load today.
+            }
+            let trip_cost = self.routes[mode].get(here, to).map_or(0.0, |r| self.span(r)) * daily;
+            if self.take_aboard(i, here, to, g, worth, trip_cost, trip_cost) {
+                return;
+            }
+        }
+
+        let here_now = Report { prices: prices.as_slice().into(), stocks: self.settlements[here].stock.as_slice().into(), day: self.day };
+
+        // Travel empty if fetching from elsewhere and selling here would pay
+        // for both legs.
+        let mut fetch: Option<(f64, usize)> = None;
+        // Only goods that would fetch more here than the least they could cost
+        // anywhere.
+        let ask = 2.0 - self.bid();
+        let worth_it: Vec<(usize, f64, f64)> = (0..goods)
+            .filter_map(|g| {
+                let sell = prices[g] * self.bid() * CAUTION;
+                let m = &self.config.market;
+                let lowest = if m.poor_sell_cheaper { m.coin_factor_min.min(1.0) } else { 1.0 };
+                let least = self.config.goods[g].base_price * m.reserve_price * lowest;
+                (sell - toll > least * ask).then_some((g, sell, least))
+            })
+            .collect();
+        for &(from, days, span) in markets.iter().filter(|_| !worth_it.is_empty()) {
+            let trip_cost = span * daily;
+            // Too poor to go there and back and still buy anything.
+            if cash <= 2.0 * trip_cost {
+                continue;
+            }
+            let there = self.traders[i].recall(from).unwrap();
+            let safe = self.safe_over(self.peril(mode, from, here), days, span);
+            for &(g, sell, least) in &worth_it {
+                let buy = there.prices[g].max(least) * ask;
+                if (sell - toll) * safe <= buy {
+                    continue;
+                }
+                let good = &self.config.goods[g];
+                let survive = (1.0 - good.spoil).powi(days as i32);
+                if (sell - toll) * survive * safe <= buy {
+                    continue;
+                }
+                // Keep back what both legs cost, and allow for robbers on the
+                // way home with the load.
+                let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
+                let sell = sell * self.glut(here, g, &here_now, units * survive);
+                let lay = self.laytime(mode, from, here, units * good.bulk);
+                let profit = ((sell - toll) * survive * safe - buy) * units - 2.0 * trip_cost - lay * self.resting(mode);
+                let rate = profit / (2.0 * span + lay);
+                if rate > fetch.map_or(0.0, |f| f.0) {
+                    fetch = Some((rate, from));
+                }
+            }
+        }
+        let home = self.traders[i].home;
+        let can_go_home = self.routes[mode].get(here, home).is_some();
+        if fetch.is_none() && self.rng.unit() < self.config.traders.wander {
+            self.widen_round(i, here);
+        }
+        let go = match fetch {
+            // Not every trader reacts on the same day.
+            Some((_, from)) => (self.rng.unit() < EAGERNESS).then_some(from),
+            // Otherwise drift home, and now and then go and see.
+            None if can_go_home && self.rng.unit() < EAGERNESS => Some(home),
+            None if !markets.is_empty() && self.rng.unit() < CURIOSITY => {
+                Some(markets[self.rng.below(markets.len())].0)
+            }
+            None => None,
+        };
+        if let Some(to) = go {
+            if self.config.market.fetch_backhaul && fetch.is_some_and(|f| f.1 == to) && self.backhaul(i, here, to) {
+                return;
+            }
+            self.set_out(i, here, to);
+        }
+    }
+
+    /// Fills the hold while each extra lot still looks profitable, keeping
+    /// `keep` coin back, and sets out if the load should gain more than
+    /// `cover`. Otherwise the goods are handed back.
+    #[allow(clippy::too_many_arguments)]
+    fn take_aboard(&mut self, i: usize, here: usize, to: usize, g: usize, worth: f64, keep: f64, cover: f64) -> bool {
+        let toll = self.config.market.toll;
+        let capacity = self.config.transports[self.traders[i].mode].capacity;
+        let room = (capacity / self.config.goods[g].bulk).min(self.to_spare(here, to, g));
+        let (mut bought, mut spent) = (0.0, 0.0);
+        while room - bought > 1e-9 && self.asking(here, g) < worth {
+            // Keep back the toll for taking the load out.
+            let budget = self.traders[i].cash - keep - spent - toll / 2.0 * (bought + 1.0);
+            let (got, cost) = self.draw(here, g, (room - bought).min((room * 0.01).max(1.0)), budget, true);
+            if got <= 1e-9 {
+                break;
+            }
+            bought += got;
+            spent += cost;
+        }
+        // What the stall would not give cheaply enough, a ship may take from
+        // the warehouse.
+        let (mut stored, mut owed) = (0.0, 0.0);
+        if let Some((amount, price)) = self.wholesale(i, here, g) {
+            let budget = self.traders[i].cash - keep - spent - toll / 2.0 * bought;
+            if price < worth {
+                stored = amount.min(room - bought).min(budget / (price + toll / 2.0)).max(0.0);
+                owed = stored * price;
+                bought += stored;
+                spent += owed;
+                self.settlements[here].merchants.stock[g] -= stored;
+            }
+        }
+        let mode = self.traders[i].mode;
+        let cover = cover + self.laytime(mode, here, to, bought * self.config.goods[g].bulk) * self.resting(mode);
+        if bought > 0.0 && worth * bought - spent > cover {
+            self.settlements[here].merchants.cash += owed;
+            self.traders[i].cash -= spent;
+            if self.settlements[here].outside.is_none() {
+                let out = self.pay(i, here, toll / 2.0 * bought);
+                self.pay_porters(here, out);
+            }
+            self.traders[i].cargo = Some((g, bought));
+            self.traders[i].paid = spent / bought;
+            self.traders[i].busy = self.day;
+            self.settlements[here].loads += bought * self.config.goods[g].bulk;
+            self.note_taken(here, g, bought);
+            self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });
+            if self.settlements[here].outside.is_some() {
+                self.totals.imported[g] += bought;
+            }
+            let mut laden = bought * self.config.goods[g].bulk;
+            if self.config.market.mixed_cargo && self.config.transports[self.traders[i].mode].quay {
+                laden += self.fill_hold(i, here, to, g, laden, keep);
+            }
+            // A load too large for the day keeps them here until it is in.
+            let day = self.handled_in_a_day(self.traders[i].mode, here);
+            if day > 0.0 {
+                self.traders[i].handling += laden;
+                if self.traders[i].handling > day {
+                    self.traders[i].handling -= day;
+                    self.traders[i].bound = Some(to);
+                    return true;
+                }
+                self.traders[i].handling = 0.0;
+            }
+            self.set_out(i, here, to);
+            return true;
+        }
+        // Not worth it after all: hand the goods back.
+        self.settlements[here].stock[g] += bought - stored;
+        self.settlements[here].market_cash -= spent - owed;
+        self.settlements[here].merchants.stock.get_mut(g).map(|held| *held += stored);
+        false
+    }
+
+    /// Adds other goods for the same port to a load already aboard, the most
+    /// gainful first, while the hold and the coin last. Returns the bulk added.
+    fn fill_hold(&mut self, i: usize, here: usize, to: usize, first: usize, used: f64, keep: f64) -> f64 {
+        let mode = self.traders[i].mode;
+        let Some((days, span)) = self.routes[mode].get(here, to).map(|r| (r.days, self.span(r))) else { return 0.0 };
+        let Some(there) = self.traders[i].recall(to).cloned() else { return 0.0 };
+        let safe = self.safe_over(self.peril(mode, here, to), days, span);
+        let toll = self.config.market.toll;
+        let capacity = self.config.transports[mode].capacity;
+        let mut tried = vec![false; self.config.goods.len()];
+        tried[first] = true;
+        let mut free = capacity - used;
+        while free > 1e-6 {
+            let mut best: Option<(f64, usize, f64)> = None;
+            for (g, good) in self.config.goods.iter().enumerate().filter(|x| !tried[x.0]) {
+                let price = self.asking(here, g);
+                let units = (free / good.bulk).min((self.traders[i].cash - keep).max(0.0) / price).min(self.for_sale(here, g)).min(self.to_spare(here, to, g));
+                if units <= 1e-9 {
+                    continue;
+                }
+                let survive = (1.0 - good.spoil).powi(days as i32);
+                let worth = (there.prices[g] * self.bid() * CAUTION * self.glut(to, g, &there, units * survive) - toll) * survive * safe;
+                let gain = (worth - price) * units;
+                if gain > best.map_or(0.0, |b| b.0) {
+                    best = Some((gain, g, worth));
+                }
+            }
+            let Some((_, g, worth)) = best else { break };
+            tried[g] = true;
+            let bulk = self.config.goods[g].bulk;
+            let room = (free / bulk).min(self.to_spare(here, to, g));
+            let (mut bought, mut spent) = (0.0, 0.0);
+            while room - bought > 1e-9 && self.asking(here, g) < worth {
+                let budget = self.traders[i].cash - keep - spent - toll / 2.0 * (bought + 1.0);
+                let (got, cost) = self.draw(here, g, (room - bought).min((room * 0.01).max(1.0)), budget, true);
+                if got <= 1e-9 {
+                    break;
+                }
+                bought += got;
+                spent += cost;
+            }
+            if bought <= 1e-9 {
+                continue;
+            }
+            self.traders[i].cash -= spent;
+            if self.settlements[here].outside.is_none() {
+                let out = self.pay(i, here, toll / 2.0 * bought);
+                self.pay_porters(here, out);
+            } else {
+                self.totals.imported[g] += bought;
+            }
+            self.traders[i].extra.push((g, bought, spent / bought));
+            free -= bought * bulk;
+            self.settlements[here].loads += bought * bulk;
+            self.note_taken(here, g, bought);
+            self.moves.push(Move::Loaded { town: here, trader: i, good: g, amount: bought });
+        }
+        capacity - used - free
+    }
+
+    /// What a town's merchants would sell a ship or train from store, beyond a
+    /// few days' use, and at what price a unit.
+    fn wholesale(&self, i: usize, here: usize, g: usize) -> Option<(f64, f64)> {
+        let rules = self.config.merchants.as_ref().filter(|r| r.sell_to_ships)?;
+        let carrier = &self.config.transports[self.traders[i].mode];
+        let town = &self.settlements[here];
+        if !(carrier.quay || carrier.needs.is_some()) || town.outside.is_some() {
+            return None;
+        }
+        let held = *town.merchants.stock.get(g)?;
+        let amount = held - town.daily[g] * rules.lot_days;
+        let price = town.merchants.usual[g] * rules.sell_above * (1.0 + self.config.market.margin / 2.0);
+        // Only once the stall is as dear as they are.
+        (amount > 1e-9 && self.asking(here, g) >= price).then_some((amount, price))
+    }
+
+    /// On the way to fetch a load, takes along whatever pays its own handling
+    /// there, without spending what the fetching needs.
+    fn backhaul(&mut self, i: usize, here: usize, to: usize) -> bool {
+        let mode = self.traders[i].mode;
+        let Some((days, span)) = self.routes[mode].get(here, to).map(|r| (r.days, self.span(r))) else { return false };
+        let both_ways = 2.0 * span * self.config.transports[mode].cost_per_day;
+        let spare = self.traders[i].cash - both_ways;
+        if spare <= 0.0 {
+            return false;
+        }
+        let safe = self.safe_over(self.peril(mode, here, to), days, span);
+        let toll = self.config.market.toll;
+        let capacity = self.config.transports[mode].capacity;
+        let Some(there) = self.traders[i].recall(to) else { return false };
+        let mut best: Option<(f64, usize, f64)> = None;
+        for (g, good) in self.config.goods.iter().enumerate() {
+            let price = self.asking(here, g);
+            let units = (capacity / good.bulk).min(spare * 0.5 / price).min(self.for_sale(here, g)).min(self.to_spare(here, to, g));
+            if units <= 1e-9 {
+                continue;
+            }
+            let survive = (1.0 - good.spoil).powi(days as i32);
+            let worth = (there.prices[g] * self.bid() * CAUTION * self.glut(to, g, there, units * survive) - toll) * survive * safe;
+            let gain = (worth - price) * units;
+            if gain > best.map_or(0.0, |b| b.0) {
+                best = Some((gain, g, worth));
+            }
+        }
+        let Some((_, g, worth)) = best else { return false };
+        // Half of what is spare stays for the load to be fetched.
+        let keep = both_ways + spare * 0.5;
+        self.claim(i, here) && self.take_aboard(i, here, to, g, worth, keep, 0.0)
+    }
+
+    /// Takes a town heard of in this market onto a trader's round, in place
+    /// of another.
+    fn widen_round(&mut self, i: usize, here: usize) {
+        let (mode, home) = (self.traders[i].mode, self.traders[i].home);
+        let known = &self.traders[i].known;
+        let heard: Vec<usize> = (0..self.settlements.len())
+            .filter(|&t| self.gossip[here][t].day > 0 && (self.settlements[t].population > 0 || self.settlements[t].outside.is_some()))
+            .filter(|&t| self.routes[mode].get(here, t).is_some() && known.iter().all(|k| k.0 != t))
+            .collect();
+        // A ship keeps its markets abroad.
+        let old: Vec<usize> = (0..known.len()).filter(|&k| known[k].0 != home && known[k].0 != here && self.settlements[known[k].0].outside.is_none()).collect();
+        if heard.is_empty() || old.is_empty() {
+            return;
+        }
+        let town = heard[self.rng.below(heard.len())];
+        let drop = old[self.rng.below(old.len())];
+        self.traders[i].known[drop] = (town, self.gossip[here][town].clone());
+    }
+
+    pub(crate) fn pick(&mut self, options: &[(f64, usize, usize, f64)]) -> Option<(f64, usize, usize, f64)> {
+        let total: f64 = options.iter().map(|o| o.0 * o.0).sum();
+        let mut mark = self.rng.unit() * total;
+        for &o in options {
+            mark -= o.0 * o.0;
+            if mark <= 0.0 {
+                return Some(o);
+            }
+        }
+        options.last().copied()
+    }
+}
