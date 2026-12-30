@@ -1532,7 +1532,7 @@ fn snapshots_account_for_all_coin_and_workers() {
 
 #[test]
 fn gini_runs_from_alike_to_one_holds_all() {
-    use sim_core::snap::gini;
+    use sim_core::measures::gini;
     assert!(gini(vec![(5.0, 10.0), (3.0, 10.0)]).abs() < 1e-12);
     assert!((gini(vec![(99.0, 0.0), (1.0, 50.0)]) - 0.99).abs() < 1e-9);
 }

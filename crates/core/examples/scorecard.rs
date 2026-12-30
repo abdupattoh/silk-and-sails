@@ -57,8 +57,6 @@ const FIGURES: [(&str, &str); 25] = [
 ];
 
 /// Land work that is not farming, herding, hunting or fishing.
-const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
-
 type Figures = [f64; FIGURES.len()];
 
 /// The figures at the end of each of these many years, in rising order.
@@ -80,31 +78,6 @@ fn run(config: Config, checkpoints: &[u64]) -> Vec<Figures> {
         gone = 365 * years;
     }
     all
-}
-
-/// How people are spread over places today: the share in the country, the largest
-/// town over the median, the share in places of 5,000 and more, and the largest
-/// town in thousands.
-fn spread_of_people(w: &World, village: u32) -> [f64; 4] {
-    let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
-    let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
-    sizes.sort_by(f64::total_cmp);
-    let now: f64 = sizes.iter().sum();
-    let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
-    let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
-    // Those out on the farmsteads do not live in the town.
-    let mut within: Vec<f64> = w.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
-    for f in w.farmsteads() {
-        within[f.town] -= f.people;
-    }
-    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
-    let urban: f64 = within.iter().filter(|&&n| n * head >= 5000.0).sum();
-    [
-        100.0 * (villagers + farmsteads) / now.max(1.0),
-        sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
-        100.0 * urban / now.max(1.0),
-        within.iter().copied().fold(0.0, f64::max) * head / 1000.0,
-    ]
 }
 
 /// Steps from one day to another and takes the figures over them.
@@ -152,17 +125,11 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         let worst = towns.len().div_ceil(10);
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
-        places.iter_mut().zip(spread_of_people(w, village)).for_each(|(a, b)| *a += b);
+        let p = w.places_of_people(village);
+        let p = [100.0 * p.country, p.largest_to_median, 100.0 * p.urban, p.largest / 1000.0];
+        places.iter_mut().zip(p).for_each(|(a, b)| *a += b);
         households += w.household_coin_gini();
-        work[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
-        for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
-            work[2] += (0..w.config.services.len()).map(|i| w.serving(s, i)).sum::<f64>();
-            for (k, site) in town.sites.iter().enumerate() {
-                let r = &w.config.recipes[site.recipe];
-                let farming = !r.land.is_empty() && !DUG_OR_FELLED.contains(&r.output.as_str());
-                work[usize::from(!farming)] += w.workers(s, k);
-            }
-        }
+        work.iter_mut().zip(w.hands_by_work()).for_each(|(a, b)| *a += b);
         for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
             let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
             if held > 0.0 {
@@ -171,11 +138,9 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
             }
         }
         if let Some(g) = grain {
-            let mut asked: Vec<f64> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population > 0).map(|s| w.price(s, g)).collect();
-            asked.sort_by(f64::total_cmp);
-            let at = |share: f64| asked[((asked.len() - 1) as f64 * share).round() as usize];
-            if asked.len() > 1 && at(0.1) > 0.0 {
-                spread += at(0.9) / at(0.1);
+            let [low, _, high] = w.price_tenths(g);
+            if low > 0.0 {
+                spread += high / low;
                 spreads += 1.0;
             }
             let (value, mouths) = w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).fold((0.0, 0.0), |(v, n), (s, t)| {

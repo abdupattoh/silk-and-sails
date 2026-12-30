@@ -1,4 +1,4 @@
-Version: v0.30.375
+Version: v0.30.376
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -30,6 +30,7 @@ Files here (132):
   crates/core/src/log.rs
   crates/core/src/map.rs
   crates/core/src/market.rs
+  crates/core/src/measures.rs
   crates/core/src/merchants.rs
   crates/core/src/opening.rs
   crates/core/src/outside.rs
@@ -117,7 +118,6 @@ Files here (132):
   trials/owners/candidate.toml
   trials/deaths/c_dated_from_sources.toml
   trials/benchmarks/g_freight_laytime_and_baking_1850.toml
-  trials/settlement/f_own_woods_and_mines.toml
   trials/settlement/c_prices_hardly_by_wealth.toml
   trials/settlement/d_small_towns.toml
   trials/settlement/b_prices_less_by_wealth.toml
@@ -623,7 +623,7 @@ Order from D-032. Each step is done when the line says so.
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off** (trials/step6, D-042): fish and salt grow, wool does not, and people grow less (R-037, Q-051); by parts, only the salt works helps (R-038) |
 
-**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042 (**fits 1800, too few people by 1850**). Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044): **does not help** (R-043). **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. Numbers that miss the benchmarks we already have, freight and machines above all: trials/benchmarks (Q-060), R-058 to R-060. A [code review](reviews/2026-12-30-code-review-368.md) is worked in (D-049); its two guesses at why great towns decline, R-061. A [second](reviews/2026-12-30-code-review-372.md) as well (D-051): R-062 to R-064. **Code, from the [architectural review](reviews/2026-12-30-architecture-372.md):** (1) split `lib.rs` into the world, traders and production, and share one set of measures between the screens and the tools; (2) one way to move coin and stock; (3) orders and merchants' cargoes that wear roads, meet robbers and pay carriers, each behind a switch. What waits to be run is in [run_queue.txt](run_queue.txt).
+**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042 (**fits 1800, too few people by 1850**). Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044): **does not help** (R-043). **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. Numbers that miss the benchmarks we already have, freight and machines above all: trials/benchmarks (Q-060), R-058 to R-060. A [code review](reviews/2026-12-30-code-review-368.md) is worked in (D-049); its two guesses at why great towns decline, R-061. A [second](reviews/2026-12-30-code-review-372.md) as well (D-051): R-062, R-063. **Code, from the [architectural review](reviews/2026-12-30-architecture-372.md):** (1) split `lib.rs` and share one set of measures between the screens and the tools: **done**; (2) one way to move coin and stock; (3) orders and merchants' cargoes that wear roads, meet robbers and pay carriers, each behind a switch. What waits to be run is in [run_queue.txt](run_queue.txt).
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -7510,6 +7510,7 @@ mod people;
 mod store;
 mod shops;
 mod land;
+pub mod measures;
 mod merchants;
 mod production;
 mod provision;
@@ -9222,6 +9223,167 @@ impl World {
         }
         // A trader only needs a rough idea.
         (self.area(to, g, stock, stock + units, 0.0, ROUGH) / (units * spot)).min(1.0)
+    }
+}
+
+===== FILE: crates/core/src/measures.rs =====
+
+//! What the world is measured by, defined once for the screens and for the tools
+//! that compare it with history.
+
+use crate::World;
+use crate::config::Recipe;
+
+/// What is dug, boiled or felled, not farmed, herded, caught or trapped.
+const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
+
+/// From this many real people a place counts as a town in works on history.
+pub const TOWN: f64 = 5000.0;
+
+/// Kinds of making, in the order of the first of `snap::SECTORS`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Branch {
+    Farm,
+    Dig,
+    Craft,
+}
+
+pub fn branch(r: &Recipe) -> Branch {
+    if r.land.is_empty() {
+        Branch::Craft
+    } else if DUG_OR_FELLED.contains(&r.output.as_str()) {
+        Branch::Dig
+    } else {
+        Branch::Farm
+    }
+}
+
+/// How people are spread over places.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Places {
+    /// Share in villages and on farmsteads.
+    pub country: f64,
+    /// The largest town over the median, those on its farmsteads included.
+    pub largest_to_median: f64,
+    /// Share living in places of `TOWN` and more.
+    pub urban: f64,
+    /// Real people in the largest town.
+    pub largest: f64,
+}
+
+/// How unevenly coin is held, from 0 (all alike) to near 1 (one holds it all).
+/// Each entry is a number of holders and what each of them has.
+pub fn gini(mut held: Vec<(f64, f64)>) -> f64 {
+    held.retain(|h| h.0 > 0.0);
+    held.iter_mut().for_each(|h| h.1 = h.1.max(0.0));
+    held.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let holders: f64 = held.iter().map(|h| h.0).sum();
+    let coin: f64 = held.iter().map(|h| h.0 * h.1).sum();
+    if holders <= 0.0 || coin <= 0.0 {
+        return 0.0;
+    }
+    // Twice the area under the curve of shares, a step at a time.
+    let (mut below, mut area) = (0.0, 0.0);
+    for (n, each) in held {
+        let next = below + n * each / coin;
+        area += n / holders * (below + next);
+        below = next;
+    }
+    1.0 - area
+}
+
+impl World {
+    /// Hands at work in farming, in industry, and in services and carrying.
+    pub fn hands_by_work(&self) -> [f64; 3] {
+        let mut work = [0.0, 0.0, self.traders.iter().filter(|t| !t.retired).count() as f64];
+        for (s, town) in self.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
+            work[2] += (0..self.config.services.len()).map(|i| self.serving(s, i)).sum::<f64>();
+            for (k, site) in town.sites.iter().enumerate() {
+                let farming = branch(&self.config.recipes[site.recipe]) == Branch::Farm;
+                work[usize::from(!farming)] += self.workers(s, k);
+            }
+        }
+        work
+    }
+
+    /// Places of up to so many heads count as villages.
+    pub fn places_of_people(&self, village: u32) -> Places {
+        let mut sizes: Vec<f64> = self.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).map(|t| f64::from(t.population)).collect();
+        sizes.sort_by(f64::total_cmp);
+        let now: f64 = sizes.iter().sum();
+        let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
+        let farmsteads = self.farmsteads();
+        let afield: f64 = farmsteads.iter().filter(|f| self.settlements[f.town].population > village).map(|f| f.people).sum();
+        // Those out on the farmsteads do not live in the town.
+        let mut within: Vec<f64> = self.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
+        for f in &farmsteads {
+            within[f.town] -= f.people;
+        }
+        let head = self.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+        Places {
+            country: (villagers + afield) / now.max(1.0),
+            largest_to_median: sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
+            urban: within.iter().filter(|&&n| n * head >= TOWN).sum::<f64>() / now.max(1.0),
+            largest: within.iter().copied().fold(0.0, f64::max) * head,
+        }
+    }
+
+    /// A good's price across our living towns: a low tenth, the mean, a high tenth.
+    pub fn price_tenths(&self, g: usize) -> [f64; 3] {
+        let mut asked: Vec<f64> = (0..self.settlements.len())
+            .filter(|&s| self.settlements[s].outside.is_none() && self.settlements[s].population > 0)
+            .map(|s| self.price(s, g))
+            .collect();
+        if asked.is_empty() {
+            return [0.0; 3];
+        }
+        asked.sort_by(f64::total_cmp);
+        let at = |share: f64| asked[((asked.len() - 1) as f64 * share).round() as usize];
+        [at(0.1), asked.iter().sum::<f64>() / asked.len() as f64, at(0.9)]
+    }
+
+    /// The Gini of coin across households, lords and traders.
+    pub fn coin_gini(&self) -> f64 {
+        let groups = self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9)));
+        let lords = self.lords.iter().map(|l| (1.0, l.purse));
+        let traders = self.traders.iter().map(|t| (1.0, t.cash));
+        gini(groups.chain(lords).chain(traders).collect())
+    }
+
+    /// The same among working and owning households only, leaving out the
+    /// lords' chests and the cargo money of carriers.
+    pub fn household_coin_gini(&self) -> f64 {
+        gini(self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9))).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Config;
+
+    #[test]
+    fn shepherds_farm_and_salters_do_not() {
+        let c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        let of = |name: &str| branch(c.recipes.iter().find(|r| r.name == name).unwrap());
+        assert_eq!(["grain farm", "sheep pasture", "trapper", "fishery"].map(of), [Branch::Farm; 4]);
+        assert_eq!(["salt pan", "iron mine", "coal pit", "woodcutter"].map(of), [Branch::Dig; 4]);
+        assert_eq!(of("weaver"), Branch::Craft);
+    }
+
+    #[test]
+    fn screens_and_tools_count_the_same_farmers() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        let mut w = World::new(c);
+        (0..200).for_each(|_| w.step());
+        let shown: f64 = w.snapshot().world.sectors.iter().sum();
+        let [farming, industry, _] = w.hands_by_work();
+        assert!(farming > 0.0 && industry > 0.0 && farming + industry < shown);
+        let all = w.places_of_people(0);
+        assert!(all.urban <= 1.0 && all.country < 1.0 && all.largest_to_median >= 1.0);
+        let [low, mean, high] = w.price_tenths(0);
+        assert!(0.0 < low && low <= mean.max(high) && low <= high);
     }
 }
 
@@ -11699,7 +11861,7 @@ mod merging {
 //! Figures for watching a world over years: who works at what, who holds the
 //! coin, who eats and what has been built. Reading them changes nothing.
 
-use crate::World;
+use crate::{World, measures};
 
 /// Days between the figures kept for the charts.
 pub const SNAP_DAYS: u64 = 10;
@@ -11709,7 +11871,7 @@ const SNAPS: usize = 1200;
 const HUNGRY: f64 = 0.9;
 
 /// Kinds of work, in the order of `Tally::sectors`.
-pub const SECTORS: [&str; 6] = ["farm and fish", "mine and wood", "workshops", "build and carry", "services and posts", "no place"];
+pub const SECTORS: [&str; 6] = ["farm, herd and fish", "mine, salt and wood", "workshops", "build and carry", "services and posts", "no place"];
 /// How well people ate, in the order of `Tally::meals`.
 pub const MEALS: [&str; 3] = ["well fed", "pinched", "hungry"];
 /// Who holds coin, in the order of `Tally::coin`.
@@ -11911,18 +12073,7 @@ impl World {
         world.imported = bulk(&self.totals.imported) + bulk(&self.totals.ordered_abroad);
         // What was delivered and neither went abroad nor came from there.
         world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
-        let price = (0..self.config.goods.len())
-            .map(|g| {
-                let mut each: Vec<f64> = (0..self.settlements.len())
-                    .filter(|&s| self.settlements[s].outside.is_none() && self.settlements[s].population > 0)
-                    .map(|s| self.price(s, g))
-                    .collect();
-                each.sort_by(f64::total_cmp);
-                let n = each.len().max(1);
-                let at = |share: usize| each.get(share * (n - 1) / 10).copied().unwrap_or(0.0);
-                [at(1), each.iter().sum::<f64>() / n as f64, at(9)]
-            })
-            .collect();
+        let price = (0..self.config.goods.len()).map(|g| self.price_tenths(g)).collect();
         Snap { day: self.day, world, towns, price, made_by: self.made_by.clone() }
     }
 
@@ -11957,14 +12108,7 @@ impl World {
             }
             let workers = self.workers(s, k);
             if let Some(site) = town.sites.get(k) {
-                let land = &config.recipes[site.recipe].land;
-                let sector = if land.is_empty() {
-                    2
-                } else if land.keys().any(|x| matches!(x, crate::Terrain::Hills | crate::Terrain::Mountain | crate::Terrain::Forest)) {
-                    1
-                } else {
-                    0
-                };
+                let sector = measures::branch(&config.recipes[site.recipe]) as usize;
                 let placed = workers.min(self.places(s, k));
                 t.sectors[sector] += placed;
                 t.sectors[5] += workers - placed;
@@ -12035,43 +12179,6 @@ impl World {
             }
             self.snap_days *= 2;
         }
-    }
-}
-
-/// How unevenly coin is held, from 0 (all alike) to near 1 (one holds it all).
-/// Each entry is a number of holders and what each of them has.
-pub fn gini(mut held: Vec<(f64, f64)>) -> f64 {
-    held.retain(|h| h.0 > 0.0);
-    held.iter_mut().for_each(|h| h.1 = h.1.max(0.0));
-    held.sort_by(|a, b| a.1.total_cmp(&b.1));
-    let holders: f64 = held.iter().map(|h| h.0).sum();
-    let coin: f64 = held.iter().map(|h| h.0 * h.1).sum();
-    if holders <= 0.0 || coin <= 0.0 {
-        return 0.0;
-    }
-    // Twice the area under the curve of shares, a step at a time.
-    let (mut below, mut area) = (0.0, 0.0);
-    for (n, each) in held {
-        let next = below + n * each / coin;
-        area += n / holders * (below + next);
-        below = next;
-    }
-    1.0 - area
-}
-
-impl World {
-    /// The Gini of coin across households, lords and traders.
-    pub fn coin_gini(&self) -> f64 {
-        let groups = self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9)));
-        let lords = self.lords.iter().map(|l| (1.0, l.purse));
-        let traders = self.traders.iter().map(|t| (1.0, t.cash));
-        gini(groups.chain(lords).chain(traders).collect())
-    }
-
-    /// The same among working and owning households only, leaving out the
-    /// lords' chests and the cargo money of carriers.
-    pub fn household_coin_gini(&self) -> f64 {
-        gini(self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9))).collect())
     }
 }
 
@@ -16942,7 +17049,7 @@ fn snapshots_account_for_all_coin_and_workers() {
 
 #[test]
 fn gini_runs_from_alike_to_one_holds_all() {
-    use sim_core::snap::gini;
+    use sim_core::measures::gini;
     assert!(gini(vec![(5.0, 10.0), (3.0, 10.0)]).abs() < 1e-12);
     assert!((gini(vec![(99.0, 0.0), (1.0, 50.0)]) - 0.99).abs() < 1e-9);
 }
@@ -18766,8 +18873,6 @@ fn holders(w: &World) -> [f64; HOLDERS.len()] {
 }
 
 /// Land work that is not farming, herding, hunting or fishing.
-const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
-
 fn totals(w: &World) -> [Vec<f64>; 5] {
     let t = &w.totals;
     [t.wanted_goods.clone(), t.made.clone(), t.short_no_coin.clone(), t.short_no_stock.clone(), t.imported.clone()]
@@ -18825,7 +18930,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             sum.held.iter_mut().zip(held).for_each(|(all, x)| *all += x);
             sum.gini[0] += w.coin_gini();
             sum.gini[1] += w.household_coin_gini();
-            sum.sector[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
+            sum.sector.iter_mut().zip(w.hands_by_work()).for_each(|(a, b)| *a += b);
             for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
                 let people = f64::from(town.population);
                 towns += 1.0;
@@ -18866,13 +18971,8 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                         sum.goods[g][5] += 1.0;
                     }
                 }
-                for i in 0..w.config.services.len() {
-                    sum.sector[2] += w.serving(s, i);
-                }
                 for (k, site) in town.sites.iter().enumerate() {
                     let r = &w.config.recipes[site.recipe];
-                    let farming = !r.land.is_empty() && !DUG_OR_FELLED.contains(&r.output.as_str());
-                    sum.sector[usize::from(!farming)] += w.workers(s, k);
                     let gear = &mut sum.gear[site.recipe];
                     gear[0] += 1.0;
                     for n in 1..=3 {
@@ -19336,8 +19436,6 @@ const FIGURES: [(&str, &str); 25] = [
 ];
 
 /// Land work that is not farming, herding, hunting or fishing.
-const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
-
 type Figures = [f64; FIGURES.len()];
 
 /// The figures at the end of each of these many years, in rising order.
@@ -19359,31 +19457,6 @@ fn run(config: Config, checkpoints: &[u64]) -> Vec<Figures> {
         gone = 365 * years;
     }
     all
-}
-
-/// How people are spread over places today: the share in the country, the largest
-/// town over the median, the share in places of 5,000 and more, and the largest
-/// town in thousands.
-fn spread_of_people(w: &World, village: u32) -> [f64; 4] {
-    let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
-    let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
-    sizes.sort_by(f64::total_cmp);
-    let now: f64 = sizes.iter().sum();
-    let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
-    let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
-    // Those out on the farmsteads do not live in the town.
-    let mut within: Vec<f64> = w.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
-    for f in w.farmsteads() {
-        within[f.town] -= f.people;
-    }
-    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
-    let urban: f64 = within.iter().filter(|&&n| n * head >= 5000.0).sum();
-    [
-        100.0 * (villagers + farmsteads) / now.max(1.0),
-        sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
-        100.0 * urban / now.max(1.0),
-        within.iter().copied().fold(0.0, f64::max) * head / 1000.0,
-    ]
 }
 
 /// Steps from one day to another and takes the figures over them.
@@ -19431,17 +19504,11 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         let worst = towns.len().div_ceil(10);
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
-        places.iter_mut().zip(spread_of_people(w, village)).for_each(|(a, b)| *a += b);
+        let p = w.places_of_people(village);
+        let p = [100.0 * p.country, p.largest_to_median, 100.0 * p.urban, p.largest / 1000.0];
+        places.iter_mut().zip(p).for_each(|(a, b)| *a += b);
         households += w.household_coin_gini();
-        work[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
-        for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
-            work[2] += (0..w.config.services.len()).map(|i| w.serving(s, i)).sum::<f64>();
-            for (k, site) in town.sites.iter().enumerate() {
-                let r = &w.config.recipes[site.recipe];
-                let farming = !r.land.is_empty() && !DUG_OR_FELLED.contains(&r.output.as_str());
-                work[usize::from(!farming)] += w.workers(s, k);
-            }
-        }
+        work.iter_mut().zip(w.hands_by_work()).for_each(|(a, b)| *a += b);
         for t in w.traders.iter().filter(|t| !t.retired && matches!(t.place, sim_core::Place::Road { .. })) {
             let held: f64 = t.shown().map(|(g, amount, _)| amount * w.config.goods[g].bulk).sum();
             if held > 0.0 {
@@ -19450,11 +19517,9 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
             }
         }
         if let Some(g) = grain {
-            let mut asked: Vec<f64> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population > 0).map(|s| w.price(s, g)).collect();
-            asked.sort_by(f64::total_cmp);
-            let at = |share: f64| asked[((asked.len() - 1) as f64 * share).round() as usize];
-            if asked.len() > 1 && at(0.1) > 0.0 {
-                spread += at(0.9) / at(0.1);
+            let [low, _, high] = w.price_tenths(g);
+            if low > 0.0 {
+                spread += high / low;
                 spreads += 1.0;
             }
             let (value, mouths) = w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).fold((0.0, 0.0), |(v, n), (s, t)| {
@@ -23008,7 +23073,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
 
     let swing = by_head(&|s| w.volatility(s, good, 30)) * 100.0;
     let prices: Vec<f64> = towns().map(|(s, _)| w.price(s, good)).collect();
-    let (low, high) = (prices.iter().copied().fold(f64::MAX, f64::min), prices.iter().copied().fold(0.0, f64::max));
+    let [low, _, high] = w.price_tenths(good);
     let scarce: Vec<&str> = (0..c.goods.len()).filter(|&g| towns().any(|(s, _)| w.settlements[s].used[g]) && by_head(&|s| w.scarcity(s, g)) > 1.5).map(|g| c.goods[g].name.as_str()).take(3).collect();
     let mean_price = prices.iter().sum::<f64>() / prices.len().max(1) as f64;
 
@@ -23032,7 +23097,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
             title: "Population",
             headline: compact(people),
             status: since(people, then.people * each, seen.young),
-            rows: [row("In towns", compact(people - afield)), row("On farmsteads", format!("{} ({:.0}%)", compact(afield), 100.0 * afield / people.max(1.0))), row("Towns living", format!("{} of {founded}", seen.living_towns))],
+            rows: [row("In towns and villages", compact(people - afield)), row("On farmsteads", format!("{} ({:.0}%)", compact(afield), 100.0 * afield / people.max(1.0))), row("Towns living", format!("{} of {founded}", seen.living_towns))],
             line: kept(&|t| t.people),
         },
         Card {
@@ -23052,7 +23117,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         Card {
             title: "Market swings",
             headline: format!("{swing:.0}% a day"),
-            status: format!("{}: {:.1}x spread", c.goods[good].name, high / low.max(1e-9)),
+            status: format!("{}: {:.1}x from cheap to dear towns", c.goods[good].name, high / low.max(1e-9)),
             rows: [row("Mean price", format!("{:.1} a {}", crate::real::price(c, good, mean_price), crate::real::priced(c, good))), row("Towns compared", prices.len().to_string()), row("Scarce", if scarce.is_empty() { "nothing".into() } else { scarce.join(", ") })],
             line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
         },
@@ -33514,7 +33579,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
-| D-051 | v0.30.374 | agent, on the [code review](reviews/2026-12-30-code-review-372.md) and the [architectural review](reviews/2026-12-30-architecture-372.md) the owner sent | Trains load at their station. Three new settings, all without effect until set: `transport.at_rest` (1 everywhere), `market.count_laytime` and `haulage.own_deposits` (both off). Merged shops keep each upgrade, lords pay no patrols where nobody lives, and a deserted market's debt is paid from what is left there. Next in the code: `lib.rs` split and shared measures, without changing a fingerprint; then orders that travel as goods do, behind switches. | fingerprints unchanged; R-060, R-062 to R-064 to run | current |
+| D-051 | v0.30.374 | agent, on the [code review](reviews/2026-12-30-code-review-372.md) and the [architectural review](reviews/2026-12-30-architecture-372.md) the owner sent | Trains load at their station. Three new settings, all without effect until set: `transport.at_rest` (1 everywhere), `market.count_laytime` and `haulage.own_deposits` (both off). Merged shops keep each upgrade, lords pay no patrols where nobody lives, and a deserted market's debt is paid from what is left there. Next in the code: `lib.rs` split and shared measures, without changing a fingerprint; then orders that travel as goods do, behind switches. | fingerprints unchanged; R-060, R-062 and R-063 to run. Since then: `lib.rs` split (v0.30.375) and measures shared (`measures.rs`). R-064, for `haulage.own_deposits`, was dropped: nothing runs out in either pack, so it changes nothing | current |
 | D-050 | v0.30.372 | owner: "Prioritizing llm/silk-and-sails-source.txt So Uploads Never Truncate Code" | Two generated files in place of one. The first has the code and the records in use, in the owner's order: how the repository works, engine, worlds, tests, app, then settings, decisions, the queue with the trials still to run, and the five newest results. The second has all else, and the first lists it, so that nothing looks missing. | [review](reviews/2026-12-30-bundle-split.md) | current |
 | D-049 | v0.30.369 | agent, on the [code review](reviews/2026-12-30-code-review-368.md) the owner sent | Faults found by the review are mended without a switch: a new village has its land before its stocks and hands are planned, and a ruin settled again keeps its quays, stations and dug-out mines. A workshop makes no more than it can pay the inputs of, where it could run into debt. `elite.at_seat` is read at last, and set to 0 in both packs, as they have always run; a half is only a trial (R-061). Output a head no longer takes off what goes into houses, works and tools. | tests; no run has yet compared before and after | current |
 | D-048 | v0.30.368 | owner: "the old english font is a bit too hard to read. Can we keep the old english / european feel but get a bit more readable font?" | Titles in the old eras are in Almendra Bold, a pen-drawn gothic face with letters of the usual modern shape, in place of UnifrakturMaguntia. Both are under the Open Font Licence. | | current |
@@ -33658,8 +33723,6 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 R-060-machines-and-freight | Spinning and weaving machines as strong as the benchmarks say, alone and with their freight costs, against none, 1400 to 1870 | tools/try-each.sh "- trials/benchmarks/d_machines.toml trials/benchmarks/e_machines_and_freight.toml" target/abl/diagnose --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-062: R-059 again, with traders who reckon with loading time (Q-060)
 R-062-freight-laytime-1850 | Freight costs and bakers' work from the benchmarks, with loading time counted and dearer on the way than at rest, 1850, 30 years; compare R-059 | target/abl/scorecard trials/benchmarks/g_freight_laytime_and_baking_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
-# R-064: do woods and mines run out faster if neighbours do not share them?
-R-064-own-woods-and-mines | Woods and mines by the land a town holds, 1400, 30 years | target/abl/scorecard trials/settlement/f_own_woods_and_mines.toml --maps 8 --lucks 3
 # And do more villages bring town life and hunger to history's? (Q-055) Screens, 30 years
 R-052-prices-hardly-by-wealth | A town's wealth moves its prices from 0.7 to 1.4 times, 1400, 30 years | target/abl/scorecard trials/settlement/c_prices_hardly_by_wealth.toml --maps 8 --lucks 3
 R-053-more-villages | More villages and smaller towns with prices from 0.7 to 1.4 times by wealth under both, 1400, 30 years | target/abl/scorecard trials/settlement/d_small_towns.toml --base-layer trials/settlement/c_prices_hardly_by_wealth.toml --maps 8 --lucks 3
@@ -34483,12 +34546,6 @@ per_worker = 80.0
 # station or quay, where loading takes days; the shares are guesses.
 [market]
 count_laytime = true
-
-===== FILE: trials/settlement/f_own_woods_and_mines.toml =====
-
-# Woods and mines run out by the land a town holds, not by the square about it.
-[haulage]
-own_deposits = true
 
 ===== FILE: trials/settlement/c_prices_hardly_by_wealth.toml =====
 

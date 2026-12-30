@@ -1,7 +1,7 @@
 //! Figures for watching a world over years: who works at what, who holds the
 //! coin, who eats and what has been built. Reading them changes nothing.
 
-use crate::World;
+use crate::{World, measures};
 
 /// Days between the figures kept for the charts.
 pub const SNAP_DAYS: u64 = 10;
@@ -11,7 +11,7 @@ const SNAPS: usize = 1200;
 const HUNGRY: f64 = 0.9;
 
 /// Kinds of work, in the order of `Tally::sectors`.
-pub const SECTORS: [&str; 6] = ["farm and fish", "mine and wood", "workshops", "build and carry", "services and posts", "no place"];
+pub const SECTORS: [&str; 6] = ["farm, herd and fish", "mine, salt and wood", "workshops", "build and carry", "services and posts", "no place"];
 /// How well people ate, in the order of `Tally::meals`.
 pub const MEALS: [&str; 3] = ["well fed", "pinched", "hungry"];
 /// Who holds coin, in the order of `Tally::coin`.
@@ -213,18 +213,7 @@ impl World {
         world.imported = bulk(&self.totals.imported) + bulk(&self.totals.ordered_abroad);
         // What was delivered and neither went abroad nor came from there.
         world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
-        let price = (0..self.config.goods.len())
-            .map(|g| {
-                let mut each: Vec<f64> = (0..self.settlements.len())
-                    .filter(|&s| self.settlements[s].outside.is_none() && self.settlements[s].population > 0)
-                    .map(|s| self.price(s, g))
-                    .collect();
-                each.sort_by(f64::total_cmp);
-                let n = each.len().max(1);
-                let at = |share: usize| each.get(share * (n - 1) / 10).copied().unwrap_or(0.0);
-                [at(1), each.iter().sum::<f64>() / n as f64, at(9)]
-            })
-            .collect();
+        let price = (0..self.config.goods.len()).map(|g| self.price_tenths(g)).collect();
         Snap { day: self.day, world, towns, price, made_by: self.made_by.clone() }
     }
 
@@ -259,14 +248,7 @@ impl World {
             }
             let workers = self.workers(s, k);
             if let Some(site) = town.sites.get(k) {
-                let land = &config.recipes[site.recipe].land;
-                let sector = if land.is_empty() {
-                    2
-                } else if land.keys().any(|x| matches!(x, crate::Terrain::Hills | crate::Terrain::Mountain | crate::Terrain::Forest)) {
-                    1
-                } else {
-                    0
-                };
+                let sector = measures::branch(&config.recipes[site.recipe]) as usize;
                 let placed = workers.min(self.places(s, k));
                 t.sectors[sector] += placed;
                 t.sectors[5] += workers - placed;
@@ -337,42 +319,5 @@ impl World {
             }
             self.snap_days *= 2;
         }
-    }
-}
-
-/// How unevenly coin is held, from 0 (all alike) to near 1 (one holds it all).
-/// Each entry is a number of holders and what each of them has.
-pub fn gini(mut held: Vec<(f64, f64)>) -> f64 {
-    held.retain(|h| h.0 > 0.0);
-    held.iter_mut().for_each(|h| h.1 = h.1.max(0.0));
-    held.sort_by(|a, b| a.1.total_cmp(&b.1));
-    let holders: f64 = held.iter().map(|h| h.0).sum();
-    let coin: f64 = held.iter().map(|h| h.0 * h.1).sum();
-    if holders <= 0.0 || coin <= 0.0 {
-        return 0.0;
-    }
-    // Twice the area under the curve of shares, a step at a time.
-    let (mut below, mut area) = (0.0, 0.0);
-    for (n, each) in held {
-        let next = below + n * each / coin;
-        area += n / holders * (below + next);
-        below = next;
-    }
-    1.0 - area
-}
-
-impl World {
-    /// The Gini of coin across households, lords and traders.
-    pub fn coin_gini(&self) -> f64 {
-        let groups = self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9)));
-        let lords = self.lords.iter().map(|l| (1.0, l.purse));
-        let traders = self.traders.iter().map(|t| (1.0, t.cash));
-        gini(groups.chain(lords).chain(traders).collect())
-    }
-
-    /// The same among working and owning households only, leaving out the
-    /// lords' chests and the cargo money of carriers.
-    pub fn household_coin_gini(&self) -> f64 {
-        gini(self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9))).collect())
     }
 }

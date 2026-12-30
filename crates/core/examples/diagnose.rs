@@ -184,8 +184,6 @@ fn holders(w: &World) -> [f64; HOLDERS.len()] {
 }
 
 /// Land work that is not farming, herding, hunting or fishing.
-const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
-
 fn totals(w: &World) -> [Vec<f64>; 5] {
     let t = &w.totals;
     [t.wanted_goods.clone(), t.made.clone(), t.short_no_coin.clone(), t.short_no_stock.clone(), t.imported.clone()]
@@ -243,7 +241,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
             sum.held.iter_mut().zip(held).for_each(|(all, x)| *all += x);
             sum.gini[0] += w.coin_gini();
             sum.gini[1] += w.household_coin_gini();
-            sum.sector[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
+            sum.sector.iter_mut().zip(w.hands_by_work()).for_each(|(a, b)| *a += b);
             for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
                 let people = f64::from(town.population);
                 towns += 1.0;
@@ -284,13 +282,8 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
                         sum.goods[g][5] += 1.0;
                     }
                 }
-                for i in 0..w.config.services.len() {
-                    sum.sector[2] += w.serving(s, i);
-                }
                 for (k, site) in town.sites.iter().enumerate() {
                     let r = &w.config.recipes[site.recipe];
-                    let farming = !r.land.is_empty() && !DUG_OR_FELLED.contains(&r.output.as_str());
-                    sum.sector[usize::from(!farming)] += w.workers(s, k);
                     let gear = &mut sum.gear[site.recipe];
                     gear[0] += 1.0;
                     for n in 1..=3 {

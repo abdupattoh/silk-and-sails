@@ -29,6 +29,7 @@ mod people;
 mod store;
 mod shops;
 mod land;
+pub mod measures;
 mod merchants;
 mod production;
 mod provision;

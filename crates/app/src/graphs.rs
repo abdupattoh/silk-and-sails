@@ -548,7 +548,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
 
     let swing = by_head(&|s| w.volatility(s, good, 30)) * 100.0;
     let prices: Vec<f64> = towns().map(|(s, _)| w.price(s, good)).collect();
-    let (low, high) = (prices.iter().copied().fold(f64::MAX, f64::min), prices.iter().copied().fold(0.0, f64::max));
+    let [low, _, high] = w.price_tenths(good);
     let scarce: Vec<&str> = (0..c.goods.len()).filter(|&g| towns().any(|(s, _)| w.settlements[s].used[g]) && by_head(&|s| w.scarcity(s, g)) > 1.5).map(|g| c.goods[g].name.as_str()).take(3).collect();
     let mean_price = prices.iter().sum::<f64>() / prices.len().max(1) as f64;
 
@@ -572,7 +572,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
             title: "Population",
             headline: compact(people),
             status: since(people, then.people * each, seen.young),
-            rows: [row("In towns", compact(people - afield)), row("On farmsteads", format!("{} ({:.0}%)", compact(afield), 100.0 * afield / people.max(1.0))), row("Towns living", format!("{} of {founded}", seen.living_towns))],
+            rows: [row("In towns and villages", compact(people - afield)), row("On farmsteads", format!("{} ({:.0}%)", compact(afield), 100.0 * afield / people.max(1.0))), row("Towns living", format!("{} of {founded}", seen.living_towns))],
             line: kept(&|t| t.people),
         },
         Card {
@@ -592,7 +592,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         Card {
             title: "Market swings",
             headline: format!("{swing:.0}% a day"),
-            status: format!("{}: {:.1}x spread", c.goods[good].name, high / low.max(1e-9)),
+            status: format!("{}: {:.1}x from cheap to dear towns", c.goods[good].name, high / low.max(1e-9)),
             rows: [row("Mean price", format!("{:.1} a {}", crate::real::price(c, good, mean_price), crate::real::priced(c, good))), row("Towns compared", prices.len().to_string()), row("Scarce", if scarce.is_empty() { "nothing".into() } else { scarce.join(", ") })],
             line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
         },
