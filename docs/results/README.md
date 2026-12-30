@@ -40,3 +40,5 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-013](R-013-after-tithe-fix.md) | v0.30.309 | What the tithe fix moved: fingerprints and two tests | Both tests hold over more seeds; the watch does less | D-033 |
 | [R-016](R-016-imports-and-ore.md) | v0.30.310 | Why imports and iron mines lag (Q-041, Q-042) | Iron miners earn 0.1–0.2 of other trades wherever ore is priced far under usual. Salt is 3–7 times usual at home and about 1 abroad, yet little is shipped | — |
 | [R-017](R-017-canary-after-tithe-fix.md) | v0.30.311 | Is the world still stable after the tithe fix? | See the file: 5 years, several maps | D-033 |
+| [R-014](R-014-step3-1400.md) | v0.30.311 | Step 3 parts alone and together (1400) | Nearly all noise. `a`: tools +0.6, grain swing +0.06. Together: tools +0.6. No part hurts beyond noise | waits for gate M |
+| [R-015](R-015-step3-1850.md) | v0.30.311 | The same for 1850 | `c`: food −0.2. Together: hold fill +1.2. Otherwise noise | waits for gate M |
