@@ -41,8 +41,8 @@ Nothing at present.
 | Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) |
 | Q-039 | Which of hearth coal, crowding deaths from 1400 or late sewers caused the collapse in R-004 (R-010 clears the machines and markets) |
 | Q-040 | The benchmarks' Gini is of household wealth; ours is of coin only |
-| Q-041 | Why do buyers not import salt and fish when short (8 of 180 and 0.3 of 120 a day, R-012)? The review supposed the daily limit binds |
-| Q-042 | Why do 1850 iron mines not draw more hands while ore is bare in 85% of towns (R-012)? |
+| Q-041 | Imports lag although salt is cheap abroad (about 1× usual) and dear at home (3× in ports), with 7–9 cogs afloat and markets abroad holding twice their opening coin (R-016). Likely the ships take richer cargoes; not measured |
+| Q-042 | Iron miners are badly paid where ore is cheap: in 1850 ore sits at exactly `makers_price` (0.35) where the town does not use it (R-016). In 1400 they have no tool kit and are cheap even where the town uses ore: why is not known |
 | Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
