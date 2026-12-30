@@ -1,0 +1,10 @@
+# Machines as strong as in history (historical_benchmarks.md, section 3.2): output of a
+# spinner 10 to 40 times the hand wheel's, of a weaver 4 to 8 times. Here 14 and 5.8, in
+# place of 3.6 for both. Lay over ablation/textile_machines_only.toml.
+[[recipe]]
+name = "spinner"
+upgrades = [{ name = "spinning jenny and water frame", gain = 12.6 }]
+
+[[recipe]]
+name = "weaver"
+upgrades = [{ name = "power looms", gain = 4.0 }]

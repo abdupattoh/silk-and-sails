@@ -81,6 +81,45 @@ impl World {
         self.draw(s, g, want, budget, false)
     }
 
+    /// What `want` units would cost a buyer without a limit, as `take` charges it.
+    fn bill(&self, s: usize, g: usize, want: f64) -> f64 {
+        let stock = self.settlements[s].stock[g];
+        let lot = want.min(stock);
+        if lot <= 1e-9 { 0.0 } else { self.area(s, g, stock - lot, stock, 0.0, FINE) * self.ask() }
+    }
+
+    /// What the inputs of `units` would cost, beyond those in the stockroom,
+    /// bought as `work` buys them.
+    fn inputs_bill(&self, s: usize, recipe: usize, units: f64, larder: &[f64]) -> f64 {
+        let r = &self.config.recipes[recipe];
+        let mut due = 0.0;
+        for (k, &(g, n)) in r.input_ids.iter().enumerate() {
+            let mut short = (units * n - larder[k]).max(0.0);
+            if let Some((other, rate)) = r.substitute_ids[k] {
+                if self.price(s, other) * rate < self.price(s, g) || self.settlements[s].stock[g] < short {
+                    due += self.bill(s, other, short * rate);
+                    short -= (short * rate).min(self.settlements[s].stock[other]) / rate;
+                }
+            }
+            due += self.bill(s, g, short);
+        }
+        due
+    }
+
+    /// `units`, or as many as `cash` pays the inputs of. Buying drives the price
+    /// up, and what stands in for an input may be dearer, so the day's price
+    /// alone does not tell.
+    pub(crate) fn affordable(&self, s: usize, recipe: usize, mut units: f64, larder: &[f64], cash: f64) -> f64 {
+        for _ in 0..8 {
+            let due = self.inputs_bill(s, recipe, units, larder);
+            if due <= cash {
+                return units;
+            }
+            units *= (cash / due).max(0.0) * 0.999;
+        }
+        0.0
+    }
+
     /// Buys from a market. With `reserved`, it will not go below its reserve.
     /// Returns the units got and the coin paid.
     pub(crate) fn draw(&mut self, s: usize, g: usize, want: f64, budget: f64, reserved: bool) -> (f64, f64) {

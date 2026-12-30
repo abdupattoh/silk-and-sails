@@ -460,8 +460,10 @@ impl Register {
                 .filter(|&p| !self.people[p as usize].female && (16..45).contains(&self.age(p)))
                 .collect();
             let called = (event.muster * men.len() as f64).round() as usize;
+            // Not the first household's men in every war.
+            let from = (w.day as usize).wrapping_mul(31).wrapping_add(t.town) % men.len().max(1);
             for k in 0..called.min(men.len()) {
-                self.note(men[k * men.len() / called.max(1)], What::Mustered, None);
+                self.note(men[(from + k * men.len() / called.max(1)) % men.len()], What::Mustered, None);
             }
         }
     }
@@ -680,7 +682,9 @@ impl Register {
                     _ => 12.0,
                 };
                 let under_arms = battle && !self.people[p as usize].female && (16..45).contains(&self.age(p));
-                (p, if under_arms { UNDER_ARMS } else { weight })
+                // Those called up today before their neighbours.
+                let called = under_arms && self.people[p as usize].events.iter().any(|e| e.day == w.day && matches!(e.what, What::Mustered));
+                (p, if called { 20.0 * UNDER_ARMS } else if under_arms { UNDER_ARMS } else { weight })
             })
             .collect();
         let total: f64 = living.iter().map(|p| p.1).sum();

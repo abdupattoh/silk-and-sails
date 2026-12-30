@@ -1,0 +1,5 @@
+# A steam bakery's hand feeds four times as many as a farmer's, not half as many
+# (historical_benchmarks.md, section 3.2: at least four to six times).
+[[recipe]]
+name = "steam bakery"
+per_worker = 80.0

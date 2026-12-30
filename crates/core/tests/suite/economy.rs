@@ -746,6 +746,10 @@ fn traders_come_to_work_further_from_home() {
         // kept out of this test of wandering.
         c.market.mixed_cargo = false;
         c.outside.clear();
+        // Those who start anew or buy another vehicle take new rounds as well,
+        // and would swamp it.
+        c.traders.grow = None;
+        c.transports.truncate(1);
         c.traders.wander = wander;
         c.seed = seed;
         c.founding.chance = 0.0;
@@ -760,12 +764,13 @@ fn traders_come_to_work_further_from_home() {
             .filter(|(a, b)| a.mode == b.mode && b.known.iter().any(|k| a.known.iter().all(|o| o.0 != k.0)))
             .count()
     };
-    // Some rounds change anyway, when a trader buys another vehicle elsewhere.
+    // Some rounds change anyway.
     // One map swings widely, so many are added up: six were too few once
     // ships took days to load.
     let total = |wander: f64| crate::spread(1..=24, |seed| strayed(wander, seed)).iter().sum::<usize>();
-    // Well above the rate the packs set, whose effect is lost among the rounds
-    // that change anyway.
+    // Well above the rate the packs set. A fifth more take new rounds here; with
+    // every vehicle and carriers that come and go it was 3 to 4%, which 24 maps
+    // could not tell from chance (v0.30.369).
     let (with, without) = (total(0.2), total(0.0));
     assert!(with * 20 > without * 21, "{with} traders on new rounds with wandering, {without} without");
 }
@@ -848,6 +853,11 @@ fn a_deserted_village_is_settled_again() {
     // Everyone dies at once.
     w.settlements[empty].died += w.settlements[empty].population;
     w.settlements[empty].population = 0;
+    // What they had built and dug outlasts them.
+    w.settlements[empty].works.fill(1.0);
+    w.settlements[empty].dug.fill(5.0);
+    let quays: u32 = w.config.works.iter().map(|x| x.berths as u32).sum();
+    assert!(quays > 0);
     let money = w.total_money() - w.totals.minted;
     for _ in 0..1500 {
         w.step();
@@ -858,6 +868,8 @@ fn a_deserted_village_is_settled_again() {
     let town = &w.settlements[empty];
     assert!(town.population > 0, "nobody came back");
     assert_eq!((&town.name, town.tile), (&name, tile));
+    assert!(town.berths as u32 >= quays && town.dug.iter().all(|&d| d >= 5.0));
+    assert!(!w.holdings[empty].tiles.is_empty(), "settled without land");
     assert!(w.settlements.iter().enumerate().all(|(s, t)| s == empty || t.tile != tile));
     head_count(&w);
     assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
@@ -1283,6 +1295,27 @@ fn owners_keep_their_food_when_a_market_calls_in_its_losses() {
     };
     let (all, spared) = (after_a_loss(0.0), after_a_loss(1e6));
     assert!(spared > all + 1.0, "{spared} against {all}");
+}
+
+#[test]
+fn levies_never_take_more_than_there_is() {
+    let mut c = pack(0);
+    (c.tax.town_rate, c.tax.lord_rate, c.tax.realm_rate) = (0.9, 0.9, 0.9);
+    let w = run(c, 30);
+    for town in &w.settlements {
+        assert!(town.groups.iter().all(|g| g.purse >= -1e-6), "{} owes coin", town.name);
+    }
+}
+
+#[test]
+fn a_lords_household_spends_at_the_seat() {
+    let at_seats = |share: f64| {
+        let mut c = pack(0);
+        (c.elite.at_seat, c.elite.household_share) = (share, 0.5);
+        let w = run(c, 3);
+        w.lords.iter().map(|l| w.settlements[l.seat].household_cash).sum::<f64>()
+    };
+    assert!(at_seats(1.0) > at_seats(0.0));
 }
 
 /// Shops of one trade with each of its first two upgrades, after some years.

@@ -15,7 +15,8 @@ How it is built:
 - A map opens with 3 great ports, 6 market towns and 15 to 18 villages, so a
   group can be a handful of towns. The report says how many. Small is a town that
   opens no larger than the pack's villages; upland, one with a third or more of
-  its land in hills or mountain; port, one with a harbour; new, one founded later.
+  its land in hills or mountain; port, one with a harbour (since v0.30.369 `sea`
+  and `river` apart); new, one founded later.
 - Goods wanted and made, births and deaths by cause, and household spending are
   partly kept as world totals. They are left out of the table.
 - `--branch-at` does not exist, and is not needed for this.

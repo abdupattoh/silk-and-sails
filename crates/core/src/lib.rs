@@ -556,6 +556,10 @@ pub struct Totals {
     pub short_no_coin: Vec<f64>,
     pub short_no_stock: Vec<f64>,
     pub spoiled: Vec<f64>,
+    /// Part of `used` that workshops turned into something else, and part of
+    /// `made` that is the doing of markets over the sea.
+    pub worked_up: Vec<f64>,
+    pub made_abroad: Vec<f64>,
     pub shipped: Vec<f64>,
     /// Sold to and bought from the markets over the sea.
     pub exported: Vec<f64>,
@@ -1048,6 +1052,8 @@ impl World {
                 spoiled: zero.clone(),
                 shipped: zero.clone(),
                 exported: zero.clone(),
+                worked_up: zero.clone(),
+                made_abroad: zero.clone(),
                 imported: zero.clone(),
                 ordered_abroad: zero.clone(),
                 lost: zero.clone(),
@@ -1509,7 +1515,8 @@ made_by: vec![0.0; config.recipes.len()],
             let unsold = self.settlements[s].sites[w].unsold;
             units = units.min(self.room_for(s, output) + (days * capacity - unsold).max(0.0));
             if cost > 0.0 {
-                units = units.min(self.settlements[s].sites[w].cash.max(0.0) / (cost * 1.1));
+                let cash = self.settlements[s].sites[w].cash.max(0.0);
+                units = self.affordable(s, kind, units.min(cash / (cost * 1.1)), &larder, cash);
             }
             for k in 0..inputs {
                 let (g, n) = self.config.recipes[kind].input_ids[k];
@@ -1522,12 +1529,14 @@ made_by: vec![0.0; config.recipes.len()],
                         let (got, spent) = self.take(s, other, short * rate, f64::MAX);
                         self.settlements[s].sites[w].cash -= spent;
                         self.totals.used[other] += got;
+                        self.totals.worked_up[other] += got;
                         short -= got / rate;
                     }
                 }
                 let (got, spent) = self.take(s, g, short.max(0.0), f64::MAX);
                 self.settlements[s].sites[w].cash -= spent;
                 self.totals.used[g] += used + got;
+                self.totals.worked_up[g] += used + got;
                 self.settlements[s].sites[w].larder[k] -= used;
                 // Lay a little more by each day, from coin to spare.
                 let short = units * n * days - self.settlements[s].sites[w].larder[k];

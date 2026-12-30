@@ -9,7 +9,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 
 ## Rules and switches
 
-Outside-market settings show only in trial files. "default" is what the engine takes if a pack says nothing.
+"default" is what the engine takes if a pack says nothing.
 
 | Setting | 1400 | 1850 | default | since | why | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,8 +18,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
 | `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
-| `outside.elastic_supply` | false | false | false | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
-| `outside.coin_most` | false | false | false | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
+| `outside.elastic_supply` | 0.0 | 0.0 | 0.0 | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
+| `outside.coin_most` | 2.0 | 2.0 | 2.0 | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
 | `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
 | `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
 | `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |
@@ -135,6 +135,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
+| `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
 | `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041) | several |
 | `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |

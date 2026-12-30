@@ -82,6 +82,31 @@ fn run(config: Config, checkpoints: &[u64]) -> Vec<Figures> {
     all
 }
 
+/// How people are spread over places today: the share in the country, the largest
+/// town over the median, the share in places of 5,000 and more, and the largest
+/// town in thousands.
+fn spread_of_people(w: &World, village: u32) -> [f64; 4] {
+    let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
+    let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
+    sizes.sort_by(f64::total_cmp);
+    let now: f64 = sizes.iter().sum();
+    let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
+    let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
+    // Those out on the farmsteads do not live in the town.
+    let mut within: Vec<f64> = w.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
+    for f in w.farmsteads() {
+        within[f.town] -= f.people;
+    }
+    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+    let urban: f64 = within.iter().filter(|&&n| n * head >= 5000.0).sum();
+    [
+        100.0 * (villagers + farmsteads) / now.max(1.0),
+        sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
+        100.0 * urban / now.max(1.0),
+        within.iter().copied().fold(0.0, f64::max) * head / 1000.0,
+    ]
+}
+
 /// Steps from one day to another and takes the figures over them.
 fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, until: u64) -> Figures {
     let grain = w.config.good_index("grain");
@@ -109,6 +134,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     };
     let lives_before = lives(w);
     let mut work = [0.0; 3];
+    let mut places = [0.0; 4];
     let (mut spread, mut spreads) = (0.0, 0.0);
     for day in from + 1..=until {
         w.step();
@@ -126,6 +152,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         let worst = towns.len().div_ceil(10);
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
+        places.iter_mut().zip(spread_of_people(w, village)).for_each(|(a, b)| *a += b);
         households += w.household_coin_gini();
         work[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
         for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
@@ -161,20 +188,6 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     }
     // Nothing where a pack has no such good.
     let had = |a: (f64, f64), b: (f64, f64)| if b.0 > a.0 { 100.0 * (1.0 - (b.1 - a.1) / (b.0 - a.0)) } else { 0.0 };
-    let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
-    let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
-    sizes.sort_by(f64::total_cmp);
-    let now: f64 = sizes.iter().sum();
-    let deserted = here.iter().filter(|&&s| w.settlements[s].population == 0).count() as f64;
-    let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
-    let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
-    // Those out on the farmsteads do not live in the town.
-    let mut within: Vec<f64> = w.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
-    for f in w.farmsteads() {
-        within[f.town] -= f.people;
-    }
-    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
-    let urban: f64 = within.iter().filter(|&&n| n * head >= 5000.0).sum();
     let swings: Vec<f64> = prices
         .iter()
         .filter(|y| !y.is_empty())
@@ -189,9 +202,9 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         100.0 * fed / samples,
         100.0 * other / samples,
         hungry / samples,
-        100.0 * deserted / here.len() as f64,
-        100.0 * (villagers + farmsteads) / now.max(1.0),
-        sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
+        100.0 * here.iter().filter(|&&s| w.settlements[s].population == 0).count() as f64 / here.len() as f64,
+        places[0] / samples,
+        places[1] / samples,
         swings.iter().sum::<f64>() / swings.len().max(1) as f64,
         gini / samples,
         100.0 * tail / samples,
@@ -207,8 +220,8 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         rate(1),
         rate(2),
         rate(3),
-        100.0 * urban / now.max(1.0),
-        within.iter().copied().fold(0.0, f64::max) * head / 1000.0,
+        places[2] / samples,
+        places[3] / samples,
         spread / f64::max(spreads, 1.0),
     ]
 }

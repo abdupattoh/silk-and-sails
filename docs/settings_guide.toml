@@ -9,8 +9,11 @@
 # what       what the engine does with it
 # stands_for the history behind it. One number often stands for many causes at once.
 # higher     what a higher value brings (optional)
+# source     what the sources say and how our values compare; sections are those of
+#            docs/historical_benchmarks.md, which names the books and papers (optional)
 # basis      how well founded the packs' values are:
 #            "sourced"  from docs/historical_benchmarks.md
+#            "misfit"   the benchmarks give a figure, and ours does not fit it yet
 #            "broad"    general historical knowledge; no source noted yet
 #            "guess"    an estimate, or tuned until the outcome looked right
 #            "engine"   a device of the model, with no counterpart in history
@@ -137,8 +140,9 @@ basis = "broad"
 
 ["map.rank.population"]
 what = "Smallest and largest place of this rank at the start."
-stands_for = "See map.rank.count. In 1400 only 10 to 14% of people lived in places of 5,000 or more (historical_benchmarks.md, section 2)."
-basis = "broad"
+stands_for = "See map.rank.count. In 1400 only 10 to 14% of people lived in places of 5,000 or more."
+source = "A great Hanseatic port had 15,000 to 35,000 people in 1400, and 120,000 to 350,000 by 1870; 10 to 14% lived in places of 5,000 or more (section 2.2). Ours open with 40,000 to 60,000 and 46% (Q-055)."
+basis = "misfit"
 
 ["map.rank.port"]
 what = "This rank takes the sites with most water about them first."
@@ -186,7 +190,8 @@ basis = "broad"
 what = "Units of each good used for a unit of output."
 stands_for = "The craft's usual consumption, waste included, averaged over good masters and bad."
 higher = "Costlier to make."
-basis = "broad"
+source = "A kilo of bar iron took 10 to 12 kg of ore and 70 to 100 kg of felled wood (section 3.2). Ours: 4 kg and 3 kg, so iron hardly touches the woods (Q-060)."
+basis = "misfit"
 
 ["recipe.byproducts"]
 what = "Other goods the same work yields."
@@ -226,7 +231,8 @@ basis = "guess"
 what = "Units one worker makes in a day."
 stands_for = "Labour productivity at the opening technique, averaged over the year, with slack days, holy days and helpers all counted in."
 higher = "Fewer hands needed."
-basis = "broad"
+source = "4 to 8 spinners to a weaver before machines, where ours has 1.1; a baker or miller feeds at least 4 to 6 times as many as a farmer, where ours has 7.3 in 1400 but 0.5 in 1850 (section 3.2, Q-060)."
+basis = "misfit"
 
 ["recipe.deposit"]
 what = "Days of full work the ground holds on each tile. 0 never runs out."
@@ -273,13 +279,15 @@ basis = "guess"
 what = "First year the improvement can be had."
 stands_for = "When it was in use in the region, not when it was first invented. Owners still decide whether and where it is built."
 higher = "Later arrival."
-basis = "broad"
+source = "Spinning machines from 1770, power looms 1805 to 1840, coke smelting from 1709, hot blast 1828 (section 3.2). The farm and other dates have no source noted."
+basis = "sourced"
 
 ["recipe.upgrade.gain"]
 what = "Added to output, as a share of the unimproved output."
 stands_for = "One figure for a bundle of changes: a new rotation meant clover, enclosure, drainage and livestock together."
 higher = "Faster growth of output."
-basis = "guess"
+source = "Spinning machines raised output a worker 10 to 40 times, power looms 4 to 8 times, hot blast more than 5 times a smelter (section 3.2). In our trials spinning and weaving reach 3.6 times (Q-060)."
+basis = "misfit"
 
 ["recipe.upgrade.cost_days"]
 what = "Coin for each unit of daily capacity, in days of the output's usual price."
@@ -391,6 +399,7 @@ basis = "engine"
 what = "How long winter is. 1 is even with summer."
 stands_for = "Latitude and the cold centuries of the Little Ice Age."
 higher = "A longer hungry season."
+source = "Finland at 1.5 is suggested in section 6, without a source of its own."
 basis = "broad"
 
 ["seasons.depth"]
@@ -900,19 +909,22 @@ basis = "broad"
 what = "Load units it carries."
 stands_for = "The usual vessel or wagon of its day, not the largest."
 higher = "Cheaper bulk trade."
-basis = "broad"
+source = "Mule string 120 to 200 kg, wagon 0.4 to 1.2 t, river barge 15 to 40 t, cog 50 to 150 t, steamer 150 to 600 t, train 60 to 250 t (section 5.1). All fit, train and steamer at the low end."
+basis = "sourced"
 
 ["transport.km_per_day"]
 what = "Kilometres a day in good going."
 stands_for = "Stops, nights, tides and waiting for wind are counted in."
 higher = "Wider markets."
-basis = "broad"
+source = "Mule 25 to 32, wagon 20 to 30, barge 25 to 45, cog 80 to 110, steamer 180 to 260, train 200 to 350 (section 5.1). All fit but the 1850 wagon, at 35."
+basis = "sourced"
 
 ["transport.cost_per_day"]
 what = "Coin a day under way."
 stands_for = "Crew, fodder, repairs, tolls and the risk that insurance came to cover."
 higher = "Goods travel less far."
-basis = "guess"
+source = "A tonne-kilometre, with a wagon on a dirt road at 20: mule 28 to 35, river barge 4 to 5, cog 1.0 to 1.4, steamer 0.4 to 0.6, train 3.0 to 4.5 (section 5.1). Ours: mule 22, barge 2.9, cog 0.8, steamer 0.3, train 0.3, so rail is some ten times too cheap (Q-060)."
+basis = "misfit"
 
 ["transport.price"]
 what = "Coin to buy one."
@@ -1079,14 +1091,16 @@ basis = "guess"
 
 ["people.births_per_year"]
 what = "Births a year in a well-fed town, as a share of its people."
-stands_for = "Age at marriage, the share who never married, nursing and household formation. In north-west Europe people married late, which held births at some 30 to 38 in 1,000 (historical_benchmarks.md, section 2)."
+stands_for = "Age at marriage, the share who never married, nursing and household formation. In north-west Europe people married late, which held births at some 30 to 38 in 1,000."
 higher = "Faster growth."
+source = "33 to 38 in 1,000 from 1400 to 1700, 33 to 36 by 1870 (section 2.2). Ours: 35 where all are fed."
 basis = "sourced"
 
 ["people.deaths_per_year"]
 what = "Ordinary deaths a year, as a share of the people."
-stands_for = "All the usual sickness, childbirth, accident and age, infants above all. Hunger, plague and war come on top (historical_benchmarks.md, section 2)."
+stands_for = "All the usual sickness, childbirth, accident and age, infants above all. Hunger, plague and war come on top."
 higher = "Slower growth."
+source = "In normal years 25 to 29 in 1,000 to 1700, 24 to 27 by 1820, 20 to 23 by 1870 (section 2.2). Ours: 25.5 in 1400, and 24 in 1850 before what public works spare."
 basis = "sourced"
 
 ["people.hunger_deaths_per_year"]
@@ -1233,6 +1247,7 @@ basis = "broad"
 what = "Deaths added in crowded towns."
 stands_for = "See people.crowding_from."
 higher = "Deadlier towns."
+source = "Above 15,000 people deaths outran births by 5 to 15 in 1,000 until piped water and sewers (section 2.2). Off in the packs, so our cities grow by themselves."
 basis = "guess"
 
 ["people.unhoused_deaths"]
@@ -1328,7 +1343,8 @@ basis = "guess"
 ["tier.spend"]
 what = "How coin left after food is shared out."
 stands_for = "Budgets of the time: clothing and fuel first, comforts later."
-basis = "guess"
+source = "Working households: food 65 to 78%, clothing 7 to 12%, fuel and light 5 to 9%, tools and housing 5 to 10%, services 3 to 8% (section 4.1). Used in trials only."
+basis = "sourced"
 
 ["ownership.owners"]
 what = "The class that owns instead of working a trade."
@@ -1339,19 +1355,22 @@ basis = "broad"
 what = "The owners' share of what workshops and land earn."
 stands_for = "Small while craftsmen owned their tools, large once mills, mines and engines were owned by others. That is why 1400 and 1850 differ."
 higher = "More unequal, more invested."
-basis = "broad"
+source = "Urban crafts 5 to 12% before 1650; with rents 30 to 40% between 1790 and 1850 (section 4.2). Ours: 5% and 35%."
+basis = "sourced"
 
 ["ownership.land_rent"]
 what = "The lords' share of what land earns."
 stands_for = "Rents, dues and labour service put into coin."
 higher = "Richer lords."
-basis = "guess"
+source = "Rent, tithe and taxes together took 10 to 25% of the harvest before 1650 (section 4.2). Ours, with the tithe: 25% before taxes, the top of that."
+basis = "sourced"
 
 ["ownership.tithe"]
 what = "Share of village land earnings sent to the lord's town."
 stands_for = "The church's tenth, with great landowners' rents spent where they lived."
 higher = "Towns gain from the country."
-basis = "broad"
+source = "See ownership.land_rent."
+basis = "sourced"
 
 ["ownership.losses_from_owners_only"]
 what = "Market losses fall on owners alone."
@@ -1604,6 +1623,7 @@ basis = "broad"
 what = "Share of ordinary deaths spared once built."
 stands_for = "One number may stand for a cluster of changes: with inoculation and vaccination also came nursing, food and changes in the diseases themselves (Q-053, Q-049)."
 higher = "People live longer."
+source = "Normal deaths fell from 25 to 29 in 1,000 to 20 to 23 by 1870 (section 2.2); how much each work did is not known (Q-049)."
 basis = "guess"
 
 ["work.harbour"]
@@ -1650,6 +1670,7 @@ basis = "guess"
 what = "Share of a lord's purse paid out daily where they sit."
 stands_for = "Servants, builders, musicians and guards."
 higher = "Lords' coin returns sooner."
+source = "Lords spent 35 to 50% on services and retainers (section 4.1); this sets how fast they spend, not on what."
 basis = "guess"
 
 ["elite.at_seat"]
@@ -1846,6 +1867,7 @@ basis = "guess"
 what = "Deaths a year added while it lasts."
 stands_for = "In a bad outbreak plague took a tenth to a third of a town."
 higher = "Deadlier."
+source = "Crises added 3 to 6 deaths in 1,000 a year on average before 1700, and struck a place with 10 to 25% dead every 15 to 30 years (section 2.2). Ours take under 1 in 1,000 beside hunger (R-049), so our plagues look too mild (Q-060)."
 basis = "guess"
 
 ["event.treasury_levy"]

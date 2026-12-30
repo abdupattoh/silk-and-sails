@@ -4,7 +4,7 @@
 //! Usage: cargo run --release -p sim-core --example diagnose -- PACK [OVERLAY...]
 //! Options: `--seeds N` (4), `--years N` (30), `--window N` (5),
 //! `--at 1600,1870` (calendar years to report at, the run going to the last),
-//! `--towns all,small,large,upland,port,new` (these kinds of town side by side
+//! `--towns all,small,large,upland,sea,river,new` (these kinds of town side by side
 //! as well, in the figures that are kept for each town).
 
 use sim_core::config::Config;
@@ -68,18 +68,24 @@ struct Window {
 
 /// Kinds of town to set side by side. A town stays in the kind it began in, so
 /// that a village that grows is not lost to the villages.
-const KINDS: [&str; 6] = ["all", "small", "large", "upland", "port", "new"];
+const KINDS: [&str; 7] = ["all", "small", "large", "upland", "sea", "river", "new"];
 
 fn kinds(w: &World, s: usize, opening: usize) -> [bool; KINDS.len()] {
     let town = &w.settlements[s];
     if s >= opening {
-        return [true, false, false, false, false, true];
+        return [true, false, false, false, false, false, true];
     }
     let village = w.config.map.ranks.iter().map(|r| r.population[1]).min().unwrap_or(150);
     let tiles = &w.holdings[s].tiles;
     let high = tiles.iter().filter(|&&t| matches!(w.map.at(t), Terrain::Hills | Terrain::Mountain)).count();
     let small = town.population <= village;
-    [true, small, !small, 3 * high >= tiles.len().max(1), town.harbour, false]
+    let (x, y) = w.map.xy(town.tile);
+    let near = |(dx, dy): (i64, i64)| {
+        let (x, y) = (x + dx, y + dy);
+        x >= 0 && y >= 0 && (x as usize) < w.map.width && (y as usize) < w.map.height && w.map.at(y as usize * w.map.width + x as usize) == Terrain::Sea
+    };
+    let by_sea = town.harbour && (-1..=1).any(|dx| (-1..=1).any(|dy| near((dx, dy))));
+    [true, small, !small, 3 * high >= tiles.len().max(1), by_sea, town.harbour && !by_sea, false]
 }
 
 const MEASURES: [&str; 23] = [

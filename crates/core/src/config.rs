@@ -1526,12 +1526,20 @@ impl Config {
             v.stores.material_ids = by_good(&v.stores.materials);
             v.room.material_ids = by_good(&v.room.materials);
         }
+        let prices: BTreeMap<String, f64> = self.goods.iter().map(|g| (g.name.clone(), g.base_price)).collect();
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
             tier.swap_ids = tier.goods.keys().map(|k| tier.instead.get(k).map(&index)).collect();
             tier.diet_ids = by_good(&tier.diet);
             let all: f64 = tier.spend.values().sum();
-            let part = |k: &str| tier.spend.get(k).map_or(0.0, |x| x / all.max(1e-9));
+            // A good that a region or trial adds, and `spend` does not name, weighs
+            // in by its cost, as those that are named do on the whole.
+            let cost = |k: &String| tier.goods.get(k).copied().unwrap_or(0.0) * prices.get(k).copied().unwrap_or(0.0);
+            let named: f64 = tier.goods.keys().filter(|k| tier.spend.contains_key(*k)).map(cost).sum();
+            let weight: f64 = tier.goods.keys().filter_map(|k| tier.spend.get(k)).sum();
+            let extra = |k: &String| if tier.spend.is_empty() || tier.spend.contains_key(k) || named <= 0.0 { 0.0 } else { cost(k) * weight / named };
+            let all = all + tier.goods.keys().map(extra).sum::<f64>();
+            let part = |k: &str| tier.spend.get(k).copied().unwrap_or_else(|| extra(&k.to_string())) / all.max(1e-9);
             tier.spend_goods = tier.goods.keys().map(|k| part(k)).collect();
             tier.spend_services = (!tier.spend.is_empty()).then(|| part("services"));
         }
@@ -1725,6 +1733,27 @@ impl Config {
             if !(v.per_year >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0) && share(v.killed) && share(v.houses_lost) && share(v.spreads)) {
                 return Err(format!("event '{}': numbers cannot be negative", v.name));
             }
+        }
+        let above = |x: f64| x > 0.0 && x.is_finite();
+        let least = |x: f64| x >= 0.0 && x.is_finite();
+        if self.events.iter().any(|v| !(share(v.treasury_levy) && share(v.levy) && share(v.muster) && least(v.peril_times))) {
+            return Err("event: treasury_levy, levy and muster must be from 0 to 1, and peril_times not negative".into());
+        }
+        if self.scale.as_ref().is_some_and(|x| !(above(x.people_per_head) && above(x.bulk_kg))) {
+            return Err("scale: people_per_head and bulk_kg must be positive".into());
+        }
+        if self.traders.grow.as_ref().is_some_and(|g| !(g.review_days > 0 && g.judged_days > 0 && above(g.payback_days) && least(g.living_meals))) {
+            return Err("traders.grow: days must be positive and living_meals not negative".into());
+        }
+        if self.merchants.as_ref().is_some_and(|m| !(m.payout_days > 0 && above(m.lot_days) && least(m.hold_days) && above(m.cargo_days) && least(m.freight) && least(m.buy_above_target))) {
+            return Err("merchants: payout_days, lot_days and cargo_days must be positive, and nothing negative".into());
+        }
+        let d = &self.market;
+        if !(d.credit_floats.is_none_or(above) && share(d.sweep) && share(d.own_food) && least(d.keep_floats) && d.least_people_priced >= 1) {
+            return Err("market: credit_floats and least_people_priced must be positive, sweep and own_food from 0 to 1, keep_floats not negative".into());
+        }
+        if let Some(b) = self.policies.bonds.iter().find(|b| b.until_year != 0 && b.until_year <= b.from_year) {
+            return Err(format!("policies.bonds: '{}' ends before it begins", b.name));
         }
         if self.stores.iter().filter(|k| k.goods.is_empty()).count() != 1 {
             return Err("store: exactly one must name no goods, to take the rest".into());
@@ -1983,4 +2012,21 @@ fn workshop_cash() -> f64 {
 
 fn yes() -> bool {
     true
+}
+
+#[cfg(test)]
+mod spending {
+    use super::Config;
+
+    #[test]
+    fn a_good_added_to_a_basket_has_a_share_of_the_coin() {
+        let pack = include_str!("../../../packs/northern_1400.toml");
+        let layers = [include_str!("../../../trials/owners/candidate.toml"), include_str!("../../../trials/hearth_fuel.toml")];
+        let c = Config::parse_layers(pack, &layers).unwrap();
+        let timber = c.good_index("timber").unwrap();
+        for t in c.tiers.iter().filter(|t| !t.spend.is_empty()) {
+            let k = t.good_ids.iter().position(|g| g.0 == timber).unwrap();
+            assert!(t.spend_goods[k] > 0.0 && t.spend_goods[k] < 0.5, "{}: {}", t.name, t.spend_goods[k]);
+        }
+    }
 }

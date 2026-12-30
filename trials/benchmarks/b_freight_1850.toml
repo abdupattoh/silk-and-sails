@@ -1,0 +1,15 @@
+# Running costs that give the freight costs of historical_benchmarks.md, section 5.1,
+# where a wagon on a dirt road is 20 a tonne-kilometre: mule 30, river barge 4.5, canal
+# 3.5, cog 1.2, fluit 0.7, steamer 0.5, train 3.75. A steam barge has no row there: 3.
+
+[[transport]]
+name = "steam barge"
+cost_per_day = 33.6
+
+[[transport]]
+name = "steamer"
+cost_per_day = 66.0
+
+[[transport]]
+name = "train"
+cost_per_day = 225.0

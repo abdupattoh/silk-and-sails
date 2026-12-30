@@ -18,12 +18,12 @@ name = "Northern towns, 1400, real scale"
 "household_coin_per_head" = 0.8
 "workshop_cash" = 39.0
 "min_stock" = 1.3
-"people_per_stall" = 26
-"people_per_berth" = 195
+"people_per_stall" = 208
+"people_per_berth" = 1560
 
 [roads]
-"track_traffic" = 107.142857
-"road_traffic" = 428.571429
+"track_traffic" = 53.571429
+"road_traffic" = 214.285714
 
 [people]
 "alms_below" = 0.05
@@ -263,7 +263,7 @@ name = "Northern towns, 1400, real scale"
 
 [[store]]
 "name" = "granary"
-"space_per_head" = 0.6
+"space_per_head" = 1.1
 "least" = 260.0
 
 [[store]]

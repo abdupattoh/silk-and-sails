@@ -1,0 +1,44 @@
+# d_machines.toml, with the freight costs of a_ and b_freight for the continuous world.
+[[recipe]]
+name = "spinner"
+upgrades = [{ name = "spinning jenny and water frame", gain = 12.6 }]
+
+[[recipe]]
+name = "weaver"
+upgrades = [{ name = "power looms", gain = 4.0 }]
+
+# Running costs that give the freight costs of historical_benchmarks.md, section 5.1,
+# where a wagon on a dirt road is 20 a tonne-kilometre: mule 30, river barge 4.5, canal
+# 3.5, cog 1.2, fluit 0.7, steamer 0.5, train 3.75. A steam barge has no row there: 3.
+
+[[transport]]
+name = "mule"
+cost_per_day = 0.54
+
+[[transport]]
+name = "river barge"
+cost_per_day = 12.6
+
+[[transport]]
+name = "cog"
+cost_per_day = 34.6
+
+[[transport]]
+name = "fluit"
+cost_per_day = 38.6
+
+[[transport]]
+name = "canal barge"
+cost_per_day = 5.25
+
+[[transport]]
+name = "steam barge"
+cost_per_day = 33.6
+
+[[transport]]
+name = "steamer"
+cost_per_day = 66.0
+
+[[transport]]
+name = "train"
+cost_per_day = 225.0

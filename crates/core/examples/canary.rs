@@ -12,7 +12,7 @@ const EVERY: u64 = 10;
 
 fn broken(w: &World, money: f64) -> Option<String> {
     let drift = w.total_money() - w.totals.minted - money;
-    if !(drift.abs() <= 1.0) {
+    if !(drift.abs() <= 1e-2) {
         return Some(format!("coin drifted by {drift:.3}"));
     }
     for s in &w.settlements {
@@ -22,6 +22,15 @@ fn broken(w: &World, money: f64) -> Option<String> {
         if s.stock.iter().any(|x| !(*x >= -1e-6 && x.is_finite())) {
             return Some(format!("bad stock in {}", s.name));
         }
+        if let Some(x) = s.sites.iter().find(|x| !(x.cash >= -1e-6 && x.cash.is_finite())) {
+            return Some(format!("the {} in {} owes {:.4} coins", w.config.recipes[x.recipe].name, s.name, -x.cash));
+        }
+        if let Some(g) = s.groups.iter().position(|g| !(g.purse >= -1e-6 && g.purse.is_finite())) {
+            return Some(format!("group {g} of {} (of {} workshops) in {} owes {:.4} coins", s.groups.len(), s.sites.len(), s.name, -s.groups[g].purse));
+        }
+    }
+    if w.lords.iter().any(|l| !(l.purse >= -1e-6 && l.purse.is_finite())) {
+        return Some("a lord owes coin".into());
     }
     w.settlements.iter().all(|s| s.population == 0).then(|| "every town is deserted".to_string())
 }

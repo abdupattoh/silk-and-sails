@@ -589,6 +589,12 @@ why = "D-046"
 note = "Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058)"
 
 [[trial]]
+file = "benchmarks/"
+status = "under test"
+why = "Q-060"
+note = "Freight costs, baking and spinning and weaving machines as strong as the benchmarks say"
+
+[[trial]]
 file = "settlement/"
 status = "under test"
 why = "D-045"

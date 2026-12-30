@@ -1,4 +1,4 @@
-Version: v0.30.368
+Version: v0.30.369
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -58,7 +58,9 @@ Files:
   docs/results/R-040-gate-m-candidate.md
   docs/results/R-041-who-holds-the-coin.md
   docs/results/R-042-deaths-dated-from-sources.md
+  docs/results/R-049-gate-m-candidate-falling-deaths.md
   docs/results/README.md
+  docs/reviews/2026-12-30-code-review-368.md
   docs/reviews/2026-12-30-core-loop-critique.md
   docs/reviews/2026-12-30-core-loop.md
   docs/reviews/2026-12-30-decision-note-v308.md
@@ -114,6 +116,12 @@ Files:
   trials/ablation/stock_for_hands.toml
   trials/ablation/textile_machines_only.toml
   trials/age_of_sail.toml
+  trials/benchmarks/a_freight_1400.toml
+  trials/benchmarks/b_freight_1850.toml
+  trials/benchmarks/c_baking_1850.toml
+  trials/benchmarks/d_machines.toml
+  trials/benchmarks/e_machines_and_freight.toml
+  trials/benchmarks/f_freight_and_baking_1850.toml
   trials/bonds/a_loose.toml
   trials/bonds/b_strict.toml
   trials/bonds/own_hands.toml
@@ -158,6 +166,8 @@ Files:
   trials/living/b_coin_to_households.toml
   trials/living/c_both.toml
   trials/living/d_idle_shops_keep_less.toml
+  trials/living/e_household_at_seat.toml
+  trials/living/f_town_crafts.toml
   trials/meat_1400.toml
   trials/mixed_cargo.toml
   trials/owners/a_week_kept.toml
@@ -489,6 +499,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-049 | v0.30.369 | agent, on the [code review](reviews/2026-12-30-code-review-368.md) the owner sent | Faults found by the review are mended without a switch: a new village has its land before its stocks and hands are planned, and a ruin settled again keeps its quays, stations and dug-out mines. A workshop makes no more than it can pay the inputs of, where it could run into debt. `elite.at_seat` is read at last, and set to 0 in both packs, as they have always run; a half is only a trial (R-061). Output a head no longer takes off what goes into houses, works and tools. | tests; no run has yet compared before and after | current |
 | D-048 | v0.30.368 | owner: "the old english font is a bit too hard to read. Can we keep the old english / european feel but get a bit more readable font?" | Titles in the old eras are in Almendra Bold, a pen-drawn gothic face with letters of the usual modern shape, in place of UnifrakturMaguntia. Both are under the Open Font Licence. | | current |
 | D-047 | v0.30.366 | owner: "Make sure that tool settings have documentation that ties to history. I.e. one number might cover the influence of many factors in history but the toml should be editable and support the UI explaining every setting." Then: "Why not among the toml to keep it paired with the setting?", "there are many toml files as we expand into various regions I think" | What a setting means is told once, in `docs/settings_guide.toml`, for all packs and regions: what it does, what it stands for, what more of it brings, and how well founded it is. Why a pack, region or trial has its own value stands beside the value, in that file's `[notes]`. The app shows both. Tests fail on a setting with no entry, a note on no setting, and a region that changes a number without saying why. | Q-059 | current |
 | D-046 | v0.30.364 | owner: "Perhaps consider that control of rural migration was not fully economic. I.e feudalism, class etc." | Built as `policies.bonds`, off in every pack: dated law and custom that ties a share of villagers to the land, who then leave only when destitute, and has towns turn away a share of newcomers. A place of `free_from_people` heads or more is a town, whose own people are free. The older `policies.serfdom` holds everybody everywhere, townspeople too, for all time; it stays for the Controls. Trials in `trials/bonds/`. With it, `own_hands` on building: country people put up and keep their own houses without coin (Q-058). | R-041, Q-057 | under test |
@@ -1109,7 +1120,7 @@ Nothing at present.
 | Q-046 | Why do people multiply far less over 470 years with step 5 (R-023), when food met is much the same and grain no dearer? And why does step 4 add people alone but take them away with step 5? No part does it alone (R-024 (Step 5 parts apart)): 4.0, 3.6 and 3.2 times by 1870 against 3.0 as now. Lead, not proven: food met is not quite the same. It is about 1 point lower with step 5 at most dates in R-023, and by the pack's birth and hunger rates one point costs 0.135% growth a year, or some 1.7 times fewer people over 400 years. That does not explain step 4 alone (R-018). Food met should be averaged over the whole run, with deaths by cause. R-025 (Who misses meals) confirms this with 4 worlds: hunger deaths 4.7 a year per 1,000 against 3.6 around 1700–1750. Owners, 15% of every town, go from 98.6% fed to 93.5%, which is most of the loss. Those owners go hungry because the market's shortfall comes out of their purses first (R-026 (Hungry owners), R-027 (Owners town by town)). But keeping them a week's food (D-039) only moves the hunger to craft households: food met in all stays a point lower (R-029 (Owners keep food, 350 years)). What remains: step 5 moves people from services (96–98% fed) to crafts (88–91% fed), which are the worst fed in every version. Since `deaths_per_year` was set to give the right growth with the food people had before, R-030 (Steps 4 and 5, 470 years) tried 0.025: growth then follows history from 1500 to 1750. The shift from services to crafts as the cause is likely, not tested by itself |
 | Q-050 | Why does the grain price swing in 1400 fall from 2.02 to 1.31 with steps 4 and 5 (R-031)? The smaller services do it: −0.38 alone, while fish as food and spending shares raise it (R-022). This keeps the combination out of the 1400 pack. The cut went too far: with services four times that size the swing holds (R-032). Three times gives 1.73 and services inside their benchmarks (R-035), and is taken (D-043) The fresh shelf flattens the price as well (R-034). A guess: whatever leaves the land with grain to spare does |
 | Q-051 | Why do people multiply less with more fish and cheaper salt (step 6, R-037)? Every missed meal is for want of coin, not food, so supply alone may not help. A suspect: `coin_most = 4` lets markets abroad hold up to twice as much of our coin. By parts (R-038): the far fisheries do it, in all four worlds; for trade abroad the worlds disagree. A guess, not tested: cheap fish takes custom, and so income, from farms and bakers |
-| Q-052 | Why does life get no better after 1700, though farms, mills and looms do? With the public works, other needs met fall from 66% in 1700 to 56% in 1870 (R-039). It is not a want of goods: in 1870 almost nothing is short of stock, cloth and tools are cheaper than in 1700, and half the weavers and spinners stand idle, but 45% of the cloth and salt wanted goes unbought for want of coin, against 26–32%. Coin is struck to keep pace with people, so the coin a head should hold. The question is who holds it, which `diagnose` now prints (`coin a head held by`). R-041 measures it **Answered in part (R-041):** only the towns that began large get worse, and they hold 59% of people; the villages get better throughout. Coin is not short in the world, it leaves those towns: 44 coins a head with their working people against 162 in the villages. And goods made a head do not grow at all in 470 years, so life cannot get better on the whole. Next to find out: why better farms and looms do not raise what is made a head, and what the great towns fail to sell. `follow_output` (D-044) can do nothing here, as output never outgrows people |
+| Q-052 | Why does life get no better after 1700, though farms, mills and looms do? With the public works, other needs met fall from 66% in 1700 to 56% in 1870 (R-039). It is not a want of goods: in 1870 almost nothing is short of stock, cloth and tools are cheaper than in 1700, and half the weavers and spinners stand idle, but 45% of the cloth and salt wanted goes unbought for want of coin, against 26–32%. Coin is struck to keep pace with people, so the coin a head should hold. The question is who holds it, which `diagnose` now prints (`coin a head held by`). R-041 measures it **Answered in part (R-041):** only the towns that began large get worse, and they hold 59% of people; the villages get better throughout. Coin is not short in the world, it leaves those towns: 44 coins a head with their working people against 162 in the villages. And goods made a head do not grow at all in 470 years, so life cannot get better on the whole. Next to find out: why better farms and looms do not raise what is made a head, and what the great towns fail to sell. `follow_output` (D-044) can do nothing here, as output never outgrows people **Two cautions (code review, v0.30.369):** output a head was counted without what goes into houses, works and tools, so its flatness is to be measured again (R-060); and villages that grow open their own crafts and may stop buying from towns, or lords may spend too little at their seats (R-061) |
 | Q-053 | How many deaths did inoculation against smallpox spare, from about 1765 until vaccination? Sources disagree: a study of London finds no sign that it helped those born there, and vaccination is thought to have mattered more in towns; others credit it (search summaries, Q-049). The 4% off normal deaths in `trials/deaths/c_dated_from_sources.toml` is our guess, with no source. Kept open at the owner's suggestion. R-042 runs it at 4% and at nothing, to see whether the answer matters to the growth of 1750 to 1800; no value is to be chosen because it fits. **R-042:** it matters: people 3.91 times by 1870 at 4%, 3.48 at nothing. 1800 is in its band either way, 1850 and 1870 below it either way, so growth cannot settle the question |
 | Q-054 | Why does the greatest town outgrow the rest so much more with steps 4 and 5 (R-040: 24.6 times the median town by 1870, against 11.4), and is it too much? History's urban share rises to 32–52% by 1870, but the benchmarks band no such ratio. With `diagnose --towns`, R-041 may show what draws people there |
 | Q-055 | How should people be spread over towns and villages in 1400? The pack opens with 3 ports of 400–600 heads, 6 market towns and only 18 villages, so 46% live in towns of 5,000 and more, against 10–14% in the benchmarks, and the largest holds some 52,000 against 15,000–35,000 (seen once the scorecard reported them, v0.30.361). No record says the sizes were chosen for a reason. On 4 maps over 15 years, not recorded, as many people in 43 or 49 smaller villages cut deaths of hunger by about 60% and put 3 points more to farming, but cost 9–14 points of cloth, and still left about 30% in such towns. `trials/settlement/`; R-053, R-056 |
@@ -1117,6 +1128,7 @@ Nothing at present.
 | Q-057 | How far did lords, guilds and town law keep country people from moving to towns, and when? Until D-046 nothing did: 0.2% of every smaller place left each month for a town at least twice its size, if that was tolerably fed, even when life there was worse (R-041). `trials/bonds/` has broad dates (villeinage to about 1550, manorial bonds until 1807 on the Baltic shore, poor law after) with shares that are guesses. West of the Elbe most were free far earlier, so one table does not fit every region. R-057 asks whether the answer matters to town growth |
 | Q-058 | Where should hunger, homelessness and begging fall? People without a roof are counted but it costs them nothing (`people.unhoused_deaths` is 0 in both packs; `trials/town_air.toml` sets 0.015), and those without work are the poorest of their trade, with no begging, poor house or parish relief beyond owners' alms and the realm's famine relief. About half of all villagers have no roof in 1450 against 2% in the great towns (2 worlds, not recorded): houses are built only with coin beyond 60 a head, which villagers never have, though peasants built their own. `own_hands` on building mends that, off (`trials/bonds/own_hands.toml`, R-047). The owner expects it to have been harder to starve in the country. The model agrees: 1.5 in 1,000 a year die of hunger in the villages against 7.3 in the great towns by 1870 (R-041). But in history dearth could also hit poor upland parishes hardest while towns kept grain in store: sources wanted before any of it is tuned |
 | Q-059 | Which sources stand behind the settings marked "broad" in `docs/settings_guide.toml`, and which "guess" can be given one? Written from general knowledge in v0.30.366; only births and deaths are tied to the benchmarks. Begin with those that move results most: `people.town_pull`, `market.coin_factor_min` and `_max`, `recipe.upgrade.gain`, `labour.shared_income`, `investment.workshops.payback_days` |
+| Q-060 | Where do the packs' numbers miss the figures already in `historical_benchmarks.md`? Compared in December 2026, by arithmetic on the packs: **freight** (section 5.1, wagon 20 a tonne-kilometre): mule 22 for 28–35, river barge 2.9 for 4–5, cog 0.8 for 1.0–1.4, steamer 0.3 for 0.4–0.6, train 0.3 for 3.0–4.5. **Machines** (3.2): spinning 3.6 times by 1870 for 10–40, weaving 3.6 for 4–8; this may be part of why output a head never grows (Q-052). **Hands:** 1.1 spinners to a weaver for 4–8; a baker in 1850 feeds half as many as a farmer for 4–6 times as many. **Iron:** 3 kg of wood and 4 kg of ore a kilo for 70–100 and 10–12. **Crises** besides hunger take under 1 in 1,000 a year for 3–6 (R-049). Trials in `trials/benchmarks/` for freight, baking and machines (R-058 to R-060). Spinners and iron need their prices set again too, so they wait |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -22026,6 +22038,153 @@ from over the sea: furs                0.9 a day, listed at most 45.0 a day
 from over the sea: timber              8.3 a day, listed at most 270.0 a day
 ```
 
+===== FILE: docs/results/R-049-gate-m-candidate-falling-deaths.md =====
+
+# R-049: Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870
+
+- Build: v0.30.361, commit 109ce5c plus uncommitted changes
+- Command: `target/abl/scorecard.s18 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870`
+
+```text
+laid under both sides: trials/continuous_1400_1870.toml
+laid under both sides: trials/ablation/textile_machines_only.toml
+laid under both sides: trials/deaths/c_dated_from_sources.toml
+packs/northern_1400.toml: 8 maps, 1 histories each, 30 years (to 1430), last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   +0.01 ±  0.01, up on 6, down on 2
+food needs met                                96.49% ±  0.22   with change   -0.30 ±  0.19, up on 3, down on 5  (noise)
+other needs met                               53.28% ±  1.34   with change   +8.79 ±  0.92, up on 8, down on 0
+hungry towns a year                            0.52  ±  0.09   with change   -0.07 ±  0.07, up on 3, down on 3  (noise)
+first towns deserted                           0.93% ±  0.61   with change   -0.46 ±  0.46, up on 0, down on 1  (noise)
+people in the country                         43.30% ±  0.83   with change   -0.27 ±  1.18, up on 3, down on 5  (noise)
+largest town over the median                  10.49x ±  0.61   with change   +2.61 ±  1.04, up on 6, down on 2
+grain price, dearest over cheapest month       2.01x ±  0.09   with change   -0.26 ±  0.06, up on 0, down on 8
+coin inequality (Gini)                         0.80  ±  0.01   with change   -0.02 ±  0.01, up on 2, down on 6  (noise)
+poorest tenth of towns, food                  90.59% ±  0.38   with change   +0.27 ±  0.50, up on 4, down on 4  (noise)
+cloth wanted that was had                     66.83% ±  1.75   with change   -5.26 ±  2.16, up on 2, down on 6
+tools wanted that were had                    42.51% ±  0.56   with change  +24.14 ±  3.52, up on 8, down on 0
+hold filled, loaded traders on the way        70.19% ±  0.56   with change   -3.50 ±  1.03, up on 1, down on 7
+other needs by value, food left out           61.10% ±  1.33   with change   +0.68 ±  1.24, up on 5, down on 3  (noise)
+coin Gini among households                     0.68  ±  0.01   with change   +0.03 ±  0.02, up on 5, down on 3  (noise)
+work: farming and fishing                     44.14% ±  0.35   with change   -4.45 ±  1.13, up on 1, down on 7
+work: industry, mining, forestry              26.36% ±  0.43   with change   +2.50 ±  1.03, up on 6, down on 2
+work: services and carrying                   29.49% ±  0.68   with change   +1.95 ±  0.54, up on 8, down on 0
+born a year per 1,000                         33.79  ±  0.07   with change   -0.08 ±  0.05, up on 3, down on 5  (noise)
+died of hunger a year per 1,000                3.42  ±  0.20   with change   +0.31 ±  0.14, up on 5, down on 3
+died of sickness and calamity per 1,000        0.67  ±  0.17   with change   +0.30 ±  0.30, up on 6, down on 2  (noise)
+died otherwise a year per 1,000               25.50  ±  0.02   with change   -0.01 ±  0.04, up on 3, down on 5  (noise)
+people in towns of 5,000 and more             51.95% ±  0.87   with change   +1.64 ±  1.95, up on 5, down on 3  (noise)
+largest town, thousands                       74.64  ±  4.72   with change   +0.73 ±  5.25, up on 5, down on 3  (noise)
+grain price between towns, p90 over p10        5.29x ±  0.55   with change   -0.16 ±  0.89, up on 3, down on 5  (noise)
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 200 years (to 1600), last 5 averaged
+people, times day 0                            1.78  ±  0.02   with change   -0.15 ±  0.03, up on 1, down on 7
+food needs met                                96.40% ±  0.16   with change   -0.37 ±  0.22, up on 1, down on 7  (noise)
+other needs met                               54.95% ±  0.88   with change   +8.00 ±  1.47, up on 8, down on 0
+hungry towns a year                            0.73  ±  0.11   with change   -0.28 ±  0.09, up on 1, down on 7
+first towns deserted                           6.48% ±  1.82   with change   -0.93 ±  0.93, up on 1, down on 3  (noise)
+people in the country                         38.25% ±  0.58   with change   -1.18 ±  1.25, up on 4, down on 4  (noise)
+largest town over the median                  10.18x ±  0.73   with change   +3.30 ±  1.19, up on 7, down on 1
+grain price, dearest over cheapest month       2.04x ±  0.10   with change   -0.47 ±  0.08, up on 0, down on 8
+coin inequality (Gini)                         0.81  ±  0.01   with change   -0.02 ±  0.01, up on 1, down on 7
+poorest tenth of towns, food                  89.95% ±  0.38   with change   +0.41 ±  0.33, up on 5, down on 3  (noise)
+cloth wanted that was had                     68.88% ±  2.14   with change   -9.06 ±  3.17, up on 1, down on 7
+tools wanted that were had                    41.41% ±  1.06   with change  +32.27 ±  1.26, up on 8, down on 0
+hold filled, loaded traders on the way        70.32% ±  0.68   with change   -3.80 ±  1.91, up on 2, down on 6  (noise)
+other needs by value, food left out           63.25% ±  1.17   with change   -0.80 ±  2.03, up on 4, down on 4  (noise)
+coin Gini among households                     0.69  ±  0.01   with change   +0.04 ±  0.02, up on 7, down on 1
+work: farming and fishing                     41.64% ±  0.60   with change   -3.52 ±  1.27, up on 1, down on 7
+work: industry, mining, forestry              29.62% ±  0.55   with change   +1.69 ±  0.86, up on 6, down on 2  (noise)
+work: services and carrying                   28.74% ±  0.56   with change   +1.83 ±  0.74, up on 6, down on 2
+born a year per 1,000                         33.82  ±  0.06   with change   -0.19 ±  0.08, up on 2, down on 6
+died of hunger a year per 1,000                3.41  ±  0.15   with change   +0.35 ±  0.22, up on 6, down on 2  (noise)
+died of sickness and calamity per 1,000        0.06  ±  0.01   with change   -0.02 ±  0.01, up on 2, down on 6
+died otherwise a year per 1,000               25.48  ±  0.02   with change   +0.02 ±  0.02, up on 5, down on 3  (noise)
+people in towns of 5,000 and more             58.29% ±  0.82   with change   +1.79 ±  1.02, up on 6, down on 2  (noise)
+largest town, thousands                      107.89  ±  6.39   with change   +5.33 ±  6.11, up on 6, down on 2  (noise)
+grain price between towns, p90 over p10        4.45x ±  0.44   with change   +1.29 ±  0.54, up on 6, down on 2
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 350 years (to 1750), last 5 averaged
+people, times day 0                            2.62  ±  0.08   with change   -0.43 ±  0.10, up on 0, down on 8
+food needs met                                96.22% ±  0.24   with change   -0.80 ±  0.18, up on 0, down on 8
+other needs met                               57.32% ±  1.29   with change   +9.78 ±  1.07, up on 8, down on 0
+hungry towns a year                            1.56  ±  0.20   with change   -0.70 ±  0.18, up on 1, down on 7
+first towns deserted                           9.26% ±  1.98   with change   -0.93 ±  1.36, up on 2, down on 3  (noise)
+people in the country                         37.54% ±  0.65   with change   -5.32 ±  1.09, up on 0, down on 8
+largest town over the median                   7.91x ±  0.38   with change   +6.40 ±  0.96, up on 8, down on 0
+grain price, dearest over cheapest month       2.01x ±  0.04   with change   -0.52 ±  0.08, up on 0, down on 8
+coin inequality (Gini)                         0.85  ±  0.01   with change   -0.11 ±  0.01, up on 0, down on 8
+poorest tenth of towns, food                  89.09% ±  0.51   with change   +1.13 ±  0.55, up on 6, down on 2
+cloth wanted that was had                     74.09% ±  1.31   with change  -12.91 ±  2.27, up on 0, down on 8
+tools wanted that were had                    34.34% ±  1.47   with change  +33.19 ±  1.29, up on 8, down on 0
+hold filled, loaded traders on the way        53.95% ±  1.08   with change   +4.20 ±  0.91, up on 8, down on 0
+other needs by value, food left out           66.77% ±  1.06   with change   -3.25 ±  1.42, up on 2, down on 6
+coin Gini among households                     0.71  ±  0.01   with change   -0.05 ±  0.01, up on 0, down on 8
+work: farming and fishing                     40.17% ±  0.40   with change   -5.55 ±  0.94, up on 0, down on 8
+work: industry, mining, forestry              34.64% ±  0.62   with change   +4.15 ±  0.88, up on 7, down on 1
+work: services and carrying                   25.19% ±  0.52   with change   +1.40 ±  0.56, up on 6, down on 2
+born a year per 1,000                         33.68  ±  0.08   with change   -0.24 ±  0.07, up on 1, down on 7
+died of hunger a year per 1,000                3.76  ±  0.21   with change   +0.75 ±  0.18, up on 8, down on 0
+died of sickness and calamity per 1,000        0.05  ±  0.01   with change   +0.01 ±  0.01, up on 4, down on 4  (noise)
+died otherwise a year per 1,000               25.48  ±  0.02   with change   +0.01 ±  0.02, up on 4, down on 4  (noise)
+people in towns of 5,000 and more             61.35% ±  0.69   with change   +4.06 ±  1.24, up on 7, down on 1
+largest town, thousands                      127.19  ±  5.40   with change  +32.68 ±  6.47, up on 8, down on 0
+grain price between towns, p90 over p10        3.72x ±  0.26   with change   -0.35 ±  0.41, up on 3, down on 5  (noise)
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 450 years (to 1850), last 5 averaged
+people, times day 0                            3.97  ±  0.15   with change   -0.67 ±  0.18, up on 1, down on 7
+food needs met                                94.55% ±  0.29   with change   +0.83 ±  0.40, up on 6, down on 2
+other needs met                               47.99% ±  1.43   with change  +15.32 ±  1.96, up on 8, down on 0
+hungry towns a year                            5.80  ±  0.79   with change   -5.05 ±  0.81, up on 0, down on 8
+first towns deserted                          10.65% ±  1.63   with change   -0.46 ±  1.30, up on 2, down on 2  (noise)
+people in the country                         35.24% ±  0.55   with change   -7.63 ±  0.41, up on 0, down on 8
+largest town over the median                   6.17x ±  0.76   with change  +13.25 ±  1.20, up on 8, down on 0
+grain price, dearest over cheapest month       2.42x ±  0.11   with change   -0.95 ±  0.11, up on 0, down on 8
+coin inequality (Gini)                         0.91  ±  0.00   with change   -0.15 ±  0.00, up on 0, down on 8
+poorest tenth of towns, food                  81.95% ±  0.69   with change   +7.95 ±  0.60, up on 8, down on 0
+cloth wanted that was had                     67.39% ±  0.87   with change  -10.49 ±  1.38, up on 0, down on 8
+tools wanted that were had                    24.93% ±  0.92   with change  +38.43 ±  1.32, up on 8, down on 0
+hold filled, loaded traders on the way        43.89% ±  1.44   with change  +16.32 ±  1.29, up on 8, down on 0
+other needs by value, food left out           58.84% ±  0.87   with change   +0.32 ±  1.30, up on 4, down on 4  (noise)
+coin Gini among households                     0.72  ±  0.01   with change   -0.05 ±  0.01, up on 0, down on 8
+work: farming and fishing                     39.75% ±  0.47   with change   -7.00 ±  0.42, up on 0, down on 8
+work: industry, mining, forestry              39.35% ±  0.65   with change   +6.16 ±  0.64, up on 8, down on 0
+work: services and carrying                   20.90% ±  0.57   with change   +0.84 ±  0.65, up on 6, down on 2  (noise)
+born a year per 1,000                         33.04  ±  0.10   with change   +0.44 ±  0.13, up on 7, down on 1
+died of hunger a year per 1,000                5.55  ±  0.28   with change   -1.21 ±  0.37, up on 1, down on 7
+died of sickness and calamity per 1,000        0.11  ±  0.01   with change   -0.05 ±  0.01, up on 1, down on 7
+died otherwise a year per 1,000               22.52  ±  0.01   with change   -0.01 ±  0.01, up on 5, down on 3  (noise)
+people in towns of 5,000 and more             64.28% ±  0.49   with change   +7.65 ±  0.40, up on 8, down on 0
+largest town, thousands                      174.74  ± 13.28   with change +149.97 ± 15.03, up on 8, down on 0
+grain price between towns, p90 over p10        2.81x ±  0.17   with change   +0.14 ±  0.15, up on 6, down on 2  (noise)
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 470 years (to 1870), last 5 averaged
+people, times day 0                            4.35  ±  0.18   with change   -0.58 ±  0.22, up on 1, down on 7
+food needs met                                92.91% ±  0.35   with change   +1.91 ±  0.30, up on 8, down on 0
+other needs met                               44.41% ±  1.35   with change  +15.96 ±  1.22, up on 8, down on 0
+hungry towns a year                            9.29  ±  1.16   with change   -8.51 ±  1.10, up on 0, down on 8
+first towns deserted                          10.65% ±  1.63   with change   +0.00 ±  0.99, up on 2, down on 2  (noise)
+people in the country                         34.35% ±  0.55   with change   -8.56 ±  0.57, up on 0, down on 8
+largest town over the median                   5.57x ±  0.58   with change  +15.53 ±  1.58, up on 8, down on 0
+grain price, dearest over cheapest month       2.40x ±  0.10   with change   -0.98 ±  0.10, up on 0, down on 8
+coin inequality (Gini)                         0.91  ±  0.00   with change   -0.15 ±  0.00, up on 0, down on 8
+poorest tenth of towns, food                  80.27% ±  0.65   with change   +9.35 ±  0.57, up on 8, down on 0
+cloth wanted that was had                     64.08% ±  0.97   with change   -9.00 ±  1.17, up on 0, down on 8
+tools wanted that were had                    23.43% ±  0.63   with change  +37.29 ±  0.51, up on 8, down on 0
+hold filled, loaded traders on the way        42.42% ±  1.63   with change  +16.52 ±  2.01, up on 8, down on 0
+other needs by value, food left out           55.45% ±  0.87   with change   +1.49 ±  0.98, up on 6, down on 2  (noise)
+coin Gini among households                     0.69  ±  0.01   with change   -0.00 ±  0.01, up on 4, down on 4  (noise)
+work: farming and fishing                     38.42% ±  0.51   with change   -8.02 ±  0.58, up on 0, down on 8
+work: industry, mining, forestry              42.00% ±  0.68   with change   +6.04 ±  0.65, up on 8, down on 0
+work: services and carrying                   19.58% ±  0.48   with change   +1.98 ±  0.41, up on 8, down on 0
+born a year per 1,000                         32.49  ±  0.13   with change   +0.86 ±  0.11, up on 8, down on 0
+died of hunger a year per 1,000                7.17  ±  0.36   with change   -2.41 ±  0.32, up on 0, down on 8
+died of sickness and calamity per 1,000        0.09  ±  0.01   with change   +0.07 ±  0.10, up on 2, down on 6  (noise)
+died otherwise a year per 1,000               20.92  ±  0.02   with change   +0.05 ±  0.04, up on 6, down on 2  (noise)
+people in towns of 5,000 and more             65.30% ±  0.58   with change   +8.52 ±  0.70, up on 8, down on 0
+largest town, thousands                      185.89  ± 12.80   with change +218.03 ± 25.68, up on 8, down on 0
+grain price between towns, p90 over p10        2.77x ±  0.12   with change   +0.41 ±  0.20, up on 6, down on 2
+```
+
 ===== FILE: docs/results/README.md =====
 
 # Results
@@ -22049,7 +22208,6 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 | Grain price, dearest / cheapest month | 1.99× | 1.55–2.15× | in | 1.50× | 1.15–1.50× | at the edge |
 | Coin inequality (Gini) | 0.79 | 0.35–0.55 | **high** | not listed here | 0.50–0.68 | see R-006 |
 
-Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q-019).
 
 ## Experiments
 
@@ -22077,6 +22235,7 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-023](R-023-step5-470-years.md) | v0.30.327 | Step 5, and steps 4 and 5, over 470 years, 2 worlds each | **People grow 2.2 times by 1870 with step 5 and 1.6 with both**, against 3.0 as now and 3.7 with step 4 alone (R-018); history 4.4–5.4. Other needs +12 points with step 5, partly because fish left that count | not adopted; cause sought in R-024 |
 | [R-041](R-041-who-holds-the-coin.md) | v0.30.359 | Who holds the coin and in which towns, 1450–1870, 4 worlds, with the 1400 candidate, public works and salt works | **The decline after 1700 is all in the first great and market towns.** Their other needs met fall from 58% in 1700 to 40% in 1870, those of the villages rise from 80% to 86%. Working people there hold 44–48 coins a head, in the villages 79, then 162. Coin a head in the world holds, at 230–241. **What is made a head does not grow:** 1.92 times as much for 1.99 times the people by 1700, 4.15 for 4.34 by 1870. Upland towns shrink to 0.6, and a quarter are deserted by 1870 | answers Q-052 in part |
 | [R-042](R-042-deaths-dated-from-sources.md) | v0.30.358 | Falling deaths with dates from sources and the salt works, inoculation at 4% and at nothing, 1400–1870, 4 worlds | **The dates from sources fit 1800, but leave too few people later.** People 2.26, 2.65, 3.43 and 3.91 times by 1750, 1800, 1850 and 1870 (history 1.90–2.15, 2.50–2.90, 3.80–4.60, 4.40–5.40); the playbook's earlier dates gave more (R-041: 2.76 and 4.34 by 1800 and 1870). **Inoculation matters:** at nothing, 2.51, 3.12 and 3.48 by 1800, 1850 and 1870, so 0.4 less by 1870, and 1800 is in its band either way. Hunger still takes 4 to 5 in 1,000 a year, 7 in the great towns; other needs met fall from 70% to 59% in both |
+| [R-049](R-049-gate-m-candidate-falling-deaths.md) | v0.30.359 | Gate M: the 1400 candidate (steps 4 and 5) against the pack, with deaths dated from sources and the salt works under both, 8 maps, 1400–1870 | **Not passed.** People 1.63, 2.19, 3.30 and 3.77 times by 1600, 1750, 1850 and 1870, against the pack's 1.78, 2.62, 3.97 and 4.35 (history 1.55–1.70, 1.90–2.15, 3.80–4.60, 4.40–5.40): better to 1750, but 1850 is pushed out of its band. Already too urban, and more so: 74% against 65% in places of 5,000 and more by 1870 (history 32–52%), the greatest town 404,000 against 186,000. Farming 40% against 44% of work in 1430 (history 53–65%). **Much is better:** tools +24 to +38 points, other needs +8 to +16, 9.3 hungry towns a year down to 0.8 by 1870, grain swing in its band in 1850 (1.47 against 2.42), Gini 0.91 to 0.76. Cloth −5 to −13 | steps 4 and 5 stay out of the pack; mend the towns first (Q-055, Q-054), then run it again |
 | [R-040](R-040-gate-m-candidate.md) | v0.30.351 | First gate M: the 1400 candidate (steps 4 and 5, D-043) against the pack as it is, in the continuous world with no falling deaths, 8 maps, 1400–1870 | **Better to 1750:** people 1.62 and 2.12 times by 1600 and 1750, inside history's 1.55–1.70 and 1.90–2.15, against 1.79 and 2.47, above it. Hungry towns down by half or more from 1750, tools +24 to +37 points, other needs +8 to +10, coin Gini lower from 1750. **Worse after:** 2.38 and 2.48 by 1850 and 1870 against 2.87 and 3.06, both far under history's 3.80–4.60 and 4.40–5.40. Cloth −14 to −16 from 1750, the largest town over the median doubles (11 to 25 times by 1870). Grain swing 1.75 in 1430, and 1.48 in 1850, inside its band where the pack's 2.26 is not | not passed as it stands: people move away from their band after 1800. Decided by R-049, with falling deaths under both sides |
 | [R-039](R-039-deaths-by-public-works.md) | v0.30.349 | Deaths cut by a dispensary from 1735 and piped water from 1825, alone and with the salt works, over the 1400 candidate, 470 years, 4 worlds each | **The boom after 1800 appears:** people 2.20, 2.65, 3.55 and 4.15 times by 1750, 1800, 1850 and 1870 (history 1.90–2.15, 2.50–2.90, 3.80–4.60, 4.40–5.40), against 2.48 by 1870 without. With salt 2.24, 2.71, 3.63, 4.26. Normal deaths 25.5, then 23.5, then 20.2 per 1,000 (24–27 and 20–23). Other needs fall to 56–58% by 1870; both works stand nearly everywhere within 25 years, faster than in history | best so far; not adopted |
 | [R-038](R-038-step-6-parts.md) | v0.30.347 | The four parts of step 6 apart, over the 1400 candidate, 1400–1750, 4 worlds each; compare R-037 | **Salt works:** 28% more made by 1750, price 2.8 to 1.0, other needs +4, people unchanged (2.19). **Far fisheries hold people back:** 1.69 by 1700 and 1.85 by 1750 against 1.93 and 2.16, fewer in all four worlds. Trade abroad: 1.91, but the worlds disagree, and imports do not make salt cheaper. Fibre: no more wool or cloth, 2.06 | salt goes on; the others set aside (Q-051) |
@@ -22097,6 +22256,39 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-018](R-018-step4-470-years.md) | v0.30.320 | Step 4 parts over 470 years, 2 worlds each | `full_gain`: 26% more people in 1870 (14,371 against 11,430), turnips 90% of farms against 37%, bellows 39% against 3%; other needs −4.7 points, tools had 23% against 29%. `any_order`: matters only from 1780 (drills 78% against 35%). Coke blast never adopted in any run | under test (D-036) |
 | [R-014](R-014-step3-1400.md) | v0.30.311 | Step 3 parts alone and together (1400) | Nearly all noise. `a`: tools +0.6, grain swing +0.06. Together: tools +0.6. No part hurts beyond noise | waits for gate M |
 | [R-015](R-015-step3-1850.md) | v0.30.311 | The same for 1850 | `c`: food −0.2. Together: hold fill +1.2. Otherwise noise | waits for gate M |
+
+===== FILE: docs/reviews/2026-12-30-code-review-368.md =====
+
+# Code review of v0.30.368
+
+A "Senior Engineer Code Review", sent by the owner. Each claim was read against
+the code before anything was changed. Fixes are in v0.30.369.
+
+| Claim | Found | Done |
+|---|---|---|
+| **P0-1. World output leaves out what households buy**, so `follow_output` and "output a head" are wrong | **Half right.** Cloth, tools and salt that households buy are booked as eaten, not used, and were counted all along. But materials for houses, public works, upgrades and kits were taken off as if worked up, and goods traded with markets abroad moved the figure | Only what workshops turn into other goods is taken off now; markets abroad are left out (`totals.worked_up`, `made_abroad`). Nothing shipped acts on the figure. "Output a head" in R-039 to R-043 is on the old count |
+| P0-1, second half: villages that grow open their own weavers and smithies, and stop buying from towns | Plausible: the least size is 120 to 150 heads. Not measured | `trials/living/f_town_crafts.toml`, R-061 |
+| **P0-2. A good laid over a tier with `spend` has no share of the coin** (hearth fuel) | **Right.** It got only what the others left over | A good that `spend` does not name weighs in by its cost. Test added. No result was spoiled: R-047 (Hearth fuel and town air) had not run |
+| **P1-1. `elite.at_seat` is never read** | **Right.** Both packs said 0.5 and got 0 | Now read. Packs set to 0, which is how they have always run; 0.5 is a trial (R-061) |
+| **P1-2. New and resettled villages** get stocks and hands before land; ruins lose their quays, stations and how far their mines are dug | **Right**, but the empty `taken`, `offtake` and `gear` lists are harmless: they grow at first use | Fixed, test extended. **Changes how worlds turn out.** Of the review's own points it is the only one that does, by the fingerprints |
+| **P1-3. Markets abroad are taxed and given alms; levies may pass the whole** | Abroad: harmless so far, as nobody lives there. Levies: right, with extreme settings only | Both guarded; test added |
+| **P2-1. The queue may use old programs and record failed runs** | **Right, and it had just happened:** on 30 December every cloud run after R-049 failed in a second, as the programs were older than the packs, and two were recorded as results. Both were taken off the branch `runs`, and never committed to `docs/results` | Each run now works in a copy of its own at one commit of main, with programs built from it. A run that fails is not recorded, `try-each.sh` passes failures on, and nothing need be pulled |
+| **P2-2. Town figures read on the last day only; "port" mixes sea and river** | Right | Averaged over the window; `sea` and `river` apart. Largest town, urban and country share are not quite comparable with results before v0.30.369 |
+| **P2-3. Missing checks on settings; the same men mustered each war; the canary is lax** | Right on all | Checks added; the muster starts at a different man each time, and those called up fall before their neighbours; the canary allows 0.01 coin of drift and looks at every purse |
+| **P2-4. Stale or wrong records** | Right: settings of markets abroad shown as "false", a stale line in the results index, traders in `tools/real_scale.py` | Fixed |
+
+Found while following P2-3: the stricter canary failed in 2 of 8 worlds, with a
+smithy owing 112 coins and a weaver 35. A workshop looked at the price before it
+bought, but its own buying drives the price up, and what stands in for an input
+may be dearer. It now makes only as much as it can pay the inputs of; all 8 worlds
+pass. This changes worlds as well. Fingerprints with both: dda9e7681a119e7a (1400)
+and 2545cc225c04b97a (1850). Results before v0.30.369 are therefore not to be set
+beside later ones as if only the trial differed.
+
+The second change also undid a test of traders who widen their rounds. Over 240
+maps they still do so as before (3.5 ± 1.6% more new rounds, 3.0 ± 1.4% without the
+change); the test asked 5% of 24 maps and had passed by luck. It now leaves out what
+swamped the effect and finds a fifth more.
 
 ===== FILE: docs/reviews/2026-12-30-core-loop-critique.md =====
 
@@ -22417,7 +22609,8 @@ How it is built:
 - A map opens with 3 great ports, 6 market towns and 15 to 18 villages, so a
   group can be a handful of towns. The report says how many. Small is a town that
   opens no larger than the pack's villages; upland, one with a third or more of
-  its land in hills or mountain; port, one with a harbour; new, one founded later.
+  its land in hills or mountain; port, one with a harbour (since v0.30.369 `sea`
+  and `river` apart); new, one founded later.
 - Goods wanted and made, births and deaths by cause, and household spending are
   partly kept as world totals. They are left out of the table.
 - `--branch-at` does not exist, and is not needed for this.
@@ -22443,11 +22636,11 @@ Order from D-032. Each step is done when the line says so.
 | 2 | Tithe counted only where taken (Q-038) | done, v0.30.309 |
 | 3 | Craft working money (reserve 1.25 in 1400, coin for a new shop); ease the work floor | new shops pay within weeks; prices can fall with productivity. **Built, off:** near nil over 30 years (R-014, R-015) |
 | 4 | Upgrades judged on full private gain, in any order | upgrade counts show them adopted near their dates. **Built, off:** `full_gain`, `any_order` (D-036); they spread farm and iron techniques and add a quarter more people by 1870, but no better living (R-018); nothing over 30 years (R-019, R-020) |
-| 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending. **Built, in no pack:** `diet`, `spend` (D-037), trials/step5. **Held back:** population grows less over the centuries (R-023, Q-046). With step 4 and owners keeping their food (D-039) it is 1.74 times by 1750 against 1.90–2.15 in history, and other needs 68% (R-029); with normal deaths at 25 per 1,000 it follows history to 1750 (R-030). **Not adopted:** the grain price swing in 1400 falls to 1.31, under its band (R-031, Q-050). **Candidate:** services three times the first cut pass it (R-035), with the pack's own death rate: `trials/owners/candidate.toml`. It follows history to 1750 (R-037). **Gate M (R-040): not passed as it stands:** better to 1750, but too few people after 1800, where neither version has deaths that fall. R-049 sets the two side by side with them |
+| 5 | Household basket by target shares, fish as food; smaller 1400 services | services near history's share of spending. **Built, in no pack:** `diet`, `spend` (D-037), trials/step5. **Held back:** population grows less over the centuries (R-023, Q-046). With step 4 and owners keeping their food (D-039) it is 1.74 times by 1750 against 1.90–2.15 in history, and other needs 68% (R-029); with normal deaths at 25 per 1,000 it follows history to 1750 (R-030). **Not adopted:** the grain price swing in 1400 falls to 1.31, under its band (R-031, Q-050). **Candidate:** services three times the first cut pass it (R-035), with the pack's own death rate: `trials/owners/candidate.toml`. It follows history to 1750 (R-037). **Gate M (R-040): not passed as it stands:** better to 1750, but too few people after 1800, where neither version has deaths that fall. With them (R-049): **not passed**; towns first (Q-055), then again |
 | 5b | Market and craft fixes from the [playbook](reviews/2026-12-30-roadmap-playbook.md): less rot, free places, true margins (D-041) | markets seldom short of coin (Q-048), crafts better fed (Q-047), grain swing in its band. **Built, off:** none helps (R-034) |
 | 6 | Supply that answers price; far fisheries, rock salt, fodder and fibre; then 470 years | fish, wool and salt no longer flat. **Built, off** (trials/step6, D-042): fish and salt grow, wool does not, and people grow less (R-037, Q-051); by parts, only the salt works helps (R-038) |
 
-**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042 (**fits 1800, too few people by 1850**). Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044), R-043. **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. What waits to be run is in [run_queue.txt](run_queue.txt).
+**After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042 (**fits 1800, too few people by 1850**). Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044), R-043. **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. Numbers that miss the benchmarks we already have, freight and machines above all: trials/benchmarks (Q-060), R-058 to R-060. A [code review](reviews/2026-12-30-code-review-368.md) is worked in (D-049); its two guesses at why great towns decline, R-061. What waits to be run is in [run_queue.txt](run_queue.txt).
 
 **Then (D-031):** gate M with error bars (Q-035); one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -22939,44 +23132,50 @@ Waiting on you: on Windows with WSL, confirm that changing the window’s size l
 ===== FILE: docs/run_queue.txt =====
 
 # Measurements waiting to be run, in order. Those with a file in docs/results are done.
-# Any number of machines can work on it: tools/run-queue.sh docs/run_queue.txt NAME, with a
-# different NAME for each. Before the first run on a new machine, check that
+# Any number of machines can work on it: tools/run-queue.sh NAME, with a different NAME for
+# each. It takes this list, the programs, packs and trials from main on GitHub by itself, so
+# that nothing need be pulled. Before the first run on a new machine, check that
 # `cargo run -q --release -p sim-core --example speed | tail -2` gives the fingerprints
-# d57c9d15721b293e and 448351edc460b112: with others, its worlds are not ours.
-# If a machine stops, start the same command again, with the same NAME: a scorecard goes on from
-# the worlds it had finished, others begin their run again. That is why they are kept short.
-# About 35 minutes for two versions of 4 worlds over 470 years,
-# and 70 for gate M on 8 maps.
+# dda9e7681a119e7a and 2545cc225c04b97a: with others, its worlds are not ours.
+# If a machine stops, start the same command again, with the same NAME.
+# About 35 minutes for two versions of 4 worlds over 470 years, and 70 for gate M on 8 maps.
 #
 # R-051 to R-054: do prices that follow a town's wealth less bring grain prices together? (Q-056)
+# R-060: do machines as strong as in history let output a head grow? (Q-060, Q-052)
+R-060-machines-and-freight | Spinning and weaving machines as strong as the benchmarks say, alone and with their freight costs, against none, 1400 to 1870 | tools/try-each.sh "- trials/benchmarks/d_machines.toml trials/benchmarks/e_machines_and_freight.toml" target/abl/diagnose --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+# R-058, R-059: freight and baking as in the benchmarks (Q-060)
+R-058-freight-1400 | Freight costs from the benchmarks, 1400, 30 years | target/abl/scorecard trials/benchmarks/a_freight_1400.toml --maps 8 --lucks 3
+R-059-freight-and-baking-1850 | Freight costs and bakers' work from the benchmarks, 1850, 30 years | target/abl/scorecard trials/benchmarks/f_freight_and_baking_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # And do more villages bring town life and hunger to history's? (Q-055) Screens, 30 years
-R-051-prices-less-by-wealth | A town's wealth moves its prices from half to twice, 1400, 30 years | target/abl/scorecard.s18 trials/settlement/b_prices_less_by_wealth.toml --maps 8 --lucks 3
-R-052-prices-hardly-by-wealth | A town's wealth moves its prices from 0.7 to 1.4 times, 1400, 30 years | target/abl/scorecard.s18 trials/settlement/c_prices_hardly_by_wealth.toml --maps 8 --lucks 3
-R-053-more-villages | More villages and smaller towns with prices from 0.7 to 1.4 times by wealth under both, 1400, 30 years | target/abl/scorecard.s18 trials/settlement/d_small_towns.toml --base-layer trials/settlement/c_prices_hardly_by_wealth.toml --maps 8 --lucks 3
-R-054-prices-less-by-wealth-1850 | A town's wealth moves its prices from half to twice, 1850, 30 years | target/abl/scorecard.s18 trials/settlement/b_prices_less_by_wealth.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-051-prices-less-by-wealth | A town's wealth moves its prices from half to twice, 1400, 30 years | target/abl/scorecard trials/settlement/b_prices_less_by_wealth.toml --maps 8 --lucks 3
+R-052-prices-hardly-by-wealth | A town's wealth moves its prices from 0.7 to 1.4 times, 1400, 30 years | target/abl/scorecard trials/settlement/c_prices_hardly_by_wealth.toml --maps 8 --lucks 3
+R-053-more-villages | More villages and smaller towns with prices from 0.7 to 1.4 times by wealth under both, 1400, 30 years | target/abl/scorecard trials/settlement/d_small_towns.toml --base-layer trials/settlement/c_prices_hardly_by_wealth.toml --maps 8 --lucks 3
+R-054-prices-less-by-wealth-1850 | A town's wealth moves its prices from half to twice, 1850, 30 years | target/abl/scorecard trials/settlement/b_prices_less_by_wealth.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-049: does the candidate pass gate M once deaths fall in both versions? (R-040) Decides steps 4 and 5
-R-049-gate-m-candidate-falling-deaths | Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-049-gate-m-candidate-falling-deaths | Gate M: the 1400 candidate against the pack as it is, with deaths dated from sources and the salt works under both, 8 maps, 1400 to 1870 | target/abl/scorecard trials/owners/candidate.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-041: who holds the coin, and in which towns? (Q-052)
-R-041-who-holds-the-coin | Who holds the coin, and in which towns, 1450 to 1870, with the 1400 candidate, public works and salt works | target/abl/diagnose.s15 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/b_with_salt.toml
+R-041-who-holds-the-coin | Who holds the coin, and in which towns, 1450 to 1870, with the 1400 candidate, public works and salt works | target/abl/diagnose --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/b_with_salt.toml
 # R-042: do deaths dated from sources still give the boom, and does inoculation matter? (Q-049, Q-053)
-R-042-deaths-dated-from-sources | Falling deaths with dates from sources and the salt works, with inoculation sparing 4% and nothing, 1400 to 1870; compare R-039 and R-041 | tools/try-each.sh "- trials/deaths/d_no_inoculation.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+R-042-deaths-dated-from-sources | Falling deaths with dates from sources and the salt works, with inoculation sparing 4% and nothing, 1400 to 1870; compare R-039 and R-041 | tools/try-each.sh "- trials/deaths/d_no_inoculation.toml" target/abl/diagnose --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-043: does new coin that reaches households, or shops that hoard less, let life get better after 1700?
 # Coin that follows output is left out: output never outgrows people (R-041, Q-052)
-R-043-coin-and-living | Coin to households, and shops that keep less coin, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/b_coin_to_households.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose.s15 --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+R-043-coin-and-living | Coin to households, and shops that keep less coin, over deaths dated from sources; compare R-042 | tools/try-each.sh "trials/living/b_coin_to_households.toml trials/living/d_idle_shops_keep_less.toml" target/abl/diagnose --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+# R-061: does coin at the lords' seats, or crafts kept to towns, stop the great towns' decline? (Q-052)
+R-061-seats-and-town-crafts | Half of what lords pay out spent at their seat, and weaving, smelting and smithing kept to larger towns, 1400 to 1870; compare R-060 | tools/try-each.sh "trials/living/e_household_at_seat.toml trials/living/f_town_crafts.toml" target/abl/diagnose --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-057: do lords, guilds and town law, not only pay, decide who moves to town? (Q-057, Q-054)
-R-057-bonds-on-moving | Villagers tied to the land and towns that turn people away, loosely and strictly, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "trials/bonds/a_loose.toml trials/bonds/b_strict.toml" target/abl/diagnose.s20 --years 470 --window 10 --at 1450,1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
+R-057-bonds-on-moving | Villagers tied to the land and towns that turn people away, loosely and strictly, over deaths dated from sources, 1400 to 1870; compare R-060 | tools/try-each.sh "trials/bonds/a_loose.toml trials/bonds/b_strict.toml" target/abl/diagnose --years 470 --window 10 --at 1450,1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
 # R-044: gate M for falling deaths and the salt works
-R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-045, R-046: may the 1850 pack have step 4 and owners who keep their food? (playbook)
-R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard.s18 trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
-R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard.s18 trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
+R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-047: hearths and town air, the parts the continuous trial still leaves out (Q-007, Q-039)
-R-047-hearth-and-town-air | Country people building their own houses, then with fuel on the hearth, and with crowding and homeless deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "- trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose.s21 --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,port,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml trials/bonds/own_hands.toml
+R-047-hearth-and-town-air | Country people building their own houses, then with fuel on the hearth, and with crowding and homeless deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "- trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml trials/bonds/own_hands.toml
 # R-048: gate M for the salt works alone
-R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-055, R-056: gate M for prices by wealth, and for more villages (Q-055, Q-056)
-R-055-gate-m-prices-by-wealth | Gate M: a town's wealth moves its prices from half to twice, over the 1400 candidate, deaths dated from sources and the salt works, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
-R-056-gate-m-more-villages | Gate M: more villages and smaller towns, with prices from half to twice by wealth, the candidate and deaths dated from sources under both, 8 maps, 1400 to 1870 | target/abl/scorecard.s18 trials/settlement/d_small_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-055-gate-m-prices-by-wealth | Gate M: a town's wealth moves its prices from half to twice, over the 1400 candidate, deaths dated from sources and the salt works, 8 maps, 1400 to 1870 | target/abl/scorecard trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-056-gate-m-more-villages | Gate M: more villages and smaller towns, with prices from half to twice by wealth, the candidate and deaths dated from sources under both, 8 maps, 1400 to 1870 | target/abl/scorecard trials/settlement/d_small_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --maps 8 --at 1430,1600,1750,1850,1870
 
 ===== FILE: docs/settings.md =====
 
@@ -22991,7 +23190,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 
 ## Rules and switches
 
-Outside-market settings show only in trial files. "default" is what the engine takes if a pack says nothing.
+"default" is what the engine takes if a pack says nothing.
 
 | Setting | 1400 | 1850 | default | since | why | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -23000,8 +23199,8 @@ Outside-market settings show only in trial files. "default" is what the engine t
 | `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
 | `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
-| `outside.elastic_supply` | false | false | false | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
-| `outside.coin_most` | false | false | false | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
+| `outside.elastic_supply` | 0.0 | 0.0 | 0.0 | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
+| `outside.coin_most` | 2.0 | 2.0 | 2.0 | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
 | `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
 | `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
 | `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |
@@ -23117,6 +23316,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `step3/` | under test | D-033 | Step 3 in three parts, each alone and all together | several |
 | `step4/` | under test | D-036 | Step 4 in two parts, each alone and both together | several |
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
+| `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
 | `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041) | several |
 | `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |
@@ -23138,8 +23338,11 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 # what       what the engine does with it
 # stands_for the history behind it. One number often stands for many causes at once.
 # higher     what a higher value brings (optional)
+# source     what the sources say and how our values compare; sections are those of
+#            docs/historical_benchmarks.md, which names the books and papers (optional)
 # basis      how well founded the packs' values are:
 #            "sourced"  from docs/historical_benchmarks.md
+#            "misfit"   the benchmarks give a figure, and ours does not fit it yet
 #            "broad"    general historical knowledge; no source noted yet
 #            "guess"    an estimate, or tuned until the outcome looked right
 #            "engine"   a device of the model, with no counterpart in history
@@ -23266,8 +23469,9 @@ basis = "broad"
 
 ["map.rank.population"]
 what = "Smallest and largest place of this rank at the start."
-stands_for = "See map.rank.count. In 1400 only 10 to 14% of people lived in places of 5,000 or more (historical_benchmarks.md, section 2)."
-basis = "broad"
+stands_for = "See map.rank.count. In 1400 only 10 to 14% of people lived in places of 5,000 or more."
+source = "A great Hanseatic port had 15,000 to 35,000 people in 1400, and 120,000 to 350,000 by 1870; 10 to 14% lived in places of 5,000 or more (section 2.2). Ours open with 40,000 to 60,000 and 46% (Q-055)."
+basis = "misfit"
 
 ["map.rank.port"]
 what = "This rank takes the sites with most water about them first."
@@ -23315,7 +23519,8 @@ basis = "broad"
 what = "Units of each good used for a unit of output."
 stands_for = "The craft's usual consumption, waste included, averaged over good masters and bad."
 higher = "Costlier to make."
-basis = "broad"
+source = "A kilo of bar iron took 10 to 12 kg of ore and 70 to 100 kg of felled wood (section 3.2). Ours: 4 kg and 3 kg, so iron hardly touches the woods (Q-060)."
+basis = "misfit"
 
 ["recipe.byproducts"]
 what = "Other goods the same work yields."
@@ -23355,7 +23560,8 @@ basis = "guess"
 what = "Units one worker makes in a day."
 stands_for = "Labour productivity at the opening technique, averaged over the year, with slack days, holy days and helpers all counted in."
 higher = "Fewer hands needed."
-basis = "broad"
+source = "4 to 8 spinners to a weaver before machines, where ours has 1.1; a baker or miller feeds at least 4 to 6 times as many as a farmer, where ours has 7.3 in 1400 but 0.5 in 1850 (section 3.2, Q-060)."
+basis = "misfit"
 
 ["recipe.deposit"]
 what = "Days of full work the ground holds on each tile. 0 never runs out."
@@ -23402,13 +23608,15 @@ basis = "guess"
 what = "First year the improvement can be had."
 stands_for = "When it was in use in the region, not when it was first invented. Owners still decide whether and where it is built."
 higher = "Later arrival."
-basis = "broad"
+source = "Spinning machines from 1770, power looms 1805 to 1840, coke smelting from 1709, hot blast 1828 (section 3.2). The farm and other dates have no source noted."
+basis = "sourced"
 
 ["recipe.upgrade.gain"]
 what = "Added to output, as a share of the unimproved output."
 stands_for = "One figure for a bundle of changes: a new rotation meant clover, enclosure, drainage and livestock together."
 higher = "Faster growth of output."
-basis = "guess"
+source = "Spinning machines raised output a worker 10 to 40 times, power looms 4 to 8 times, hot blast more than 5 times a smelter (section 3.2). In our trials spinning and weaving reach 3.6 times (Q-060)."
+basis = "misfit"
 
 ["recipe.upgrade.cost_days"]
 what = "Coin for each unit of daily capacity, in days of the output's usual price."
@@ -23520,6 +23728,7 @@ basis = "engine"
 what = "How long winter is. 1 is even with summer."
 stands_for = "Latitude and the cold centuries of the Little Ice Age."
 higher = "A longer hungry season."
+source = "Finland at 1.5 is suggested in section 6, without a source of its own."
 basis = "broad"
 
 ["seasons.depth"]
@@ -24029,19 +24238,22 @@ basis = "broad"
 what = "Load units it carries."
 stands_for = "The usual vessel or wagon of its day, not the largest."
 higher = "Cheaper bulk trade."
-basis = "broad"
+source = "Mule string 120 to 200 kg, wagon 0.4 to 1.2 t, river barge 15 to 40 t, cog 50 to 150 t, steamer 150 to 600 t, train 60 to 250 t (section 5.1). All fit, train and steamer at the low end."
+basis = "sourced"
 
 ["transport.km_per_day"]
 what = "Kilometres a day in good going."
 stands_for = "Stops, nights, tides and waiting for wind are counted in."
 higher = "Wider markets."
-basis = "broad"
+source = "Mule 25 to 32, wagon 20 to 30, barge 25 to 45, cog 80 to 110, steamer 180 to 260, train 200 to 350 (section 5.1). All fit but the 1850 wagon, at 35."
+basis = "sourced"
 
 ["transport.cost_per_day"]
 what = "Coin a day under way."
 stands_for = "Crew, fodder, repairs, tolls and the risk that insurance came to cover."
 higher = "Goods travel less far."
-basis = "guess"
+source = "A tonne-kilometre, with a wagon on a dirt road at 20: mule 28 to 35, river barge 4 to 5, cog 1.0 to 1.4, steamer 0.4 to 0.6, train 3.0 to 4.5 (section 5.1). Ours: mule 22, barge 2.9, cog 0.8, steamer 0.3, train 0.3, so rail is some ten times too cheap (Q-060)."
+basis = "misfit"
 
 ["transport.price"]
 what = "Coin to buy one."
@@ -24208,14 +24420,16 @@ basis = "guess"
 
 ["people.births_per_year"]
 what = "Births a year in a well-fed town, as a share of its people."
-stands_for = "Age at marriage, the share who never married, nursing and household formation. In north-west Europe people married late, which held births at some 30 to 38 in 1,000 (historical_benchmarks.md, section 2)."
+stands_for = "Age at marriage, the share who never married, nursing and household formation. In north-west Europe people married late, which held births at some 30 to 38 in 1,000."
 higher = "Faster growth."
+source = "33 to 38 in 1,000 from 1400 to 1700, 33 to 36 by 1870 (section 2.2). Ours: 35 where all are fed."
 basis = "sourced"
 
 ["people.deaths_per_year"]
 what = "Ordinary deaths a year, as a share of the people."
-stands_for = "All the usual sickness, childbirth, accident and age, infants above all. Hunger, plague and war come on top (historical_benchmarks.md, section 2)."
+stands_for = "All the usual sickness, childbirth, accident and age, infants above all. Hunger, plague and war come on top."
 higher = "Slower growth."
+source = "In normal years 25 to 29 in 1,000 to 1700, 24 to 27 by 1820, 20 to 23 by 1870 (section 2.2). Ours: 25.5 in 1400, and 24 in 1850 before what public works spare."
 basis = "sourced"
 
 ["people.hunger_deaths_per_year"]
@@ -24362,6 +24576,7 @@ basis = "broad"
 what = "Deaths added in crowded towns."
 stands_for = "See people.crowding_from."
 higher = "Deadlier towns."
+source = "Above 15,000 people deaths outran births by 5 to 15 in 1,000 until piped water and sewers (section 2.2). Off in the packs, so our cities grow by themselves."
 basis = "guess"
 
 ["people.unhoused_deaths"]
@@ -24457,7 +24672,8 @@ basis = "guess"
 ["tier.spend"]
 what = "How coin left after food is shared out."
 stands_for = "Budgets of the time: clothing and fuel first, comforts later."
-basis = "guess"
+source = "Working households: food 65 to 78%, clothing 7 to 12%, fuel and light 5 to 9%, tools and housing 5 to 10%, services 3 to 8% (section 4.1). Used in trials only."
+basis = "sourced"
 
 ["ownership.owners"]
 what = "The class that owns instead of working a trade."
@@ -24468,19 +24684,22 @@ basis = "broad"
 what = "The owners' share of what workshops and land earn."
 stands_for = "Small while craftsmen owned their tools, large once mills, mines and engines were owned by others. That is why 1400 and 1850 differ."
 higher = "More unequal, more invested."
-basis = "broad"
+source = "Urban crafts 5 to 12% before 1650; with rents 30 to 40% between 1790 and 1850 (section 4.2). Ours: 5% and 35%."
+basis = "sourced"
 
 ["ownership.land_rent"]
 what = "The lords' share of what land earns."
 stands_for = "Rents, dues and labour service put into coin."
 higher = "Richer lords."
-basis = "guess"
+source = "Rent, tithe and taxes together took 10 to 25% of the harvest before 1650 (section 4.2). Ours, with the tithe: 25% before taxes, the top of that."
+basis = "sourced"
 
 ["ownership.tithe"]
 what = "Share of village land earnings sent to the lord's town."
 stands_for = "The church's tenth, with great landowners' rents spent where they lived."
 higher = "Towns gain from the country."
-basis = "broad"
+source = "See ownership.land_rent."
+basis = "sourced"
 
 ["ownership.losses_from_owners_only"]
 what = "Market losses fall on owners alone."
@@ -24733,6 +24952,7 @@ basis = "broad"
 what = "Share of ordinary deaths spared once built."
 stands_for = "One number may stand for a cluster of changes: with inoculation and vaccination also came nursing, food and changes in the diseases themselves (Q-053, Q-049)."
 higher = "People live longer."
+source = "Normal deaths fell from 25 to 29 in 1,000 to 20 to 23 by 1870 (section 2.2); how much each work did is not known (Q-049)."
 basis = "guess"
 
 ["work.harbour"]
@@ -24779,6 +24999,7 @@ basis = "guess"
 what = "Share of a lord's purse paid out daily where they sit."
 stands_for = "Servants, builders, musicians and guards."
 higher = "Lords' coin returns sooner."
+source = "Lords spent 35 to 50% on services and retainers (section 4.1); this sets how fast they spend, not on what."
 basis = "guess"
 
 ["elite.at_seat"]
@@ -24975,6 +25196,7 @@ basis = "guess"
 what = "Deaths a year added while it lasts."
 stands_for = "In a bad outbreak plague took a tenth to a third of a town."
 higher = "Deadlier."
+source = "Crises added 3 to 6 deaths in 1,000 a year on average before 1700, and struck a place with 10 to 25% dead every 15 to 30 years (section 2.2). Ours take under 1 in 1,000 beside hunger (R-049), so our plagues look too mild (Q-060)."
 basis = "guess"
 
 ["event.treasury_levy"]
@@ -25663,6 +25885,12 @@ file = "bonds/"
 status = "under test"
 why = "D-046"
 note = "Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058)"
+
+[[trial]]
+file = "benchmarks/"
+status = "under test"
+why = "Q-060"
+note = "Freight costs, baking and spinning and weaving machines as strong as the benchmarks say"
 
 [[trial]]
 file = "settlement/"
@@ -26747,7 +26975,7 @@ const EVERY: u64 = 10;
 
 fn broken(w: &World, money: f64) -> Option<String> {
     let drift = w.total_money() - w.totals.minted - money;
-    if !(drift.abs() <= 1.0) {
+    if !(drift.abs() <= 1e-2) {
         return Some(format!("coin drifted by {drift:.3}"));
     }
     for s in &w.settlements {
@@ -26757,6 +26985,15 @@ fn broken(w: &World, money: f64) -> Option<String> {
         if s.stock.iter().any(|x| !(*x >= -1e-6 && x.is_finite())) {
             return Some(format!("bad stock in {}", s.name));
         }
+        if let Some(x) = s.sites.iter().find(|x| !(x.cash >= -1e-6 && x.cash.is_finite())) {
+            return Some(format!("the {} in {} owes {:.4} coins", w.config.recipes[x.recipe].name, s.name, -x.cash));
+        }
+        if let Some(g) = s.groups.iter().position(|g| !(g.purse >= -1e-6 && g.purse.is_finite())) {
+            return Some(format!("group {g} of {} (of {} workshops) in {} owes {:.4} coins", s.groups.len(), s.sites.len(), s.name, -s.groups[g].purse));
+        }
+    }
+    if w.lords.iter().any(|l| !(l.purse >= -1e-6 && l.purse.is_finite())) {
+        return Some("a lord owes coin".into());
     }
     w.settlements.iter().all(|s| s.population == 0).then(|| "every town is deserted".to_string())
 }
@@ -26829,7 +27066,7 @@ fn main() {
 //! Usage: cargo run --release -p sim-core --example diagnose -- PACK [OVERLAY...]
 //! Options: `--seeds N` (4), `--years N` (30), `--window N` (5),
 //! `--at 1600,1870` (calendar years to report at, the run going to the last),
-//! `--towns all,small,large,upland,port,new` (these kinds of town side by side
+//! `--towns all,small,large,upland,sea,river,new` (these kinds of town side by side
 //! as well, in the figures that are kept for each town).
 
 use sim_core::config::Config;
@@ -26893,18 +27130,24 @@ struct Window {
 
 /// Kinds of town to set side by side. A town stays in the kind it began in, so
 /// that a village that grows is not lost to the villages.
-const KINDS: [&str; 6] = ["all", "small", "large", "upland", "port", "new"];
+const KINDS: [&str; 7] = ["all", "small", "large", "upland", "sea", "river", "new"];
 
 fn kinds(w: &World, s: usize, opening: usize) -> [bool; KINDS.len()] {
     let town = &w.settlements[s];
     if s >= opening {
-        return [true, false, false, false, false, true];
+        return [true, false, false, false, false, false, true];
     }
     let village = w.config.map.ranks.iter().map(|r| r.population[1]).min().unwrap_or(150);
     let tiles = &w.holdings[s].tiles;
     let high = tiles.iter().filter(|&&t| matches!(w.map.at(t), Terrain::Hills | Terrain::Mountain)).count();
     let small = town.population <= village;
-    [true, small, !small, 3 * high >= tiles.len().max(1), town.harbour, false]
+    let (x, y) = w.map.xy(town.tile);
+    let near = |(dx, dy): (i64, i64)| {
+        let (x, y) = (x + dx, y + dy);
+        x >= 0 && y >= 0 && (x as usize) < w.map.width && (y as usize) < w.map.height && w.map.at(y as usize * w.map.width + x as usize) == Terrain::Sea
+    };
+    let by_sea = town.harbour && (-1..=1).any(|dx| (-1..=1).any(|dy| near((dx, dy))));
+    [true, small, !small, 3 * high >= tiles.len().max(1), by_sea, town.harbour && !by_sea, false]
 }
 
 const MEASURES: [&str; 23] = [
@@ -27598,6 +27841,31 @@ fn run(config: Config, checkpoints: &[u64]) -> Vec<Figures> {
     all
 }
 
+/// How people are spread over places today: the share in the country, the largest
+/// town over the median, the share in places of 5,000 and more, and the largest
+/// town in thousands.
+fn spread_of_people(w: &World, village: u32) -> [f64; 4] {
+    let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
+    let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
+    sizes.sort_by(f64::total_cmp);
+    let now: f64 = sizes.iter().sum();
+    let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
+    let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
+    // Those out on the farmsteads do not live in the town.
+    let mut within: Vec<f64> = w.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
+    for f in w.farmsteads() {
+        within[f.town] -= f.people;
+    }
+    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+    let urban: f64 = within.iter().filter(|&&n| n * head >= 5000.0).sum();
+    [
+        100.0 * (villagers + farmsteads) / now.max(1.0),
+        sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
+        100.0 * urban / now.max(1.0),
+        within.iter().copied().fold(0.0, f64::max) * head / 1000.0,
+    ]
+}
+
 /// Steps from one day to another and takes the figures over them.
 fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, until: u64) -> Figures {
     let grain = w.config.good_index("grain");
@@ -27625,6 +27893,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     };
     let lives_before = lives(w);
     let mut work = [0.0; 3];
+    let mut places = [0.0; 4];
     let (mut spread, mut spreads) = (0.0, 0.0);
     for day in from + 1..=until {
         w.step();
@@ -27642,6 +27911,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         let worst = towns.len().div_ceil(10);
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
+        places.iter_mut().zip(spread_of_people(w, village)).for_each(|(a, b)| *a += b);
         households += w.household_coin_gini();
         work[2] += w.traders.iter().filter(|t| !t.retired).count() as f64;
         for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
@@ -27677,20 +27947,6 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     }
     // Nothing where a pack has no such good.
     let had = |a: (f64, f64), b: (f64, f64)| if b.0 > a.0 { 100.0 * (1.0 - (b.1 - a.1) / (b.0 - a.0)) } else { 0.0 };
-    let alive: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).collect();
-    let mut sizes: Vec<f64> = alive.iter().map(|t| f64::from(t.population)).collect();
-    sizes.sort_by(f64::total_cmp);
-    let now: f64 = sizes.iter().sum();
-    let deserted = here.iter().filter(|&&s| w.settlements[s].population == 0).count() as f64;
-    let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
-    let farmsteads: f64 = w.farmsteads().iter().filter(|f| w.settlements[f.town].population > village).map(|f| f64::from(f.people)).sum();
-    // Those out on the farmsteads do not live in the town.
-    let mut within: Vec<f64> = w.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
-    for f in w.farmsteads() {
-        within[f.town] -= f.people;
-    }
-    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
-    let urban: f64 = within.iter().filter(|&&n| n * head >= 5000.0).sum();
     let swings: Vec<f64> = prices
         .iter()
         .filter(|y| !y.is_empty())
@@ -27705,9 +27961,9 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         100.0 * fed / samples,
         100.0 * other / samples,
         hungry / samples,
-        100.0 * deserted / here.len() as f64,
-        100.0 * (villagers + farmsteads) / now.max(1.0),
-        sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
+        100.0 * here.iter().filter(|&&s| w.settlements[s].population == 0).count() as f64 / here.len() as f64,
+        places[0] / samples,
+        places[1] / samples,
         swings.iter().sum::<f64>() / swings.len().max(1) as f64,
         gini / samples,
         100.0 * tail / samples,
@@ -27723,8 +27979,8 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         rate(1),
         rate(2),
         rate(3),
-        100.0 * urban / now.max(1.0),
-        within.iter().copied().fold(0.0, f64::max) * head / 1000.0,
+        places[2] / samples,
+        places[3] / samples,
         spread / f64::max(spreads, 1.0),
     ]
 }
@@ -30659,7 +30915,9 @@ over["market"] = {
     "people_per_berth": people(m["people_per_berth"]),
 }
 roads = pack["roads"]
-fewer = over["traders"]["count"] / pack["traders"]["count"]
+# The pack had 1,400 traders when its traffic figures were set. It opens with fewer
+# since carriers set up by themselves, but as many come to be on the roads.
+fewer = over["traders"]["count"] / 1400
 over["roads"] = scaled(roads, ["track_traffic", "road_traffic"], lambda x: x * fewer)
 p = pack["people"]
 over["people"] = scaled(p, ["alms_below", "travel_cost_per_day", "house_cost", "empty_house_cost"], head)
@@ -30761,17 +31019,23 @@ echo "wrote $out"
 ===== FILE: tools/run-queue.sh =====
 
 #!/bin/sh
-# Works through a list of measurements, one after another. Any number of
-# machines can share one list: each claims a run on the branch "runs" before
-# it starts, and puts the result there after. Finished runs are left out, so
-# it can be started again if it was cut short. The run it was at then starts
-# again: a scorecard from the worlds it had finished, others from the beginning.
-#   nohup tools/run-queue.sh docs/run_queue.txt cloud >target/runs/queue.log 2>&1 &
-# The second word names the machine, for its claims; it is public. Each line of
-# the list: name | what is asked | command. "#" begins a remark. A program named
-# target/abl/... that is not there is built from the code as it stands. Leave
-# the trial files of waiting runs alone. A machine that will not come back
-# leaves its claim behind: take it back with
+# Works through docs/run_queue.txt, one measurement after another. Any number of
+# machines can share it: each claims a run on the branch "runs" before it starts,
+# and puts the result there after. Nothing has to be pulled or pushed by hand.
+#   nohup tools/run-queue.sh cloud >target/runs/queue.log 2>&1 &
+# The word names the machine, for its claims; it is public. When nothing is left
+# it looks again every five minutes, until it is stopped.
+#
+# Every run works in a copy of its own, target/queue/tree, at one commit of main:
+# the list, the programs, the packs and the trials all come from there. So work
+# going on in this folder cannot change a run, nor can "git pull". If it is cut
+# short, start the queue again: the run goes on at the commit it began with, a
+# scorecard from the worlds it had finished, others from the beginning.
+#
+# Each line of the list: name | what is asked | command. "#" begins a remark. A
+# program is named target/abl/EXAMPLE and is built from the run's own commit. A
+# run that fails is tried again only once main has moved on.
+# A machine that will not come back leaves its claim behind: take it back with
 #   tools/run-queue.sh --release NAME
 # To see who does what, and bring the results of every machine into docs/results:
 #   tools/run-queue.sh --collect
@@ -30815,81 +31079,100 @@ if [ "$1" = --collect ]; then
   done
   exit
 fi
-list=$1
-me=${2:?a name for this machine}
-mkdir -p target/runs target/abl
+me=${1:?a name for this machine}
+home=$PWD
+tree=$home/target/queue/tree
+export CARGO_TARGET_DIR="$home/target/queue/build"
+mkdir -p target/queue target/runs
 
-# Whether the run is done, or under way on another machine.
+# Whether the run is done, under way on another machine, or failed on this commit.
 taken() {
-  [ -e "docs/results/$1.md" ] || [ -e "target/runs/$1.failed" ] || on_branch "$1.md" && return 0
+  on_branch "$1.md" && return 0
+  [ "$(cat "target/queue/$1.failed" 2>/dev/null)" = "$main" ] && return 0
   on_branch "$1.claim" && [ "$(git show "$seen:$1.claim")" != "$me" ]
+}
+
+# Puts the copy at the commit a run began with, or at main as it is now.
+at_commit() {
+  commit=$(cat "target/queue/$1.commit" 2>/dev/null)
+  git cat-file -e "$commit^{commit}" 2>/dev/null || commit=$main
+  [ -e "$tree/.git" ] || { git worktree prune; rm -rf "$tree"; git worktree add -q --detach "$tree" "$commit" || return 1; }
+  git -C "$tree" checkout -q --force --detach "$commit" || return 1
+  echo "$commit" > "target/queue/$1.commit"
 }
 
 while :; do
   line=""
   look
+  git fetch -q origin main 2>/dev/null
+  main=$(git rev-parse refs/remotes/origin/main)
+  git show "$main:docs/run_queue.txt" > target/queue/list
   while IFS= read -r l; do
     case $l in "#"* | "") continue ;; esac
     name=$(echo "$l" | cut -d'|' -f1 | tr -d ' ')
     taken "$name" || { line=$l; break; }
-  done < "$list"
-  [ -n "$line" ] || break
+  done < target/queue/list
+  [ -n "$line" ] || { [ "$idle" ] || echo "$(date -u +%H:%M) nothing left to take; looking again every five minutes"; idle=yes; sleep 300; continue; }
+  idle=""
   if ! on_branch "$name.claim"; then
-    echo "$me" > target/runs/claim
-    # Lost the race, or no way through: look again, and after five tries run it unclaimed.
-    if put "$name.claim" target/runs/claim "$me takes $name"; then tries=0; else
-      tries=$((${tries:-0} + 1)); [ $tries -ge 5 ] || { sleep 3; continue; }
-      echo "$name runs unclaimed"
-    fi
+    echo "$me" > target/queue/claim
+    # Lost the race, or no way through: look again.
+    put "$name.claim" target/queue/claim "$me takes $name" || { sleep 5; continue; }
+    look
   fi
   title=$(echo "$line" | cut -d'|' -f2 | sed 's/^ *//;s/ *$//')
   run=$(echo "$line" | cut -d'|' -f3-)
-  for program in $(echo "$run" | grep -o 'target/abl/[a-z]*\.[a-z0-9]*' | sort -u); do
-    [ -x "$program" ] && continue
-    example=$(basename "$program" | cut -d. -f1)
-    cargo build --release -q -p sim-core --example "$example" && cp "target/release/examples/$example" "$program"
-  done
   echo "$(date -u +%H:%M) $name"
-  eval "tools/record-run.sh $name \"$title\" -- $run"
-  code=$?
+  code=1
+  if at_commit "$name"; then
+    code=0
+    rm -rf "$tree/target/abl"; mkdir -p "$tree/target/abl"
+    for program in $(echo "$run" | grep -o 'target/abl/[a-z]*' | sort -u); do
+      example=$(basename "$program")
+      # Straight to the file run, so that no older program can stand in for it.
+      (cd "$tree" && cargo build --release -q -p sim-core --example "$example" && cp "$CARGO_TARGET_DIR/release/examples/$example" "$program") || code=1
+    done
+    rm -f "$tree/docs/results/$name.md"
+    # The command comes from our own list, and is split and unquoted here once.
+    [ $code = 0 ] && { eval "set -- $run"; (cd "$tree" && exec tools/record-run.sh "$name" "$title" -- "$@"); code=$?; }
+  fi
   if [ $code -gt 128 ]; then
     # Stopped from outside, which says nothing against the run.
     echo "$(date -u +%H:%M) $name was stopped; start the queue again to go on"
     exit $code
   elif [ $code = 0 ]; then
-    for try in 1 2 3 4 5; do
-      look; put "$name.md" "docs/results/$name.md" "$me: $name" && break
-      sleep $((try * 3))
-    done
-    # It is safe on the branch now. Left here it would stand in the way of the
-    # next "git pull", which brings the same file.
-    look
-    if on_branch "$name.md" && ! git ls-files --error-unmatch "docs/results/$name.md" >/dev/null 2>&1; then
-      rm -f "docs/results/$name.md"
-    fi
+    cp "$tree/docs/results/$name.md" "target/queue/$name.md"
+    until look; on_branch "$name.md" || put "$name.md" "target/queue/$name.md" "$me: $name"; do sleep 30; done
+    rm -f "target/queue/$name.commit"
   else
-    touch "target/runs/$name.failed"
+    echo "$(date -u +%H:%M) $name failed; see target/queue/tree/target/runs/$name.md"
+    echo "$main" > "target/queue/$name.failed"
+    rm -f "target/queue/$name.commit"
+    look; put "$name.claim" "" "$me gives up $name"
   fi
 done
-echo "$(date -u +%H:%M) nothing left to take"
 
 ===== FILE: tools/try-each.sh =====
 
 #!/bin/sh
 # Runs one command once per overlay file, all at the same time, and prints what
-# each said in turn. "-" stands for no overlay.
+# each said in turn. "-" stands for no overlay. Fails if any of them did.
 #   tools/try-each.sh "a.toml b.toml -" command ... (the overlay goes last)
 overlays=$1; shift
 tmp=$(mktemp -d)
 n=0
+pids=""
+bad=0
 for o in $overlays; do
   n=$((n + 1))
   if [ "$o" = - ]; then "$@" > "$tmp/$n" 2>&1 & else "$@" "$o" > "$tmp/$n" 2>&1 & fi
+  pids="$pids $!"
 done
-wait
+for p in $pids; do wait "$p" || bad=$?; done
 n=0
 for o in $overlays; do n=$((n + 1)); echo "== $o"; cat "$tmp/$n"; done
 rm -r "$tmp"
+exit $bad
 
 ===== FILE: trials/ablation/demand_substitutes.toml =====
 
@@ -31028,6 +31311,134 @@ timber = { daily = 90.0, price = 1.45 }
 cloth = { daily = 45.0, price = 1.55 }
 salt = { daily = 70.0, price = 0.85 }
 furs = { daily = 15.0, price = 1.75 }
+
+===== FILE: trials/benchmarks/a_freight_1400.toml =====
+
+# Running costs that give the freight costs of historical_benchmarks.md, section 5.1,
+# where a wagon on a dirt road is 20 a tonne-kilometre: mule 30, river barge 4.5, canal
+# 3.5, cog 1.2, fluit 0.7, steamer 0.5, train 3.75. A steam barge has no row there: 3.
+
+[[transport]]
+name = "mule"
+cost_per_day = 0.54
+
+[[transport]]
+name = "river barge"
+cost_per_day = 12.6
+
+[[transport]]
+name = "cog"
+cost_per_day = 34.6
+
+===== FILE: trials/benchmarks/b_freight_1850.toml =====
+
+# Running costs that give the freight costs of historical_benchmarks.md, section 5.1,
+# where a wagon on a dirt road is 20 a tonne-kilometre: mule 30, river barge 4.5, canal
+# 3.5, cog 1.2, fluit 0.7, steamer 0.5, train 3.75. A steam barge has no row there: 3.
+
+[[transport]]
+name = "steam barge"
+cost_per_day = 33.6
+
+[[transport]]
+name = "steamer"
+cost_per_day = 66.0
+
+[[transport]]
+name = "train"
+cost_per_day = 225.0
+
+===== FILE: trials/benchmarks/c_baking_1850.toml =====
+
+# A steam bakery's hand feeds four times as many as a farmer's, not half as many
+# (historical_benchmarks.md, section 3.2: at least four to six times).
+[[recipe]]
+name = "steam bakery"
+per_worker = 80.0
+
+===== FILE: trials/benchmarks/d_machines.toml =====
+
+# Machines as strong as in history (historical_benchmarks.md, section 3.2): output of a
+# spinner 10 to 40 times the hand wheel's, of a weaver 4 to 8 times. Here 14 and 5.8, in
+# place of 3.6 for both. Lay over ablation/textile_machines_only.toml.
+[[recipe]]
+name = "spinner"
+upgrades = [{ name = "spinning jenny and water frame", gain = 12.6 }]
+
+[[recipe]]
+name = "weaver"
+upgrades = [{ name = "power looms", gain = 4.0 }]
+
+===== FILE: trials/benchmarks/e_machines_and_freight.toml =====
+
+# d_machines.toml, with the freight costs of a_ and b_freight for the continuous world.
+[[recipe]]
+name = "spinner"
+upgrades = [{ name = "spinning jenny and water frame", gain = 12.6 }]
+
+[[recipe]]
+name = "weaver"
+upgrades = [{ name = "power looms", gain = 4.0 }]
+
+# Running costs that give the freight costs of historical_benchmarks.md, section 5.1,
+# where a wagon on a dirt road is 20 a tonne-kilometre: mule 30, river barge 4.5, canal
+# 3.5, cog 1.2, fluit 0.7, steamer 0.5, train 3.75. A steam barge has no row there: 3.
+
+[[transport]]
+name = "mule"
+cost_per_day = 0.54
+
+[[transport]]
+name = "river barge"
+cost_per_day = 12.6
+
+[[transport]]
+name = "cog"
+cost_per_day = 34.6
+
+[[transport]]
+name = "fluit"
+cost_per_day = 38.6
+
+[[transport]]
+name = "canal barge"
+cost_per_day = 5.25
+
+[[transport]]
+name = "steam barge"
+cost_per_day = 33.6
+
+[[transport]]
+name = "steamer"
+cost_per_day = 66.0
+
+[[transport]]
+name = "train"
+cost_per_day = 225.0
+
+===== FILE: trials/benchmarks/f_freight_and_baking_1850.toml =====
+
+# Running costs that give the freight costs of historical_benchmarks.md, section 5.1,
+# where a wagon on a dirt road is 20 a tonne-kilometre: mule 30, river barge 4.5, canal
+# 3.5, cog 1.2, fluit 0.7, steamer 0.5, train 3.75. A steam barge has no row there: 3.
+
+[[transport]]
+name = "steam barge"
+cost_per_day = 33.6
+
+[[transport]]
+name = "steamer"
+cost_per_day = 66.0
+
+[[transport]]
+name = "train"
+cost_per_day = 225.0
+
+# A steam bakery's hand feeds four times as many as a farmer's, not half as many
+# (historical_benchmarks.md, section 3.2: at least four to six times).
+[[recipe]]
+name = "steam bakery"
+per_worker = 80.0
 
 ===== FILE: trials/bonds/a_loose.toml =====
 
@@ -31913,6 +32324,28 @@ to_households = 1.0
 [market]
 reserve_output = 1.25
 
+===== FILE: trials/living/e_household_at_seat.toml =====
+
+# Half of what lords pay out goes to the household at their seat, not across their lands.
+[elite]
+at_seat = 0.5
+
+===== FILE: trials/living/f_town_crafts.toml =====
+
+# Weaving, smelting and smithing kept to larger towns, as guild towns had them, so that
+# villages that grow go on buying from towns (review of v0.30.368). 30,000 people is a guess.
+[[recipe]]
+name = "weaver"
+min_people = 300
+
+[[recipe]]
+name = "smithy"
+min_people = 300
+
+[[recipe]]
+name = "bloomery"
+min_people = 200
+
 ===== FILE: trials/meat_1400.toml =====
 
 # Under test: meat from the sheep pastures, left alone for 46 days of Lent.
@@ -32250,12 +32683,12 @@ name = "Northern towns, 1400, real scale"
 "household_coin_per_head" = 0.8
 "workshop_cash" = 39.0
 "min_stock" = 1.3
-"people_per_stall" = 26
-"people_per_berth" = 195
+"people_per_stall" = 208
+"people_per_berth" = 1560
 
 [roads]
-"track_traffic" = 107.142857
-"road_traffic" = 428.571429
+"track_traffic" = 53.571429
+"road_traffic" = 214.285714
 
 [people]
 "alms_below" = 0.05
@@ -32495,7 +32928,7 @@ name = "Northern towns, 1400, real scale"
 
 [[store]]
 "name" = "granary"
-"space_per_head" = 0.6
+"space_per_head" = 1.1
 "least" = 260.0
 
 [[store]]
@@ -33630,8 +34063,9 @@ goods = { "cloth" = 2.0, "furs" = 3.0, "salted fish" = 4.0, "bread" = 4.0 }
 fashion_days = 180
 favourite_times = 2.5
 household_share = 0.05
-# Half of it at the seat, the rest across the lord's lands.
-at_seat = 0.5
+# None of it kept for the seat: all goes across the lord's lands, by people. (It said
+# half until v0.30.369, but the engine never read it.)
+at_seat = 0.0
 # Patrols against robbers and pirates, from the lords\' purses.
 patrol_share = 0.02
 patrol_cost = 2.0
@@ -34466,8 +34900,9 @@ goods = { "tools" = 1.0, "coal" = 3.0 }
 fashion_days = 180
 favourite_times = 2.0
 household_share = 0.05
-# Half of it at the seat, the rest across the lord's lands.
-at_seat = 0.5
+# None of it kept for the seat: all goes across the lord's lands, by people. (It said
+# half until v0.30.369, but the engine never read it.)
+at_seat = 0.0
 # Patrols against robbers and pirates, from the lords\' purses.
 patrol_share = 0.02
 patrol_cost = 2.0
@@ -36388,12 +36823,20 @@ impl Config {
             v.stores.material_ids = by_good(&v.stores.materials);
             v.room.material_ids = by_good(&v.room.materials);
         }
+        let prices: BTreeMap<String, f64> = self.goods.iter().map(|g| (g.name.clone(), g.base_price)).collect();
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
             tier.swap_ids = tier.goods.keys().map(|k| tier.instead.get(k).map(&index)).collect();
             tier.diet_ids = by_good(&tier.diet);
             let all: f64 = tier.spend.values().sum();
-            let part = |k: &str| tier.spend.get(k).map_or(0.0, |x| x / all.max(1e-9));
+            // A good that a region or trial adds, and `spend` does not name, weighs
+            // in by its cost, as those that are named do on the whole.
+            let cost = |k: &String| tier.goods.get(k).copied().unwrap_or(0.0) * prices.get(k).copied().unwrap_or(0.0);
+            let named: f64 = tier.goods.keys().filter(|k| tier.spend.contains_key(*k)).map(cost).sum();
+            let weight: f64 = tier.goods.keys().filter_map(|k| tier.spend.get(k)).sum();
+            let extra = |k: &String| if tier.spend.is_empty() || tier.spend.contains_key(k) || named <= 0.0 { 0.0 } else { cost(k) * weight / named };
+            let all = all + tier.goods.keys().map(extra).sum::<f64>();
+            let part = |k: &str| tier.spend.get(k).copied().unwrap_or_else(|| extra(&k.to_string())) / all.max(1e-9);
             tier.spend_goods = tier.goods.keys().map(|k| part(k)).collect();
             tier.spend_services = (!tier.spend.is_empty()).then(|| part("services"));
         }
@@ -36587,6 +37030,27 @@ impl Config {
             if !(v.per_year >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0) && share(v.killed) && share(v.houses_lost) && share(v.spreads)) {
                 return Err(format!("event '{}': numbers cannot be negative", v.name));
             }
+        }
+        let above = |x: f64| x > 0.0 && x.is_finite();
+        let least = |x: f64| x >= 0.0 && x.is_finite();
+        if self.events.iter().any(|v| !(share(v.treasury_levy) && share(v.levy) && share(v.muster) && least(v.peril_times))) {
+            return Err("event: treasury_levy, levy and muster must be from 0 to 1, and peril_times not negative".into());
+        }
+        if self.scale.as_ref().is_some_and(|x| !(above(x.people_per_head) && above(x.bulk_kg))) {
+            return Err("scale: people_per_head and bulk_kg must be positive".into());
+        }
+        if self.traders.grow.as_ref().is_some_and(|g| !(g.review_days > 0 && g.judged_days > 0 && above(g.payback_days) && least(g.living_meals))) {
+            return Err("traders.grow: days must be positive and living_meals not negative".into());
+        }
+        if self.merchants.as_ref().is_some_and(|m| !(m.payout_days > 0 && above(m.lot_days) && least(m.hold_days) && above(m.cargo_days) && least(m.freight) && least(m.buy_above_target))) {
+            return Err("merchants: payout_days, lot_days and cargo_days must be positive, and nothing negative".into());
+        }
+        let d = &self.market;
+        if !(d.credit_floats.is_none_or(above) && share(d.sweep) && share(d.own_food) && least(d.keep_floats) && d.least_people_priced >= 1) {
+            return Err("market: credit_floats and least_people_priced must be positive, sweep and own_food from 0 to 1, keep_floats not negative".into());
+        }
+        if let Some(b) = self.policies.bonds.iter().find(|b| b.until_year != 0 && b.until_year <= b.from_year) {
+            return Err(format!("policies.bonds: '{}' ends before it begins", b.name));
         }
         if self.stores.iter().filter(|k| k.goods.is_empty()).count() != 1 {
             return Err("store: exactly one must name no goods, to take the rest".into());
@@ -36847,6 +37311,23 @@ fn yes() -> bool {
     true
 }
 
+#[cfg(test)]
+mod spending {
+    use super::Config;
+
+    #[test]
+    fn a_good_added_to_a_basket_has_a_share_of_the_coin() {
+        let pack = include_str!("../../../packs/northern_1400.toml");
+        let layers = [include_str!("../../../trials/owners/candidate.toml"), include_str!("../../../trials/hearth_fuel.toml")];
+        let c = Config::parse_layers(pack, &layers).unwrap();
+        let timber = c.good_index("timber").unwrap();
+        for t in c.tiers.iter().filter(|t| !t.spend.is_empty()) {
+            let k = t.good_ids.iter().position(|g| g.0 == timber).unwrap();
+            assert!(t.spend_goods[k] > 0.0 && t.spend_goods[k] < 0.5, "{}: {}", t.name, t.spend_goods[k]);
+        }
+    }
+}
+
 ===== FILE: crates/core/src/crown.rs =====
 
 //! Taxes and lords. Coin households do not need is taxed at three levels. A
@@ -37070,10 +37551,11 @@ impl World {
         self.totals.minted += coin;
     }
 
-    /// All made so far at usual prices, less what was worked up or rotted.
+    /// All made here so far at usual prices, less what was worked up into other
+    /// goods or rotted. Houses, works and tools count, as what they are made of.
     pub(crate) fn output_so_far(&self) -> f64 {
         let t = &self.totals;
-        self.config.goods.iter().enumerate().map(|(g, good)| good.base_price * (t.made[g] - t.used[g] - t.spoiled[g])).sum()
+        self.config.goods.iter().enumerate().map(|(g, good)| good.base_price * (t.made[g] - t.made_abroad[g] - t.worked_up[g] - t.spoiled[g])).sum()
     }
 
     /// Takes stock of what the world made, once a year.
@@ -37104,6 +37586,10 @@ impl World {
         let tax = self.config.tax.clone();
         let mut realm = 0.0;
         for s in 0..self.settlements.len() {
+            // Nobody here rules over the markets beyond the sea.
+            if self.settlements[s].outside.is_some() {
+                continue;
+            }
             self.settle(s);
             self.give_alms(s);
             realm += self.poll_and_return(s);
@@ -37127,12 +37613,17 @@ impl World {
             // A town asks only for what its posts still need.
             let wanted = (self.posts_bill(s) + self.works_bill(s) - self.settlements[s].treasury).max(0.0);
             let lord = self.landlord(s);
-            let levies = [
+            let mut levies = [
                 (all * tax.town_rate).min(wanted),
                 if lord.is_some() { all * (tax.lord_rate + self.war_levy(s)).min(0.5) } else { 0.0 },
                 all * tax.realm_rate,
             ];
-            let due: f64 = levies.iter().sum();
+            // War on top of high rates may ask for more than there is.
+            let asked: f64 = levies.iter().sum();
+            if asked > all {
+                levies.iter_mut().for_each(|x| *x *= all / asked);
+            }
+            let due = asked.min(all);
             let town = &mut self.settlements[s];
             for (group, spare) in town.groups.iter_mut().zip(spare) {
                 group.purse -= due * spare / all;
@@ -37169,9 +37660,14 @@ impl World {
         for l in 0..self.lords.len() {
             let seat = self.lords[l].seat;
             // Servants, bailiffs and retainers are paid across the lord's
-            // lands, so that rent does not all gather at the seat.
-            let wages = self.lords[l].purse * elite.household_share;
+            // lands, but for those of the household itself, at the seat.
+            let mut wages = self.lords[l].purse * elite.household_share;
             self.lords[l].purse -= wages;
+            if elite.at_seat > 0.0 {
+                let here = wages * elite.at_seat;
+                self.settlements[seat].household_cash += here;
+                wages -= here;
+            }
             let held: Vec<usize> = (0..self.settlements.len()).filter(|&t| self.landlord(t) == Some(l)).collect();
             // Patrols on the lord's lands, whose pay is spent there.
             let bill = elite.patrol_cost * held.len() as f64;
@@ -37761,8 +38257,10 @@ impl Register {
                 .filter(|&p| !self.people[p as usize].female && (16..45).contains(&self.age(p)))
                 .collect();
             let called = (event.muster * men.len() as f64).round() as usize;
+            // Not the first household's men in every war.
+            let from = (w.day as usize).wrapping_mul(31).wrapping_add(t.town) % men.len().max(1);
             for k in 0..called.min(men.len()) {
-                self.note(men[k * men.len() / called.max(1)], What::Mustered, None);
+                self.note(men[(from + k * men.len() / called.max(1)) % men.len()], What::Mustered, None);
             }
         }
     }
@@ -37981,7 +38479,9 @@ impl Register {
                     _ => 12.0,
                 };
                 let under_arms = battle && !self.people[p as usize].female && (16..45).contains(&self.age(p));
-                (p, if under_arms { UNDER_ARMS } else { weight })
+                // Those called up today before their neighbours.
+                let called = under_arms && self.people[p as usize].events.iter().any(|e| e.day == w.day && matches!(e.what, What::Mustered));
+                (p, if called { 20.0 * UNDER_ARMS } else if under_arms { UNDER_ARMS } else { weight })
             })
             .collect();
         let total: f64 = living.iter().map(|p| p.1).sum();
@@ -38428,6 +38928,7 @@ impl World {
         self.settlements[from].household_cash -= carried;
         self.settlements[from].population -= party;
         self.settlements[from].moved_out += party;
+        self.settle(from);
 
         let goods = self.config.goods.len();
         let ruin = self.settlements.iter().position(|s| s.tile == tile);
@@ -38525,10 +39026,14 @@ impl World {
         };
         let text = format!("{} {done} from {}", self.settlements[id].name, self.settlements[from].name);
         self.tell(text);
+        // Its land first, as stocks and hands are planned by it.
+        self.share_land();
         self.retarget(id);
         self.staff(id);
         if ruin.is_none() {
             self.join_network();
+        } else {
+            self.open_stations();
         }
     }
 
@@ -38541,6 +39046,12 @@ impl World {
         town.harbour = old.harbour;
         town.houses = town.houses.max(old.houses);
         town.works = old.works;
+        // Its quays and halls still stand, and its mines are as far dug as they were.
+        for (work, _) in self.config.works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0) {
+            town.stalls += work.stalls;
+            town.berths += work.berths;
+        }
+        town.dug = old.dug;
         town.stock = old.stock;
         town.merchants = old.merchants;
         town.treasury += old.treasury;
@@ -38664,6 +39175,7 @@ const TEXT: &str = include_str!("../../../docs/settings_guide.toml");
 #[serde(rename_all = "lowercase")]
 pub enum Basis {
     Sourced,
+    Misfit,
     Broad,
     Guess,
     Engine,
@@ -38673,6 +39185,7 @@ impl Basis {
     pub fn text(self) -> &'static str {
         match self {
             Basis::Sourced => "From sources, in historical_benchmarks.md",
+            Basis::Misfit => "Sources give a figure, and the value here does not fit it yet",
             Basis::Broad => "General historical knowledge; no source noted yet",
             Basis::Guess => "An estimate, or tuned until the outcome looked right",
             Basis::Engine => "A device of the model, with no counterpart in history",
@@ -38688,6 +39201,9 @@ pub struct Entry {
     pub stands_for: String,
     #[serde(default)]
     pub higher: String,
+    /// What the sources say, and how the packs' values compare.
+    #[serde(default)]
+    pub source: String,
     pub basis: Basis,
 }
 
@@ -41188,6 +41704,10 @@ pub struct Totals {
     pub short_no_coin: Vec<f64>,
     pub short_no_stock: Vec<f64>,
     pub spoiled: Vec<f64>,
+    /// Part of `used` that workshops turned into something else, and part of
+    /// `made` that is the doing of markets over the sea.
+    pub worked_up: Vec<f64>,
+    pub made_abroad: Vec<f64>,
     pub shipped: Vec<f64>,
     /// Sold to and bought from the markets over the sea.
     pub exported: Vec<f64>,
@@ -41680,6 +42200,8 @@ impl World {
                 spoiled: zero.clone(),
                 shipped: zero.clone(),
                 exported: zero.clone(),
+                worked_up: zero.clone(),
+                made_abroad: zero.clone(),
                 imported: zero.clone(),
                 ordered_abroad: zero.clone(),
                 lost: zero.clone(),
@@ -42141,7 +42663,8 @@ made_by: vec![0.0; config.recipes.len()],
             let unsold = self.settlements[s].sites[w].unsold;
             units = units.min(self.room_for(s, output) + (days * capacity - unsold).max(0.0));
             if cost > 0.0 {
-                units = units.min(self.settlements[s].sites[w].cash.max(0.0) / (cost * 1.1));
+                let cash = self.settlements[s].sites[w].cash.max(0.0);
+                units = self.affordable(s, kind, units.min(cash / (cost * 1.1)), &larder, cash);
             }
             for k in 0..inputs {
                 let (g, n) = self.config.recipes[kind].input_ids[k];
@@ -42154,12 +42677,14 @@ made_by: vec![0.0; config.recipes.len()],
                         let (got, spent) = self.take(s, other, short * rate, f64::MAX);
                         self.settlements[s].sites[w].cash -= spent;
                         self.totals.used[other] += got;
+                        self.totals.worked_up[other] += got;
                         short -= got / rate;
                     }
                 }
                 let (got, spent) = self.take(s, g, short.max(0.0), f64::MAX);
                 self.settlements[s].sites[w].cash -= spent;
                 self.totals.used[g] += used + got;
+                self.totals.worked_up[g] += used + got;
                 self.settlements[s].sites[w].larder[k] -= used;
                 // Lay a little more by each day, from coin to spare.
                 let short = units * n * days - self.settlements[s].sites[w].larder[k];
@@ -44430,6 +44955,45 @@ impl World {
         self.draw(s, g, want, budget, false)
     }
 
+    /// What `want` units would cost a buyer without a limit, as `take` charges it.
+    fn bill(&self, s: usize, g: usize, want: f64) -> f64 {
+        let stock = self.settlements[s].stock[g];
+        let lot = want.min(stock);
+        if lot <= 1e-9 { 0.0 } else { self.area(s, g, stock - lot, stock, 0.0, FINE) * self.ask() }
+    }
+
+    /// What the inputs of `units` would cost, beyond those in the stockroom,
+    /// bought as `work` buys them.
+    fn inputs_bill(&self, s: usize, recipe: usize, units: f64, larder: &[f64]) -> f64 {
+        let r = &self.config.recipes[recipe];
+        let mut due = 0.0;
+        for (k, &(g, n)) in r.input_ids.iter().enumerate() {
+            let mut short = (units * n - larder[k]).max(0.0);
+            if let Some((other, rate)) = r.substitute_ids[k] {
+                if self.price(s, other) * rate < self.price(s, g) || self.settlements[s].stock[g] < short {
+                    due += self.bill(s, other, short * rate);
+                    short -= (short * rate).min(self.settlements[s].stock[other]) / rate;
+                }
+            }
+            due += self.bill(s, g, short);
+        }
+        due
+    }
+
+    /// `units`, or as many as `cash` pays the inputs of. Buying drives the price
+    /// up, and what stands in for an input may be dearer, so the day's price
+    /// alone does not tell.
+    pub(crate) fn affordable(&self, s: usize, recipe: usize, mut units: f64, larder: &[f64], cash: f64) -> f64 {
+        for _ in 0..8 {
+            let due = self.inputs_bill(s, recipe, units, larder);
+            if due <= cash {
+                return units;
+            }
+            units *= (cash / due).max(0.0) * 0.999;
+        }
+        0.0
+    }
+
     /// Buys from a market. With `reserved`, it will not go below its reserve.
     /// Returns the units got and the coin paid.
     pub(crate) fn draw(&mut self, s: usize, g: usize, want: f64, budget: f64, reserved: bool) -> (f64, f64) {
@@ -44815,6 +45379,7 @@ impl World {
                 town.stock[g] += change;
                 if change > 0.0 {
                     self.totals.made[g] += change;
+                    self.totals.made_abroad[g] += change;
                 } else {
                     self.totals.used[g] -= change;
                 }
@@ -47076,6 +47641,10 @@ fn traders_come_to_work_further_from_home() {
         // kept out of this test of wandering.
         c.market.mixed_cargo = false;
         c.outside.clear();
+        // Those who start anew or buy another vehicle take new rounds as well,
+        // and would swamp it.
+        c.traders.grow = None;
+        c.transports.truncate(1);
         c.traders.wander = wander;
         c.seed = seed;
         c.founding.chance = 0.0;
@@ -47090,12 +47659,13 @@ fn traders_come_to_work_further_from_home() {
             .filter(|(a, b)| a.mode == b.mode && b.known.iter().any(|k| a.known.iter().all(|o| o.0 != k.0)))
             .count()
     };
-    // Some rounds change anyway, when a trader buys another vehicle elsewhere.
+    // Some rounds change anyway.
     // One map swings widely, so many are added up: six were too few once
     // ships took days to load.
     let total = |wander: f64| crate::spread(1..=24, |seed| strayed(wander, seed)).iter().sum::<usize>();
-    // Well above the rate the packs set, whose effect is lost among the rounds
-    // that change anyway.
+    // Well above the rate the packs set. A fifth more take new rounds here; with
+    // every vehicle and carriers that come and go it was 3 to 4%, which 24 maps
+    // could not tell from chance (v0.30.369).
     let (with, without) = (total(0.2), total(0.0));
     assert!(with * 20 > without * 21, "{with} traders on new rounds with wandering, {without} without");
 }
@@ -47178,6 +47748,11 @@ fn a_deserted_village_is_settled_again() {
     // Everyone dies at once.
     w.settlements[empty].died += w.settlements[empty].population;
     w.settlements[empty].population = 0;
+    // What they had built and dug outlasts them.
+    w.settlements[empty].works.fill(1.0);
+    w.settlements[empty].dug.fill(5.0);
+    let quays: u32 = w.config.works.iter().map(|x| x.berths as u32).sum();
+    assert!(quays > 0);
     let money = w.total_money() - w.totals.minted;
     for _ in 0..1500 {
         w.step();
@@ -47188,6 +47763,8 @@ fn a_deserted_village_is_settled_again() {
     let town = &w.settlements[empty];
     assert!(town.population > 0, "nobody came back");
     assert_eq!((&town.name, town.tile), (&name, tile));
+    assert!(town.berths as u32 >= quays && town.dug.iter().all(|&d| d >= 5.0));
+    assert!(!w.holdings[empty].tiles.is_empty(), "settled without land");
     assert!(w.settlements.iter().enumerate().all(|(s, t)| s == empty || t.tile != tile));
     head_count(&w);
     assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
@@ -47613,6 +48190,27 @@ fn owners_keep_their_food_when_a_market_calls_in_its_losses() {
     };
     let (all, spared) = (after_a_loss(0.0), after_a_loss(1e6));
     assert!(spared > all + 1.0, "{spared} against {all}");
+}
+
+#[test]
+fn levies_never_take_more_than_there_is() {
+    let mut c = pack(0);
+    (c.tax.town_rate, c.tax.lord_rate, c.tax.realm_rate) = (0.9, 0.9, 0.9);
+    let w = run(c, 30);
+    for town in &w.settlements {
+        assert!(town.groups.iter().all(|g| g.purse >= -1e-6), "{} owes coin", town.name);
+    }
+}
+
+#[test]
+fn a_lords_household_spends_at_the_seat() {
+    let at_seats = |share: f64| {
+        let mut c = pack(0);
+        (c.elite.at_seat, c.elite.household_share) = (share, 0.5);
+        let w = run(c, 3);
+        w.lords.iter().map(|l| w.settlements[l.seat].household_cash).sum::<f64>()
+    };
+    assert!(at_seats(1.0) > at_seats(0.0));
 }
 
 /// Shops of one trade with each of its first two upgrades, after some years.
@@ -49047,13 +49645,18 @@ fn settings_page() -> String {
          `why` points to [decisions.md](decisions.md) (D-) or [open_questions.md](open_questions.md) (Q-).\n\
          What each setting stands for in history, and how well founded it is: [settings_guide.toml](settings_guide.toml).\n\n\
          ## Rules and switches\n\n\
-         Outside-market settings show only in trial files. \"default\" is what the engine takes if a pack says nothing.\n\n\
+         \"default\" is what the engine takes if a pack says nothing.\n\n\
          | Setting | 1400 | 1850 | default | since | why | What it does |\n| --- | --- | --- | --- | --- | --- | --- |\n",
     );
     for row in rows(&register, "setting") {
         let key = text(row, "key");
         let (a, b, d) = if key.starts_with("outside.") {
-            ("false".into(), "false".into(), "false".into())
+            // The first market beyond the sea stands for all: no pack sets these.
+            let at = |i: usize| {
+                let c = Config::parse(&sources[i]).expect("a pack");
+                value(&format!("{:#?}", c.outside[0]), key.trim_start_matches("outside."))
+            };
+            (at(0), at(1), at(0))
         } else {
             (value(&debug[0], key), value(&debug[1], key), default_of(&sources[0], key))
         };
@@ -59083,6 +59686,9 @@ pub fn about(ui: &mut Ui, key: &str) {
     }
     if !entry.higher.is_empty() {
         ui.label(format!("Higher: {}", entry.higher));
+    }
+    if !entry.source.is_empty() {
+        ui.label(format!("Sources: {}", entry.source));
     }
     if let Some(notes) = ui.data(|d| d.get_temp::<Notes>(notes_id())) {
         for (k, note) in notes.iter().filter(|(k, _)| guide::noted(k) == key) {

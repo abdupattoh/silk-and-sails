@@ -12,6 +12,7 @@ const TEXT: &str = include_str!("../../../docs/settings_guide.toml");
 #[serde(rename_all = "lowercase")]
 pub enum Basis {
     Sourced,
+    Misfit,
     Broad,
     Guess,
     Engine,
@@ -21,6 +22,7 @@ impl Basis {
     pub fn text(self) -> &'static str {
         match self {
             Basis::Sourced => "From sources, in historical_benchmarks.md",
+            Basis::Misfit => "Sources give a figure, and the value here does not fit it yet",
             Basis::Broad => "General historical knowledge; no source noted yet",
             Basis::Guess => "An estimate, or tuned until the outcome looked right",
             Basis::Engine => "A device of the model, with no counterpart in history",
@@ -36,6 +38,9 @@ pub struct Entry {
     pub stands_for: String,
     #[serde(default)]
     pub higher: String,
+    /// What the sources say, and how the packs' values compare.
+    #[serde(default)]
+    pub source: String,
     pub basis: Basis,
 }
 

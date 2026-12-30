@@ -142,6 +142,7 @@ impl World {
                 town.stock[g] += change;
                 if change > 0.0 {
                     self.totals.made[g] += change;
+                    self.totals.made_abroad[g] += change;
                 } else {
                     self.totals.used[g] -= change;
                 }

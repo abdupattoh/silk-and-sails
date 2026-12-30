@@ -432,8 +432,9 @@ goods = { "tools" = 1.0, "coal" = 3.0 }
 fashion_days = 180
 favourite_times = 2.0
 household_share = 0.05
-# Half of it at the seat, the rest across the lord's lands.
-at_seat = 0.5
+# None of it kept for the seat: all goes across the lord's lands, by people. (It said
+# half until v0.30.369, but the engine never read it.)
+at_seat = 0.0
 # Patrols against robbers and pirates, from the lords\' purses.
 patrol_share = 0.02
 patrol_cost = 2.0

@@ -123,6 +123,9 @@ pub fn about(ui: &mut Ui, key: &str) {
     if !entry.higher.is_empty() {
         ui.label(format!("Higher: {}", entry.higher));
     }
+    if !entry.source.is_empty() {
+        ui.label(format!("Sources: {}", entry.source));
+    }
     if let Some(notes) = ui.data(|d| d.get_temp::<Notes>(notes_id())) {
         for (k, note) in notes.iter().filter(|(k, _)| guide::noted(k) == key) {
             let which = k.strip_prefix(key).unwrap_or("");

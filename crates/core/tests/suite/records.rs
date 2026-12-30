@@ -71,13 +71,18 @@ fn settings_page() -> String {
          `why` points to [decisions.md](decisions.md) (D-) or [open_questions.md](open_questions.md) (Q-).\n\
          What each setting stands for in history, and how well founded it is: [settings_guide.toml](settings_guide.toml).\n\n\
          ## Rules and switches\n\n\
-         Outside-market settings show only in trial files. \"default\" is what the engine takes if a pack says nothing.\n\n\
+         \"default\" is what the engine takes if a pack says nothing.\n\n\
          | Setting | 1400 | 1850 | default | since | why | What it does |\n| --- | --- | --- | --- | --- | --- | --- |\n",
     );
     for row in rows(&register, "setting") {
         let key = text(row, "key");
         let (a, b, d) = if key.starts_with("outside.") {
-            ("false".into(), "false".into(), "false".into())
+            // The first market beyond the sea stands for all: no pack sets these.
+            let at = |i: usize| {
+                let c = Config::parse(&sources[i]).expect("a pack");
+                value(&format!("{:#?}", c.outside[0]), key.trim_start_matches("outside."))
+            };
+            (at(0), at(1), at(0))
         } else {
             (value(&debug[0], key), value(&debug[1], key), default_of(&sources[0], key))
         };

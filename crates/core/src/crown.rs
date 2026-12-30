@@ -219,10 +219,11 @@ impl World {
         self.totals.minted += coin;
     }
 
-    /// All made so far at usual prices, less what was worked up or rotted.
+    /// All made here so far at usual prices, less what was worked up into other
+    /// goods or rotted. Houses, works and tools count, as what they are made of.
     pub(crate) fn output_so_far(&self) -> f64 {
         let t = &self.totals;
-        self.config.goods.iter().enumerate().map(|(g, good)| good.base_price * (t.made[g] - t.used[g] - t.spoiled[g])).sum()
+        self.config.goods.iter().enumerate().map(|(g, good)| good.base_price * (t.made[g] - t.made_abroad[g] - t.worked_up[g] - t.spoiled[g])).sum()
     }
 
     /// Takes stock of what the world made, once a year.
@@ -253,6 +254,10 @@ impl World {
         let tax = self.config.tax.clone();
         let mut realm = 0.0;
         for s in 0..self.settlements.len() {
+            // Nobody here rules over the markets beyond the sea.
+            if self.settlements[s].outside.is_some() {
+                continue;
+            }
             self.settle(s);
             self.give_alms(s);
             realm += self.poll_and_return(s);
@@ -276,12 +281,17 @@ impl World {
             // A town asks only for what its posts still need.
             let wanted = (self.posts_bill(s) + self.works_bill(s) - self.settlements[s].treasury).max(0.0);
             let lord = self.landlord(s);
-            let levies = [
+            let mut levies = [
                 (all * tax.town_rate).min(wanted),
                 if lord.is_some() { all * (tax.lord_rate + self.war_levy(s)).min(0.5) } else { 0.0 },
                 all * tax.realm_rate,
             ];
-            let due: f64 = levies.iter().sum();
+            // War on top of high rates may ask for more than there is.
+            let asked: f64 = levies.iter().sum();
+            if asked > all {
+                levies.iter_mut().for_each(|x| *x *= all / asked);
+            }
+            let due = asked.min(all);
             let town = &mut self.settlements[s];
             for (group, spare) in town.groups.iter_mut().zip(spare) {
                 group.purse -= due * spare / all;
@@ -318,9 +328,14 @@ impl World {
         for l in 0..self.lords.len() {
             let seat = self.lords[l].seat;
             // Servants, bailiffs and retainers are paid across the lord's
-            // lands, so that rent does not all gather at the seat.
-            let wages = self.lords[l].purse * elite.household_share;
+            // lands, but for those of the household itself, at the seat.
+            let mut wages = self.lords[l].purse * elite.household_share;
             self.lords[l].purse -= wages;
+            if elite.at_seat > 0.0 {
+                let here = wages * elite.at_seat;
+                self.settlements[seat].household_cash += here;
+                wages -= here;
+            }
             let held: Vec<usize> = (0..self.settlements.len()).filter(|&t| self.landlord(t) == Some(l)).collect();
             // Patrols on the lord's lands, whose pay is spent there.
             let bill = elite.patrol_cost * held.len() as f64;

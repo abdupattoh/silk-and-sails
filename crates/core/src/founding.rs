@@ -81,6 +81,7 @@ impl World {
         self.settlements[from].household_cash -= carried;
         self.settlements[from].population -= party;
         self.settlements[from].moved_out += party;
+        self.settle(from);
 
         let goods = self.config.goods.len();
         let ruin = self.settlements.iter().position(|s| s.tile == tile);
@@ -178,10 +179,14 @@ impl World {
         };
         let text = format!("{} {done} from {}", self.settlements[id].name, self.settlements[from].name);
         self.tell(text);
+        // Its land first, as stocks and hands are planned by it.
+        self.share_land();
         self.retarget(id);
         self.staff(id);
         if ruin.is_none() {
             self.join_network();
+        } else {
+            self.open_stations();
         }
     }
 
@@ -194,6 +199,12 @@ impl World {
         town.harbour = old.harbour;
         town.houses = town.houses.max(old.houses);
         town.works = old.works;
+        // Its quays and halls still stand, and its mines are as far dug as they were.
+        for (work, _) in self.config.works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0) {
+            town.stalls += work.stalls;
+            town.berths += work.berths;
+        }
+        town.dug = old.dug;
         town.stock = old.stock;
         town.merchants = old.merchants;
         town.treasury += old.treasury;

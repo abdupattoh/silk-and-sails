@@ -73,7 +73,9 @@ over["market"] = {
     "people_per_berth": people(m["people_per_berth"]),
 }
 roads = pack["roads"]
-fewer = over["traders"]["count"] / pack["traders"]["count"]
+# The pack had 1,400 traders when its traffic figures were set. It opens with fewer
+# since carriers set up by themselves, but as many come to be on the roads.
+fewer = over["traders"]["count"] / 1400
 over["roads"] = scaled(roads, ["track_traffic", "road_traffic"], lambda x: x * fewer)
 p = pack["people"]
 over["people"] = scaled(p, ["alms_below", "travel_cost_per_day", "house_cost", "empty_house_cost"], head)

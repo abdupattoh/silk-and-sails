@@ -1,15 +1,21 @@
 #!/bin/sh
-# Works through a list of measurements, one after another. Any number of
-# machines can share one list: each claims a run on the branch "runs" before
-# it starts, and puts the result there after. Finished runs are left out, so
-# it can be started again if it was cut short. The run it was at then starts
-# again: a scorecard from the worlds it had finished, others from the beginning.
-#   nohup tools/run-queue.sh docs/run_queue.txt cloud >target/runs/queue.log 2>&1 &
-# The second word names the machine, for its claims; it is public. Each line of
-# the list: name | what is asked | command. "#" begins a remark. A program named
-# target/abl/... that is not there is built from the code as it stands. Leave
-# the trial files of waiting runs alone. A machine that will not come back
-# leaves its claim behind: take it back with
+# Works through docs/run_queue.txt, one measurement after another. Any number of
+# machines can share it: each claims a run on the branch "runs" before it starts,
+# and puts the result there after. Nothing has to be pulled or pushed by hand.
+#   nohup tools/run-queue.sh cloud >target/runs/queue.log 2>&1 &
+# The word names the machine, for its claims; it is public. When nothing is left
+# it looks again every five minutes, until it is stopped.
+#
+# Every run works in a copy of its own, target/queue/tree, at one commit of main:
+# the list, the programs, the packs and the trials all come from there. So work
+# going on in this folder cannot change a run, nor can "git pull". If it is cut
+# short, start the queue again: the run goes on at the commit it began with, a
+# scorecard from the worlds it had finished, others from the beginning.
+#
+# Each line of the list: name | what is asked | command. "#" begins a remark. A
+# program is named target/abl/EXAMPLE and is built from the run's own commit. A
+# run that fails is tried again only once main has moved on.
+# A machine that will not come back leaves its claim behind: take it back with
 #   tools/run-queue.sh --release NAME
 # To see who does what, and bring the results of every machine into docs/results:
 #   tools/run-queue.sh --collect
@@ -53,60 +59,75 @@ if [ "$1" = --collect ]; then
   done
   exit
 fi
-list=$1
-me=${2:?a name for this machine}
-mkdir -p target/runs target/abl
+me=${1:?a name for this machine}
+home=$PWD
+tree=$home/target/queue/tree
+export CARGO_TARGET_DIR="$home/target/queue/build"
+mkdir -p target/queue target/runs
 
-# Whether the run is done, or under way on another machine.
+# Whether the run is done, under way on another machine, or failed on this commit.
 taken() {
-  [ -e "docs/results/$1.md" ] || [ -e "target/runs/$1.failed" ] || on_branch "$1.md" && return 0
+  on_branch "$1.md" && return 0
+  [ "$(cat "target/queue/$1.failed" 2>/dev/null)" = "$main" ] && return 0
   on_branch "$1.claim" && [ "$(git show "$seen:$1.claim")" != "$me" ]
+}
+
+# Puts the copy at the commit a run began with, or at main as it is now.
+at_commit() {
+  commit=$(cat "target/queue/$1.commit" 2>/dev/null)
+  git cat-file -e "$commit^{commit}" 2>/dev/null || commit=$main
+  [ -e "$tree/.git" ] || { git worktree prune; rm -rf "$tree"; git worktree add -q --detach "$tree" "$commit" || return 1; }
+  git -C "$tree" checkout -q --force --detach "$commit" || return 1
+  echo "$commit" > "target/queue/$1.commit"
 }
 
 while :; do
   line=""
   look
+  git fetch -q origin main 2>/dev/null
+  main=$(git rev-parse refs/remotes/origin/main)
+  git show "$main:docs/run_queue.txt" > target/queue/list
   while IFS= read -r l; do
     case $l in "#"* | "") continue ;; esac
     name=$(echo "$l" | cut -d'|' -f1 | tr -d ' ')
     taken "$name" || { line=$l; break; }
-  done < "$list"
-  [ -n "$line" ] || break
+  done < target/queue/list
+  [ -n "$line" ] || { [ "$idle" ] || echo "$(date -u +%H:%M) nothing left to take; looking again every five minutes"; idle=yes; sleep 300; continue; }
+  idle=""
   if ! on_branch "$name.claim"; then
-    echo "$me" > target/runs/claim
-    # Lost the race, or no way through: look again, and after five tries run it unclaimed.
-    if put "$name.claim" target/runs/claim "$me takes $name"; then tries=0; else
-      tries=$((${tries:-0} + 1)); [ $tries -ge 5 ] || { sleep 3; continue; }
-      echo "$name runs unclaimed"
-    fi
+    echo "$me" > target/queue/claim
+    # Lost the race, or no way through: look again.
+    put "$name.claim" target/queue/claim "$me takes $name" || { sleep 5; continue; }
+    look
   fi
   title=$(echo "$line" | cut -d'|' -f2 | sed 's/^ *//;s/ *$//')
   run=$(echo "$line" | cut -d'|' -f3-)
-  for program in $(echo "$run" | grep -o 'target/abl/[a-z]*\.[a-z0-9]*' | sort -u); do
-    [ -x "$program" ] && continue
-    example=$(basename "$program" | cut -d. -f1)
-    cargo build --release -q -p sim-core --example "$example" && cp "target/release/examples/$example" "$program"
-  done
   echo "$(date -u +%H:%M) $name"
-  eval "tools/record-run.sh $name \"$title\" -- $run"
-  code=$?
+  code=1
+  if at_commit "$name"; then
+    code=0
+    rm -rf "$tree/target/abl"; mkdir -p "$tree/target/abl"
+    for program in $(echo "$run" | grep -o 'target/abl/[a-z]*' | sort -u); do
+      example=$(basename "$program")
+      # Straight to the file run, so that no older program can stand in for it.
+      (cd "$tree" && cargo build --release -q -p sim-core --example "$example" && cp "$CARGO_TARGET_DIR/release/examples/$example" "$program") || code=1
+    done
+    rm -f "$tree/docs/results/$name.md"
+    # The command comes from our own list, and is split and unquoted here once.
+    [ $code = 0 ] && { eval "set -- $run"; (cd "$tree" && exec tools/record-run.sh "$name" "$title" -- "$@"); code=$?; }
+  fi
   if [ $code -gt 128 ]; then
     # Stopped from outside, which says nothing against the run.
     echo "$(date -u +%H:%M) $name was stopped; start the queue again to go on"
     exit $code
   elif [ $code = 0 ]; then
-    for try in 1 2 3 4 5; do
-      look; put "$name.md" "docs/results/$name.md" "$me: $name" && break
-      sleep $((try * 3))
-    done
-    # It is safe on the branch now. Left here it would stand in the way of the
-    # next "git pull", which brings the same file.
-    look
-    if on_branch "$name.md" && ! git ls-files --error-unmatch "docs/results/$name.md" >/dev/null 2>&1; then
-      rm -f "docs/results/$name.md"
-    fi
+    cp "$tree/docs/results/$name.md" "target/queue/$name.md"
+    until look; on_branch "$name.md" || put "$name.md" "target/queue/$name.md" "$me: $name"; do sleep 30; done
+    rm -f "target/queue/$name.commit"
   else
-    touch "target/runs/$name.failed"
+    echo "$(date -u +%H:%M) $name failed; see target/queue/tree/target/runs/$name.md"
+    echo "$main" > "target/queue/$name.failed"
+    rm -f "target/queue/$name.commit"
+    look; put "$name.claim" "" "$me gives up $name"
   fi
 done
-echo "$(date -u +%H:%M) nothing left to take"

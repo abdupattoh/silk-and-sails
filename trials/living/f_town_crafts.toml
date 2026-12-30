@@ -1,0 +1,13 @@
+# Weaving, smelting and smithing kept to larger towns, as guild towns had them, so that
+# villages that grow go on buying from towns (review of v0.30.368). 30,000 people is a guess.
+[[recipe]]
+name = "weaver"
+min_people = 300
+
+[[recipe]]
+name = "smithy"
+min_people = 300
+
+[[recipe]]
+name = "bloomery"
+min_people = 200
