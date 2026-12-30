@@ -10,7 +10,7 @@ pub fn install(ctx: &egui::Context) {
     let spare = fonts.families[&FontFamily::Proportional].clone();
     for (name, bytes) in [
         ("fell", &include_bytes!("../fonts/IMFeENrm28P.ttf")[..]),
-        ("blackletter", &include_bytes!("../fonts/UnifrakturMaguntia-Book.ttf")[..]),
+        ("blackletter", &include_bytes!("../fonts/Almendra-Bold.ttf")[..]),
     ] {
         fonts.font_data.insert(name.into(), FontData::from_static(bytes).into());
         // The usual face stands in for any letter these lack.

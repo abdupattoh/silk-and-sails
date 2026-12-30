@@ -99,6 +99,12 @@ while :; do
       look; put "$name.md" "docs/results/$name.md" "$me: $name" && break
       sleep $((try * 3))
     done
+    # It is safe on the branch now. Left here it would stand in the way of the
+    # next "git pull", which brings the same file.
+    look
+    if on_branch "$name.md" && ! git ls-files --error-unmatch "docs/results/$name.md" >/dev/null 2>&1; then
+      rm -f "docs/results/$name.md"
+    fi
   else
     touch "target/runs/$name.failed"
   fi

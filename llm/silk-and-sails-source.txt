@@ -1,4 +1,4 @@
-Version: v0.30.367
+Version: v0.30.368
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -237,8 +237,8 @@ Files:
   crates/core/tests/suite/region.rs
   crates/app/Cargo.toml
   crates/app/build.rs
+  crates/app/fonts/OFL-almendra.txt
   crates/app/fonts/OFL-imfellenglish.txt
-  crates/app/fonts/OFL-unifrakturmaguntia.txt
   crates/app/src/art.rs
   crates/app/src/assets.rs
   crates/app/src/buildings.rs
@@ -489,6 +489,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-048 | v0.30.368 | owner: "the old english font is a bit too hard to read. Can we keep the old english / european feel but get a bit more readable font?" | Titles in the old eras are in Almendra Bold, a pen-drawn gothic face with letters of the usual modern shape, in place of UnifrakturMaguntia. Both are under the Open Font Licence. | | current |
 | D-047 | v0.30.366 | owner: "Make sure that tool settings have documentation that ties to history. I.e. one number might cover the influence of many factors in history but the toml should be editable and support the UI explaining every setting." Then: "Why not among the toml to keep it paired with the setting?", "there are many toml files as we expand into various regions I think" | What a setting means is told once, in `docs/settings_guide.toml`, for all packs and regions: what it does, what it stands for, what more of it brings, and how well founded it is. Why a pack, region or trial has its own value stands beside the value, in that file's `[notes]`. The app shows both. Tests fail on a setting with no entry, a note on no setting, and a region that changes a number without saying why. | Q-059 | current |
 | D-046 | v0.30.364 | owner: "Perhaps consider that control of rural migration was not fully economic. I.e feudalism, class etc." | Built as `policies.bonds`, off in every pack: dated law and custom that ties a share of villagers to the land, who then leave only when destitute, and has towns turn away a share of newcomers. A place of `free_from_people` heads or more is a town, whose own people are free. The older `policies.serfdom` holds everybody everywhere, townspeople too, for all time; it stays for the Controls. Trials in `trials/bonds/`. With it, `own_hands` on building: country people put up and keep their own houses without coin (Q-058). | R-041, Q-057 | under test |
 | D-045 | v0.30.362 | agent, under the owner's "Continue with roadmap please, code while tests run" | The scorecard now reports two sourced measures it had left out, which can veto a change by the rubric: the share of people in towns of 5,000 and more, and grain prices between towns. Both are far outside their bands in the 1400 pack as it is, so two trials are set up, in no pack: `trials/settlement/`. | Q-055, Q-056 | under test |
@@ -30860,6 +30861,12 @@ while :; do
       look; put "$name.md" "docs/results/$name.md" "$me: $name" && break
       sleep $((try * 3))
     done
+    # It is safe on the branch now. Left here it would stand in the way of the
+    # next "git pull", which brings the same file.
+    look
+    if on_branch "$name.md" && ! git ls-files --error-unmatch "docs/results/$name.md" >/dev/null 2>&1; then
+      rm -f "docs/results/$name.md"
+    fi
   else
     touch "target/runs/$name.failed"
   fi
@@ -49400,9 +49407,9 @@ fn main() {
     println!("cargo:rustc-env=APP_VERSION={version}");
 }
 
-===== FILE: crates/app/fonts/OFL-imfellenglish.txt =====
+===== FILE: crates/app/fonts/OFL-almendra.txt =====
 
-Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
+Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -49496,10 +49503,9 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-===== FILE: crates/app/fonts/OFL-unifrakturmaguntia.txt =====
+===== FILE: crates/app/fonts/OFL-imfellenglish.txt =====
 
-Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturMaguntia.
-Copyright (c) 2009, Peter Wiegel.
+Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -50206,7 +50212,7 @@ pub fn install(ctx: &egui::Context) {
     let spare = fonts.families[&FontFamily::Proportional].clone();
     for (name, bytes) in [
         ("fell", &include_bytes!("../fonts/IMFeENrm28P.ttf")[..]),
-        ("blackletter", &include_bytes!("../fonts/UnifrakturMaguntia-Book.ttf")[..]),
+        ("blackletter", &include_bytes!("../fonts/Almendra-Bold.ttf")[..]),
     ] {
         fonts.font_data.insert(name.into(), FontData::from_static(bytes).into());
         // The usual face stands in for any letter these lack.
