@@ -513,3 +513,26 @@ it is (mean 37%); 33, 34, 44, 29% with more pasture (mean 35%). Food is the
 same. Fewer towns empty (11 to 5 over the four worlds). So land for sheep is not
 what holds cloth back. Next suspects, not yet looked at: spinning and weaving
 (the yarn step, and the town size a craft needs) and coin to buy with.
+
+## The cloth chain, traced (v0.30.287)
+
+The 1400–1870 world, seed 2. Units a day, averaged over a year.
+
+| | 1402 | 1600 | 1800 | 1870 |
+|---|---|---|---|---|
+| Wool: pastures could make / made | 425 / 182 | 479 / 241 | 447 / 295 | 429 / 249 |
+| Yarn: spinners could make / made | 580 / 162 | 1,102 / 189 | 1,750 / 251 | 1,929 / 219 |
+| Cloth: weavers could make / made | 270 / 154 | 622 / 208 | 1,093 / 301 | 1,248 / 272 |
+| Cloth wanted | 186 | 335 | 527 | 609 |
+| Weaving held up for want of yarn and wool | 0% | 47% | 56% | 71% |
+
+Wool is the bottleneck: spinners and weavers have room and nothing to work.
+The pastures are half used for want of shepherds (hands allow 190 to 305 a day;
+the walk to the fields and misfortunes take little).
+
+In 1600 shepherds earn 8.6 coin a head a day against a town average of 5.2, and
+could expect 9.0 with one more, yet 190 of 247 monthly looks found room for
+more. Wool is 1.8 times its usual price in pasture towns and 4.3 times in
+weaving towns, so wool is not being carried across in step with the want for it.
+Not yet known: whether it piles up where it is shorn, and why movement into
+shepherding stops short while it still pays better.
