@@ -1,53 +1,18 @@
-<!-- A copy of the roadmap doc (https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N). Change both together. -->
+<!-- Plans only. This file is the roadmap; the former Claude Doc is frozen. -->
 
 # Trade world simulator: design
 
 Dec 26, 2026 · by the owner
 
-## Active roadmap (from v0.30.160)
+## Active roadmap (from v0.30.297)
 
-Aim: towns and villages grow where the land, the haul and the crafts put them, with no rule saying what goes where. Stages are described below.
+Plans only. Decisions are in [decisions.md](decisions.md), measurements in [results](results/README.md), what is switched on in [settings.md](settings.md), gaps in [open_questions.md](open_questions.md).
 
-1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
-2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
-   Graphics first for now: the street zoom (docs/street\_zoom.md) is in, all three stages (v0.30.218). Next: check it over the three eras, the three regions and a phone screen, then whatever the owner sees there. Also done (v0.30.228): turbo and jump-ahead with nothing drawn, and the engine speedups of docs/performance.md (partly: see the research record); houses named by sign, namesakes told apart, longer family lists. Before that, markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
-3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Units shown (v0.30.234, docs/units.md); checking them against records is still to do. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decided Dec 29 and done: both eras now use 2 km squares, a map of 240 by 150 km, about 10 people per km² in 1400 (v0.30.233). Still open: how births, deaths, towns and country should grow over centuries.
-4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works. Done (v0.30.237): 1850 vehicle loads in tonnes and cholera spreading like the plague. Clamp audit (docs/clamping\_audit.md): all seven tiers built behind switches, off (v0.30.239); long trials running. Next: judge each tier from the results and turn on what holds. Now building: the UI and Flows spec (docs/ui\_flows.md), five steps: (1) k and M figures, Families and Controls, eight KPI cards, folding charts; (2) a Flows page and charts of what is carried; (3) price swings and spreads; (4) outbreaks and population change; (5) techniques.
-**Market features built but not switched on (v0.30.283).** Mixed cargoes have since been switched on in both packs. Neither shipped pack uses these. "Noise" means no figure moved beyond chance over 8 maps and 30 years.
+**Now:** find which of the four PR 2 switches harms the poorest tenth (Q-017), and why the textile trial loses its people (Q-018).
 
-| Feature (setting) | What happened when tried | Where |
-| --- | --- | --- |
-| Ships and trains load from merchants' stores (merchants.sell_to_ships) | 1400 noise; 1850 slightly more hungry towns | both |
-| Stock workshops for the hands there are (market.stock_for_hands) | 1400 grain swing up, rest noise; 1850 no effect | both |
-| Steadier wages (market.wage_sweep) | food needs met fell 4 points in a 5-year check | both |
-| Cheaper surplus from poor towns, daily news from abroad, loads on fetching trips (market.poor_sell_cheaper, outside_news_daily, fetch_backhaul) | noise; 1850 slightly hungrier | both |
-| Loads count as demand (market.offtake_days) | 1400 more towns deserted; 1850 no harm on the second try | both |
-| Consignment when a market is out of coin (market.unpaid, consign_spoils_own) | much worse | both |
-| Small hungry towns order food (provision.deficit_below) | 1400 noise; 1850 other needs down 7.6 points | both |
-| Makers keep food for their own table (market.own_food) | other needs down 5 points | both |
-| Overseas demand counted as a port's own (market.export_demand) | no result recorded | both |
-| Move only for better wages (people.wage_pull) | noise | both |
-| Demand as worked, winter barn store, quay prices, market coin sweep | on in 1400; off in 1850, where each was noise or worse or was not tried alone | 1850 only |
+**Next:** run the textile machines without the death and sewer settings; report cloth, tools, work by sector and hold fill in the 30-year scorecard (Q-019).
 
-Also off, not market rules: decrees and crises, forests that regrow, river current, crowding deaths, inland canals (the one with a clear gain, +1.8 other needs), meat.
-
-5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ), with a copy in docs/research\_record.md.
-
-**Later: farms through the centuries.** Drawn now: open fields in blocks of strips (1400), a mix (1690) and hedged enclosures with farmsteads standing apart (1850). Still to do: enclosure as an event in the engine, raising yields and freeing labour, instead of a picture chosen by the year; fields that follow the season and rotation; 20th century consolidation (very large fields, tractors, silos, fewer farms); regional forms (burn-beating and small clearings in Finland; dry farming, olives, vines and terraces in Spain).
-
-**Research point: how fast disease spreads.** The 1400 pack now passes plague on less often (spreads 0.0035, was 0.008), so that population holds over 30 years on the 3 km map (1.06 times, was 0.96). The cost: other needs met falls from about 52% to 50% and the poorest tenth of towns eats about 1 point less. The value was chosen for its effect, not from evidence. To find out: how often and how far late-medieval plague really travelled, and why fewer deaths leave people worse supplied (land, work or cargo room).
-
-Speed, still open: buying and loading in bulk (changes results), goods switched on by age, long histories in fixed space, convoys, a background thread.
-
-Waiting on you: on Windows with WSL, confirm that changing the window’s size leaves no see-through copy.
-
-**Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
-
-**Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
-
-**Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
-
-**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Why ships sail empty (measured, v0.30.280): they carry one good, and a full hold is far more than a port can absorb; coin is a second limit. Proposed next: mixed cargoes, then dated canals, the 1400 to 1870 world and PR F. Mixed cargoes are in and on (v0.30.283). The 1400 to 1870 world runs as a trial: coin holds and each technology is taken up, but other needs fall from about 45% to 30-37% and people grow less than history. Why other needs fall is measured (mostly cloth output not keeping pace with people). More pasture does not help (tested). Cloth chain traced: wool is short, pastures lack shepherds and wool is not carried well to weaving towns. Next: find why wool does not move and why shepherding stops short, then PR F (archipelagos, silver trial); the two screen items (war bands and newly known ways on the charts, a market in debt said as such: done, v0.30.285).
+**Waiting on the owner:** Q-001 and Q-013 to Q-016 in [open_questions.md](open_questions.md).
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
@@ -485,3 +450,51 @@ Decided:
 - **Scale:** start at about 20 settlements and 2,000 traders, and avoid choices that block growth.
 - **Founding:** settlements appear when people move there, drawn by transport and resources, such as rivers, as happened historically.
 - **Second era:** rail and steam.
+
+## Archived at v0.30.297: the previous active section
+
+
+
+Aim: towns and villages grow where the land, the haul and the crafts put them, with no rule saying what goes where. Stages are described below.
+
+1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
+2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
+   Graphics first for now: the street zoom (docs/street\_zoom.md) is in, all three stages (v0.30.218). Next: check it over the three eras, the three regions and a phone screen, then whatever the owner sees there. Also done (v0.30.228): turbo and jump-ahead with nothing drawn, and the engine speedups of docs/performance.md (partly: see the research record); houses named by sign, namesakes told apart, longer family lists. Before that, markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
+3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Units shown (v0.30.234, docs/units.md); checking them against records is still to do. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decided Dec 29 and done: both eras now use 2 km squares, a map of 240 by 150 km, about 10 people per km² in 1400 (v0.30.233). Still open: how births, deaths, towns and country should grow over centuries.
+4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works. Done (v0.30.237): 1850 vehicle loads in tonnes and cholera spreading like the plague. Clamp audit (docs/clamping\_audit.md): all seven tiers built behind switches, off (v0.30.239); long trials running. Next: judge each tier from the results and turn on what holds. Now building: the UI and Flows spec (docs/ui\_flows.md), five steps: (1) k and M figures, Families and Controls, eight KPI cards, folding charts; (2) a Flows page and charts of what is carried; (3) price swings and spreads; (4) outbreaks and population change; (5) techniques.
+**Market features built but not switched on (v0.30.283).** Mixed cargoes have since been switched on in both packs. Neither shipped pack uses these. "Noise" means no figure moved beyond chance over 8 maps and 30 years.
+
+| Feature (setting) | What happened when tried | Where |
+| --- | --- | --- |
+| Ships and trains load from merchants' stores (merchants.sell_to_ships) | 1400 noise; 1850 slightly more hungry towns | both |
+| Stock workshops for the hands there are (market.stock_for_hands) | 1400 grain swing up, rest noise; 1850 no effect | both |
+| Steadier wages (market.wage_sweep) | food needs met fell 4 points in a 5-year check | both |
+| Cheaper surplus from poor towns, daily news from abroad, loads on fetching trips (market.poor_sell_cheaper, outside_news_daily, fetch_backhaul) | noise; 1850 slightly hungrier | both |
+| Loads count as demand (market.offtake_days) | 1400 more towns deserted; 1850 no harm on the second try | both |
+| Consignment when a market is out of coin (market.unpaid, consign_spoils_own) | much worse | both |
+| Small hungry towns order food (provision.deficit_below) | 1400 noise; 1850 other needs down 7.6 points | both |
+| Makers keep food for their own table (market.own_food) | other needs down 5 points | both |
+| Overseas demand counted as a port's own (market.export_demand) | no result recorded | both |
+| Move only for better wages (people.wage_pull) | noise | both |
+| Demand as worked, winter barn store, quay prices, market coin sweep | on in 1400; off in 1850, where each was noise or worse or was not tried alone | 1850 only |
+
+Also off, not market rules: decrees and crises, forests that regrow, river current, crowding deaths, inland canals (the one with a clear gain, +1.8 other needs), meat.
+
+5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ), with a copy in docs/archive/research\_record.md.
+
+**Later: farms through the centuries.** Drawn now: open fields in blocks of strips (1400), a mix (1690) and hedged enclosures with farmsteads standing apart (1850). Still to do: enclosure as an event in the engine, raising yields and freeing labour, instead of a picture chosen by the year; fields that follow the season and rotation; 20th century consolidation (very large fields, tractors, silos, fewer farms); regional forms (burn-beating and small clearings in Finland; dry farming, olives, vines and terraces in Spain).
+
+**Research point: how fast disease spreads.** The 1400 pack now passes plague on less often (spreads 0.0035, was 0.008), so that population holds over 30 years on the 3 km map (1.06 times, was 0.96). The cost: other needs met falls from about 52% to 50% and the poorest tenth of towns eats about 1 point less. The value was chosen for its effect, not from evidence. To find out: how often and how far late-medieval plague really travelled, and why fewer deaths leave people worse supplied (land, work or cargo room).
+
+Speed, still open: buying and loading in bulk (changes results), goods switched on by age, long histories in fixed space, convoys, a background thread.
+
+Waiting on you: on Windows with WSL, confirm that changing the window’s size leaves no see-through copy.
+
+**Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
+
+**Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
+
+**Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
+
+**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Why ships sail empty (measured, v0.30.280): they carry one good, and a full hold is far more than a port can absorb; coin is a second limit. Proposed next: mixed cargoes, then dated canals, the 1400 to 1870 world and PR F. Mixed cargoes are in and on (v0.30.283). The 1400 to 1870 world runs as a trial: coin holds and each technology is taken up, but other needs fall from about 45% to 30-37% and people grow less than history. Why other needs fall is measured (mostly cloth output not keeping pace with people). More pasture does not help (tested). Cloth chain traced: wool is short, pastures lack shepherds and wool is not carried well to weaving towns. Next: find why wool does not move and why shepherding stops short, then PR F (archipelagos, silver trial); the two screen items (war bands and newly known ways on the charts, a market in debt said as such: done, v0.30.285).
+

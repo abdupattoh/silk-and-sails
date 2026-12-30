@@ -11,22 +11,31 @@ the code is, before the slow steps.
    same way.
 4. Say in your replies, regularly, which version has been reached (`llm/VERSION.txt`).
 
+## Records: the repository is the only source of truth
+
+Read [docs/README.md](docs/README.md) first. Keep every record here and nowhere
+else: no Claude Docs, no private notes or memory files as a second copy. The two
+former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
+
+- **Before answering what is on, or why:** read `docs/settings.md`, `docs/decisions.md` and
+  `docs/open_questions.md`. Do not answer from memory. If the reason is not written, say so and
+  add a question.
+- **Measuring:** run through `tools/record-run.sh`, then add the row to `docs/results/README.md`.
+  Never edit an old result.
+- **Judging:** `docs/tuning_rubric.md` says which gate applies. Do not change it or the benchmarks
+  without the owner's approval.
+- **Changing a pack or adding a switch:** add the decision to `docs/decisions.md`, set `since` and
+  `why` in `docs/settings_register.toml`, then
+  `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::`.
+- **Every decision of the owner's** goes into `docs/decisions.md` in the same step, in their words.
+- **Anything unsure, unmeasured or half-remembered** goes into `docs/open_questions.md`.
+- The repository is public: leave out names, addresses and other personal details.
+
 ## Roadmap
 
-The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N, with a copy
-in `docs/roadmap.md`. Every change to the doc is made to the copy too, in the same step.
-
-- Keep it up to date. Update it when work is done, and before starting on the next step.
-- Keep the active section at the top short: what is being done, what is next, and what waits on
-  the owner.
-- Move finished and superseded entries to the archive section at the bottom, without rewording
-  them.
-
-## Research record
-
-The research record is the Claude Doc at https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ, with a
-copy in `docs/research_record.md`. Every finding goes into both, in the same step, as with the
-roadmap.
+`docs/roadmap.md` holds plans only. Keep the active section at the top short: what is being done,
+what is next, and what waits on the owner. Update it when work is done and before the next step.
+Move finished and superseded entries to the archive section at the bottom, without rewording them.
 
 ## Tests
 
@@ -51,11 +60,3 @@ that builds several worlds one after another uses `spread` (tests/suite/main.rs)
 
 The publish workflow runs the tests first, so a push that fails them does not reach the web page.
 Say which tests and measurements are still pending when handing over the file.
-
-## Research record
-
-Results and decisions are kept in the Claude Doc at
-https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ.
-
-- After work that measures something, add its result by version.
-- Record each decision of the owner's, and what became of each design argument.

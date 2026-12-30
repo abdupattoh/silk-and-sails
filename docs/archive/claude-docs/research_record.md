@@ -1,6 +1,8 @@
+> Frozen copy of the research record Claude Doc, exported at v0.30.296. Not kept up to date. One embedded widget was not exportable; the owner's name is removed.
+
 # Silk and Sails: research record
 
-Started Dec 28, 2026. A copy of the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ); the two are changed together.
+Dec 28, 2026 · @the owner
 
 ## Goal: match history, stay stable
 
@@ -234,53 +236,41 @@ Tiers 1 and 3a together in 1400 bring the grain price swing from 1.84 to 1.53 ti
 
 ## Clamp trials, second round (v0.30.260)
 
-Judged for retiring a clamp, no change beyond noise is good enough. 8 maps, 3
-histories each, 30 years; each against the usual game.
+Judged for retiring a clamp, no change beyond noise is good enough. 8 maps, 3 histories each, 30 years; each against the usual game.
 
 | Trial | Result | Verdict |
-|---|---|---|
-| 1400: protections, winter store, elasticity 1.0, trips by true length (`1_3b_6`) | other needs +3.9, poorest tenth +1.4, inequality -0.02; food, hunger, deserted and grain swing within noise (swing +0.12 ± 0.07) | safe; retires three clamps |
-| 1850: no 20-person floor, buy_above_target 0.8, trips by true length (`1850_unbundled`) | every measure within noise | safe |
+| --- | --- | --- |
+| 1400: protections, winter store, elasticity 1.0, trips by true length | other needs +3.9, poorest tenth +1.4, inequality -0.02; food, hunger, deserted and grain swing within noise (swing +0.12 ± 0.07) | safe; retires three clamps |
+| 1850: no 20-person floor, buy\_above\_target 0.8, trips by true length | every measure within noise | safe |
 | 1400: offtake, counted only where a town has no use of its own | other needs +2.8, but deserted +2.6 | still not safe |
 | 1850: the same | no harm beyond noise; grain swing -0.08, largest town +5.7 times the median | safe |
 | 1400: consignment paid above the float only | food -2.0, other needs -9.5, poorest tenth -15.5 | still worse |
 | 1850: the same | food -3.2, hungry towns +4.8, poorest tenth -16.2 | still worse |
 
-Hoarding was not what empties towns under offtake, and the emptied till was only
-part of what goes wrong under consignment (1400 other needs was -16 to -18
-before).
+Hoarding was not what empties towns under offtake, and the emptied till was only part of what goes wrong under consignment (1400 other needs was -16 to -18 before).
 
-## Stalls and berths stand nearly empty (v0.30.262, owner's question)
+## Stalls and berths stand nearly empty (v0.30.262, owner’s question)
 
 Average share in use over a year, all towns, one map of each pack:
 
 | Year | 1400 stalls | 1400 berths | Turned away a day, 1400 | 1850 stalls | 1850 berths |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | 10% | 0.9% | 26 | 4% | 4% |
 | 10 | 8% | 0.5% | 5 | 4% | 2% |
 | 30 | 8% | 1.6% | 0.5 | 3% | 2% |
 
-Why: room is laid out by population (a stall for every 2 model people, a berth
-for every 15) and public works add more, while the carriers who fill it are a
-fixed number (700 in 1400, 500 in 1850) that does not grow with the towns or
-their trade. Only visiting carriers take a place. Turning away, the signal for
-owners to build more, comes from a few crowded towns early on.
+Why: room is laid out by population (a stall for every 2 model people, a berth for every 15) and public works add more, while the carriers who fill it are a fixed number (700 in 1400, 500 in 1850) that does not grow with the towns or their trade. Only visiting carriers take a place. Turning away, the signal for owners to build more, comes from a few crowded towns early on.
 
-To investigate (not changed): carriers that grow with trade, and room sized by
-the carriers that call rather than by people.
+To investigate (not changed): carriers that grow with trade, and room sized by the carriers that call rather than by people.
 
-## Carriers that grow with trade, the same start in every era (owner's decision)
+## Carriers that grow with trade, the same start in every era (owner’s decision)
 
-Both packs now have the clamp switches on, 200 carriers at the outset, a stall
-for every 16 model people and a berth for every 120, and no free room as a town
-grows. A carrier gives up if it made less than two meals a day over 180 days;
-owners stake another where those of the town make that and enough to repay it in
-a year. The rehearsal grows the fleet, and day 1 opens with what it ends with.
+Both packs now have the clamp switches on, 200 carriers at the outset, a stall for every 16 model people and a berth for every 120, and no free room as a town grows. A carrier gives up if it made less than two meals a day over 180 days; owners stake another where those of the town make that and enough to repay it in a year. The rehearsal grows the fleet, and day 1 opens with what it ends with.
 
 15 years, 4 maps, against the live page before this:
 
 | Measure | 1400 before | 1400 now | 1850 before | 1850 now |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Food needs met | 95.9% | 94.9% | 96.0% | 95.6% |
 | Other needs met | 52.6% | 48.8% | 53.3% | 55.4% |
 | People, times the start | 1.03 | 1.04 | 1.13 | 1.15 |
@@ -289,250 +279,163 @@ a year. The rehearsal grows the fleet, and day 1 opens with what it ends with.
 
 Findings:
 
-- Judging a new carrier on price news alone ran away (200 to 2,600 in 30 years);
-  judging on what carriers actually make stays bounded.
-- A living of 1 to 6 meals gives 360 to 130 carriers in 1400; food holds at all
-  of them, other needs fall from 48.6% to 46.4% as the fleet shrinks.
-- A market aiming only at what its workshops use halves what city income adds to
-  a 3,000-person town (ratio 1.04 against 1.28 without it): idle shops order
-  little and stay idle. The test pins it off. To investigate.
-- 30 years, 8 maps, 3 histories, new packs against old. 1400: people +0.04 times
-  the start, food -0.45 points, hungry towns a year +0.12, poorest tenth +0.85;
-  other needs, deserted towns and grain swing within noise. 1850: hungry towns a
-  year +0.22 (from 0.72), everything else within noise. The 4-point fall in other
-  needs seen at 15 years on 4 maps does not show.
+- Judging a new carrier on price news alone ran away (200 to 2,600 in 30 years); judging on what carriers actually make stays bounded.
+- A living of 1 to 6 meals gives 360 to 130 carriers in 1400; food holds at all of them, other needs fall from 48.6% to 46.4% as the fleet shrinks.
+- A market aiming only at what its workshops use halves what city income adds to a 3,000-person town (ratio 1.04 against 1.28 without it): idle shops order little and stay idle. The test pins it off. To investigate.
+- Not yet measured with the full 30-year scorecard.
+
+30-year check (8 maps, 3 histories, new packs against old). 1400: people +0.04 times the start, food -0.45 points, hungry towns a year +0.12, poorest tenth +0.85; other needs, deserted towns and grain swing within noise. 1850: hungry towns a year +0.22 (from 0.72), everything else within noise. The 4-point fall in other needs seen at 15 years on 4 maps does not show.
 
 ## Hunger fixes, 30 years (v0.30.266)
 
-Eight maps, three histories, 30 years, each fix alone against the pack. The pack
-now has no least number of traders per town.
+Eight maps, three histories, 30 years, each fix alone against the pack. The pack now has no least number of traders per town.
 
 | Fix | 1400 | 1850 |
-|---|---|---|
-| Towns that cannot feed themselves order food (deficit_below 0.85) | all noise | other needs -7.6 points (worse); people +0.03 times the start |
+| --- | --- | --- |
+| Towns that cannot feed themselves order food (deficit\_below 0.85) | all noise | other needs -7.6 points (worse); people +0.03 times the start |
 | Alms floor in meals (1.5) | all noise | all noise |
 | Relief by hungry trade | all noise | all noise |
 | Winter yields in village siting | all noise | no difference at all |
 
-None earns switching on. Without the 3-trader floor the packs read within one
-standard error or so of v0.30.264 (not a paired comparison): 1400 food 96.3%
-against 96.4%, hungry towns a year 0.94 against 0.88; 1850 food 95.0% against
-95.0%, hungry 0.89 against 0.94.
+None earns switching on. Without the 3-trader floor the packs read within one standard error or so of v0.30.264 (not a paired comparison): 1400 food 96.3% against 96.4%, hungry towns a year 0.94 against 0.88; 1850 food 95.0% against 95.0%, hungry 0.89 against 0.94.
 
 ## Decrees, war and meat (v0.30.267-268)
 
-A `[policies]` table holds Lent, guild privilege, serfdom, a food price ceiling,
-embargoes and a great war; war events can seize town chests, make the ways
-dangerous and call up men. All off: speed-example fingerprints are unchanged.
+A policies table holds Lent, guild privilege, serfdom, a food price ceiling, embargoes and a great war; war events can seize town chests, make the ways dangerous and call up men. All off: speed-example fingerprints are unchanged.
 
-- Lent in the model: in a world's first spring, households replace meat mostly
-  with grain, pay much more for it and eat less fish, not more. By the second
-  Lent fish eaten is higher than without (47,500 against 45,100 units in 45
-  days). Meat is small beside fish: 1,900 units in the same days.
-- Meat from sheep pastures with Lent (trials/meat_1400.toml), 30 years, 8 maps,
-  3 histories, against the 1400 pack: **worse**. People -0.03 times the start,
-  hungry towns a year +0.28 (from 0.94), first towns deserted +2.9 points (from
-  1.4%), poorest tenth of towns -1.2 points of food, people in the country +1.4
-  points. Food and other needs within noise. The two briefs expected meat to
-  feed the hill villages; it does not, as set up here. Not put in the pack.
+- Lent in the model: in a world’s first spring, households replace meat mostly with grain, pay much more for it and eat less fish, not more. By the second Lent fish eaten is higher than without (47,500 against 45,100 units in 45 days). Meat is small beside fish: 1,900 units in the same days.
+- Meat from sheep pastures with Lent (trials/meat\_1400.toml), 30 years, 8 maps, 3 histories, against the 1400 pack: **worse**. People -0.03 times the start, hungry towns a year +0.28 (from 0.94), first towns deserted +2.9 points (from 1.4%), poorest tenth of towns -1.2 points of food, people in the country +1.4 points. Food and other needs within noise. The two briefs expected meat to feed the hill villages; it does not, as set up here. Not put in the pack.
 
-The same trial with meat and no Lent does nearly the same harm: hungry towns a
-year +0.30, first towns deserted +2.0 points, poorest tenth -1.1, people -0.03.
-So the meat is the cause, not the fast. Untested guess: meat shares the cellar
-with bread and fish, and the trial did not enlarge it.
+The same trial with meat and no Lent does nearly the same harm: hungry towns a year +0.30, first towns deserted +2.0 points, poorest tenth -1.1, people -0.03. So the meat is the cause, not the fast. Untested guess: meat shares the cellar with bread and fish, and the trial did not enlarge it.
 
 ## The corrected meat trial, and PR A (v0.30.271-273)
 
-The audit's fix for the meat trial (share the fish quota, pasture on plain and
-forest, cellar 14 a head, meat keeping 12 days, markets following what is eaten)
-against the 1400 pack, with a control of the last setting alone. 30 years, 8
-maps, 3 histories.
+The audit’s fix for the meat trial (share the fish quota, pasture on plain and forest, cellar 14 a head, meat keeping 12 days, markets following what is eaten) against the 1400 pack, with a control of the last setting alone. 30 years, 8 maps, 3 histories.
 
-| Against the pack | novelty_share 0.05 alone | With meat and Lent too |
-|---|---|---|
+| Against the pack | novelty\_share 0.05 alone | With meat and Lent too |
+| --- | --- | --- |
 | Food needs met | +0.84 points | +0.81 |
 | Other needs met | noise | +5.2 points |
 | First towns deserted (1.4% in the pack) | noise | +5.6 points |
 | Poorest tenth, food | +0.75 points | noise |
 | Grain dearest over cheapest month (1.91x) | +0.86 | +0.94 |
 
-Meat still empties first towns (about 5 points more than the control), so it
-stays out. The audit's `novelty_share = 0.2` changes nothing: the code takes the
-smaller of it and one over the number of foods. At 0.05, food and the poorest do
-better and grain prices swing much more; not switched on.
+Meat still empties first towns (about 5 points more than the control), so it stays out. The audit’s novelty\_share = 0.2 changes nothing: the code takes the smaller of it and one over the number of foods. At 0.05, food and the poorest do better and grain prices swing much more; not switched on.
 
-PR A is in: pin and rewind with a two-run comparison, deaths by cause, price
-spread across towns, ways of making a good, a price map lens and sickness
-routes. Speed-example fingerprints unchanged. Not done: war shading and
-from-year lines on the charts.
+PR A is in: pin and rewind with a two-run comparison, deaths by cause, price spread across towns, ways of making a good, a price map lens and sickness routes. Not done: war shading and from-year lines on the charts.
 
-## PR B to E of the audit (v0.30.275-277), all switched off
+## PR B to E of the audit (v0.30.275-279), all switched off
 
-- PR B: `market.stock_for_hands` (a market still calls for materials where
-  workers stand ready) lets the city-income test hold with demand following use,
-  without its old workaround. `merchants.sell_to_ships` lets ships and trains
-  load from merchants' stores. The audit expected holds to go from about 15% full
-  to 50-80%. Measured over 5 years: 1400 ships and trains 13% to 15%, 1850
-  unchanged at 21%. Something other than where the cargo sits keeps holds empty.
-- PR C: `regrow` on a recipe and `downstream`/`upstream` on a transport.
-- PR D: `crowding_from`, `crowding_deaths`, `unhoused_deaths`, and a canal barge
-  trial. The continuous 1400-1870 pack is not built.
-- PR E: `market.wage_sweep`. With 0.15 and `shared_income` 0.45, food needs met
-  fall from about 96% to 92% on every seed within 5 years. Do not adopt.
+- PR B: stock\_for\_hands lets the city-income test hold with demand following use. sell\_to\_ships lets ships and trains load from merchants’ stores. The audit expected holds to go from about 15% full to 50-80%. Measured over 5 years: 1400 ships and trains 13% to 15%, 1850 unchanged at 21%.
+- PR C: regrow on a recipe, downstream and upstream on a transport.
+- PR D: crowding and no-roof deaths, and a canal barge trial. The continuous 1400-1870 pack is not built.
+- PR E: wage\_sweep. At 0.15 with shared\_income 0.45, food needs met fall from about 96% to 92% on every seed within 5 years.
 - PR F (archipelago maps, silver trial): not started.
 
-The 30-year runs (8 maps, 3 histories):
-
-| Trial | Result |
-|---|---|
+| 30 years, 8 maps, 3 histories | Result |
+| --- | --- |
 | Stock workshops for ready hands, 1400 | grain swing 1.91x to 2.31x; the rest noise |
 | Same, 1850 | no effect: 1850 does not let demand follow use |
-| Ships load from merchants' stores, 1400 | all noise |
+| Ships load from merchants’ stores, 1400 | all noise |
 | Same, 1850 | hungry towns a year 0.89 to 1.09, poorest tenth -0.8 points |
-| Forests that regrow (deposit 400, regrow 0.35), 1400 | all noise |
-| River current (0.65 down, 1.45 up), 1400 | all noise |
+| Forests that regrow, 1400 | all noise |
+| River current, 1400 | all noise |
 | Canals and canal barges, 1400 | other needs +1.8 points, poorest tenth +0.4, grain swing +0.10x |
-| Town air (crowding and no roof), 1400 | people 1.10 to 0.88 times the start; the survivors eat better (other needs +7.7, hungry towns -0.5); first towns deserted +1.5 points |
+| Town air, 1400 | people 1.10 to 0.88 times the start; survivors eat better; first towns deserted +1.5 points |
 
-Canals are the only one that helps without a clear cost, and they are dated too
-early in the trial. Town air needs births set against it before it can be used:
-as it stands the country shrinks. None is switched on.
+Canals are the only one that helps without a clear cost, and they are dated too early in the trial. Town air needs births set against it before it can be used. None is switched on.
 
 ## Why ships sail so empty (v0.30.279, measured)
 
-Every loading by ships and trains was counted, years 5 to 10, 2 maps of each
-era, with a temporary counter.
+Every loading by ships and trains was counted, years 5 to 10, 2 maps of each era, with a temporary counter.
 
-| | 1400 | 1850 |
-|---|---|---|
+|  | 1400 | 1850 |
+| --- | --- | --- |
 | Hold filled at loading | 25% | 27% |
 | Stopped: buying raised the price to what the load would fetch | 59% | 51% |
 | Stopped: out of coin | 27% | 39% |
 | Stopped: hold full | 5% | 4% |
 | Stopped: stall empty, or the reserve kept for home | 9% | 6% |
 | Ship-days under way laden / empty / in port | 45 / 8 / 47% | 23 / 6 / 72% |
-| Water-borne bulk that goes as ordered shipments, not in traders' ships | 62% | 38% |
+| Water-borne bulk that goes as ordered shipments, not in traders’ ships | 62% | 38% |
 
-The root is size against market. One good to a voyage, and a full hold is this
-many days of a port town's use (median port):
+The root is size against market. One good to a voyage, and a full hold is this many days of a port town’s use (median port):
 
-| | grain | salted fish | salt | cloth | tools |
-|---|---|---|---|---|---|
+|  | grain | salted fish | salt | cloth | tools |
+| --- | --- | --- | --- | --- | --- |
 | 1400 cog (1600 bulk) | 8 | 19 | 65 | 333 | 2500 |
-| 1850 steamer (3000 bulk) | 12 | | | | 2608 |
+| 1850 steamer (3000 bulk) | 12 |  |  |  | 2608 |
 
-Coin is second. With capital_per_load 8 instead of 2, loads stopped for coin
-fall to 6% and 1%, fill rises only to 30% and 37% (cogs 16 to 25%, steamers 16
-to 25%), and the fleet is smaller, so less is carried in all.
+Coin is second. With capital\_per\_load 8 instead of 2, loads stopped for coin fall to 6% and 1%, fill rises only to 30% and 37% (cogs 16 to 25%, steamers 16 to 25%), and the fleet is smaller, so less is carried in all.
 
-Against the earlier guesses: leftover tails are a small part (holds under way
-read 17% and 25%, at loading 25% and 27%); shipments are a large flow of their
-own but would not by themselves stop a ship filling up.
+Against the earlier guesses: leftover tails are a small part (holds under way read 17% and 25%, at loading 25% and 27%); shipments are a large flow of their own but would not by themselves stop a ship filling up.
 
-Proposed: let a ship take several goods for the same port, filling the hold
-until none pays. Real cogs carried mixed cargoes. Not built.
+Proposed: let a ship take several goods for the same port, filling the hold until none pays. Real cogs carried mixed cargoes. Not built.
 
 ## Mixed cargoes, switched on (v0.30.283)
 
-Owner's decision to build them. 30 years, 8 maps, 3 histories.
+Owner’s decision to build them. 30 years, 8 maps, 3 histories.
 
-| | 1400 | 1850 |
-|---|---|---|
+|  | 1400 | 1850 |
+| --- | --- | --- |
 | Other needs met | +1.4 ± 0.6 points | noise |
 | Coin inequality (Gini) | -0.01 | noise |
 | All other figures | noise | noise |
 
-On in both packs. Holds are no fuller (boats 17% full under way before and after
-in 1400, 19% to 18% in 1850, 5 years, 2 maps), but boats land more: +8% in 1400,
-+27% in 1850. So a second good does not solve the empty holds; why the extra
-lots are so small is not yet measured. One side effect: the extra spread of
-trade rounds from wandering falls from 4% to 2% over 96 maps.
+On in both packs. Holds are no fuller (boats 17% full under way before and after in 1400, 19% to 18% in 1850, 5 years, 2 maps), but boats land more: +8% in 1400, +27% in 1850. So a second good does not solve the empty holds; why the extra lots are so small is not yet measured. One side effect: the extra spread of trade rounds from wandering falls from 4% to 2% over 96 maps.
 
-## Why meat hurt 1400: the owner's analysis, checked
+## Why meat hurt 1400: the owner’s analysis, checked
 
-Confirmed: a shepherd selling wool and meat would earn about 2.4 times a grain
-farmer's day at base prices. Measured (10 years, 4 maps, villages under 100
-heads, meat trial against its control): people in sheep pasture 3.8% to 9.9%,
-in grain farming 48.3% to 43.2%.
+Confirmed: a shepherd selling wool and meat would earn about 2.4 times a grain farmer’s day at base prices. Measured (10 years, 4 maps, villages under 100 heads, meat trial against its control): people in sheep pasture 3.8% to 9.9%, in grain farming 48.3% to 43.2%.
 
-Not shown: winter grain in those markets is about the same (2,342 to 2,324) and
-food needs met too (97.1% to 97.2%). The link from fewer grain hands to deserted
-villages is still open.
+Not shown: winter grain in those markets is about the same (2,342 to 2,324) and food needs met too (97.1% to 97.2%). The link from fewer grain hands to deserted villages is still open.
 
-Two corrections: sheep pasture has no winter loss in the pack (grain farm has
-0.6), and a byproduct's price does count in whether work is worth doing.
+Two corrections: sheep pasture has no winter loss in the pack (grain farm has 0.6), and a byproduct’s price does count in whether work is worth doing.
 
-For a later retry: pasture pay near a grain farmer's, salted meat that keeps the
-winter, and villages that hold autumn grain for spring. No recipe tying meat to
-grain farms.
+For a later retry: pasture pay near a grain farmer’s, salted meat that keeps the winter, and villages that hold autumn grain for spring. No recipe tying meat to grain farms.
 
 ## One world from 1400 to 1870, first run (v0.30.283)
 
 `trials/continuous_1400_1870.toml`, 2 seeds, before mixed cargoes were on.
 
-| | 1400 | 1700 | 1800 | 1850 | 1870 |
-|---|---|---|---|---|---|
+|  | 1400 | 1700 | 1800 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- |
 | People (seed 1 / 2) | 3,829 / 3,860 | 8,851 / 8,955 | 10,686 / 11,135 | 12,526 / 12,375 | 13,431 / 12,935 |
 | Food needs met | 100 / 100% | 93 / 96% | 97 / 96% | 92 / 84% | 96 / 91% |
 | Other needs met | 100 / 100% | 42 / 42% | 43 / 37% | 36 / 28% | 37 / 31% |
 
-Coin is conserved throughout. Canal barges appear after 1660, steam after 1825
-and trains after 1835, and by 1870 trains lead the fleet. It is a trial, not a
-history: people grow about 3.5 times where Europe grew more, other needs fall
-steadily, and one seed dips to 84% food around 1850. Not in it: coal on the
-hearth (`trials/hearth_fuel.toml`, only checked to run), sewers and crowding,
-and 1850's machines and goods.
+Coin is conserved throughout. Canal barges appear after 1660, steam after 1825 and trains after 1835, and by 1870 trains lead the fleet. It is a trial, not a history: people grow about 3.5 times where Europe grew more, other needs fall steadily, and one seed dips to 84% food around 1850. Not in it: coal on the hearth (`trials/hearth_fuel.toml`, only checked to run), sewers and crowding, and 1850’s machines and goods.
 
 ## Why other needs sink over 1400–1870 (v0.30.285)
 
-One world of the continuous trial (seed 2), one year counted at each date.
-Each figure is share of what is wanted that was had.
+One world of the continuous trial (seed 2), one year counted at each date. Each figure is share of what is wanted that was had.
 
 | Year | People | Salt | Salted fish | Cloth | Tools |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1402 | 3,879 | 54% | 47% | 81% | 42% |
 | 1600 | 6,983 | 53% | 41% | 61% | 42% |
 | 1800 | 10,985 | 56% | 40% | 56% | 33% |
 | 1850 | 11,855 | 52% | 40% | 42% | 37% |
 | 1870 | 12,689 | 54% | 40% | 45% | 39% |
 
-The fall is mostly cloth: output goes from 0.82 to 0.45 times what is wanted
-while people treble, and bare cloth markets rise from 0 to 18. Salt and salted
-fish are short from the start and slip a little. Each good is had about as fully
-as it is made, so this is output, not carriage, except for tools: they are short
-yet sell at 0.3 times their usual price by 1870, which is not yet explained.
+The fall is mostly cloth: output goes from 0.82 to 0.45 times what is wanted while people treble, and bare cloth markets rise from 0 to 18. Salt and salted fish are short from the start and slip a little. Each good is had about as fully as it is made, so this is output, not carriage, except for tools: they are short yet sell at 0.3 times their usual price by 1870, which is not yet explained.
 
-Likely but not tested: wool comes only from sheep on hill tiles, so it cannot
-grow with the people. To test: raise hill pasture, or let cloth use a second
-fibre (cotton, flax), and see whether cloth holds.
+Likely but not tested: wool comes only from sheep on hill tiles, so it cannot grow with the people. Salt pans need sea tiles, and fisheries sea or river, which limits them the same way. To test: raise hill pasture, or let cloth use a second fibre (cotton, flax), and see whether cloth holds.
 
-**Tested, and the pasture guess does not hold (v0.30.286).** The 1400–1870 world
-with sheep pasture on hills 4.0 and plain 1.0 (was hills 2.0) and twice the
-shepherds a head, 4 seeds each. Other needs met at the end: 26, 41, 52, 28% as
-it is (mean 37%); 33, 34, 44, 29% with more pasture (mean 35%). Food is the
-same. Fewer towns empty (11 to 5 over the four worlds). So land for sheep is not
-what holds cloth back. Next suspects, not yet looked at: spinning and weaving
-(the yarn step, and the town size a craft needs) and coin to buy with.
+**Tested, and the pasture guess does not hold (v0.30.286).** The 1400–1870 world with sheep pasture on hills 4.0 and plain 1.0 (was hills 2.0) and twice the shepherds a head, 4 seeds each. Other needs met at the end: 26, 41, 52, 28% as it is (mean 37%); 33, 34, 44, 29% with more pasture (mean 35%). Food is the same. Fewer towns empty (11 to 5 over the four worlds). So land for sheep is not what holds cloth back. Next suspects, not yet looked at: spinning and weaving (the yarn step, and the town size a craft needs) and coin to buy with.
 
 ## The cloth chain, traced (v0.30.287)
 
 The 1400–1870 world, seed 2. Units a day, averaged over a year.
 
-| | 1402 | 1600 | 1800 | 1870 |
-|---|---|---|---|---|
+|  | 1402 | 1600 | 1800 | 1870 |
+| --- | --- | --- | --- | --- |
 | Wool: pastures could make / made | 425 / 182 | 479 / 241 | 447 / 295 | 429 / 249 |
 | Yarn: spinners could make / made | 580 / 162 | 1,102 / 189 | 1,750 / 251 | 1,929 / 219 |
 | Cloth: weavers could make / made | 270 / 154 | 622 / 208 | 1,093 / 301 | 1,248 / 272 |
 | Cloth wanted | 186 | 335 | 527 | 609 |
 | Weaving held up for want of yarn and wool | 0% | 47% | 56% | 71% |
 
-Wool is the bottleneck: spinners and weavers have room and nothing to work.
-The pastures are half used for want of shepherds (hands allow 190 to 305 a day;
-the walk to the fields and misfortunes take little).
+Wool is the bottleneck: spinners and weavers have room and nothing to work. The pastures are half used for want of shepherds (hands allow 190 to 305 a day; the walk to the fields and misfortunes take little).
 
-In 1600 shepherds earn 8.6 coin a head a day against a town average of 5.2, and
-could expect 9.0 with one more, yet 190 of 247 monthly looks found room for
-more. Wool is 1.8 times its usual price in pasture towns and 4.3 times in
-weaving towns, so wool is not being carried across in step with the want for it.
-Not yet known: whether it piles up where it is shorn, and why movement into
-shepherding stops short while it still pays better.
+In 1600 shepherds earn 8.6 coin a head a day against a town average of 5.2, and could expect 9.0 with one more, yet 190 of 247 monthly looks found room for more. Wool is 1.8 times its usual price in pasture towns and 4.3 times in weaving towns, so wool is not being carried across in step with the want for it. Not yet known: whether it piles up where it is shorn, and why movement into shepherding stops short while it still pays better.

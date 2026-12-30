@@ -1,0 +1,583 @@
+# The register of settings. Values are not written here: the test
+# crates/core/tests/suite/records.rs reads them from the packs and writes
+# docs/settings.md. For each setting: since when its value has stood, and the
+# decision (D-, docs/decisions.md) or open question (Q-, docs/open_questions.md)
+# that explains it.
+
+# Optional settings that are numbers or content of a pack, not switches.
+not_rules = ["Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export"]
+
+[[setting]]
+key = "market.mixed_cargo"
+since = "v0.30.283"
+why = "D-024"
+what = "A boat fills its hold with further goods for the same port"
+
+[[setting]]
+key = "market.share_goods_budget"
+since = "v0.30.289"
+why = "D-026"
+what = "Coin short of the whole basket is split across all goods"
+
+[[setting]]
+key = "market.demand_substitutes"
+since = "v0.30.289"
+why = "D-026"
+what = "A town short of an input also stocks its stand-in"
+
+[[setting]]
+key = "market.stock_for_hands"
+since = "v0.30.275"
+why = "D-026"
+what = "Markets stock for the hands there are, not only what was made"
+
+[[setting]]
+key = "labour.free_craft_scale"
+since = "v0.30.289"
+why = "D-026"
+what = "Owners may grow a landless craft past its share a head"
+
+[[setting]]
+key = "provision.charter_carriers"
+since = "v0.30.294"
+why = "D-027"
+what = "Idle traders are hired to carry ordered cargoes"
+
+[[setting]]
+key = "traders.capital_by_value"
+since = "v0.30.294"
+why = "D-027"
+what = "Traders keep coin by what a hold of goods is worth (0 = off)"
+
+[[setting]]
+key = "outside.scale_with_people"
+since = "v0.30.293"
+why = "D-027"
+what = "Overseas markets grow as our people do"
+
+[[setting]]
+key = "market.demand_as_worked"
+since = "v0.30.264"
+why = "D-023"
+what = "Markets aim at what workshops use now (1400 only)"
+
+[[setting]]
+key = "market.hold_winter_store"
+since = "v0.30.264"
+why = "D-023"
+what = "Markets keep the winter barn store (1400 only)"
+
+[[setting]]
+key = "market.sub_day_routes"
+since = "v0.30.264"
+why = "D-023"
+what = "Trips are charged by true length, not whole days"
+
+[[setting]]
+key = "market.least_people_priced"
+since = "v0.30.264"
+why = "D-023"
+what = "Smallest town size used in pricing (1 = no floor)"
+
+[[setting]]
+key = "market.room_grows"
+since = "v0.30.264"
+why = "D-023"
+what = "Free stalls and berths as a town grows"
+
+[[setting]]
+key = "market.price_elasticity"
+since = "1400 v0.30.264; 1850 build 4"
+why = "D-023"
+what = "How hard prices answer scarcity"
+
+[[setting]]
+key = "provision.export.quay_prices"
+since = "v0.30.191"
+why = "D-019"
+what = "A glut on a quay sells at a price ships can pay"
+
+[[setting]]
+key = "market.freight_by_vehicle"
+since = "v0.30.163"
+why = "D-012"
+what = "Food orders and merchants pay by the vehicle that does the run"
+
+[[setting]]
+key = "market.credit_floats"
+since = "v0.30.170"
+why = "D-013"
+what = "A market in debt pays less, down to nothing at this many floats"
+
+[[setting]]
+key = "market.unpaid"
+since = "v0.30.169"
+why = "D-013"
+what = "What a market without coin does (credit, consign or wait)"
+
+[[setting]]
+key = "market.consign_spoils_own"
+since = "v0.30.239"
+why = "Q-011"
+what = "Under consignment, spoilage falls on the sender"
+
+[[setting]]
+key = "market.keep_floats"
+since = "v0.30.172"
+why = "D-014"
+what = "Floats of coin a market keeps before paying the town"
+
+[[setting]]
+key = "market.sweep"
+since = "v0.30.172"
+why = "D-014"
+what = "Share of spare market coin paid to the town a day"
+
+[[setting]]
+key = "provision.from_people"
+since = "v0.30.172"
+why = "D-014"
+what = "Smallest town that orders food (1850 value: see Q-004)"
+
+[[setting]]
+key = "provision.deficit_below"
+since = "v0.30.266"
+why = "Q-009"
+what = "Small hungry towns order food too (0 = off)"
+
+[[setting]]
+key = "merchants.buy_above_target"
+since = "v0.30.264"
+why = "D-023"
+what = "Merchants buy above this share of a market target"
+
+[[setting]]
+key = "merchants.sell_to_ships"
+since = "v0.30.275"
+why = "Q-009"
+what = "Ships and trains load from merchants' stores"
+
+[[setting]]
+key = "market.wage_sweep"
+since = "v0.30.277"
+why = "Q-009"
+what = "Share of a workshop's spare coin paid out a day (1 = all at once, the old rule)"
+
+[[setting]]
+key = "market.offtake_days"
+since = "v0.30.239"
+why = "Q-009"
+what = "Loads count as demand (0 = off)"
+
+[[setting]]
+key = "market.own_food"
+since = "v0.30.178"
+why = "Q-009"
+what = "Makers keep food for their own table (0 = off)"
+
+[[setting]]
+key = "market.export_demand"
+since = "v0.30.174"
+why = "Q-008"
+what = "Overseas demand counts as a port's own (0 = off)"
+
+[[setting]]
+key = "market.poor_sell_cheaper"
+since = "v0.30.239"
+why = "Q-009"
+what = "Poor towns sell surplus cheaper"
+
+[[setting]]
+key = "market.outside_news_daily"
+since = "v0.30.239"
+why = "Q-009"
+what = "News from abroad daily"
+
+[[setting]]
+key = "market.fetch_backhaul"
+since = "v0.30.239"
+why = "Q-009"
+what = "Loads taken on fetching trips"
+
+[[setting]]
+key = "labour.shared_income"
+since = "build 27"
+why = "Q-002"
+what = "Share of a trade's earnings that goes round the town"
+
+[[setting]]
+key = "labour.owners_share_by_labour"
+since = "v0.30.239"
+why = "Q-003"
+what = "Owners' share follows labour"
+
+[[setting]]
+key = "labour.stockroom_days"
+since = "v0.30.71"
+why = "Q-003"
+what = "Days of stock a workshop holds back (0 = off)"
+
+[[setting]]
+key = "labour.craft_intake"
+since = "v0.30.76"
+why = "Q-003"
+what = "Limit on how fast crafts take learners (0 = off)"
+
+[[setting]]
+key = "ownership.losses_from_owners_only"
+since = "v0.30.239"
+why = "Q-003"
+what = "Market losses fall on owners alone"
+
+[[setting]]
+key = "ownership.tithe"
+since = "v0.30.141"
+why = "Q-003"
+what = "Share of village land earnings sent to the lord's town"
+
+[[setting]]
+key = "people.wage_pull"
+since = "v0.30.186"
+why = "D-029"
+what = "Move only for comparable wages"
+
+[[setting]]
+key = "people.town_pull"
+since = "v0.30.91"
+why = "Q-003"
+what = "Pull of larger towns on movers"
+
+[[setting]]
+key = "people.own_labour"
+since = "v0.30.75"
+why = "Q-003"
+what = "Saving for households that build their own house"
+
+[[setting]]
+key = "people.alms"
+since = "v0.30.75"
+why = "Q-003"
+what = "Alms to the poor"
+
+[[setting]]
+key = "people.crowding_from"
+since = "v0.30.277"
+why = "D-025"
+what = "Town size above which crowding kills (0 = off)"
+
+[[setting]]
+key = "people.crowding_deaths"
+since = "v0.30.277"
+why = "D-025"
+what = "Extra deaths in crowded towns (0 = off)"
+
+[[setting]]
+key = "people.unhoused_deaths"
+since = "v0.30.277"
+why = "D-025"
+what = "Extra deaths without a roof (0 = off)"
+
+[[setting]]
+key = "tax.works_per_head"
+since = "v0.30.74"
+why = "Q-003"
+what = "Coin a head a day set aside for public works"
+
+[[setting]]
+key = "tax.duty"
+since = "v0.30.75"
+why = "Q-003"
+what = "Town duty on what a load fetches (0 = off)"
+
+[[setting]]
+key = "tax.poll"
+since = "v0.30.75"
+why = "Q-003"
+what = "Poll tax (0 = off)"
+
+[[setting]]
+key = "tax.relief_by_group"
+since = "v0.30.266"
+why = "Q-009"
+what = "Relief goes to the hungry trades"
+
+[[setting]]
+key = "traders.capital_per_load"
+since = "v0.30.179"
+why = "D-017"
+what = "Coin a trader keeps for each unit of hold"
+
+[[setting]]
+key = "traders.sell_floor"
+since = "v0.30.71"
+why = "Q-003"
+what = "A load is not sold below this share of cost"
+
+[[setting]]
+key = "map.winter_food"
+since = "v0.30.266"
+why = "Q-009"
+what = "Villages are sited for winter food"
+
+[[setting]]
+key = "market.stall_bulk_per_day"
+since = "1400 v0.30.195; 1850 v0.30.237"
+why = "D-030"
+what = "Bulk a stall loads or unloads in a day (loading takes time)"
+
+[[setting]]
+key = "market.berth_bulk_per_day"
+since = "1400 v0.30.195; 1850 v0.30.237"
+why = "D-030"
+what = "Bulk a berth loads or unloads in a day"
+
+[[setting]]
+key = "market.household_coin_per_head"
+since = "v0.30.150"
+why = "Q-003"
+what = "Coin households open with"
+
+[[setting]]
+key = "market.workshop_cash"
+since = "v0.30.150"
+why = "Q-003"
+what = "Coin a workshop opens with"
+
+[[setting]]
+key = "tax.town_rate"
+since = "v0.30.68"
+why = "Q-003"
+what = "Town tax on spare coin, at most"
+
+[[setting]]
+key = "tax.lord_rate"
+since = "v0.30.67"
+why = "Q-003"
+what = "Lord's levy on spare coin"
+
+[[setting]]
+key = "traders.patience_days"
+since = "v0.30.71"
+why = "Q-003"
+what = "Days a trader holds a load for a better price"
+
+[[setting]]
+key = "merchants.payout_days"
+since = "v0.30.169"
+why = "Q-003"
+what = "How often merchants pay out"
+
+[[setting]]
+key = "people.alms_below"
+since = "v0.30.75"
+why = "Q-003"
+what = "Fed share below which alms are given"
+
+[[setting]]
+key = "people.alms_meals"
+since = "v0.30.266"
+why = "Q-003"
+what = "Alms counted in meals (0 = in coin)"
+
+[[setting]]
+key = "labour.settle_days"
+since = "v0.30.62"
+why = "Q-003"
+what = "Days a new world is rehearsed"
+
+[[setting]]
+key = "labour.shop_hands"
+since = "v0.30.65"
+why = "Q-003"
+what = "Hands that make a workshop"
+
+[[setting]]
+key = "labour.shop_most"
+since = "v0.30.65"
+why = "Q-003"
+what = "Most workshops of a kind in a town"
+
+[[setting]]
+key = "labour.shop_outgrown"
+since = "v0.30.85"
+why = "Q-003"
+what = "When another workshop opens"
+
+[[setting]]
+key = "labour.shop_dwindled"
+since = "v0.30.85"
+why = "Q-003"
+what = "When a workshop closes"
+
+[[setting]]
+key = "labour.shop_worth_opening"
+since = "v0.30.85"
+why = "Q-003"
+what = "Smallest workshop worth opening"
+
+[[setting]]
+key = "labour.starved_share"
+since = "v0.30.85"
+why = "Q-003"
+what = "Share of hands below which a trade is starved"
+
+[[setting]]
+key = "map.food_land"
+since = "v0.30.163"
+why = "D-012"
+what = "Least food land at a village site"
+
+[[section]]
+key = "merchants"
+since = "v0.30.155"
+why = "D-010"
+
+[[section]]
+key = "provision"
+since = "v0.30.135"
+why = "D-007"
+
+[[section]]
+key = "ownership"
+since = "build 43"
+why = "Q-012"
+
+[[section]]
+key = "investment"
+since = "build 44"
+why = "Q-012"
+
+[[section]]
+key = "mint"
+since = "v0.30.146"
+why = "Q-003"
+
+[[section]]
+key = "haulage"
+since = "v0.30.163"
+why = "D-012"
+
+[[section]]
+key = "traders.grow"
+since = "v0.30.263"
+why = "D-023"
+
+[[trial]]
+file = "age_of_sail.toml"
+status = "trial only"
+why = "D-025"
+note = "Part of the continuous world; not in a shipped pack"
+
+[[trial]]
+file = "bulk_ships.toml"
+status = "off"
+why = "Q-009"
+note = "1400 noise; 1850 slightly more hungry towns"
+
+[[trial]]
+file = "canals.toml"
+status = "off"
+why = "Q-009"
+note = "The one with a clear gain (+1.8 other needs); dated too early in the trial"
+
+[[trial]]
+file = "charter.toml"
+status = "off"
+why = "D-027"
+note = "Failed 30 years (R-005, R-006)"
+
+[[trial]]
+file = "clamps/"
+status = "history"
+why = "D-022"
+note = "One file per clamp trial; the winners were switched on by D-023"
+
+[[trial]]
+file = "continuous_1400_1870.toml"
+status = "trial only"
+why = "D-025"
+note = "One world from 1400 to 1870 (R-003)"
+
+[[trial]]
+file = "cotton_1850.toml"
+status = "off"
+why = "D-013"
+note = "Owner's cotton-mill plan, tried and not adopted"
+
+[[trial]]
+file = "decrees_1618.toml"
+status = "off"
+why = "Q-009"
+note = "War, decrees and meat"
+
+[[trial]]
+file = "farm_tools.toml"
+status = "off"
+why = "Q-009"
+note = "Fewer villages deserted, about as much more hunger"
+
+[[trial]]
+file = "forest_limits.toml"
+status = "off"
+why = "Q-009"
+note = "All noise"
+
+[[trial]]
+file = "hearth_fuel.toml"
+status = "untested"
+why = "Q-007"
+note = "Canary only"
+
+[[trial]]
+file = "meat_1400.toml"
+status = "off"
+why = "Q-009"
+note = "More villages deserted"
+
+[[trial]]
+file = "mixed_cargo.toml"
+status = "adopted"
+why = "D-024"
+note = "Now on in both packs"
+
+[[trial]]
+file = "real_1400.toml"
+status = "trial only"
+why = "Q-010"
+note = "Real-scale towns; written by tools/real_scale.py"
+
+[[trial]]
+file = "river_current.toml"
+status = "off"
+why = "Q-009"
+note = "Noise"
+
+[[trial]]
+file = "smithy_1400.toml"
+status = "off"
+why = "D-013"
+note = "Owner's smithy plan; raised desertion"
+
+[[trial]]
+file = "textile_sanitary.toml"
+status = "off"
+why = "D-027"
+note = "Population collapsed (R-004)"
+
+[[trial]]
+file = "town_air.toml"
+status = "off"
+why = "Q-009"
+note = "People fell; needs births set against it"
+
+[[trial]]
+file = "uncap_crafts.toml"
+status = "off"
+why = "D-026"
+note = "Failed the gate (R-002, R-003, R-005, R-006)"
+
+[[trial]]
+file = "wage_smoothing.toml"
+status = "off"
+why = "Q-009"
+note = "Food needs fell 4 points"

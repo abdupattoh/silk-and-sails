@@ -1,0 +1,123 @@
+# Current settings
+
+**Generated; do not edit.** Written from the packs, the engine and
+[settings_register.toml](settings_register.toml) by `crates/core/tests/suite/records.rs`.
+It is current at whichever commit you are reading (version in `llm/VERSION.txt`).
+`since` is when the packs' value was last set, or for a setting no pack names, when it appeared.
+`why` points to [decisions.md](decisions.md) (D-) or [open_questions.md](open_questions.md) (Q-).
+
+## Rules and switches
+
+Outside-market settings show only in trial files. "default" is what the engine takes if a pack says nothing.
+
+| Setting | 1400 | 1850 | default | since | why | What it does |
+| --- | --- | --- | --- | --- | --- | --- |
+| `market.mixed_cargo` | true | true | false | v0.30.283 | D-024 | A boat fills its hold with further goods for the same port |
+| `market.share_goods_budget` | false | false | false | v0.30.289 | D-026 | Coin short of the whole basket is split across all goods |
+| `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
+| `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
+| `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
+| `provision.charter_carriers` | false | false | false | v0.30.294 | D-027 | Idle traders are hired to carry ordered cargoes |
+| `traders.capital_by_value` | 0.0 | 0.0 | 0.0 | v0.30.294 | D-027 | Traders keep coin by what a hold of goods is worth (0 = off) |
+| `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
+| `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
+| `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |
+| `market.sub_day_routes` | true | true | false | v0.30.264 | D-023 | Trips are charged by true length, not whole days |
+| `market.least_people_priced` | 1 | 1 | 20 | v0.30.264 | D-023 | Smallest town size used in pricing (1 = no floor) |
+| `market.room_grows` | false | false | true | v0.30.264 | D-023 | Free stalls and berths as a town grows |
+| `market.price_elasticity` | 1.0 | 1.0 | required | 1400 v0.30.264; 1850 build 4 | D-023 | How hard prices answer scarcity |
+| `provision.export.quay_prices` | true | false | false | v0.30.191 | D-019 | A glut on a quay sells at a price ships can pay |
+| `market.freight_by_vehicle` | true | true | false | v0.30.163 | D-012 | Food orders and merchants pay by the vehicle that does the run |
+| `market.credit_floats` | 64.0 | 64.0 | none | v0.30.170 | D-013 | A market in debt pays less, down to nothing at this many floats |
+| `market.unpaid` | Credit | Credit | Credit | v0.30.169 | D-013 | What a market without coin does (credit, consign or wait) |
+| `market.consign_spoils_own` | false | false | false | v0.30.239 | Q-011 | Under consignment, spoilage falls on the sender |
+| `market.keep_floats` | 2.0 | 1.0 | 1.0 | v0.30.172 | D-014 | Floats of coin a market keeps before paying the town |
+| `market.sweep` | 0.05 | 0.2 | 0.2 | v0.30.172 | D-014 | Share of spare market coin paid to the town a day |
+| `provision.from_people` | 300 | 1500 | required | v0.30.172 | D-014 | Smallest town that orders food (1850 value: see Q-004) |
+| `provision.deficit_below` | 0.0 | 0.0 | 0.0 | v0.30.266 | Q-009 | Small hungry towns order food too (0 = off) |
+| `merchants.buy_above_target` | 0.8 | 0.8 | 0.0 | v0.30.264 | D-023 | Merchants buy above this share of a market target |
+| `merchants.sell_to_ships` | false | false | false | v0.30.275 | Q-009 | Ships and trains load from merchants' stores |
+| `market.wage_sweep` | 1.0 | 1.0 | 1.0 | v0.30.277 | Q-009 | Share of a workshop's spare coin paid out a day (1 = all at once, the old rule) |
+| `market.offtake_days` | 0.0 | 0.0 | 0.0 | v0.30.239 | Q-009 | Loads count as demand (0 = off) |
+| `market.own_food` | 0.0 | 0.0 | 0.0 | v0.30.178 | Q-009 | Makers keep food for their own table (0 = off) |
+| `market.export_demand` | 0.0 | 0.0 | 0.0 | v0.30.174 | Q-008 | Overseas demand counts as a port's own (0 = off) |
+| `market.poor_sell_cheaper` | false | false | false | v0.30.239 | Q-009 | Poor towns sell surplus cheaper |
+| `market.outside_news_daily` | false | false | false | v0.30.239 | Q-009 | News from abroad daily |
+| `market.fetch_backhaul` | false | false | false | v0.30.239 | Q-009 | Loads taken on fetching trips |
+| `labour.shared_income` | 0.75 | 0.75 | required | build 27 | Q-002 | Share of a trade's earnings that goes round the town |
+| `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
+| `labour.stockroom_days` | 0.0 | 0.0 | 0.0 | v0.30.71 | Q-003 | Days of stock a workshop holds back (0 = off) |
+| `labour.craft_intake` | 0.0 | 0.0 | 0.0 | v0.30.76 | Q-003 | Limit on how fast crafts take learners (0 = off) |
+| `ownership.losses_from_owners_only` | false | false | false | v0.30.239 | Q-003 | Market losses fall on owners alone |
+| `ownership.tithe` | 0.2 | 0.2 | 0.0 | v0.30.141 | Q-003 | Share of village land earnings sent to the lord's town |
+| `people.wage_pull` | false | false | false | v0.30.186 | D-029 | Move only for comparable wages |
+| `people.town_pull` | 0.002 | 0.006 | 0.0 | v0.30.91 | Q-003 | Pull of larger towns on movers |
+| `people.own_labour` | 0.5 | 0.5 | 0.0 | v0.30.75 | Q-003 | Saving for households that build their own house |
+| `people.alms` | 0.002 | 0.002 | 0.0 | v0.30.75 | Q-003 | Alms to the poor |
+| `people.crowding_from` | 0 | 0 | 0 | v0.30.277 | D-025 | Town size above which crowding kills (0 = off) |
+| `people.crowding_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Extra deaths in crowded towns (0 = off) |
+| `people.unhoused_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Extra deaths without a roof (0 = off) |
+| `tax.works_per_head` | 0.04 | 0.04 | 0.0 | v0.30.74 | Q-003 | Coin a head a day set aside for public works |
+| `tax.duty` | 0.0 | 0.0 | 0.0 | v0.30.75 | Q-003 | Town duty on what a load fetches (0 = off) |
+| `tax.poll` | 0.0 | 0.0 | 0.0 | v0.30.75 | Q-003 | Poll tax (0 = off) |
+| `tax.relief_by_group` | false | false | false | v0.30.266 | Q-009 | Relief goes to the hungry trades |
+| `traders.capital_per_load` | 2.0 | 2.0 | 10.0 | v0.30.179 | D-017 | Coin a trader keeps for each unit of hold |
+| `traders.sell_floor` | 1.0 | 1.0 | 0.0 | v0.30.71 | Q-003 | A load is not sold below this share of cost |
+| `map.winter_food` | false | false | false | v0.30.266 | Q-009 | Villages are sited for winter food |
+| `market.stall_bulk_per_day` | 40.0 | 500.0 | 0.0 | 1400 v0.30.195; 1850 v0.30.237 | D-030 | Bulk a stall loads or unloads in a day (loading takes time) |
+| `market.berth_bulk_per_day` | 500.0 | 1500.0 | 0.0 | 1400 v0.30.195; 1850 v0.30.237 | D-030 | Bulk a berth loads or unloads in a day |
+| `market.household_coin_per_head` | 80.0 | 80.0 | 80.0 | v0.30.150 | Q-003 | Coin households open with |
+| `market.workshop_cash` | 300.0 | 300.0 | 300.0 | v0.30.150 | Q-003 | Coin a workshop opens with |
+| `tax.town_rate` | 0.1 | 0.1 | 0.0 | v0.30.68 | Q-003 | Town tax on spare coin, at most |
+| `tax.lord_rate` | 0.002 | 0.001 | 0.0 | v0.30.67 | Q-003 | Lord's levy on spare coin |
+| `traders.patience_days` | 20 | 20 | 0 | v0.30.71 | Q-003 | Days a trader holds a load for a better price |
+| `merchants.payout_days` | 30 | 30 | 30 | v0.30.169 | Q-003 | How often merchants pay out |
+| `people.alms_below` | 5.0 | 5.0 | 0.0 | v0.30.75 | Q-003 | Fed share below which alms are given |
+| `people.alms_meals` | 0.0 | 0.0 | 0.0 | v0.30.266 | Q-003 | Alms counted in meals (0 = in coin) |
+| `labour.settle_days` | 720 | 720 | 0 | v0.30.62 | Q-003 | Days a new world is rehearsed |
+| `labour.shop_hands` | 20.0 | 20.0 | 0.0 | v0.30.65 | Q-003 | Hands that make a workshop |
+| `labour.shop_most` | 4 | 4 | 0 | v0.30.65 | Q-003 | Most workshops of a kind in a town |
+| `labour.shop_outgrown` | 1.5 | 1.5 | 1.5 | v0.30.85 | Q-003 | When another workshop opens |
+| `labour.shop_dwindled` | 0.4 | 0.4 | 0.4 | v0.30.85 | Q-003 | When a workshop closes |
+| `labour.shop_worth_opening` | 2.0 | 2.0 | 2.0 | v0.30.85 | Q-003 | Smallest workshop worth opening |
+| `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
+| `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
+
+## Parts of the model a pack may leave out
+
+| Section | 1400 | 1850 | since | why |
+| --- | --- | --- | --- | --- |
+| `[merchants]` | on | on | v0.30.155 | D-010 |
+| `[provision]` | on | on | v0.30.135 | D-007 |
+| `[ownership]` | on | on | build 43 | Q-012 |
+| `[investment]` | on | on | build 44 | Q-012 |
+| `[mint]` | on | on | v0.30.146 | Q-003 |
+| `[haulage]` | on | on | v0.30.163 | D-012 |
+| `[traders.grow]` | on | on | v0.30.263 | D-023 |
+
+## Trial files
+
+Laid over a pack; none is part of one. `adopted` means its settings are now in the packs.
+
+| File in `trials/` | Status | why | Note | Sets |
+| --- | --- | --- | --- | --- |
+| `age_of_sail.toml` | trial only | D-025 | Part of the continuous world; not in a shipped pack | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; scenery: year; transport ×1; work ×1 |
+| `bulk_ships.toml` | off | Q-009 | 1400 noise; 1850 slightly more hungry towns | merchants: sell_to_ships |
+| `canals.toml` | off | Q-009 | The one with a clear gain (+1.8 other needs); dated too early in the trial | transport ×1; work ×1 |
+| `charter.toml` | off | D-027 | Failed 30 years (R-005, R-006) | provision: charter_carriers; traders: capital_by_value |
+| `clamps/` | history | D-022 | One file per clamp trial; the winners were switched on by D-023 | several |
+| `continuous_1400_1870.toml` | trial only | D-025 | One world from 1400 to 1870 (R-003) | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; transport ×5; work ×2 |
+| `cotton_1850.toml` | off | D-013 | Owner's cotton-mill plan, tried and not adopted | elite: goods; good ×2; merchants: goods; outside ×3; recipe ×1; tier ×2 |
+| `decrees_1618.toml` | off | Q-009 | War, decrees and meat | elite: goods; event ×1; good ×1; labour: craft_intake; name; policies: bannmeile_people, great_war, lent_days; recipe ×1; scenery: year; store ×1; tax: duty; tier ×2 |
+| `farm_tools.toml` | off | Q-009 | Fewer villages deserted, about as much more hunger | recipe ×2 |
+| `forest_limits.toml` | off | Q-009 | All noise | recipe ×1 |
+| `hearth_fuel.toml` | untested | Q-007 | Canary only | tier ×2 |
+| `meat_1400.toml` | off | Q-009 | More villages deserted | elite: goods; good ×1; market: novelty_share; name; policies: lent_days; recipe ×1; store ×1; tier ×2 |
+| `mixed_cargo.toml` | adopted | D-024 | Now on in both packs | market: mixed_cargo |
+| `real_1400.toml` | trial only | Q-010 | Real-scale towns; written by tools/real_scale.py | elite: goods, patrol_cost; founding: coin_per_head, max_towns, min_town, party; good ×4; investment: reserve_per_head, room; labour: shop_hands; map: rank, settlements; market; merchants: from_people, stake_per_head; name; outside ×2; people; provision: from_people; recipe ×15; roads: road_traffic, track_traffic; scale: people_per_head; service ×2; store ×3; tax: free_per_head, poll, works_per_head; tier ×2; traders: capital_per_load, count, starting_cash; transport ×4; work ×11 |
+| `river_current.toml` | off | Q-009 | Noise | transport ×1 |
+| `smithy_1400.toml` | off | D-013 | Owner's smithy plan; raised desertion | good ×2; merchants: goods; outside ×2; recipe ×5; tier ×2 |
+| `textile_sanitary.toml` | off | D-027 | Population collapsed (R-004) | outside ×1; people: crowding_deaths, crowding_from, deaths_per_year; recipe ×3; tier ×2; work ×1 |
+| `town_air.toml` | off | Q-009 | People fell; needs births set against it | people: crowding_deaths, crowding_from, unhoused_deaths |
+| `uncap_crafts.toml` | off | D-026 | Failed the gate (R-002, R-003, R-005, R-006) | labour: free_craft_scale; market: demand_substitutes, share_goods_budget, stock_for_hands |
+| `wage_smoothing.toml` | off | Q-009 | Food needs fell 4 points | labour: shared_income; market: wage_sweep |

@@ -1,4 +1,4 @@
-Version: v0.30.296
+Version: v0.30.297
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -7,9 +7,11 @@ Left out: Cargo.lock, built output, pictures and their table, and third-party li
 
 Files:
   README.md
+  docs/README.md
   docs/ages.md
   docs/cities.md
   docs/clamping_audit.md
+  docs/decisions.md
   docs/engine-performance-design.md
   docs/engine-performance-review.md
   docs/families.md
@@ -19,16 +21,26 @@ Files:
   docs/local_logistics.md
   docs/markets.md
   docs/merchants.md
+  docs/open_questions.md
   docs/ownership.md
   docs/performance.md
   docs/performance_status.md
   docs/public-posts-and-taxes.md
   docs/real-scale.md
-  docs/research_record.md
+  docs/results/R-001-speed-fingerprints.md
+  docs/results/R-002-canary-uncap.md
+  docs/results/R-003-diagnose-470y.md
+  docs/results/R-004-textile-470y.md
+  docs/results/R-005-scorecard-1400.md
+  docs/results/R-006-scorecard-1850-and-splits.md
+  docs/results/README.md
   docs/roadmap.md
   docs/seeding.md
+  docs/settings.md
+  docs/settings_register.toml
   docs/street_zoom.md
   docs/tools-and-technology.md
+  docs/tuning_rubric.md
   docs/ui_flows.md
   docs/units.md
   docs/zoom_and_growth.md
@@ -60,6 +72,7 @@ Files:
   tools/hooks/commit-msg
   tools/hooks/pre-commit
   tools/real_scale.py
+  tools/record-run.sh
   trials/age_of_sail.toml
   trials/bulk_ships.toml
   trials/canals.toml
@@ -133,6 +146,7 @@ Files:
   crates/core/tests/suite/ledger.rs
   crates/core/tests/suite/lent_meat.toml
   crates/core/tests/suite/main.rs
+  crates/core/tests/suite/records.rs
   crates/core/tests/suite/region.rs
   crates/app/Cargo.toml
   crates/app/build.rs
@@ -400,6 +414,10 @@ Towns still share news as a town-by-town table, which would need trimming in the
 
 Congestion on roads, shops between market and household, several warehouses a town, bridges, and training in professions.
 
+### Records
+
+Settings, decisions, measurements and how changes are judged: start at [docs/README.md](docs/README.md).
+
 ### Design documents
 
 - [Engine and performance design](docs/engine-performance-design.md), and
@@ -408,6 +426,33 @@ Congestion on roads, shops between market and household, several warehouses a to
 - [Ownership](docs/ownership.md)
 - [Public posts and taxes](docs/public-posts-and-taxes.md)
 - [Tools and technology](docs/tools-and-technology.md)
+
+===== FILE: docs/README.md =====
+
+# Records and design notes
+
+**This repository is the only record.** If something here disagrees with a chat,
+a memory or an older document, this repository wins; if two files here
+disagree, the one higher in this table wins, and the disagreement is noted in
+[open_questions.md](open_questions.md).
+
+| To know | Read | How it changes |
+| --- | --- | --- |
+| What the game really does now | `packs/*.toml` and the engine | by commits |
+| What is switched on, since when, and why | [settings.md](settings.md) | generated; a test fails if out of step |
+| Why it is that way, and who decided | [decisions.md](decisions.md) | add only |
+| What was measured | [results/](results/README.md) | new file per experiment, never edited |
+| How a change is judged | [tuning_rubric.md](tuning_rubric.md) | only with the owner's approval |
+| What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md) | only with the owner's approval |
+| What is unknown, unmeasured or unexplained | [open_questions.md](open_questions.md) | as found and as closed |
+| What is planned | [roadmap.md](roadmap.md) | plans only |
+| Old record, for history | [archive/](archive/) | frozen; never the current answer |
+
+The other files in this folder are design notes. They say what was intended
+when written, **not** what is built or switched on. Measurements inside them are
+older than the results folder and may be out of date.
+
+To see how the packs have changed: `git log --oneline -p -- packs/`.
 
 ===== FILE: docs/ages.md =====
 
@@ -876,6 +921,56 @@ Following CLAUDE.md, test and commit **one tier at a time**, running cargo test 
 | **5** | **Per-Good Consign Decay & Owner-Bounded Market Bailout** *(ROI #5)* | Unpaid::Credit shadow coin & credit_floats = 64.0 taper | Test unpaid = "consign": debts = 0, owed bounded (no upward drift), people within noise of baseline. |
 | **6** | **Route.exact_days Continuous Trip Economics** *(ROI #6)* | .ceil().max(1) 1-day minimum cost/speed tie | 1850 train & steamer adoption holds when steam_1850.toml moves to km_per_tile = 3.0. |
 | **7** | **Gentler Comfort Satiation & Capital-Weighted shared_income** *(ROI #7)* | comfort_plenty = 30 wall; owners taking workers' shared_income in 1850 | 1400 other needs met \uparrow (50% \to 58\%+); 1850 factory worker earns vs. servants \uparrow. |
+
+===== FILE: docs/decisions.md =====
+
+# Decisions
+
+Why the code and the packs are the way they are. **Add only.** To change a
+decision, add a new row and set the old one's status to `replaced by D-…`.
+
+- **Who**: `owner` (the project owner said so), `agent` (the coding agent chose,
+  applying a stated rule or inside a go-ahead), `both`.
+- **Ask**: the owner's words, shortened only where marked "…". Versions are the
+  build current when it was said or done.
+- Rows D-001 to D-023 were reconstructed on v0.30.296 from the owner's messages,
+  git history and the research record. Where the reason was not written down at
+  the time, it is in [open_questions.md](open_questions.md), not guessed here.
+
+Newest first.
+
+| ID | When | Who | Decision | Evidence | Status |
+| --- | --- | --- | --- | --- | --- |
+| D-030 | v0.30.195–197 | agent, on the roadmap | Loading takes time: stalls and berths handle a set bulk a day | no 30-year figure moved beyond noise ([archive](archive/research_record.md)) | current; values: [Q-003](open_questions.md) |
+| D-029 | v0.30.186 | agent | `people.wage_pull` left off: every 30-year figure within noise | [archive](archive/research_record.md), v0.30.186 | current |
+| D-028 | v0.30.296 | owner | "organize all in repo and as source of truth … We don't want to sets of records (Claude internal, repo) going forward. Only the repo please!" Note gaps and fuzzy memories for investigation. | owner's message | current |
+| D-027 | v0.30.296 | agent | Hired carriers, capital by cargo value, and the textile and sanitary trial stay off: each harms guard measures | [R-004](results/R-004-textile-470y.md), [R-005](results/R-005-scorecard-1400.md), [R-006](results/R-006-scorecard-1850-and-splits.md) | current |
+| D-026 | v0.30.296 | agent, applying D-025 | The four crafts-and-budget switches stay off: on 30 years the poorest tenth's food gets worse in both eras | [R-005](results/R-005-scorecard-1400.md), [R-006](results/R-006-scorecard-1850-and-splits.md) | current; open: [Q-001](open_questions.md) |
+| D-025 | v0.30.288 | owner (audit document) | Every new economic rule sits behind a default-off switch until paired checks show the gain. The four PR 2 switches are promoted only "if other needs met improves and poorest tenth / deserted hold steady or improve". A year may only unlock inventions or outside shocks. | rubric, gate C | current |
+| D-024 | v0.30.281–283 | owner | "Yes to mixed cargos for ships": built and on in both packs | 30 years: 1400 other needs +1.4 ± 0.6, rest noise ([archive](archive/research_record.md)) | current |
+| D-023 | v0.30.263–264 | owner | "switch on both, and make traders grow with trade. Agree on stalls and berths for 1400 with associated upgrade costs … Later start times would have more ready infra." Then: start every era with limited traders and berths. The safe clamp changes switched on. | [archive](archive/research_record.md), clamp trials and "Carriers that grow with trade" | current |
+| D-022 | v0.30.260 | owner (post-mortem document) | For removing an artificial clamp, no change beyond noise is good enough; a new feature still has to beat noise | rubric, gate B | current |
+| D-021 | v0.30.238 | owner | "implement changes, but gate them in settings, so we can make long background runs" | owner's message | current |
+| D-020 | v0.30.233 | owner | Map shrunk to 2 km squares to fit the people, both eras | [archive](archive/research_record.md), v0.30.233 | current |
+| D-019 | v0.30.191 | owner | "Yes turn quaY pricing on" (1400), for the export gains, though no scorecard figure moved beyond noise | [archive](archive/research_record.md), v0.30.186 and v0.30.191 | current |
+| D-018 | v0.30.181 | owner | "Yes to slower disease. Mark it as a research point" | [archive](archive/research_record.md) | current |
+| D-017 | v0.30.178–180 | owner | "apply them and show real-world figures on screen" (units, headcounts, ship loads) | [scale design](real-scale.md), [archive](archive/research_record.md) | current |
+| D-016 | v0.30.175 | owner | "Go ahead with crafts, and build the era transition with coke" | [archive](archive/research_record.md), v0.30.176 | current |
+| D-015 | v0.30.174 | owner | Export famines did happen but "should not be street state in healthy communities"; every era keeps a reserve; transitions between eras must succeed | [archive](archive/research_record.md), v0.30.175 | current |
+| D-014 | v0.30.172 | agent | 1400: towns order food from 300 people; markets keep 2 floats and sweep 0.05 a day | other needs +9.5, poorest tenth +2, desertion nearly ended ([archive](archive/research_record.md)) | current; open: [Q-004](open_questions.md) |
+| D-013 | v0.30.171 | owner | 64× market-credit taper on; consignment kept as a setting; smithy and cotton-mill plans not adopted | [archive](archive/research_record.md), v0.30.169–171 | current |
+| D-012 | v0.30.163 | agent | Haulage and freight priced by vehicle on in both packs; traders halved (seeding audit) | first towns emptied 23 of 162 before, 1 after ([archive](archive/research_record.md)) | current; open: [Q-005](open_questions.md) |
+| D-011 | v0.30.160 | owner | A farmstead belongs to the town whose land it works; local transport and spread-out crafts planned from the ACOUP notes | [local logistics](local_logistics.md) | current |
+| D-010 | v0.30.154 | owner | "the goal is matching historical reality … with enough knobs to match it, but also of course stability." Keep a record of results and decisions. Build warehouse-owning merchants. | owner's message | current |
+| D-009 | v0.30.151 | owner | Harbours, quays, berths, warehouses and markets are ordinary upgrades; inns and churches add to towns | owner's message | current |
+| D-008 | v0.30.139 | owner | Keep the roadmap updated; archive old items; note it in CLAUDE.md | owner's message | current |
+| D-007 | v0.30.134 | owner | Cities first; find why imports do not feed a big town. An age moves on by date plus investment, and may run early or late. | [ages](ages.md), [cities](cities.md) | current |
+| D-006 | v0.30.96 | owner | "Don't spend too much time on tuning, because it takes a long time to do." Background runs; focus on visuals | owner's message | current |
+| D-005 | build 36 | owner | Mine exhaustion is one more setting; details may live in TOML only | owner's message | current |
+| D-004 | build 34 | owner | 1850 output per worker raised to 18 | owner's message | check value still current: [Q-003](open_questions.md) |
+| D-003 | build 24 | owner | Households are occupation groups | owner's message | current |
+| D-002 | build 21 | owner | "no hard coded rules/sizes about markets. This is part of the modeling" | owner's message | current |
+| D-001 | build 3 | owner | Movement and settlement follow transport and resources on historical patterns; do not design out scaling | owner's message | current |
 
 ===== FILE: docs/engine-performance-design.md =====
 
@@ -1973,6 +2068,53 @@ about 3,100.
 - Ships still mostly sail nearly empty.
 - "Upkeep met 2%" seen in one large town: not looked into.
 
+===== FILE: docs/open_questions.md =====
+
+# Open questions and known gaps
+
+Things nobody should treat as settled. Each is either missing data, a
+measurement not made, or a reason not written down. Close one by adding a
+decision or a result, then mark it here with what closed it.
+
+## Waiting on the owner
+
+| ID | Question | Why it matters |
+| --- | --- | --- |
+| Q-001 | In gate C, does "poorest tenth … hold" mean "not worse by more than chance (2 standard errors)"? The agent reads it so. | Decides D-026 and later promotions |
+| Q-013 | What outranks what when measures disagree? No priority order was ever set. | Every mixed result |
+| Q-014 | Should the grain price swing be a guard measure in gate C? It is not, though the benchmarks give it a band. | A change could be promoted and break the band |
+| Q-015 | The benchmarks' 30-year bands are not met by the shipped packs (see [results](results/README.md)). Are they targets, or gates? | Read as gates, nothing could be promoted |
+| Q-016 | Should the owner's design documents (uploaded or pasted) be copied into this public repository as references? Only the benchmarks are in so far, plus earlier approved ones. Two ACOUP notes were never approved for adding. | Decisions cite them; without them the wording lives only in past chats |
+
+## Reasons not written down (found by searching, not remembered)
+
+| ID | What is unexplained |
+| --- | --- |
+| Q-002 | `labour.shared_income = 0.75` (build 27): no measurement chose 0.75. A lower value was later tried with wage smoothing and did harm. |
+| Q-003 | Values set when a feature was built, with no recorded comparison: town_pull (0.002 in 1400, 0.006 in 1850), alms, own_labour, works_per_head, duty, poll, tithe, sell_floor, stockroom_days, craft_intake, mint, losses and owners' share rules, 1850 price_elasticity, 1850 output per worker |
+| Q-004 | `provision.from_people` is 1500 in 1850 and 300 in 1400. D-014 explains only 1400. An audit said 1500 locks smaller 1850 ports out of ordering food. |
+| Q-005 | Haulage and freight by vehicle: switched on inside an agent commit; no owner wording found |
+| Q-006 | (closed on v0.30.296: merchants.buy_above_target is part of D-023) |
+| Q-012 | `ownership` and `investment` sections: built under go-aheads; no on/off comparison recorded |
+
+## Measurements missing or weak
+
+| ID | Gap |
+| --- | --- |
+| Q-007 | `hearth_fuel.toml` has only had a canary run |
+| Q-008 | `market.export_demand` has no recorded result |
+| Q-009 | Trials rejected on older builds (before mixed cargoes, v0.30.283) have not been rerun; their verdicts may no longer hold |
+| Q-010 | `real_1400.toml` is not kept in step with pack changes |
+| Q-011 | `market.consign_spoils_own` was never measured on its own |
+| Q-017 | Four switches were only tested together. Which one harms the poorest tenth, and which raises the 1400 grain swing, is not known. |
+| Q-018 | Why the population collapses in the textile trial is not isolated (suspect: crowding deaths from 1400, sewers only from 1845) |
+| Q-019 | The 30-year scorecard does not report cloth and tools met, workforce by sector or hold fill, which the benchmarks band |
+| Q-020 | 470-year runs used 2 worlds, not the 4 asked for, and have no error bars |
+| Q-021 | The hired-carrier rule takes only traders already in the seller's town, not those arriving within a day as the audit suggested |
+| Q-022 | The benchmark figures have not been checked against their sources |
+| Q-023 | Results before v0.30.296 keep no command or raw output, and are not all in version order |
+| Q-024 | Finland and Spain region packs have no target bands |
+
 ===== FILE: docs/ownership.md =====
 
 # Ownership and wealth
@@ -2979,599 +3121,924 @@ after 27 years than before these works.
 2. Then convert the packs and regions, the tests, and how population is shown
    (map dots, walled towns, barrels in the labels).
 
-===== FILE: docs/research_record.md =====
-
-# Silk and Sails: research record
-
-Started Dec 28, 2026. A copy of the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ); the two are changed together.
-
-## Goal: match history, stay stable
-
-The simulation has to reproduce historical life, with enough settings to tune it, and without running away or collapsing. Historical figures below are approximate, from memory, and still need sources.
-
-| What to match | History (approximate) | Simulation at v0.30.165 |
-| --- | --- | --- |
-| Share living in the country, 1400 | 80 to 90% | 60 to 75% in the real-scale trial |
-| Large northern port, 1400 | 10,000 to 40,000 | 12,100 without merchants, 18,700 with them (trial, one map, 40 years) |
-| Population over centuries | slow growth, broken by sharp losses | 1400 pack: slow growth through shocks, set by the death rate |
-| Hunger | recurring bad years | harvest failures occur; food met about 95 to 98% |
-| Shocks | plague, famine, fire, flood, war | all five exist; together they cost about 0.3% of the 1400 population a year |
-| Loss and regrowth of places | villages deserted and resettled | founding parties now settle ruins first; how often is not yet measured |
-
-Stability is judged by: coin and goods balance exactly, prices stay in range, and results are compared over several maps, not one.
-
-## Decisions of record
-
-These are the owner’s decisions, newest first.
-
-| Since | Decision | Status |
-| --- | --- | --- |
-| v0.30.160 | Local transport: haulage on the land, countryside on tiles (B and C), and porters in town | Agreed, not built |
-| v0.30.160 | Plan the ACOUP textile and iron notes, with crafts spread between village and town | Agreed, not built |
-| v0.30.154 | Keep this research record; aim at historical reality with tunable settings and stability | Built |
-| v0.30.154 | Merchants who own warehouse stock move it in bulk; look into grain price swings | Built |
-| v0.30.151 | Harbours, quays, berths, warehouses and markets are ordinary upgrades | Built |
-| v0.30.151 | Taverns, inns, monasteries, chapels and churches add to towns | Built |
-| v0.30.148 | Real headcounts, barrels and bulk transport; how population is shown may change | Trial only |
-| v0.30.148 | Order of work: draw big towns, then engine safeguards, then a trial pack | Built |
-| v0.30.134 | Cities first; find why imports do not feed a big town | Built |
-| v0.30.134 | An age moves on by an earliest date plus investment; a world may run early or late | Agreed, not built |
-| v0.30.141 | Tried from an outside analysis: toll by value, narrower food demand, stocking for staffed hands | Set aside |
-
-## Design arguments and what became of each
-
-Most of the real-scale note was adopted; most tuning ideas from the hinterland analysis showed no clear gain or are untried.
-
-### Real-scale populations, barrels and sprawling cities
-
-| Argument | What became of it |
-| --- | --- |
-| One unit is a barrel of 100 meals | In the trial pack only |
-| About 95,000 people in 1400, mostly in towns | Changed: with four people in five in towns it would starve. The trial has 80 villages |
-| A farmer grows 8.5 meals a day | Corrected: its own figures give 5.5, against 4.8 before |
-| Buy and load in lots in proportion | Built, in smaller steps (1%) so present worlds are unchanged |
-| Move in larger parties | Built: at least 1/500 of the town |
-| Working cash grows with a workshop | Built as a pack setting, not tied to output |
-| New coin as population grows | Built: struck monthly into the lords’ purses |
-| Cap named families, promote one on click | Cap of 1,000 households built; promotion not built |
-| Up to 3,000 houses, wall round the old 450, suburbs | Built (v0.30.149) |
-| Town dots and roofs on the map, mixed-age buildings | Not built |
-| Toll by value or bulk | Set aside: bulk would tax grain more than cloth or furs |
-
-### Farmland hinterlands and deeper value chains
-
-| Argument | What became of it |
-| --- | --- |
-| Toll in proportion to value | Tried at 4%: no consistent gain |
-| Narrower food demand (0.15) | Tried: no consistent gain |
-| Stock for the hands a workshop really has | Tried: no consistent gain |
-| Owners specialise a town; goods unlock over time; ordered recipes | Not tried |
-| Larger convoys and vehicles | Trial pack only |
-
-### Performance for fast-forwarding centuries
-
-The first pass made the engine 30 to 55% faster with identical results: daily caches, shared trader reports, faster route search and fewer redraws. A closed-form price sum was tried and gave nothing. Web worker, convoys, history compression and register batching are not built.
-
-### Local transport, textiles and iron (ACOUP review)
-
-Two notes, taken into the roadmap at v0.30.160. The owner agreed that a farmstead belongs to the town whose land it works, saving the daily walk but not the carrying, and that the regional towns stay so great ports import their food. Stages 1 and 2 are built (v0.30.162), with haulage on in the trial only. The notes’ historical figures are not yet checked.
-
-| Argument | What became of it |
-| --- | --- |
-| Haulage and walking over real terrain, each tile owned by one town | Planned, stage 1. Confirmed today: neighbouring towns count the same land |
-| Farmsteads on the worked tiles | Planned, stage 2, ahead of town streets to avoid starving towns |
-| Porters’ work grows with town size; paving shortens it | Planned, stage 3. Confirmed today: paving only changes the drawing |
-| Every street and household simulated as an agent | Set aside, as the note advises |
-| Village homespun, town-finished cloth; charcoal iron and tools in 1400 | Planned, stage 4 |
-| Household spinners and strikers shown on house cards | Planned, stage 4 |
-| Sorting of industry emerges with no location rules | A claim to test, not yet a result |
-
-### Food and labour (before v0.30)
-
-Food was tied to labour, with several kinds of food and grain eaten as porridge when bread is short. Each trade has its own output per worker.
-
-## Results by version
-
-Newest first. Sizes are people.
-
-**v0.30.176** (stage 4 crafts and the first era transition; owner’s decision to build them). Workshop kinds can have a first year; 1400 gains village spinning, iron mines, charcoal bloomeries and smithies, with coal and coke from 1710, and a start in 1690. The transition works: coke furnaces are running by about 1725 and on one map charcoal bloomeries fall from 138 workers to 14. Against no crafts, eight maps: food needs −0.5, hungry towns +0.3 a year, about 2% of first villages deserted, 5% of people from country to town. Spinning alone gives +3.6 other needs; iron costs 2.8. Findings on the way: a mine town gets only the base price, so ore and coal must be priced to pay a day’s wage; mine land worth under 1 a tile never opens a pit; fewer spinning places did not help.
-
-**v0.30.177–178.** The saved log now records coin by holder, goods made, spoiled and traded overseas, and workers by trade. Why villages empty under crafts: the same small villages shrink without them too; crafts push them to nothing. Negative results, eight maps: farmers eating their own crop, counted as earnings, costs 5 points of other needs and feeds the poorest towns less (without counting it as earnings, deserted villages go from 2% to 15%), so it is a setting left off; market coin limits of 1 or 3 floats change desertion by no more than noise; light farm tool wear lowers desertion slightly and raises hunger about as much (trials/farm\_tools.toml). Units: amounts per person are believable if a unit is small, but loads are then far too small (a mule carries under 2 kg of grain); read as one model person per 100, loads become plausible for carts (docs/units.md; owner to decide).
-
-**Scale measurements** (v0.30.178, eight maps, 30 years; [design](https://claude.ai/artifact/Dhx133H2JUneCD7NhuaU4q)). Real ship loads (barge 400, cog 1,600): other needs +3.8, poorest towns’ food −1.9, grain swing +0.20. 3 km map squares: other needs +8.9, poorest towns’ food +1.6. Both: other needs +12.6, grain swing +0.61, population growth −0.07, hunger and desertion unchanged. Neither moves the share of people outside towns.
-
-**Outside review of the scale design, checked and measured** (v0.30.178, eight maps, 30 years). Its ship calibration (cogs 1.5% of traders, barges 3.5%, dearer to buy and run, opening coin 2 a load, overseas markets 3 times) with 3 km squares: food +0.6, other needs +7.6, hungry towns −0.35, deserted villages −1.4, poorest towns’ food +1.8, grain swing unchanged, population growth −0.07. Halving disease spread and news reach restores population but loses most of the trade gain. Its fishing fix goes the wrong way: fishers rise from 10% to 13% of workshop workers. Unit weights corrected to 50 kg times bulk.
-
-**v0.30.179–180** (owner: apply the scale changes and show real figures). Eight maps: food 96.9 to 97.5%, other needs 44.9 to 52.5%, hungry towns 0.63 to 0.28 a year, deserted villages 2.3 to 0.9%, population after 30 years 1.03 to 0.96 times. Spain: food 99.2 to 98.5%. Fleet settles at about 6 cogs and 7 barges (boat owners move to wagons); overseas trade from about 590 to 1,270 tonnes a year. Three tests adjusted: richer households are now measured on all four wants (cloth is held back by yarn), and two thresholds were loosened (granary filling 1.15 to 1.1 times, traders straying 1.1 to 1.05 times).
-
-**v0.30.181** (continuous zoom, the zoom-and-growth spec’s PR 2). Also measured, eight maps against the current 1400 pack, none adopted. Slower disease spread (spreads 0.008 to 0.0035): population after 30 years +0.10 (to 1.06), other needs −2.4 points (to 50%), poorest tenth’s food −1.1. Slower hearing (hear\_days 15 to 6): population +0.02 (noise), food +0.28, other needs −2.5 (noise). Both together: population +0.12, food −0.7, other needs −5.2, hungry towns +0.32 a year. So the spec’s population target and its other-needs target (52%) are not met together by these settings. At street zoom the spec’s speed cap of one day a second is still far too fast to watch a cart: it crosses several kilometres a second.
-
-**v0.30.186: wage-driven moves and quay prices, both left off.** 1400 pack, 8 maps, 30 years. `people.wage_pull` (only move to a larger town where a day’s work buys at least 95% as much): every scorecard figure within noise; largest town over median -1.1 ± 0.9. Over 10 years moves fell 15% (8,875 to 7,505). `provision.export.quay_prices` (a glut on a quay sells at a price ships can pay): every figure within noise; over 10 years exports of timber +46%, cloth x2.4, furs +11%, grain +11%, salt -24%, salted fish almost gone. Neither clears two standard errors, so neither is on. Exports are not a scorecard figure, so quay prices may be worth a second look with one added.
-
-**v0.30.191.** The owner decided to switch quay prices on in the 1400 pack, on the export gains measured at v0.30.186 (over ten years timber up 46%, cloth 2.4 times, furs and grain up 11%, salt down 24%) although no scorecard figure moved beyond noise. Every test passes with it on. 1850 is unchanged. The owner also asked for animals drawn to scale (they had been drawn about twice life size), and supplied a specification for transport inside towns (docs/local\_logistics.md).
-
-**v0.30.195 to v0.30.197: loading takes time.** A stall handles 40 units of bulk a day and a berth 500 (1.5 times with a quay, 2.2 with harbour works); in practice only cogs and trains lie over. Scorecard, 8 maps and 30 years: no figure moves beyond noise in 1400 or 1850 (1400 other needs met -1.6 ± 1.3, the largest doubt), so it is switched on in both. One effect did show in a test: traders finding new rounds by wandering weakened from 19% to 11% more over eighteen maps, as those waiting on a load decide less often. The test’s margin is 5%; it now takes twelve maps instead of six.
-
-v0.30.199–200, local logistics PR 3 and PR 4 (drawing, plus the market hall now drawn in both packs). Full test suite passed at v0.30.200: 103 core, 19 app, 2 ignored. Seen on screen (1400, desktop): the looser market with sellers and buyers, porters carrying fish, and a great port’s quay and piers (forced in a temporary build). Not seen: the market hall, ordered-food convoys, queues, gate arrivals, phone layout.\
-\
-Still missing from the spec: beach landings do not anchor cogs 4 bu off; no inn or yard at the gate, no goods zones in the market, no fish stall row or station spur; farm carts go to market, not the granary; one convoy craft per pair of towns, not 1–3; the deferred PR 2 items (loaded on arrival, water on shipments, shipment bulk in loads). Of the spec’s tests only dry street connectivity is written (one coast, one seed, not 27 settlements). Seen and not fixed: wall towers stand on the quay, and counting houses did not show in the forced port.
-
-v0.30.201, markets reworked to docs/markets.md (drawing and asset files only; 20 app tests pass). Seen on screen: 1400 and 1850 squares, desktop, with the time held at morning. Not seen: 1600, the covered market hall, fish stalls on the landing, evening lamps, phone layout.\
-\
-Differs from the brief: the square is about 84 m by 70 m; no Weigh House or Corn Exchange; no coal or ore yard at the station; village squares are not separately checked.
-
-v0.30.202–204, drawing only; 21 app tests pass. Street wall closed (test: under a tenth of the square’s edge open apart from streets); counting houses, weigh house or corn exchange, inn, station yard and rails, farm carts, lighters, convoy strings; quays redrawn; boats and piers on one scale (1 unit = 15 m); phone town view fixed. Not seen on screen: corn exchange, rails and goods yard, inn, convoys, lighters, covered market hall. Known: people are drawn about four times their true height and carts about three times, to be visible.
-
-v0.30.205–206, drawing only; 22 app tests pass. Seen on screen in a build with every work done: brick market hall, corn exchange, station, rails, goods yard. Fixed: the town’s inn drawn as a second market hall; rails through houses; ferry boats crossing moored craft, and three of four bays sharing one spot at a single pier (the owner’s screenshot). The new berths are checked by test, not yet seen with ships in them. Still unseen: convoys, the added inn, ferry boats in motion.
-
-v0.30.207–208, drawing only; 22 app tests pass. From the owner’s screenshots: drying nets read as bare frames, now drawn with mesh, floats and leads (at 100 m zoom they can still pass for fences); people and carts showed over roofs because all movers were drawn after all buildings. Movers are now drawn in depth order with buildings, and houses keep further from streets at the square. Seen: town and market still draw. Not seen: a mover passing behind a house in close-up.
-
-v0.30.209–210, drawing only; 23 app tests pass. From the owner’s screenshots: carts ran onto the pier and over sand, so there is now a landing store that carts stop at, porters beyond it, and a gravel and timber hard over a beach (seen). Boats crossed each other and the breakwater: each bay now has its own lane, and a great port is entered by the harbour mouth (checked by tests). The great-port view was opened with the port forced; no boat called while it was watched, so the new routes are not yet seen on screen.
-
-v0.30.212–218, street zoom (spec in docs/street\_zoom.md), all three stages in. Appearance only; the engine and packs are untouched. App tests 25 passed. Findings on screen: (1) Ships crossed land on a slanted coast, because lanes, channel and waiting places assumed a straight shore; fixed, and a test over several slants first failed on the breakwater curve, then passed. (2) Back yards barely showed: 1,119 were placed for 5,000 houses, and most lay behind a house that faces the viewer, where its own roof hides them; such yards now go beside the house. (3) Soft grass at the edge of the town’s ground ran out over the harbour water; it is now drawn only well back from the shore. (4) The owner saw the graveyard drawn over the house above it: ground painted in the buildings’ turn covers roofs behind; the churchyard and workshop ground are now laid with the ground and graves sorted by depth. Not yet checked on screen: a ship lying at a quay with furled sails; naming a walker or seller by hovering; phone layout beyond one view.
-
-v0.30.219, street zoom checked on screen: Northern Europe 1400 and 1850, Spain 1690 and a phone screen. Nothing drawn wrongly was seen in these views; Finland was not looked at. Seen again in the economy, not worked on: 1850 Ackerfeld met 70% of food needs on day 30.
-
-v0.30.220, the street zoom spec was attached again (identical to docs/street\_zoom.md) and checked against the code: the one thing missing was a test that walkers fit under doors and stall eaves, now added (26 app tests pass). Finland 1400 looked at; nothing drawn wrongly seen. A ship lying at a quay with furled sails has still not been seen on screen, and the new picture sheet (about 630 KB) is over the spec’s 300 KB limit.
-
-v0.30.221–223, two harbour faults reported or seen. (1) Docks far offshore with sheds and trees afloat: the layout took river water to end 0.33 tile from the channel while the painting looks like water to about 0.36, some 14 house widths at 1850’s scale; measured over 1850 ports, painted water reached up to 79 house widths past the quay, and at most 4 after the fix, now held by a test. (2) Thin lines across the harbour at great ports: quay wall faces seen edge-on collapsed to slivers, which the renderer’s smoothing turned into spikes. Two wrong guesses first (mooring ropes, breakwater).
-
-v0.30.224 to v0.30.230: turbo, engine speed and names. Turbo and the jump buttons draw nothing and give the same results as drawing (checked over 120 days). Native speed rose from 388 to 558 days a second in 1400 and from 742 to 801 in 1850. Nearly all of the 1400 gain is one change, working the 0.75 price sensitivity with two square roots; the other changes add about 3% and 5%. The square roots differ from the old power in the last digit, so a seed no longer replays its old history. On 8 maps over 50 years this looked like 4% fewer people; on 24 new maps it was not there (4,232 against 4,216, standard error 42), so 8 maps are too few to judge a difference of that size. The changed histories broke one test: a port orders cargo while its store has room, and makers can fill the store before it lands. The test now allows for that; whether the store should hold room for ordered cargo is open. Houses now have their own names, namesakes get a by-name, and the family lists are longer and weighted.
-
-v0.30.233: map shrunk to 2 km squares (240 by 150 km) in both eras, on the owner’s choice to fit the map to the people. 8 maps, 30 years, against 3 km for 1400 and 8 km for 1850. 1400: food needs met +0.7 points, other needs +4, population level, 2.6 points fewer in the country, grain’s dearest month over cheapest up from 1.66 to about 1.9. 1850: food level, other needs +5.6, population about 3% lower, 4.6 points fewer in the country. 1.5 km added little. Yields are per map square, so a smaller map shortens journeys without changing what the land gives. Two tests failed at first: both judged one map or too few. Wandering traders add about 10% more new rounds at 2 and at 3 km; tapered credit usually leaves about a third of the debt at both, but single maps range from 7% to 174%. Not checked: the real density of the region around 1400, and whether plague now spreads too fast over the shorter journeys (population in 1400 did not move).
-
-\*\*v0.30.237, 1850 vehicle loads and cholera.\*\* Loads had not been rescaled when a unit became 50 kg (train 4 t, steamer 6 t). Now wagon 1 t, steam barge 40 t, train 60 t, steamer 150 t, with fewer boats, dearer running, and stalls and berths handling 500 and 1,500 units a day (at 40 a day a full train would have taken 30 days to load). Against v0.30.236 over 8 maps and 30 years: people +0.06 of day 0 and other needs +5.8 points (both up on 8 of 8), food +0.7 ± 0.3, poorest tenth of towns +1.8, grain swing 1.70 to 1.45, largest town over the median up 6. Tried and not taken: barges 100 t, steamers 400 t, trains 150 t, close to real sizes. Results were about the same, but loaded steamers averaged 11% full and trains 27% (at the sizes taken 19% and 34%; 1400 cogs 14%). The demand is too small to fill real ships. Cholera alone (spreads 0.008 to 0.0035): people +0.05, the rest within noise. The load figures are round numbers, not checked against sources.
-
-**v0.30.175** (owner’s decisions: export famines may happen but must not be the normal state of a healthy community; every era needs a reserve; transitions between eras must succeed as new technology arrives). Sea-port merchants now buy inland for export, from stock beyond 60 days of the supplier’s own use, up to 40 days of overseas demand, and ships take only their port’s surplus. Both eras. In 1400 food needs +0.3, grain’s yearly swing −0.26, other needs −1.4; in 1850 all noise. The smithy overlay still hurts on top. For transitions: protective rules should match across eras; food-order size (300 against 1,000) and markets keeping two floats (1400 only) still differ.
-
-**v0.30.174** (why overseas trade is small). Overseas markets will take far more than they get: in 1400, 3 of 60 timber a day, at five times the home price. Cogs are few (18 to 36 of 700 traders) and harbours hold little of what is wanted, which sits inland. Bigger cogs help only at first, and keeping owners from selling their ships leaves the ships idle. Letting harbours count overseas demand as their own (a setting, off) nearly doubled 1850 grain exports but raised hungry towns a year from 1.3 to 5 and cut the poorest tenth’s food 5 to 6 points; in 1400 it did little.
-
-**Added to v0.30.170–173, results not recorded at the time.** The 64× taper is not free in 1850: food needs met −1.5 points, population −3%, poorest tenth’s food −1.8 (the review expected no cost). Markets keeping two floats costs 1850 about 0.8 points of food, so only 1400 has it. Consignment with claims written off as stock spoils still costs about 9 points of other needs. Owner’s decisions: taper on in both eras; consignment kept as a setting; city export chains to be tried as overlays first; all findings to be recorded.
-
-**v0.30.173** (stage 3: porters carry further in bigger towns and workshops pay them; off by default). On eight 1400 maps the poorest tenth’s food fell 1.1 to 1.4 points and 2% of people moved from country to town, so no pack turns it on.
-
-**v0.30.172** (the great ports had never ordered food: the size at which orders begin was above any town). In 1400, orders from 300 people and markets keeping two floats raise other needs met by 9.5 points and the poorest tenth’s food by 2, and all but end desertion of first towns; great trial ports end at about 7,100 people instead of 4,700. The same order size harms 1850. City households paying the carriage only did harm.
-
-**v0.30.171** (owner’s decision: 64× market-credit taper on, consignment kept as a setting; owner’s smithy and cotton-mill plan tried as overlays, neither adopted). The taper does not stop the great trial ports shrinking. The smithy chain raised desertion by 3 points and cotton cut food needs met by 0.9. Cause: overseas markets stop selling at twice their opening coin, which London and Hamburg reach even in the shipped 1850 world, so imported inputs cannot be paid for. Household ironware alone is harmless.
-
-**v0.30.169** (money flows: the owner’s review and book-debt idea tried as settings; default unchanged). Eight 1400 maps, 30 years. Today markets owe 1.21 million of 735,000 coins at year 20. Tapering pay to nothing at 64 times the float leaves 119,000 of debt with population unchanged; at 16 floats, 48,000 and 4% fewer people. Consignment, the owner’s proposal, leaves no debt but 7% fewer people and 8 points fewer other needs met. Leaving unpaid goods with the maker collapses the world (86% fewer people). Faster merchant payouts alone change nothing.
-
-**v0.30.167** (1400 markets aim at 40 days of stock; price elasticity 0.75). Eight maps: grain’s dearest month falls from 3.6 to about 2.3 times its cheapest, and the world holds about 6% more people. With winter off it was 1.7; without merchants 3.6 against 3.3, so the earlier conclusion that merchants end most of the swing was wrong. 1850 keeps its settings (1.85). Also found: 1400 markets owe 1.21 million coins of 735,000 in the world, and 8 of 27 towns sit at the lowest price level; 1850 is worse. A credit limit on traders’ sales alone leaves 0.67 to 1.02 million of debt.
-
-**v0.30.166** (owner’s Monte Carlo note: draws keyed by day for calamities and robbery, a scorecard comparing map by map, one test program). Eight 1400 maps, 30 years, last five averaged: keyed draws cut the standard error of most differences by a quarter to a half. Three luck histories a map: people vary as much between histories on one map as between maps. Baseline: people 1.01 times day 0, food needs met 97%, other needs 35%, 6% of first towns deserted, grain’s dearest month 3.6 times its cheapest. A haul rate of 0.2 in place of 0.1 deserts 2.3 points more towns. Tests run in 2 min 11 s, were 2 min 55 s.
-
-**v0.30.165** (death rate 0.030 to 0.0255 in 1400; ruins settled again; money level counts merchants; no events in the rehearsal; trial wagon repriced). Six maps, 60 years: at 0.030, 3,723 people end as 3,210, or 3,858 without events; at 0.0265, 3,759; at 0.025, 4,343. More people means fewer other needs met, 38% to 32%. Halving road-wear thresholds changes nothing. In the trial one of the three great ports shrinks from 10,000 to 1,200 to 1,500, also at v0.30.159; earlier rows reported only the largest town. The largest port now stays near 8,000 to 9,000, was up to 15,500; older trader coin brings part of that back, on one map.
-
-| Version | Change | What was measured |
-| --- | --- | --- |
-| 0.30.163 | Seeding audit fixes; villages sited on food land; haulage and water freight on in both packs; traders halved | First towns that empty: 23 of 162 before, 1 after. Ships had mostly spawned as mules in inland towns. A quarter of 1,400 traders could not be manned. Halving traders cuts non-food needs met in 1400 from 45% to 36%. The trial’s traders opened with 807,000 coin against 86,000 for all households, now 153,000 |
-| 0.30.162 | Freight priced by the vehicle (trial only); farmsteads on the land, drawn and counted | Grain at sea towns in the trial 38 to 23, inland 7 to 9. On farmsteads: 1400 about 39% of people, 1850 24%, trial 43%, against 80 to 90% in the country historically. Villages that empty have almost no grain land (0.02 units a head, others 4.7), with or without haulage |
-| 0.30.161 | Haulage from the land, each tile held by one town (on in the trial only) | One holder a tile changes little. At a haul rate of 0.1 the 1400 world ends about 14% smaller after 30 years, 1850 about 2% smaller. At 0.5, the note’s figure, the trial’s largest town halves |
-| 0.30.155 to 159 | Merchants buy, warehouse, sell and send cargoes | Largest 1400 town’s grain by month 17 to 21, was 32 to 106 (eight maps). Traders waiting 26, was 79. Population unchanged within the spread between maps. Trial: largest town 18,700, was 12,100; warehouse cargoes up to 3,100 barrels |
-| 0.30.153 | Warehouses hold extra stock at the normal price | Cog loads average 50 to 90 barrels of 1,500; largest 800 to 1,400. 1400 world 3,450 to 3,800 after 27 years, against 3,100 to 3,200 (four maps) |
-| 0.30.152 | Warehouses as a higher price target (dropped in the next version) | Food dearer, the test city about a third smaller |
-| 0.30.151 | Real-scale trial pack | Fed from 20 villages up; 10 villages leave grain scarce. Port of 12,000 shrinks a sixth or more. Cog loads 20 to 40 barrels |
-| 0.30.149 | Big towns drawn | A town of 200,000 laid out in about 13 ms |
-| 0.30.146 | Coin grows with people; dated farm techniques | No clear gain at under twofold growth. 1850 largest town bigger on three maps with new techniques |
-| 0.30.141 | City income: a fifth of village land earnings and half of lords’ spending to the lord’s town | 1850 largest town 13 to 78% bigger after 30 years; 1400 no steady change |
-| 0.30.137 | Performance pass | 1400: 447 to 641 days a second; all tests 217 to 157 s |
-| 0.30.135 | Large towns order food ahead | City of 3,000 after ten years: 520 as before, 1,060 with farms twice as good, 1,680 with ordering as well |
-| 0.30.134 | Why towns do not grow | Over 100 years the 1400 world fell from 3,661 to 2,570; doubling land yields doubled the largest town |
-
-## Possible conclusions and open questions
-
-These are working conclusions, each from a few maps.
-
-- A city is capped by what reaches it: its own land, the village surplus, and coin to pay for imports.
-- The village surplus is small, so the country needs many people for each town dweller.
-- Villages sited without food land die whatever else is done; siting them on food land ends it.
-- How the world is seeded matters as much as its rules: ships, traders’ coin and trader numbers were all off at the start.
-- Grain swung through the year because winter cuts output and prices followed thin stocks closely. Deeper stocks and a gentler price response calm it; merchants hold too little to matter.
-- Water freight priced below road freight narrows the grain price gap between sea towns and inland ones.
-- Deeper markets are needed for bulk shipping. Merchant cargoes are larger, but most ships still sail nearly empty.
-- New tools matter little to grain: without them output falls about 3%, and on some maps not at all.
-- Several checks had passed on one lucky map. They now add up several.
-
-Open:
-
-- Why does one great port in the trial collapse while the others hold?
-- How often are ruins settled again, and does that match history?
-- Ships do not load from merchants’ warehouses; would that fill the empty holds?
-- Series proposed for tuning, from the owner’s note and not yet checked: de Vries, and Bairoch and others, for town sizes; Broadberry and others, and Pfister, for work and wages; Wrigley and Schofield, and Livi-Bacci, for births and deaths; Dollinger and Unger for Hansa ships and freight.
-
-## Age of Sail trial and the quick check (v0.30.254)
-
-First run of `trials/age_of_sail.toml` over the 1400 pack: 8 seeds, 5 years, the last two averaged. Every seed kept coin and stocks whole, and no town emptied.
-
-| Seed | Food, base | Food, trial | Other needs, base | Other needs, trial |
+===== FILE: docs/results/R-001-speed-fingerprints.md =====
+
+# R-001: Speed and fingerprints of the shipped packs
+
+- Build: v0.30.296
+- Command: `cargo run --release -p sim-core --example speed`
+
+## Reading
+
+- With every new switch off, both packs give the fingerprints they had before PR 1–4 (a5f3d314b8b41bbf, ec1837d34ec5e8cd).
+
+## Output
+
+### speed
+
+```text
+1400: 797 days/s in the world alone, 787 with the register; fingerprint a5f3d314b8b41bbf
+1850: 830 days/s in the world alone, 812 with the register; fingerprint ec1837d34ec5e8cd
+```
+
+===== FILE: docs/results/R-002-canary-uncap.md =====
+
+# R-002: Five-year canary, the four switches
+
+- Build: v0.30.290
+- Command: `canary packs/PACK.toml [trials/uncap_crafts.toml] --seeds 4`
+- Seeds 1 to 4 in order. Transcribed from the run; the full printout was not kept.
+
+## Reading
+
+- No town deserted and food held. A canary only guards; it promotes nothing.
+
+## Output
+
+### values by seed
+
+```text
+northern_1400 base    food 97.9/95.4/96.4/98.2  other 58.9/31.3/52.2/56.5  deserted 0
+northern_1400 uncap   food 97.7/96.7/95.6/97.6  other 60.0/43.6/51.1/58.3  deserted 0
+steam_1850 base       food 96.5/95.9/96.2/97.2  other 60.6/70.1/70.5/62.8  deserted 0
+steam_1850 uncap      food 97.4/95.8/96.7/97.3  other 55.0/67.1/67.9/62.2  deserted 0
+```
+
+===== FILE: docs/results/R-003-diagnose-470y.md =====
+
+# R-003: 470 years, good by good, with and without the four switches
+
+- Build: v0.30.291
+- Command: `diagnose northern_1400.toml continuous_1400_1870.toml [OVERLAY] --years 470 --seeds 2 --window 2 --at 1402,1600,1750,1850,1870`
+- 2 worlds each, seeds 1 and 2; no error bars (Q-020).
+
+## Reading
+
+- Tools met rise at every checkpoint (37% to 53% in 1870); cloth does not (38% to 33%).
+- Other needs end at 36% against 34%: far under the benchmark of 78% for 1870.
+- Population in 1870 about 16,200 against 14,400 (about 4.2 and 3.8 times the start).
+
+## Output
+
+### without
+
+```text
+=== 1402 (2 worlds, last 2 years): 3848 people, food 95.2%, other needs 52.0%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   4094.0      -        0        0      0    1.28
+bread               0.0   3241.3      -        0        0      0    1.10
+fresh fish          0.0   1144.2      -        0        0     26    3.11
+salt              413.7    436.6     60       29       12     22    2.66
+salted fish      1048.6    612.0     46       50        4      9    2.75
+wool                0.0    201.5      -        0        0      2    1.33
+cloth             184.7    156.2     76       19        4      9    2.35
+yarn                0.0    164.1      -        0        0     22    0.84
+iron ore            0.0     34.4      -        0        0      7    0.56
+iron                0.0     13.8      -        0        0     44    0.43
+tools              24.6     12.4     41       59        1      2    0.98
+furs                0.0     35.2      -        0        0     11    0.28
+timber              0.0     86.2      -        0        0      0    0.62
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         4024.6      37         0       0      0
+bakery             3267.4      51        48       0      0
+fishery            1147.2       0         0       0      0
+salt pan            430.9      14         0       0      0
+salter              570.5      28        21      43      8
+sheep pasture       201.5      81         0       0      1
+weaver              132.4      56        40       1      4
+spinner             163.0      67         7       2     24
+iron mine            34.2      62         0       0     31
+bloomery             13.3      63         0       0     37
+smithy               11.6      53         1       0     46
+trapper              34.8      70         0       0     25
+woodcutter           76.3      94         0       0      2
+
+=== 1600 (2 worlds, last 2 years): 7161 people, food 95.9%, other needs 41.4%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   8453.4      -        0        0      0    1.47
+bread               0.0   5417.1      -        0        0      0    1.27
+fresh fish          0.0   1707.5      -        0        0     19    3.56
+salt              769.7    647.4     50       25       25     41    4.33
+salted fish      1951.2    852.0     36       48       16     30    4.42
+wool                0.0    225.2      -        0        0     40    4.27
+cloth             343.7    176.2     49       14       36     41    4.62
+yarn                0.0    189.9      -        0        0     55    3.41
+iron ore            0.0     26.8      -        0        0      1    0.88
+iron                0.0     17.1      -        0        0     17    0.94
+tools              45.8     17.6     40       59        1      4    1.24
+furs                0.0     20.1      -        0        0     70    0.42
+timber              0.0     77.3      -        0        0      0    1.15
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         8447.3      48         0       0      0
+bakery             5394.7      63        19       0     10
+fishery            1706.8       2         0       0      0
+salt pan            620.2       3         0       0      0
+salter              852.4      17        18      53      9
+sheep pasture       224.8      51         0       0      0
+weaver              154.6      23        27      44      1
+spinner             187.5      35        11      41     10
+iron mine            26.5      79         0       0     15
+bloomery             16.5      57         0       0     42
+smithy               17.2      54         0       0     45
+trapper              20.1      90         0       0      3
+woodcutter           77.3      93         0       0      0
+
+=== 1750 (2 worlds, last 2 years): 10626 people, food 96.0%, other needs 41.7%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  13111.6      -        0        0      0    1.29
+bread               0.0   8116.6      -        0        0      0    1.12
+fresh fish          0.0   2023.0      -        0        0     27    3.29
+salt             1142.2    946.9     50       29       22     29    3.12
+salted fish      2895.4   1224.6     34       54       12     19    3.36
+wool                0.0    296.8      -        0        0     51    3.93
+cloth             510.0    297.8     55       17       28     31    3.61
+yarn                0.0    252.9      -        0        0     56    3.41
+iron ore            0.0     64.6      -        0        0      1    0.65
+iron                0.0     23.5      -        0        0      7    0.44
+tools              68.0     24.4     33       67        0      0    0.49
+coal                0.0     27.3      -        0        0     15    0.36
+furs                0.0     39.2      -        0        0     45    0.30
+timber              0.0    197.4      -        0        0      0    1.20
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        13096.4      28         0       0      0
+bakery             8079.2      51        30       0     12
+fishery            2022.1       1         0       0      0
+salt pan            815.5       0         0       0      0
+salter             1198.9      20        19      47      9
+sheep pasture       294.8      33         0       0      0
+weaver              202.4      20        22      48      5
+spinner             251.8      27        12      51      6
+iron mine            64.5      86         0       0      3
+bloomery              0.6      11         0       0     89
+smithy               23.9      59         0       0     40
+coal pit             26.3      62         0       0     38
+coke furnace         22.2      47         1       0     52
+trapper              39.1      88         0       0      2
+woodcutter          196.1      87         0       0      0
+
+=== 1850 (2 worlds, last 2 years): 13450 people, food 95.2%, other needs 35.1%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  16698.3      -        0        0      1    1.35
+bread               0.0   9950.7      -        0        0      1    1.22
+fresh fish          0.0   2007.5      -        0        0     28    3.41
+salt             1445.8    967.9     41       21       38     49    3.88
+salted fish      3664.9   1254.6     30       46       24     34    3.96
+wool                0.0    269.2      -        0        0     60    3.97
+cloth             645.6    269.7     41       14       45     45    4.00
+yarn                0.0    219.8      -        0        0     65    3.57
+iron ore            0.0     66.4      -        0        0      0    0.52
+iron                0.0     29.2      -        0        0      4    0.36
+tools              86.1     28.5     36       64        0      0    0.38
+coal                0.0     26.2      -        0        0      9    0.36
+furs                0.0     49.5      -        0        0     36    0.28
+timber              0.0    232.6      -        0        0      0    0.96
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        16693.3      17         0       0      0
+bakery             9945.3      43        33       1     14
+fishery            2005.9       2         0       0      0
+salt pan            815.8       0         0       0      0
+salter             1244.5      13        13      60      8
+sheep pasture       266.7      25         0       0      0
+weaver              183.1      10        25      61      2
+spinner             215.3      15        16      61      6
+iron mine            65.5      78         0       0     11
+bloomery              0.6       9         0       0     91
+smithy               27.9      55         0       0     45
+coal pit             24.9      53         0       0     47
+coke furnace         27.4      37         1       0     61
+trapper              49.0      83         0       0      5
+woodcutter          232.4      87         0       0      0
+
+=== 1870 (2 worlds, last 2 years): 14442 people, food 95.8%, other needs 33.7%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  18095.4      -        0        0      0    1.32
+bread               0.0  10695.8      -        0        0      0    1.14
+fresh fish          0.0   2016.8      -        0        0     29    3.64
+salt             1552.4   1009.5     39       20       41     52    4.39
+salted fish      3935.2   1276.0     28       44       28     40    4.40
+wool                0.0    275.4      -        0        0     63    4.08
+cloth             693.2    279.4     38       13       49     46    4.27
+yarn                0.0    226.1      -        0        0     69    3.77
+iron ore            0.0     67.0      -        0        0      0    0.53
+iron                0.0     41.9      -        0        0      5    0.37
+tools              92.4     36.7     37       63        0      1    0.62
+coal                0.0     29.7      -        0        0      8    0.35
+furs                0.0     41.9      -        0        0     53    0.31
+timber              0.0    238.6      -        0        0      0    1.12
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        18087.3      15         0       0      0
+bakery            10618.3      47        30       0     15
+fishery            2015.4       4         0       0      0
+salt pan            814.9       0         0       0      0
+salter             1264.4      14        12      65      5
+sheep pasture       276.3      23         0       0      0
+weaver              185.7      10        22      65      1
+spinner             232.1      14        15      65      5
+iron mine            66.9      87         0       0      4
+bloomery              0.4       6         0       0     94
+smithy               37.0      59         0       0     40
+coal pit             28.3      54         0       0     46
+coke furnace         40.7      47         1       0     52
+trapper              41.8      87         0       0      2
+woodcutter          238.0      89         0       0      0
+```
+
+### with trials/uncap_crafts.toml
+
+```text
+=== 1402 (2 worlds, last 2 years): 3852 people, food 94.3%, other needs 49.3%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   4152.7      -        0        0      0    1.31
+bread               0.0   3151.4      -        0        0      0    1.13
+fresh fish          0.0   1185.4      -        0        0     33    3.31
+salt              414.1    427.4     49       42        8     16    2.35
+salted fish      1049.6    650.8     49       44        7     15    2.99
+wool                0.0    156.2      -        0        0      1    1.16
+cloth             184.9    112.9     55       42        3      7    2.09
+yarn                0.0    120.7      -        0        0     17    0.76
+iron ore            0.0     35.6      -        0        0      6    0.73
+iron                0.0     15.6      -        0        0     43    0.47
+tools              24.7     15.6     55       43        1      4    1.14
+furs                0.0     32.5      -        0        0     10    0.25
+timber              0.0     87.1      -        0        0      0    0.60
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         4078.7      38         0       0      0
+bakery             3170.2      47        51       0      1
+fishery            1186.6       0         0       0      0
+salt pan            425.0      14         0       0      0
+salter              613.3      26        25      45      4
+sheep pasture       155.5      78         0       0      4
+weaver               96.3      64        26       0     10
+spinner             119.9      64         5       1     30
+iron mine            35.1      54         0       0     36
+bloomery             14.9      59         1       1     39
+smithy               14.6      52         2       0     46
+trapper              32.1      61         0       0     33
+woodcutter           79.2      91         0       0      4
+
+=== 1600 (2 worlds, last 2 years): 7800 people, food 96.8%, other needs 57.7%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   9049.6      -        0        0      1    1.84
+bread               0.0   5991.5      -        0        0      1    1.64
+fresh fish          0.0   2403.8      -        0        0     20    4.64
+salt              838.5    952.4     62       33        5     13    3.38
+salted fish      2125.4   1446.6     56       36        8     16    4.49
+wool                0.0    248.4      -        0        0     37    4.73
+cloth             374.4    191.2     48       29       23     26    4.76
+yarn                0.0    201.5      -        0        0     50    3.91
+iron ore            0.0     62.1      -        0        0     11    2.17
+iron                0.0     30.7      -        0        0     18    1.93
+tools              49.9     29.7     59       39        1      5    2.09
+furs                0.0     18.6      -        0        0     73    0.34
+timber              0.0    113.0      -        0        0      0    1.54
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         9030.3      53         0       0      0
+bakery             5991.2      65        24       1      6
+fishery            2403.6       3         0       0      0
+salt pan            950.6      34         0       0      0
+salter             1435.4      32        29      30      8
+sheep pasture       246.4      46         0       0      0
+weaver              164.7      36        16      37      5
+spinner             203.0      39         9      38     11
+iron mine            61.7      77         0       0     11
+bloomery             29.8      61         0       7     31
+smithy               28.4      54         0       2     44
+trapper              18.5      91         0       0      3
+woodcutter          112.9      93         0       0      0
+
+=== 1750 (2 worlds, last 2 years): 11764 people, food 96.3%, other needs 45.8%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  14526.7      -        0        0      0    1.53
+bread               0.0   8863.5      -        0        0      0    1.36
+fresh fish          0.0   2399.2      -        0        0     30    4.39
+salt             1264.6   1120.8     49       37       14     21    3.75
+salted fish      3205.5   1636.8     44       42       14     20    4.40
+wool                0.0    288.5      -        0        0     47    4.51
+cloth             564.6    270.0     45       35       20     20    4.05
+yarn                0.0    284.1      -        0        0     50    3.88
+iron ore            0.0    121.7      -        0        0      4    0.71
+iron                0.0     57.0      -        0        0     13    0.45
+tools              75.3     42.5     55       45        0      0    0.54
+coal                0.0     61.6      -        0        0     15    0.35
+furs                0.0     29.3      -        0        0     50    0.31
+timber              0.0    184.8      -        0        0      0    1.02
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        14508.3      21         0       0      0
+bakery             8867.2      43        38       0     11
+fishery            2399.5       3         0       0      0
+salt pan           1050.7       3         0       0      0
+salter             1616.4      15        27      45      8
+sheep pasture       286.2      35         0       0      0
+weaver              203.6      22        21      44      8
+spinner             282.6      25        15      50      8
+iron mine           121.0      67         0       0     10
+bloomery              0.6      10         0       0     90
+smithy               42.0      61         0       0     38
+coal pit             59.5      66         0       0     32
+coke furnace         54.4      53         2       0     44
+trapper              29.0      82         0       0     12
+woodcutter          183.8      88         0       0      0
+
+=== 1850 (2 worlds, last 2 years): 15166 people, food 94.2%, other needs 34.3%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  18510.8      -        0        0      1    1.41
+bread               0.0  11689.5      -        0        0      1    1.24
+fresh fish          0.0   2397.7      -        0        0     32    3.92
+salt             1630.3   1125.5     37       36       27     33    3.85
+salted fish      4132.7   1573.2     33       42       25     32    4.02
+wool                0.0    264.6      -        0        0     51    4.37
+cloth             728.0    242.1     31       33       35     37    4.29
+yarn                0.0    258.9      -        0        0     51    3.75
+iron ore            0.0     95.9      -        0        0      1    0.73
+iron                0.0     60.8      -        0        0      7    0.42
+tools              97.1     52.8     50       49        1      2    0.52
+coal                0.0     55.1      -        0        0      9    0.36
+furs                0.0     36.9      -        0        0     30    0.35
+timber              0.0    273.6      -        0        0      0    0.99
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        18491.1       7         0       0      0
+bakery            11673.6      31        47       1     14
+fishery            2397.9       3         0       0      0
+salt pan            999.9       0         0       0      0
+salter             1552.8      13        21      51     12
+sheep pasture       261.8      32         0       0      0
+weaver              178.1       9        27      48      8
+spinner             247.4      15        18      52     12
+iron mine            93.8      65         0       0      5
+bloomery              2.9      10         0       0     90
+smithy               51.8      46         1       0     51
+coal pit             52.4      48         0       0     46
+coke furnace         54.7      35         5       0     59
+trapper              36.3      58         0       0     32
+woodcutter          271.8      78         0       0      3
+
+=== 1870 (2 worlds, last 2 years): 16234 people, food 96.0%, other needs 36.1%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0  20294.0      -        0        0      0    1.34
+bread               0.0  12053.5      -        0        0      0    1.18
+fresh fish          0.0   2404.4      -        0        0     32    4.25
+salt             1745.1   1199.9     39       36       25     32    4.22
+salted fish      4423.6   1691.9     34       40       25     33    4.37
+wool                0.0    288.7      -        0        0     57    4.51
+cloth             779.2    263.1     33       31       36     36    4.37
+yarn                0.0    295.3      -        0        0     61    4.03
+iron ore            0.0    131.6      -        0        0      2    0.63
+iron                0.0     64.0      -        0        0      8    0.40
+tools             103.9     56.8     53       47        0      1    0.41
+coal                0.0     59.3      -        0        0      9    0.30
+furs                0.0     51.9      -        0        0     37    0.25
+timber              0.0    208.7      -        0        0      0    0.76
+workshop           made/d  hands% per head%  input%  idle%
+grain farm        20281.1       5         0       0      0
+bakery            11999.1      32        44       0     17
+fishery            2404.6       3         0       0      0
+salt pan           1037.4       0         0       0      0
+salter             1666.0      12        22      51     10
+sheep pasture       285.7      24         0       0      0
+weaver              207.8       7        28      59      3
+spinner             295.3      10        20      60      7
+iron mine           131.0      66         0       0      6
+bloomery              0.8       5         0       0     95
+smithy               55.0      49         0       0     49
+coal pit             57.8      54         0       0     43
+coke furnace         61.6      48         2       0     50
+trapper              51.6      74         0       0     15
+woodcutter          206.2      87         0       0      0
+```
+
+===== FILE: docs/results/R-004-textile-470y.md =====
+
+# R-004: 470 years with dated textile machines, sewers and growing overseas markets
+
+- Build: v0.30.296
+- Command: `diagnose northern_1400.toml continuous_1400_1870.toml [OVERLAY] --years 470 --seeds 2 --window 2 --at 1402,1600,1750,1850,1870` with `textile_sanitary.toml`, alone and with `uncap_crafts.toml`
+- 2 worlds each.
+
+## Reading
+
+- **Population collapses:** 3,383 in 1870 (5,750 with the switches) against 14,442 without the trial.
+- Other figures cannot be compared with so many fewer people. Cause not isolated (Q-018).
+
+## Output
+
+### trial
+
+```text
+=== 1402 (2 worlds, last 2 years): 3847 people, food 95.3%, other needs 50.1%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   4099.8      -        0        0      0    1.22
+bread               0.0   3295.0      -        0        0      0    1.04
+fresh fish          0.0   1150.2      -        0        0     27    3.16
+salt              413.6    426.1     59       30       11     21    2.65
+salted fish      1048.4    603.5     44       51        4      9    2.76
+wool                0.0    210.9      -        0        0      1    1.18
+cloth             184.7    154.2     77       20        3      7    2.18
+yarn                0.0    159.0      -        0        0     18    0.77
+iron ore            0.0     34.4      -        0        0      7    0.52
+iron                0.0     14.0      -        0        0     42    0.42
+tools              24.6     11.9     39       61        0      2    0.99
+coal                0.4      0.0     90        6        4    100    0.00
+furs                0.0     34.1      -        0        0     11    0.26
+timber             88.1    102.2     36       64        0      0    0.71
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         4047.7      38         0       0      0
+bakery             3321.0      51        48       0      1
+fishery            1150.4       0         0       0      0
+salt pan            425.2      13         0       0      1
+salter              561.6      26        23      44      8
+sheep pasture       208.9      79         0       0      0
+weaver              136.8      51        46       0      3
+spinner             158.5      67         6       1     26
+iron mine            33.6      57         0       0     37
+bloomery             13.5      65         0       1     34
+smithy               10.9      55         0       0     44
+trapper              34.1      65         0       0     30
+woodcutter           92.7      96         0       0      0
+
+=== 1600 (2 worlds, last 2 years): 3888 people, food 96.8%, other needs 55.7%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   4041.3      -        0        0      1    1.82
+bread               0.0   2964.7      -        0        0      1    1.57
+fresh fish          0.0   1582.0      -        0        0      9    2.82
+salt              417.9    488.3     63       24       13     21    3.21
+salted fish      1059.4    747.9     53       43        4     10    3.27
+wool                0.0    115.9      -        0        0     27    4.33
+cloth             186.6    106.8     54       15       31     31    4.79
+yarn                0.0     96.5      -        0        0     63    2.34
+iron ore            0.0     19.8      -        0        0      7    2.03
+iron                0.0      9.9      -        0        0     45    1.43
+tools              24.9     10.0     40       58        2      6    2.65
+furs                0.0     17.7      -        0        0     82    0.56
+timber             89.4     94.5     41       51        8      3    2.69
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         4029.6      59         0       0      0
+bakery             2962.3      78        17       1      3
+fishery            1585.2      12         0       0      0
+salt pan            487.1      50         0       0      0
+salter              741.7      36        31      28      6
+sheep pasture       115.1      61         0       0      0
+weaver               79.4      42        31      23      5
+spinner              98.5      37         8      31     24
+iron mine            19.7      87         0       0      8
+bloomery              9.9      37         0       8     54
+smithy               10.0      52         0       4     44
+trapper              17.7      89         0       0      1
+woodcutter           94.5      91         0       0      0
+
+=== 1750 (2 worlds, last 2 years): 3385 people, food 94.9%, other needs 51.1%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   3436.5      -        0        0      1    2.52
+bread               0.0   2431.3      -        0        0      1    2.28
+fresh fish          0.0   1363.7      -        0        0      5    3.89
+salt              363.9    393.6     57       25       17     19    4.81
+salted fish       922.3    637.2     51       45        4      6    4.60
+wool                0.0    103.9      -        0        0     15    5.48
+cloth             162.5     72.5     42       15       43     26    6.73
+yarn                0.0     64.3      -        0        0     61    2.84
+iron ore            0.0     12.9      -        0        0     16    4.69
+iron                0.0      6.6      -        0        0     51    3.19
+tools              21.7      6.2     27       46       27     21    6.66
+coal                6.3      2.4     18       78        4     96    1.18
+furs                0.0     10.7      -        0        0     85    0.67
+timber             71.5     65.1     39       47       14      7    6.04
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         3424.3      60         0       0      0
+bakery             2425.0      81        13       1      3
+fishery            1364.6      40         0       0      0
+salt pan            393.5      56         0       0      0
+salter              639.0      43        29      23      4
+sheep pasture       104.1      75         0       0      0
+weaver               66.5      43        26      22      4
+spinner              65.4      40         4      17     36
+iron mine            12.9      90         0       0      6
+bloomery              5.4      33         0      26     41
+smithy                6.0      52         0      23     23
+coal pit              2.2      64         0       0     17
+coke furnace          1.3      10         6      80      3
+trapper              10.7      88         0       0      3
+woodcutter           65.1      90         0       0      0
+
+=== 1850 (2 worlds, last 2 years): 3091 people, food 97.5%, other needs 59.7%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   3506.4      -        0        0      0    1.76
+bread               0.0   2499.8      -        0        0      0    1.65
+fresh fish          0.0   1251.8      -        0        0      6    2.96
+salt              332.3    406.6     65       22       13     10    2.87
+salted fish       842.3    615.6     57       42        1      2    3.34
+wool                0.0    121.6      -        0        0      8    3.99
+cloth             148.4    111.0     69       20       11     11    4.39
+yarn                0.0    124.6      -        0        0     53    2.13
+iron ore            0.0     15.0      -        0        0      7    1.22
+iron                0.0      7.6      -        0        0     44    0.72
+tools              19.8      9.2     43       57        0      2    1.64
+coal                6.8      8.8     30       68        2     85    0.59
+furs                0.0     13.0      -        0        0     89    0.65
+timber             64.3     66.9     44       48        8      7    4.89
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         3500.2      53         0       0      0
+bakery             2494.1      77        15       0      4
+fishery            1251.4      46         0       0      0
+salt pan            398.4      58         0       0      2
+salter              609.8      37        43      16      4
+sheep pasture       119.8      68         0       0      0
+weaver               86.4      53        32       6      9
+spinner             123.0      41        10       9     38
+iron mine            15.3      92         0       0      1
+bloomery              1.5      11         0       8     80
+smithy                8.9      56         0       5     39
+coal pit              9.1      69         0       0     27
+coke furnace          6.0       9         3      19     69
+trapper              12.9      88         0       0      0
+woodcutter           67.0      89         0       0      0
+
+=== 1870 (2 worlds, last 2 years): 3383 people, food 96.4%, other needs 53.3%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   3838.6      -        0        0      0    1.70
+bread               0.0   2598.0      -        0        0      0    1.60
+fresh fish          0.0   1177.8      -        0        0      6    3.07
+salt              363.7    401.9     60       28       12     12    3.61
+salted fish       921.9    595.9     51       48        1      4    3.62
+wool                0.0    125.7      -        0        0     11    3.90
+cloth             162.4     99.7     55       21       23     13    4.49
+yarn                0.0    125.1      -        0        0     59    2.11
+iron ore            0.0     12.9      -        0        0     12    2.65
+iron                0.0      7.0      -        0        0     47    1.82
+tools              21.7      7.4     33       59        8     11    4.21
+coal                5.6      3.6     19       79        2     88    0.64
+furs                0.0     10.2      -        0        0     88    0.61
+timber             72.2     65.9     37       53        9      8    4.89
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         3828.2      54         0       0      0
+bakery             2599.5      78        14       0      4
+fishery            1176.6      53         0       0      0
+salt pan            393.7      58         0       0      1
+salter              590.5      40        37      17      6
+sheep pasture       126.1      67         0       0      0
+weaver               90.2      47        35      14      4
+spinner             126.8      38        13      13     35
+iron mine            13.0      91         0       0      0
+bloomery              4.1      24         0      13     63
+smithy                7.2      55         0       9     36
+coal pit              3.3      67         0       0     32
+coke furnace          2.5       7         2      32     59
+trapper               9.8      88         0       0      3
+woodcutter           65.9      89         0       0      0
+```
+
+### trial with the four switches
+
+```text
+=== 1402 (2 worlds, last 2 years): 3835 people, food 94.3%, other needs 50.4%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   4128.5      -        0        0      0    1.36
+bread               0.0   3125.1      -        0        0      0    1.19
+fresh fish          0.0   1175.0      -        0        0     32    3.40
+salt              412.3    423.1     50       42        9     15    2.36
+salted fish      1045.1    649.3     49       43        7     15    3.02
+wool                0.0    162.4      -        0        0      1    1.11
+cloth             184.1    112.7     56       41        3      6    2.01
+yarn                0.0    120.9      -        0        0     20    0.75
+iron ore            0.0     36.2      -        0        0      6    0.55
+iron                0.0     15.1      -        0        0     48    0.47
+tools              24.5     15.0     56       43        1      4    1.19
+coal                0.4      0.0     94        3        4    100    0.00
+furs                0.0     30.6      -        0        0     12    0.28
+timber             87.8    108.5     54       46        1      1    0.81
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         4069.0      40         0       0      0
+bakery             3141.0      47        53       0      0
+fishery            1181.2       1         0       0      0
+salt pan            419.8      19         0       0      0
+salter              615.7      28        24      44      4
+sheep pasture       162.3      79         0       0      3
+weaver              100.3      63        26       0     10
+spinner             120.5      68         4       1     28
+iron mine            35.2      56         0       0     34
+bloomery             14.4      60         0       0     39
+smithy               13.9      53         0       0     47
+trapper              30.2      67         0       0     28
+woodcutter          106.1      93         0       0      0
+
+=== 1600 (2 worlds, last 2 years): 4419 people, food 96.9%, other needs 57.9%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   4742.4      -        0        0      0    1.66
+bread               0.0   3131.1      -        0        0      0    1.51
+fresh fish          0.0   1933.4      -        0        0     14    3.41
+salt              475.0    579.4     61       30        8     15    2.71
+salted fish      1204.2    892.8     58       35        7     14    3.25
+wool                0.0    127.4      -        0        0     25    3.65
+cloth             212.1     99.4     43       27       30     30    4.28
+yarn                0.0    106.0      -        0        0     65    1.98
+iron ore            0.0     27.6      -        0        0     24    2.39
+iron                0.0     14.2      -        0        0     52    1.93
+tools              28.3     14.1     49       36       15     20    3.40
+furs                0.0     12.2      -        0        0     90    0.57
+timber            101.6    106.5     54       34       12      8    3.06
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         4736.6      65         0       0      0
+bakery             3129.1      80        13       0      4
+fishery            1933.5      11         0       0      0
+salt pan            578.9      56         0       0      0
+salter              886.0      34        30      28      8
+sheep pasture       125.4      74         0       0      0
+weaver               87.2      46        24      28      2
+spinner             106.5      38         7      26     28
+iron mine            27.5      95         0       0      2
+bloomery             14.0      34         0      26     40
+smithy               13.7      50         0      23     25
+trapper              12.2      95         0       0      0
+woodcutter          106.4      94         0       0      0
+
+=== 1750 (2 worlds, last 2 years): 4735 people, food 96.3%, other needs 61.8%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   5202.7      -        0        0      0    1.81
+bread               0.0   3309.2      -        0        0      0    1.62
+fresh fish          0.0   1997.6      -        0        0     11    3.57
+salt              509.0    654.7     65       32        3      7    2.82
+salted fish      1290.3   1006.4     62       35        3      4    3.43
+wool                0.0    184.4      -        0        0     14    3.67
+cloth             227.3    132.0     52       31       17     13    3.89
+yarn                0.0    128.1      -        0        0     54    2.06
+iron ore            0.0     33.7      -        0        0     10    2.96
+iron                0.0     16.5      -        0        0     36    2.32
+tools              30.3     15.4     49       29       22     16    4.15
+coal                8.1     17.2     71       26        3     79    1.33
+furs                0.0     10.5      -        0        0     93    0.49
+timber            100.8     90.4     53       29       18      9    4.20
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         5199.8      62         0       0      0
+bakery             3336.4      81        12       0      3
+fishery            1997.6      16         0       0      0
+salt pan            649.3      49         0       0      0
+salter             1002.1      38        35      18      8
+sheep pasture       183.4      57         0       0      0
+weaver              117.7      55        24      13      6
+spinner             127.9      45         3      15     34
+iron mine            33.6      95         0       0      0
+bloomery              6.9      33         0      17     49
+smithy               15.0      65         0      12     21
+coal pit             17.1      95         0       0      5
+coke furnace          9.6      35         0      35     29
+trapper              10.4      94         0       0      0
+woodcutter           90.2      95         0       0      0
+
+=== 1850 (2 worlds, last 2 years): 5230 people, food 97.7%, other needs 64.2%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   6456.8      -        0        0      0    1.44
+bread               0.0   3868.2      -        0        0      0    1.31
+fresh fish          0.0   1869.0      -        0        0     10    3.08
+salt              562.2    699.7     65       34        1      2    1.91
+salted fish      1425.0   1061.0     63       35        2      2    2.88
+wool                0.0    197.8      -        0        0      4    2.96
+cloth             251.0    169.9     60       38        2      3    2.67
+yarn                0.0    184.6      -        0        0     43    1.58
+iron ore            0.0     39.2      -        0        0     12    2.75
+iron                0.0     19.5      -        0        0     32    2.17
+tools              33.5     17.9     52       33       15     13    3.69
+coal               15.2     23.2     66       32        2     69    1.68
+furs                0.0     12.0      -        0        0     93    0.51
+timber            105.1     98.8     54       29       17      8    3.82
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         6458.8      54         0       0      0
+bakery             3896.7      76        15       0      6
+fishery            1868.3      27         0       0      0
+salt pan            689.5      44         0       0      0
+salter             1044.9      40        37      13      9
+sheep pasture       196.6      43         0       0      0
+weaver              131.3      65        12       2     19
+spinner             183.4      49         3       3     43
+iron mine            38.8      91         0       0      0
+bloomery              5.7      35         0      13     52
+smithy               16.7      65         0      10     23
+coal pit             22.2      93         0       0      7
+coke furnace         13.1      38         1      24     37
+trapper              11.4      94         0       0      0
+woodcutter           98.1      93         0       0      0
+
+=== 1870 (2 worlds, last 2 years): 5750 people, food 96.9%, other needs 60.7%
+good             want/d   made/d   had% no coin%  no stk%  bare% price x
+grain               0.0   7212.3      -        0        0      0    1.36
+bread               0.0   4162.2      -        0        0      0    1.24
+fresh fish          0.0   1801.6      -        0        0     12    3.14
+salt              618.0    715.0     61       39        0      1    2.14
+salted fish      1566.6   1092.2     58       39        3      4    3.05
+wool                0.0    176.1      -        0        0      8    2.76
+cloth             276.0    176.1     56       41        4      3    2.59
+yarn                0.0    173.2      -        0        0     44    1.56
+iron ore            0.0     34.9      -        0        0     12    2.54
+iron                0.0     17.5      -        0        0     31    2.18
+tools              36.8     17.7     47       34       19     14    3.73
+coal               18.3     25.0     61       39        1     67    1.76
+furs                0.0     12.3      -        0        0     91    0.46
+timber            113.9     91.2     51       34       15      7    3.79
+workshop           made/d  hands% per head%  input%  idle%
+grain farm         7209.7      51         0       0      0
+bakery             4190.6      75        16       0      6
+fishery            1801.0      32         0       0      0
+salt pan            704.8      40         0       0      0
+salter             1075.1      40        36      15      8
+sheep pasture       173.5      54         0       0      0
+weaver              120.2      60        14       4     19
+spinner             171.6      46         4      10     38
+iron mine            34.7      98         0       0      0
+bloomery              5.1      34         0      13     54
+smithy               17.1      63         0      12     24
+coal pit             24.6      90         0       0      9
+coke furnace         11.9      40         0      23     36
+trapper              11.8      93         0       0      0
+woodcutter           89.7      94         0       0      0
+```
+
+===== FILE: docs/results/R-005-scorecard-1400.md =====
+
+# R-005: 30-year scorecards on 1400: the four switches; hired carriers with capital by value
+
+- Build: v0.30.294
+- Command: `scorecard OVERLAY.toml --pack PACK.toml --maps 8 --lucks 3 --years 30` (last 5 years averaged; "with change" is paired)
+
+## Reading
+
+- Four switches: other needs +2.0, but poorest tenth -0.9, hungry towns +0.21, grain swing +0.41. **Fails gate C.**
+- Charter overlay: other needs -5.0, inequality +0.12, poorest tenth -1.8; grain swing -0.32. **Fails.**
+
+## Output
+
+### northern_1400 uncap_crafts
+
+```text
+== northern_1400 uncap_crafts
+northern_1400.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   -0.01 ±  0.01, up on 1, down on 7  (noise)
+food needs met                                96.37% ±  0.15   with change   +0.10 ±  0.13, up on 6, down on 2  (noise)
+other needs met                               52.89% ±  1.50   with change   +2.03 ±  0.63, up on 7, down on 1
+hungry towns a year                            0.82  ±  0.12   with change   +0.21 ±  0.08, up on 7, down on 1
+first towns deserted                           1.23% ±  0.52   with change   +0.31 ±  0.51, up on 2, down on 2  (noise)
+people in the country                         43.89% ±  0.75   with change   +1.21 ±  0.78, up on 7, down on 1  (noise)
+largest town over the median                  10.23x ±  0.45   with change   -0.91 ±  0.41, up on 1, down on 7
+grain price, dearest over cheapest month       1.99x ±  0.09   with change   +0.41 ±  0.09, up on 8, down on 0
+coin inequality (Gini)                         0.79  ±  0.01   with change   +0.01 ±  0.00, up on 6, down on 2
+poorest tenth of towns, food                  89.54% ±  0.55   with change   -0.89 ±  0.36, up on 1, down on 7
+spread of people between maps 0.033, between histories on one map 0.010
+```
+
+### northern_1400 charter
+
+```text
+== northern_1400 charter
+northern_1400.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   +0.01 ±  0.00, up on 7, down on 1
+food needs met                                96.37% ±  0.15   with change   -0.10 ±  0.15, up on 2, down on 6  (noise)
+other needs met                               52.89% ±  1.50   with change   -5.04 ±  0.61, up on 0, down on 8
+hungry towns a year                            0.82  ±  0.12   with change   +0.12 ±  0.07, up on 6, down on 2  (noise)
+first towns deserted                           1.23% ±  0.52   with change   -0.46 ±  0.40, up on 1, down on 3  (noise)
+people in the country                         43.89% ±  0.75   with change   +1.33 ±  0.55, up on 6, down on 2
+largest town over the median                  10.23x ±  0.45   with change   -0.28 ±  0.64, up on 3, down on 5  (noise)
+grain price, dearest over cheapest month       1.99x ±  0.09   with change   -0.32 ±  0.03, up on 0, down on 8
+coin inequality (Gini)                         0.79  ±  0.01   with change   +0.12 ±  0.01, up on 8, down on 0
+poorest tenth of towns, food                  89.54% ±  0.55   with change   -1.78 ±  0.36, up on 0, down on 8
+spread of people between maps 0.033, between histories on one map 0.010
+```
+
+===== FILE: docs/results/R-006-scorecard-1850-and-splits.md =====
+
+# R-006: 30-year scorecards on 1850, and the carrier changes one at a time on 1400
+
+- Build: v0.30.294
+- Command: `scorecard OVERLAY.toml --pack PACK.toml --maps 8 --lucks 3 --years 30` (last 5 years averaged; "with change" is paired)
+
+## Reading
+
+- 1850, four switches: other needs -2.4, food -0.4, poorest tenth -1.0. **Fails gate C.**
+- 1850, charter overlay: poorest tenth -21, towns deserted +9.7. **Fails badly.**
+- Hiring alone (1400): other needs -5.0, poorest tenth -2.4; grain swing -0.18. **Fails.**
+- Capital by value alone (1400): inequality +0.10, other needs -2.6. **Fails.** It accounts for most of the rise in inequality.
+
+## Output
+
+### steam_1850 uncap_crafts
+
+```text
+== steam_1850 uncap_crafts
+steam_1850.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.26  ±  0.01   with change   -0.01 ±  0.00, up on 2, down on 6
+food needs met                                94.79% ±  0.24   with change   -0.43 ±  0.21, up on 2, down on 6
+other needs met                               54.46% ±  3.20   with change   -2.41 ±  0.89, up on 2, down on 6
+hungry towns a year                            0.94  ±  0.11   with change   +0.16 ±  0.08, up on 6, down on 1  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         30.43% ±  0.85   with change   +0.43 ±  0.67, up on 6, down on 2  (noise)
+largest town over the median                  21.48x ±  3.21   with change   +2.71 ±  2.08, up on 5, down on 3  (noise)
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   -0.02 ±  0.02, up on 3, down on 5  (noise)
+coin inequality (Gini)                         0.83  ±  0.01   with change   +0.01 ±  0.01, up on 6, down on 2  (noise)
+poorest tenth of towns, food                  88.18% ±  0.31   with change   -0.96 ±  0.37, up on 2, down on 6
+spread of people between maps 0.023, between histories on one map 0.018
+```
+
+### steam_1850 charter
+
+```text
+== steam_1850 charter
+steam_1850.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.26  ±  0.01   with change   -0.16 ±  0.02, up on 0, down on 8
+food needs met                                94.79% ±  0.24   with change   -2.95 ±  0.58, up on 0, down on 8
+other needs met                               54.46% ±  3.20   with change   +9.24 ±  2.76, up on 7, down on 1
+hungry towns a year                            0.94  ±  0.11   with change   +6.59 ±  0.98, up on 8, down on 0
+first towns deserted                           0.00% ±  0.00   with change   +9.72 ±  1.87, up on 8, down on 0
+people in the country                         30.43% ±  0.85   with change   -0.58 ±  0.70, up on 4, down on 4  (noise)
+largest town over the median                  21.48x ±  3.21   with change   -8.84 ±  2.45, up on 1, down on 7
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   -0.08 ±  0.07, up on 3, down on 5  (noise)
+coin inequality (Gini)                         0.83  ±  0.01   with change   +0.13 ±  0.01, up on 8, down on 0
+poorest tenth of towns, food                  88.18% ±  0.31   with change  -21.19 ±  3.29, up on 0, down on 8
+spread of people between maps 0.023, between histories on one map 0.018
+```
+
+### northern_1400 hire_only
+
+```text
+== northern_1400 hire_only
+northern_1400.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   +0.01 ±  0.01, up on 6, down on 2  (noise)
+food needs met                                96.37% ±  0.15   with change   -0.32 ±  0.21, up on 2, down on 6  (noise)
+other needs met                               52.89% ±  1.50   with change   -4.95 ±  0.65, up on 0, down on 8
+hungry towns a year                            0.82  ±  0.12   with change   +0.17 ±  0.09, up on 6, down on 2  (noise)
+first towns deserted                           1.23% ±  0.52   with change   +0.93 ±  0.83, up on 4, down on 2  (noise)
+people in the country                         43.89% ±  0.75   with change   +0.83 ±  0.79, up on 6, down on 2  (noise)
+largest town over the median                  10.23x ±  0.45   with change   -0.13 ±  0.57, up on 3, down on 5  (noise)
+grain price, dearest over cheapest month       1.99x ±  0.09   with change   -0.18 ±  0.03, up on 1, down on 7
+coin inequality (Gini)                         0.79  ±  0.01   with change   +0.03 ±  0.01, up on 8, down on 0
+poorest tenth of towns, food                  89.54% ±  0.55   with change   -2.37 ±  0.37, up on 0, down on 8
+spread of people between maps 0.033, between histories on one map 0.010
+```
+
+### northern_1400 capital_only
+
+```text
+== northern_1400 capital_only
+northern_1400.toml: 8 maps, 3 histories each, 30 years, last 5 averaged
+people, times day 0                            1.09  ±  0.01   with change   +0.00 ±  0.00, up on 3, down on 5  (noise)
+food needs met                                96.37% ±  0.15   with change   -0.31 ±  0.12, up on 1, down on 7
+other needs met                               52.89% ±  1.50   with change   -2.55 ±  0.50, up on 0, down on 8
+hungry towns a year                            0.82  ±  0.12   with change   +0.24 ±  0.06, up on 7, down on 1
+first towns deserted                           1.23% ±  0.52   with change   -0.93 ±  0.51, up on 0, down on 3  (noise)
+people in the country                         43.89% ±  0.75   with change   -0.30 ±  0.47, up on 3, down on 5  (noise)
+largest town over the median                  10.23x ±  0.45   with change   +0.40 ±  0.37, up on 6, down on 2  (noise)
+grain price, dearest over cheapest month       1.99x ±  0.09   with change   -0.03 ±  0.04, up on 4, down on 4  (noise)
+coin inequality (Gini)                         0.79  ±  0.01   with change   +0.10 ±  0.01, up on 8, down on 0
+poorest tenth of towns, food                  89.54% ±  0.55   with change   -0.36 ±  0.34, up on 3, down on 5  (noise)
+spread of people between maps 0.033, between histories on one map 0.010
+```
+
+===== FILE: docs/results/README.md =====
+
+# Results
+
+One file per experiment, never edited afterwards; a rerun gets a new number.
+Make one with `tools/record-run.sh`. Results from before v0.30.296 are only in the
+[archive](../archive/research_record.md) and do not keep their commands (Q-023).
+
+## Where the shipped packs stand (30 years, 8 maps, 3 histories, v0.30.294)
+
+Baselines from R-005 and R-006 against the 30-year bands of the
+[benchmarks](../historical_benchmarks.md), section 7.
+
+| Measure | 1400 now | 1400 band | | 1850 now | 1850 band | |
+| --- | --- | --- | --- | --- | --- | --- |
+| People, times the start | 1.09 | 1.02–1.15 | in | 1.26 | 1.28–1.48 | **low** |
+| Food needs met | 96.4% | 95–98% | in | 94.8% | 97–99.5% | **low** |
+| Other needs met | 52.9% | 55–75% | **low** | 54.5% | 78–92% | **low** |
+| First towns deserted | 1.2% | at most 3% | in | 0.0% | at most 1.5% | in |
+| Poorest tenth of towns, food | 89.5% | at least 88% | in | 88.2% | at least 93% | **low** |
+| Grain price, dearest / cheapest month | 1.99× | 1.55–2.15× | in | 1.50× | 1.15–1.50× | at the edge |
+
+Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q-019).
+
+## Experiments
+
+| ID | Build | Question | Outcome | Decision |
 | --- | --- | --- | --- | --- |
-| 1 | 97.7% | 98.8% | 60.9% | 62.5% |
-| 2 | 96.7% | 97.4% | 52.6% | 54.4% |
-| 3 | 95.7% | 96.2% | 44.7% | 45.4% |
-| 4 | 98.2% | 99.0% | 58.1% | 59.3% |
-| 5 | 97.6% | 97.9% | 54.9% | 57.6% |
-| 6 | 97.2% | 97.3% | 53.2% | 57.0% |
-| 7 | 95.4% | 96.6% | 43.2% | 49.0% |
-| 8 | 96.7% | 97.4% | 58.8% | 62.0% |
-
-The trial is ahead on every seed in both figures. The fluit (1590) and canal (1660) cannot arrive within five years of 1480, so they have no part in this. The difference comes from the other settings: news travelling in 6 days instead of 15, the further market and the road settings. Which of these matters is not yet known. The pasted salt price of 1.15 would have made the new market buy salt, so it is set to 0.85 to make it sell.
-
-## Clamp trials: two changes help 1400
-
-Of the clamp switches built in v0.30.239, the shared market protections (tier 1) and the winter’s barn store (tier 3a) are worth switching on in 1400. The others give no gain or do harm. Each run was 8 maps, 3 histories each and 30 years, with the last 5 averaged.
-
-| Trial | 1400 | 1850 | Verdict |
-| --- | --- | --- | --- |
-| 1 same protections | other needs +2.0, poorest tenth +0.8 | other needs -7.0 | good in 1400 only |
-| 2 price flow | noise | food -0.4, hungry towns +0.1 | no gain |
-| 3a winter store | grain swing -0.33, poorest tenth +1.4 | people -0.04, grain swing +0.21 | good in 1400 only |
-| 3b with elasticity | other needs +2.3, grain swing unchanged | not run | 3a preferred |
-| 4 offtake | towns deserted +2.3 | food -1.0, poorest tenth -3.0 | worse |
-| 5a, 5b consign | other needs -16 to -18 | other needs -12 to -14 | much worse |
-| 6 sub-day routes | grain swing -0.15 | noise | little effect |
-| 7a comfort | other needs -2.8 | other needs -6.8 | worse |
-| 7b shared income | food -1.4, people -0.06 | hungry towns +3.2, deserted +6% | worse |
-| all together | towns deserted +9 to +10 | food -1.9, other needs -17 | much worse |
-
-Tiers 1 and 3a together in 1400 bring the grain price swing from 1.84 to 1.53 times. The poorest tenth of towns eats 1.6 points more. Nothing else moves beyond noise. Neither is switched on yet.
-
-## Clamp trials, second round (v0.30.260)
-
-Judged for retiring a clamp, no change beyond noise is good enough. 8 maps, 3
-histories each, 30 years; each against the usual game.
-
-| Trial | Result | Verdict |
-|---|---|---|
-| 1400: protections, winter store, elasticity 1.0, trips by true length (`1_3b_6`) | other needs +3.9, poorest tenth +1.4, inequality -0.02; food, hunger, deserted and grain swing within noise (swing +0.12 ± 0.07) | safe; retires three clamps |
-| 1850: no 20-person floor, buy_above_target 0.8, trips by true length (`1850_unbundled`) | every measure within noise | safe |
-| 1400: offtake, counted only where a town has no use of its own | other needs +2.8, but deserted +2.6 | still not safe |
-| 1850: the same | no harm beyond noise; grain swing -0.08, largest town +5.7 times the median | safe |
-| 1400: consignment paid above the float only | food -2.0, other needs -9.5, poorest tenth -15.5 | still worse |
-| 1850: the same | food -3.2, hungry towns +4.8, poorest tenth -16.2 | still worse |
-
-Hoarding was not what empties towns under offtake, and the emptied till was only
-part of what goes wrong under consignment (1400 other needs was -16 to -18
-before).
-
-## Stalls and berths stand nearly empty (v0.30.262, owner's question)
-
-Average share in use over a year, all towns, one map of each pack:
-
-| Year | 1400 stalls | 1400 berths | Turned away a day, 1400 | 1850 stalls | 1850 berths |
-|---|---|---|---|---|---|
-| 1 | 10% | 0.9% | 26 | 4% | 4% |
-| 10 | 8% | 0.5% | 5 | 4% | 2% |
-| 30 | 8% | 1.6% | 0.5 | 3% | 2% |
-
-Why: room is laid out by population (a stall for every 2 model people, a berth
-for every 15) and public works add more, while the carriers who fill it are a
-fixed number (700 in 1400, 500 in 1850) that does not grow with the towns or
-their trade. Only visiting carriers take a place. Turning away, the signal for
-owners to build more, comes from a few crowded towns early on.
-
-To investigate (not changed): carriers that grow with trade, and room sized by
-the carriers that call rather than by people.
-
-## Carriers that grow with trade, the same start in every era (owner's decision)
-
-Both packs now have the clamp switches on, 200 carriers at the outset, a stall
-for every 16 model people and a berth for every 120, and no free room as a town
-grows. A carrier gives up if it made less than two meals a day over 180 days;
-owners stake another where those of the town make that and enough to repay it in
-a year. The rehearsal grows the fleet, and day 1 opens with what it ends with.
-
-15 years, 4 maps, against the live page before this:
-
-| Measure | 1400 before | 1400 now | 1850 before | 1850 now |
-|---|---|---|---|---|
-| Food needs met | 95.9% | 94.9% | 96.0% | 95.6% |
-| Other needs met | 52.6% | 48.8% | 53.3% | 55.4% |
-| People, times the start | 1.03 | 1.04 | 1.13 | 1.15 |
-| Deserted towns | 0.2 | 0 | 0 | 0 |
-| Carriers | 700 | 242 | 500 | 251 |
-
-Findings:
-
-- Judging a new carrier on price news alone ran away (200 to 2,600 in 30 years);
-  judging on what carriers actually make stays bounded.
-- A living of 1 to 6 meals gives 360 to 130 carriers in 1400; food holds at all
-  of them, other needs fall from 48.6% to 46.4% as the fleet shrinks.
-- A market aiming only at what its workshops use halves what city income adds to
-  a 3,000-person town (ratio 1.04 against 1.28 without it): idle shops order
-  little and stay idle. The test pins it off. To investigate.
-- 30 years, 8 maps, 3 histories, new packs against old. 1400: people +0.04 times
-  the start, food -0.45 points, hungry towns a year +0.12, poorest tenth +0.85;
-  other needs, deserted towns and grain swing within noise. 1850: hungry towns a
-  year +0.22 (from 0.72), everything else within noise. The 4-point fall in other
-  needs seen at 15 years on 4 maps does not show.
-
-## Hunger fixes, 30 years (v0.30.266)
-
-Eight maps, three histories, 30 years, each fix alone against the pack. The pack
-now has no least number of traders per town.
-
-| Fix | 1400 | 1850 |
-|---|---|---|
-| Towns that cannot feed themselves order food (deficit_below 0.85) | all noise | other needs -7.6 points (worse); people +0.03 times the start |
-| Alms floor in meals (1.5) | all noise | all noise |
-| Relief by hungry trade | all noise | all noise |
-| Winter yields in village siting | all noise | no difference at all |
-
-None earns switching on. Without the 3-trader floor the packs read within one
-standard error or so of v0.30.264 (not a paired comparison): 1400 food 96.3%
-against 96.4%, hungry towns a year 0.94 against 0.88; 1850 food 95.0% against
-95.0%, hungry 0.89 against 0.94.
-
-## Decrees, war and meat (v0.30.267-268)
-
-A `[policies]` table holds Lent, guild privilege, serfdom, a food price ceiling,
-embargoes and a great war; war events can seize town chests, make the ways
-dangerous and call up men. All off: speed-example fingerprints are unchanged.
-
-- Lent in the model: in a world's first spring, households replace meat mostly
-  with grain, pay much more for it and eat less fish, not more. By the second
-  Lent fish eaten is higher than without (47,500 against 45,100 units in 45
-  days). Meat is small beside fish: 1,900 units in the same days.
-- Meat from sheep pastures with Lent (trials/meat_1400.toml), 30 years, 8 maps,
-  3 histories, against the 1400 pack: **worse**. People -0.03 times the start,
-  hungry towns a year +0.28 (from 0.94), first towns deserted +2.9 points (from
-  1.4%), poorest tenth of towns -1.2 points of food, people in the country +1.4
-  points. Food and other needs within noise. The two briefs expected meat to
-  feed the hill villages; it does not, as set up here. Not put in the pack.
-
-The same trial with meat and no Lent does nearly the same harm: hungry towns a
-year +0.30, first towns deserted +2.0 points, poorest tenth -1.1, people -0.03.
-So the meat is the cause, not the fast. Untested guess: meat shares the cellar
-with bread and fish, and the trial did not enlarge it.
-
-## The corrected meat trial, and PR A (v0.30.271-273)
-
-The audit's fix for the meat trial (share the fish quota, pasture on plain and
-forest, cellar 14 a head, meat keeping 12 days, markets following what is eaten)
-against the 1400 pack, with a control of the last setting alone. 30 years, 8
-maps, 3 histories.
-
-| Against the pack | novelty_share 0.05 alone | With meat and Lent too |
-|---|---|---|
-| Food needs met | +0.84 points | +0.81 |
-| Other needs met | noise | +5.2 points |
-| First towns deserted (1.4% in the pack) | noise | +5.6 points |
-| Poorest tenth, food | +0.75 points | noise |
-| Grain dearest over cheapest month (1.91x) | +0.86 | +0.94 |
-
-Meat still empties first towns (about 5 points more than the control), so it
-stays out. The audit's `novelty_share = 0.2` changes nothing: the code takes the
-smaller of it and one over the number of foods. At 0.05, food and the poorest do
-better and grain prices swing much more; not switched on.
-
-PR A is in: pin and rewind with a two-run comparison, deaths by cause, price
-spread across towns, ways of making a good, a price map lens and sickness
-routes. Speed-example fingerprints unchanged. Not done: war shading and
-from-year lines on the charts.
-
-## PR B to E of the audit (v0.30.275-277), all switched off
-
-- PR B: `market.stock_for_hands` (a market still calls for materials where
-  workers stand ready) lets the city-income test hold with demand following use,
-  without its old workaround. `merchants.sell_to_ships` lets ships and trains
-  load from merchants' stores. The audit expected holds to go from about 15% full
-  to 50-80%. Measured over 5 years: 1400 ships and trains 13% to 15%, 1850
-  unchanged at 21%. Something other than where the cargo sits keeps holds empty.
-- PR C: `regrow` on a recipe and `downstream`/`upstream` on a transport.
-- PR D: `crowding_from`, `crowding_deaths`, `unhoused_deaths`, and a canal barge
-  trial. The continuous 1400-1870 pack is not built.
-- PR E: `market.wage_sweep`. With 0.15 and `shared_income` 0.45, food needs met
-  fall from about 96% to 92% on every seed within 5 years. Do not adopt.
-- PR F (archipelago maps, silver trial): not started.
-
-The 30-year runs (8 maps, 3 histories):
-
-| Trial | Result |
-|---|---|
-| Stock workshops for ready hands, 1400 | grain swing 1.91x to 2.31x; the rest noise |
-| Same, 1850 | no effect: 1850 does not let demand follow use |
-| Ships load from merchants' stores, 1400 | all noise |
-| Same, 1850 | hungry towns a year 0.89 to 1.09, poorest tenth -0.8 points |
-| Forests that regrow (deposit 400, regrow 0.35), 1400 | all noise |
-| River current (0.65 down, 1.45 up), 1400 | all noise |
-| Canals and canal barges, 1400 | other needs +1.8 points, poorest tenth +0.4, grain swing +0.10x |
-| Town air (crowding and no roof), 1400 | people 1.10 to 0.88 times the start; the survivors eat better (other needs +7.7, hungry towns -0.5); first towns deserted +1.5 points |
-
-Canals are the only one that helps without a clear cost, and they are dated too
-early in the trial. Town air needs births set against it before it can be used:
-as it stands the country shrinks. None is switched on.
-
-## Why ships sail so empty (v0.30.279, measured)
-
-Every loading by ships and trains was counted, years 5 to 10, 2 maps of each
-era, with a temporary counter.
-
-| | 1400 | 1850 |
-|---|---|---|
-| Hold filled at loading | 25% | 27% |
-| Stopped: buying raised the price to what the load would fetch | 59% | 51% |
-| Stopped: out of coin | 27% | 39% |
-| Stopped: hold full | 5% | 4% |
-| Stopped: stall empty, or the reserve kept for home | 9% | 6% |
-| Ship-days under way laden / empty / in port | 45 / 8 / 47% | 23 / 6 / 72% |
-| Water-borne bulk that goes as ordered shipments, not in traders' ships | 62% | 38% |
-
-The root is size against market. One good to a voyage, and a full hold is this
-many days of a port town's use (median port):
-
-| | grain | salted fish | salt | cloth | tools |
-|---|---|---|---|---|---|
-| 1400 cog (1600 bulk) | 8 | 19 | 65 | 333 | 2500 |
-| 1850 steamer (3000 bulk) | 12 | | | | 2608 |
-
-Coin is second. With capital_per_load 8 instead of 2, loads stopped for coin
-fall to 6% and 1%, fill rises only to 30% and 37% (cogs 16 to 25%, steamers 16
-to 25%), and the fleet is smaller, so less is carried in all.
-
-Against the earlier guesses: leftover tails are a small part (holds under way
-read 17% and 25%, at loading 25% and 27%); shipments are a large flow of their
-own but would not by themselves stop a ship filling up.
-
-Proposed: let a ship take several goods for the same port, filling the hold
-until none pays. Real cogs carried mixed cargoes. Not built.
-
-## Mixed cargoes, switched on (v0.30.283)
-
-Owner's decision to build them. 30 years, 8 maps, 3 histories.
-
-| | 1400 | 1850 |
-|---|---|---|
-| Other needs met | +1.4 ± 0.6 points | noise |
-| Coin inequality (Gini) | -0.01 | noise |
-| All other figures | noise | noise |
-
-On in both packs. Holds are no fuller (boats 17% full under way before and after
-in 1400, 19% to 18% in 1850, 5 years, 2 maps), but boats land more: +8% in 1400,
-+27% in 1850. So a second good does not solve the empty holds; why the extra
-lots are so small is not yet measured. One side effect: the extra spread of
-trade rounds from wandering falls from 4% to 2% over 96 maps.
-
-## Why meat hurt 1400: the owner's analysis, checked
-
-Confirmed: a shepherd selling wool and meat would earn about 2.4 times a grain
-farmer's day at base prices. Measured (10 years, 4 maps, villages under 100
-heads, meat trial against its control): people in sheep pasture 3.8% to 9.9%,
-in grain farming 48.3% to 43.2%.
-
-Not shown: winter grain in those markets is about the same (2,342 to 2,324) and
-food needs met too (97.1% to 97.2%). The link from fewer grain hands to deserted
-villages is still open.
-
-Two corrections: sheep pasture has no winter loss in the pack (grain farm has
-0.6), and a byproduct's price does count in whether work is worth doing.
-
-For a later retry: pasture pay near a grain farmer's, salted meat that keeps the
-winter, and villages that hold autumn grain for spring. No recipe tying meat to
-grain farms.
-
-## One world from 1400 to 1870, first run (v0.30.283)
-
-`trials/continuous_1400_1870.toml`, 2 seeds, before mixed cargoes were on.
-
-| | 1400 | 1700 | 1800 | 1850 | 1870 |
-|---|---|---|---|---|---|
-| People (seed 1 / 2) | 3,829 / 3,860 | 8,851 / 8,955 | 10,686 / 11,135 | 12,526 / 12,375 | 13,431 / 12,935 |
-| Food needs met | 100 / 100% | 93 / 96% | 97 / 96% | 92 / 84% | 96 / 91% |
-| Other needs met | 100 / 100% | 42 / 42% | 43 / 37% | 36 / 28% | 37 / 31% |
-
-Coin is conserved throughout. Canal barges appear after 1660, steam after 1825
-and trains after 1835, and by 1870 trains lead the fleet. It is a trial, not a
-history: people grow about 3.5 times where Europe grew more, other needs fall
-steadily, and one seed dips to 84% food around 1850. Not in it: coal on the
-hearth (`trials/hearth_fuel.toml`, only checked to run), sewers and crowding,
-and 1850's machines and goods.
-
-## Why other needs sink over 1400–1870 (v0.30.285)
-
-One world of the continuous trial (seed 2), one year counted at each date.
-Each figure is share of what is wanted that was had.
-
-| Year | People | Salt | Salted fish | Cloth | Tools |
-|---|---|---|---|---|---|
-| 1402 | 3,879 | 54% | 47% | 81% | 42% |
-| 1600 | 6,983 | 53% | 41% | 61% | 42% |
-| 1800 | 10,985 | 56% | 40% | 56% | 33% |
-| 1850 | 11,855 | 52% | 40% | 42% | 37% |
-| 1870 | 12,689 | 54% | 40% | 45% | 39% |
-
-The fall is mostly cloth: output goes from 0.82 to 0.45 times what is wanted
-while people treble, and bare cloth markets rise from 0 to 18. Salt and salted
-fish are short from the start and slip a little. Each good is had about as fully
-as it is made, so this is output, not carriage, except for tools: they are short
-yet sell at 0.3 times their usual price by 1870, which is not yet explained.
-
-Likely but not tested: wool comes only from sheep on hill tiles, so it cannot
-grow with the people. To test: raise hill pasture, or let cloth use a second
-fibre (cotton, flax), and see whether cloth holds.
-
-**Tested, and the pasture guess does not hold (v0.30.286).** The 1400–1870 world
-with sheep pasture on hills 4.0 and plain 1.0 (was hills 2.0) and twice the
-shepherds a head, 4 seeds each. Other needs met at the end: 26, 41, 52, 28% as
-it is (mean 37%); 33, 34, 44, 29% with more pasture (mean 35%). Food is the
-same. Fewer towns empty (11 to 5 over the four worlds). So land for sheep is not
-what holds cloth back. Next suspects, not yet looked at: spinning and weaving
-(the yarn step, and the town size a craft needs) and coin to buy with.
-
-## The cloth chain, traced (v0.30.287)
-
-The 1400–1870 world, seed 2. Units a day, averaged over a year.
-
-| | 1402 | 1600 | 1800 | 1870 |
-|---|---|---|---|---|
-| Wool: pastures could make / made | 425 / 182 | 479 / 241 | 447 / 295 | 429 / 249 |
-| Yarn: spinners could make / made | 580 / 162 | 1,102 / 189 | 1,750 / 251 | 1,929 / 219 |
-| Cloth: weavers could make / made | 270 / 154 | 622 / 208 | 1,093 / 301 | 1,248 / 272 |
-| Cloth wanted | 186 | 335 | 527 | 609 |
-| Weaving held up for want of yarn and wool | 0% | 47% | 56% | 71% |
-
-Wool is the bottleneck: spinners and weavers have room and nothing to work.
-The pastures are half used for want of shepherds (hands allow 190 to 305 a day;
-the walk to the fields and misfortunes take little).
-
-In 1600 shepherds earn 8.6 coin a head a day against a town average of 5.2, and
-could expect 9.0 with one more, yet 190 of 247 monthly looks found room for
-more. Wool is 1.8 times its usual price in pasture towns and 4.3 times in
-weaving towns, so wool is not being carried across in step with the want for it.
-Not yet known: whether it piles up where it is shorn, and why movement into
-shepherding stops short while it still pays better.
+| [R-001](R-001-speed-fingerprints.md) | v0.30.296 | Do switched-off rules change nothing? | Yes, identical | D-025 |
+| [R-002](R-002-canary-uncap.md) | v0.30.290 | Four switches, 5 years | Stable | — |
+| [R-003](R-003-diagnose-470y.md) | v0.30.291 | Four switches over 470 years | Tools up, cloth not | D-026 |
+| [R-004](R-004-textile-470y.md) | v0.30.296 | Textile machines and sewers over 470 years | Population collapses | D-027 |
+| [R-005](R-005-scorecard-1400.md) | v0.30.294 | Four switches; hired carriers (1400) | Both fail | D-026, D-027 |
+| [R-006](R-006-scorecard-1850-and-splits.md) | v0.30.294 | The same on 1850; carriers split | All fail | D-026, D-027 |
 
 ===== FILE: docs/roadmap.md =====
 
-<!-- A copy of the roadmap doc (https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N). Change both together. -->
+<!-- Plans only. This file is the roadmap; the former Claude Doc is frozen. -->
 
 # Trade world simulator: design
 
 Dec 26, 2026 · by the owner
 
-## Active roadmap (from v0.30.160)
+## Active roadmap (from v0.30.297)
 
-Aim: towns and villages grow where the land, the haul and the crafts put them, with no rule saying what goes where. Stages are described below.
+Plans only. Decisions are in [decisions.md](decisions.md), measurements in [results](results/README.md), what is switched on in [settings.md](settings.md), gaps in [open_questions.md](open_questions.md).
 
-1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
-2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
-   Graphics first for now: the street zoom (docs/street\_zoom.md) is in, all three stages (v0.30.218). Next: check it over the three eras, the three regions and a phone screen, then whatever the owner sees there. Also done (v0.30.228): turbo and jump-ahead with nothing drawn, and the engine speedups of docs/performance.md (partly: see the research record); houses named by sign, namesakes told apart, longer family lists. Before that, markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
-3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Units shown (v0.30.234, docs/units.md); checking them against records is still to do. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decided Dec 29 and done: both eras now use 2 km squares, a map of 240 by 150 km, about 10 people per km² in 1400 (v0.30.233). Still open: how births, deaths, towns and country should grow over centuries.
-4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works. Done (v0.30.237): 1850 vehicle loads in tonnes and cholera spreading like the plague. Clamp audit (docs/clamping\_audit.md): all seven tiers built behind switches, off (v0.30.239); long trials running. Next: judge each tier from the results and turn on what holds. Now building: the UI and Flows spec (docs/ui\_flows.md), five steps: (1) k and M figures, Families and Controls, eight KPI cards, folding charts; (2) a Flows page and charts of what is carried; (3) price swings and spreads; (4) outbreaks and population change; (5) techniques.
-**Market features built but not switched on (v0.30.283).** Mixed cargoes have since been switched on in both packs. Neither shipped pack uses these. "Noise" means no figure moved beyond chance over 8 maps and 30 years.
+**Now:** find which of the four PR 2 switches harms the poorest tenth (Q-017), and why the textile trial loses its people (Q-018).
 
-| Feature (setting) | What happened when tried | Where |
-| --- | --- | --- |
-| Ships and trains load from merchants' stores (merchants.sell_to_ships) | 1400 noise; 1850 slightly more hungry towns | both |
-| Stock workshops for the hands there are (market.stock_for_hands) | 1400 grain swing up, rest noise; 1850 no effect | both |
-| Steadier wages (market.wage_sweep) | food needs met fell 4 points in a 5-year check | both |
-| Cheaper surplus from poor towns, daily news from abroad, loads on fetching trips (market.poor_sell_cheaper, outside_news_daily, fetch_backhaul) | noise; 1850 slightly hungrier | both |
-| Loads count as demand (market.offtake_days) | 1400 more towns deserted; 1850 no harm on the second try | both |
-| Consignment when a market is out of coin (market.unpaid, consign_spoils_own) | much worse | both |
-| Small hungry towns order food (provision.deficit_below) | 1400 noise; 1850 other needs down 7.6 points | both |
-| Makers keep food for their own table (market.own_food) | other needs down 5 points | both |
-| Overseas demand counted as a port's own (market.export_demand) | no result recorded | both |
-| Move only for better wages (people.wage_pull) | noise | both |
-| Demand as worked, winter barn store, quay prices, market coin sweep | on in 1400; off in 1850, where each was noise or worse or was not tried alone | 1850 only |
+**Next:** run the textile machines without the death and sewer settings; report cloth, tools, work by sector and hold fill in the 30-year scorecard (Q-019).
 
-Also off, not market rules: decrees and crises, forests that regrow, river current, crowding deaths, inland canals (the one with a clear gain, +1.8 other needs), meat.
-
-5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ), with a copy in docs/research\_record.md.
-
-**Later: farms through the centuries.** Drawn now: open fields in blocks of strips (1400), a mix (1690) and hedged enclosures with farmsteads standing apart (1850). Still to do: enclosure as an event in the engine, raising yields and freeing labour, instead of a picture chosen by the year; fields that follow the season and rotation; 20th century consolidation (very large fields, tractors, silos, fewer farms); regional forms (burn-beating and small clearings in Finland; dry farming, olives, vines and terraces in Spain).
-
-**Research point: how fast disease spreads.** The 1400 pack now passes plague on less often (spreads 0.0035, was 0.008), so that population holds over 30 years on the 3 km map (1.06 times, was 0.96). The cost: other needs met falls from about 52% to 50% and the poorest tenth of towns eats about 1 point less. The value was chosen for its effect, not from evidence. To find out: how often and how far late-medieval plague really travelled, and why fewer deaths leave people worse supplied (land, work or cargo room).
-
-Speed, still open: buying and loading in bulk (changes results), goods switched on by age, long histories in fixed space, convoys, a background thread.
-
-Waiting on you: on Windows with WSL, confirm that changing the window’s size leaves no see-through copy.
-
-**Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
-
-**Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
-
-**Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
-
-**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Why ships sail empty (measured, v0.30.280): they carry one good, and a full hold is far more than a port can absorb; coin is a second limit. Proposed next: mixed cargoes, then dated canals, the 1400 to 1870 world and PR F. Mixed cargoes are in and on (v0.30.283). The 1400 to 1870 world runs as a trial: coin holds and each technology is taken up, but other needs fall from about 45% to 30-37% and people grow less than history. Why other needs fall is measured (mostly cloth output not keeping pace with people). More pasture does not help (tested). Cloth chain traced: wool is short, pastures lack shepherds and wool is not carried well to weaving towns. Next: find why wool does not move and why shepherding stops short, then PR F (archipelagos, silver trial); the two screen items (war bands and newly known ways on the charts, a market in debt said as such: done, v0.30.285).
+**Waiting on the owner:** Q-001 and Q-013 to Q-016 in [open_questions.md](open_questions.md).
 
 ## Beyond coastal Europe: archipelagos, continents and air
 
@@ -4010,6 +4477,54 @@ Decided:
 - **Founding:** settlements appear when people move there, drawn by transport and resources, such as rivers, as happened historically.
 - **Second era:** rail and steam.
 
+## Archived at v0.30.297: the previous active section
+
+
+
+Aim: towns and villages grow where the land, the haul and the crafts put them, with no rule saying what goes where. Stages are described below.
+
+1. Done (v0.30.168): stages 1 and 2; seeding fixes; scorecard testing; grain’s yearly swing in 1400 down from 3.6 to 2.3 times.
+2. **Now: local logistics (spec in docs/local\_logistics.md), in four PRs: (1) field sizes in real metres, sharper close ground, grounded hamlets and farm carts on the lanes; (2) ship laytime at berths and stalls, and a slower clock among the streets; (3) quays that grow, framed markets and a street network; (4) porters and carts that follow the streets, queues and convoys. All four are in (v0.30.200); what is left of the spec is listed in the research record. PR 2 changes the engine and is kept only if the scorecard holds. Quay prices are on in 1400 (v0.30.191); wage-driven moves stay off.**
+   Graphics first for now: the street zoom (docs/street\_zoom.md) is in, all three stages (v0.30.218). Next: check it over the three eras, the three regions and a phone screen, then whatever the owner sees there. Also done (v0.30.228): turbo and jump-ahead with nothing drawn, and the engine speedups of docs/performance.md (partly: see the research record); houses named by sign, namesakes told apart, longer family lists. Before that, markets reworked to docs/markets.md, and the quays, phone layout and remaining pictures of the two briefs done (v0.30.204). Economic questions seen along the way, to investigate later: (a) 1850 Ackerfeld met 62% of food needs on day 18 and 75% on day 26, with 22% of upkeep; hunger should not be the steady state. (b) Other needs met falls from about 85% to 40-60% across all towns in the first two months of 1400. (c) Some stalls showed a price of 0.0. (d) About 22-28 of 255 market stalls are in use in a town of 36,000.
+3. Then: crafts, real headcounts and barrels, the history check. With real headcounts, match every good’s unit to a historical measure (grain and fish in barrels and tonnes, cloth in pieces, iron and coal in tonnes, ships’ holds in tonnage) and show those units, so output and prices can be checked against records. Units shown (v0.30.234, docs/units.md); checking them against records is still to do. Today only food has a meaning (a unit is one meal; a trial barrel is 100). **Population to match the map’s size:** the map is 960 by 600 km, a large country, but the packs hold about 3,700 people and the real-scale trial about 90,000, where such land held millions. Decided Dec 29 and done: both eras now use 2 km squares, a map of 240 by 150 km, about 10 people per km² in 1400 (v0.30.233). Still open: how births, deaths, towns and country should grow over centuries.
+4. Still open: why one great port collapses; grain swings 3.6 times in a year; ships that load from warehouses; village clusters, port sites, starting public works. Done (v0.30.237): 1850 vehicle loads in tonnes and cholera spreading like the plague. Clamp audit (docs/clamping\_audit.md): all seven tiers built behind switches, off (v0.30.239); long trials running. Next: judge each tier from the results and turn on what holds. Now building: the UI and Flows spec (docs/ui\_flows.md), five steps: (1) k and M figures, Families and Controls, eight KPI cards, folding charts; (2) a Flows page and charts of what is carried; (3) price swings and spreads; (4) outbreaks and population change; (5) techniques.
+**Market features built but not switched on (v0.30.283).** Mixed cargoes have since been switched on in both packs. Neither shipped pack uses these. "Noise" means no figure moved beyond chance over 8 maps and 30 years.
+
+| Feature (setting) | What happened when tried | Where |
+| --- | --- | --- |
+| Ships and trains load from merchants' stores (merchants.sell_to_ships) | 1400 noise; 1850 slightly more hungry towns | both |
+| Stock workshops for the hands there are (market.stock_for_hands) | 1400 grain swing up, rest noise; 1850 no effect | both |
+| Steadier wages (market.wage_sweep) | food needs met fell 4 points in a 5-year check | both |
+| Cheaper surplus from poor towns, daily news from abroad, loads on fetching trips (market.poor_sell_cheaper, outside_news_daily, fetch_backhaul) | noise; 1850 slightly hungrier | both |
+| Loads count as demand (market.offtake_days) | 1400 more towns deserted; 1850 no harm on the second try | both |
+| Consignment when a market is out of coin (market.unpaid, consign_spoils_own) | much worse | both |
+| Small hungry towns order food (provision.deficit_below) | 1400 noise; 1850 other needs down 7.6 points | both |
+| Makers keep food for their own table (market.own_food) | other needs down 5 points | both |
+| Overseas demand counted as a port's own (market.export_demand) | no result recorded | both |
+| Move only for better wages (people.wage_pull) | noise | both |
+| Demand as worked, winter barn store, quay prices, market coin sweep | on in 1400; off in 1850, where each was noise or worse or was not tried alone | 1850 only |
+
+Also off, not market rules: decrees and crises, forests that regrow, river current, crowding deaths, inland canals (the one with a clear gain, +1.8 other needs), meat.
+
+5. Results are kept in the [research record](https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ), with a copy in docs/archive/research\_record.md.
+
+**Later: farms through the centuries.** Drawn now: open fields in blocks of strips (1400), a mix (1690) and hedged enclosures with farmsteads standing apart (1850). Still to do: enclosure as an event in the engine, raising yields and freeing labour, instead of a picture chosen by the year; fields that follow the season and rotation; 20th century consolidation (very large fields, tractors, silos, fewer farms); regional forms (burn-beating and small clearings in Finland; dry farming, olives, vines and terraces in Spain).
+
+**Research point: how fast disease spreads.** The 1400 pack now passes plague on less often (spreads 0.0035, was 0.008), so that population holds over 30 years on the 3 km map (1.06 times, was 0.96). The cost: other needs met falls from about 52% to 50% and the poorest tenth of towns eats about 1 point less. The value was chosen for its effect, not from evidence. To find out: how often and how far late-medieval plague really travelled, and why fewer deaths leave people worse supplied (land, work or cargo room).
+
+Speed, still open: buying and loading in bulk (changes results), goods switched on by age, long histories in fixed space, convoys, a background thread.
+
+Waiting on you: on Windows with WSL, confirm that changing the window’s size leaves no see-through copy.
+
+**Screen work, v0.30.240–253.** UI spec steps 1 and 2 are in (cards and figures; the Flows page). Since then, from phone use: history lines beside a town's figures, a chart of trade at home and over the sea, what is traded with shares and guessed reasons, bridges and stations, porters kept off the water, ships that turn gradually and anchor out where no pier is free, tap cards, and a two-row speed bar with Families among the bottom tabs. Still to do from the spec: steps 3 (price swings), 4 (outbreaks) and 5 (techniques).
+
+**Natural markets, v0.30.264 (decided by you).** The clamp audit's safe switches are on in both packs, and this replaces their "off" state in item 4. Every era opens with the same limited traders, stalls and berths; traders set up where their town's traders earn well and give up where they do not, the rehearsal growing the first fleet; owners build room only where traders have been turned away. To do: the 30-year scorecard of this; why markets aiming at what workshops use halve city income's effect.
+
+**Decrees and crises, v0.30.268 (from your two briefs).** In: a Controls section with guild privilege, serfdom, bread price ceiling, gate duty, port embargoes, a great war and a war started by hand; war seizes town chests, endangers the ways and calls up men, told in the family chronicle. All off in the shipped packs. Lent and meat are a trial only: over 30 years they emptied more towns, so meat is not in the 1400 pack. Not built: a Decrees tab of its own, shaded war bands on graphs, Lent stalls and price-cap notes on the market, a frozen-trades switch. Meat without Lent does the same harm, so the meat is the cause. Next: try it with a larger cellar, which it shares with bread and fish.
+
+**Next steps from your post-decrees audit (v0.30.270), in its order.** PR A, pin and rewind and the charts of why, is in (v0.30.273). PR B: stock workshops for the hands there are, and let ships load from merchants' stores. PR C: forests that regrow, faster travel downstream. PR D: crowding deaths, canals, one world from 1400 to 1870. PR E: steadier wages. PR F: archipelagos and a silver trial. Also taken from it: no retail shop stocks, no 1980s era before 1350 to 1880 is sound, no more street props, and keep merchants' book credit. The meat trial, corrected, still empties towns and stays out. Run for 30 years (v0.30.278): PR B to E are built and off; only canals helped without a clear cost. Why ships sail empty (measured, v0.30.280): they carry one good, and a full hold is far more than a port can absorb; coin is a second limit. Proposed next: mixed cargoes, then dated canals, the 1400 to 1870 world and PR F. Mixed cargoes are in and on (v0.30.283). The 1400 to 1870 world runs as a trial: coin holds and each technology is taken up, but other needs fall from about 45% to 30-37% and people grow less than history. Why other needs fall is measured (mostly cloth output not keeping pace with people). More pasture does not help (tested). Cloth chain traced: wool is short, pastures lack shepherds and wool is not carried well to weaving towns. Next: find why wool does not move and why shepherding stops short, then PR F (archipelagos, silver trial); the two screen items (war bands and newly known ways on the charts, a market in debt said as such: done, v0.30.285).
+
+
 ===== FILE: docs/seeding.md =====
 
 # How a world is seeded
@@ -4100,6 +4615,718 @@ Eight 1400 maps, 30 years, against today:
 
 Today 5% of first towns are deserted. See what each does to the coin with
 `cargo run --release -p sim-core --example money -- change.toml`.
+
+===== FILE: docs/settings.md =====
+
+# Current settings
+
+**Generated; do not edit.** Written from the packs, the engine and
+[settings_register.toml](settings_register.toml) by `crates/core/tests/suite/records.rs`.
+It is current at whichever commit you are reading (version in `llm/VERSION.txt`).
+`since` is when the packs' value was last set, or for a setting no pack names, when it appeared.
+`why` points to [decisions.md](decisions.md) (D-) or [open_questions.md](open_questions.md) (Q-).
+
+## Rules and switches
+
+Outside-market settings show only in trial files. "default" is what the engine takes if a pack says nothing.
+
+| Setting | 1400 | 1850 | default | since | why | What it does |
+| --- | --- | --- | --- | --- | --- | --- |
+| `market.mixed_cargo` | true | true | false | v0.30.283 | D-024 | A boat fills its hold with further goods for the same port |
+| `market.share_goods_budget` | false | false | false | v0.30.289 | D-026 | Coin short of the whole basket is split across all goods |
+| `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
+| `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
+| `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
+| `provision.charter_carriers` | false | false | false | v0.30.294 | D-027 | Idle traders are hired to carry ordered cargoes |
+| `traders.capital_by_value` | 0.0 | 0.0 | 0.0 | v0.30.294 | D-027 | Traders keep coin by what a hold of goods is worth (0 = off) |
+| `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
+| `market.demand_as_worked` | true | false | false | v0.30.264 | D-023 | Markets aim at what workshops use now (1400 only) |
+| `market.hold_winter_store` | true | false | false | v0.30.264 | D-023 | Markets keep the winter barn store (1400 only) |
+| `market.sub_day_routes` | true | true | false | v0.30.264 | D-023 | Trips are charged by true length, not whole days |
+| `market.least_people_priced` | 1 | 1 | 20 | v0.30.264 | D-023 | Smallest town size used in pricing (1 = no floor) |
+| `market.room_grows` | false | false | true | v0.30.264 | D-023 | Free stalls and berths as a town grows |
+| `market.price_elasticity` | 1.0 | 1.0 | required | 1400 v0.30.264; 1850 build 4 | D-023 | How hard prices answer scarcity |
+| `provision.export.quay_prices` | true | false | false | v0.30.191 | D-019 | A glut on a quay sells at a price ships can pay |
+| `market.freight_by_vehicle` | true | true | false | v0.30.163 | D-012 | Food orders and merchants pay by the vehicle that does the run |
+| `market.credit_floats` | 64.0 | 64.0 | none | v0.30.170 | D-013 | A market in debt pays less, down to nothing at this many floats |
+| `market.unpaid` | Credit | Credit | Credit | v0.30.169 | D-013 | What a market without coin does (credit, consign or wait) |
+| `market.consign_spoils_own` | false | false | false | v0.30.239 | Q-011 | Under consignment, spoilage falls on the sender |
+| `market.keep_floats` | 2.0 | 1.0 | 1.0 | v0.30.172 | D-014 | Floats of coin a market keeps before paying the town |
+| `market.sweep` | 0.05 | 0.2 | 0.2 | v0.30.172 | D-014 | Share of spare market coin paid to the town a day |
+| `provision.from_people` | 300 | 1500 | required | v0.30.172 | D-014 | Smallest town that orders food (1850 value: see Q-004) |
+| `provision.deficit_below` | 0.0 | 0.0 | 0.0 | v0.30.266 | Q-009 | Small hungry towns order food too (0 = off) |
+| `merchants.buy_above_target` | 0.8 | 0.8 | 0.0 | v0.30.264 | D-023 | Merchants buy above this share of a market target |
+| `merchants.sell_to_ships` | false | false | false | v0.30.275 | Q-009 | Ships and trains load from merchants' stores |
+| `market.wage_sweep` | 1.0 | 1.0 | 1.0 | v0.30.277 | Q-009 | Share of a workshop's spare coin paid out a day (1 = all at once, the old rule) |
+| `market.offtake_days` | 0.0 | 0.0 | 0.0 | v0.30.239 | Q-009 | Loads count as demand (0 = off) |
+| `market.own_food` | 0.0 | 0.0 | 0.0 | v0.30.178 | Q-009 | Makers keep food for their own table (0 = off) |
+| `market.export_demand` | 0.0 | 0.0 | 0.0 | v0.30.174 | Q-008 | Overseas demand counts as a port's own (0 = off) |
+| `market.poor_sell_cheaper` | false | false | false | v0.30.239 | Q-009 | Poor towns sell surplus cheaper |
+| `market.outside_news_daily` | false | false | false | v0.30.239 | Q-009 | News from abroad daily |
+| `market.fetch_backhaul` | false | false | false | v0.30.239 | Q-009 | Loads taken on fetching trips |
+| `labour.shared_income` | 0.75 | 0.75 | required | build 27 | Q-002 | Share of a trade's earnings that goes round the town |
+| `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
+| `labour.stockroom_days` | 0.0 | 0.0 | 0.0 | v0.30.71 | Q-003 | Days of stock a workshop holds back (0 = off) |
+| `labour.craft_intake` | 0.0 | 0.0 | 0.0 | v0.30.76 | Q-003 | Limit on how fast crafts take learners (0 = off) |
+| `ownership.losses_from_owners_only` | false | false | false | v0.30.239 | Q-003 | Market losses fall on owners alone |
+| `ownership.tithe` | 0.2 | 0.2 | 0.0 | v0.30.141 | Q-003 | Share of village land earnings sent to the lord's town |
+| `people.wage_pull` | false | false | false | v0.30.186 | D-029 | Move only for comparable wages |
+| `people.town_pull` | 0.002 | 0.006 | 0.0 | v0.30.91 | Q-003 | Pull of larger towns on movers |
+| `people.own_labour` | 0.5 | 0.5 | 0.0 | v0.30.75 | Q-003 | Saving for households that build their own house |
+| `people.alms` | 0.002 | 0.002 | 0.0 | v0.30.75 | Q-003 | Alms to the poor |
+| `people.crowding_from` | 0 | 0 | 0 | v0.30.277 | D-025 | Town size above which crowding kills (0 = off) |
+| `people.crowding_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Extra deaths in crowded towns (0 = off) |
+| `people.unhoused_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Extra deaths without a roof (0 = off) |
+| `tax.works_per_head` | 0.04 | 0.04 | 0.0 | v0.30.74 | Q-003 | Coin a head a day set aside for public works |
+| `tax.duty` | 0.0 | 0.0 | 0.0 | v0.30.75 | Q-003 | Town duty on what a load fetches (0 = off) |
+| `tax.poll` | 0.0 | 0.0 | 0.0 | v0.30.75 | Q-003 | Poll tax (0 = off) |
+| `tax.relief_by_group` | false | false | false | v0.30.266 | Q-009 | Relief goes to the hungry trades |
+| `traders.capital_per_load` | 2.0 | 2.0 | 10.0 | v0.30.179 | D-017 | Coin a trader keeps for each unit of hold |
+| `traders.sell_floor` | 1.0 | 1.0 | 0.0 | v0.30.71 | Q-003 | A load is not sold below this share of cost |
+| `map.winter_food` | false | false | false | v0.30.266 | Q-009 | Villages are sited for winter food |
+| `market.stall_bulk_per_day` | 40.0 | 500.0 | 0.0 | 1400 v0.30.195; 1850 v0.30.237 | D-030 | Bulk a stall loads or unloads in a day (loading takes time) |
+| `market.berth_bulk_per_day` | 500.0 | 1500.0 | 0.0 | 1400 v0.30.195; 1850 v0.30.237 | D-030 | Bulk a berth loads or unloads in a day |
+| `market.household_coin_per_head` | 80.0 | 80.0 | 80.0 | v0.30.150 | Q-003 | Coin households open with |
+| `market.workshop_cash` | 300.0 | 300.0 | 300.0 | v0.30.150 | Q-003 | Coin a workshop opens with |
+| `tax.town_rate` | 0.1 | 0.1 | 0.0 | v0.30.68 | Q-003 | Town tax on spare coin, at most |
+| `tax.lord_rate` | 0.002 | 0.001 | 0.0 | v0.30.67 | Q-003 | Lord's levy on spare coin |
+| `traders.patience_days` | 20 | 20 | 0 | v0.30.71 | Q-003 | Days a trader holds a load for a better price |
+| `merchants.payout_days` | 30 | 30 | 30 | v0.30.169 | Q-003 | How often merchants pay out |
+| `people.alms_below` | 5.0 | 5.0 | 0.0 | v0.30.75 | Q-003 | Fed share below which alms are given |
+| `people.alms_meals` | 0.0 | 0.0 | 0.0 | v0.30.266 | Q-003 | Alms counted in meals (0 = in coin) |
+| `labour.settle_days` | 720 | 720 | 0 | v0.30.62 | Q-003 | Days a new world is rehearsed |
+| `labour.shop_hands` | 20.0 | 20.0 | 0.0 | v0.30.65 | Q-003 | Hands that make a workshop |
+| `labour.shop_most` | 4 | 4 | 0 | v0.30.65 | Q-003 | Most workshops of a kind in a town |
+| `labour.shop_outgrown` | 1.5 | 1.5 | 1.5 | v0.30.85 | Q-003 | When another workshop opens |
+| `labour.shop_dwindled` | 0.4 | 0.4 | 0.4 | v0.30.85 | Q-003 | When a workshop closes |
+| `labour.shop_worth_opening` | 2.0 | 2.0 | 2.0 | v0.30.85 | Q-003 | Smallest workshop worth opening |
+| `labour.starved_share` | 0.25 | 0.25 | 0.25 | v0.30.85 | Q-003 | Share of hands below which a trade is starved |
+| `map.food_land` | 1.0 | 1.0 | 0.0 | v0.30.163 | D-012 | Least food land at a village site |
+
+## Parts of the model a pack may leave out
+
+| Section | 1400 | 1850 | since | why |
+| --- | --- | --- | --- | --- |
+| `[merchants]` | on | on | v0.30.155 | D-010 |
+| `[provision]` | on | on | v0.30.135 | D-007 |
+| `[ownership]` | on | on | build 43 | Q-012 |
+| `[investment]` | on | on | build 44 | Q-012 |
+| `[mint]` | on | on | v0.30.146 | Q-003 |
+| `[haulage]` | on | on | v0.30.163 | D-012 |
+| `[traders.grow]` | on | on | v0.30.263 | D-023 |
+
+## Trial files
+
+Laid over a pack; none is part of one. `adopted` means its settings are now in the packs.
+
+| File in `trials/` | Status | why | Note | Sets |
+| --- | --- | --- | --- | --- |
+| `age_of_sail.toml` | trial only | D-025 | Part of the continuous world; not in a shipped pack | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; scenery: year; transport ×1; work ×1 |
+| `bulk_ships.toml` | off | Q-009 | 1400 noise; 1850 slightly more hungry towns | merchants: sell_to_ships |
+| `canals.toml` | off | Q-009 | The one with a clear gain (+1.8 other needs); dated too early in the trial | transport ×1; work ×1 |
+| `charter.toml` | off | D-027 | Failed 30 years (R-005, R-006) | provision: charter_carriers; traders: capital_by_value |
+| `clamps/` | history | D-022 | One file per clamp trial; the winners were switched on by D-023 | several |
+| `continuous_1400_1870.toml` | trial only | D-025 | One world from 1400 to 1870 (R-003) | map: km_per_tile; market: keep_floats, sweep; outside ×1; people: hear_days; recipe ×2; roads: fade_per_day, road_traffic, track_traffic; transport ×5; work ×2 |
+| `cotton_1850.toml` | off | D-013 | Owner's cotton-mill plan, tried and not adopted | elite: goods; good ×2; merchants: goods; outside ×3; recipe ×1; tier ×2 |
+| `decrees_1618.toml` | off | Q-009 | War, decrees and meat | elite: goods; event ×1; good ×1; labour: craft_intake; name; policies: bannmeile_people, great_war, lent_days; recipe ×1; scenery: year; store ×1; tax: duty; tier ×2 |
+| `farm_tools.toml` | off | Q-009 | Fewer villages deserted, about as much more hunger | recipe ×2 |
+| `forest_limits.toml` | off | Q-009 | All noise | recipe ×1 |
+| `hearth_fuel.toml` | untested | Q-007 | Canary only | tier ×2 |
+| `meat_1400.toml` | off | Q-009 | More villages deserted | elite: goods; good ×1; market: novelty_share; name; policies: lent_days; recipe ×1; store ×1; tier ×2 |
+| `mixed_cargo.toml` | adopted | D-024 | Now on in both packs | market: mixed_cargo |
+| `real_1400.toml` | trial only | Q-010 | Real-scale towns; written by tools/real_scale.py | elite: goods, patrol_cost; founding: coin_per_head, max_towns, min_town, party; good ×4; investment: reserve_per_head, room; labour: shop_hands; map: rank, settlements; market; merchants: from_people, stake_per_head; name; outside ×2; people; provision: from_people; recipe ×15; roads: road_traffic, track_traffic; scale: people_per_head; service ×2; store ×3; tax: free_per_head, poll, works_per_head; tier ×2; traders: capital_per_load, count, starting_cash; transport ×4; work ×11 |
+| `river_current.toml` | off | Q-009 | Noise | transport ×1 |
+| `smithy_1400.toml` | off | D-013 | Owner's smithy plan; raised desertion | good ×2; merchants: goods; outside ×2; recipe ×5; tier ×2 |
+| `textile_sanitary.toml` | off | D-027 | Population collapsed (R-004) | outside ×1; people: crowding_deaths, crowding_from, deaths_per_year; recipe ×3; tier ×2; work ×1 |
+| `town_air.toml` | off | Q-009 | People fell; needs births set against it | people: crowding_deaths, crowding_from, unhoused_deaths |
+| `uncap_crafts.toml` | off | D-026 | Failed the gate (R-002, R-003, R-005, R-006) | labour: free_craft_scale; market: demand_substitutes, share_goods_budget, stock_for_hands |
+| `wage_smoothing.toml` | off | Q-009 | Food needs fell 4 points | labour: shared_income; market: wage_sweep |
+
+===== FILE: docs/settings_register.toml =====
+
+# The register of settings. Values are not written here: the test
+# crates/core/tests/suite/records.rs reads them from the packs and writes
+# docs/settings.md. For each setting: since when its value has stood, and the
+# decision (D-, docs/decisions.md) or open question (Q-, docs/open_questions.md)
+# that explains it.
+
+# Optional settings that are numbers or content of a pack, not switches.
+not_rules = ["Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export"]
+
+[[setting]]
+key = "market.mixed_cargo"
+since = "v0.30.283"
+why = "D-024"
+what = "A boat fills its hold with further goods for the same port"
+
+[[setting]]
+key = "market.share_goods_budget"
+since = "v0.30.289"
+why = "D-026"
+what = "Coin short of the whole basket is split across all goods"
+
+[[setting]]
+key = "market.demand_substitutes"
+since = "v0.30.289"
+why = "D-026"
+what = "A town short of an input also stocks its stand-in"
+
+[[setting]]
+key = "market.stock_for_hands"
+since = "v0.30.275"
+why = "D-026"
+what = "Markets stock for the hands there are, not only what was made"
+
+[[setting]]
+key = "labour.free_craft_scale"
+since = "v0.30.289"
+why = "D-026"
+what = "Owners may grow a landless craft past its share a head"
+
+[[setting]]
+key = "provision.charter_carriers"
+since = "v0.30.294"
+why = "D-027"
+what = "Idle traders are hired to carry ordered cargoes"
+
+[[setting]]
+key = "traders.capital_by_value"
+since = "v0.30.294"
+why = "D-027"
+what = "Traders keep coin by what a hold of goods is worth (0 = off)"
+
+[[setting]]
+key = "outside.scale_with_people"
+since = "v0.30.293"
+why = "D-027"
+what = "Overseas markets grow as our people do"
+
+[[setting]]
+key = "market.demand_as_worked"
+since = "v0.30.264"
+why = "D-023"
+what = "Markets aim at what workshops use now (1400 only)"
+
+[[setting]]
+key = "market.hold_winter_store"
+since = "v0.30.264"
+why = "D-023"
+what = "Markets keep the winter barn store (1400 only)"
+
+[[setting]]
+key = "market.sub_day_routes"
+since = "v0.30.264"
+why = "D-023"
+what = "Trips are charged by true length, not whole days"
+
+[[setting]]
+key = "market.least_people_priced"
+since = "v0.30.264"
+why = "D-023"
+what = "Smallest town size used in pricing (1 = no floor)"
+
+[[setting]]
+key = "market.room_grows"
+since = "v0.30.264"
+why = "D-023"
+what = "Free stalls and berths as a town grows"
+
+[[setting]]
+key = "market.price_elasticity"
+since = "1400 v0.30.264; 1850 build 4"
+why = "D-023"
+what = "How hard prices answer scarcity"
+
+[[setting]]
+key = "provision.export.quay_prices"
+since = "v0.30.191"
+why = "D-019"
+what = "A glut on a quay sells at a price ships can pay"
+
+[[setting]]
+key = "market.freight_by_vehicle"
+since = "v0.30.163"
+why = "D-012"
+what = "Food orders and merchants pay by the vehicle that does the run"
+
+[[setting]]
+key = "market.credit_floats"
+since = "v0.30.170"
+why = "D-013"
+what = "A market in debt pays less, down to nothing at this many floats"
+
+[[setting]]
+key = "market.unpaid"
+since = "v0.30.169"
+why = "D-013"
+what = "What a market without coin does (credit, consign or wait)"
+
+[[setting]]
+key = "market.consign_spoils_own"
+since = "v0.30.239"
+why = "Q-011"
+what = "Under consignment, spoilage falls on the sender"
+
+[[setting]]
+key = "market.keep_floats"
+since = "v0.30.172"
+why = "D-014"
+what = "Floats of coin a market keeps before paying the town"
+
+[[setting]]
+key = "market.sweep"
+since = "v0.30.172"
+why = "D-014"
+what = "Share of spare market coin paid to the town a day"
+
+[[setting]]
+key = "provision.from_people"
+since = "v0.30.172"
+why = "D-014"
+what = "Smallest town that orders food (1850 value: see Q-004)"
+
+[[setting]]
+key = "provision.deficit_below"
+since = "v0.30.266"
+why = "Q-009"
+what = "Small hungry towns order food too (0 = off)"
+
+[[setting]]
+key = "merchants.buy_above_target"
+since = "v0.30.264"
+why = "D-023"
+what = "Merchants buy above this share of a market target"
+
+[[setting]]
+key = "merchants.sell_to_ships"
+since = "v0.30.275"
+why = "Q-009"
+what = "Ships and trains load from merchants' stores"
+
+[[setting]]
+key = "market.wage_sweep"
+since = "v0.30.277"
+why = "Q-009"
+what = "Share of a workshop's spare coin paid out a day (1 = all at once, the old rule)"
+
+[[setting]]
+key = "market.offtake_days"
+since = "v0.30.239"
+why = "Q-009"
+what = "Loads count as demand (0 = off)"
+
+[[setting]]
+key = "market.own_food"
+since = "v0.30.178"
+why = "Q-009"
+what = "Makers keep food for their own table (0 = off)"
+
+[[setting]]
+key = "market.export_demand"
+since = "v0.30.174"
+why = "Q-008"
+what = "Overseas demand counts as a port's own (0 = off)"
+
+[[setting]]
+key = "market.poor_sell_cheaper"
+since = "v0.30.239"
+why = "Q-009"
+what = "Poor towns sell surplus cheaper"
+
+[[setting]]
+key = "market.outside_news_daily"
+since = "v0.30.239"
+why = "Q-009"
+what = "News from abroad daily"
+
+[[setting]]
+key = "market.fetch_backhaul"
+since = "v0.30.239"
+why = "Q-009"
+what = "Loads taken on fetching trips"
+
+[[setting]]
+key = "labour.shared_income"
+since = "build 27"
+why = "Q-002"
+what = "Share of a trade's earnings that goes round the town"
+
+[[setting]]
+key = "labour.owners_share_by_labour"
+since = "v0.30.239"
+why = "Q-003"
+what = "Owners' share follows labour"
+
+[[setting]]
+key = "labour.stockroom_days"
+since = "v0.30.71"
+why = "Q-003"
+what = "Days of stock a workshop holds back (0 = off)"
+
+[[setting]]
+key = "labour.craft_intake"
+since = "v0.30.76"
+why = "Q-003"
+what = "Limit on how fast crafts take learners (0 = off)"
+
+[[setting]]
+key = "ownership.losses_from_owners_only"
+since = "v0.30.239"
+why = "Q-003"
+what = "Market losses fall on owners alone"
+
+[[setting]]
+key = "ownership.tithe"
+since = "v0.30.141"
+why = "Q-003"
+what = "Share of village land earnings sent to the lord's town"
+
+[[setting]]
+key = "people.wage_pull"
+since = "v0.30.186"
+why = "D-029"
+what = "Move only for comparable wages"
+
+[[setting]]
+key = "people.town_pull"
+since = "v0.30.91"
+why = "Q-003"
+what = "Pull of larger towns on movers"
+
+[[setting]]
+key = "people.own_labour"
+since = "v0.30.75"
+why = "Q-003"
+what = "Saving for households that build their own house"
+
+[[setting]]
+key = "people.alms"
+since = "v0.30.75"
+why = "Q-003"
+what = "Alms to the poor"
+
+[[setting]]
+key = "people.crowding_from"
+since = "v0.30.277"
+why = "D-025"
+what = "Town size above which crowding kills (0 = off)"
+
+[[setting]]
+key = "people.crowding_deaths"
+since = "v0.30.277"
+why = "D-025"
+what = "Extra deaths in crowded towns (0 = off)"
+
+[[setting]]
+key = "people.unhoused_deaths"
+since = "v0.30.277"
+why = "D-025"
+what = "Extra deaths without a roof (0 = off)"
+
+[[setting]]
+key = "tax.works_per_head"
+since = "v0.30.74"
+why = "Q-003"
+what = "Coin a head a day set aside for public works"
+
+[[setting]]
+key = "tax.duty"
+since = "v0.30.75"
+why = "Q-003"
+what = "Town duty on what a load fetches (0 = off)"
+
+[[setting]]
+key = "tax.poll"
+since = "v0.30.75"
+why = "Q-003"
+what = "Poll tax (0 = off)"
+
+[[setting]]
+key = "tax.relief_by_group"
+since = "v0.30.266"
+why = "Q-009"
+what = "Relief goes to the hungry trades"
+
+[[setting]]
+key = "traders.capital_per_load"
+since = "v0.30.179"
+why = "D-017"
+what = "Coin a trader keeps for each unit of hold"
+
+[[setting]]
+key = "traders.sell_floor"
+since = "v0.30.71"
+why = "Q-003"
+what = "A load is not sold below this share of cost"
+
+[[setting]]
+key = "map.winter_food"
+since = "v0.30.266"
+why = "Q-009"
+what = "Villages are sited for winter food"
+
+[[setting]]
+key = "market.stall_bulk_per_day"
+since = "1400 v0.30.195; 1850 v0.30.237"
+why = "D-030"
+what = "Bulk a stall loads or unloads in a day (loading takes time)"
+
+[[setting]]
+key = "market.berth_bulk_per_day"
+since = "1400 v0.30.195; 1850 v0.30.237"
+why = "D-030"
+what = "Bulk a berth loads or unloads in a day"
+
+[[setting]]
+key = "market.household_coin_per_head"
+since = "v0.30.150"
+why = "Q-003"
+what = "Coin households open with"
+
+[[setting]]
+key = "market.workshop_cash"
+since = "v0.30.150"
+why = "Q-003"
+what = "Coin a workshop opens with"
+
+[[setting]]
+key = "tax.town_rate"
+since = "v0.30.68"
+why = "Q-003"
+what = "Town tax on spare coin, at most"
+
+[[setting]]
+key = "tax.lord_rate"
+since = "v0.30.67"
+why = "Q-003"
+what = "Lord's levy on spare coin"
+
+[[setting]]
+key = "traders.patience_days"
+since = "v0.30.71"
+why = "Q-003"
+what = "Days a trader holds a load for a better price"
+
+[[setting]]
+key = "merchants.payout_days"
+since = "v0.30.169"
+why = "Q-003"
+what = "How often merchants pay out"
+
+[[setting]]
+key = "people.alms_below"
+since = "v0.30.75"
+why = "Q-003"
+what = "Fed share below which alms are given"
+
+[[setting]]
+key = "people.alms_meals"
+since = "v0.30.266"
+why = "Q-003"
+what = "Alms counted in meals (0 = in coin)"
+
+[[setting]]
+key = "labour.settle_days"
+since = "v0.30.62"
+why = "Q-003"
+what = "Days a new world is rehearsed"
+
+[[setting]]
+key = "labour.shop_hands"
+since = "v0.30.65"
+why = "Q-003"
+what = "Hands that make a workshop"
+
+[[setting]]
+key = "labour.shop_most"
+since = "v0.30.65"
+why = "Q-003"
+what = "Most workshops of a kind in a town"
+
+[[setting]]
+key = "labour.shop_outgrown"
+since = "v0.30.85"
+why = "Q-003"
+what = "When another workshop opens"
+
+[[setting]]
+key = "labour.shop_dwindled"
+since = "v0.30.85"
+why = "Q-003"
+what = "When a workshop closes"
+
+[[setting]]
+key = "labour.shop_worth_opening"
+since = "v0.30.85"
+why = "Q-003"
+what = "Smallest workshop worth opening"
+
+[[setting]]
+key = "labour.starved_share"
+since = "v0.30.85"
+why = "Q-003"
+what = "Share of hands below which a trade is starved"
+
+[[setting]]
+key = "map.food_land"
+since = "v0.30.163"
+why = "D-012"
+what = "Least food land at a village site"
+
+[[section]]
+key = "merchants"
+since = "v0.30.155"
+why = "D-010"
+
+[[section]]
+key = "provision"
+since = "v0.30.135"
+why = "D-007"
+
+[[section]]
+key = "ownership"
+since = "build 43"
+why = "Q-012"
+
+[[section]]
+key = "investment"
+since = "build 44"
+why = "Q-012"
+
+[[section]]
+key = "mint"
+since = "v0.30.146"
+why = "Q-003"
+
+[[section]]
+key = "haulage"
+since = "v0.30.163"
+why = "D-012"
+
+[[section]]
+key = "traders.grow"
+since = "v0.30.263"
+why = "D-023"
+
+[[trial]]
+file = "age_of_sail.toml"
+status = "trial only"
+why = "D-025"
+note = "Part of the continuous world; not in a shipped pack"
+
+[[trial]]
+file = "bulk_ships.toml"
+status = "off"
+why = "Q-009"
+note = "1400 noise; 1850 slightly more hungry towns"
+
+[[trial]]
+file = "canals.toml"
+status = "off"
+why = "Q-009"
+note = "The one with a clear gain (+1.8 other needs); dated too early in the trial"
+
+[[trial]]
+file = "charter.toml"
+status = "off"
+why = "D-027"
+note = "Failed 30 years (R-005, R-006)"
+
+[[trial]]
+file = "clamps/"
+status = "history"
+why = "D-022"
+note = "One file per clamp trial; the winners were switched on by D-023"
+
+[[trial]]
+file = "continuous_1400_1870.toml"
+status = "trial only"
+why = "D-025"
+note = "One world from 1400 to 1870 (R-003)"
+
+[[trial]]
+file = "cotton_1850.toml"
+status = "off"
+why = "D-013"
+note = "Owner's cotton-mill plan, tried and not adopted"
+
+[[trial]]
+file = "decrees_1618.toml"
+status = "off"
+why = "Q-009"
+note = "War, decrees and meat"
+
+[[trial]]
+file = "farm_tools.toml"
+status = "off"
+why = "Q-009"
+note = "Fewer villages deserted, about as much more hunger"
+
+[[trial]]
+file = "forest_limits.toml"
+status = "off"
+why = "Q-009"
+note = "All noise"
+
+[[trial]]
+file = "hearth_fuel.toml"
+status = "untested"
+why = "Q-007"
+note = "Canary only"
+
+[[trial]]
+file = "meat_1400.toml"
+status = "off"
+why = "Q-009"
+note = "More villages deserted"
+
+[[trial]]
+file = "mixed_cargo.toml"
+status = "adopted"
+why = "D-024"
+note = "Now on in both packs"
+
+[[trial]]
+file = "real_1400.toml"
+status = "trial only"
+why = "Q-010"
+note = "Real-scale towns; written by tools/real_scale.py"
+
+[[trial]]
+file = "river_current.toml"
+status = "off"
+why = "Q-009"
+note = "Noise"
+
+[[trial]]
+file = "smithy_1400.toml"
+status = "off"
+why = "D-013"
+note = "Owner's smithy plan; raised desertion"
+
+[[trial]]
+file = "textile_sanitary.toml"
+status = "off"
+why = "D-027"
+note = "Population collapsed (R-004)"
+
+[[trial]]
+file = "town_air.toml"
+status = "off"
+why = "Q-009"
+note = "People fell; needs births set against it"
+
+[[trial]]
+file = "uncap_crafts.toml"
+status = "off"
+why = "D-026"
+note = "Failed the gate (R-002, R-003, R-005, R-006)"
+
+[[trial]]
+file = "wage_smoothing.toml"
+status = "off"
+why = "Q-009"
+note = "Food needs fell 4 points"
 
 ===== FILE: docs/street_zoom.md =====
 
@@ -4524,6 +5751,65 @@ Each era setting lists the levels and goods that exist in it.
 3. **Tools in 1400?** (Agreed: later.) That setting has no tools or iron. I suggest proving stage 1 in 1850, then
    adding a small smithy chain to 1400.
 4. **Should mines run out?** Agreed: a setting, off by default.
+
+===== FILE: docs/tuning_rubric.md =====
+
+# Tuning rubric
+
+How a change is judged. **Change only with the owner's approval**, noted in
+[decisions.md](decisions.md). What the owner has not set is marked **not set**.
+
+Layers, each resting on the one below: [settings](settings.md) →
+[decisions](decisions.md) → [results](results/README.md) → this rubric →
+[historical benchmarks](historical_benchmarks.md).
+
+## Aim
+
+"Matching historical reality (including hunger, pop growth, shocks, loss and
+regrowth of communities, etc.), with enough knobs to match it, but also of course
+stability." (D-010)
+
+## Must always hold
+
+| Rule | Checked by |
+| --- | --- |
+| Coin and goods add up | tests (`hard.rs`, `economy.rs`) |
+| All tests pass | `cargo test --profile fast-test --features sim-core/slow-tests` |
+| A new rule, switched off, changes nothing: speed fingerprints identical (D-025) | `examples/speed.rs` |
+| A year unlocks only inventions or outside shocks, never death rates, town pull, owners' share, shared income or enclosure (D-025) | review |
+| No rule about sizes or places hard-coded where the packs should say it (D-002) | review |
+
+## Which gate applies
+
+| Gate | For | Passes when | Source |
+| --- | --- | --- | --- |
+| A | A new rule or feature | The effect looked for is more than 2 standard errors, paired map by map | CLAUDE.md, D-022 |
+| B | Removing an artificial clamp | Nothing gets worse beyond noise | D-022 |
+| C | The four PR 2 switches (shared budget, stand-ins, stock for hands, free crafts) | Other needs improves, and poorest tenth and deserted towns hold or improve, in both eras | D-025 |
+
+- "Noise" means a difference under twice its standard error.
+- Standard run: `scorecard` with `--maps 8 --lucks 3`, 30 years, both packs.
+- Quick check first: `canary`, several seeds, 5 years. It cannot promote anything.
+- "Hold" in gate C is read as "not worse beyond noise": the agent's reading, [Q-001](open_questions.md).
+- With ten measures, one may clear the bar by chance. Look for the effect expected.
+- **Not set:** which measure wins when they disagree (Q-013); whether grain swing guards gate C (Q-014); what gate applies to a change that is both new and removes a clamp.
+- Export famines may happen, but not as the normal state of a healthy community (D-015). **Not set** as a number.
+- Tuning time is limited; long runs go in the background (D-006).
+
+## Target bands
+
+Full tables and sources: [historical benchmarks](historical_benchmarks.md),
+section 7 for the scorecard. Whether these are gates or aims is **not set**
+(Q-015). Where the shipped packs stand against them is in
+[results](results/README.md).
+
+## Recording a change
+
+1. Write what differs as a file in `trials/`, with a row in `settings_register.toml`.
+2. Run it with `tools/record-run.sh`, so the command and output are kept.
+3. Add the result to `results/README.md`.
+4. Decide by the gate above; add a row to `decisions.md`, naming the gate.
+5. If a pack changes, set `since` and `why` in the register and regenerate `settings.md`.
 
 ===== FILE: docs/ui_flows.md =====
 
@@ -5410,22 +6696,31 @@ the code is, before the slow steps.
    same way.
 4. Say in your replies, regularly, which version has been reached (`llm/VERSION.txt`).
 
+## Records: the repository is the only source of truth
+
+Read [docs/README.md](docs/README.md) first. Keep every record here and nowhere
+else: no Claude Docs, no private notes or memory files as a second copy. The two
+former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
+
+- **Before answering what is on, or why:** read `docs/settings.md`, `docs/decisions.md` and
+  `docs/open_questions.md`. Do not answer from memory. If the reason is not written, say so and
+  add a question.
+- **Measuring:** run through `tools/record-run.sh`, then add the row to `docs/results/README.md`.
+  Never edit an old result.
+- **Judging:** `docs/tuning_rubric.md` says which gate applies. Do not change it or the benchmarks
+  without the owner's approval.
+- **Changing a pack or adding a switch:** add the decision to `docs/decisions.md`, set `since` and
+  `why` in `docs/settings_register.toml`, then
+  `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::`.
+- **Every decision of the owner's** goes into `docs/decisions.md` in the same step, in their words.
+- **Anything unsure, unmeasured or half-remembered** goes into `docs/open_questions.md`.
+- The repository is public: leave out names, addresses and other personal details.
+
 ## Roadmap
 
-The roadmap is the Claude Doc at https://claude.ai/artifact/SYDrxC4csorN8vAqq7FY6N, with a copy
-in `docs/roadmap.md`. Every change to the doc is made to the copy too, in the same step.
-
-- Keep it up to date. Update it when work is done, and before starting on the next step.
-- Keep the active section at the top short: what is being done, what is next, and what waits on
-  the owner.
-- Move finished and superseded entries to the archive section at the bottom, without rewording
-  them.
-
-## Research record
-
-The research record is the Claude Doc at https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ, with a
-copy in `docs/research_record.md`. Every finding goes into both, in the same step, as with the
-roadmap.
+`docs/roadmap.md` holds plans only. Keep the active section at the top short: what is being done,
+what is next, and what waits on the owner. Update it when work is done and before the next step.
+Move finished and superseded entries to the archive section at the bottom, without rewording them.
 
 ## Tests
 
@@ -5450,14 +6745,6 @@ that builds several worlds one after another uses `spread` (tests/suite/main.rs)
 
 The publish workflow runs the tests first, so a push that fails them does not reach the web page.
 Say which tests and measurements are still pending when handing over the file.
-
-## Research record
-
-Results and decisions are kept in the Claude Doc at
-https://claude.ai/artifact/1J2NRR92GBXQPtMUmx2qKJ.
-
-- After work that measures something, add its result by version.
-- Record each decision of the owner's, and what became of each design argument.
 
 ===== FILE: Cargo.toml =====
 
@@ -9039,7 +10326,7 @@ def write(art):
 ===== FILE: tools/bundle-source.sh =====
 
 #!/bin/sh
-# Gathers everything written for this repository into one text file, for
+# Gathers everything written for this repository (but for docs/archive) into one text file, for
 # pasting or uploading to an assistant that cannot read GitHub.
 # Run by build-web.sh, and by the commit hook in tools/hooks.
 set -e
@@ -9058,7 +10345,7 @@ version="v$base.$count"
 echo "$version" > llm/VERSION.txt
 # Only files git tracks, so that a stray local file is never published.
 files=$( (git ls-files) |
-  grep -v -e '^llm/' -e '^Cargo\.lock$' -e '\.png$' -e '\.ttf$' -e '^crates/app/src/sheets\.rs$' |
+  grep -v -e '^llm/' -e '^docs/archive/' -e '^Cargo\.lock$' -e '\.png$' -e '\.ttf$' -e '^crates/app/src/sheets\.rs$' |
   LC_ALL=C sort -u |
   awk '/^README\.md$/ { print "0 " $0; next }
        /^docs\//      { print "1 " $0; next }
@@ -9288,6 +10575,31 @@ for key, v in over.items():
             lines += ["", f"[[{key}]]"] + [f"{json.dumps(k)} = {value(x)}" for k, x in entry.items()]
 with open("trials/real_1400.toml", "w") as f:
     f.write("\n".join(lines) + "\n")
+
+===== FILE: tools/record-run.sh =====
+
+#!/bin/sh
+# Runs a measurement and keeps what was run, on which build, and what it said.
+#   tools/record-run.sh R-007-short-name "What is asked" -- cargo run ... -- args
+# Then add a row for it to docs/results/README.md.
+set -e
+cd "$(dirname "$0")/.."
+name=$1; title=$2; shift 3
+out="docs/results/$name.md"
+[ ! -e "$out" ] || { echo "$out exists; results are never overwritten" >&2; exit 1; }
+dirty=""
+[ -z "$(git status --porcelain -- crates packs trials regions)" ] || dirty=" plus uncommitted changes"
+{
+  echo "# $(echo "$name" | cut -d- -f1,2): $title"
+  echo
+  echo "- Build: $(cat llm/VERSION.txt), commit $(git rev-parse --short HEAD)$dirty"
+  echo "- Command: \`$*\`"
+  echo
+  echo '```text'
+  "$@" 2>&1
+  echo '```'
+} > "$out"
+echo "wrote $out"
 
 ===== FILE: trials/age_of_sail.toml =====
 
@@ -25747,7 +27059,210 @@ mod folk;
 mod hard;
 mod hazards;
 mod ledger;
+mod records;
 mod region;
+
+===== FILE: crates/core/tests/suite/records.rs =====
+
+//! Keeps the records in docs/ in step with what the packs and the engine
+//! really say. After an intended change, record the decision, then run
+//! `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::` to
+//! rewrite docs/settings.md.
+
+use sim_core::Config;
+use std::path::PathBuf;
+
+const PACKS: [&str; 2] = ["northern_1400", "steam_1850"];
+
+/// Structs of config.rs whose optional fields change how the world behaves.
+const RULE_STRUCTS: [&str; 11] = ["Market", "Labour", "Dealing", "Provision", "Export", "People", "Tax", "Traders", "Ownership", "MapConfig", "Outside"];
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+fn register() -> toml::Table {
+    read("docs/settings_register.toml").parse().expect("the register")
+}
+
+fn rows<'a>(register: &'a toml::Table, kind: &str) -> Vec<&'a toml::Table> {
+    register[kind].as_array().expect("a list").iter().map(|r| r.as_table().expect("a row")).collect()
+}
+
+fn text<'a>(row: &'a toml::Table, key: &str) -> &'a str {
+    row.get(key).and_then(toml::Value::as_str).unwrap_or_else(|| panic!("a row without `{key}`: {row:?}"))
+}
+
+/// The value at `path` in a config's pretty debug form.
+fn value(debug: &str, path: &str) -> String {
+    let lines: Vec<&str> = debug.lines().collect();
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let (mut from, mut to) = (0, lines.len());
+    let mut names = path.split('.').peekable();
+    while let Some(name) = names.next() {
+        let field = |l: &str| l.trim_start().split_once(':').is_some_and(|(n, _)| n.chars().all(|c| c.is_alphanumeric() || c == '_'));
+        let Some(depth) = lines[from..to].iter().filter(|l| field(l)).map(|l| indent(l)).min() else {
+            return "section absent".into();
+        };
+        let at = (from..to).find(|&i| indent(lines[i]) == depth && lines[i].trim_start().starts_with(&format!("{name}:"))).unwrap_or_else(|| panic!("no field `{name}` in `{path}`"));
+        let end = (at + 1..to).find(|&i| indent(lines[i]) <= depth).unwrap_or(to);
+        let said = lines[at].split_once(':').expect("a field").1.trim().trim_end_matches(',');
+        if names.peek().is_none() {
+            return match said {
+                "None" => "none".into(),
+                "Some(" => lines[at + 1].trim().trim_end_matches(',').into(),
+                other => other.into(),
+            };
+        }
+        if said == "None" {
+            return "section absent".into();
+        }
+        (from, to) = (at + 1, end);
+    }
+    unreachable!("an empty path")
+}
+
+/// The pack with one key taken out, to see what the engine takes in its place.
+fn default_of(pack: &str, path: &str) -> String {
+    let mut table: toml::Table = pack.parse().expect("a pack");
+    let mut names: Vec<&str> = path.split('.').collect();
+    let key = names.pop().expect("a key");
+    let mut at = &mut table;
+    for name in names {
+        match at.get_mut(name) {
+            Some(toml::Value::Table(t)) => at = t,
+            _ => return "-".into(),
+        }
+    }
+    at.remove(key);
+    match Config::parse(&toml::to_string(&table).expect("a pack again")) {
+        Ok(config) => value(&format!("{config:#?}"), path),
+        Err(_) => "required".into(),
+    }
+}
+
+fn settings_page() -> String {
+    let register = register();
+    let sources: Vec<String> = PACKS.iter().map(|p| read(&format!("packs/{p}.toml"))).collect();
+    let debug: Vec<String> = sources.iter().map(|s| format!("{:#?}", Config::parse(s).expect("a pack"))).collect();
+    let mut out = String::from(
+        "# Current settings\n\n\
+         **Generated; do not edit.** Written from the packs, the engine and\n\
+         [settings_register.toml](settings_register.toml) by `crates/core/tests/suite/records.rs`.\n\
+         It is current at whichever commit you are reading (version in `llm/VERSION.txt`).\n\
+         `since` is when the packs' value was last set, or for a setting no pack names, when it appeared.\n\
+         `why` points to [decisions.md](decisions.md) (D-) or [open_questions.md](open_questions.md) (Q-).\n\n\
+         ## Rules and switches\n\n\
+         Outside-market settings show only in trial files. \"default\" is what the engine takes if a pack says nothing.\n\n\
+         | Setting | 1400 | 1850 | default | since | why | What it does |\n| --- | --- | --- | --- | --- | --- | --- |\n",
+    );
+    for row in rows(&register, "setting") {
+        let key = text(row, "key");
+        let (a, b, d) = if key.starts_with("outside.") {
+            ("false".into(), "false".into(), "false".into())
+        } else {
+            (value(&debug[0], key), value(&debug[1], key), default_of(&sources[0], key))
+        };
+        out += &format!("| `{key}` | {a} | {b} | {d} | {} | {} | {} |\n", text(row, "since"), text(row, "why"), text(row, "what"));
+    }
+    out += "\n## Parts of the model a pack may leave out\n\n| Section | 1400 | 1850 | since | why |\n| --- | --- | --- | --- | --- |\n";
+    for row in rows(&register, "section") {
+        let key = text(row, "key");
+        let on = |s: &str| {
+            let table: toml::Table = s.parse().expect("a pack");
+            let mut at = Some(&table);
+            for name in key.split('.') {
+                at = at.and_then(|t| t.get(name)).and_then(toml::Value::as_table);
+            }
+            if at.is_some() { "on" } else { "absent" }
+        };
+        out += &format!("| `[{key}]` | {} | {} | {} | {} |\n", on(&sources[0]), on(&sources[1]), text(row, "since"), text(row, "why"));
+    }
+    out += "\n## Trial files\n\nLaid over a pack; none is part of one. `adopted` means its settings are now in the packs.\n\n| File in `trials/` | Status | why | Note | Sets |\n| --- | --- | --- | --- | --- |\n";
+    for row in rows(&register, "trial") {
+        let file = text(row, "file");
+        let sets = if file.ends_with('/') { "several".to_string() } else { sets_of(&read(&format!("trials/{file}"))) };
+        out += &format!("| `{file}` | {} | {} | {} | {sets} |\n", text(row, "status"), text(row, "why"), text(row, "note"));
+    }
+    out
+}
+
+/// The tables a trial file changes, in brief.
+fn sets_of(file: &str) -> String {
+    let table: toml::Table = file.parse().expect("a trial file");
+    let mut parts: Vec<String> = table
+        .iter()
+        .map(|(name, v)| match v {
+            toml::Value::Table(t) if t.len() <= 4 => format!("{name}: {}", t.keys().cloned().collect::<Vec<_>>().join(", ")),
+            toml::Value::Array(a) => format!("{name} ×{}", a.len()),
+            _ => name.clone(),
+        })
+        .collect();
+    parts.sort();
+    parts.join("; ")
+}
+
+#[test]
+fn the_settings_page_matches_the_packs() {
+    let page = settings_page();
+    if std::env::var_os("UPDATE_RECORDS").is_some() {
+        std::fs::write(root().join("docs/settings.md"), &page).expect("written");
+    }
+    assert!(page == read("docs/settings.md"), "docs/settings.md is out of step: record the change in docs/decisions.md and the register, then run with UPDATE_RECORDS=1");
+}
+
+#[test]
+fn every_optional_setting_is_in_the_register() {
+    let register = register();
+    let known: Vec<&str> = rows(&register, "setting").iter().map(|r| text(r, "key").rsplit('.').next().expect("a name")).collect();
+    let excused: Vec<&str> = register["not_rules"].as_array().expect("a list").iter().filter_map(toml::Value::as_str).collect();
+    let (mut structure, mut optional, mut missing) = (String::new(), false, Vec::new());
+    for line in read("crates/core/src/config.rs").lines() {
+        if let Some(rest) = line.strip_prefix("pub struct ") {
+            structure = rest.split(|c: char| !c.is_alphanumeric()).next().unwrap_or("").to_string();
+        }
+        if line.trim_start().starts_with("#[serde(default") {
+            optional = true;
+        } else if let Some((name, _)) = line.trim_start().strip_prefix("pub ").and_then(|l| l.split_once(':')) {
+            let name_of = format!("{structure}.{name}");
+            if optional && RULE_STRUCTS.contains(&structure.as_str()) && !known.contains(&name) && !excused.contains(&name_of.as_str()) {
+                missing.push(name_of);
+            }
+            optional = false;
+        }
+    }
+    assert!(missing.is_empty(), "add to docs/settings_register.toml (a setting, or not_rules): {missing:?}");
+}
+
+#[test]
+fn every_reference_in_the_records_leads_somewhere() {
+    let register = register();
+    let (decisions, questions, results) = (read("docs/decisions.md"), read("docs/open_questions.md"), read("docs/results/README.md"));
+    for kind in ["setting", "section", "trial"] {
+        for row in rows(&register, kind) {
+            let why = text(row, "why");
+            let page = if why.starts_with('D') { &decisions } else { &questions };
+            assert!(page.contains(&format!("| {why} |")), "{why} is cited by the register and written nowhere");
+        }
+    }
+    for entry in std::fs::read_dir(root().join("docs/results")).expect("results") {
+        let name = entry.expect("a file").file_name().to_string_lossy().into_owned();
+        assert!(!name.starts_with("R-") || results.contains(&name), "{name} is not in docs/results/README.md");
+    }
+    let listed: Vec<String> = rows(&register, "trial").iter().map(|r| text(r, "file").to_string()).collect();
+    for entry in std::fs::read_dir(root().join("trials")).expect("trials") {
+        let entry = entry.expect("a file");
+        let mut name = entry.file_name().to_string_lossy().into_owned();
+        if entry.path().is_dir() {
+            name.push('/');
+        }
+        assert!(listed.contains(&name), "trials/{name} has no row in the register");
+    }
+}
 
 ===== FILE: crates/core/tests/suite/region.rs =====
 

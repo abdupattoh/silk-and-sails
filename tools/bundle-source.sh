@@ -1,5 +1,5 @@
 #!/bin/sh
-# Gathers everything written for this repository into one text file, for
+# Gathers everything written for this repository (but for docs/archive) into one text file, for
 # pasting or uploading to an assistant that cannot read GitHub.
 # Run by build-web.sh, and by the commit hook in tools/hooks.
 set -e
@@ -18,7 +18,7 @@ version="v$base.$count"
 echo "$version" > llm/VERSION.txt
 # Only files git tracks, so that a stray local file is never published.
 files=$( (git ls-files) |
-  grep -v -e '^llm/' -e '^Cargo\.lock$' -e '\.png$' -e '\.ttf$' -e '^crates/app/src/sheets\.rs$' |
+  grep -v -e '^llm/' -e '^docs/archive/' -e '^Cargo\.lock$' -e '\.png$' -e '\.ttf$' -e '^crates/app/src/sheets\.rs$' |
   LC_ALL=C sort -u |
   awk '/^README\.md$/ { print "0 " $0; next }
        /^docs\//      { print "1 " $0; next }

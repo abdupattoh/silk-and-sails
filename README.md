@@ -227,6 +227,10 @@ Towns still share news as a town-by-town table, which would need trimming in the
 
 Congestion on roads, shops between market and household, several warehouses a town, bridges, and training in professions.
 
+### Records
+
+Settings, decisions, measurements and how changes are judged: start at [docs/README.md](docs/README.md).
+
 ### Design documents
 
 - [Engine and performance design](docs/engine-performance-design.md), and

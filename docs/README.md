@@ -1,0 +1,24 @@
+# Records and design notes
+
+**This repository is the only record.** If something here disagrees with a chat,
+a memory or an older document, this repository wins; if two files here
+disagree, the one higher in this table wins, and the disagreement is noted in
+[open_questions.md](open_questions.md).
+
+| To know | Read | How it changes |
+| --- | --- | --- |
+| What the game really does now | `packs/*.toml` and the engine | by commits |
+| What is switched on, since when, and why | [settings.md](settings.md) | generated; a test fails if out of step |
+| Why it is that way, and who decided | [decisions.md](decisions.md) | add only |
+| What was measured | [results/](results/README.md) | new file per experiment, never edited |
+| How a change is judged | [tuning_rubric.md](tuning_rubric.md) | only with the owner's approval |
+| What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md) | only with the owner's approval |
+| What is unknown, unmeasured or unexplained | [open_questions.md](open_questions.md) | as found and as closed |
+| What is planned | [roadmap.md](roadmap.md) | plans only |
+| Old record, for history | [archive/](archive/) | frozen; never the current answer |
+
+The other files in this folder are design notes. They say what was intended
+when written, **not** what is built or switched on. Measurements inside them are
+older than the results folder and may be out of date.
+
+To see how the packs have changed: `git log --oneline -p -- packs/`.
