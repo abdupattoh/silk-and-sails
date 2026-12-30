@@ -1,4 +1,4 @@
-Version: v0.30.311
+Version: v0.30.312
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -39,9 +39,11 @@ Files:
   docs/results/R-012-new-measures-30y.md
   docs/results/R-013-after-tithe-fix.md
   docs/results/R-016-imports-and-ore.md
+  docs/results/R-017-canary-after-tithe-fix.md
   docs/results/README.md
   docs/reviews/2026-12-30-core-loop-critique.md
   docs/reviews/2026-12-30-core-loop.md
+  docs/reviews/2026-12-30-decision-note-v308.md
   docs/roadmap.md
   docs/seeding.md
   docs/settings.md
@@ -3642,6 +3644,24 @@ abroad New York: money level 1.92
 iron mines: 15 towns, 2 use ore themselves, ore price 0.35 of usual (median), 12 hands, 56% of tools held, pay 0.12 of the town's trades
 ```
 
+===== FILE: docs/results/R-017-canary-after-tithe-fix.md =====
+
+# R-017: Five-year stability check after the tithe fix, step 3 switches off
+
+- Build: v0.30.311, commit b6a1319
+- Command: `cargo run --release -q -p sim-core --example canary`
+
+```text
+seed 1: ok; food 97.8%, other needs 59.2%, 0 deserted
+seed 2: ok; food 94.6%, other needs 30.4%, 0 deserted
+seed 3: ok; food 95.9%, other needs 52.5%, 0 deserted
+seed 4: ok; food 97.9%, other needs 56.8%, 0 deserted
+seed 5: ok; food 97.6%, other needs 55.8%, 0 deserted
+seed 6: ok; food 95.9%, other needs 53.6%, 0 deserted
+seed 7: ok; food 96.8%, other needs 46.7%, 0 deserted
+seed 8: ok; food 96.8%, other needs 59.5%, 0 deserted
+```
+
 ===== FILE: docs/results/README.md =====
 
 # Results
@@ -3685,6 +3705,7 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-012](R-012-new-measures-30y.md) | v0.30.306 | Baseline of the new measures, 30 years, both packs, 4 worlds | 1400: only the cheapest first upgrades are adopted; imports of salt and fish are far below their limits. 1850: iron ore is mined by too few hands, so furnaces and toolworks stand short and tools cost 6.5 times usual | — |
 | [R-013](R-013-after-tithe-fix.md) | v0.30.309 | What the tithe fix moved: fingerprints and two tests | Both tests hold over more seeds; the watch does less | D-033 |
 | [R-016](R-016-imports-and-ore.md) | v0.30.310 | Why imports and iron mines lag (Q-041, Q-042) | Iron miners earn 0.1–0.2 of other trades wherever ore is priced far under usual. Salt is 3–7 times usual at home and about 1 abroad, yet little is shipped | — |
+| [R-017](R-017-canary-after-tithe-fix.md) | v0.30.311 | Is the world still stable after the tithe fix? | See the file: 5 years, several maps | D-033 |
 
 ===== FILE: docs/reviews/2026-12-30-core-loop-critique.md =====
 
@@ -3874,6 +3895,35 @@ I read code and records only and ran nothing. The arithmetic is mine, from R-003
 5. Add dated supply for fish, wool and salt.
 6. Only then rerun the 470 years. More 30-year switch trials before that will mostly measure fish.
 ````
+
+===== FILE: docs/reviews/2026-12-30-decision-note-v308.md =====
+
+# The owner's decision note at v0.30.308: tithe, step 3, imports and ore
+
+Condensed by the agent. The approval is D-033; the rest are suggestions and
+suspects, **not decisions**.
+
+## Decided
+
+Make the tithe fix unconditional and go on to step 3 (D-033).
+
+## Guardrails for step 3 (followed)
+
+Measure 3a (pay wages sooner), 3b (stake new shops) and 3c (let prices fall)
+apart. Removing the price floor outright would leave work with no inputs running
+until its store is full, so keep a floor there, or later tie it to the cost of
+living per unit, which would fall as productivity rises (not built).
+
+## Suspects, and what was measured (R-016, 30 years, 4 worlds)
+
+| Suspect | Verdict |
+| --- | --- |
+| Imports: ports make salt and fish themselves, so there is no margin there | Not supported: ports pay 3–4 times usual for salt, against about 1 abroad |
+| Imports: our coin spent abroad doubles the price of everything sold there | Markets abroad do sit at or near twice their opening coin; that this is what stops imports is not shown |
+| Imports: only about 3 sea ships, taken by richer cargoes | 7–9 cogs at year 30; what they carry was not measured |
+| Ore: price capped at `makers_price` where the town does not use it | Seen in 1850: ore at 0.35 of usual, miners paid 0.1–0.2 of other trades |
+| Ore: dear tools wipe out miners' pay | Not shown; 1400 mines use no tools and are as badly paid |
+| Ore: services and farms outbid the mines for hands | Not measured |
 
 ===== FILE: docs/roadmap.md =====
 
@@ -5597,6 +5647,8 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **Changing a pack or adding a switch:** add the decision to `docs/decisions.md`, set `since` and
   `why` in `docs/settings_register.toml`, then
   `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::`.
+- **Reviews and design notes the owner sends** are condensed into `docs/reviews/`, with what was
+  checked and what was found, in the same turn. A verdict given only in chat is not recorded.
 - **Every decision of the owner's** goes into `docs/decisions.md` in the same step, in their words.
 - **Anything unsure, unmeasured or half-remembered** goes into `docs/open_questions.md`.
 - The repository is public: leave out names, addresses and other personal details.

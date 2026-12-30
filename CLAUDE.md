@@ -34,6 +34,8 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **Changing a pack or adding a switch:** add the decision to `docs/decisions.md`, set `since` and
   `why` in `docs/settings_register.toml`, then
   `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::`.
+- **Reviews and design notes the owner sends** are condensed into `docs/reviews/`, with what was
+  checked and what was found, in the same turn. A verdict given only in chat is not recorded.
 - **Every decision of the owner's** goes into `docs/decisions.md` in the same step, in their words.
 - **Anything unsure, unmeasured or half-remembered** goes into `docs/open_questions.md`.
 - The repository is public: leave out names, addresses and other personal details.
