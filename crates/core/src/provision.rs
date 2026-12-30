@@ -40,6 +40,22 @@ impl World {
         (0..self.routes.len()).filter_map(whole).min_by(|x, y| x.1.total_cmp(&y.1).then(x.2.cmp(&y.2))).map(|x| x.0)
     }
 
+    /// How many vehicles of the kind that carries it a cargo fills.
+    pub(crate) fn loads(&self, x: &Shipment) -> f64 {
+        self.carrier(x.from, x.to).map_or(0.0, |m| x.amount * self.config.goods[x.good].bulk / self.config.transports[m].capacity)
+    }
+
+    /// Sends a cargo on its way.
+    pub(crate) fn send(&mut self, x: Shipment) {
+        if self.config.market.cargoes_travel {
+            let loads = self.loads(&x);
+            if let Some(mode) = self.carrier(x.from, x.to) {
+                self.wear(mode, x.from, x.to, loads);
+            }
+        }
+        self.shipments.push(x);
+    }
+
     /// Food of a good on its way to a town.
     pub fn coming(&self, s: usize, g: usize) -> f64 {
         self.shipments.iter().filter(|x| x.to == s && x.good == g).map(|x| x.amount).sum()
@@ -161,7 +177,7 @@ impl World {
             .filter(|&s| self.settlements[s].stock[g] > self.settlements[s].daily[g] * keep_days)
             .filter_map(|s| {
                 let (carry, _) = self.carriage(city, s, rules.freight)?;
-                let delivered = self.asking(s, g) + carry * bulk;
+                let delivered = (self.asking(s, g) + carry * bulk) / self.arriving(s, city).max(1e-9);
                 (delivered < limit).then_some((delivered, s))
             })
             .collect();
@@ -196,7 +212,7 @@ impl World {
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
             let sent = Shipment { from, to: city, good: g, amount: sound, arrives: self.day + u64::from(days), stored: false };
-            self.shipments.push(sent);
+            self.send(sent);
             self.settlements[carriers].household_cash += carriage;
         }
     }
@@ -252,5 +268,57 @@ mod carrying {
         assert_eq!(w.laytime(train, 0, 1, 1200.0), 5.0);
         w.config.market.count_laytime = false;
         assert_eq!(w.laytime(train, 0, 1, 1200.0), 0.0);
+    }
+}
+
+#[cfg(test)]
+mod travelling {
+    use super::Shipment;
+    use crate::{Config, World};
+
+    fn world(travel: bool, chance: f64) -> World {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.market.cargoes_travel = travel;
+        (c.bandits.chance_per_day, c.bandits.sea_chance) = (chance, chance);
+        World::new(c)
+    }
+
+    /// Two towns joined by a way of more than a day, and a cargo between them.
+    fn cargo(w: &World) -> Shipment {
+        let n = w.settlements.iter().filter(|t| t.outside.is_none()).count();
+        let pairs = (0..n).flat_map(|a| (0..n).map(move |b| (a, b)));
+        let by_road = |&(a, b): &(usize, usize)| a != b && w.carrier(a, b).is_some_and(|m| !w.config.transports[m].quay);
+        let (from, to) = pairs.into_iter().find(by_road).expect("two towns joined by road");
+        Shipment { from, to, good: 0, amount: 10.0, arrives: w.day, stored: false }
+    }
+
+    #[test]
+    fn a_cargo_is_robbed_only_where_it_travels() {
+        for (travel, chance, landed) in [(false, 1.0, true), (true, 0.0, true), (true, 1.0, false)] {
+            let mut w = world(travel, chance);
+            w.config.bandits.road_safety = 0.0;
+            let x = cargo(&w);
+            let (to, before, all) = (x.to, w.settlements[x.to].stock[0], w.goods_in_world(0));
+            w.shipments = vec![x];
+            w.land_cargoes();
+            assert_eq!(w.settlements[to].stock[0] > before, landed, "travels {travel}, chance {chance}");
+            assert_eq!(w.totals.lost[0], if landed { 0.0 } else { 10.0 });
+            assert!((w.goods_in_world(0) + w.totals.lost[0] - all - 10.0).abs() < 1e-6);
+        }
+    }
+
+    #[test]
+    fn a_cargo_wears_the_road_by_its_size() {
+        for travel in [false, true] {
+            let mut w = world(travel, 0.0);
+            let x = cargo(&w);
+            let before: f64 = w.map.traffic.iter().sum();
+            let (from, to, loads) = (x.from, x.to, w.loads(&x));
+            let tiles = w.routes[w.carrier(from, to).unwrap()].get(from, to).unwrap().path.len() as f64;
+            w.send(x);
+            let worn = w.map.traffic.iter().sum::<f64>() - before;
+            assert!((worn - if travel { loads * tiles } else { 0.0 }).abs() < 1e-6);
+        }
     }
 }

@@ -93,7 +93,7 @@ impl World {
             .filter(|&s| s != to && self.settlements[s].merchants.stock.get(g).is_some_and(|&x| x > 1e-6))
             .filter_map(|s| {
                 let (carry, _) = self.carriage(to, s, rules.freight)?;
-                let delivered = self.price(s, g) + carry * bulk;
+                let delivered = (self.price(s, g) + carry * bulk) / self.arriving(s, to).max(1e-9);
                 (delivered * rules.sell_above < price).then_some((delivered, s))
             })
             .collect();
@@ -116,7 +116,7 @@ impl World {
             self.totals.spoiled[g] += amount - sound;
             let sent = Shipment { from, to, good: g, amount: sound, arrives: self.day + u64::from(days), stored: true };
             // The carriers are the supplier's people.
-            self.shipments.push(sent);
+            self.send(sent);
             self.settlements[from].household_cash += carriage;
             wanted -= amount;
         }
@@ -142,14 +142,17 @@ impl World {
                 self.shipments.push(x);
                 continue;
             }
+            if self.settlements[x.from].outside.is_some() {
+                self.totals.ordered_abroad[x.good] += x.amount;
+            }
+            if self.cargo_lost(&x) {
+                continue;
+            }
             match self.settlements[x.to].merchants.stock.get_mut(x.good).filter(|_| x.stored) {
                 Some(held) => *held += x.amount,
                 None => self.settlements[x.to].stock[x.good] += x.amount,
             }
             self.totals.shipped[x.good] += x.amount;
-            if self.settlements[x.from].outside.is_some() {
-                self.totals.ordered_abroad[x.good] += x.amount;
-            }
             self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
         }
     }

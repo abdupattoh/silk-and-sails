@@ -374,6 +374,11 @@ since = "v0.30.163"
 why = "D-012"
 
 [[setting]]
+key = "market.cargoes_travel"
+since = "v0.30.377"
+why = "D-051"
+
+[[setting]]
 key = "market.count_laytime"
 since = "v0.30.374"
 why = "D-051"
@@ -467,6 +472,12 @@ why = "D-012"
 key = "traders.grow"
 since = "v0.30.263"
 why = "D-023"
+
+[[trial]]
+file = "cargoes/"
+status = "under test"
+why = "D-051"
+note = "Orders and merchants' cargoes that travel as goods do"
 
 [[trial]]
 file = "age_of_sail.toml"

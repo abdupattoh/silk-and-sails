@@ -735,6 +735,11 @@ what = "Traders reckon with the days and cost of loading and unloading before th
 stands_for = "Charterparties of the age set lay days for loading and unloading, and demurrage to be paid beyond them, as time at the quay could cost as much as the voyage."
 basis = "broad"
 
+["market.cargoes_travel"]
+what = "Food ordered ahead and merchants' cargoes wear roads, can be robbed and can carry sickness, as traders' loads do. Buyers allow for the loss."
+stands_for = "Grain convoys and merchants' carts used the same roads and seas as pedlars. Cargo ships were taken by privateers, and plague came with grain and cloth."
+basis = "broad"
+
 ["market.fetch_backhaul"]
 what = "Loads taken on fetching trips."
 stands_for = "Carriers rarely went out empty if they could help it."

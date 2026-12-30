@@ -1,0 +1,4 @@
+# Food ordered ahead and merchants' cargoes wear roads, can be robbed and can carry
+# sickness, as traders' loads do. Off in the packs until measured (R-065, R-066).
+[market]
+cargoes_travel = true

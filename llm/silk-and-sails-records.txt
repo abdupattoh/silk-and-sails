@@ -1,4 +1,4 @@
-Version: v0.30.376
+Version: v0.30.377
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
@@ -21898,7 +21898,7 @@ at v0.30.374.
 | Keep: engine without a screen, observers outside the world, conservation tested daily, records tested | True | Kept as rules |
 | **A1.** Coin and stock are changed by hand in many places | True: some 40 places change `household_cash`. Two of this week's faults came of it (output counted wrong, ruins half restored) | **Worth doing,** after the split below: `transfer`, `consume_stock`, and one function for a town's room, stalls and berths |
 | **A1.** `lib.rs` holds too much | True: 3,108 lines, not 1,700; `main.rs` 2,048, not 1,200 | **Done** in v0.30.375: `opening.rs`, `production.rs`, `trader.rs`; a move only, fingerprints held. `main.rs` still to do |
-| **A2.** Orders and merchants' cargoes travel by a timer, not by vehicles | True: they wear no roads, meet no robbers, carry no sickness, take no berth and pay no carrier. **The weightiest point for history**, as bulk food is what paid for ships and railways | Step by step, each behind a switch: first road wear and robbers, then carriers paid for it |
+| **A2.** Orders and merchants' cargoes travel by a timer, not by vehicles | True: they wear no roads, meet no robbers, carry no sickness, take no berth and pay no carrier. **The weightiest point for history**, as bulk food is what paid for ships and railways | Step by step, each behind a switch. Road wear, robbers and sickness: **built** in v0.30.377 (`market.cargoes_travel`, off; R-065, R-066). Next: berths, and carriers paid for it |
 | **A3.** The order of the day favours some over others | True. Markets abroad, orders and merchants come first, then each town works, eats and is paid, then traders | Written down at `World::step`. Moving the sweep to the end of the day is a rule change: a trial, not now |
 | **A4.** Trial switches mixed with lasting rules | True, about 100 rows in the register | Go on deleting what fails (D-035). A separate table would rename settings in every trial and old result for little gain |
 | A4. Lists in overlays are replaced whole | Half: `recipe.upgrades` and every list of named things merge by name. Only plain lists such as `store.goods` are replaced, and a good left out falls to the one store that takes the rest | No check needed |
@@ -23044,6 +23044,11 @@ basis = "engine"
 ["market.count_laytime"]
 what = "Traders reckon with the days and cost of loading and unloading before they choose a trip."
 stands_for = "Charterparties of the age set lay days for loading and unloading, and demurrage to be paid beyond them, as time at the quay could cost as much as the voyage."
+basis = "broad"
+
+["market.cargoes_travel"]
+what = "Food ordered ahead and merchants' cargoes wear roads, can be robbed and can carry sickness, as traders' loads do. Buyers allow for the loss."
+stands_for = "Grain convoys and merchants' carts used the same roads and seas as pedlars. Cargo ships were taken by privateers, and plague came with grain and cloth."
 basis = "broad"
 
 ["market.fetch_backhaul"]
@@ -24670,6 +24675,11 @@ since = "v0.30.163"
 why = "D-012"
 
 [[setting]]
+key = "market.cargoes_travel"
+since = "v0.30.377"
+why = "D-051"
+
+[[setting]]
 key = "market.count_laytime"
 since = "v0.30.374"
 why = "D-051"
@@ -24763,6 +24773,12 @@ why = "D-012"
 key = "traders.grow"
 since = "v0.30.263"
 why = "D-023"
+
+[[trial]]
+file = "cargoes/"
+status = "under test"
+why = "D-051"
+note = "Orders and merchants' cargoes that travel as goods do"
 
 [[trial]]
 file = "age_of_sail.toml"

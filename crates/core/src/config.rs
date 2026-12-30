@@ -1408,6 +1408,11 @@ pub struct Market {
     /// what those cost.
     #[serde(default)]
     pub count_laytime: bool,
+    /// Food ordered ahead and merchants' cargoes travel as traders' loads do:
+    /// they wear the roads, may be robbed and may carry sickness, and buyers
+    /// allow for what is lost.
+    #[serde(default)]
+    pub cargoes_travel: bool,
     /// A boat takes further goods for the same port, filling its hold until
     /// none pays.
     #[serde(default)]

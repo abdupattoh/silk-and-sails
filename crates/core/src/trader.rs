@@ -536,14 +536,20 @@ impl World {
     fn depart(&mut self, i: usize, from: usize, to: usize) {
         let mode = self.traders[i].mode;
         if let Some(route) = self.routes[mode].get(from, to) {
-            let transport = &self.config.transports[mode];
-            // Boats and trains wear no road.
-            if !transport.quay && transport.needs.is_none() {
-                for &tile in &route.path {
-                    self.map.traffic[tile] += 1.0;
-                }
-            }
             self.traders[i].place = Place::Road { from, to, left: route.days };
+            self.wear(mode, from, to, 1.0);
+        }
+    }
+
+    /// So many vehicles pass along a way. Boats and trains wear no road.
+    pub(crate) fn wear(&mut self, mode: usize, from: usize, to: usize, vehicles: f64) {
+        let transport = &self.config.transports[mode];
+        if transport.quay || transport.needs.is_some() {
+            return;
+        }
+        let Some(route) = self.routes[mode].get(from, to) else { return };
+        for &tile in &route.path {
+            self.map.traffic[tile] += vehicles;
         }
     }
 
@@ -607,7 +613,7 @@ impl World {
     }
 
     /// The chance of coming through a trip with this peril a day.
-    fn safe_over(&self, peril: f64, days: u32, span: f64) -> f64 {
+    pub(crate) fn safe_over(&self, peril: f64, days: u32, span: f64) -> f64 {
         if self.config.market.sub_day_routes {
             (1.0 - peril).powf(span)
         } else {

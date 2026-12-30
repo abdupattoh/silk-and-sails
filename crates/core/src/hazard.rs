@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use crate::config::Event;
 use crate::rng::Rng;
 use crate::config::Post;
-use crate::{Place, World};
+use crate::{Place, Shipment, World};
 
 /// A misfortune under way.
 #[derive(Clone, Debug)]
@@ -38,6 +38,7 @@ const STRIKES: u64 = 1 << 60;
 const WHERE: u64 = 2 << 60;
 const CARRIED: u64 = 3 << 60;
 const WAYLAID: u64 = 4 << 60;
+const CARGO_LOST: u64 = 5 << 60;
 
 impl World {
     pub fn tell(&mut self, text: String) {
@@ -282,13 +283,20 @@ impl World {
         let day = self.day;
         let mut caught: Vec<Trouble> = Vec::new();
         let mut arrivals: std::collections::BTreeMap<(usize, usize), u64> = Default::default();
+        // Who comes to a town today and from where. A cargo of less than a full
+        // vehicle travels with others, and brings its share of the danger.
+        let traders = self.traders.iter().filter_map(|t| match t.place {
+            Place::Road { from, to, left: 1 } => Some((from, to, 1.0)),
+            _ => None,
+        });
+        let cargoes = self.shipments.iter().filter(|x| self.config.market.cargoes_travel && x.arrives <= day);
+        let coming: Vec<(usize, usize, f64)> = traders.chain(cargoes.map(|x| (x.from, x.to, self.loads(x).min(1.0)))).collect();
         for t in &self.troubles {
             let event = &self.config.events[t.kind];
             if event.spreads <= 0.0 {
                 continue;
             }
-            for trader in &self.traders {
-                let Place::Road { from, to, left: 1 } = trader.place else { continue };
+            for &(from, to, chance) in &coming {
                 if self.settlements[to].outside.is_some() || !self.reaches(t, from) || self.reaches(t, to) {
                     continue;
                 }
@@ -299,7 +307,7 @@ impl World {
                 // Physicians and clean water keep some of it out.
                 let nth = arrivals.entry((t.kind, to)).or_default();
                 *nth += 1;
-                if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * self.unguarded(to, |p| p.extra_deaths) {
+                if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * chance * self.unguarded(to, |p| p.extra_deaths) {
                     caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great, carried_from: Some(from) });
                 }
             }
@@ -311,13 +319,13 @@ impl World {
         }
     }
 
-    /// Daily chance that bandits find a land trader on this journey. Worn roads
-    /// are safer.
     /// How well the lord of a town patrols.
     pub(crate) fn patrols_of(&self, s: usize) -> f64 {
         self.landlord(s).map_or(0.0, |l| self.lords[l].patrols)
     }
 
+    /// Daily chance that bandits or pirates find a trader on this journey. Worn
+    /// roads are safer.
     pub(crate) fn peril(&self, mode: usize, from: usize, to: usize) -> f64 {
         let b = &self.config.bandits;
         let boat = self.config.transports[mode].quay;
@@ -337,6 +345,28 @@ impl World {
         let patrolled = 1.0 - self.config.elite.patrol_cut * patrols;
         let worn = if boat { 0.0 } else { b.road_safety * route.worn_share };
         chance * (1.0 - worn) * unwatched * patrolled * self.war_peril(from).max(self.war_peril(to))
+    }
+
+    /// Share of cargoes from one town to another that are not lost on the way.
+    /// All of them, unless cargoes travel as traders do.
+    pub(crate) fn arriving(&self, from: usize, to: usize) -> f64 {
+        if !self.config.market.cargoes_travel {
+            return 1.0;
+        }
+        let Some(mode) = self.carrier(from, to) else { return 1.0 };
+        self.routes[mode].get(from, to).map_or(1.0, |r| self.safe_over(self.peril(mode, from, to), r.days, self.span(r)))
+    }
+
+    /// Whether a cargo that should land today was taken on the way.
+    pub(crate) fn cargo_lost(&mut self, x: &Shipment) -> bool {
+        let safe = self.arriving(x.from, x.to);
+        let which = (x.good * 2 + usize::from(x.stored)) as u64;
+        if safe >= 1.0 || Rng::keyed(self.luck, &[self.day, CARGO_LOST, x.from as u64, x.to as u64, which]).unit() < safe {
+            return false;
+        }
+        self.totals.lost[x.good] += x.amount;
+        self.robberies += 1;
+        true
     }
 
     /// Bandits take the load and some coin, and spend the coin nearby.
