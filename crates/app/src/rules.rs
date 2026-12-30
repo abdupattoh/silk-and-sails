@@ -5,7 +5,6 @@
 use crate::real;
 use crate::theme;
 use eframe::egui::{self, DragValue, Ui};
-use sim_core::map::REACH;
 use sim_core::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -170,7 +169,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         Topic::Prices => {
             ui.label("A market is a dealer with its own stock and coin. It aims to hold some days of local demand; the deeper it is, the less one load moves its price. Its price is the base price, raised when stock is below that aim and lowered when above, then scaled by how much coin the town holds compared with the start.");
             ui.label("Demand is what households, workshops and lords there use. A town that only makes a good pays no more than a dealer's share of the base price, whatever its wealth. A market pays next to nothing for a great glut, or for a good nobody there uses or makes, but never sells to a trader below its reserve price.");
-            ui.label("Coin is never made or destroyed. A market may buy on credit. Each day households get a fifth of its spare coin, or help to clear its debts.");
+            ui.label("Coin only changes hands, save what a pack strikes new as its people increase. A market may buy on credit. Each day households get a fifth of its spare coin, or help to clear its debts.");
             let g = &w.config.goods[good];
             now(ui, &format!("{} in {name} now", g.name));
             let scarcity = w.scarcity(town, good);
@@ -232,11 +231,11 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Industries => {
-            ui.label(format!("A town starts with the farms, fisheries and workshops its land (within {REACH} tiles) and people allow. Size is the smaller of the two, and is refitted as the population changes."));
-            ui.label("Work pays when the output price, less a tenth, beats the cost of inputs, and the price has not collapsed. Each day the share in use moves up to 5 points towards full or idle. Output is also limited by the inputs on the shelf and the workshop's coin. Tools, where a recipe uses them, raise output, and owners may have enlarged the workshop. When work pays but the workshop is short of coin, households put some in. It keeps enough for the inputs of what it has lately made; the rest is paid out.");
+            ui.label("Each settlement works the land within its reach, losing a share of bulky or perishable harvests on the way in, and runs workshops for crafts. A workshop works when its price, times the work margin, beats the cost of its inputs (using a substitute when the main one is short), and the price is above the work floor, which moves with the town's coin. Farms also go on filling granaries ahead of winter. Daily output is limited by land or what is left in a mine or wood, the hands at work (better gear counts), inputs in stock, store room and coin.");
+            ui.label("Where a trade uses tools, they wear out as it makes things and are replaced from earnings above the coin it keeps back; without them it makes less. A town that grows large enough opens crafts it lacked, a busy workshop splits in two, and dwindling ones merge again.");
             now(ui, &format!("In {name} now"));
             egui::Grid::new("sites").striped(true).show(ui, |ui| {
-                for h in ["", "made / capacity", "price", "input cost", "coin"] {
+                for h in ["", "made / capacity", "price", "input cost", "coin", "tools", "left"] {
                     ui.small(h);
                 }
                 ui.end_row();
@@ -244,21 +243,38 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     let r = &w.config.recipes[site.recipe];
                     let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
                     let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
-                    let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
+                    let mut had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
+                    if let Some(next) = r.upgrades.get(site.tech).filter(|u| u.from_year > w.year()) {
+                        had.push_str(&format!(" ({} from {})", next.name, next.from_year));
+                    }
                     ui.label(format!("{}{had}", w.shop_name(town, k)));
                     let output = w.config.good_index(&r.output).unwrap_or(0);
                     ui.label(format!("{} / {}", real::goods(&w.config, output, site.made), real::goods(&w.config, output, site.capacity)));
                     ui.label(format!("{:.1} a {}", real::price(&w.config, output, price(&r.output)), real::priced(&w.config, output)));
                     ui.label(format!("{cost:.1}"));
                     ui.label(crate::real::coin(site.cash));
+                    ui.label(r.kit.as_ref().map_or_else(String::new, |_| format!("{:.0}%", w.equipped(town, k) * 100.0)));
+                    ui.label(w.deposit_left(town, site.recipe).map_or_else(String::new, |x| format!("{:.0}%", x * 100.0)));
                     ui.end_row();
                 }
             });
-            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. A town that grows takes up trades it lacked, and a busy trade splits into several workshops. A mine with a deposit slows as it is worked out.", INVESTMENT * 100.0));
+            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day.", INVESTMENT * 100.0));
+            let m = &mut w.config.market;
+            let l = &mut w.config.labour;
+            let haulage = &mut w.config.haulage;
+            settings(ui, |ui| {
+                setting(ui, "work margin (price x this beats inputs)", &mut m.work_margin, 0.1..=2.0, 0.01);
+                setting(ui, "work floor, x base price", &mut m.work_floor, 0.0..=2.0, 0.01);
+                setting(ui, "input cash kept, x inputs of output", &mut m.reserve_output, 1.0..=1000.0, 0.05);
+                setting(ui, "hands at which a workshop splits", &mut l.shop_hands, 0.0..=10000.0, 1.0);
+                if let Some(h) = haulage {
+                    setting(ui, "cost of hauling from the land", &mut h.haul, 0.0..=10.0, 0.01);
+                }
+            });
         }
         Topic::Households => {
             ui.label("A town's people are divided by trade, one for each of its industries. A share of each trade's people work, and it makes only as much as they can. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
-            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more.");
+            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more, judged after the lords' rent and tithe.");
             ui.label("Services, such as servants and inns, are bought with coin left after goods, and cannot be stored or carried. A serving costs so many meals. People take up the work as it is wanted, first those with no room to work in their own trade.");
             ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
             ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away. They also pay for better gear, one upgrade at a time, where it would repay them; that lasts.");
@@ -390,9 +406,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Traders => {
-            ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. More set up where trading would repay them, and those who cannot make a living give up.");
-            ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. A market pays a little less than it asks, and a lot costs the area under its price curve, so the last units of a big load fetch far less than the first. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home. Now and then one with nothing to do takes up a town they have only heard talk of, in place of one on their round.");
-            ui.label("A load is not sold far below what it cost until patience runs out. Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
+            ui.label("Each carrier owns one vehicle and trades among a round of nearby markets, and ships also overseas ports. It judges trips by profit a day, on prices and stocks it has seen or heard in market gossip, allowing for tolls, running cost, spoiling and a big load lowering the price, and now and then swaps in a fresh town. Boats may fill spare room in the hold with other goods for the same port. With nothing worth buying, it may go empty to fetch, or drift home.");
+            ui.label("Heavy cargoes take time to work across a berth or stall. A load is not sold far below what it cost until patience runs out. Coin above a comfortable float is spent in town. A ruined carrier may be replaced by a newcomer staked by the town's owners; where the pack lets carriers grow with trade, owners stake new ones where a living is being made and idle ones give up.");
             let based = w.traders.iter().filter(|t| !t.retired && t.home == town).count();
             let here = w.traders.iter().filter(|t| !t.retired && matches!(t.place, Place::At(x) if x == town)).count();
             let broke = w.traders.iter().filter(|t| !t.retired && t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
@@ -403,15 +418,29 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 CAUTION * 100.0, RETHINK * 100.0, RESALE * 100.0, EAGERNESS * 100.0, CURIOSITY * 100.0, NEWCOMER * 100.0
             ));
             let t = &mut w.config.traders;
-            let news = &mut w.config.market.instant_news;
+            let m = &mut w.config.market;
+            let kg = w.config.scale.map(|s| s.bulk_kg);
             settings(ui, |ui| {
                 setting(ui, "traders (on Restart)", &mut t.count, 0.0..=100000.0, 5.0);
                 setting(ui, "starting coin (on Restart)", &mut t.starting_cash, 1.0..=100000.0, 1.0);
                 setting(ui, "towns on a round", &mut t.markets_known, 1.0..=200.0, 0.2);
+                setting(ui, "chance of swapping in a fresh town", &mut t.wander, 0.0..=1.0, 0.001);
                 setting(ui, "sell at no less than this times cost", &mut t.sell_floor, 0.0..=3.0, 0.01);
                 setting(ui, "days before selling at any price", &mut t.patience_days, 0.0..=1000.0, 1.0);
+                setting(ui, "coin kept per unit of hold", &mut t.capital_per_load, 0.0..=10000.0, 1.0);
+                for (label, value) in [("a berth works a day", &mut m.berth_bulk_per_day), ("a stall works a day", &mut m.stall_bulk_per_day)] {
+                    ui.label(label);
+                    let drag = DragValue::new(value).speed(1.0).range(0.0..=100000.0).clamp_existing_to_range(false);
+                    ui.add(real::drag_in_tonnes(drag, kg));
+                    ui.end_row();
+                }
+                if let Some(g) = &mut t.grow {
+                    setting(ui, "a living, meals a day", &mut g.living_meals, 0.0..=1000.0, 0.5);
+                    setting(ui, "days to repay a new carrier", &mut g.payback_days, 1.0..=10000.0, 5.0);
+                    setting(ui, "days a carrier is judged over", &mut g.judged_days, 1.0..=10000.0, 5.0);
+                }
                 ui.label("instant news of all markets");
-                ui.checkbox(news, "");
+                ui.checkbox(&mut m.instant_news, "");
                 ui.end_row();
             });
             ui.weak("Towns on a round takes effect when a new town is founded, or on Restart.");
@@ -451,18 +480,32 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Crowding => {
-            ui.label("Buying a load or selling one takes a market stall, or a harbour berth for a boat, for that day. A trader turned away waits, paying running cost while goods spoil.");
+            ui.label("Buying a load or selling one takes a market stall, or a harbour berth for a boat, for that day, and longer for a large cargo. Finished quays and harbour works speed up a berth. A carrier turned away waits, paying running cost while goods spoil.");
+            ui.label(if w.config.market.room_grows {
+                "In this pack, stalls and berths also grow with the population."
+            } else {
+                "Stalls and berths do not grow by themselves: owners build more where carriers are turned away, and public works such as a market hall or harbour works add some."
+            });
             now(ui, &format!("{name} now"));
             ui.label(format!("Stalls {} of {} used, berths {} of {}, {} turned away", s.stalls_used, s.stalls, s.berths_used, s.berths, s.queued));
-            ui.weak("A town is laid out with room for its first people (set in the pack). Owners build more stalls and berths where traders have been turned away.");
+            let speed = w.config.works.iter().zip(&s.works).filter(|(_, done)| **done >= 1.0).map(|(work, _)| work.handling).fold(1.0, f64::max);
+            ui.label(format!("A berth here works {} a day", real::load(&w.config, w.config.market.berth_bulk_per_day * speed)));
             let s = &mut w.settlements[town];
             settings(ui, |ui| {
                 setting(ui, "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
                 setting(ui, "harbour berths here", &mut s.berths, 0.0..=100000.0, 1.0);
             });
+            let toll = &mut w.config.market.toll;
+            let investment = &mut w.config.investment;
+            settings(ui, |ui| {
+                setting(ui, "toll per unit sold", toll, 0.0..=100.0, 0.1);
+                if let Some(i) = investment {
+                    setting(ui, "turned away a day before owners build", &mut i.room.turned_a_day, 0.0..=100.0, 0.05);
+                }
+            });
         }
         Topic::Crown => {
-            ui.label("Each day coin households hold above a free amount is taxed three times over. The town takes only what its public posts cost, up to its rate, into its own purse. Its lord takes a levy, besides the rent from the land. The realm's tax returns to towns that are short of food, by the number of mouths unfed; what no town needs goes to the lords.");
+            ui.label("Each day coin households hold above a free amount is taxed three times over. The town takes what its public posts and works need, up to its rate, into its own purse. Its lord takes a levy, besides the rent and tithe from the land. The realm's tax returns to towns that are short of food, by the number of mouths unfed; what no town needs goes to the lords. A town may also take a duty on what loads fetch, and the realm a poll tax on every head.");
             ui.label("A lord sits in one of the towns that were largest at the start, pays a household there and buys luxuries from its market. One good is in fashion at a time, and wanted more.");
             now(ui, "Lords now");
             for l in &w.lords {
@@ -496,7 +539,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Hazards => {
-            ui.label("Output of some farms and fisheries falls towards midwinter. Troubles strike a random town and the country around it. Bandits rob land traders of their load and some coin, which they spend nearby; worn roads are safer, and pirates take boats, less often than bandits take carts. A lord may pay for patrols that make both rarer. Traders allow for the risk.");
+            ui.label("Winter lowers the yield of farms, pastures and fisheries by each trade's own measure. On the road, bandits rob land carriers, less on worn ways, and pirates take boats at sea. The town watch and the lord's patrols make both rarer, and carriers allow for the risk.");
+            ui.label("Harvest failures, fires, floods, sickness and wars strike a town and the country round it. Sickness can travel with arriving carriers, and a town that has had it is spared for a while. War takes men from their work, levies households and town chests, and makes the roads more dangerous.");
             now(ui, "Now");
             ui.label(format!("Depth of winter: {:.0}%", w.winter() * 100.0));
             for r in w.config.recipes.iter().filter(|r| r.winter < 1.0) {
@@ -508,14 +552,18 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             for t in &w.troubles {
                 ui.label(format!("{} at {}, until day {}", w.config.events[t.kind].name, w.settlements[t.town].name, t.until));
             }
-            let (b, events) = (&mut w.config.bandits, &mut w.config.events);
-            let year = &mut w.config.seasons.year_days;
+            let (b, events, elite) = (&mut w.config.bandits, &mut w.config.events, &mut w.config.elite);
+            let seasons = &mut w.config.seasons;
             settings(ui, |ui| {
-                setting(ui, "days in a year (0: no seasons)", year, 0.0..=10000.0, 1.0);
+                setting(ui, "days in a year (0: no seasons)", &mut seasons.year_days, 0.0..=10000.0, 1.0);
+                setting(ui, "how deep winter is", &mut seasons.depth, 0.0..=2.0, 0.01);
+                setting(ui, "how long winter is", &mut seasons.length, 0.0..=2.0, 0.01);
                 setting(ui, "chance of robbery a day", &mut b.chance_per_day, 0.0..=1.0, 0.0002);
                 setting(ui, "share of it a road removes", &mut b.road_safety, 0.0..=1.0, 0.01);
                 setting(ui, "share of coin taken", &mut b.coin_taken, 0.0..=1.0, 0.01);
                 setting(ui, "chance of piracy a day", &mut b.sea_chance, 0.0..=1.0, 0.0002);
+                setting(ui, "lord's purse spent on patrols", &mut elite.patrol_share, 0.0..=1.0, 0.001);
+                setting(ui, "share of robberies patrols stop", &mut elite.patrol_cut, 0.0..=1.0, 0.01);
                 for e in events.iter_mut() {
                     setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
                 }

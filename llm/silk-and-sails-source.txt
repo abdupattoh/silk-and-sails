@@ -1,4 +1,4 @@
-Version: v0.30.316
+Version: v0.30.317
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -198,252 +198,162 @@ Files:
 
 # Silk and Sails
 
-A bottom-up trade and economy simulator in Rust: independent traders, local prices, closed money,
-and goods that physically move. Everything specific to an era lives in a TOML pack in `packs/`.
+A bottom-up trade and economic history simulator in Rust: independent carriers, local dealer
+markets, conserved money and physical goods, and no scripted outcomes. Era and regional rules live
+in declarative TOML packs in `packs/`, `regions/`, and `trials/`.
 
 ## Exploring the world
 
-- **Map:** Wheel, pinch, or + / - / all to zoom; drag to pan. Zoomed in, tiles show woods, hills,
-  and fields, towns show standing and empty houses, and loaded traders show mules, carts, boats,
-  and an icon of their cargo. Click a trader to follow them.
-- **Inside a town:** Double-click a town (or press Look inside) to watch its fields, smoking
-  workshops, granaries, market stalls, harbour, and townsfolk, with carts and boats pulling in and
-  porters carrying loads to the stores. Roofs stay on, or lift off (Look in) to show the work
-  inside. Time slows to a day a second while inside.
-- **Map colouring:** Towns can be coloured by food, plenty of the picked good, coin, stalls in use
-  or deposits left. Chart lines can be averaged over a week, a month or a year.
-- **Graphs:** Headline figures (food, real capital a head, who holds the coin, upgrades made) and
-  stacked charts of work, meals, coin, building and carrying capacity, for the world or one town.
-- **On a phone:** Below 760 points wide the page opens on Graphs, with tabs for Graphs, Flows,
-  Towns, Map, Families and Controls.
-- **Flows:** Where goods move between towns and over the sea.
-- **Pin and rewind:** Pin a moment, change a setting or a decree, run on, then rewind to compare.
-- **Decrees and crises:** Laws, customs and wars that no market brings about, set by hand.
-- **How it works:** Blue headings marked (?) and the How it works button open live rules for the
-  selected town and good, showing the exact numbers in play, which settings come from the pack
-  (editable on the spot), and which constants are still fixed in code.
-- **Speed:** Ask for up to 2,000 days a second. Simulation steps use at most 30 ms per frame so
-  the page stays responsive and reports the pace it manages. Above 40 days a second, unfollowed
-  traders are not drawn one by one.
+- **Continuous map (`Map` / `Inside town`):** Zoom smoothly from the regional atlas ($2\text{ km}$
+  squares across a $240 \times 150\text{ km}$ province) right down to a $20\text{ m}$ street scale
+  bar—watching open-field strips or enclosed hedgerows, outlying farmstead hamlets, walled cores,
+  ribbon suburbs, quays, railway goods yards, market stalls, porters, and named townsfolk. Colour
+  towns by active map lenses (`Key`), or click any carrier to follow them.
+- **Trade atlas (`Flows`):** View two-way inter-town and overseas cargo ribbons alongside local
+  farmstead-to-market hauls, filtered by good, category, tonnes/day, or coin value.
+- **Observatory & counterfactuals (`Graphs`):** Track eight expandable KPI cards and multi-century
+  charts (workforce by sector, feeding, cargo carried, hold fullness, inter-town price bands,
+  births and deaths by cause, and competing production techniques). Press **Pin here** before
+  changing a law or setting, then **Rewind to pin** to overlay the two histories directly.
+- **Named households (`Families`):** Follow individual families across generations—marriages,
+  trades, migrations, lean winters, epidemics, and war musters.
+- **Laws, crises & live rules (`Controls` & `How it works`):** Switch on historical non-market
+  interventions under **Decrees and crises** (Lenten fasts, guild *Bannmeile* monopolies, serfdom,
+  bread price ceilings, port embargoes, gate duties, and major war campaigns), or click any underlined
+  heading / **How it works** to inspect and edit the exact numbers in play.
+- **Pace:** Step day by day, cruise at street pace, or jump ahead with **Turbo**, **+1y**, and
+  **+10y**. Quantities appear on screen in historical measures (`barrels`, `sacks`, `pieces`,
+  `tonnes`) and real-world headcounts (`[scale]`).
 
 ## How the model works
 
-Which rules are on in the shipped packs is listed in [docs/settings.md](docs/settings.md). Among
-them: the number of traders follows what trading pays (`[traders.grow]`), a boat fills its hold with
-more than one good (`mixed_cargo`), and ruined towns are settled again.
+### Geography, land haulage, and transport
+- Maps generate coast, river basins, forests, and uplands, placing great ports, market towns, and
+  villages (`[[map.rank]]`) on viable food land (`food_land`) and warm-starting worn roads and
+  price gossip from a 720-day rehearsal.
+- Each worked land tile belongs exclusively to its nearest settlement (`[haulage]`): outlying
+  farmsteads lose yield to hauling distance and spoilage in proportion to cargo `bulk`, favouring
+  river valleys and worn roads.
+- Carriers own one vehicle (`[[transport]]`—such as mules, wagons, river barges, cogs, steam
+  barges, steamers, or station-gated trains; trials add canal barges and fluits), trading among a round of known markets and overseas
+  ports (`[[outside]]`), topping up mixed boat holds (`mixed_cargo`), and spending real laytime
+  working heavy cargoes across stalls and berths.
+- Fleet size breathes with trade (`[traders.grow]`): prosperous town owners stake new carriers when
+  earnings clear a living in local meals, and unprofitable slots retire.
 
-### Map, roads, and transport
+### Markets, storage, and provisioning
+- **Conserved books:** Coin only moves between household purses, workshop tills, market floats,
+  merchant chests, carriers, town/realm treasuries, and lords (plus tracked mintage in `[mint]`
+  when population grows). Goods balance across shelves, warehouses, holds, and workshop tool kits.
+- **Dealer pricing:** Each town market aims to hold `stock_days` of local demand (capped by
+  perishability under `shelf_lives`, plus autumn barn carryover under `hold_winter_store`). Lot
+  prices integrate smoothly along the scarcity curve (`price_elasticity = 1.0`), with `margin` as
+  the ask/bid spread, `toll` at the gate, and tapered dealer book credit (`credit_floats`).
+- **Stores, merchants & city orders:** Granaries, cellars, and warehouses (`[[store]]`) enforce
+  physical room and spoilage multipliers. In larger towns, warehouse `[merchants]` buy cheap
+  harvest surpluses to release in dear months, while `[provision]` orders staple food ahead and
+  gathers export cargoes onto harbour quays.
 
-A generated map places sea to the west, rising land eastward, and rivers carving fertile valleys
-down to the coast. Towns arise by water and good soil, ensuring every land-based industry has at
-least one settlement able to work it.
+### Work, crafts, techniques, and households
+- Working households (`[labour] workforce`) are grouped by occupation with their own purses across
+  goods recipes (`[[recipe]]`) and local services (`[[service]]`). Part of local earnings
+  circulates round the town (`shared_income`), and workers shift toward better-paying trades every
+  review (`prospect()`, net of rents and rural tithes).
+- Workshops are bounded by land or deposits (`deposit`, `regrow`), hands (`per_worker`), input
+  stocks (including `substitutes` and `byproducts`), store room, and cash reserves. Large shops
+  split and dwindling ones merge (`shop_hands`), and growing towns open new crafts once they pass
+  `min_people`. Where recipes require `kit` (such as iron tools), worn tools are replaced from the
+  market or output falls toward `bare`.
+- Households buy cheapest calories per coin first (with raw grain as a porridge fallback), then
+  everyday tier goods, house upkeep (`builders`), private services (`servants`, `inns`, `clerks`),
+  and cargo handling (`porters`).
 
-Each trader owns one vehicle (such as a mule, wagon, barge, or cog/steamer) with its own load,
-speed, daily cost, purchase price, and terrain difficulty (`[[transport]]`). Boats
-(`quay = true`) sail water routes between harbours; land vehicles wear tracks and roads into busy
-tiles, cutting journey times and bandit risk when routes are reviewed (`[roads]`).
+### Owners, civic works, lords, and decrees
+- **Owners & investment (`[ownership]`, `[investment]`):** Burghers / middle-class owners receive
+  dealer profits, carrier spending, and `capital_share` of workshop and land earnings. Every
+  review, they invest spare coin into stalls and berths where carriers queue, extra store room,
+  workshop enlargements, dated recipe `upgrades` (`from_year`), and new carrier stakes.
+- **Taxes, posts & public works (`[tax]`, `[[work]]`):** Multi-level taxes fund local public posts
+  (watchmen, fire brigades, physicians, officials) and municipal `[[work]]`s (wells, chapels,
+  quays, market halls, warehouses, paving, railway stations, and canal cuts in trials), alongside realm famine relief
+  and feudal `lords` (`land_rent`, rural `tithe` to the lord's seat, road `patrol_share`, and
+  luxury demand).
+- **People & shocks:** Comfort drives births, deaths, and migration (`wage_pull`), while founding
+  parties settle new towns or resettle deserted ruins (`[founding]`). Seasonal winters, epidemics
+  (spreading along active trade hops), harvest failures, fires, floods, banditry, piracy, wars
+  (*Kontributionen* levies and male muster), and `[policies]` decrees test the economy's
+  resilience.
 
-Traders work a round of nearby markets (`markets_known`), trading on prices and stocks they have
-seen or heard in market gossip, and occasionally swap in new towns they hear talk of (`wander`).
-Traders buy better vehicles, or downgrade, when local trade justifies it. Market stalls and
-harbour berths limit how many loads a town handles a day; queued traders wait and pay upkeep while
-cargo spoils.
+## Era packs, regions, and trials
 
-### Markets, prices, and stores
+- **`packs/northern_1400.toml` — Northern Europe, 1400** *(plus `1690` bookmark)*: Grain, bread,
+  fresh and salted fish, salt, wool, yarn, cloth, iron ore, iron, tools, furs, timber, and dated
+  1710 coal/coke; mules, wagons, river barges, and cogs; Bruges and London overseas trade.
+- **`packs/steam_1850.toml` — Coal and iron, 1850 (sketch):** Mechanised grain, bread, coal, iron
+  ore, iron, tools, and timber; tool kits on every industry; wagons, steam barges, steamers, and
+  station-gated trains.
+- **`regions/finland.toml` & `regions/spain.toml`:** Regional geography, climate, crop/export
+  chains (tar, beer; wine, olive oil), architecture, and family naming overlays.
+- **`trials/`:** Experimental overlays under measurement (including `continuous_1400_1870.toml` and
+  `age_of_sail.toml`).
 
-**Closed money:** Coin is held by households, workshops, markets, traders, lords, and the
-treasury, and only ever moves between them.
+## Running, testing, and measurement
 
-**Dealer pricing:** Each town market is a dealer aiming to hold `stock_days` of local demand (no
-longer than a perishable good keeps under `shelf_lives`). Price falls as stock rises and scales
-with the town's coin; a lot of any size costs the area under that price curve, with `margin` as
-the ask/bid spread and `toll` as a separate gate tax (`[market]`). Markets can buy on credit.
+```sh
+cargo test --profile fast-test                                # fast unit, book & record checks
+cargo test --profile fast-test --features sim-core/slow-tests   # full multi-seed & generation suite
+cargo run --release -p sim-app                                # native desktop window
+./build-web.sh && python3 -m http.server -d web                 # web build at http://localhost:8000
+```
 
-**Storage:** Granaries, cellars, and warehouses (`[[store]]`) have limited room and different
-spoilage rates. What does not fit is not bought. Farms keep filling granaries ahead of winter up
-to `keep_days` even when prices are low.
+Headless diagnostic and calibration runners in `crates/core/examples/`:
+- `canary`: a quick 5-year run over 8 seeds that stops if coin or goods stop adding up.
+- `scorecard`: paired multi-map, multi-luck 30-year statistical benchmark (`Mean +/- SE`).
+- `diagnose`: per-good shortage split, overseas utilization, workshop throttles, and upgrade counts.
+- `speed`: deterministic throughput benchmark and 64-bit replay fingerprint check.
 
-### Work, trades, and tools
+Source bundling (`tools/bundle-source.sh`, run automatically by `build-web.sh` and the optional
+`git config core.hooksPath tools/hooks` pre-commit hook) writes `llm/silk-and-sails-source.txt`
+and `llm/VERSION.txt` (excluding `docs/archive/`).
 
-A share of each town works (`[labour] workforce`). A trade with room for more than `shop_hands`
-workers is several workshops, at most `shop_most` in a town, each with its own people, purse,
-tools and upgrades; one that outgrows its size through investment splits in two. Working
-households are grouped with their own purses: one group to each workshop (`[[recipe]]`), then one
-to each local service (`[[service]]`). Part of what any trade earns circulates round the town
-(`shared_income`), and workers drift from poorly paid work to better-paid work with room every
-review.
+## Known rough edges (under active work)
 
-Workshops work when output price beats input cost by `work_margin`, limited by land (within 3
-tiles), workers (`per_worker`), input stocks, store room, and working cash. Where a recipe uses
-kit (such as tools in 1850), tools wear out in use and are replaced from the market; without them,
-output drops toward bare.
+- **Upgrades & payback:** Under the current `730`-day owner-only payback check and sequential
+  upgrade order, 1400 farms and bakeries take their cheap first upgrade and almost never take a
+  second (`Step 4`).
+- **Workshop reserves & price floors:** 1400 workshops hoard large cash reserves before paying
+  wages, newly opened trades start with zero working cash, and work stops below `work_floor = 0.3` of the
+  base price (scaled by the town's money), which holds prices up as productivity rises. Easing both
+  was measured at 30 years and changed little (R-014, R-015) (`Step 3`).
+- **Household basket & 1400 services:** Post-food goods are still bought in alphabetical order,
+  `"other needs met"` weights raw units (dominated by salted fish and coal), and 1400 commoner
+  private service wants (`1.235` meals/day) drain spare household coin (`Step 5`).
+- **Open trade & mining puzzles (`v0.30.308`):** In 30-year runs, 1400 overseas `salt` and `fish`
+  imports use only a small fraction of their foreign limits (`8/d` vs `180`; `0.3/d` vs `120`),
+  1850 `iron ore` attracts too few miners (pushing `tools` to $6.5\times$ base price), and loaded
+  carriers' holds are about $69\%$ full in 1400 and $47\%$ in 1850 (R-014, R-015).
+- Migration happens in a single day, and `steam_1850.toml` remains a standalone sketch pending
+  unification into a single multi-century pack.
 
-Households spend on cheapest calories per coin first (raw grain can be boiled as porridge when
-bread is dear or scarce), then buy tier goods, buying extra when well-off, and spend spare coin on
-local services:
+## Not modelled yet
 
-- **Household services** (servants, inns, clerks), priced in meals of the cheapest food.
-- **Porters**, called for by cargo loaded and unloaded, and paid the market toll (half out, half
-  in).
-- **Builders**, buying timber and paid out of spare household coin to keep houses sound and build
-  new ones; neglected houses decay.
-- **Public posts** (watchmen, fire brigades, physicians, officials), paid by each town from
-  its own rate to curb road robberies, fire losses, and epidemic deaths.
+Road congestion, downstream/upstream river current in shipped packs, commercial bank credit and
+interest, the post-1880 fertility transition, and water-first archipelago or air networks.
 
-### Owners, investment, lords, and taxes
+## Documentation and records
 
-**Owners** (`[ownership]`): One tier in each town (burghers in 1400, the middle class in 1850)
-forms an owning household group. Owners take market dealer profits, traders' local spending and
-vehicle purchases, and `capital_share` of workshop and land earnings, and stake newcomers when
-traders go broke.
+`docs/` is a CI-checked truth layer (`crates/core/tests/suite/records.rs`):
 
-**Investment** (`[investment]`): Every review, owners invest spare coin into stalls and berths
-where traders are turned away, extra store room where stores are full, workshop enlargements, and
-permanent recipe upgrades (such as water mills, seed drills, pit pumps, and hot blast), paying
-builders and buying building materials.
-
-**Lords and taxes** (`[tax]`, `[elite]`): Lords collect `land_rent` from primary land industries
-on their lands. Spare household coin above `free_per_head` is taxed daily at three levels. A town
-takes only what its public posts cost, at most `town_rate`, into its own purse. Its lord takes
-`lord_rate`. The realm takes `realm_rate`: `relief_share` of it goes to working households in hungry
-towns, and what is left goes to the lords, who pay retainers across their lands and buy fashionable
-luxuries at their seats.
-
-**Duties and alms:** A town can also take a share of what each load fetches (`duty`), and the
-realm a tax on every head (`poll`); both are off. Owners give a little to those with almost nothing
-(`alms`).
-
-**Public works** (`[[work]]`): From its own purse a town builds, in turn, wells, a quay, a market
-hall, flood banks and, in 1400, a cathedral; in 1850 a railway station first. Each costs builders'
-pay and materials, and some add stalls, berths or protection.
-
-### Selling, storage, and deposits
-
-A trader sells a load only down to `sell_floor` times what it cost, then carries the rest on or
-waits, up to `patience_days`. Workshops can keep stockrooms (`stockroom_days`, off). A recipe can
-have a `deposit` that runs out (off). Recipes can also yield `byproducts` and take `substitutes`,
-a tier can accept one good `instead` of another, and `craft_intake` limits how fast crafts take
-learners; of these the shipped packs use only `substitutes`, for 1400 weavers, who take wool
-where there is no yarn. A town that grows opens kinds of workshop it lacked.
-
-**House building** spends only coin a household holds above `keep_per_head` (in `houses`), or
-above the tax allowance if that is not given. Markets stock materials for houses still to be built.
-
-### Villages, market towns, and great ports
-
-Each `[[map.rank]]` gives a number of towns, their size, and whether they take the waterside sites
-first. Both packs start with 3 great ports, 6 market towns, and 15 to 18 villages on a 120 by 75
-map. A recipe's `min_people` keeps a craft out of small places (weaving in 1400; furnaces and
-toolworks in 1850). Each month `town_pull` of a town sets out for a fed town at least twice its
-size.
-
-### Markets over the sea
-
-Each `[[outside]]` in a pack is a market beyond the map that only ships reach. It lists goods with a
-`price` (against the base price) and how many units a day it makes or uses. It opens with
-`credit` coin. It buys only while it has coin, and sells only while it holds less than twice
-that, so trade with it can run out of balance by `credit` either way. Its prices rise and fall
-with the coin it holds. Running costs and tolls abroad are paid at home. 1400 has Bruges and London; 1850 has London, Hamburg and New York.
-
-### People, seasons, and troubles
-
-The two eras differ in how people live and die: the 1850 pack has lower ordinary and hunger death
-rates, and wells spare some ordinary deaths (`base_deaths`), so it grows about 1% a year.
-
-Food satisfaction over about two months forms a town's comfort, driving births and deaths. Hungry
-households weigh moving in groups to better-fed towns within walking reach, paying travel and
-house costs (a `destitute_share` walks with nothing). Now and then a prosperous or hungry town
-sends a party of 25 to found a new settlement on fertile land by water (`[founding]`).
-
-Farm, fishery, and salt yields fall in winter (`[seasons]`). Harvest failures, fires, and
-epidemics, floods, lingering disease and war (`[[event]]`) strike towns and their surroundings;
-war calls hands away and lets lords levy more. Bandits (`[bandits]`) rob land traders and pirates
-take boats, less often where lords pay for patrols.
-
-## Era packs
-
-- `packs/northern_1400.toml` (Northern towns, 1400): grain, bread, fresh and salted fish, salt,
-  wool, cloth, furs, and timber; mules, wagons, river barges, and cogs; guild-heavy earnings (5%
-  capital share, 5% land rent), town watch, physicians, harvest failure, plague, and fire.
-- `packs/steam_1850.toml` (Coal and iron, 1850, a sketch): grain, bread, coal, iron ore, iron,
-  tools, and timber; tool kits on every industry and mechanisation upgrades (seed drills, reapers,
-  horse whims, steam pit pumps, hot blast, power lathes); wagons, steam barges, river-capable
-  steamers and, between towns with stations, trains; 35% capital share, constables, health officials, cholera, and fire.
-
-Unknown keys or dangling good/tier names in a pack are refused at load with an error message.
-
-## Running and analysis
-
-### Run
-
-    cargo test --release                # quick checks
-    cargo test --release --features sim-core/slow-tests   # every test
-    cargo run --release -p sim-app      # desktop window
-    ./build-web.sh                      # web page (see the script for one-time setup)
-    python3 -m http.server -d web       # then open http://localhost:8000
-
-On Windows with WSL, install a cursor theme for the desktop window:
-`sudo apt install dmz-cursor-theme`. The app then runs under X11, which avoids a
-see-through copy of the window that WSL leaves behind under Wayland.
-
-### Logging
-
-Tick "Log samples for analysis" to record one row per town, and one for the world, every N days
-(10 by default). "Save towns" and "Save world" download them as CSV; lines starting with `#`
-describe the run (`pandas.read_csv(f, comment="#")`). About 150 KB per 1,000 days; it stops at
-4 MB. It never changes the run. Restart, New map and switching pack start a fresh log or end it.
-
-### Reporting bugs and ideas
-
-"Report a bug or idea" on the page opens a pre-filled GitHub issue with a type, a category and
-the simulation state. A screenshot can be copied or saved there and added to the issue. Anyone
-with a GitHub account can file one.
-
-### Version
-
-Shown under the title, in bug reports and in logs, for example `v0.5.9 (abc1234)`: the build step,
-the number of commits and the commit. It goes up with every commit by itself.
-
-### One-file copy of the source
-
-`llm/silk-and-sails-source.txt` holds the README, design notes, build files, packs and code, each
-under a header with its path, for assistants that cannot read GitHub. `build-web.sh` rewrites it.
-Its first line gives the version, as shown on the page, and `llm/VERSION.txt` holds the same.
-To have each commit rewrite it too, run once: `git config core.hooksPath tools/hooks`
-
-### Scaling
-
-Routes are worked out once per town pair and cached. Each trader considers only the few towns it
-knows, so the cost per trader does not grow with the world. A test runs 60 towns and 8,000 traders.
-Towns still share news as a town-by-town table, which would need trimming in the thousands.
-
-### Known rough edges
-
-- Some towns stay hungry (about 7% in 1400 and 1% in 1850), mostly households in a trade that pays
-  little running out of coin while others in the same town have plenty.
-- Daily prices still move about 8% (1400) and 10% (1850), mostly from trade itself.
-- Some crafts, such as toolmaking, can sit with almost no earnings for years.
-- In 1400 only about half of the needs other than food are met.
-- Moves happen at once: the journey costs money but takes no time.
-- New towns stay small and gain trades only slowly.
-- Rivers are as fast upstream as down in the shipped packs.
-
-### Not modelled yet
-
-Congestion on roads, shops between market and household, several warehouses a town, bridges, and training in professions.
-
-### Records
-
-Settings, decisions, measurements and how changes are judged: start at [docs/README.md](docs/README.md).
-
-### Design documents
-
-- [Engine and performance design](docs/archive/engine-performance-design.md), and
-  [notes from checking it against the code](docs/archive/engine-performance-review.md)
-- [Jobs](docs/jobs-design.md)
-- [Ownership](docs/ownership.md)
-- [Public posts and taxes](docs/public-posts-and-taxes.md)
-- [Tools and technology](docs/tools-and-technology.md)
+- [Documentation index & precedence rules](docs/README.md)
+- [Active settings reference](docs/settings.md) (generated from `docs/settings_register.toml`)
+- [Decision log (`D-NNN`)](docs/decisions.md), [Open questions (`Q-NNN`)](docs/open_questions.md),
+  and [Recorded run outputs (`R-NNN`)](docs/results/README.md)
+- [Tuning rubric](docs/tuning_rubric.md) and
+  [Historical calibration benchmarks (1400–1870)](docs/historical_benchmarks.md)
+- Subsystem primers: [Jobs and sectors](docs/jobs-design.md),
+  [Tools, technology and mines](docs/tools-and-technology.md),
+  [Ownership and wealth](docs/ownership.md), and
+  [Public posts and taxes](docs/public-posts-and-taxes.md)
 
 ===== FILE: docs/README.md =====
 
@@ -3124,6 +3034,20 @@ stale in-app rule text, and leave `docs/archive/` out of the one-file copy.
 ## Where the plan did not match the code
 
 Filled in as the steps were carried out; see the end of this file.
+| The plan said | The code says | Done instead |
+| --- | --- | --- |
+| A workshop runs when its output fetches at least `work_margin` times its input cost | It runs when price × `work_margin` beats the input cost | Worded as the code |
+| `grow.min`, `grow.max` settings | No such fields | `living_meals`, `payback_days`, `judged_days` |
+| Ships' holds average 17–18% full | About 69% (1400) and 47% (1850) in R-014, R-015 | Those figures |
+| Canals as public works; canal barges and fluits as vehicles | Only in trials | Said to be in trials |
+| Amounts shown in bales and bundles | Barrels, sacks, pieces, tonnes | Those |
+| Click a `(?)` heading | Headings are underlined links | Said so |
+| Mixed cargo from v0.30.283, war chest levy v0.30.268 | v0.30.281 and v0.30.267 | Those versions |
+| Six unit changes in `rules.rs` | Five were already in place | Only the tax text changed |
+| "Coin is never made or destroyed" (not in the plan) | `[mint]` strikes coin as people increase | Fixed too |
+
+Also: the plan's version numbers for older features were replaced by the version in
+which the code first appears in the history.
 
 ===== FILE: docs/roadmap.md =====
 
@@ -35306,7 +35230,6 @@ mod tests {
 use crate::real;
 use crate::theme;
 use eframe::egui::{self, DragValue, Ui};
-use sim_core::map::REACH;
 use sim_core::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35471,7 +35394,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         Topic::Prices => {
             ui.label("A market is a dealer with its own stock and coin. It aims to hold some days of local demand; the deeper it is, the less one load moves its price. Its price is the base price, raised when stock is below that aim and lowered when above, then scaled by how much coin the town holds compared with the start.");
             ui.label("Demand is what households, workshops and lords there use. A town that only makes a good pays no more than a dealer's share of the base price, whatever its wealth. A market pays next to nothing for a great glut, or for a good nobody there uses or makes, but never sells to a trader below its reserve price.");
-            ui.label("Coin is never made or destroyed. A market may buy on credit. Each day households get a fifth of its spare coin, or help to clear its debts.");
+            ui.label("Coin only changes hands, save what a pack strikes new as its people increase. A market may buy on credit. Each day households get a fifth of its spare coin, or help to clear its debts.");
             let g = &w.config.goods[good];
             now(ui, &format!("{} in {name} now", g.name));
             let scarcity = w.scarcity(town, good);
@@ -35533,11 +35456,11 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Industries => {
-            ui.label(format!("A town starts with the farms, fisheries and workshops its land (within {REACH} tiles) and people allow. Size is the smaller of the two, and is refitted as the population changes."));
-            ui.label("Work pays when the output price, less a tenth, beats the cost of inputs, and the price has not collapsed. Each day the share in use moves up to 5 points towards full or idle. Output is also limited by the inputs on the shelf and the workshop's coin. Tools, where a recipe uses them, raise output, and owners may have enlarged the workshop. When work pays but the workshop is short of coin, households put some in. It keeps enough for the inputs of what it has lately made; the rest is paid out.");
+            ui.label("Each settlement works the land within its reach, losing a share of bulky or perishable harvests on the way in, and runs workshops for crafts. A workshop works when its price, times the work margin, beats the cost of its inputs (using a substitute when the main one is short), and the price is above the work floor, which moves with the town's coin. Farms also go on filling granaries ahead of winter. Daily output is limited by land or what is left in a mine or wood, the hands at work (better gear counts), inputs in stock, store room and coin.");
+            ui.label("Where a trade uses tools, they wear out as it makes things and are replaced from earnings above the coin it keeps back; without them it makes less. A town that grows large enough opens crafts it lacked, a busy workshop splits in two, and dwindling ones merge again.");
             now(ui, &format!("In {name} now"));
             egui::Grid::new("sites").striped(true).show(ui, |ui| {
-                for h in ["", "made / capacity", "price", "input cost", "coin"] {
+                for h in ["", "made / capacity", "price", "input cost", "coin", "tools", "left"] {
                     ui.small(h);
                 }
                 ui.end_row();
@@ -35545,21 +35468,38 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                     let r = &w.config.recipes[site.recipe];
                     let price = |n: &str| w.config.good_index(n).map_or(0.0, |g| w.price(town, g));
                     let cost: f64 = r.inputs.iter().map(|(n, a)| price(n) * a).sum::<f64>() + 0.0;
-                    let had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
+                    let mut had: String = r.upgrades.iter().take(site.tech).map(|u| format!(", {}", u.name)).collect();
+                    if let Some(next) = r.upgrades.get(site.tech).filter(|u| u.from_year > w.year()) {
+                        had.push_str(&format!(" ({} from {})", next.name, next.from_year));
+                    }
                     ui.label(format!("{}{had}", w.shop_name(town, k)));
                     let output = w.config.good_index(&r.output).unwrap_or(0);
                     ui.label(format!("{} / {}", real::goods(&w.config, output, site.made), real::goods(&w.config, output, site.capacity)));
                     ui.label(format!("{:.1} a {}", real::price(&w.config, output, price(&r.output)), real::priced(&w.config, output)));
                     ui.label(format!("{cost:.1}"));
                     ui.label(crate::real::coin(site.cash));
+                    ui.label(r.kit.as_ref().map_or_else(String::new, |_| format!("{:.0}%", w.equipped(town, k) * 100.0)));
+                    ui.label(w.deposit_left(town, site.recipe).map_or_else(String::new, |x| format!("{:.0}%", x * 100.0)));
                     ui.end_row();
                 }
             });
-            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day. A town that grows takes up trades it lacked, and a busy trade splits into several workshops. A mine with a deposit slows as it is worked out.", INVESTMENT * 100.0));
+            fixed(ui, format!("a workshop holds back {WORKSHOP_CASH} coin plus {INPUT_DAYS} days of inputs; households put in at most {:.0}% of their coin a day.", INVESTMENT * 100.0));
+            let m = &mut w.config.market;
+            let l = &mut w.config.labour;
+            let haulage = &mut w.config.haulage;
+            settings(ui, |ui| {
+                setting(ui, "work margin (price x this beats inputs)", &mut m.work_margin, 0.1..=2.0, 0.01);
+                setting(ui, "work floor, x base price", &mut m.work_floor, 0.0..=2.0, 0.01);
+                setting(ui, "input cash kept, x inputs of output", &mut m.reserve_output, 1.0..=1000.0, 0.05);
+                setting(ui, "hands at which a workshop splits", &mut l.shop_hands, 0.0..=10000.0, 1.0);
+                if let Some(h) = haulage {
+                    setting(ui, "cost of hauling from the land", &mut h.haul, 0.0..=10.0, 0.01);
+                }
+            });
         }
         Topic::Households => {
             ui.label("A town's people are divided by trade, one for each of its industries. A share of each trade's people work, and it makes only as much as they can. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
-            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more.");
+            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more, judged after the lords' rent and tithe.");
             ui.label("Services, such as servants and inns, are bought with coin left after goods, and cannot be stored or carried. A serving costs so many meals. People take up the work as it is wanted, first those with no room to work in their own trade.");
             ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
             ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away. They also pay for better gear, one upgrade at a time, where it would repay them; that lasts.");
@@ -35691,9 +35631,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Traders => {
-            ui.label("Traders are created at the start, more of them in bigger towns, with vehicles handed out by set shares. More set up where trading would repay them, and those who cannot make a living give up.");
-            ui.label("Each works a round of the nearest towns and knows only the news it has seen or heard in market. It scores each good and town by profit per day, allowing for tolls, running cost, spoiling and a big load lowering the price. A market pays a little less than it asks, and a lot costs the area under its price curve, so the last units of a big load fetch far less than the first. Better trips are likelier to be picked, but not certain. With nothing worth buying, it may go empty to fetch, or drift home. Now and then one with nothing to do takes up a town they have only heard talk of, in place of one on their round.");
-            ui.label("A load is not sold far below what it cost until patience runs out. Traders spend spare savings in town. A ruined one may be replaced by a newcomer, staked by local households.");
+            ui.label("Each carrier owns one vehicle and trades among a round of nearby markets, and ships also overseas ports. It judges trips by profit a day, on prices and stocks it has seen or heard in market gossip, allowing for tolls, running cost, spoiling and a big load lowering the price, and now and then swaps in a fresh town. Boats may fill spare room in the hold with other goods for the same port. With nothing worth buying, it may go empty to fetch, or drift home.");
+            ui.label("Heavy cargoes take time to work across a berth or stall. A load is not sold far below what it cost until patience runs out. Coin above a comfortable float is spent in town. A ruined carrier may be replaced by a newcomer staked by the town's owners; where the pack lets carriers grow with trade, owners stake new ones where a living is being made and idle ones give up.");
             let based = w.traders.iter().filter(|t| !t.retired && t.home == town).count();
             let here = w.traders.iter().filter(|t| !t.retired && matches!(t.place, Place::At(x) if x == town)).count();
             let broke = w.traders.iter().filter(|t| !t.retired && t.cash < w.config.traders.starting_cash * 0.2 && t.cargo.is_none()).count();
@@ -35704,15 +35643,29 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 CAUTION * 100.0, RETHINK * 100.0, RESALE * 100.0, EAGERNESS * 100.0, CURIOSITY * 100.0, NEWCOMER * 100.0
             ));
             let t = &mut w.config.traders;
-            let news = &mut w.config.market.instant_news;
+            let m = &mut w.config.market;
+            let kg = w.config.scale.map(|s| s.bulk_kg);
             settings(ui, |ui| {
                 setting(ui, "traders (on Restart)", &mut t.count, 0.0..=100000.0, 5.0);
                 setting(ui, "starting coin (on Restart)", &mut t.starting_cash, 1.0..=100000.0, 1.0);
                 setting(ui, "towns on a round", &mut t.markets_known, 1.0..=200.0, 0.2);
+                setting(ui, "chance of swapping in a fresh town", &mut t.wander, 0.0..=1.0, 0.001);
                 setting(ui, "sell at no less than this times cost", &mut t.sell_floor, 0.0..=3.0, 0.01);
                 setting(ui, "days before selling at any price", &mut t.patience_days, 0.0..=1000.0, 1.0);
+                setting(ui, "coin kept per unit of hold", &mut t.capital_per_load, 0.0..=10000.0, 1.0);
+                for (label, value) in [("a berth works a day", &mut m.berth_bulk_per_day), ("a stall works a day", &mut m.stall_bulk_per_day)] {
+                    ui.label(label);
+                    let drag = DragValue::new(value).speed(1.0).range(0.0..=100000.0).clamp_existing_to_range(false);
+                    ui.add(real::drag_in_tonnes(drag, kg));
+                    ui.end_row();
+                }
+                if let Some(g) = &mut t.grow {
+                    setting(ui, "a living, meals a day", &mut g.living_meals, 0.0..=1000.0, 0.5);
+                    setting(ui, "days to repay a new carrier", &mut g.payback_days, 1.0..=10000.0, 5.0);
+                    setting(ui, "days a carrier is judged over", &mut g.judged_days, 1.0..=10000.0, 5.0);
+                }
                 ui.label("instant news of all markets");
-                ui.checkbox(news, "");
+                ui.checkbox(&mut m.instant_news, "");
                 ui.end_row();
             });
             ui.weak("Towns on a round takes effect when a new town is founded, or on Restart.");
@@ -35752,18 +35705,32 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Crowding => {
-            ui.label("Buying a load or selling one takes a market stall, or a harbour berth for a boat, for that day. A trader turned away waits, paying running cost while goods spoil.");
+            ui.label("Buying a load or selling one takes a market stall, or a harbour berth for a boat, for that day, and longer for a large cargo. Finished quays and harbour works speed up a berth. A carrier turned away waits, paying running cost while goods spoil.");
+            ui.label(if w.config.market.room_grows {
+                "In this pack, stalls and berths also grow with the population."
+            } else {
+                "Stalls and berths do not grow by themselves: owners build more where carriers are turned away, and public works such as a market hall or harbour works add some."
+            });
             now(ui, &format!("{name} now"));
             ui.label(format!("Stalls {} of {} used, berths {} of {}, {} turned away", s.stalls_used, s.stalls, s.berths_used, s.berths, s.queued));
-            ui.weak("A town is laid out with room for its first people (set in the pack). Owners build more stalls and berths where traders have been turned away.");
+            let speed = w.config.works.iter().zip(&s.works).filter(|(_, done)| **done >= 1.0).map(|(work, _)| work.handling).fold(1.0, f64::max);
+            ui.label(format!("A berth here works {} a day", real::load(&w.config, w.config.market.berth_bulk_per_day * speed)));
             let s = &mut w.settlements[town];
             settings(ui, |ui| {
                 setting(ui, "market stalls here", &mut s.stalls, 0.0..=100000.0, 1.0);
                 setting(ui, "harbour berths here", &mut s.berths, 0.0..=100000.0, 1.0);
             });
+            let toll = &mut w.config.market.toll;
+            let investment = &mut w.config.investment;
+            settings(ui, |ui| {
+                setting(ui, "toll per unit sold", toll, 0.0..=100.0, 0.1);
+                if let Some(i) = investment {
+                    setting(ui, "turned away a day before owners build", &mut i.room.turned_a_day, 0.0..=100.0, 0.05);
+                }
+            });
         }
         Topic::Crown => {
-            ui.label("Each day coin households hold above a free amount is taxed three times over. The town takes only what its public posts cost, up to its rate, into its own purse. Its lord takes a levy, besides the rent from the land. The realm's tax returns to towns that are short of food, by the number of mouths unfed; what no town needs goes to the lords.");
+            ui.label("Each day coin households hold above a free amount is taxed three times over. The town takes what its public posts and works need, up to its rate, into its own purse. Its lord takes a levy, besides the rent and tithe from the land. The realm's tax returns to towns that are short of food, by the number of mouths unfed; what no town needs goes to the lords. A town may also take a duty on what loads fetch, and the realm a poll tax on every head.");
             ui.label("A lord sits in one of the towns that were largest at the start, pays a household there and buys luxuries from its market. One good is in fashion at a time, and wanted more.");
             now(ui, "Lords now");
             for l in &w.lords {
@@ -35797,7 +35764,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             });
         }
         Topic::Hazards => {
-            ui.label("Output of some farms and fisheries falls towards midwinter. Troubles strike a random town and the country around it. Bandits rob land traders of their load and some coin, which they spend nearby; worn roads are safer, and pirates take boats, less often than bandits take carts. A lord may pay for patrols that make both rarer. Traders allow for the risk.");
+            ui.label("Winter lowers the yield of farms, pastures and fisheries by each trade's own measure. On the road, bandits rob land carriers, less on worn ways, and pirates take boats at sea. The town watch and the lord's patrols make both rarer, and carriers allow for the risk.");
+            ui.label("Harvest failures, fires, floods, sickness and wars strike a town and the country round it. Sickness can travel with arriving carriers, and a town that has had it is spared for a while. War takes men from their work, levies households and town chests, and makes the roads more dangerous.");
             now(ui, "Now");
             ui.label(format!("Depth of winter: {:.0}%", w.winter() * 100.0));
             for r in w.config.recipes.iter().filter(|r| r.winter < 1.0) {
@@ -35809,14 +35777,18 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             for t in &w.troubles {
                 ui.label(format!("{} at {}, until day {}", w.config.events[t.kind].name, w.settlements[t.town].name, t.until));
             }
-            let (b, events) = (&mut w.config.bandits, &mut w.config.events);
-            let year = &mut w.config.seasons.year_days;
+            let (b, events, elite) = (&mut w.config.bandits, &mut w.config.events, &mut w.config.elite);
+            let seasons = &mut w.config.seasons;
             settings(ui, |ui| {
-                setting(ui, "days in a year (0: no seasons)", year, 0.0..=10000.0, 1.0);
+                setting(ui, "days in a year (0: no seasons)", &mut seasons.year_days, 0.0..=10000.0, 1.0);
+                setting(ui, "how deep winter is", &mut seasons.depth, 0.0..=2.0, 0.01);
+                setting(ui, "how long winter is", &mut seasons.length, 0.0..=2.0, 0.01);
                 setting(ui, "chance of robbery a day", &mut b.chance_per_day, 0.0..=1.0, 0.0002);
                 setting(ui, "share of it a road removes", &mut b.road_safety, 0.0..=1.0, 0.01);
                 setting(ui, "share of coin taken", &mut b.coin_taken, 0.0..=1.0, 0.01);
                 setting(ui, "chance of piracy a day", &mut b.sea_chance, 0.0..=1.0, 0.0002);
+                setting(ui, "lord's purse spent on patrols", &mut elite.patrol_share, 0.0..=1.0, 0.001);
+                setting(ui, "share of robberies patrols stop", &mut elite.patrol_cut, 0.0..=1.0, 0.01);
                 for e in events.iter_mut() {
                     setting(ui, &format!("{} a year", e.name), &mut e.per_year, 0.0..=100.0, 0.05);
                 }
