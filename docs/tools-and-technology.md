@@ -1,7 +1,19 @@
 # Tools, technology and mines: design sketch
 
-Status: stage 1 is built, in the 1850 setting only. The later stages are a proposal. Settings
-for detail like this live in the TOML files; only the main ones are on screen.
+## Status at v0.30.314
+
+| Part | State | since |
+| --- | --- | --- |
+| 1: tools wear out (`kit`) | built, in the 1850 pack | v0.22 |
+| 2: workshop upgrades, some dated (`from_year`) | built; owners pay in parts; payback and order are to be reworked (roadmap step 4) | v0.29.49; dates v0.30.145 |
+| 3: deposits that run out | built; no shipped pack sets a deposit above 0 | v0.30.70 |
+| 3: woods that regrow (`regrow`) | built, off | v0.30.276 |
+
+
+The text below is the design as written, with its measurements of that time.
+What is switched on now is in [settings.md](settings.md).
+
+Settings for detail like this live in the TOML files; only the main ones are on screen.
 
 **Aim.** Higher output should be bought, with goods made through longer chains, instead of being a
 number typed into a settings file.

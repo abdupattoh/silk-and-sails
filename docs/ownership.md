@@ -1,5 +1,21 @@
 # Ownership and wealth
 
+## Status at v0.30.314
+
+| Part | State | since |
+| --- | --- | --- |
+| Owners and rent from land | built | v0.27 |
+| Owner investment | built | v0.28 |
+| Upgrades | built | v0.29.49 |
+| Alms | built | v0.30.75 |
+| Tithe to the lord's seat | built; taken only off tithed land since v0.30.309 (D-033) | v0.30.141 |
+| New kinds of workshop as a town grows | built | v0.30.70 |
+| Carriers come and go (`traders.grow`), no free stalls (`room_grows = false`) | on | v0.30.264 |
+
+
+The text below is the design as written, with its measurements of that time.
+What is switched on now is in [settings.md](settings.md).
+
 Money here is working capital: the total is fixed. Wealth that can grow is what people own.
 The plan has three kinds of owner: lords own land and take rent, owners (burghers, the middle
 class) own capital and take profit, and working households own their skill and take wages.
@@ -51,7 +67,6 @@ repay it in two years.
 
 ## Not built
 
-- **New kinds of workshop.** Owners improve and enlarge the ones a town has.
 - Enlargement adds little: most workshops are short of hands or already use all their land.
 - Owners' share of a town does not change with its wealth.
 - No ownership of particular workshops, mines, houses or ships, and no rents on houses.

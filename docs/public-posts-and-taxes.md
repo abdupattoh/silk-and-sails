@@ -1,5 +1,22 @@
 # Public posts and taxes
 
+## Status at v0.30.314
+
+| Part | State | since |
+| --- | --- | --- |
+| Public posts | built | v0.30.54 |
+| Town, lord and realm rates | built | v0.30.67 |
+| Lords' patrols (`patrol_share`) | built | v0.30.73 |
+| Duty, poll tax, alms | built | v0.30.75 |
+| Public works from the town's purse (`[[work]]`) | built | — |
+| Coin struck as people increase (`[mint]`) | built | v0.30.146 |
+| War levy on town chests (`treasury_levy`) | built | v0.30.267 |
+
+A town now takes what its posts and works need, up to `town_rate`.
+
+The text below is the design as written, with its measurements of that time.
+What is switched on now is in [settings.md](settings.md).
+
 ## Public posts (jobs stage D)
 
 A post is a `[[service]]` with `post = { per_head, bandits, stores_lost, extra_deaths }`. Each town
@@ -25,4 +42,4 @@ Measured over 48 maps a pack (two seeds of 24), against the single tax before it
 | Robberies a map | 821 | 764 | 51 | 51 |
 | Hungry towns | about 10% | about 10% | about 2% | about 1% |
 
-The "after" figures are one seed of 24. Not built: lords' patrols and roads, market fees, duties.
+The "after" figures are one seed of 24. Not built at the time: lords' patrols and roads, market fees, duties.

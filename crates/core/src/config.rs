@@ -1283,7 +1283,7 @@ pub struct Market {
     #[serde(default)]
     pub export_demand: f64,
 
-    // Changes proposed in docs/clamping_audit.md, each off unless a pack or a
+    // Changes proposed in docs/archive/clamping_audit.md, each off unless a pack or a
     // trial turns it on, to be measured before any becomes usual.
     /// A town's price level counts at least this many model people.
     #[serde(default = "twenty")]

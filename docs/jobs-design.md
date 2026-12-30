@@ -1,5 +1,21 @@
 # Jobs and sectors: design sketch
 
+## Status at v0.30.314
+
+| Part | State | since |
+| --- | --- | --- |
+| A: work by trade, workforce share | built | v0.23 |
+| B: services | built | v0.24 |
+| C: porters and builders | built | v0.26 |
+| D: public posts paid from tax | built | v0.30.54 |
+| E: separate retail shops | not adopted: large workshops split and merge, and a town keeps one market | — |
+
+The shared 75% of earnings (`shared_income`) has not been lowered; why is open
+([Q-002](open_questions.md)).
+
+The text below is the design as written, with its measurements of that time.
+What is switched on now is in [settings.md](settings.md).
+
 Status: stages A to C are built. Over two sets of 24 maps, of the workforce:
 
 | | 1400 | target | 1850 | target |
@@ -17,7 +33,7 @@ busy or not; service, porter and builder figures count all in the trade.
 toll, half at each end. Builders need timber; households with coin beyond the untaxed amount pay
 for both, and houses without upkeep decay. 1400 building uses light medieval costs. The table
 above is from stage C; `docs/ownership.md` has the current figures. Road building is still
-automatic. Stage D is built (`docs/public-posts-and-taxes.md`); stage E is a proposal.
+automatic.
 
 **Aim.** More kinds of work, so that who does what looks like its century: mostly farming early,
 then industry, then services and office work.
