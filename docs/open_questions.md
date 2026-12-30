@@ -6,13 +6,7 @@ decision or a result, then mark it here with what closed it.
 
 ## Waiting on the owner
 
-| ID | Question | Why it matters |
-| --- | --- | --- |
-| Q-001 | In gate C, does "poorest tenth … hold" mean "not worse by more than chance (2 standard errors)"? The agent reads it so. | Decides D-026 and later promotions |
-| Q-013 | What outranks what when measures disagree? No priority order was ever set. | Every mixed result |
-| Q-014 | Should the grain price swing be a guard measure in gate C? It is not, though the benchmarks give it a band. | A change could be promoted and break the band |
-| Q-015 | The benchmarks' 30-year bands are not met by the shipped packs (see [results](results/README.md)). Are they targets, or gates? | Read as gates, nothing could be promoted |
-| Q-016 | Should the owner's design documents (uploaded or pasted) be copied into this public repository as references? Only the benchmarks are in so far, plus earlier approved ones. Two ACOUP notes were never approved for adding. | Decisions cite them; without them the wording lives only in past chats |
+Nothing at present.
 
 ## Reasons not written down (found by searching, not remembered)
 
@@ -42,20 +36,12 @@ decision or a result, then mark it here with what closed it.
 | Q-022 | The benchmark figures have not been checked against their sources |
 | Q-023 | Results before v0.30.296 keep no command or raw output, and are not all in version order |
 | Q-024 | Finland and Spain region packs have no target bands |
+| Q-034 | No historical source for floors on food met, other needs, cloth and tools met, poorest tenth, hold fill. Famine frequency and welfare ratios are places to look. |
+| Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors |
 
-## Proposed by a review, waiting on the owner
+## Closed by D-031
 
-A review of v0.30.297, sent by the owner on v0.30.299, recommends the following. None
-is a decision until the owner says so, and the rubric is unchanged.
-
-| ID | Proposal | Note from checking it |
-| --- | --- | --- |
-| Q-025 | Bands are targets when a measure is outside them and floors when inside (Q-015) | |
-| Q-026 | Four tiers of priority: invariants; survival; living standards; market detail (Q-013) | |
-| Q-027 | A guard inside its band may give up 1.0 point for a clear gain of 2.0 or more elsewhere (Q-001) | The same review also suggests 1.5 points; one figure is needed. Under either, R-005 and R-006 still reject the four switches: the 1400 grain swing leaves its band, and 1850 measures already outside move further out. |
-| Q-028 | Grain swing guards as a band, 1.55–2.25 in 1400 and 1.15–1.55 in 1850 (Q-014) | The benchmarks say 1.55–2.15 and 1.15–1.50 |
-| Q-029 | No rejection of a bundle without trying each part alone | Being done for the current bundles (R-007 to R-010) |
-| Q-030 | Promoted switches lose their old branch; rejected ones are deleted from the engine | Removes code; results would name the commit that still has it |
-| Q-031 | A multi-century gate with checkpoints and paired errors; one world with era start points, retiring the 1850 pack | The 1850 pack has 7 goods (no cloth, fish or salt), as the review says |
-| Q-032 | Benchmarks to 2000, and a model for falling births and for money that follows output | Births are a fixed yearly rate times comfort (`people.rs`), and coin is struck by head count (`crown.rs`), as the review says |
-| Q-033 | Move finished design specs into the archive | The review expected this to shrink the one-file copy; since v0.30.299 the copy includes the archive, so it would not |
+Q-001, Q-013, Q-014, Q-015 (how to judge: [rubric](tuning_rubric.md)); Q-016
+(keep docs lean: only compact reference documents go in); Q-025 to Q-029 (the
+review's judging rules). Q-030 to Q-033 were accepted and are work on the
+[roadmap](roadmap.md).

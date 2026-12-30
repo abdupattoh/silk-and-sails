@@ -1,3 +1,5 @@
+> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+
 <!-- Received from the owner on v0.30.229; the text below is as written. -->
 
 > Checked at v0.30.230:

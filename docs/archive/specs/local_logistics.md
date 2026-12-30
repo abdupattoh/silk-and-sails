@@ -1,3 +1,5 @@
+> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+
 # Grounded Local Logistics: Quays, Markets, Countryside, Pacing & Street Transport
 Status: design & SDE-2 implementation specification updated against silk-and-sails **v0.30.187** (country.rs, ground.rs, plan.rs, townmap.rs, dock.rs, scene.rs, layout.rs, main.rs, lib.rs, labour.rs, people.rs, provision.rs, merchants.rs) and close-up inspection of a3.png (1400, 200 m) and c4.png (1850, 500 m).
 *(Note on Roadmap Alignment: v0.30.186–187 landed the engine half of zoom_and_growth.md PR 4—people.wage_pull and export.quay_prices—plus painted open/enclosed fields in ground.rs and rural hamlets in country.rs. This specification completes the remaining gate-to-market trader trajectories from PR 4 while fixing countryside field/lane artifacts, supersonic street speeds, simplistic quays/markets, and flying cargo items.)*

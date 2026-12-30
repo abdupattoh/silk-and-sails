@@ -1,3 +1,5 @@
+> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+
 # Would a City Market Look Like This in 1400, 1600, or 1800?
 Status: historical and visual audit of v0.30.198 (Ackerfeld, 38,000 townsfolk, 100 m scale bar) against Northern and Central European urban markets in **1400**, **1600**, and **1800–1850**, with concrete rules for plan.rs, scene.rs, and assets/*.toml.
 ## 1. Short Verdict on the Screenshot

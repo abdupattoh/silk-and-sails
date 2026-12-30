@@ -1,3 +1,5 @@
+> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+
 # Getting to an Attractive $50\text{ m}$ Zoom: Visual Audit, ROI & SDE-2 Implementation Guide
 
 Status: audited and specified against **`v0.30.211`** (`layer.rs` depth-sorting, `[period.market]`, `waterfront`, and `goods_yard` are now in). Evaluates every visual layer—camera & texel budget, ground & streets, people & scale, **ships' sails & harbours**, **markets**, **house decorations & yards**, and **cards & labels**—ranked by **Visual Payoff per Engineering Hour & WASM Kilobyte**, followed by a 3-PR implementation specification for a Dev Engineer 2 (SDE-2).

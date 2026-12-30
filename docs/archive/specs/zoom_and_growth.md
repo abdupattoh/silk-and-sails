@@ -1,3 +1,5 @@
+> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+
 # Next Steps: True-Scale Zoom (Dots to People) & Organic City Growth
 Status: architectural design and SDE-2 implementation specification against silk-and-sails **v0.30.178** and *Scale, units and historical ratios* (3 km tiles, 1:100 or real_scale headcounts).
 ## 1. Why Sprites Look Oversized & Cities Feel Disconnected Today

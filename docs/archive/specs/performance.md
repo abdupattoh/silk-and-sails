@@ -1,3 +1,5 @@
+> **Archived build spec (D-031). Says what was intended when written, not what is built or on now.**
+
 # Performance & Turbo Mode Options (`v0.30.220` Audit & SDE-2 Spec)
 
 Status: audited and specified against **`v0.30.220`**, separating **UI / Turbo fast-forward modes**, **100% deterministic engine & WASM speedups**, **map/chart rendering fixes**, and **controlled result-changing bulk rules** (from `docs/roadmap.md`), followed by a line-by-line implementation guide for a Dev Engineer 2 (SDE-2).
