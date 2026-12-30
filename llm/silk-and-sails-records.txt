@@ -1,8 +1,8 @@
-Version: v0.30.388
+Version: v0.30.389
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (183):
+Files here (182):
   .gitignore
   .ignore
   assets/README.md
@@ -71,6 +71,7 @@ Files here (183):
   docs/results/R-060-machines-and-freight.md
   docs/results/R-062-freight-laytime-1850.md
   docs/results/R-063-better-wages-only.md
+  docs/results/R-064-own-woods-and-mines.md
   docs/reviews/2026-12-30-architecture-372.md
   docs/reviews/2026-12-30-bundle-split.md
   docs/reviews/2026-12-30-code-review-368.md
@@ -137,7 +138,6 @@ Files here (183):
   trials/deaths/b_with_salt.toml
   trials/deaths/d_no_inoculation.toml
   trials/deaths/f_great_towns.toml
-  trials/deaths/g_plague_past_care.toml
   trials/decrees_1618.toml
   trials/farm_tools.toml
   trials/forest_limits.toml
@@ -160,7 +160,6 @@ Files here (183):
   trials/settlement/a_more_villages.toml
   trials/settlement/c_prices_hardly_by_wealth.toml
   trials/settlement/e_better_wages_only.toml
-  trials/settlement/g_room_for_villages.toml
   trials/settlement/h_many_small_villages.toml
   trials/smithy_1400.toml
   trials/step3/a_wages_sooner.toml
@@ -26896,6 +26895,43 @@ from over the sea: furs                6.3 a day, listed at most 45.0 a day
 from over the sea: timber             73.8 a day, listed at most 270.0 a day
 ```
 
+===== FILE: docs/results/R-064-own-woods-and-mines.md =====
+
+# R-064: Woods and mines by the land a town holds, 1400, 30 years
+
+- Build: v0.30.374, commit 3fb3879
+- Command: `target/abl/scorecard trials/settlement/f_own_woods_and_mines.toml --maps 8 --lucks 3`
+
+```text
+packs/northern_1400.toml: 8 maps, 3 histories each, 30 years (to 1430), last 5 averaged
+people, times day 0                            1.08  ±  0.01   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+food needs met                                96.24% ±  0.17   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+other needs met                               52.50% ±  1.67   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+hungry towns a year                            0.94  ±  0.13   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+first towns deserted                           0.93% ±  0.51   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         41.69% ±  0.46   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+largest town over the median                  10.09x ±  0.44   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+grain price, dearest over cheapest month       2.04x ±  0.10   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+coin inequality (Gini)                         0.79  ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+poorest tenth of towns, food                  88.97% ±  0.53   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+cloth wanted that was had                     65.53% ±  1.91   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    43.25% ±  0.63   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+hold filled, loaded traders on the way        69.10% ±  0.68   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+other needs by value, food left out           59.82% ±  1.33   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+coin Gini among households                     0.65  ±  0.01   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+work: farming and fishing                     44.23% ±  0.35   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+work: industry, mining, forestry              26.54% ±  0.39   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+work: services and carrying                   29.23% ±  0.55   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+born a year per 1,000                         33.69  ±  0.05   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+died of hunger a year per 1,000                3.71  ±  0.16   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+died of sickness and calamity per 1,000        0.33  ±  0.06   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+died otherwise a year per 1,000               25.48  ±  0.02   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in towns of 5,000 and more             53.16% ±  0.55   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+largest town, thousands                       73.77  ±  4.32   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+grain price between towns, p90 over p10        4.65x ±  0.45   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+spread of people between maps 0.024, between histories on one map 0.013
+```
+
 ===== FILE: docs/reviews/2026-12-30-architecture-372.md =====
 
 # Architectural review of v0.30.372
@@ -27272,7 +27308,7 @@ history each, not recorded: a hint, not a result.
 | --- | --- | --- |
 | Dated misfortunes are sound; plague set by crisis deaths, not by the people it leaves, is the right way | Agreed | - |
 | `trials/town_air.toml` also kills those without a roof, who are villagers | **True.** Half of all villagers in 1450 against 2% in the great towns (Q-058) | A file of its own without it, `trials/deaths/f_great_towns.toml` |
-| Count crowding from 180 heads at 0.006, or the great towns collapse | **Likely.** Tried from 100 heads before this came: people fell to 0.63 times by 1600, 28% of the first towns deserted, as in R-004 (Textile machines and sewers) | Set to 180. Whether that holds: below |
+| Count crowding from 180 heads at 0.006, or the great towns collapse | **Likely.** Tried from 100 heads before this came: people fell to 0.63 times by 1600, 28% of the first towns deserted, as in R-004 (Textile machines and sewers) | **Set to 180, and it holds** once people are tied to the land: 0.94 against 1.03 times by 1500, the greatest town 32,000 (history 15,000 to 35,000) |
 | Even with sewers, 81% of the deaths of crowding stay in 1870 | **True** (0.96 x 0.92 x 0.92) | New: `work.crowding_deaths`, off; sewers spare 0.75 in the trial |
 | Plague halves in great towns only: wells from 80 heads, monasteries from 350, physicians for towns that can pay | **True:** 0.8 x 0.85 x 0.7 = 0.48 against 1 in a village, for deaths and for catching it | New: `event.past_care`, off; `trials/deaths/g_plague_past_care.toml` |
 | `founding.max_towns` 40 stops every founding in a world that opens with 58 | **True,** and ruins count, so that none is settled again. The other worlds reach 40 by 1700 too (R-060, Machines and freight) | `trials/settlement/g_room_for_villages.toml`, 90 |
@@ -27287,6 +27323,20 @@ history each, not recorded: a hint, not a result.
 - **Ties to the land are the strongest lever on towns.** `bonds/b_strict.toml` over the same:
   towns of 5,000 and more 46% to 31%, deaths of hunger 4.1 to 1.8 in 1,000, farming +4, cloth
   +14 and tools +19 points, the grain swing 2.38 to 1.70. R-057 (Bonds on moving) comes next.
+
+## The review's cures together, to 1500 on 4 maps (tried, not recorded)
+
+| Laid over villages, crafts and plague | People, times 1400 (history 1.20-1.30) | In towns of 5,000 and more | Greatest town | First towns deserted |
+| --- | --- | --- | --- | --- |
+| nothing more | 1.41 | 50% | 92,000 | 3.4% |
+| room for villages | 1.31 | 51% | 94,000 | 3.9% |
+| and plague past care, small villages | 0.93 | 48% | 74,000 | 13.5% |
+| and ties to the land | 1.03 | 35% | 46,000 | 0.3% |
+| and crowding from 180 heads at 0.006 | 0.94 | 30% | 32,000 | 1.0% |
+
+Towns fill by people moving in, not by how villages are counted. Plague past care at 0.5 a year
+took too many, so `g_plague_past_care.toml` has 0.3. R-076 (Gate M: ties, plague and villages)
+judges it, without the small villages.
 
 ===== FILE: docs/reviews/2026-12-30-roadmap-379.md =====
 
@@ -33440,15 +33490,6 @@ crowding_deaths = 0.006
 name = "piped water and sewers"
 crowding_deaths = 0.75
 
-===== FILE: trials/deaths/g_plague_past_care.toml =====
-
-# Plague that no physician, well or monastery holds back. In the packs these halve it in the
-# great towns and leave the villages the whole of it, so that it moves people to town
-# (Q-062). Lay over e_plague_as_in_history.toml.
-[[event]]
-name = "plague"
-past_care = true
-
 ===== FILE: trials/decrees_1618.toml =====
 
 # Under test: a great war from 1618 with all the decrees of the age, and meat.
@@ -34178,14 +34219,6 @@ coin_factor_max = 1.4
 # gain over 470 (R-063); R-071 judges it.
 [people]
 wage_pull = true
-
-===== FILE: trials/settlement/g_room_for_villages.toml =====
-
-# Room to found villages, and to settle deserted ones again. The packs stop at 40 places,
-# the ruins counted, so that a world opening with 58 (d_small_towns.toml) never founds one
-# and never takes up again one that plague emptied; the others get there by 1700 (Q-055).
-[founding]
-max_towns = 90
 
 ===== FILE: trials/settlement/h_many_small_villages.toml =====
 
