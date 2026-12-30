@@ -1,10 +1,10 @@
-Version: v0.30.383
+Version: v0.30.384
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (134):
+Files here (135):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -15,6 +15,7 @@ Files here (134):
   docs/historical_benchmarks.md
   docs/units.md
   crates/core/Cargo.toml
+  crates/core/src/books.rs
   crates/core/src/config.rs
   crates/core/src/crown.rs
   crates/core/src/folk.rs
@@ -378,6 +379,11 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 `docs/roadmap.md` holds plans only. Keep the active section at the top short: what is being done,
 what is next, and what waits on the owner. Update it when work is done and before the next step.
 Move finished and superseded entries to the archive section at the bottom, without rewording them.
+
+## Code
+
+In the engine, coin passes from one holder to another through `hand`, and goods bought at a
+market through `buy` (`crates/core/src/books.rs`), not by changing two sums by hand.
 
 ## Tests
 
@@ -1178,7 +1184,7 @@ Nothing at present.
 | Q-024 | Finland and Spain region packs have no target bands |
 | Q-034 | No historical source for floors on food met, other needs, cloth and tools met, poorest tenth, hold fill. Famine frequency and welfare ratios are places to look. |
 | Q-036 | The [core loop review](reviews/2026-12-30-core-loop.md) claims not yet checked: fish, wool and salt limits; upgrades rarely built; new crafts starved of wages; services oversized |
-| Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) |
+| Q-037 | The benchmarks give two population bands for 1870: 4.4–5.4 (section 2) and 4.0–5.0 (section 7) **Closed** in v0.30.384: 4.4–5.4 in both, with the owner's approval (D-055) |
 | Q-039 | Which of hearth coal, crowding deaths from 1400 or late sewers caused the collapse in R-004 (R-010 clears the machines and markets) |
 | Q-040 | The benchmarks' Gini is of household wealth; ours is of coin only |
 | Q-041 | Imports lag although salt is cheap abroad (about 1× usual) and dear at home (3× in ports), with 7–9 cogs afloat and markets abroad holding twice their opening coin (R-016). Likely the ships take richer cargoes; not measured **Cause found in the code** (playbook): a market abroad holding twice its opening coin sells nothing, and London and Bruges were at 2.00 in R-016. Remedy open |
@@ -1202,7 +1208,7 @@ Nothing at present.
 | Q-045 | `coke blast` on the bloomery in the continuous trial is never bought: the coke furnaces have taken over and 87% of bloomeries stand idle (R-018). Drop it from the trial at the next change to that file |
 | Q-044 | How much of a 1400 diet was salted fish, and how much did households spend on salt? The step 5 trials guess a tenth of a commoner's meals and a fifth of a burgher's, and 3% and 2% of spending on salt |
 | Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
-| Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors **Built** in v0.30.351: `scorecard --at 1450,1600,... --base-layer FILE`. The rubric still says it cannot be run; that line waits on the owner |
+| Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors **Built** in v0.30.351: `scorecard --at 1450,1600,... --base-layer FILE`. The rubric says so since v0.30.384 (D-055) |
 
 ## Closed by D-031
 
@@ -1277,8 +1283,9 @@ errors.
 | 30-year scorecard | 8 maps × 3 histories, each era pack | screens. It rejects only a tier 0 failure or harm with no long-run case |
 | **Multi-century (gate M)** | 8 maps, 1400–1870 (later 2000), paired, checkpoints 1430, 1600, 1750, 1850, 1870 | **any rule meant to hold across time**, judged on the trajectory, not one year |
 
-Gate M cannot be run with error bars yet (Q-035); until it can, such a rule is
-left undecided, not rejected.
+Gate M is run with `scorecard --at 1430,1600,... --base-layer FILE`, which gives
+error bars at every checkpoint. Until it has been run, such a rule is left
+undecided, not rejected.
 
 - "Noise" means a difference under twice its standard error.
 - A new feature must show its effect above noise. Removing an artificial clamp
@@ -1504,7 +1511,7 @@ Use these bands when evaluating paired multi-seed runs (`--maps 8 --lucks 3` for
 
 | CLI Metric (`scorecard` / `diagnose`) | **1400 Pack (`30y` end)** | **1850 Pack (`30y` end)** | **Continuous `1400` $\to$ `1870` Checkpoints** |
 | :--- | :-: | :-: | :--- |
-| **`people, times day 0`** | **$1.02\times\text{--}1.15\times$** | **$1.28\times\text{--}1.48\times$** | `1600`: $1.5\text{--}1.7\times$ $\cdot$ `1750`: $1.9\text{--}2.2\times$ $\cdot$ `1870`: **$4.0\text{--}5.0\times$** |
+| **`people, times day 0`** | **$1.02\times\text{--}1.15\times$** | **$1.28\times\text{--}1.48\times$** | `1600`: $1.5\text{--}1.7\times$ $\cdot$ `1750`: $1.9\text{--}2.2\times$ $\cdot$ `1870`: **$4.4\text{--}5.4\times$** |
 | **`food needs met (%)`** | **$95.0\text{--}98.0\%$** | **$97.0\text{--}99.5\%$** | $\ge 94\%$ in every 5y checkpoint (`1850`/`1870` $\ge 97\%$) |
 | **`other needs met (%)`** | **$55\text{--}75\%$** | **$78\text{--}92\%$** | Rises from $\approx 55\text{--}65\%$ (`1402`) to **$\ge 78\%$** (`1870`) |
 | **`cloth` & `tools` `met%` (`diagnose`)** | $\ge 60\%$ each | $\ge 75\%$ each | Neither collapses below $60\%$; **`no_coin%` on `0.3x` goods $< 5\%$** |
@@ -1620,6 +1627,107 @@ toml = "1"
 [features]
 # Runs the long tests too: whole eras, many maps, settings pushed hard.
 slow-tests = []
+
+===== FILE: crates/core/src/books.rs =====
+
+//! Whose coin is whose. Coin that passes from one holder to another goes through
+//! `hand`, and goods bought at a market through `buy`, so that neither side of a
+//! dealing can be forgotten.
+//!
+//! What the groups of a town hold (`Group::purse`) is a claim on its household
+//! coin, not coin besides: it is moved apart from this.
+//!
+//! A payment shared among many is still taken from the payer in one sum: added
+//! up share by share it would round otherwise, and worlds would part.
+
+use crate::World;
+
+/// Someone who holds coin.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Holder {
+    /// The households of a town, all together.
+    Households(usize),
+    /// A town's own chest.
+    Chest(usize),
+    /// The till of a town's market.
+    Till(usize),
+    /// The dealers with a warehouse in a town.
+    Dealers(usize),
+    /// A workshop: its town and its place there.
+    Shop(usize, usize),
+    Carrier(usize),
+    Lord(usize),
+    Realm,
+}
+
+impl World {
+    pub(crate) fn coin_of(&mut self, who: Holder) -> &mut f64 {
+        match who {
+            Holder::Households(s) => &mut self.settlements[s].household_cash,
+            Holder::Chest(s) => &mut self.settlements[s].treasury,
+            Holder::Till(s) => &mut self.settlements[s].market_cash,
+            Holder::Dealers(s) => &mut self.settlements[s].merchants.cash,
+            Holder::Shop(s, w) => &mut self.settlements[s].sites[w].cash,
+            Holder::Carrier(i) => &mut self.traders[i].cash,
+            Holder::Lord(l) => &mut self.lords[l].purse,
+            Holder::Realm => &mut self.treasury,
+        }
+    }
+
+    /// Hands coin over. Less than nothing goes the other way.
+    pub(crate) fn hand(&mut self, from: Holder, to: Holder, coin: f64) {
+        debug_assert!(coin.is_finite(), "{from:?} to {to:?}: {coin}");
+        *self.coin_of(from) -= coin;
+        *self.coin_of(to) += coin;
+    }
+
+    /// Buys at a town's market for this holder. Returns what they got and what
+    /// it cost them.
+    pub(crate) fn buy(&mut self, who: Holder, s: usize, g: usize, want: f64, budget: f64) -> (f64, f64) {
+        let (got, spent) = self.take(s, g, want, budget);
+        *self.coin_of(who) -= spent;
+        (got, spent)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn world() -> World {
+        let mut c = crate::Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        World::new(c)
+    }
+
+    #[test]
+    fn coin_changes_hands_and_none_is_made() {
+        let mut w = world();
+        let all = [Holder::Households(0), Holder::Chest(0), Holder::Till(0), Holder::Dealers(0), Holder::Shop(0, 0), Holder::Carrier(0), Holder::Lord(0), Holder::Realm];
+        let before = w.total_money();
+        for from in all {
+            for to in all.into_iter().filter(|&to| to != from) {
+                let (a, b) = (*w.coin_of(from), *w.coin_of(to));
+                w.hand(from, to, 3.0);
+                assert!((*w.coin_of(from) - a + 3.0).abs() < 1e-9 && (*w.coin_of(to) - b - 3.0).abs() < 1e-9, "{from:?} to {to:?}");
+                assert!((w.total_money() - before).abs() < 1e-6, "{from:?} to {to:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_is_bought_leaves_the_shelf_and_is_paid_for() {
+        let mut w = world();
+        let g = w.config.good_index("grain").unwrap();
+        w.settlements[0].stock[g] = 100.0;
+        w.settlements[0].household_cash = 1000.0;
+        let before = w.total_money();
+        let (got, spent) = w.buy(Holder::Households(0), 0, g, 5.0, 1000.0);
+        assert!(got > 0.0 && spent > 0.0);
+        assert!((w.settlements[0].stock[g] + got - 100.0).abs() < 1e-9);
+        assert!((w.total_money() - before).abs() < 1e-6);
+    }
+}
 
 ===== FILE: crates/core/src/config.rs =====
 
@@ -3709,6 +3817,7 @@ mod spending {
 //! luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
+use crate::books::Holder;
 use crate::stock_days;
 use crate::{daily_use, World};
 
@@ -3970,8 +4079,7 @@ impl World {
             // An army takes what it finds in the town's chest.
             if let Some(l) = self.landlord(s).filter(|_| !self.troubles.is_empty()) {
                 let seized = self.settlements[s].treasury.max(0.0) * self.chest_levy(s).min(1.0);
-                self.settlements[s].treasury -= seized;
-                self.lords[l].purse += seized;
+                self.hand(Holder::Chest(s), Holder::Lord(l), seized);
             }
             // Each trade is taxed on what it holds beyond its needs.
             let spare: Vec<f64> = self.settlements[s]
@@ -4017,9 +4125,8 @@ impl World {
         // The rest of the day's takings, and anything left over, to the lords.
         if !self.lords.is_empty() {
             let each = self.treasury / self.lords.len() as f64;
-            for lord in &mut self.lords {
-                lord.purse += each;
-                self.treasury -= each;
+            for l in 0..self.lords.len() {
+                self.hand(Holder::Realm, Holder::Lord(l), each);
             }
         }
 
@@ -4064,8 +4171,7 @@ impl World {
             for g in 0..self.config.goods.len() {
                 let want = self.craving(&self.lords[l], g);
                 if want > 0.0 && !(self.config.goods[g].meat && self.is_lent()) {
-                    let (got, spent) = self.take(seat, g, want, self.lords[l].purse);
-                    self.lords[l].purse -= spent;
+                    let (got, _) = self.buy(Holder::Lord(l), seat, g, want, self.lords[l].purse);
                     self.totals.eaten[g] += got;
                     self.totals.lordly[g] += got;
                 }
@@ -4099,10 +4205,9 @@ impl World {
     fn poll_and_return(&mut self, s: usize) -> f64 {
         let poll = self.config.tax.poll;
         let keep = (self.posts_bill(s) + self.works_bill(s)) * 30.0;
+        let over = (self.settlements[s].treasury - keep).max(0.0);
+        self.hand(Holder::Chest(s), Holder::Households(s), over);
         let town = &mut self.settlements[s];
-        let over = (town.treasury - keep).max(0.0);
-        town.treasury -= over;
-        town.household_cash += over;
         let mut taken = 0.0;
         for group in &mut town.groups {
             let owed = (poll * group.people).min(group.purse.max(0.0));
@@ -4151,11 +4256,11 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        for ((town, share), weights) in self.settlements.iter_mut().zip(need).zip(weights) {
+        for (s, (share, weights)) in need.into_iter().zip(weights).enumerate() {
             let dole = amount * share / total;
-            town.household_cash += dole;
+            self.hand(Holder::Realm, Holder::Households(s), dole);
+            let town = &mut self.settlements[s];
             town.relief_got += dole;
-            self.treasury -= dole;
             // Relief is for working households, not the owners.
             let all: f64 = weights.iter().sum();
             for (group, weight) in town.groups.iter_mut().zip(weights) {
@@ -6356,6 +6461,7 @@ impl World {
 //! with none, only `bare` of that. Tools wear out in use and are replaced from
 //! the town market out of the workshop's coin.
 
+use crate::books::Holder;
 use crate::World;
 
 impl World {
@@ -6410,9 +6516,8 @@ impl World {
         // An idle workshop does not equip itself.
         let short = wanted - self.settlements[s].sites[w].kit;
         if level > 0.5 && short > 0.0 {
-            let (got, spent) = self.take(s, g, short, spare);
+            let (got, _) = self.buy(Holder::Shop(s, w), s, g, short, spare);
             self.settlements[s].sites[w].kit += got;
-            self.settlements[s].sites[w].cash -= spent;
         }
     }
 
@@ -6451,6 +6556,7 @@ impl World {
 //! reaches the town in other ways (tolls, travellers, relief) is shared out by
 //! head, and coin that leaves it comes out of the purses in proportion.
 
+use crate::books::Holder;
 use crate::World;
 
 /// The people of one trade in one town, in step with `sites`.
@@ -6830,8 +6936,7 @@ impl World {
                 let wanted = people * per_head * share;
                 let done = wanted.min(self.service_room(s, i));
                 let paid = (done * fee).min(self.settlements[s].treasury).max(0.0);
-                self.settlements[s].treasury -= paid;
-                self.settlements[s].household_cash += paid;
+                self.hand(Holder::Chest(s), Holder::Households(s), paid);
                 self.pay_group(s, first + i, paid);
                 self.note_service(s, i, wanted, done);
             }
@@ -7588,6 +7693,7 @@ pub mod config;
 pub mod folk;
 pub mod guide;
 pub mod ledger;
+mod books;
 mod crown;
 mod hazard;
 mod invest;
@@ -9508,6 +9614,7 @@ mod tests {
 //! what a town eats in late winter. Where their own town runs short they send
 //! for a whole cargo from another's warehouse.
 
+use crate::books::Holder;
 use crate::{Carrier, Shipment, World};
 
 /// What one town's merchants have between them.
@@ -9543,8 +9650,8 @@ impl World {
                 let usual: Vec<f64> = (0..goods).map(|g| self.price(s, g)).collect();
                 self.to_owners(s, -stake);
                 let town = &mut self.settlements[s];
-                town.household_cash -= stake;
-                town.merchants = Merchants { cash: stake, stock: vec![0.0; goods], usual, stake };
+                town.merchants = Merchants { cash: 0.0, stock: vec![0.0; goods], usual, stake };
+                self.hand(Holder::Households(s), Holder::Dealers(s), stake);
             }
             for &g in &ids {
                 let price = self.price(s, g);
@@ -9578,9 +9685,7 @@ impl World {
                 let m = &self.settlements[s].merchants;
                 let spare = (m.cash - 1.25 * m.stake).max(0.0) * 0.5;
                 if spare > 0.0 {
-                    let town = &mut self.settlements[s];
-                    town.merchants.cash -= spare;
-                    town.household_cash += spare;
+                    self.hand(Holder::Dealers(s), Holder::Households(s), spare);
                     self.to_owners(s, spare);
                 }
             }
@@ -10499,6 +10604,7 @@ mod supply_that_answers {
 //! can pay for the journey and a roof. No coin appears or vanishes: provisions
 //! for the road are bought at home, and the rest goes with them.
 
+use crate::books::Holder;
 use crate::{World};
 
 impl World {
@@ -10753,11 +10859,10 @@ impl World {
         }
         // Those who cannot pay walk with what they have and find no roof.
         let carried = purse - journey.min(purse);
-        self.settlements[from].household_cash -= carried;
+        self.hand(Holder::Households(from), Holder::Households(to), carried);
         self.settlements[from].population -= size;
         self.settlements[from].moved_out += size;
         let there = &mut self.settlements[to];
-        there.household_cash += carried;
         there.population += size;
         there.moved_in += size;
         if can_pay {
@@ -10824,6 +10929,7 @@ fn cohort(group: u32, population: u32) -> u32 {
 //! What a town makes and uses up in a day: workshops, what rots, what
 //! households eat and buy, and wages.
 
+use crate::books::Holder;
 use super::*;
 
 /// The cash a workshop holds back from wages, so that it can still buy inputs
@@ -10948,10 +11054,8 @@ impl World {
             // could never start again.
             if worth_it && cost > 0.0 {
                 let short = cost * units * 1.1 - self.settlements[s].sites[w].cash;
-                let town = &mut self.settlements[s];
-                let stake = short.min(town.household_cash * INVESTMENT).max(0.0);
-                town.household_cash -= stake;
-                town.sites[w].cash += stake;
+                let stake = short.min(self.settlements[s].household_cash * INVESTMENT).max(0.0);
+                self.hand(Holder::Households(s), Holder::Shop(s, w), stake);
             }
             self.settlements[s].sites[w].larder.resize(inputs, 0.0);
             let larder = self.settlements[s].sites[w].larder.clone();
@@ -10975,15 +11079,13 @@ impl World {
                 // Whatever stands in for it, while that is the cheaper.
                 if let Some((other, rate)) = self.config.recipes[kind].substitute_ids[k] {
                     if self.price(s, other) * rate < self.price(s, g) || self.settlements[s].stock[g] < short {
-                        let (got, spent) = self.take(s, other, short * rate, f64::MAX);
-                        self.settlements[s].sites[w].cash -= spent;
+                        let (got, _) = self.buy(Holder::Shop(s, w), s, other, short * rate, f64::MAX);
                         self.totals.used[other] += got;
                         self.totals.worked_up[other] += got;
                         short -= got / rate;
                     }
                 }
-                let (got, spent) = self.take(s, g, short.max(0.0), f64::MAX);
-                self.settlements[s].sites[w].cash -= spent;
+                let (got, _) = self.buy(Holder::Shop(s, w), s, g, short.max(0.0), f64::MAX);
                 self.totals.used[g] += used + got;
                 self.totals.worked_up[g] += used + got;
                 self.settlements[s].sites[w].larder[k] -= used;
@@ -10991,8 +11093,7 @@ impl World {
                 let short = units * n * days - self.settlements[s].sites[w].larder[k];
                 if short > 0.0 {
                     let cash = self.settlements[s].sites[w].cash.max(0.0) * 0.5;
-                    let (got, spent) = self.take(s, g, short.min(units * n * 0.25), cash);
-                    self.settlements[s].sites[w].cash -= spent;
+                    let (got, _) = self.buy(Holder::Shop(s, w), s, g, short.min(units * n * 0.25), cash);
                     self.settlements[s].sites[w].larder[k] += got;
                 }
             }
@@ -11345,9 +11446,7 @@ impl World {
             }
             _ => moved,
         };
-        let town = &mut self.settlements[s];
-        town.market_cash -= moved;
-        town.household_cash += moved;
+        self.hand(Holder::Till(s), Holder::Households(s), moved);
         if moved > 0.0 {
             self.to_owners(s, moved);
         } else if let Some(k) = self.owners(s) {
@@ -11413,11 +11512,11 @@ impl World {
             return;
         }
         let share = (spare / owed).min(1.0);
-        for site in &mut town.sites {
+        for w in 0..town.sites.len() {
+            let site = &mut self.settlements[s].sites[w];
             let paid = site.owed * share;
             site.owed -= paid;
-            site.cash += paid;
-            town.market_cash -= paid;
+            self.hand(Holder::Till(s), Holder::Shop(s, w), paid);
         }
     }
 
@@ -11932,6 +12031,7 @@ impl Rng {
 //! tools and upgrades. They compete for hands and for inputs. One that has
 //! outgrown a workshop's size splits in two, and one dwindled closes.
 
+use crate::books::Holder;
 use crate::labour::Group;
 use crate::{Config, Site, World};
 
@@ -12026,8 +12126,7 @@ impl World {
         let town = &mut self.settlements[s];
         let coin = needed.min(town.groups[owners].purse).min(town.household_cash).max(0.0);
         town.groups[owners].purse -= coin;
-        town.household_cash -= coin;
-        town.sites[w].cash += coin;
+        self.hand(Holder::Households(s), Holder::Shop(s, w), coin);
     }
 
     /// Closes workshops too small to go on into the largest of their trade.
@@ -12496,6 +12595,7 @@ impl World {
 //! Traders and their vehicles: what they load, where they go, what they sell,
 //! and how many of them there are.
 
+use crate::books::Holder;
 use super::*;
 
 /// In a list of what a trader might load: freight for others.
@@ -12571,12 +12671,11 @@ impl World {
     /// Moves coins from a trader to a town's households, never below zero.
     pub(crate) fn pay(&mut self, i: usize, town: usize, amount: f64) -> f64 {
         let paid = amount.min(self.traders[i].cash).max(0.0);
-        self.traders[i].cash -= paid;
         // What a voyage costs abroad is spent by the crew's own households, so
         // that only trade in goods moves a market's coin.
         let home = self.traders[i].home;
         let town = if self.settlements[town].outside.is_some() { home } else { town };
-        self.settlements[town].household_cash += paid;
+        self.hand(Holder::Carrier(i), Holder::Households(town), paid);
         paid
     }
 
@@ -12730,10 +12829,9 @@ impl World {
 
     /// Gives up the trade, taking the coin home to where they stand.
     pub(crate) fn retire(&mut self, i: usize, here: usize) {
-        let t = &mut self.traders[i];
-        t.retired = true;
-        let coin = std::mem::take(&mut t.cash);
-        self.settlements[here].household_cash += coin;
+        self.traders[i].retired = true;
+        let coin = self.traders[i].cash;
+        self.hand(Holder::Carrier(i), Holder::Households(here), coin);
         self.to_owners(here, coin);
     }
 
@@ -12944,8 +13042,7 @@ impl World {
         let rate = if self.settlements[here].outside.is_some() { 0.0 } else { self.config.tax.duty };
         let duty = self.pay(i, here, earned * rate);
         // Paid to the townsfolk by `pay`, then taken into the town's purse.
-        self.settlements[here].household_cash -= duty;
-        self.settlements[here].treasury += duty;
+        self.hand(Holder::Households(here), Holder::Chest(here), duty);
         if self.settlements[here].outside.is_none() {
             let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
             self.pay_porters(here, toll);
@@ -13649,6 +13746,7 @@ mod freight {
 //! market hall, banks against floods. Builders are paid and materials bought as
 //! the work goes on.
 
+use crate::books::Holder;
 use crate::World;
 
 impl World {
@@ -13713,15 +13811,12 @@ impl World {
             let mut share = step;
             for &(g, n) in &materials {
                 let budget = self.settlements[s].treasury;
-                let (got, spent) = self.take(s, g, step * n, budget);
-                self.settlements[s].treasury -= spent;
+                let (got, _) = self.buy(Holder::Chest(s), s, g, step * n, budget);
                 self.totals.used[g] += got;
                 share = share.min(got / n.max(1e-9));
             }
             let wages = (share * pay).min(self.settlements[s].treasury).max(0.0);
-            let town = &mut self.settlements[s];
-            town.treasury -= wages;
-            town.household_cash += wages;
+            self.hand(Holder::Chest(s), Holder::Households(s), wages);
             self.pay_builders(s, wages);
             let town = &mut self.settlements[s];
             town.works[w] = (done + share).min(1.0);
@@ -34133,6 +34228,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-055 | v0.30.384 | owner | "Yes, correct both": people in 1870 are 4.4–5.4 times those of 1400 in both tables of the benchmarks, and the rubric says how gate M is run, no longer that it cannot be. In the code, coin passes between holders through `books.rs` (`hand`, `buy`); payments shared among many keep their own sums, so that no world changes. | owner's message; fingerprints unchanged | current |
 | D-054 | v0.30.383 | agent, on the [implementation plan](reviews/2026-12-30-implementation-plan-382.md) the owner sent | Follow its order. Goods abroad can be traded from a year and until a year, an outside shock as D-025 allows; off in the packs. Raw fibre from 1770 is tried against Q-052, alone, in place of foreign cloth, and with households that want more. The clean-up of packs and switches waits for the gates; one way to move coin and stock does not. | R-074 to run | current |
 | D-053 | v0.30.382 | agent, on the [roadmap review](reviews/2026-12-30-roadmap-379.md) the owner sent | Of three cures for the small grain price swing with more villages, crafts in the market towns goes on to a full run and gate M; a harder winter and a winter store that weighs on prices stay as trials, off. Traders who seek waiting freight elsewhere wait for R-067 to R-070. | R-072, R-073 to run | current |
 | D-052 | v0.30.379 | agent, on the [architectural review](reviews/2026-12-30-architecture-372.md) | Ordered food and merchants' cargoes can wait for a trader with room, who is paid on delivery: `market.freight_waits`, 0 (off). What nobody takes in that time goes with the supplier's people, as now. Buyers put the freight by, and keep it if the goods are lost. | fingerprints unchanged; not recorded, 8 years on one map: with 5 days traders take 3% in 1400 and 12% in 1850, two thirds of it by rail; R-067 to R-070 to run | current |

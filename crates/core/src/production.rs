@@ -1,6 +1,7 @@
 //! What a town makes and uses up in a day: workshops, what rots, what
 //! households eat and buy, and wages.
 
+use crate::books::Holder;
 use super::*;
 
 /// The cash a workshop holds back from wages, so that it can still buy inputs
@@ -125,10 +126,8 @@ impl World {
             // could never start again.
             if worth_it && cost > 0.0 {
                 let short = cost * units * 1.1 - self.settlements[s].sites[w].cash;
-                let town = &mut self.settlements[s];
-                let stake = short.min(town.household_cash * INVESTMENT).max(0.0);
-                town.household_cash -= stake;
-                town.sites[w].cash += stake;
+                let stake = short.min(self.settlements[s].household_cash * INVESTMENT).max(0.0);
+                self.hand(Holder::Households(s), Holder::Shop(s, w), stake);
             }
             self.settlements[s].sites[w].larder.resize(inputs, 0.0);
             let larder = self.settlements[s].sites[w].larder.clone();
@@ -152,15 +151,13 @@ impl World {
                 // Whatever stands in for it, while that is the cheaper.
                 if let Some((other, rate)) = self.config.recipes[kind].substitute_ids[k] {
                     if self.price(s, other) * rate < self.price(s, g) || self.settlements[s].stock[g] < short {
-                        let (got, spent) = self.take(s, other, short * rate, f64::MAX);
-                        self.settlements[s].sites[w].cash -= spent;
+                        let (got, _) = self.buy(Holder::Shop(s, w), s, other, short * rate, f64::MAX);
                         self.totals.used[other] += got;
                         self.totals.worked_up[other] += got;
                         short -= got / rate;
                     }
                 }
-                let (got, spent) = self.take(s, g, short.max(0.0), f64::MAX);
-                self.settlements[s].sites[w].cash -= spent;
+                let (got, _) = self.buy(Holder::Shop(s, w), s, g, short.max(0.0), f64::MAX);
                 self.totals.used[g] += used + got;
                 self.totals.worked_up[g] += used + got;
                 self.settlements[s].sites[w].larder[k] -= used;
@@ -168,8 +165,7 @@ impl World {
                 let short = units * n * days - self.settlements[s].sites[w].larder[k];
                 if short > 0.0 {
                     let cash = self.settlements[s].sites[w].cash.max(0.0) * 0.5;
-                    let (got, spent) = self.take(s, g, short.min(units * n * 0.25), cash);
-                    self.settlements[s].sites[w].cash -= spent;
+                    let (got, _) = self.buy(Holder::Shop(s, w), s, g, short.min(units * n * 0.25), cash);
                     self.settlements[s].sites[w].larder[k] += got;
                 }
             }
@@ -522,9 +518,7 @@ impl World {
             }
             _ => moved,
         };
-        let town = &mut self.settlements[s];
-        town.market_cash -= moved;
-        town.household_cash += moved;
+        self.hand(Holder::Till(s), Holder::Households(s), moved);
         if moved > 0.0 {
             self.to_owners(s, moved);
         } else if let Some(k) = self.owners(s) {
@@ -590,11 +584,11 @@ impl World {
             return;
         }
         let share = (spare / owed).min(1.0);
-        for site in &mut town.sites {
+        for w in 0..town.sites.len() {
+            let site = &mut self.settlements[s].sites[w];
             let paid = site.owed * share;
             site.owed -= paid;
-            site.cash += paid;
-            town.market_cash -= paid;
+            self.hand(Holder::Till(s), Holder::Shop(s, w), paid);
         }
     }
 

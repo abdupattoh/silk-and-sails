@@ -194,7 +194,7 @@ Use these bands when evaluating paired multi-seed runs (`--maps 8 --lucks 3` for
 
 | CLI Metric (`scorecard` / `diagnose`) | **1400 Pack (`30y` end)** | **1850 Pack (`30y` end)** | **Continuous `1400` $\to$ `1870` Checkpoints** |
 | :--- | :-: | :-: | :--- |
-| **`people, times day 0`** | **$1.02\times\text{--}1.15\times$** | **$1.28\times\text{--}1.48\times$** | `1600`: $1.5\text{--}1.7\times$ $\cdot$ `1750`: $1.9\text{--}2.2\times$ $\cdot$ `1870`: **$4.0\text{--}5.0\times$** |
+| **`people, times day 0`** | **$1.02\times\text{--}1.15\times$** | **$1.28\times\text{--}1.48\times$** | `1600`: $1.5\text{--}1.7\times$ $\cdot$ `1750`: $1.9\text{--}2.2\times$ $\cdot$ `1870`: **$4.4\text{--}5.4\times$** |
 | **`food needs met (%)`** | **$95.0\text{--}98.0\%$** | **$97.0\text{--}99.5\%$** | $\ge 94\%$ in every 5y checkpoint (`1850`/`1870` $\ge 97\%$) |
 | **`other needs met (%)`** | **$55\text{--}75\%$** | **$78\text{--}92\%$** | Rises from $\approx 55\text{--}65\%$ (`1402`) to **$\ge 78\%$** (`1870`) |
 | **`cloth` & `tools` `met%` (`diagnose`)** | $\ge 60\%$ each | $\ge 75\%$ each | Neither collapses below $60\%$; **`no_coin%` on `0.3x` goods $< 5\%$** |

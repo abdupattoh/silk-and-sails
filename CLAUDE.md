@@ -59,6 +59,11 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 what is next, and what waits on the owner. Update it when work is done and before the next step.
 Move finished and superseded entries to the archive section at the bottom, without rewording them.
 
+## Code
+
+In the engine, coin passes from one holder to another through `hand`, and goods bought at a
+market through `buy` (`crates/core/src/books.rs`), not by changing two sums by hand.
+
 ## Tests
 
 A test that only needs a world, not how a shipped one turns out, sets `settle_days = 0`. A test

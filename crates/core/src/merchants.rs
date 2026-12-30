@@ -3,6 +3,7 @@
 //! what a town eats in late winter. Where their own town runs short they send
 //! for a whole cargo from another's warehouse.
 
+use crate::books::Holder;
 use crate::{Carrier, Shipment, World};
 
 /// What one town's merchants have between them.
@@ -38,8 +39,8 @@ impl World {
                 let usual: Vec<f64> = (0..goods).map(|g| self.price(s, g)).collect();
                 self.to_owners(s, -stake);
                 let town = &mut self.settlements[s];
-                town.household_cash -= stake;
-                town.merchants = Merchants { cash: stake, stock: vec![0.0; goods], usual, stake };
+                town.merchants = Merchants { cash: 0.0, stock: vec![0.0; goods], usual, stake };
+                self.hand(Holder::Households(s), Holder::Dealers(s), stake);
             }
             for &g in &ids {
                 let price = self.price(s, g);
@@ -73,9 +74,7 @@ impl World {
                 let m = &self.settlements[s].merchants;
                 let spare = (m.cash - 1.25 * m.stake).max(0.0) * 0.5;
                 if spare > 0.0 {
-                    let town = &mut self.settlements[s];
-                    town.merchants.cash -= spare;
-                    town.household_cash += spare;
+                    self.hand(Holder::Dealers(s), Holder::Households(s), spare);
                     self.to_owners(s, spare);
                 }
             }

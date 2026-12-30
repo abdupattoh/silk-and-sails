@@ -3,6 +3,7 @@
 //! can pay for the journey and a roof. No coin appears or vanishes: provisions
 //! for the road are bought at home, and the rest goes with them.
 
+use crate::books::Holder;
 use crate::{World};
 
 impl World {
@@ -257,11 +258,10 @@ impl World {
         }
         // Those who cannot pay walk with what they have and find no roof.
         let carried = purse - journey.min(purse);
-        self.settlements[from].household_cash -= carried;
+        self.hand(Holder::Households(from), Holder::Households(to), carried);
         self.settlements[from].population -= size;
         self.settlements[from].moved_out += size;
         let there = &mut self.settlements[to];
-        there.household_cash += carried;
         there.population += size;
         there.moved_in += size;
         if can_pay {

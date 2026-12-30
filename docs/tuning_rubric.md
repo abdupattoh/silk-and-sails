@@ -60,8 +60,9 @@ errors.
 | 30-year scorecard | 8 maps × 3 histories, each era pack | screens. It rejects only a tier 0 failure or harm with no long-run case |
 | **Multi-century (gate M)** | 8 maps, 1400–1870 (later 2000), paired, checkpoints 1430, 1600, 1750, 1850, 1870 | **any rule meant to hold across time**, judged on the trajectory, not one year |
 
-Gate M cannot be run with error bars yet (Q-035); until it can, such a rule is
-left undecided, not rejected.
+Gate M is run with `scorecard --at 1430,1600,... --base-layer FILE`, which gives
+error bars at every checkpoint. Until it has been run, such a rule is left
+undecided, not rejected.
 
 - "Noise" means a difference under twice its standard error.
 - A new feature must show its effect above noise. Removing an artificial clamp

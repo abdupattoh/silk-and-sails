@@ -17,7 +17,7 @@ a hint, not a result.
 | Ties to the land hold people before 1800, better pay guides them after | A good idea: R-063 (Better wages only) grew too early | One run of both, once R-057 (Bonds on moving) and R-071 (Gate M: better wages) are in |
 | Traders who set out for freight waiting elsewhere (`market.seek_freight`) | Agreed, as said in D-053 | After R-067 to R-070 (Freight by traders) |
 | Put the winners into the packs, then delete the switches that lost | Agreed, once the gates are in. `own_deposits`, `true_craft_margin`, `leavers_to_vacancies` and `to_households` can go. The other five were judged on old builds (Q-009, Rerun old trials) and need one more look first | After the gates |
-| One way to move coin and stock (`books.rs`) | Agreed. It changes no figure and need not wait for the gates | Next in the code |
+| One way to move coin and stock (`books.rs`) | Agreed. It changes no figure and need not wait for the gates | Done in v0.30.384 for coin passing between two holders and for goods bought at a market. Payments shared among many are left: adding them up another way rounds otherwise and would change every world |
 | One world, with 1690 and 1850 as places to start; then births that fall as fewer die, and services that follow trade, up to 2000 | Agrees with the roadmap. Benchmarks for 1910 to 2000 must come first | Later |
-| Rubric line that gate M cannot be run; 1870 people 4.4-5.4 in one table and 4.0-5.0 in another | True. Both files change only with the owner's approval | Asked |
+| Rubric line that gate M cannot be run; 1870 people 4.4-5.4 in one table and 4.0-5.0 in another | True. Both files change only with the owner's approval | Approved and corrected (D-055, Two corrections) |
 | Drop finished runs from the queue | Done: R-060 (Machines and freight), R-066 (Cargoes travel, 1850) | - |

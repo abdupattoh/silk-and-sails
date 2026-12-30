@@ -2,6 +2,7 @@
 //! market hall, banks against floods. Builders are paid and materials bought as
 //! the work goes on.
 
+use crate::books::Holder;
 use crate::World;
 
 impl World {
@@ -66,15 +67,12 @@ impl World {
             let mut share = step;
             for &(g, n) in &materials {
                 let budget = self.settlements[s].treasury;
-                let (got, spent) = self.take(s, g, step * n, budget);
-                self.settlements[s].treasury -= spent;
+                let (got, _) = self.buy(Holder::Chest(s), s, g, step * n, budget);
                 self.totals.used[g] += got;
                 share = share.min(got / n.max(1e-9));
             }
             let wages = (share * pay).min(self.settlements[s].treasury).max(0.0);
-            let town = &mut self.settlements[s];
-            town.treasury -= wages;
-            town.household_cash += wages;
+            self.hand(Holder::Chest(s), Holder::Households(s), wages);
             self.pay_builders(s, wages);
             let town = &mut self.settlements[s];
             town.works[w] = (done + share).min(1.0);

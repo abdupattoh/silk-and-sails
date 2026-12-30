@@ -17,6 +17,7 @@ pub mod config;
 pub mod folk;
 pub mod guide;
 pub mod ledger;
+mod books;
 mod crown;
 mod hazard;
 mod invest;

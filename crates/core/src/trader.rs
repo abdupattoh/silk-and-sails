@@ -1,6 +1,7 @@
 //! Traders and their vehicles: what they load, where they go, what they sell,
 //! and how many of them there are.
 
+use crate::books::Holder;
 use super::*;
 
 /// In a list of what a trader might load: freight for others.
@@ -76,12 +77,11 @@ impl World {
     /// Moves coins from a trader to a town's households, never below zero.
     pub(crate) fn pay(&mut self, i: usize, town: usize, amount: f64) -> f64 {
         let paid = amount.min(self.traders[i].cash).max(0.0);
-        self.traders[i].cash -= paid;
         // What a voyage costs abroad is spent by the crew's own households, so
         // that only trade in goods moves a market's coin.
         let home = self.traders[i].home;
         let town = if self.settlements[town].outside.is_some() { home } else { town };
-        self.settlements[town].household_cash += paid;
+        self.hand(Holder::Carrier(i), Holder::Households(town), paid);
         paid
     }
 
@@ -235,10 +235,9 @@ impl World {
 
     /// Gives up the trade, taking the coin home to where they stand.
     pub(crate) fn retire(&mut self, i: usize, here: usize) {
-        let t = &mut self.traders[i];
-        t.retired = true;
-        let coin = std::mem::take(&mut t.cash);
-        self.settlements[here].household_cash += coin;
+        self.traders[i].retired = true;
+        let coin = self.traders[i].cash;
+        self.hand(Holder::Carrier(i), Holder::Households(here), coin);
         self.to_owners(here, coin);
     }
 
@@ -449,8 +448,7 @@ impl World {
         let rate = if self.settlements[here].outside.is_some() { 0.0 } else { self.config.tax.duty };
         let duty = self.pay(i, here, earned * rate);
         // Paid to the townsfolk by `pay`, then taken into the town's purse.
-        self.settlements[here].household_cash -= duty;
-        self.settlements[here].treasury += duty;
+        self.hand(Holder::Households(here), Holder::Chest(here), duty);
         if self.settlements[here].outside.is_none() {
             let toll = self.pay(i, here, self.config.market.toll / 2.0 * taken);
             self.pay_porters(here, toll);

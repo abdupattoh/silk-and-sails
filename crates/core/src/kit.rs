@@ -2,6 +2,7 @@
 //! with none, only `bare` of that. Tools wear out in use and are replaced from
 //! the town market out of the workshop's coin.
 
+use crate::books::Holder;
 use crate::World;
 
 impl World {
@@ -56,9 +57,8 @@ impl World {
         // An idle workshop does not equip itself.
         let short = wanted - self.settlements[s].sites[w].kit;
         if level > 0.5 && short > 0.0 {
-            let (got, spent) = self.take(s, g, short, spare);
+            let (got, _) = self.buy(Holder::Shop(s, w), s, g, short, spare);
             self.settlements[s].sites[w].kit += got;
-            self.settlements[s].sites[w].cash -= spent;
         }
     }
 

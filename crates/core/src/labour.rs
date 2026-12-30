@@ -7,6 +7,7 @@
 //! reaches the town in other ways (tolls, travellers, relief) is shared out by
 //! head, and coin that leaves it comes out of the purses in proportion.
 
+use crate::books::Holder;
 use crate::World;
 
 /// The people of one trade in one town, in step with `sites`.
@@ -386,8 +387,7 @@ impl World {
                 let wanted = people * per_head * share;
                 let done = wanted.min(self.service_room(s, i));
                 let paid = (done * fee).min(self.settlements[s].treasury).max(0.0);
-                self.settlements[s].treasury -= paid;
-                self.settlements[s].household_cash += paid;
+                self.hand(Holder::Chest(s), Holder::Households(s), paid);
                 self.pay_group(s, first + i, paid);
                 self.note_service(s, i, wanted, done);
             }

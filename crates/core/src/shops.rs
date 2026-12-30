@@ -2,6 +2,7 @@
 //! tools and upgrades. They compete for hands and for inputs. One that has
 //! outgrown a workshop's size splits in two, and one dwindled closes.
 
+use crate::books::Holder;
 use crate::labour::Group;
 use crate::{Config, Site, World};
 
@@ -96,8 +97,7 @@ impl World {
         let town = &mut self.settlements[s];
         let coin = needed.min(town.groups[owners].purse).min(town.household_cash).max(0.0);
         town.groups[owners].purse -= coin;
-        town.household_cash -= coin;
-        town.sites[w].cash += coin;
+        self.hand(Holder::Households(s), Holder::Shop(s, w), coin);
     }
 
     /// Closes workshops too small to go on into the largest of their trade.

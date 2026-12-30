@@ -4,6 +4,7 @@
 //! luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
+use crate::books::Holder;
 use crate::stock_days;
 use crate::{daily_use, World};
 
@@ -265,8 +266,7 @@ impl World {
             // An army takes what it finds in the town's chest.
             if let Some(l) = self.landlord(s).filter(|_| !self.troubles.is_empty()) {
                 let seized = self.settlements[s].treasury.max(0.0) * self.chest_levy(s).min(1.0);
-                self.settlements[s].treasury -= seized;
-                self.lords[l].purse += seized;
+                self.hand(Holder::Chest(s), Holder::Lord(l), seized);
             }
             // Each trade is taxed on what it holds beyond its needs.
             let spare: Vec<f64> = self.settlements[s]
@@ -312,9 +312,8 @@ impl World {
         // The rest of the day's takings, and anything left over, to the lords.
         if !self.lords.is_empty() {
             let each = self.treasury / self.lords.len() as f64;
-            for lord in &mut self.lords {
-                lord.purse += each;
-                self.treasury -= each;
+            for l in 0..self.lords.len() {
+                self.hand(Holder::Realm, Holder::Lord(l), each);
             }
         }
 
@@ -359,8 +358,7 @@ impl World {
             for g in 0..self.config.goods.len() {
                 let want = self.craving(&self.lords[l], g);
                 if want > 0.0 && !(self.config.goods[g].meat && self.is_lent()) {
-                    let (got, spent) = self.take(seat, g, want, self.lords[l].purse);
-                    self.lords[l].purse -= spent;
+                    let (got, _) = self.buy(Holder::Lord(l), seat, g, want, self.lords[l].purse);
                     self.totals.eaten[g] += got;
                     self.totals.lordly[g] += got;
                 }
@@ -394,10 +392,9 @@ impl World {
     fn poll_and_return(&mut self, s: usize) -> f64 {
         let poll = self.config.tax.poll;
         let keep = (self.posts_bill(s) + self.works_bill(s)) * 30.0;
+        let over = (self.settlements[s].treasury - keep).max(0.0);
+        self.hand(Holder::Chest(s), Holder::Households(s), over);
         let town = &mut self.settlements[s];
-        let over = (town.treasury - keep).max(0.0);
-        town.treasury -= over;
-        town.household_cash += over;
         let mut taken = 0.0;
         for group in &mut town.groups {
             let owed = (poll * group.people).min(group.purse.max(0.0));
@@ -446,11 +443,11 @@ impl World {
         if total <= 0.0 {
             return;
         }
-        for ((town, share), weights) in self.settlements.iter_mut().zip(need).zip(weights) {
+        for (s, (share, weights)) in need.into_iter().zip(weights).enumerate() {
             let dole = amount * share / total;
-            town.household_cash += dole;
+            self.hand(Holder::Realm, Holder::Households(s), dole);
+            let town = &mut self.settlements[s];
             town.relief_got += dole;
-            self.treasury -= dole;
             // Relief is for working households, not the owners.
             let all: f64 = weights.iter().sum();
             for (group, weight) in town.groups.iter_mut().zip(weights) {
