@@ -1,4 +1,4 @@
-Version: v0.30.342
+Version: v0.30.343
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -47,6 +47,7 @@ Files:
   docs/results/R-029-owners-keep-food-350-years.md
   docs/results/R-030-steps-4-and-5-470-years.md
   docs/results/R-031-steps-4-and-5-1400.md
+  docs/results/R-032-milder-service-cut-1400.md
   docs/results/R-033-market-and-craft-fixes-owners.md
   docs/results/README.md
   docs/reviews/2026-12-30-core-loop-critique.md
@@ -138,6 +139,7 @@ Files:
   trials/owners/a_week_kept.toml
   trials/owners/all_and_deaths.toml
   trials/owners/all_services_x2.toml
+  trials/owners/all_services_x3.toml
   trials/owners/all_services_x4.toml
   trials/owners/with_step5.toml
   trials/owners/with_steps_4_and_5.toml
@@ -1059,7 +1061,7 @@ Nothing at present.
 | Q-041 | Imports lag although salt is cheap abroad (about 1× usual) and dear at home (3× in ports), with 7–9 cogs afloat and markets abroad holding twice their opening coin (R-016). Likely the ships take richer cargoes; not measured **Cause found in the code** (playbook): a market abroad holding twice its opening coin sells nothing, and London and Bruges were at 2.00 in R-016. Remedy open |
 | Q-042 | Iron miners are badly paid where ore is cheap: in 1850 ore sits at exactly `makers_price` (0.35) where the town does not use it (R-016). In 1400 they have no tool kit and are cheap even where the town uses ore: why is not known |
 | Q-046 | Why do people multiply far less over 470 years with step 5 (R-023), when food met is much the same and grain no dearer? And why does step 4 add people alone but take them away with step 5? No part does it alone (R-024 (Step 5 parts apart)): 4.0, 3.6 and 3.2 times by 1870 against 3.0 as now. Lead, not proven: food met is not quite the same. It is about 1 point lower with step 5 at most dates in R-023, and by the pack's birth and hunger rates one point costs 0.135% growth a year, or some 1.7 times fewer people over 400 years. That does not explain step 4 alone (R-018). Food met should be averaged over the whole run, with deaths by cause. R-025 (Who misses meals) confirms this with 4 worlds: hunger deaths 4.7 a year per 1,000 against 3.6 around 1700–1750. Owners, 15% of every town, go from 98.6% fed to 93.5%, which is most of the loss. Those owners go hungry because the market's shortfall comes out of their purses first (R-026 (Hungry owners), R-027 (Owners town by town)). But keeping them a week's food (D-039) only moves the hunger to craft households: food met in all stays a point lower (R-029 (Owners keep food, 350 years)). What remains: step 5 moves people from services (96–98% fed) to crafts (88–91% fed), which are the worst fed in every version. Since `deaths_per_year` was set to give the right growth with the food people had before, R-030 (Steps 4 and 5, 470 years) tried 0.025: growth then follows history from 1500 to 1750. The shift from services to crafts as the cause is likely, not tested by itself |
-| Q-050 | Why does the grain price swing in 1400 fall from 2.02 to 1.31 with steps 4 and 5 (R-031)? The smaller services do it: −0.38 alone, while fish as food and spending shares raise it (R-022). This keeps the combination out of the 1400 pack |
+| Q-050 | Why does the grain price swing in 1400 fall from 2.02 to 1.31 with steps 4 and 5 (R-031)? The smaller services do it: −0.38 alone, while fish as food and spending shares raise it (R-022). This keeps the combination out of the 1400 pack. The cut went too far: with services four times that size the swing holds (R-032). Three times is to be tried |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) |
@@ -14953,6 +14955,60 @@ coin Gini among households                     0.66  ±  0.01   with change   +0
 spread of people between maps 0.026, between histories on one map 0.010
 ```
 
+===== FILE: docs/results/R-032-milder-service-cut-1400.md =====
+
+# R-032: Steps 4 and 5 with servants and inns twice and four times as large, 30 years, 1400
+
+- Build: v0.30.340, commit e8c342c
+- Command: `sh -c for o in all_services_x2 all_services_x4; do echo "== $o"; ./target/abl/scorecard.s8 trials/owners/$o.toml --pack packs/northern_1400.toml --maps 8 --lucks 3 --years 30 2>&1 | tail -16; ./target/abl/diagnose.s8 --seeds 4 --years 30 packs/northern_1400.toml trials/owners/$o.toml | grep -E "^=== |spending of|^work"; done`
+
+```text
+== all_services_x2
+people, times day 0                            1.09  ±  0.01   with change   +0.03 ±  0.00, up on 8, down on 0
+food needs met                                96.09% ±  0.16   with change   -0.08 ±  0.21, up on 5, down on 3  (noise)
+other needs met                               52.07% ±  1.56   with change   +8.57 ±  1.27, up on 8, down on 0
+hungry towns a year                            1.00  ±  0.11   with change   -0.37 ±  0.10, up on 1, down on 7
+first towns deserted                           1.39% ±  0.59   with change   -1.23 ±  0.52, up on 0, down on 4
+people in the country                         43.48% ±  0.50   with change   +1.24 ±  0.53, up on 6, down on 2
+largest town over the median                   9.99x ±  0.40   with change   +1.40 ±  0.89, up on 5, down on 3  (noise)
+grain price, dearest over cheapest month       2.02x ±  0.10   with change   -0.54 ±  0.09, up on 0, down on 8
+coin inequality (Gini)                         0.79  ±  0.01   with change   -0.02 ±  0.01, up on 1, down on 7
+poorest tenth of towns, food                  88.77% ±  0.45   with change   +0.96 ±  0.48, up on 7, down on 1
+cloth wanted that was had                     65.42% ±  2.73   with change   +0.42 ±  3.59, up on 4, down on 4  (noise)
+tools wanted that were had                    42.88% ±  0.65   with change  +30.20 ±  1.18, up on 8, down on 0
+hold filled, loaded traders on the way        69.25% ±  0.68   with change   -1.32 ±  0.91, up on 3, down on 5  (noise)
+other needs by value, food left out           59.66% ±  1.70   with change   +4.28 ±  2.45, up on 4, down on 4  (noise)
+coin Gini among households                     0.66  ±  0.01   with change   +0.05 ±  0.01, up on 8, down on 0
+spread of people between maps 0.026, between histories on one map 0.010
+=== 1430 (4 worlds, last 5 years): 4207 people, food 96.2%, other needs 61.9%
+workshop           made/d  hands% per head%  input%  idle%
+work: farming and fishing 41%, industry mining and forestry 30%, services and carrying 29%
+spending of those who work: food 75%, salt 5.9%, cloth 11.0%, tools 2.7%, services 5.2%
+spending of owners: food 39%, salt 5.5%, cloth 29.1%, tools 7.1%, services 19.8%
+== all_services_x4
+people, times day 0                            1.09  ±  0.01   with change   +0.03 ±  0.00, up on 8, down on 0
+food needs met                                96.09% ±  0.16   with change   +0.07 ±  0.09, up on 5, down on 3  (noise)
+other needs met                               52.07% ±  1.56   with change   +9.35 ±  0.95, up on 8, down on 0
+hungry towns a year                            1.00  ±  0.11   with change   -0.37 ±  0.06, up on 0, down on 8
+first towns deserted                           1.39% ±  0.59   with change   -0.77 ±  0.32, up on 0, down on 4
+people in the country                         43.48% ±  0.50   with change   -2.14 ±  0.39, up on 0, down on 8
+largest town over the median                   9.99x ±  0.40   with change   +2.94 ±  0.55, up on 8, down on 0
+grain price, dearest over cheapest month       2.02x ±  0.10   with change   -0.09 ±  0.06, up on 3, down on 5  (noise)
+coin inequality (Gini)                         0.79  ±  0.01   with change   -0.04 ±  0.01, up on 0, down on 8
+poorest tenth of towns, food                  88.77% ±  0.45   with change   +1.22 ±  0.26, up on 8, down on 0
+cloth wanted that was had                     65.42% ±  2.73   with change   -6.72 ±  1.42, up on 0, down on 8
+tools wanted that were had                    42.88% ±  0.65   with change  +25.93 ±  3.49, up on 8, down on 0
+hold filled, loaded traders on the way        69.25% ±  0.68   with change   -3.29 ±  0.90, up on 1, down on 7
+other needs by value, food left out           59.66% ±  1.70   with change   +0.74 ±  1.09, up on 6, down on 2  (noise)
+coin Gini among households                     0.66  ±  0.01   with change   -0.00 ±  0.01, up on 5, down on 3  (noise)
+spread of people between maps 0.026, between histories on one map 0.010
+=== 1430 (4 worlds, last 5 years): 4241 people, food 96.3%, other needs 59.7%
+workshop           made/d  hands% per head%  input%  idle%
+work: farming and fishing 39%, industry mining and forestry 29%, services and carrying 32%
+spending of those who work: food 73%, salt 5.7%, cloth 11.7%, tools 2.7%, services 7.2%
+spending of owners: food 35%, salt 4.7%, cloth 26.9%, tools 6.5%, services 27.0%
+```
+
 ===== FILE: docs/results/R-033-market-and-craft-fixes-owners.md =====
 
 # R-033: Do markets stay short of coin? Fresh shelf, free places, true margins, apart and together, 1420 to 1430
@@ -15138,6 +15194,7 @@ Not reported by the scorecard: cloth and tools met, work by sector, hold fill (Q
 | [R-022](R-022-step5-1400.md) | v0.30.326 | Step 5 parts alone and together, 30 years, 8 maps (1400) | Together: tools had +27, hungry towns and desertion down, but grain swing −0.63 to about 1.39 (band 1.55–2.25) and household Gini +0.07 | not adopted yet, see R-023 |
 | [R-023](R-023-step5-470-years.md) | v0.30.327 | Step 5, and steps 4 and 5, over 470 years, 2 worlds each | **People grow 2.2 times by 1870 with step 5 and 1.6 with both**, against 3.0 as now and 3.7 with step 4 alone (R-018); history 4.4–5.4. Other needs +12 points with step 5, partly because fish left that count | not adopted; cause sought in R-024 |
 | [R-033](R-033-market-and-craft-fixes-owners.md) | v0.30.341 | Fresh shelf, free places and true margins, town by town, 1420–1430, 2 worlds | **Fresh shelf cuts the days markets are short of coin from 81% to 52%** of town-days; the other two do nothing for that (80%). Rot is a large cause but not the only one: the playbook expected under 25% | R-034 |
+| [R-032](R-032-milder-service-cut-1400.md) | v0.30.340 | The combination of R-030 with servants and inns twice and four times as large, 30 years, 8 maps (1400) | **Services at four times pass the grain swing** (no change found from 2.02); at twice it falls to about 1.48, just under 1.55. Spending on services: workers 5.2 and 7.2% (benchmark 3–8), owners 19.8 and 27.0% (15–25). Three times lies between and is next | Q-050 |
 | [R-031](R-031-steps-4-and-5-1400.md) | v0.30.338 | The same combination, and owners' food kept alone, 30 years, 8 maps (1400) | **Combination fails the grain swing:** 2.02 to about 1.31 (band 1.55–2.25), down on all 8 maps. Household Gini +0.08. Tools had +32, other needs +7. Owners' food kept alone: swing unchanged, fewer first towns deserted (−0.8), tools +3, people −0.01 | combination not adopted; Q-050 |
 | [R-030](R-030-steps-4-and-5-470-years.md) | v0.30.335 | Steps 4 and 5 with owners' food kept and normal deaths at 25 per 1,000, against owners' food kept alone, 470 years, 4 worlds each | **People follow history to 1750:** 1.29, 1.54, 1.84 and 2.13 times by 1500, 1600, 1700 and 1750 (history 1.20–1.30, 1.55–1.70, 1.65–1.85, 1.90–2.15). Other needs 58–70% against 48–52. After 1800 too few: 2.55 by 1870, 2.85 with the fix alone, 4.4–5.4 in history. Household Gini 0.64–0.76, over the benchmark | grain swing still to pass, R-031 |
 | [R-029](R-029-owners-keep-food-350-years.md) | v0.30.334 | Owners keep a week's food, alone and with steps 4 and 5, 350 years, 4 worlds each; compare R-025 | Owners are fed 98–99%, but crafts with step 5 fall from 90.4 to 88.3% and food met in all stays about 95.5%. **So the owners' losses were not the root cause.** People by 1750, times 1400: 2.1 with the fix alone, 1.57 with step 5, 1.74 with 4 and 5, against 2.33 now and 1.90–2.15 in history. Other needs 52, 65 and 68% | adoption is weighed in R-030 |
@@ -22414,6 +22471,42 @@ demand = { burgher = 0.60, commoner = 0.10 }
 [[service]]
 name = "inns"
 demand = { burgher = 0.26, commoner = 0.08 }
+[investment.workshops]
+full_gain = true
+any_order = true
+
+# D-039: owners pay a market's losses first, but keep a week's food.
+[ownership]
+losses_spare_days = 7.0
+
+# Q-046: the pack's rate was set for the food people had before step 5. The
+# benchmarks give 25 to 29 per 1,000 for a normal year before 1700.
+[people]
+deaths_per_year = 0.025
+
+===== FILE: trials/owners/all_services_x3.toml =====
+
+# all_and_deaths.toml with servants and inns 3 times as large (Q-050).
+# All of step 4 and step 5 (D-036, D-037).
+[[tier]]
+name = "burgher"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.2 }
+spend = { cloth = 15.0, tools = 6.0, salt = 2.0, services = 20.0 }
+
+[[tier]]
+name = "commoner"
+goods = { "salted fish" = 0.0 }
+diet = { "salted fish" = 0.1 }
+spend = { cloth = 9.5, tools = 4.0, salt = 3.0, services = 5.5 }
+
+[[service]]
+name = "domestic service"
+demand = { burgher = 0.90, commoner = 0.15 }
+
+[[service]]
+name = "inns"
+demand = { burgher = 0.39, commoner = 0.12 }
 [investment.workshops]
 full_gain = true
 any_order = true
