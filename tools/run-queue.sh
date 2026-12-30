@@ -9,8 +9,8 @@
 # Every run works in a copy of its own, target/queue/tree, at one commit of main:
 # the list, the programs, the packs and the trials all come from there. So work
 # going on in this folder cannot change a run, nor can "git pull". If it is cut
-# short, start the queue again: the run goes on at the commit it began with, a
-# scorecard from the worlds it had finished, others from the beginning.
+# short, start the queue again: the run goes on at the commit it began with, from
+# the worlds it had finished. Only those under way are lost.
 #
 # Each line of the list: name | what is asked | command. "#" begins a remark. A
 # program is named target/abl/EXAMPLE and is built from the run's own commit. A

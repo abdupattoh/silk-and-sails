@@ -6,15 +6,21 @@
 //! `--at 1600,1870` (calendar years to report at, the run going to the last),
 //! `--towns all,small,large,upland,sea,river,new` (these kinds of town side by side
 //! as well, in the figures that are kept for each town).
+//!
+//! Each world's figures are kept in target/partial as it ends, and used again by
+//! the same program asked the same thing, so a run cut short goes on from there.
 
+use serde::{Deserialize, Serialize};
 use sim_core::config::Config;
 use sim_core::{Terrain, World};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::{Path, PathBuf};
 
 /// Days between looks.
 const EVERY: u64 = 10;
 
 /// Sums over one window of one world.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Window {
     year: i64,
     people: f64,
@@ -97,7 +103,7 @@ const MEASURES: [&str; 23] = [
 
 /// Sums for one kind of town over a window. The first four are of the state at
 /// the looks, the rest weigh towns by their people unless `show` says not.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Serialize, Deserialize)]
 struct Kind {
     looks: f64,
     began: f64,
@@ -386,6 +392,26 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
     out
 }
 
+#[derive(Serialize, Deserialize)]
+struct Kept {
+    windows: Vec<Window>,
+}
+
+fn kept(path: &Path) -> Option<Vec<Window>> {
+    toml::from_str::<Kept>(&std::fs::read_to_string(path).ok()?).ok().map(|k| k.windows)
+}
+
+fn keep(path: &Path, windows: Vec<Window>) -> Vec<Window> {
+    let kept = Kept { windows };
+    // Whole or not at all.
+    let part = path.with_extension("part");
+    let written = toml::to_string(&kept).map_err(|e| e.to_string()).and_then(|text| std::fs::write(&part, text).and_then(|()| std::fs::rename(&part, path)).map_err(|e| e.to_string()));
+    if let Err(e) = written {
+        eprintln!("cannot keep {}: {e}; a run cut short would start again", path.display());
+    }
+    kept.windows
+}
+
 fn main() {
     let (mut files, mut at, mut seeds, mut years, mut window) = (Vec::new(), Vec::new(), 4u64, 30i64, 5u64);
     let mut towns: Vec<usize> = Vec::new();
@@ -406,12 +432,19 @@ fn main() {
     if at.is_empty() {
         at.push(config.scenery.year + years);
     }
+    // Another program, pack, trial or set of years is another run.
+    let mut hash = DefaultHasher::new();
+    std::env::current_exe().and_then(std::fs::read).expect("this program").hash(&mut hash);
+    (&files, &at, window).hash(&mut hash);
+    let partial = PathBuf::from(format!("target/partial/diagnose-{:016x}", hash.finish()));
+    std::fs::create_dir_all(&partial).unwrap_or_else(|e| eprintln!("{}: {e}", partial.display()));
     let runs: Vec<Vec<Window>> = std::thread::scope(|scope| {
         let handles: Vec<_> = (1..=seeds)
             .map(|seed| {
                 let (mut config, at) = (config.clone(), &at);
                 config.seed = seed;
-                scope.spawn(move || run(config, at, window))
+                let path = partial.join(seed.to_string());
+                scope.spawn(move || kept(&path).unwrap_or_else(|| keep(&path, run(config, at, window))))
             })
             .collect();
         handles.into_iter().map(|h| h.join().expect("a world")).collect()
