@@ -2900,3 +2900,41 @@ pub(crate) fn stock_days(config: &Config, g: usize) -> f64 {
     let keeps = config.market.shelf_lives / config.goods[g].spoil.max(1e-9);
     config.market.stock_days.min(keeps)
 }
+
+#[cfg(test)]
+mod shared_budget {
+    use super::*;
+
+    /// Units of tools a town buys in a day when its households are short of
+    /// coin and the goods before them in the alphabet are dear.
+    fn tools_bought(share: bool) -> f64 {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.market.share_goods_budget = share;
+        let mut w = World::new(c);
+        let s = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
+        let good = |w: &World, name: &str| w.config.good_index(name).unwrap();
+        let (tools, cloth, grain) = (good(&w, "tools"), good(&w, "cloth"), good(&w, "grain"));
+        // Plenty of everything to buy, but cloth scarce and so dear.
+        for g in 0..w.config.goods.len() {
+            w.settlements[s].stock[g] = w.settlements[s].target[g].max(1000.0);
+        }
+        let people = f64::from(w.settlements[s].population);
+        w.settlements[s].stock[cloth] = 0.05 * people;
+        let coin = 0.6 * people;
+        w.settlements[s].household_cash = coin;
+        for group in &mut w.settlements[s].groups {
+            group.purse = coin * group.people / people;
+            // Meals come from their own barns, so the coin is for goods.
+            group.kept = (grain, 10.0 * people);
+        }
+        let before = w.totals.eaten[tools];
+        w.consume(s);
+        w.totals.eaten[tools] - before
+    }
+
+    #[test]
+    fn a_tight_budget_still_reaches_the_last_good() {
+        let (alone, shared) = (tools_bought(false), tools_bought(true));
+        assert!(shared > alone * 1.2 && shared > 0.0, "{shared} shared, {alone} in turn");
+    }
+}
