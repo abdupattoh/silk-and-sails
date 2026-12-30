@@ -1,4 +1,4 @@
-# abc_together over trials/owners/all_and_deaths.toml.
+# abc_together over trials/owners/all_services_x2.toml.
 # All of step 4 and step 5 (D-036, D-037).
 [[tier]]
 name = "burgher"
@@ -14,11 +14,11 @@ spend = { cloth = 9.5, tools = 4.0, salt = 3.0, services = 5.5 }
 
 [[service]]
 name = "domestic service"
-demand = { burgher = 0.3, commoner = 0.05 }
+demand = { burgher = 0.60, commoner = 0.10 }
 
 [[service]]
 name = "inns"
-demand = { burgher = 0.13, commoner = 0.04 }
+demand = { burgher = 0.26, commoner = 0.08 }
 [investment.workshops]
 full_gain = true
 any_order = true
