@@ -1,7 +1,7 @@
 # Falling deaths with the dates the sources give, in place of the playbook's
 # (Q-049), and trials/step6/b_salt.toml. Compare b_with_salt.toml.
 # Smallpox was about a tenth of deaths, more in towns, and minor by 1850: here
-# inoculation, whose worth is disputed, spares 4% and vaccination 8%. Sewers come
+# inoculation, whose worth is disputed (Q-053), spares 4%, a guess, and vaccination 8%. Sewers come
 # with the Public Health Act of 1848, to larger places, at the playbook's cost.
 [[work]]
 name = "quarantine of ships and houses"

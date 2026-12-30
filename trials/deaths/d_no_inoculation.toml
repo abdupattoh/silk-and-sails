@@ -1,0 +1,4 @@
+# Inoculation that spares nobody (Q-053). Lay over c_dated_from_sources.toml.
+[[work]]
+name = "general inoculation"
+base_deaths = 0.0
