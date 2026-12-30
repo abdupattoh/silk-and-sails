@@ -42,3 +42,20 @@ decision or a result, then mark it here with what closed it.
 | Q-022 | The benchmark figures have not been checked against their sources |
 | Q-023 | Results before v0.30.296 keep no command or raw output, and are not all in version order |
 | Q-024 | Finland and Spain region packs have no target bands |
+
+## Proposed by a review, waiting on the owner
+
+A review of v0.30.297, sent by the owner on v0.30.299, recommends the following. None
+is a decision until the owner says so, and the rubric is unchanged.
+
+| ID | Proposal | Note from checking it |
+| --- | --- | --- |
+| Q-025 | Bands are targets when a measure is outside them and floors when inside (Q-015) | |
+| Q-026 | Four tiers of priority: invariants; survival; living standards; market detail (Q-013) | |
+| Q-027 | A guard inside its band may give up 1.0 point for a clear gain of 2.0 or more elsewhere (Q-001) | The same review also suggests 1.5 points; one figure is needed. Under either, R-005 and R-006 still reject the four switches: the 1400 grain swing leaves its band, and 1850 measures already outside move further out. |
+| Q-028 | Grain swing guards as a band, 1.55–2.25 in 1400 and 1.15–1.55 in 1850 (Q-014) | The benchmarks say 1.55–2.15 and 1.15–1.50 |
+| Q-029 | No rejection of a bundle without trying each part alone | Being done for the current bundles (R-007 to R-010) |
+| Q-030 | Promoted switches lose their old branch; rejected ones are deleted from the engine | Removes code; results would name the commit that still has it |
+| Q-031 | A multi-century gate with checkpoints and paired errors; one world with era start points, retiring the 1850 pack | The 1850 pack has 7 goods (no cloth, fish or salt), as the review says |
+| Q-032 | Benchmarks to 2000, and a model for falling births and for money that follows output | Births are a fixed yearly rate times comfort (`people.rs`), and coin is struck by head count (`crown.rs`), as the review says |
+| Q-033 | Move finished design specs into the archive | The review expected this to shrink the one-file copy; since v0.30.299 the copy includes the archive, so it would not |

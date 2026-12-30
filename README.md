@@ -16,8 +16,11 @@ and goods that physically move. Everything specific to an era lives in a TOML pa
   or deposits left. Chart lines can be averaged over a week, a month or a year.
 - **Graphs:** Headline figures (food, real capital a head, who holds the coin, upgrades made) and
   stacked charts of work, meals, coin, building and carrying capacity, for the world or one town.
-- **On a phone:** Below 760 points wide the page opens on Graphs, with tabs for Graphs, Towns, Map
-  and Knobs.
+- **On a phone:** Below 760 points wide the page opens on Graphs, with tabs for Graphs, Flows,
+  Towns, Map, Families and Controls.
+- **Flows:** Where goods move between towns and over the sea.
+- **Pin and rewind:** Pin a moment, change a setting or a decree, run on, then rewind to compare.
+- **Decrees and crises:** Laws, customs and wars that no market brings about, set by hand.
 - **How it works:** Blue headings marked (?) and the How it works button open live rules for the
   selected town and good, showing the exact numbers in play, which settings come from the pack
   (editable on the spot), and which constants are still fixed in code.
@@ -26,6 +29,10 @@ and goods that physically move. Everything specific to an era lives in a TOML pa
   traders are not drawn one by one.
 
 ## How the model works
+
+Which rules are on in the shipped packs is listed in [docs/settings.md](docs/settings.md). Among
+them: the number of traders follows what trading pays (`[traders.grow]`), a boat fills its hold with
+more than one good (`mixed_cargo`), and ruined towns are settled again.
 
 ### Map, roads, and transport
 
