@@ -1,5 +1,10 @@
 # Working on this repository
 
+**Never read or search `llm/`** (except `llm/VERSION.txt`). `silk-and-sails-source.txt` is a
+generated copy of the other files, for the owner: reading it counts everything twice and may show an
+older build. It is written by the commit hook; never edit it. `.ignore` keeps search tools out of it;
+with plain `grep` or `find`, leave it out yourself.
+
 The owner reads the code through `llm/silk-and-sails-source.txt`, so it must be ready as soon as
 the code is, before the slow steps.
 

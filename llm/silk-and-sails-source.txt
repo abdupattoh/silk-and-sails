@@ -1,4 +1,4 @@
-Version: v0.30.297
+Version: v0.30.298
 Silk and Sails: all the source of this repository in one file.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -46,6 +46,7 @@ Files:
   docs/zoom_and_growth.md
   .github/workflows/pages.yml
   .gitignore
+  .ignore
   CLAUDE.md
   Cargo.toml
   assets/README.md
@@ -6681,9 +6682,20 @@ jobs:
 /web/pkg
 __pycache__/
 
+===== FILE: .ignore =====
+
+# Keeps search tools (ripgrep and the like) out of the generated one-file copy.
+# Git still tracks it.
+llm/silk-and-sails-source.txt
+
 ===== FILE: CLAUDE.md =====
 
 # Working on this repository
+
+**Never read or search `llm/`** (except `llm/VERSION.txt`). `silk-and-sails-source.txt` is a
+generated copy of the other files, for the owner: reading it counts everything twice and may show an
+older build. It is written by the commit hook; never edit it. `.ignore` keeps search tools out of it;
+with plain `grep` or `find`, leave it out yourself.
 
 The owner reads the code through `llm/silk-and-sails-source.txt`, so it must be ready as soon as
 the code is, before the slow steps.
