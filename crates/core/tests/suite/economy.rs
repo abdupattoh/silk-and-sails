@@ -2196,3 +2196,21 @@ fn country_people_can_build_their_own_houses() {
     let (hired, own) = (roofless(0.0), roofless(0.1));
     assert!(own < hired * 0.6, "{own} against {hired} without a roof");
 }
+
+#[test]
+fn farm_people_spin_in_winter_and_are_paid_for_it() {
+    let run = |cottage: f64| {
+        let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+        c.labour.cottage = cottage;
+        c.recipes.iter_mut().filter(|r| r.name == "spinner").for_each(|r| {
+            r.cottage = true;
+            r.per_worker = 1.0;
+        });
+        let yarn = c.good_index("yarn").unwrap();
+        let mut w = World::new(c);
+        (0..730).for_each(|_| w.step());
+        w.totals.made[yarn]
+    };
+    let (idle, busy) = (run(0.0), run(1.0));
+    assert!(busy > 1.2 * idle, "{idle} {busy}");
+}

@@ -1,0 +1,7 @@
+# Spinning as slow as it was by hand (Q-060, Q-065): 4 to 8 spinners to a weaver (benchmarks,
+# section 3.2), where the packs have 1.1. A weaver uses 3.5 x 1.6 = 5.6 of yarn a day, so 1.0
+# a spinner makes 5.6 of them. Set by that alone (D-060). Lay over a_winter_spinning.toml:
+# without farm people's winters it asks for a seventh of all hands.
+[[recipe]]
+name = "spinner"
+per_worker = 1.0

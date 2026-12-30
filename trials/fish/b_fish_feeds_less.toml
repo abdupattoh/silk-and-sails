@@ -1,0 +1,12 @@
+# What fish is worth as food (Q-063). The packs let half a kilo of fish feed a person for a day,
+# better than half a kilo of grain (0.65). Whole fresh fish gives some 1,000 to 1,200 kcal a kilo
+# once cleaned, grain 3,300: a quarter of a day's food against 0.65 to 0.75. Salted herring,
+# fatter and drier, some 0.3. Set by that alone (D-060). Foreseen: fish dearer by the meal, so
+# fewer fishers; more farmers and more hunger until they are at work.
+[[good]]
+name = "fresh fish"
+food = 0.25
+
+[[good]]
+name = "salted fish"
+food = 0.3

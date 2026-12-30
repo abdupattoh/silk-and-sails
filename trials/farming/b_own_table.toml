@@ -1,0 +1,9 @@
+# Those who grow food eat of it first and sell what is left (Q-064). In the packs they sell the
+# whole harvest and buy it back, and go hungry beside it when their coin runs out: with
+# farms and waters as in history, 7.5% of meals in 1440 were missed for want of coin and none
+# for want of food. Owners eat at the table of the trades they live from. Three quarters is
+# what is left of a harvest here after rent (0.05) and tithe (0.2), not a figure chosen for
+# what comes of it (D-060). Foreseen: far less hunger in the villages, dearer grain in the
+# towns, fewer bakers.
+[market]
+own_food = 0.75

@@ -124,6 +124,8 @@ pub struct Site {
     pub unsold: f64,
     /// Coin the market still owes for goods taken on consignment.
     pub owed: f64,
+    /// Share of its hands who are farm people working at home in winter.
+    pub(crate) lent: f64,
 }
 
 impl Site {

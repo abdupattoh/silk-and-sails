@@ -120,7 +120,7 @@ impl World {
             let in_season = self.yield_factor(s, self.settlements[s].sites[w].recipe);
 
             // Limited by the inputs on the shelf and the cash to buy them.
-            let hands = self.per_worker(s, kind) * self.workers(s, w);
+            let hands = self.per_worker(s, kind) * (self.workers(s, w) + self.lend_cottagers(s, w));
             let mut units = (capacity * level).min(hands) * in_season * self.kit_factor(s, w) * self.tech_factor(s, w);
             // Work that pays finds backers, or a workshop once out of coin
             // could never start again.
@@ -177,7 +177,9 @@ impl World {
             self.settlements[s].groups[w].kept = (output, kept);
             // Counted as earned, or growing your own would look like poor work.
             self.settlements[s].groups[w].takings += kept * price;
-            let to_sell = units - kept;
+            // Masters and yeomen eat at the table of the trades they live from.
+            let theirs = if kept > 0.0 { self.feed_owners(s, w, output, units * self.config.market.own_food - kept, price) } else { 0.0 };
+            let to_sell = units - kept - theirs;
             let offered = if poor {
                 (to_sell + unsold - days * capacity).max(0.0)
             } else {
@@ -528,6 +530,24 @@ impl World {
             let group = &mut self.settlements[s].groups[k];
             group.purse -= (-moved).min((group.purse - kept).max(0.0));
         }
+    }
+
+    /// Sets by up to `spare` of a food for the owners who live from a trade:
+    /// as many of them as the trade has of the town's working people. They keep
+    /// one food at a time. Returns what they take.
+    fn feed_owners(&mut self, s: usize, w: usize, g: usize, spare: f64, price: f64) -> f64 {
+        let Some(k) = self.owners(s) else { return 0.0 };
+        let groups = &mut self.settlements[s].groups;
+        let working: f64 = groups[..k].iter().map(|x| x.people).sum();
+        let part = groups[k].people * groups[w].people / working.max(1e-9);
+        let taken = (part / self.config.goods[g].food).min(spare).max(0.0);
+        let owners = &mut groups[k];
+        if owners.kept.1 > 0.0 && owners.kept.0 != g {
+            return 0.0;
+        }
+        owners.kept = (g, owners.kept.1 + taken);
+        owners.takings += taken * price;
+        taken
     }
 
     /// Meals a town's own land and waters can give in a day, over those it

@@ -1,0 +1,6 @@
+# Merchants who hold stock in towns of 60 heads, not 200 (Q-066): the same smaller market
+# towns, and the same line, as f_crafts_in_market_towns.toml. With towns the size they were in
+# history only two or three places had any, and nobody else bought cheap at harvest to sell in
+# spring. Foreseen: a smaller swing over the year and between towns.
+[merchants]
+from_people = 60

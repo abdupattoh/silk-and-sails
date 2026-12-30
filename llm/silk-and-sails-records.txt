@@ -1,8 +1,8 @@
-Version: v0.30.390
+Version: v0.30.391
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (189):
+Files here (194):
   .gitignore
   .ignore
   assets/README.md
@@ -87,6 +87,7 @@ Files here (189):
   docs/reviews/2026-12-30-roadmap-379.md
   docs/reviews/2026-12-30-roadmap-playbook.md
   docs/reviews/2026-12-30-scorecard-options.md
+  docs/reviews/2026-12-31-why-towns-were-too-big.md
   docs/settings_guide.toml
   docs/settings_register.toml
   docs/tools-and-technology.md
@@ -140,6 +141,8 @@ Files here (189):
   trials/clamps/9_alms_in_meals.toml
   trials/clamps/all.toml
   trials/clamps/all_1400.toml
+  trials/cottage/a_winter_spinning.toml
+  trials/cottage/b_spinning_by_hand.toml
   trials/cotton_1850.toml
   trials/deaths/a_public_works.toml
   trials/deaths/b_with_salt.toml
@@ -147,6 +150,8 @@ Files here (189):
   trials/deaths/f_great_towns.toml
   trials/decrees_1618.toml
   trials/farm_tools.toml
+  trials/farming/c_barns.toml
+  trials/fish/b_fish_feeds_less.toml
   trials/forest_limits.toml
   trials/living/a_coin_follows_output.toml
   trials/living/b_coin_to_households.toml
@@ -28805,6 +28810,64 @@ How it is built:
 - `--branch-at` does not exist, and is not needed for this.
 - Run measurements with `--release`; `fast-test` builds sooner but runs slower.
 
+===== FILE: docs/reviews/2026-12-31-why-towns-were-too-big.md =====
+
+# Why towns were too big (v0.30.391)
+
+An inquiry into Q-055 during the night of 30 December, under "Calibrate, do not fit" (D-060).
+All runs on maps 1 to 4 and **not recorded** as results; R-077 is the proper test. The base is
+R-075's bundle with plague past care, room for villages, grain villages and farms that feed as
+many as in history.
+
+## What was found
+
+1. **Who lives in the great towns.** With the base, three towns held 40 to 50% of all people by
+   1440, having opened with 18%. Farmers on the land about them are not counted as townspeople
+   already. But 17% of all people were fishers, who are: 13 to 14 points of the urban share.
+2. **The waters gave four to six times what they did in history** (Q-063).
+3. **Growers sold everything and bought it back**, so they starved beside the harvest when coin
+   ran out (Q-064). The rule against it existed, off and untried.
+4. **People drifted to larger places at 24 in 1,000 a year**, one way. London, the greatest
+   drain in Europe, took 1.6 in 1,000 of England's people a year (Wrigley 1967).
+5. **Great towns had more births than deaths**, +9 in 1,000 a year against +3 in villages, where
+   history has -5 to -15. They ate better, and nothing yet kills more in a crowd.
+6. **Half of all missed meals were then the owners'**: 15% of every village, who do no work and
+   live on 5% of what is earned. They now eat at the table of the trades they live from.
+
+## What each cure did
+
+Each over all those above it; mean of 4 maps.
+
+| | In towns of 5,000 and more | Greatest town, thousands | Work on the land | Died of hunger, per 1,000 | People, times 1400 |
+| --- | --- | --- | --- | --- | --- |
+| history, about 1400 | 10-14% | 15-35 | 57-75% | 3-6 with plague | |
+| base, 1460 | 50% | 56 | 55% | 5.5 | 1.14 |
+| a quarter of the catch, 1460 | 27% | 36 | 57% | 7.1 | 0.86 |
+| growers eat first, 1460 | 17% | 26 | 68% | 5.1 | 0.93 |
+| drift as in history, 1500 | 14% | 23 | 68% | 4.0 | 0.95 |
+| the same, 1600 | 13% | 22 | 59% | 2.0 | 0.90 |
+
+Without the slower drift the last line is 30%, 34, 57%, 3.9 and 0.77, with 45% of the first
+towns deserted and not 27%, and a little over half the cloth and tools.
+
+## What is still wrong
+
+- **Too few people:** 0.9 to 1.1 times by 1600, against 1.55 to 1.70. Plague takes some 4 in
+  1,000 a year and hunger as much again, where history has 3 to 6 for both. A tenth is lost in
+  the first 20 years, before the world has settled.
+- **The first towns deserted:** 27% by 1600; history 1 to 3% of the smallest in a generation.
+- **Grain** swings 3 to 4 times over the year, and 5 times between towns (Q-066).
+- **Cloth and tools:** a third of what is wanted by 1500, half to two thirds by 1600. Wool, ore
+  and wood all want for hands.
+
+## Tried and not taken
+
+Fish worth its calories (before growers ate first: 0.79 times the people by 1460 against 0.86, and
+twice as many places deserted; to be tried again), barns on every farm (hunger and swing up), winter spinning (little while wool is short).
+
+Sources were read through a search engine's summaries, as their sites are closed to this
+machine. They should be checked before the figures go into the benchmarks.
+
 ===== FILE: docs/settings_guide.toml =====
 
 # What every setting means, for people. The app shows it ("How it works", and on
@@ -29522,6 +29585,17 @@ what = "Loads count as demand (0 = off)."
 stands_for = "Dealers learned to stock for the carriers who came to load."
 higher = "More export trade."
 basis = "guess"
+
+["labour.cottage"]
+what = "Share of their resting winter days that farm people give to home crafts (0 = off)."
+stands_for = "Winter spinning and weaving at the hearth, beside threshing, hedging, carting and mending. Some 80% of textile hours were worked inside farming households."
+higher = "More yarn in winter, and coin for it in the villages."
+basis = "guess"
+
+["recipe.cottage"]
+what = "Farm people do this at home in winter."
+stands_for = "Trades that needed little kit and no workshop, spinning above all."
+basis = "broad"
 
 ["market.own_food"]
 what = "Makers keep food for their own table (0 = off)."
@@ -30849,7 +30923,7 @@ basis = "broad"
 # docs/settings_guide.toml.
 
 # Optional settings that are numbers or content of a pack, not switches.
-not_rules = ["Recipe.inputs", "Recipe.byproducts", "Recipe.substitutes", "Recipe.land", "Recipe.winter", "Recipe.min_people", "Recipe.deposit", "Recipe.regrow", "Recipe.workers", "Recipe.kit", "Recipe.upgrades", "Recipe.from_year", "Recipe.look", "Transport.from_year", "Transport.at_rest", "Transport.quay", "Transport.downstream", "Transport.upstream", "Transport.needs", "Transport.look", "Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export", "WorkshopWorks.materials"]
+not_rules = ["Recipe.inputs", "Recipe.byproducts", "Recipe.substitutes", "Recipe.land", "Recipe.winter", "Recipe.cottage", "Recipe.min_people", "Recipe.deposit", "Recipe.regrow", "Recipe.workers", "Recipe.kit", "Recipe.upgrades", "Recipe.from_year", "Recipe.look", "Transport.from_year", "Transport.at_rest", "Transport.quay", "Transport.downstream", "Transport.upstream", "Transport.needs", "Transport.look", "Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export", "WorkshopWorks.materials"]
 
 [[setting]]
 key = "market.mixed_cargo"
@@ -31030,6 +31104,11 @@ why = "Q-002"
 key = "labour.owners_share_by_labour"
 since = "v0.30.239"
 why = "Q-003"
+
+[[setting]]
+key = "labour.cottage"
+since = "v0.30.391"
+why = "Q-065"
 
 [[setting]]
 key = "labour.stockroom_days"
@@ -31544,7 +31623,19 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "farming/"
 status = "under test"
 why = "Q-055"
-note = "One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone (R-077)"
+note = "One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066)"
+
+[[trial]]
+file = "fish/"
+status = "under test"
+why = "Q-063"
+note = "Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people"
+
+[[trial]]
+file = "cottage/"
+status = "under test"
+why = "Q-065"
+note = "Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short"
 
 [[trial]]
 file = "checks/"
@@ -34848,6 +34939,30 @@ owners_share_by_labour = true
 name = "granary"
 space_per_head = 110.0
 
+===== FILE: trials/cottage/a_winter_spinning.toml =====
+
+# Farm families spin at home in winter (Q-065). In history some 80% of the hours of the cloth
+# trades were worked inside farming households (benchmarks, section 0.2); the packs leave farm
+# people idle when the fields rest. Half the resting days is a guess: the rest went to
+# threshing, hedging, carting and mending. Foreseen: more yarn and cloth, coin in the villages
+# in winter, fewer who only spin.
+[labour]
+cottage = 0.5
+
+[[recipe]]
+name = "spinner"
+cottage = true
+
+===== FILE: trials/cottage/b_spinning_by_hand.toml =====
+
+# Spinning as slow as it was by hand (Q-060, Q-065): 4 to 8 spinners to a weaver (benchmarks,
+# section 3.2), where the packs have 1.1. A weaver uses 3.5 x 1.6 = 5.6 of yarn a day, so 1.0
+# a spinner makes 5.6 of them. Set by that alone (D-060). Lay over a_winter_spinning.toml:
+# without farm people's winters it asks for a seventh of all hands.
+[[recipe]]
+name = "spinner"
+per_worker = 1.0
+
 ===== FILE: trials/cotton_1850.toml =====
 
 # Under test: port mills spinning cotton from over the sea into cloth that
@@ -35075,6 +35190,31 @@ kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
 name = "woodcutter"
 kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
 
+
+===== FILE: trials/farming/c_barns.toml =====
+
+# Farmers with barns (Q-066). In the packs a workshop sells all it makes the day it is made
+# (0 days held back), so grain goes for half its usual price in autumn and several times it
+# before the harvest. Barns held the harvest until it was wanted; as many days here as the
+# granaries keep (90), no new figure. It holds for every trade, as the setting does.
+# Foreseen: a smaller swing over the year, better fed towns in late winter.
+[labour]
+stockroom_days = 90.0
+
+===== FILE: trials/fish/b_fish_feeds_less.toml =====
+
+# What fish is worth as food (Q-063). The packs let half a kilo of fish feed a person for a day,
+# better than half a kilo of grain (0.65). Whole fresh fish gives some 1,000 to 1,200 kcal a kilo
+# once cleaned, grain 3,300: a quarter of a day's food against 0.65 to 0.75. Salted herring,
+# fatter and drier, some 0.3. Set by that alone (D-060). Foreseen: fish dearer by the meal, so
+# fewer fishers; more farmers and more hunger until they are at work.
+[[good]]
+name = "fresh fish"
+food = 0.25
+
+[[good]]
+name = "salted fish"
+food = 0.3
 
 ===== FILE: trials/forest_limits.toml =====
 

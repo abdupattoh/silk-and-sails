@@ -49,6 +49,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `market.fetch_backhaul` | false | false | false | v0.30.239 | Q-009 | Loads taken on fetching trips |
 | `labour.shared_income` | 0.75 | 0.75 | required | build 27 | Q-002 | Share of a trade's earnings that goes round the town |
 | `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
+| `labour.cottage` | 0.0 | 0.0 | 0.0 | v0.30.391 | Q-065 | Share of their resting winter days that farm people give to home crafts (0 = off) |
 | `labour.stockroom_days` | 0.0 | 0.0 | 0.0 | v0.30.71 | Q-003 | Days of stock a workshop holds back (0 = off) |
 | `labour.craft_intake` | 0.0 | 0.0 | 0.0 | v0.30.76 | Q-003 | Limit on how fast crafts take learners (0 = off) |
 | `ownership.losses_from_owners_only` | false | false | false | v0.30.239 | Q-003 | Market losses fall on owners alone |
@@ -156,7 +157,9 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
-| `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone (R-077) | several |
+| `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
+| `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, which starves the world for now | several |
+| `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
 | `checks/` | checks only | D-060 | Worlds without what should drive history: no public works, no new farming, no coal. Never for a pack; run before one changes, to see whether causes or dates drive the model | several |
 | `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041). None of them helps (R-043). Still to run: spending at the seat and crafts kept to towns (R-061) | several |
 | `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |

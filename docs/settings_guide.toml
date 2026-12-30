@@ -714,6 +714,17 @@ stands_for = "Dealers learned to stock for the carriers who came to load."
 higher = "More export trade."
 basis = "guess"
 
+["labour.cottage"]
+what = "Share of their resting winter days that farm people give to home crafts (0 = off)."
+stands_for = "Winter spinning and weaving at the hearth, beside threshing, hedging, carting and mending. Some 80% of textile hours were worked inside farming households."
+higher = "More yarn in winter, and coin for it in the villages."
+basis = "guess"
+
+["recipe.cottage"]
+what = "Farm people do this at home in winter."
+stands_for = "Trades that needed little kit and no workshop, spinning above all."
+basis = "broad"
+
 ["market.own_food"]
 what = "Makers keep food for their own table (0 = off)."
 stands_for = "Peasants ate first and sold what was left; most food never saw a market."

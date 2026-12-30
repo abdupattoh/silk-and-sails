@@ -1,0 +1,7 @@
+# Farmers with barns (Q-066). In the packs a workshop sells all it makes the day it is made
+# (0 days held back), so grain goes for half its usual price in autumn and several times it
+# before the harvest. Barns held the harvest until it was wanted; as many days here as the
+# granaries keep (90), no new figure. It holds for every trade, as the setting does.
+# Foreseen: a smaller swing over the year, better fed towns in late winter.
+[labour]
+stockroom_days = 90.0

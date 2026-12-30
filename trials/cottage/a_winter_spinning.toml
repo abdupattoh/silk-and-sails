@@ -1,0 +1,11 @@
+# Farm families spin at home in winter (Q-065). In history some 80% of the hours of the cloth
+# trades were worked inside farming households (benchmarks, section 0.2); the packs leave farm
+# people idle when the fields rest. Half the resting days is a guess: the rest went to
+# threshing, hedging, carting and mending. Foreseen: more yarn and cloth, coin in the villages
+# in winter, fewer who only spin.
+[labour]
+cottage = 0.5
+
+[[recipe]]
+name = "spinner"
+cottage = true

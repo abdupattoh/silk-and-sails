@@ -6,7 +6,7 @@
 # docs/settings_guide.toml.
 
 # Optional settings that are numbers or content of a pack, not switches.
-not_rules = ["Recipe.inputs", "Recipe.byproducts", "Recipe.substitutes", "Recipe.land", "Recipe.winter", "Recipe.min_people", "Recipe.deposit", "Recipe.regrow", "Recipe.workers", "Recipe.kit", "Recipe.upgrades", "Recipe.from_year", "Recipe.look", "Transport.from_year", "Transport.at_rest", "Transport.quay", "Transport.downstream", "Transport.upstream", "Transport.needs", "Transport.look", "Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export", "WorkshopWorks.materials"]
+not_rules = ["Recipe.inputs", "Recipe.byproducts", "Recipe.substitutes", "Recipe.land", "Recipe.winter", "Recipe.cottage", "Recipe.min_people", "Recipe.deposit", "Recipe.regrow", "Recipe.workers", "Recipe.kit", "Recipe.upgrades", "Recipe.from_year", "Recipe.look", "Transport.from_year", "Transport.at_rest", "Transport.quay", "Transport.downstream", "Transport.upstream", "Transport.needs", "Transport.look", "Outside.days_away", "MapConfig.ranks", "MapConfig.names", "MapConfig.terrain", "Provision.export", "WorkshopWorks.materials"]
 
 [[setting]]
 key = "market.mixed_cargo"
@@ -187,6 +187,11 @@ why = "Q-002"
 key = "labour.owners_share_by_labour"
 since = "v0.30.239"
 why = "Q-003"
+
+[[setting]]
+key = "labour.cottage"
+since = "v0.30.391"
+why = "Q-065"
 
 [[setting]]
 key = "labour.stockroom_days"
@@ -701,7 +706,19 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "farming/"
 status = "under test"
 why = "Q-055"
-note = "One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone (R-077)"
+note = "One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066)"
+
+[[trial]]
+file = "fish/"
+status = "under test"
+why = "Q-063"
+note = "Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people"
+
+[[trial]]
+file = "cottage/"
+status = "under test"
+why = "Q-065"
+note = "Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short"
 
 [[trial]]
 file = "checks/"

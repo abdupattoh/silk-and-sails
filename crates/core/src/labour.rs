@@ -46,6 +46,33 @@ impl World {
         self.settlements[s].groups[w].people * self.at_work_share()
     }
 
+    /// Farm people who sit at a home craft today, for want of field work. Notes
+    /// what part of the craft's hands they are, over about a month, as it is
+    /// paid for later than it is done.
+    pub(crate) fn lend_cottagers(&mut self, s: usize, w: usize) -> f64 {
+        let give = self.config.labour.cottage;
+        if give <= 0.0 || !self.config.recipes[self.settlements[s].sites[w].recipe].cottage {
+            return 0.0;
+        }
+        let winter = self.winter();
+        let resting: f64 = (0..self.settlements[s].sites.len()).filter(|&k| self.in_fields(s, k)).map(|k| {
+            let recipe = &self.config.recipes[self.settlements[s].sites[k].recipe];
+            self.workers(s, k) * (1.0 - recipe.winter) * winter
+        }).sum();
+        let rooms: f64 = self.settlements[s].sites.iter().filter(|x| self.config.recipes[x.recipe].cottage).map(|x| x.capacity).sum();
+        let lent = resting * give * self.settlements[s].sites[w].capacity / rooms.max(1e-9);
+        let share = lent / (lent + self.workers(s, w)).max(1e-9);
+        let site = &mut self.settlements[s].sites[w];
+        site.lent += (share - site.lent) / 30.0;
+        lent
+    }
+
+    /// Whether a trade works the land and rests in part when winter comes.
+    fn in_fields(&self, s: usize, w: usize) -> bool {
+        let recipe = &self.config.recipes[self.settlements[s].sites[w].recipe];
+        !recipe.land.is_empty() && recipe.winter < 1.0
+    }
+
     /// The share of a trade's people who work. Owners do no trade's work, so
     /// the others do the town's `workforce` between them.
     pub(crate) fn at_work_share(&self) -> f64 {
@@ -450,9 +477,19 @@ impl World {
         let worked = coin * (1.0 - gone - capital).max(0.0);
         let own = worked * (1.0 - self.config.labour.shared_income);
         let coin = owned + worked;
-        let town = &mut self.settlements[s];
-        town.household_cash += coin;
-        let group = &mut town.groups[w];
+        self.settlements[s].household_cash += coin;
+        // Farm people who did part of the work in winter have that part of the pay.
+        let lent = own * self.settlements[s].sites[w].lent;
+        let fields: Vec<usize> = if lent > 0.0 { (0..self.settlements[s].sites.len()).filter(|&k| self.in_fields(s, k)).collect() } else { Vec::new() };
+        let folk: f64 = fields.iter().map(|&k| self.settlements[s].groups[k].people).sum();
+        let own = if folk > 0.0 { own - lent } else { own };
+        for k in fields.into_iter().filter(|_| folk > 0.0) {
+            let group = &mut self.settlements[s].groups[k];
+            let part = lent * group.people / folk;
+            group.purse += part;
+            group.takings += part;
+        }
+        let group = &mut self.settlements[s].groups[w];
         group.purse += own;
         group.takings += own;
         self.to_owners(s, owned);
@@ -530,7 +567,10 @@ impl World {
         let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         let own = (1.0 - rent - tithe - capital).max(0.0) * (1.0 - self.config.labour.shared_income);
         let (paid, spent) = self.at_the_stall(s, price, cost);
-        (paid - spent).max(0.0) * made * own * self.at_work_share()
+        // Growers of food eat of it before they share or sell, and need not buy that.
+        let food = self.config.goods[output].food;
+        let table = if food > 0.0 { (made * self.config.market.own_food).min(1.0 / (food * self.at_work_share())) } else { 0.0 };
+        ((paid - spent).max(0.0) * (made - table) * own + (price - cost).max(0.0) * table) * self.at_work_share()
     }
 
     pub(crate) fn change_trades(&mut self, s: usize) {
@@ -682,6 +722,21 @@ mod crowded_crafts {
         let w = World::new(c);
         let s = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
         (w, s)
+    }
+
+    #[test]
+    fn food_for_ones_own_table_draws_people_to_the_land() {
+        let farm = |own_food: f64| {
+            let (w, s) = town(|c| c.market.own_food = own_food);
+            let farm = w.settlements[s].sites.iter().position(|x| w.config.recipes[x.recipe].output == "grain").unwrap();
+            let weaver = w.settlements[s].sites.iter().position(|x| w.config.recipes[x.recipe].output == "cloth").unwrap();
+            let mut w = w;
+            (w.settlements[s].groups[farm].people, w.settlements[s].groups[weaver].people) = (1.0, 1.0);
+            (w.prospect(s, farm), w.prospect(s, weaver))
+        };
+        let (none, some) = (farm(0.0), farm(0.75));
+        assert!(none.0 > 0.0 && some.0 > none.0, "{none:?} {some:?}");
+        assert_eq!(none.1, some.1);
     }
 
     /// How many join a workshop with no free place when servants are let go.

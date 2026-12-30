@@ -357,6 +357,10 @@ pub struct Recipe {
     /// Share of summer output still made in the depth of winter.
     #[serde(default = "one")]
     pub winter: f64,
+    /// Done at home by country people while their fields rest, as spinning was,
+    /// if `labour.cottage` lets them.
+    #[serde(default)]
+    pub cottage: bool,
     /// The most a town can work, per head of everyone in it.
     /// No town smaller than this takes the trade up.
     #[serde(default)]
@@ -948,6 +952,10 @@ pub struct Labour {
     /// The most of a household's coin left after goods that it spends on
     /// services in a day.
     pub service_budget: f64,
+    /// Share of the days that winter leaves farm people without field work which
+    /// they give to `cottage` crafts, and are paid for. 0 leaves them idle.
+    #[serde(default)]
+    pub cottage: f64,
     /// Days a new world is rehearsed, to start each trade near the size it
     /// would settle at. 0 shares people out by what is wanted on paper.
     #[serde(default)]
@@ -1842,8 +1850,8 @@ impl Config {
             return Err("recipe: per_worker must be positive".into());
         }
         let w = &self.labour;
-        if !(w.workforce > 0.0 && w.workforce <= 1.0 && (0.0..=1.0).contains(&w.change_share) && (0.0..=1.0).contains(&w.shared_income)) {
-            return Err("labour: workforce must be above 0 and at most 1, change_share and shared_income from 0 to 1".into());
+        if !(w.workforce > 0.0 && w.workforce <= 1.0 && (0.0..=1.0).contains(&w.change_share) && (0.0..=1.0).contains(&w.shared_income) && (0.0..=1.0).contains(&w.cottage)) {
+            return Err("labour: workforce must be above 0 and at most 1, change_share, shared_income and cottage from 0 to 1".into());
         }
         if !(0.0..=1.0).contains(&w.service_budget) {
             return Err("labour: service_budget must be from 0 to 1".into());
