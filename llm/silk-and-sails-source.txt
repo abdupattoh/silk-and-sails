@@ -1,10 +1,10 @@
-Version: v0.30.422
+Version: v0.30.423
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (142):
+Files here (143):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -142,13 +142,14 @@ Files here (142):
   trials/bread/a_fresh_shelf.toml
   trials/deaths/j_deaths_by_calories.toml
   trials/farming/d_cottage_gardens.toml
+  trials/farming/h_district_fields.toml
   docs/results/R-083-gate-m-diminishing-returns.md
   docs/results/R-082-gate-m-urban-graveyard.md
   docs/results/R-081-gate-m-great-towns.md
   docs/results/R-080-gate-m-deaths-by-calories.md
   docs/results/R-079-gate-m-small-wants-kill-few.md
 
-Not here, but in llm/silk-and-sails-records.txt (236). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (235). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -323,7 +324,6 @@ Not here, but in llm/silk-and-sails-records.txt (236). They exist, and are not m
   trials/farm_tools.toml
   trials/farming/c_barns.toml
   trials/farming/e_gardens_high.toml
-  trials/farming/h_district_fields.toml
   trials/farming/i_methods_from_1600.toml
   trials/farming/j_crowding_by_ground.toml
   trials/fish/b_fish_feeds_less.toml
@@ -735,6 +735,8 @@ Order from D-032. Each step is done when the line says so.
 **After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042 (**fits 1800, too few people by 1850**). Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044): **does not help** (R-043). **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. **Moving only where work pays** (R-063) curbs the great towns; R-071 judges it. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. Numbers that miss the benchmarks we already have, freight and machines above all: trials/benchmarks (Q-060), R-058 to R-060. A [code review](reviews/2026-12-30-code-review-368.md) is worked in (D-049); its two guesses at why great towns decline, R-061. A [second](reviews/2026-12-30-code-review-372.md) as well (D-051): R-062, R-063. **Code, from the [architectural review](reviews/2026-12-30-architecture-372.md):** (1) split `lib.rs` and share one set of measures between the screens and the tools: **done**; (2) one way to move coin and stock; (3) orders and merchants' cargoes that wear roads, meet robbers and carry sickness: **built, off** (`market.cargoes_travel`; R-065, R-066); then cargoes that take a berth and pay the traders who have room for them: **built, off** (`market.freight_waits`, D-052; R-067 to R-070), and with them the question whether that freight is too cheap (Q-061). What waits to be run is in [run_queue.txt](run_queue.txt).
 
 **Now (D-056):** more villages did not pass gate M (R-056): six times the people by 1870, and the better spread gone by 1600. First what draws people to town (R-071, R-057), then what held numbers back before 1750 (Q-062), then the villages again: plague as often as in history, **built, off** (D-057), and with it people end inside their band (R-075, D-059). Too many still live in great towns: R-076 adds ties to the land. After that, what the great towns lose (`trials/deaths/f_great_towns.toml`), the 1400 pack. **Farms, waters, the growers' own table and the drift to towns set from their sources (D-061)** bring the towns to size without ties; they do so to 1870 (R-078), and that bundle is the candidate (D-062). Left to find: why too few live before 1750 (Q-068), which deaths from hunger by a measured curve answer (D-067, R-080); **what holds numbers back after 1700** instead (Q-075, R-082: towns that were graveyards from 1650 to 1770, D-069; diminishing returns on the land, Q-076, which comes first), and what cottage gardens leave out, weather first (Q-074); why grain costs 5 times as much in one town as another (Q-066); and plague that goes by traffic, not by carts (Q-069). **Before the pack changes** (D-060): count its guesses, then one run on maps 101 to 116, Finland, Spain and the worlds of `trials/checks/`. Against Q-052, raw fibre from abroad is **built, off** (R-074).
+
+**Britain (D-077, D-078):** 1. the owner approves the table in section 8 of the [benchmarks](historical_benchmarks.md) and says whose work we count (Q-082). 2. The 1400 candidate's results so far are read against it, with no run. 3. `regions/britain.toml` is built: England in small, one London, opening people and towns from sources. 4. One paired run on maps 1 to 8, and no tuning to close gaps. What a new map must answer is in the [open questions](open_questions.md) (Q-083).
 
 **Then (D-031):** one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -1302,6 +1304,8 @@ Nothing at present.
 | Q-078 | **Do crises kill too many in the candidate?** In an ordinary year births are some 8 in 1,000 above deaths, yet with England's farmland and the wider reach people grow by 1 to 3 in 1,000 a year. `examples/pay.rs` now counts deaths over whole spans: on 4 maps to 1430, 1465 and 1500 sickness and calamity take 6.4, 4.0 and 7.3 in 1,000 a year and hunger 1.4, 0.9 and 1.5, some 7 together, where crises took 3 to 6 to 1700 [ref: benchmarks-2, 2.2]. The scorecard's five-year windows hide it, as plague comes and goes. The maps run from 1.4 to 12.9, so 8 maps to 1700 are under way. If it holds: look at how often a place sees plague and how many die of it, each against its own source (every 15 to 30 years, 10 to 25% of a place), and not at the total, which would be fitting (D-060). **On 8 maps** the excess is smaller: hunger, sickness and calamity together take 7.1, 6.7 and 6.9 in 1,000 a year to 1500, 1600 and 1700 with England's farmland and the wider reach, and 6.2, 7.7 and 6.7 with the pack's, about one over the top of the band. One in 1,000 is about a fifth of the people in 200 years, and people are 1.28 times by 1600 for 1.55 to 1.70. The two farmlands give the same numbers, 1.44 and 1.45 times by 1700. **Plague by itself** (`examples/plague.rs`, 4 maps, 100 years): a visit every 17 years to hamlets under 40 heads, 37 to places of 40 to 150 and 18 to larger ones, with 20, 15 and 16% dead, for 15 to 30 years and 10 to 25% in the source. Near enough, but the deaths of outbreaks close by were added up (D-075, `trials/deaths/l_plague_once.toml`). With that mended 16, 15 and 14% die in a visit; plague then came oftener in these 4 worlds, every 11, 30 and 13 years, and took 6.6 in 1,000 for 5.4, which 4 maps cannot tell from luck. **Still open:** hamlets see plague more often than the source has it; hunger takes 1 to 1.5 in 1,000 in most centuries; and ours has no other sickness in crises, which the source's 3 to 6 counts in. **8 maps, 200 years, run in the cloud:** dying of one outbreak only makes no difference to numbers, 1.08, 1.26 and 1.48 times by 1500, 1600 and 1700 for 1.12, 1.28 and 1.44. Fewer die in a visit (16, 15 and 15% for 20, 16 and 17), but plague comes a little oftener (every 15, 34 and 14 years for 15, 40 and 20) and takes 5.6 in 1,000 a year for 5.2. So plague is not what keeps the candidate short of people, and it is near its source as it is. What is left: hunger at 0.9 to 1.5 in 1,000, and births of 33.5 to 34, at the foot of the 33 to 38 in the source |
 | Q-079 | **Why does cloth run short under diminishing returns?** `examples/diagnose.rs`, 4 maps by 1600, over gardens and the graveyard, with and without `trials/farming/f_diminishing_returns.toml`, run in the cloud: cloth met 55% for 79. All of the shortfall is want of coin and none of it want of stock. Cloth costs 1.73 times its usual price for 1.11, as yarn costs 1.58 for 0.81 and wool 1.91 for 1.11; wool made falls to 219 a day for 434, and cloth to 174 for 262, with 56 a day from over the sea for 11. Households lay out more coin a head on cloth than without, and it buys about a quarter less. Working households also spend 75% of their coin on food for 65. So it is dear wool first, and dear food beside it. **A likely fault in our rule:** `crowd_land` counts all field hands of a place over all its dry land and gives shepherds the same loss as ploughmen, so hands crowding the grain fields make sheep on the hills yield less a shepherd. Not proven: the run does not part the two. **Still open:** a source for land's weight in pasture against tillage; whether wool or grain rose more in price from 1500 to 1600; and then crowding told for each kind of ground by its own hands. **Answered in part** [ref: broadberry-2012, section 4 and Table 3]: the price of animal products against crops held level in the Middle Ages and then fell from the 1450s to the 1650s, most of all in the sixteenth century; that is for milk, meat and wool together, and wool by itself is not told. Wool made was 15.1 million pounds a year in the 1400s, 13.1 in the 1450s, 14.1 in the 1550s and 28.3 in the 1600s. So wool growing dearer than grain is wrong in ours, and the rule is mended (D-076, `trials/farming/j_crowding_by_ground.toml`, under test). **Open:** land's own weight in pasture, which [ref: bouscasse-2025] calls land intensive without a figure, so that 0.54 is likely too low for it; and pasture ploughed up as people multiply, which ours cannot do, as sheep keep to the hills. **The mend made it worse** (4 maps by 1500, 1600 and 1700, run in the cloud): cloth met 36, 48 and 45% for 47, 51 and 55, people 1.14, 1.26 and 1.29 times for 1.11, 1.35 and 1.32. Why, on 2 maps to 1460: hands are told over those of the first year, and the first year has few shepherds. 39 people live by sheep on 1,067 tiles of hill, which could keep some 320 shepherds; when 99 do, each wins half the wool, on hills that stand nearly empty. So crowding must be told against what the ground can bear and not against the first year, as Q-076 asks too; `labour.crowd_by_ground` is not to be used before that. **The fault we named is not shown to be the cause.** With all hands told together, a shepherd still wins 5.6 to 6.7 wool a day to 1460 on the same 2 maps, about as in 1401, so ploughmen took little from them by then. Wool's fall by 1600 is unexplained: either the loss comes later, or fewer hands keep sheep. To be looked at by 1500 and 1600 before the rule is changed again. **Answered: fewer keep sheep.** 2 maps by 1600, with diminishing returns and without: 163 people live by sheep for 264, some 38% fewer, and each wins 6.0 to 6.1 wool a day for 6.3, only 4% less. So neither ploughmen nor crowded hills are the cause. Why hands leave the sheep, or never come, when wool is dear is the question that is left; nothing is to be tried on it until the next steps are agreed (Q-080) |
 | Q-080 | **Which country do we calibrate on?** The owner leans to Britain; a proposal and our answer are in [the review](reviews/2026-12-31-britain-split-409.md). Nothing is built. Our bands for people and towns are for north-west and central Europe together: England, then Britain, had about 2.0 times the people of 1400 by 1600, 2.5 by 1700, 8.4 by 1850 and 10.6 by 1870, by a sum from growth rates [ref: broadberry-2012, Table 10], where the bands have 1.55 to 1.70, 1.65 to 1.85, 3.80 to 4.60 and 4.40 to 5.40. For the owner: Britain or not, and whether the map is England in small, London and all, or one province. Then a table of targets from opened sources before any run. The owner is writing a plan for adding Britain with little upset to the work, and no new runs start until it is agreed. **Settled:** Britain, as England in small (D-077). **Open:** the targets still to be opened at their source, which are people from 1750, towns, births, deaths, wages and grain prices; whether our 46% on the land for Britain about 1700 is men alone, as [ref: wallis-2018] has it, beside 57% of all workers in 1381; and what the first run changes, as names alone change nothing. See [the check](reviews/2026-12-31-britain-plan-419.md) |
+| Q-081 | **Is our band for the grain swing over the year too high?** Section 5.2 of the benchmarks has 1.5 to 2.2 times to 1650, with no page given. Studies seen in summary have wheat rise 27 to 43% from harvest to summer before 1400, and 8.4% in 1618 to 1644 [ref: mccloskey-nash-1984]; another has it cheaper still to store [ref: clark-markets-1999]. It matters: combinations have been held out of the 1400 pack for swinging too little (R-031, Q-050, D-053). To settle: open both, and measure ours as they do, by the average price of each month. No old judgement is changed before that |
+| Q-082 | **Whose work do we count?** Of men, 78, 64, 47 and 28% were on the land in 1381, 1601, 1701 and 1851 [ref: campop-farming]; of all workers some 57, 48 to 56, 39 and 24% by the plan for Britain. Our people live by household from one trade, nearer to the men's count, but domestic service, much of it women's, is a trade by itself. Section 8.2 of the [benchmarks](historical_benchmarks.md) gives both. For the owner to choose, on how we count and not on which fits |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -1309,6 +1313,31 @@ Nothing at present.
 | Q-044 | How much of a 1400 diet was salted fish, and how much did households spend on salt? The step 5 trials guess a tenth of a commoner's meals and a fifth of a burgher's, and 3% and 2% of spending on salt |
 | Q-043 | Why does a watch cut robberies less since the tithe fix (12% to 7%, R-013)? |
 | Q-035 | Gate M needs tooling: the scorecard cannot run a base overlay with checkpoints and paired errors **Built** in v0.30.351: `scorecard --at 1450,1600,... --base-layer FILE`. The rubric says so since v0.30.384 (D-055) |
+
+## Making a new map or region
+
+What must be answered before a region is judged, whichever it is. Asked first for Britain (D-077, Q-080).
+One question number covers the list: **Q-083**. Mark a line settled where it is, and say by what.
+
+| Question | For Britain |
+| --- | --- |
+| **What does the map stand for:** a country in small, or one province? | Settled: England in small, London on it (D-077) |
+| **How many people open it,** and on how much land? | 2.08 million in 1400 on 130,400 square km [ref: broadberry-2011, Table 6], so some 446,000 on ours; the candidate opens with 383,500 |
+| **How are they spread over towns and villages?** | Open. Shares in towns are known from 1520 only (Wrigley, in summary). None found for 1400, nor for how many places of each size |
+| **Does one city stand above the rest,** and what keeps it there? | Open. London had 2.6% of England in 1550 and over 10% by 1700. The map draws three like ports. What made London grow, court, law and the port, is not in the engine: `elite.at_seat` is the nearest |
+| **What does the ground give,** and how much of it is ploughed, grazed or wooded? | In part: England fed 37 people to a square km at its peak (D-073). Open: hills, wood and pasture by share, as the terrain is still the old map's |
+| **Where are the coal, ore, salt and fish?** | Open. Coal lay by the sea and rivers of the north-east and in the Midlands; ours lies in hills and mountains |
+| **What are the coast and rivers like?** | Put off by the owner's plan: the old terrain is kept, so that the maps stay the same |
+| **Who trades with it, in what, and when does that turn round?** | Open. Wool out early and cloth later; grain in from about 1800. Shares by date are wanted. A partner has one price for each good for all time |
+| **Which law and custom bind people?** | In part: ties to the land are off in every pack. When serfdom ended in England is to be read |
+| **Which dates of tools and works are the country's own?** | In part: most dates we use are Britain's, but none has been checked against a study |
+| **Which plagues, wars and bad harvests are its own?** | In part: plague to 1715 is the Baltic's last, England's was in the 1660s. War is not the country's at all |
+| **How do people move in and out?** | Open. England lost 1 to 2 in 1,000 a year to other lands [ref: campop-people]; nobody leaves our map |
+| **What are its births and deaths?** | Open. Births by date come from the plan only; ours stay level, where England's fell and rose with the age at marriage |
+| **Which targets, from which opened sources?** | Draft in section 8 of the [benchmarks](historical_benchmarks.md), for the owner to approve |
+| **Which settings are the engine's, and which the country's?** | Open. A rule should hold everywhere; a figure from one country's source belongs in its region. Now they are mixed in the pack and the trials |
+| **What was it never tuned on?** | Maps 101 to 116, and Finland and Spain |
+| **What must the app know?** | Names of towns and people, its look, and a line in three lists |
 
 ## Closed by D-031
 
@@ -1649,6 +1678,70 @@ Use these bands when evaluating paired multi-seed runs (`--maps 8 --lucks 3` for
 | **`grain price, dearest / cheapest month`** | **$1.55\times\text{--}2.15\times$** | **$1.15\times\text{--}1.50\times$** | Compresses downward after `1660` canals & `1825–1835` steam/rail |
 | **Workforce (`Agri / Ind / Serv %`)** | $53\text{--}65 / 17\text{--}23 / 18\text{--}25$ | $20\text{--}30 / 40\text{--}48 / 27\text{--}33$ | Monotonic shift out of `Agri` into `Ind` & `Serv` after `1710`–`1770` |
 | **Laden ship/train hold fill (`%`)** | **$40\text{--}75\%$** *(post-PR 4)* | **$45\text{--}80\%$** *(post-PR 4)* | Rises as bulk orders route through physical carriers |
+
+---
+
+## 8. British targets, as England in small (DRAFT, not in force)
+
+**Awaiting the owner's approval (D-077, D-078). No run is judged by this until then, and sections 1 to 7 stay as they are.** From the owner's plan of 31 December, checked against what could be opened.
+
+How sure each figure is: **O** opened at its source here; **S** seen in a search summary only; **P** from the plan, its source not opened; **J** a judgement, no source found.
+
+The map holds 1 part in 4.67 of England's land. Take England alone after 1700, not Great Britain.
+
+### 8.1 People and towns
+
+| Measure | 1430 | 1600 | 1700 | 1750 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **People, against 1400** | 0.88–1.05 | 1.85–2.10 | 2.35–2.60 | 2.70–3.05 | 7.6–8.6 | 9.7–10.8 |
+| what the source has | **O** 0.97 (0.91 in 1450) | **O** 1.98 | **O** 2.50 | **O** 3.03 in 1761, 4.17 in 1801 | **P** 8.05; our sum 8.4 | **P** 10.3; our sum 10.6 |
+| **In towns of 5,000 and more, %** | 5–8 | 7–10 | 15–19 | 19–23 | 45–55 | 56–65 |
+| what the source has | **S** 5.2 about 1520 | **S** 8.1 | **S** 16.3 | **P** 21 | **S** 43.5; **O** over half, all towns | **P** 61 |
+| **London, % of the people** | not found | 4–5 | 10–12 | 10–12 | 13–15 | 14–16 |
+| what the source has | **O** 2.6 in 1550 | **O** 180,000, about 5 | **O** 600,000, over 10 | **P** 11 | **P** 14 | **P** 15 |
+
+Sources: [ref: broadberry-2011, Table 6], [ref: broadberry-2010, Table 16], [ref: wrigley-counties], [ref: wrigley-2010, Table 3.2], [ref: campop-towns], [ref: wallis-2018]. The sum to 1870 is from [ref: broadberry-2012, Table 10]. The widths of the bands are the plan's. London is given as a share, so that it needs no scaling.
+
+### 8.2 Work: two counts, and one to choose
+
+| On the land and at sea, % | 1381 | 1600 | 1700 | 1750–60 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Men | **O** 78 | **O** 64 | **O** 47 | **O** 43 | **O** 28 | not found |
+| All workers | **P** 57.2; **S** 60 | **P** 48–56 | **P** 38.9 | **S** 37 | **P** 23.5 | **P** 19 |
+
+| Other work, % | 1381 | 1600 | 1700 | 1750–60 | 1850 |
+| --- | --- | --- | --- | --- | --- |
+| Crafts, industry, building: men | **O** 17 | **O** 30 | **O** 43 | not found | not found |
+| the same, all workers | **P** 19.2 | **P** 21–28 | **P** 34.0 | **S** 34 | **P** 45.6 |
+| Services and carrying: men | **O** 4 | **O** 7.5 | **O** 11.6 | **O** 14.6 | not found |
+| the same, all workers | **P** 23.6 | **P** 19–25 | **P** 27.2 | **P** 29.3 | **P** 30.9 |
+
+Men: [ref: campop-farming], [ref: campop-industry], [ref: campop-services], for England and Wales. All workers: [ref: broadberry-2013].
+
+**Which is ours?** People here live from one trade each, wives and children with them, and the workers of a trade are a fixed share of those who live from it. That counts a household by the trade it lives from, which is nearer the men's count for farming and crafts. But our domestic service is a trade by itself, and much of that was women's work, so our services belong nearer the other. The choice must be made on how we count and not on which fits better (Q-082).
+
+**Section 3.1 above mixes the two:** 57% about 1381 is all workers, 46% about 1700 is men alone [ref: wallis-2018]. **Proposed correction,** once approved: 78 and 47% for men, or 57 and 39% for all.
+
+### 8.3 Births and deaths
+
+| In 1,000 a year | 1400–50 | 1600 | 1700 | 1750 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Births **P** | 32–38 | 32–37 | 28–32 | 32–36 | 33–37 | 34–37 |
+| All deaths **P** | 32–38 | 24–29 | 27–31 | 25–29 | 20–24 | 20–24 |
+| Of hunger **J** | up to 1.5 | up to 1.5 | up to 0.5 | up to 0.5 | up to 0.3 | up to 0.2 |
+
+One check on them all is opened: how fast people grew. England lost 0.18% a year from 1400 to 1450, and gained 0.29% to 1490, 0.55% to 1560, 0.60% to 1600 and 0.51% to 1650, and lost 0.04% to 1700 [ref: broadberry-2010, Table 16]. Those are the rates as printed; its own totals give 0.49% from 1490 to 1560 and 0.77% to 1600, so the totals are the safer. Some 1 to 2 in 1,000 a year left for good [ref: campop-people], and nobody leaves our map. Famine: 1 to 2% of the people died in 1597–8, and none in the 1690s [ref: campop-farming].
+
+### 8.4 Pay and grain prices
+
+| Measure | 1430 | 1600 | 1700–50 | 1850 | 1870 | |
+| --- | --- | --- | --- | --- | --- | --- |
+| A day's pay in food, 1400 = 1 | 1.00–1.20 | 0.55–0.75 | 0.75–1.05 | 1.15–1.45 | 1.45–1.85 | **P**; from `examples/pay.rs`. The Allen ratio is left out, as we do not measure it |
+| Grain, dearest over cheapest month | 1.55–2.25 | 1.50–2.15 | 1.35–1.85 | 1.15–1.50 | 1.15–1.45 | **J, in doubt** |
+| Grain between towns, p90 over p10 | 1.50–2.30 | 1.40–2.00 | 1.25–1.65 | 1.15–1.35 | 1.10–1.30 | **P** |
+
+**The band for grain over the year is likely too high.** The studies found have wheat rising from harvest to summer by 27 to 43% before 1400, and by 8.4% in 1618 to 1644 [ref: mccloskey-nash-1984], or by less than the first [ref: clark-markets-1999]. That is 1.1 to 1.4 times, for 1.5 to 2.2 in section 5.2. Ours is the mean of each town's swings, bad years and all, and so should come out higher than an average rise; how much is not known (Q-081).
+
 ===== FILE: docs/units.md =====
 
 # What a unit is
@@ -5928,6 +6021,9 @@ pub struct Reference {
     pub read: Seen,
     /// What we take from it.
     pub gives: String,
+    /// What we still need from it, where it was tried, and what might stand in.
+    #[serde(default)]
+    pub wanted: String,
 }
 
 /// How far a study has really been read.
@@ -5939,6 +6035,8 @@ pub enum Seen {
     Summary,
     Owner,
     Memory,
+    /// Not seen at all: wanted, and nothing may rest on it.
+    Unseen,
 }
 
 impl Seen {
@@ -5949,6 +6047,7 @@ impl Seen {
             Seen::Summary => "from a search summary only",
             Seen::Owner => "as the owner's notes give it",
             Seen::Memory => "from memory, to be checked",
+            Seen::Unseen => "not seen",
         }
     }
 }
@@ -19975,6 +20074,12 @@ fn references_page() -> String {
             out += &format!("| `{id}` | {}.{link} | {} | {used} |\n", study.cite, study.gives);
         }
     }
+    out += "\n## Wanted\n\nStudies we need and cannot open from here, or have not opened. A copy, or something that can stand in for one, is \
+            welcome. Nothing may rest on one marked \"not seen\".\n\n| Id | Study | Seen | What we need, and where we looked |\n| --- | --- | --- | --- |\n";
+    for (id, study) in guide::references().iter().filter(|(_, r)| !r.wanted.is_empty()) {
+        let link = if study.url.is_empty() { String::new() } else { format!(" [Link]({})", study.url) };
+        out += &format!("| `{id}` | {}.{link} | {} | {} |\n", study.cite, study.read.text(), study.wanted);
+    }
     let count = |basis| guide::guide().entries.values().filter(|e| e.basis == basis).count();
     out += &format!(
         "\n## How much has a source\n\nOf {} settings, {} are from sources, {} have a source they do not fit yet, {} rest on general \
@@ -19996,6 +20101,10 @@ fn every_citation_leads_to_a_study() {
     assert!(astray.is_empty(), "cited, but not in docs/references.toml: {astray:?}");
     let bare: Vec<&String> = guide::guide().entries.iter().filter(|(_, e)| matches!(e.basis, guide::Basis::Sourced | guide::Basis::Misfit) && e.refs.is_empty()).map(|(k, _)| k).collect();
     assert!(bare.is_empty(), "called sourced in docs/settings_guide.toml, with no `refs`: {bare:?}");
+    let resting: Vec<_> = guide::guide().entries.iter().filter(|(_, e)| e.refs.iter().any(|r| known[guide::cited(r)].read == guide::Seen::Unseen)).map(|(k, _)| k).collect();
+    assert!(resting.is_empty(), "settings resting on a study nobody has seen: {resting:?}");
+    let aimless: Vec<_> = known.iter().filter(|(_, r)| r.read == guide::Seen::Unseen && r.wanted.is_empty()).map(|(id, _)| id).collect();
+    assert!(aimless.is_empty(), "not seen, and `wanted` does not say what for: {aimless:?}");
     let page = references_page();
     if std::env::var_os("UPDATE_RECORDS").is_some() {
         std::fs::write(root().join("docs/references.md"), &page).expect("write docs/references.md");
@@ -35595,6 +35704,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-078 | v0.30.423 | owner: "Yes go ahead" | R-085 is let go; R-044, R-045, R-046 and R-048 are dropped, as the parts they test are in the candidate or belong to the 1850 pack alone. The first British run sets the opening people, the towns and one London from sources, and not only names. The British table is drafted beside the old one for the owner to approve. Papers we cannot open are listed as wanted in the references, and a new map has its own list of open questions. | [check of the plan](reviews/2026-12-31-britain-plan-419.md), Q-080 to Q-083 | current |
 | D-077 | v0.30.422 | owner, in the plan sent on 31 December | We calibrate on Britain, and the map stands for England in small, London on it. Britain is a region file over the untouched pack. The British table of targets is approved before any British run, and no setting is moved to close a gap after it. No run starts until the next steps are agreed. | [check of the plan](reviews/2026-12-31-britain-plan-419.md), Q-080 | current |
 | D-076 | v0.30.417 | agent | Hands crowd only the kind of ground they work, `labour.crowd_by_ground`, off. Under D-071 all field hands of a place counted together over all its dry land, so ploughmen made shepherds on the hills win less. Broadberry and others have animal products growing cheaper against crops from the 1450s to the 1650s [ref: broadberry-2012, section 4], and ours went the other way. Pasture keeps the weight of 0.54, as no source found gives its own. Fingerprints unchanged. | [question](open_questions.md) Q-079 | under test |
 | D-075 | v0.30.414 | agent | A place in reach of several outbreaks of one sickness at once can die of one only, `event.caught_once`, off. The engine added up the deaths of each, so that people were killed twice where villages lie close. Mended because it is wrong in itself and not for the total it gives: how often plague comes and how many it kills in a visit are near their source and are left alone (D-060). `examples/plague.rs` measures both. Fingerprints unchanged. | [question](open_questions.md) Q-078 | under test |
@@ -35785,27 +35895,20 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 # If a machine stops, start the same command again, with the same NAME.
 # About 35 minutes for two versions of 4 worlds over 470 years, and 70 for gate M on 8 maps.
 #
-# ON HOLD at the owner's word, 31 December: nothing new starts until the next steps are agreed (Q-080).
-# R-084 was under way and ends by itself. To let a run go again, take "# HELD " off its line.
+# The owner let R-085 go and dropped R-044, R-045, R-046 and R-048 on 31 December (D-078). The rest wait
+# until the first British result is read. To let a run go again, take "# HELD " off its line.
 # R-084: does farmland no richer than England's hold numbers and towns back? (Q-076, D-073). Its other side is R-083.
 R-084-gate-m-ground-as-in-history | Gate M: farmland that feeds what England's fed, over diminishing returns, graveyard towns, deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/farming/g_ground_as_in_history.toml --base-layer trials/farming/f_diminishing_returns.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-085: does it matter that places hold only a third of the land? (Q-077, D-074). Its other side is R-084.
-# HELD R-085-gate-m-district-fields | Gate M: places that farm their whole district, over England's farmland, diminishing returns, graveyard towns, deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/farming/h_district_fields.toml --base-layer trials/farming/g_ground_as_in_history.toml --base-layer trials/farming/f_diminishing_returns.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
+R-085-gate-m-district-fields | Gate M: places that farm their whole district, over England's farmland, diminishing returns, graveyard towns, deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/farming/h_district_fields.toml --base-layer trials/farming/g_ground_as_in_history.toml --base-layer trials/farming/f_diminishing_returns.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-068 to R-070: what if traders carry ordered food for pay, at the packs' rate and at one that pays? (D-052, Q-061)
 # HELD R-068-freight-that-pays | The same, for freight that pays for the vehicle, 1400, 30 years | target/abl/scorecard trials/cargoes/c_freight_that_pays.toml --maps 8 --lucks 3
 # HELD R-069-freight-by-traders-1850 | Traders carry orders and merchants' cargoes for pay, 1850, 30 years | target/abl/scorecard trials/cargoes/b_by_traders.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # HELD R-070-freight-that-pays-1850 | The same, for freight that pays for the vehicle, 1850, 30 years | target/abl/scorecard trials/cargoes/c_freight_that_pays.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-061: does coin at the lords' seats, or crafts kept to towns, stop the great towns' decline? (Q-052)
 # HELD R-061-seats-and-town-crafts | Half of what lords pay out spent at their seat, and weaving, smelting and smithing kept to larger towns, 1400 to 1870; compare R-060 | tools/try-each.sh "trials/living/e_household_at_seat.toml trials/living/f_town_crafts.toml" target/abl/diagnose --years 470 --window 10 --at 1700,1750,1800,1850,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml
-# R-044: gate M for falling deaths and the salt works
-# HELD R-044-gate-m-deaths-and-salt | Gate M: deaths dated from sources and the salt works over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard trials/deaths/c_dated_from_sources.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
-# R-045, R-046: may the 1850 pack have step 4 and owners who keep their food? (playbook)
-# HELD R-045-steam-upgrades-and-owners | Upgrades by full gain and owners keeping a week's food in the 1850 pack, 30 years | target/abl/scorecard trials/owners/steam_1850.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
-# HELD R-046-steam-upgrades-alone | Upgrades by full gain alone in the 1850 pack, 30 years | target/abl/scorecard trials/owners/steam_1850_upgrades.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
 # R-047: hearths and town air, the parts the continuous trial still leaves out (Q-007, Q-039)
 # HELD R-047-hearth-and-town-air | Country people building their own houses, then with fuel on the hearth, and with crowding and homeless deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "- trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml trials/bonds/own_hands.toml
-# R-048: gate M for the salt works alone
-# HELD R-048-gate-m-salt | Gate M: the salt works alone over the 1400 candidate, 8 maps, 1400 to 1870 | target/abl/scorecard trials/step6/b_salt.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --maps 8 --at 1430,1600,1750,1850,1870
 
 ===== FILE: tools/bundle-source.sh =====
 
@@ -36769,6 +36872,21 @@ hunger_deaths_per_year = 0.1243
 [people]
 garden_share = 0.1
 garden_heads = 50
+
+===== FILE: trials/farming/h_district_fields.toml =====
+
+# Each place farms its whole market district (Q-077, D-074). Land could lie 3 tiles off: 24 km when
+# a tile was 8 km, and 6 km since tiles are 2 (D-020). So 58 places held a third of the dry land,
+# and the rest lay idle, where Europe had villages nearly everywhere.
+# reach_tiles = 5: 27,940 square km of dry land shared by 58 places is 480 each, a square 22 km
+# wide, which is 11 tiles: 5 each way. The benchmarks reckon districts the same way, land over
+# places [ref: benchmarks-1]. What is carried from farther off loses more on the road, as before.
+# Over g_ground_as_in_history.toml, which cut the yield as if all the land were held.
+# Set before any long run (D-060). Foreseen: grain cheaper than with g alone, more people after 1500,
+# and villages founded into less empty land.
+# Found, 4 maps: 1.31 times the people by 1600 for 1.12 without, still under history (Q-077, Q-078).
+[haulage]
+reach_tiles = 5
 
 ===== FILE: docs/results/R-083-gate-m-diminishing-returns.md =====
 

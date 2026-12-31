@@ -11,6 +11,9 @@
 #   summary     not opened; the figure is from a search engine's summary
 #   owner       not opened here; the figure is as the owner's notes give it
 #   memory      not opened; general knowledge, to be checked
+#   unseen      not seen at all. Nothing may rest on it
+# wanted: what we still need from a study, where it was tried, and what might stand in for it.
+# Those with it are listed at the foot of docs/references.md, for anybody to hunt.
 
 [kasahara-li-2020]
 cite = "Hiroyuki Kasahara and Bingjing Li, 'Grain exports and the causes of China's Great Famine, 1959-1961: County-level evidence', Journal of Development Economics 146 (2020); working paper of 20 March 2019"
@@ -34,6 +37,7 @@ cite = "Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Ba
 url = "https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf"
 read = "full"
 gives = "Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through."
+wanted = "The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page"
 
 [broadberry-2011]
 cite = "Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011"
@@ -88,6 +92,7 @@ cite = "Philip Slavin on the crops of 1315-17, as given in 'Great Famine of 1315
 url = "https://en.wikipedia.org/wiki/Great_Famine_of_1315%E2%80%931317"
 read = "summary"
 gives = "English crops some 40, 60 and 10% short in 1315, 1316 and 1317."
+wanted = "Slavin's own book or papers, in place of the encyclopedia: crop by crop for 1315 to 1317"
 
 [mokyr-ograda-2002]
 cite = "Joel Mokyr and Cormac O Grada, 'What do people die of during famines: the Great Irish Famine in comparative perspective', European Review of Economic History 6 (2002), 339-363"
@@ -137,6 +142,7 @@ cite = "Christopher Dyer, 'Gardens and Garden Produce in the Later Middle Ages',
 url = "https://www.karelsavry.us/medieval/gardens_and_garden_produce_in_the_later_middle_ages.html"
 read = "summary"
 gives = "Gardens were commonplace and not a major component of the diet, though more of it for the poor. Grain was over 80% of food allowances (Dyer, from another summary)."
+wanted = "Yields of cottage gardens, and how far they failed with the harvest (Q-074). Only a summary was seen"
 
 [burchardt-2002]
 cite = "Jeremy Burchardt, The Allotment Movement in England, 1793-1873 (Royal Historical Society, 2002)"
@@ -157,6 +163,7 @@ gives = "Gleaning gave 5 to 15% of a labouring family's grain a year; commons 15
 cite = "Paul Bairoch and Gary Goertz, 'Factors of Urbanisation in the Nineteenth Century Developed Countries', Urban Studies 23 (1986), 285-305"
 read = "summary"
 gives = "Share of Europe in towns of 5,000 and more: 10.9% in 1800, 16.4% in 1850, 23.5% in 1880."
+wanted = "Town shares by country before 1900, to check the bands for Europe (Q-073)"
 
 [broadberry-population]
 cite = "Stephen Broadberry on the population of medieval England, chapter, Oxford University Research Archive"
@@ -196,3 +203,103 @@ gives = "Loads, speeds and costs of carriage; how far grain prices moved over a 
 cite = "historical_benchmarks.md, section 6: Finland and Spain"
 read = "owner"
 gives = "Season and trades of the regions. Names no study."
+
+[campop-farming]
+cite = "Cambridge Group for the History of Population and Social Structure, 'agriculture', Top of the Campops, 12 December 2024"
+url = "https://www.campop.geog.cam.ac.uk/blog/2024/12/12/agriculture/"
+read = "full"
+gives = "Men at work on the land in England and Wales: 78% in 1381, 64% in 1601, 47% in 1701, 43% in 1761 and 28% in 1851. The famine of 1597-8 killed 1 to 2% of the people; that of the 1690s, which killed about 10% in Scotland and France, killed none in England."
+
+[campop-industry]
+cite = "Cambridge Group for the History of Population and Social Structure, 'When did England industrialise?', Top of the Campops, 2 January 2025"
+url = "https://www.campop.geog.cam.ac.uk/blog/2025/01/02/when-did-england-industrialise/"
+read = "full"
+gives = "Men at work in crafts, industry and building: just under 17% in 1381, 30% in 1601 and 43% in 1701. Cloth 8% of men about 1600 and 11% about 1700; metals 2.9% and 4.5% by 1750."
+
+[campop-services]
+cite = "Cambridge Group for the History of Population and Social Structure, 'service sector', Top of the Campops, 16 January 2025"
+url = "https://www.campop.geog.cam.ac.uk/blog/2025/01/16/service-sector/"
+read = "full"
+gives = "Men at work in services and transport: about 4% in 1381, 7.5% in 1601, 11.6% in 1701, 14.6% in 1761, 15% in 1801 and 36% in 1901."
+
+[campop-towns]
+cite = "Cambridge Group for the History of Population and Social Structure, 'urban society', Top of the Campops, 31 October 2024"
+url = "https://www.campop.geog.cam.ac.uk/blog/2024/10/31/urban-society/"
+read = "full"
+gives = "London had some 180,000 people in 1600, about 5% of England, and 600,000 by 1700, over a tenth, when no other city passed 30,000; 10% in 1801. Norwich, the second, had 12,000 in 1520 and perhaps 30,000 by 1700. Over half of Britain lived in towns by 1851."
+
+[campop-people]
+cite = "Jim Oeppen, 'What was the size of the English population before the first census in 1801', Top of the Campops, 11 July 2024"
+url = "https://www.campop.geog.cam.ac.uk/blog/2024/07/11/size-of-the-english-population/"
+read = "full"
+gives = "More people left England than came, by 1 to 2 in 1,000 a year. From 1541 to 1851 births moved numbers more than deaths did, and epidemics left small and passing marks. The totals are in a figure, not in a table."
+
+[wrigley-counties]
+cite = "Tony Wrigley, 'English county populations in the later eighteenth century', working paper, Cambridge Group for the History of Population and Social Structure"
+url = "https://www.campop.geog.cam.ac.uk/research/occupations/outputs/preliminary/paper9.pdf"
+read = "full"
+gives = "England had 6,310,338 people in 1761, 6,623,358 in 1771, 7,206,139 in 1781, 7,845,678 in 1791 and 8,671,439 in 1801, with each county. 'Full' is for this table; the rest was not gone through."
+wanted = "The years over the columns are read from the text around the table; the county figures serve if we ever map one region of England"
+
+[wrigley-2010]
+cite = "E. A. Wrigley, Energy and the English Industrial Revolution (Cambridge, 2010), Table 3.2"
+read = "summary"
+gives = "In towns of 5,000 and more: 125,000 of 2.4 million about 1520, or 5.2%, about 8.1% about 1600, 16.3% about 1700 and 27.8% about 1800."
+wanted = "Table 3.2 itself, or Table 2 of Wrigley 1985 ('Urban growth and agricultural change'), for towns and for London, 1520 to 1800. The copy found is on a host we may not reach"
+
+[mccloskey-nash-1984]
+cite = "Donald McCloskey and John Nash, 'Corn at interest: the extent and cost of grain storage in medieval England', American Economic Review 74 (1984)"
+url = "http://deirdremccloskey.org/docs/graham/nash.pdf"
+read = "summary"
+gives = "Wheat rose by 27 to 43% from harvest to summer before 1400; 8.4% (standard error 3.7) from November to August in 1618 to 1644."
+wanted = "The rise by month, to set the grain swing band (Q-081). Host not allowed"
+
+[clark-markets-1999]
+cite = "Gregory Clark, 'Markets and economic growth: the grain market of medieval England', working paper, University of California, Davis"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/market99.pdf"
+read = "summary"
+gives = "Storing wheat cost no more than 5% of its price a year; another summary gives a rise of 12.5% over the year before 1350."
+wanted = "The rise within the year and the gaps between towns, for both grain bands (Q-066, Q-081). Host not allowed"
+
+[broadberry-2013]
+cite = "Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'When did Britain industrialise? The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', Explorations in Economic History 50 (2013), 16-27"
+url = "https://eprints.lse.ac.uk/46458"
+read = "summary"
+gives = "All workers: 60% on the land in 1381, 37% in 1759, when industry had 34%."
+wanted = "Table 1: all workers and men alone, 1381 to 1851, and how women's work was counted. A copy at Warwick sends on to www2.warwick.ac.uk, and one at pureadmin.qub.ac.uk; neither host is allowed"
+
+[wrigley-davies-1997]
+cite = "E. A. Wrigley, R. S. Davies, J. E. Oeppen and R. S. Schofield, English Population History from Family Reconstitution 1580-1837 (Cambridge, 1997), Table A9.1"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "People, births and deaths by five years, 1541 to 1871 (Q-080). The Population History of England 1541-1871 (1981), its Table A3.1 or A3.3, would do. Books only so far"
+
+[allen-2001]
+cite = "Robert Allen, 'The great divergence in European wages and prices from the Middle Ages to the First World War', Explorations in Economic History 38 (2001)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "Wages in London and the country by half century, and what a family's basket held. His data files at Nuffield College or the IISH would do"
+
+[clark-2005]
+cite = "Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "Real day wages by decade, Table A2 (row 6 of the British table). The data of [ref: bouscasse-2025] would do, if its authors post it"
+
+[jacks-2005]
+cite = "David Jacks, 'Intra- and international commodity market integration in the Atlantic economy, 1800-1913', Explorations in Economic History 42 (2005)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "How far grain prices differ between English towns after 1800 (Q-066)"
+
+[campbell-2000]
+cite = "Bruce Campbell, English Seigniorial Agriculture 1250-1450 (Cambridge, 2000)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "Yields on rich and poor soil, and hands on pasture against tillage (Q-077, Q-079)"
+
+[pfister-2022]
+cite = "Ulrich Pfister, 'Economic growth in Germany, 1500-1850', Journal of Economic History 82 (2022)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "People, towns and work in Germany by half century, for Central Europe as a check on the engine (D-077)"

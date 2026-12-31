@@ -58,6 +58,9 @@ pub struct Reference {
     pub read: Seen,
     /// What we take from it.
     pub gives: String,
+    /// What we still need from it, where it was tried, and what might stand in.
+    #[serde(default)]
+    pub wanted: String,
 }
 
 /// How far a study has really been read.
@@ -69,6 +72,8 @@ pub enum Seen {
     Summary,
     Owner,
     Memory,
+    /// Not seen at all: wanted, and nothing may rest on it.
+    Unseen,
 }
 
 impl Seen {
@@ -79,6 +84,7 @@ impl Seen {
             Seen::Summary => "from a search summary only",
             Seen::Owner => "as the owner's notes give it",
             Seen::Memory => "from memory, to be checked",
+            Seen::Unseen => "not seen",
         }
     }
 }

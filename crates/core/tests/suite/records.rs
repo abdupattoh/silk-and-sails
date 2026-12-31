@@ -347,6 +347,12 @@ fn references_page() -> String {
             out += &format!("| `{id}` | {}.{link} | {} | {used} |\n", study.cite, study.gives);
         }
     }
+    out += "\n## Wanted\n\nStudies we need and cannot open from here, or have not opened. A copy, or something that can stand in for one, is \
+            welcome. Nothing may rest on one marked \"not seen\".\n\n| Id | Study | Seen | What we need, and where we looked |\n| --- | --- | --- | --- |\n";
+    for (id, study) in guide::references().iter().filter(|(_, r)| !r.wanted.is_empty()) {
+        let link = if study.url.is_empty() { String::new() } else { format!(" [Link]({})", study.url) };
+        out += &format!("| `{id}` | {}.{link} | {} | {} |\n", study.cite, study.read.text(), study.wanted);
+    }
     let count = |basis| guide::guide().entries.values().filter(|e| e.basis == basis).count();
     out += &format!(
         "\n## How much has a source\n\nOf {} settings, {} are from sources, {} have a source they do not fit yet, {} rest on general \
@@ -368,6 +374,10 @@ fn every_citation_leads_to_a_study() {
     assert!(astray.is_empty(), "cited, but not in docs/references.toml: {astray:?}");
     let bare: Vec<&String> = guide::guide().entries.iter().filter(|(_, e)| matches!(e.basis, guide::Basis::Sourced | guide::Basis::Misfit) && e.refs.is_empty()).map(|(k, _)| k).collect();
     assert!(bare.is_empty(), "called sourced in docs/settings_guide.toml, with no `refs`: {bare:?}");
+    let resting: Vec<_> = guide::guide().entries.iter().filter(|(_, e)| e.refs.iter().any(|r| known[guide::cited(r)].read == guide::Seen::Unseen)).map(|(k, _)| k).collect();
+    assert!(resting.is_empty(), "settings resting on a study nobody has seen: {resting:?}");
+    let aimless: Vec<_> = known.iter().filter(|(_, r)| r.read == guide::Seen::Unseen && r.wanted.is_empty()).map(|(id, _)| id).collect();
+    assert!(aimless.is_empty(), "not seen, and `wanted` does not say what for: {aimless:?}");
     let page = references_page();
     if std::env::var_os("UPDATE_RECORDS").is_some() {
         std::fs::write(root().join("docs/references.md"), &page).expect("write docs/references.md");

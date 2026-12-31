@@ -205,3 +205,66 @@ Use these bands when evaluating paired multi-seed runs (`--maps 8 --lucks 3` for
 | **`grain price, dearest / cheapest month`** | **$1.55\times\text{--}2.15\times$** | **$1.15\times\text{--}1.50\times$** | Compresses downward after `1660` canals & `1825–1835` steam/rail |
 | **Workforce (`Agri / Ind / Serv %`)** | $53\text{--}65 / 17\text{--}23 / 18\text{--}25$ | $20\text{--}30 / 40\text{--}48 / 27\text{--}33$ | Monotonic shift out of `Agri` into `Ind` & `Serv` after `1710`–`1770` |
 | **Laden ship/train hold fill (`%`)** | **$40\text{--}75\%$** *(post-PR 4)* | **$45\text{--}80\%$** *(post-PR 4)* | Rises as bulk orders route through physical carriers |
+
+---
+
+## 8. British targets, as England in small (DRAFT, not in force)
+
+**Awaiting the owner's approval (D-077, D-078). No run is judged by this until then, and sections 1 to 7 stay as they are.** From the owner's plan of 31 December, checked against what could be opened.
+
+How sure each figure is: **O** opened at its source here; **S** seen in a search summary only; **P** from the plan, its source not opened; **J** a judgement, no source found.
+
+The map holds 1 part in 4.67 of England's land. Take England alone after 1700, not Great Britain.
+
+### 8.1 People and towns
+
+| Measure | 1430 | 1600 | 1700 | 1750 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **People, against 1400** | 0.88–1.05 | 1.85–2.10 | 2.35–2.60 | 2.70–3.05 | 7.6–8.6 | 9.7–10.8 |
+| what the source has | **O** 0.97 (0.91 in 1450) | **O** 1.98 | **O** 2.50 | **O** 3.03 in 1761, 4.17 in 1801 | **P** 8.05; our sum 8.4 | **P** 10.3; our sum 10.6 |
+| **In towns of 5,000 and more, %** | 5–8 | 7–10 | 15–19 | 19–23 | 45–55 | 56–65 |
+| what the source has | **S** 5.2 about 1520 | **S** 8.1 | **S** 16.3 | **P** 21 | **S** 43.5; **O** over half, all towns | **P** 61 |
+| **London, % of the people** | not found | 4–5 | 10–12 | 10–12 | 13–15 | 14–16 |
+| what the source has | **O** 2.6 in 1550 | **O** 180,000, about 5 | **O** 600,000, over 10 | **P** 11 | **P** 14 | **P** 15 |
+
+Sources: [ref: broadberry-2011, Table 6], [ref: broadberry-2010, Table 16], [ref: wrigley-counties], [ref: wrigley-2010, Table 3.2], [ref: campop-towns], [ref: wallis-2018]. The sum to 1870 is from [ref: broadberry-2012, Table 10]. The widths of the bands are the plan's. London is given as a share, so that it needs no scaling.
+
+### 8.2 Work: two counts, and one to choose
+
+| On the land and at sea, % | 1381 | 1600 | 1700 | 1750–60 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Men | **O** 78 | **O** 64 | **O** 47 | **O** 43 | **O** 28 | not found |
+| All workers | **P** 57.2; **S** 60 | **P** 48–56 | **P** 38.9 | **S** 37 | **P** 23.5 | **P** 19 |
+
+| Other work, % | 1381 | 1600 | 1700 | 1750–60 | 1850 |
+| --- | --- | --- | --- | --- | --- |
+| Crafts, industry, building: men | **O** 17 | **O** 30 | **O** 43 | not found | not found |
+| the same, all workers | **P** 19.2 | **P** 21–28 | **P** 34.0 | **S** 34 | **P** 45.6 |
+| Services and carrying: men | **O** 4 | **O** 7.5 | **O** 11.6 | **O** 14.6 | not found |
+| the same, all workers | **P** 23.6 | **P** 19–25 | **P** 27.2 | **P** 29.3 | **P** 30.9 |
+
+Men: [ref: campop-farming], [ref: campop-industry], [ref: campop-services], for England and Wales. All workers: [ref: broadberry-2013].
+
+**Which is ours?** People here live from one trade each, wives and children with them, and the workers of a trade are a fixed share of those who live from it. That counts a household by the trade it lives from, which is nearer the men's count for farming and crafts. But our domestic service is a trade by itself, and much of that was women's work, so our services belong nearer the other. The choice must be made on how we count and not on which fits better (Q-082).
+
+**Section 3.1 above mixes the two:** 57% about 1381 is all workers, 46% about 1700 is men alone [ref: wallis-2018]. **Proposed correction,** once approved: 78 and 47% for men, or 57 and 39% for all.
+
+### 8.3 Births and deaths
+
+| In 1,000 a year | 1400–50 | 1600 | 1700 | 1750 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Births **P** | 32–38 | 32–37 | 28–32 | 32–36 | 33–37 | 34–37 |
+| All deaths **P** | 32–38 | 24–29 | 27–31 | 25–29 | 20–24 | 20–24 |
+| Of hunger **J** | up to 1.5 | up to 1.5 | up to 0.5 | up to 0.5 | up to 0.3 | up to 0.2 |
+
+One check on them all is opened: how fast people grew. England lost 0.18% a year from 1400 to 1450, and gained 0.29% to 1490, 0.55% to 1560, 0.60% to 1600 and 0.51% to 1650, and lost 0.04% to 1700 [ref: broadberry-2010, Table 16]. Those are the rates as printed; its own totals give 0.49% from 1490 to 1560 and 0.77% to 1600, so the totals are the safer. Some 1 to 2 in 1,000 a year left for good [ref: campop-people], and nobody leaves our map. Famine: 1 to 2% of the people died in 1597–8, and none in the 1690s [ref: campop-farming].
+
+### 8.4 Pay and grain prices
+
+| Measure | 1430 | 1600 | 1700–50 | 1850 | 1870 | |
+| --- | --- | --- | --- | --- | --- | --- |
+| A day's pay in food, 1400 = 1 | 1.00–1.20 | 0.55–0.75 | 0.75–1.05 | 1.15–1.45 | 1.45–1.85 | **P**; from `examples/pay.rs`. The Allen ratio is left out, as we do not measure it |
+| Grain, dearest over cheapest month | 1.55–2.25 | 1.50–2.15 | 1.35–1.85 | 1.15–1.50 | 1.15–1.45 | **J, in doubt** |
+| Grain between towns, p90 over p10 | 1.50–2.30 | 1.40–2.00 | 1.25–1.65 | 1.15–1.35 | 1.10–1.30 | **P** |
+
+**The band for grain over the year is likely too high.** The studies found have wheat rising from harvest to summer by 27 to 43% before 1400, and by 8.4% in 1618 to 1644 [ref: mccloskey-nash-1984], or by less than the first [ref: clark-markets-1999]. That is 1.1 to 1.4 times, for 1.5 to 2.2 in section 5.2. Ours is the mean of each town's swings, bad years and all, and so should come out higher than an average rise; how much is not known (Q-081).
