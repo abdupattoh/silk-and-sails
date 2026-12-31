@@ -4,13 +4,14 @@
 # How much is eaten: 17% of calories, 292 of 1,760 in 1420-29 [ref: broadberry-2010, Table 19],
 # the same for every tier, as no source here tells them apart.
 # Hands: about 1500 herds took 3.9 days of work on each of 25 million acres and gave 664 calories a
-# head a day; ploughland took 10.4 on 12 million and gave 2,733 [ref: allen-2005, Tables 1, 4, 12].
-# So a day with herds gave 0.31 of the food of a day at the plough, and against the mean of all
-# farm days a herdsman makes 0.445 times as many meals and a ploughman 1.43. All the farms
-# together feed as many as before, by 4.7 units a hand (farming/a_mouths_fed.toml): 6.7 units for
-# grain, and 0.445 x 4.7 x 0.65 meals x 0.8, the farm's mean over the year, or 1.09, for herds.
+# head a day; ploughland took 10.4 on 9 million and gave 2,733 [ref: allen-2005, Tables 1, 4, 12].
+# So a day with herds gave 0.23 of the food of a day at the plough, and against the mean of all
+# farm days a herdsman makes 0.383 times as many meals and a ploughman 1.64. All the farms
+# together feed as many as before, by 4.7 units a hand (farming/a_mouths_fed.toml): 7.7 units for
+# grain, and 0.383 x 4.7 x 0.65 meals x 0.8, the farm's mean over the year, or 0.94, for herds.
 # Ground: herds had 0.243 of the food of the ploughland beside them (664 to 2,733), so that much on
-# plain and fertile ground; an acre all in grass gives 1.48 times what the 25 in 37 there do.
+# plain and fertile ground; an acre all in grass gives 1.36 times what the 25 in 34 there do.
+# Put right in v0.30.437: the ploughland had been read as 12 million acres, which is that of 1300.
 # Wool: 17.57 million pounds a year in 1400-09 [ref: broadberry-2010, Table 7] is 94 units a day for
 # our land, and the animal foods of its people 740 meals: 0.125 to a meal. Allen's tables give 0.122.
 # Price: 3 times grain for each meal. 2.75 in 1691-1700 [ref: broadberry-2010, Tables 9 and 19], and
@@ -20,13 +21,13 @@
 # Guesses: it keeps as salted fish does; herds give the same all year, though milk came in summer and
 # beasts were killed in autumn; and people hold to it until it costs 3 times grain, its usual price.
 #
-# Set before any run (D-060). A check that set nothing: at these prices a day with herds earns 32 and
-# a day at the plough 32, though labour and prices come from different studies.
-# Foreseen: near half of farm hands with the herds (44% of farm days in Allen); wool down from 2.9
+# Set before any run (D-060). A check that set nothing: at these prices a day with herds earns 27 and
+# a day at the plough 37, though labour and prices come from different studies.
+# Foreseen: near half of farm hands with the herds (51% of farm days in Allen); wool down from 2.9
 # times England's to about 1; and so cloth dear and short, as our people buy some 3 times the cloth
 # that so much wool could make.
-# Checked at the start, 2 maps to 1420 and 1450, before any long run: 6% of meals, not 17; a third
-# of farm hands with the herds, not 44%; 45 and then 64 units of wool, under England's 94. Grain
+# Checked at the start before that was put right, 2 maps to 1420 and 1450, before any long run: 6% of meals, not 17; a third
+# of farm hands with the herds, not half; 45 and then 64 units of wool, under England's 94. Grain
 # stands at 1.4 to 1.8 times its usual price and meat under its own, so the plough pays better and
 # few can buy meat (Q-091). Left as set.
 [people]
@@ -57,16 +58,16 @@ goods = ["bread", "fresh fish", "salted fish", "meat and dairy"]
 
 [[recipe]]
 name = "grain farm"
-per_worker = 6.7
+per_worker = 7.7
 
 [[recipe]]
 name = "sheep pasture"
 output = "meat and dairy"
 workers = "herdsmen"
-land = { fertile = 4.55, plain = 1.77, hills = 2.62 }
+land = { fertile = 4.55, plain = 1.77, hills = 2.41 }
 byproducts = { wool = 0.125 }
-per_head = 0.37
-per_worker = 1.09
+per_head = 0.32
+per_worker = 0.94
 
 [[tier]]
 name = "burgher"
