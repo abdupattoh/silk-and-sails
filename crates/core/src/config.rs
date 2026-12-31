@@ -633,8 +633,8 @@ pub struct People {
     /// about as much as at home or more, rather than for its size alone.
     #[serde(default)]
     pub wage_pull: bool,
-    /// Town air: above this many heads, deaths a year rise by
-    /// crowding_deaths for each such number more, up to twice. 0 is no effect.
+    /// Town air: above this many heads in the town itself, farmsteads left
+    /// out, their deaths a year rise by crowding_deaths for each such number more, up to twice. 0 is no effect.
     #[serde(default)]
     pub crowding_from: u32,
     #[serde(default)]

@@ -4,10 +4,18 @@
 //! for the road are bought at home, and the rest goes with them.
 
 use crate::books::Holder;
-use crate::config::{within, People};
-use crate::{Settlement, World};
+use crate::config::{within, People, Recipe};
+use crate::{Settlement, Terrain, World};
 
 impl Settlement {
+    /// Those who live in the town itself: all but the households that work the
+    /// land. Fishers live in it.
+    pub fn townsfolk(&self, recipes: &[Recipe]) -> f64 {
+        let on_land = |r: &Recipe| r.land.keys().any(|t| !matches!(t, Terrain::Sea | Terrain::River));
+        let afield: f64 = self.sites.iter().zip(&self.groups).filter(|(site, _)| on_land(&recipes[site.recipe])).map(|(_, g)| g.people).sum();
+        (f64::from(self.population) - afield).max(0.0)
+    }
+
     /// The share of a famine's deaths that falls on a town. Where deaths do not
     /// rise in step with hunger, each trade is weighed by its own: a tenth
     /// without food die, though the town as a whole is nine tenths fed.
@@ -42,7 +50,10 @@ impl World {
             // more of them.
             let cleaned: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.crowding_deaths).product();
             let crowd = if p.crowding_from > 0 && deadly_years {
-                (f64::from(town.population.saturating_sub(p.crowding_from)) / f64::from(p.crowding_from)).min(2.0)
+                // Those out on the farmsteads neither crowd it nor die of it.
+                let inside = town.townsfolk(&self.config.recipes);
+                let from = f64::from(p.crowding_from);
+                ((inside - from) / from).clamp(0.0, 2.0) * inside / people
             } else {
                 0.0
             };

@@ -1327,7 +1327,7 @@ higher = "More are helped."
 basis = "guess"
 
 ["people.crowding_from"]
-what = "Town size above which crowding kills (0 = off)."
+what = "Heads living in the town itself, farmsteads left out, above which crowding kills (0 = off)."
 stands_for = "Filth, bad wells and close quarters: large towns before clean water killed more than were born in them."
 higher = "Only the largest towns are deadly."
 basis = "broad"

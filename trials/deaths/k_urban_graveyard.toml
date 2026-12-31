@@ -4,14 +4,16 @@
 # little by themselves [ref: davenport-manchester], and by about 1800 again, long before sewers
 # [ref: davenport-2019]. Smallpox grown deadlier is thought to be part of it. This is why
 # f_great_towns.toml, which runs from 1400 until sewers, is not used.
-# crowding_deaths = 0.009 from 60 heads, so 18 in 1,000 from 180 on: above 15,000 people deaths
+# crowding_deaths = 0.009 from 50 heads, so 18 in 1,000 from 150 on, which is 15,000 people in
+# the town itself, farmsteads left out: above 15,000 people deaths
 # outran births by 5 to 15 in 1,000 [ref: benchmarks-2, 2.2]. Ours grow by 8.5 without it
-# (34 born, 25.5 dead), so 8.5 and the middle of 5 to 15 make 18.5. 180 heads are some 15,000
-# people within the walls and the rest on farmsteads. The rise from 60 heads is a guess, set
+# (34 born, 25.5 dead), so 8.5 and the middle of 5 to 15 make 18.5. The rise from 50 heads is a guess, set
 # as small towns, Banbury and York, had more burials too [ref: davenport-manchester].
 # Set before any run (D-060). Foreseen: 20 to 30% fewer people by 1770 than without, fewer in
 # large towns, and nothing changed before 1650.
+# Found first: 1.38 times the people by 1750 and not 2.58 (history 1.90 to 2.15), as the engine
+# laid the deaths on farmsteads too. Mended in the engine; the figures stand (D-069).
 [people]
-crowding_from = 60
+crowding_from = 50
 crowding_deaths = 0.009
 crowding_years = [1650, 1770]

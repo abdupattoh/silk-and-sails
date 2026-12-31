@@ -68,7 +68,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `people.town_pull` | 0.002 | 0.006 | 0.0 | v0.30.91 | Q-003 | Pull of larger towns on movers |
 | `people.own_labour` | 0.5 | 0.5 | 0.0 | v0.30.75 | Q-003 | Saving for households that build their own house |
 | `people.alms` | 0.002 | 0.002 | 0.0 | v0.30.75 | Q-003 | Alms to the poor |
-| `people.crowding_from` | 0 | 0 | 0 | v0.30.277 | D-025 | Town size above which crowding kills (0 = off) |
+| `people.crowding_from` | 0 | 0 | 0 | v0.30.277 | D-025 | Heads living in the town itself, farmsteads left out, above which crowding kills (0 = off) |
 | `people.crowding_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Deaths added in crowded towns |
 | `people.unhoused_deaths` | 0.0 | 0.0 | 0.0 | v0.30.277 | D-025 | Extra deaths without a roof (0 = off) |
 | `tax.works_per_head` | 0.04 | 0.04 | 0.0 | v0.30.74 | Q-003 | Coin a head a day set aside for public works |

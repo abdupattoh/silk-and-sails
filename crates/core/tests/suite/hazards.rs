@@ -109,3 +109,12 @@ fn towns_are_graveyards_only_in_the_years_given() {
     assert_eq!(dead([1500, 0]), 0.0);
     assert_eq!(dead([0, 1390]), 0.0);
 }
+
+#[test]
+fn farmsteads_do_not_crowd_a_town() {
+    let w = World::new(pack());
+    let away: f64 = w.farmsteads().iter().map(|f| f.people).sum();
+    let living = w.settlements.iter().filter(|t| t.outside.is_none());
+    let (all, inside) = living.fold((0.0, 0.0), |(a, i), t| (a + f64::from(t.population), i + t.townsfolk(&w.config.recipes)));
+    assert!(((all - inside) - away).abs() < 0.05 * all, "{all} {inside} {away}");
+}
