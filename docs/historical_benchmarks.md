@@ -231,23 +231,29 @@ Sources: [ref: broadberry-2011, Table 6], [ref: broadberry-2010, Table 16], [ref
 
 ### 8.2 Work: two counts, and one to choose
 
-| On the land and at sea, % | 1381 | 1600 | 1700 | 1750–60 | 1850 | 1870 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Men | **O** 78 | **O** 64 | **O** 47 | **O** 43 | **O** 28 | not found |
-| All workers | **P** 57.2; **S** 60 | **P** 48–56 | **P** 38.9 | **S** 37 | **P** 23.5 | **P** 19 |
+| On the land and at sea, % | 1381 | 1522 | 1600 | 1700 | 1750–60 | 1801 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Men, Cambridge Group | **O** 78 | | **O** 64 | **O** 47 | **O** 43 | | **O** 28 | |
+| Men, Broadberry and others | **O** 69.6 | **O** 67.1 | | **O** 44.1 | **O** 41.9 | **O** 34.5 | **O** 27.2 | **O** 19.8 |
+| All workers, Broadberry and others | **O** 59.8 | **O** 58.1 | | **O** 37.6 | **O** 36.0 | **O** 30.8 | **O** 23.5 | **O** 16.9 |
+| **Band in the plan (all workers)** | 54–62 | | 48–56 | 37–45 | 33–40 | | 20–26 | 16–22 |
 
-| Other work, % | 1381 | 1600 | 1700 | 1750–60 | 1850 |
-| --- | --- | --- | --- | --- | --- |
-| Crafts, industry, building: men | **O** 17 | **O** 30 | **O** 43 | not found | not found |
-| the same, all workers | **P** 19.2 | **P** 21–28 | **P** 34.0 | **S** 34 | **P** 45.6 |
-| Services and carrying: men | **O** 4 | **O** 7.5 | **O** 11.6 | **O** 14.6 | not found |
-| the same, all workers | **P** 23.6 | **P** 19–25 | **P** 27.2 | **P** 29.3 | **P** 30.9 |
+| Other work, % | 1381 | 1522 | 1600 | 1700 | 1750–60 | 1801 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Crafts, industry, building: men, Cambridge Group | **O** 17 | | **O** 30 | **O** 43 | | | | |
+| men, Broadberry and others | **O** 12.6 | **O** 21.3 | | **O** 34.2 | **O** 33.4 | **O** 37.1 | **O** 50.1 | **O** 52.6 |
+| all workers, the same | **O** 16.6 | **O** 22.7 | | **O** 35.3 | **O** 34.7 | **O** 37.3 | **O** 45.7 | **O** 47.1 |
+| **Band in the plan** | 17–22 | | 21–28 | 30–36 | 31–37 | | 42–49 | 43–50 |
+| Services and carrying: men, Cambridge Group | **O** 4 | | **O** 7.5 | **O** 11.6 | **O** 14.6 | **O** 15 | | |
+| men, Broadberry and others | **O** 17.8 | **O** 11.6 | | **O** 21.7 | **O** 24.7 | **O** 28.4 | **O** 22.7 | **O** 27.6 |
+| all workers, the same | **O** 23.6 | **O** 19.2 | | **O** 27.2 | **O** 29.3 | **O** 31.9 | **O** 30.9 | **O** 36.0 |
+| **Band in the plan** | 20–26 | | 19–25 | 24–30 | 26–32 | | 28–34 | 31–38 |
 
-Men: [ref: campop-farming], [ref: campop-industry], [ref: campop-services], for England and Wales. All workers: [ref: broadberry-2013].
+Cambridge Group, for England and Wales: [ref: campop-farming], [ref: campop-industry], [ref: campop-services]. The others: [ref: broadberry-2013, Tables 1 to 8], a working paper; the plan's figures from the book of 2015 differ by 1 to 3 points in 1381, 1522 and 1700. The working paper's figures for all workers lie in the plan's bands, but for industry in 1381 (16.6, for 17 at least). **For 1600 there is no count of all workers:** a straight line from 1522 to 1700 gives some 49%, while another writer has 61% in 1560–79 and 59% in 1652–60 (Clark, as Table 16 there gives him). The band of 48–56 rests on the first.
 
-**Which is ours?** People here live from one trade each, wives and children with them, and the workers of a trade are a fixed share of those who live from it. That counts a household by the trade it lives from, which is nearer the men's count for farming and crafts. But our domestic service is a trade by itself, and much of that was women's work, so our services belong nearer the other. The choice must be made on how we count and not on which fits better (Q-082).
+**Which is ours?** Advised: all workers. That source has 43 in 100 people at work in 1381, 1522 and 1700, women with them [ref: broadberry-2013, Table 13]; we have 45. And servants are a trade of their own here. Two weak points. Before 1800 the women's part is assumed, at 30% of all days worked and with trades carried over from another date. And here a farmer's wife works on the farm, where that count has only 22% of women on the land in 1700. So ours may come out some points higher on the land, and no more than the men's count (Q-082).
 
-**Section 3.1 above mixes the two:** 57% about 1381 is all workers, 46% about 1700 is men alone [ref: wallis-2018]. **Proposed correction,** once approved: 78 and 47% for men, or 57 and 39% for all.
+**Section 3.1 above mixes the two:** 57% about 1381 is all workers, 46% about 1700 is men alone [ref: wallis-2018]. **Proposed correction,** once approved: 60, 38 and 24% for all workers about 1381, 1700 and 1851.
 
 ### 8.3 Births and deaths
 
@@ -264,7 +270,13 @@ One check on them all is opened: how fast people grew. England lost 0.18% a year
 | Measure | 1430 | 1600 | 1700–50 | 1850 | 1870 | |
 | --- | --- | --- | --- | --- | --- | --- |
 | A day's pay in food, 1400 = 1 | 1.00–1.20 | 0.55–0.75 | 0.75–1.05 | 1.15–1.45 | 1.45–1.85 | **P**; from `examples/pay.rs`. The Allen ratio is left out, as we do not measure it |
+| the source: building labourers | 1.05 | 0.65 | 0.77–0.78 | 1.22 | 1.33 | **O**, 1860s for 1870 |
+| the source: farm workers | 1.03 | 0.59 | 0.58–0.59 | 0.82 | 0.83 | **O**, 1860s for 1870 |
 | Grain, dearest over cheapest month | 1.55–2.25 | 1.50–2.15 | 1.35–1.85 | 1.15–1.50 | 1.15–1.45 | **J, in doubt** |
 | Grain between towns, p90 over p10 | 1.50–2.30 | 1.40–2.00 | 1.25–1.65 | 1.15–1.35 | 1.10–1.30 | **P** |
 
-**The band for grain over the year is likely too high.** The studies found have wheat rising from harvest to summer by 27 to 43% before 1400, and by 8.4% in 1618 to 1644 [ref: mccloskey-nash-1984], or by less than the first [ref: clark-markets-1999]. That is 1.1 to 1.4 times, for 1.5 to 2.2 in section 5.2. Ours is the mean of each town's swings, bad years and all, and so should come out higher than an average rise; how much is not known (Q-081).
+Wages are by decade against 1400–09 [ref: clark-2005]. They are over a whole cost of living and not food alone. **The plan's band fits building labourers; farm workers fare worse after 1700, and the last band, 1.45 to 1.85, is above both.** Proposed: the two rows as the edges, so 0.55–0.80 in 1700–50, 0.80–1.25 in 1850 and 0.80–1.35 in 1870. By this source life for a farm worker in 1850 was still poorer than in 1400.
+
+**The band for grain over the year is not a source's.** Wheat and rye rose between harvests at 9.2% a year (3.6 to 15.1) from 1350 to 1599 and 6.6% from 1600 to 1703 [ref: clark-markets-1999, Table 4]. An older 27 to 43% before 1400 [ref: mccloskey-nash-1984] is there called too high. So 1.05 to 1.15 times, for 1.5 to 2.2 in section 5.2. The two are not the same thing: ours is the dearest month over the cheapest in one calendar year, and takes in the step from a bad harvest to a good one, which can be large. No band can be set until ours is measured as Clark does, from one harvest to the next (Q-081).
+
+**The band between towns looks high too.** Of 171 manors from 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's [ref: clark-markets-1999, Table 3]. That is over many years; in one year gaps are wider (Q-066).

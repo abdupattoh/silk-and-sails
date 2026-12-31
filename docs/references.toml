@@ -252,21 +252,20 @@ cite = "Donald McCloskey and John Nash, 'Corn at interest: the extent and cost o
 url = "http://deirdremccloskey.org/docs/graham/nash.pdf"
 read = "summary"
 gives = "Wheat rose by 27 to 43% from harvest to summer before 1400; 8.4% (standard error 3.7) from November to August in 1618 to 1644."
-wanted = "The rise by month, to set the grain swing band (Q-081). Host not allowed"
+wanted = "The rise by month. Its host does not answer. Of less weight now, as Clark finds its figure for before 1400 too high [ref: clark-markets-1999]"
 
 [clark-markets-1999]
 cite = "Gregory Clark, 'Markets and economic growth: the grain market of medieval England', working paper, University of California, Davis"
 url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/market99.pdf"
-read = "summary"
-gives = "Storing wheat cost no more than 5% of its price a year; another summary gives a rise of 12.5% over the year before 1350."
-wanted = "The rise within the year and the gaps between towns, for both grain bands (Q-066, Q-081). Host not allowed"
+read = "full"
+gives = "Between harvests wheat and rye rose at a rate a year of 12.5% (6.9 to 18.4) before 1350, 9.2% (3.6 to 15.1) from 1350 to 1599 and 6.6% (1.7 to 11.7) from 1600 to 1703; oats 13.7 and 28.0% in the last two (Table 4). He calls the 27 to 43% of McCloskey and Nash too high. Storing costs up to 5% of the price a year. Over 171 manors, 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's, 27 lower and 6 higher; carriage made some 20% of the price in differences (Table 3). Tables 3 and 4 and the text beside them were read."
 
 [broadberry-2013]
-cite = "Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'When did Britain industrialise? The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', Explorations in Economic History 50 (2013), 16-27"
-url = "https://eprints.lse.ac.uk/46458"
-read = "summary"
-gives = "All workers: 60% on the land in 1381, 37% in 1759, when industry had 34%."
-wanted = "Table 1: all workers and men alone, 1381 to 1851, and how women's work was counted. A copy at Warwick sends on to www2.warwick.ac.uk, and one at pureadmin.qub.ac.uk; neither host is allowed"
+cite = "Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27"
+url = "https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf"
+read = "full"
+gives = "Men on the land: 69.6% in 1381, 67.1% in 1522, 44.1% about 1700, 41.9% about 1759, 34.5% about 1801, 27.2% in 1851 and 19.8% in 1871. All workers: 59.8, 58.1, 37.6, 36.0, 30.8, 23.5 and 16.9% (Tables 1 to 8). 43 in 100 people are at work to 1801 (Table 13). Women are taken to do 30% of all days worked, and their trades before 1800 are carried over from 1381 or from 1813-20."
+wanted = "The printed version, as its figures may differ from the working paper's. The copy at pureadmin.qub.ac.uk answered 503; LSE sends on to researchonline.lse.ac.uk, which is not allowed"
 
 [wrigley-davies-1997]
 cite = "E. A. Wrigley, R. S. Davies, J. E. Oeppen and R. S. Schofield, English Population History from Family Reconstitution 1580-1837 (Cambridge, 1997), Table A9.1"
@@ -281,10 +280,10 @@ gives = "Nothing yet."
 wanted = "Wages in London and the country by half century, and what a family's basket held. His data files at Nuffield College or the IISH would do"
 
 [clark-2005]
-cite = "Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005)"
-read = "unseen"
-gives = "Nothing yet."
-wanted = "Real day wages by decade, Table A2 (row 6 of the British table). The data of [ref: bouscasse-2025] would do, if its authors post it"
+cite = "Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005); his data file 'Wages 2014'"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/data.html"
+read = "full"
+gives = "Real day wages by decade, with 1400-09 as 1: farm workers 1.03 in the 1430s, 0.59 in the 1600s, 0.58 in the 1700s, 0.59 in the 1750s, 0.82 in the 1850s and 0.83 in the 1860s; building labourers 1.05, 0.65, 0.77, 0.78, 1.22 and 1.33. From the data file; the article itself was not opened."
 
 [jacks-2005]
 cite = "David Jacks, 'Intra- and international commodity market integration in the Atlantic economy, 1800-1913', Explorations in Economic History 42 (2005)"
