@@ -941,6 +941,12 @@ stands_for = "Export bans and unease whenever grain ran short at home."
 higher = "Less grain leaves."
 basis = "guess"
 
+["provision.export.reserve_food_only"]
+what = "Only food is kept back from the ships. Off, a town keeps `reserve_days` of every good, wool and cloth too."
+stands_for = "Leave to export was a matter of bread. Wool and cloth were made for the ships, and the crown lived on the duty."
+higher = "On: wool, cloth and timber go abroad whenever it pays."
+basis = "broad"
+
 ["provision.export.cargo_days"]
 what = "Days of overseas demand the quays gather."
 stands_for = "Baltic granaries that filled over winter for the spring fleet."

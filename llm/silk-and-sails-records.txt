@@ -1,8 +1,8 @@
-Version: v0.30.438
+Version: v0.30.439
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (257):
+Files here (256):
   .gitignore
   .ignore
   assets/README.md
@@ -151,7 +151,6 @@ Files here (257):
   trials/britain/f_landlords_at_home.toml
   trials/britain/h_rents_by_date.toml
   trials/britain/i_raw_cotton.toml
-  trials/britain/l_cloth_sold_by_date.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -1577,9 +1576,9 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 | `humphries-schneider-2016` | Jane Humphries and Benjamin Schneider, 'Spinning the Industrial Revolution', Oxford Economic and Social History Working Paper 145 (2016); later Economic History Review 72 (2019), 126-155. [Link](https://ora.ox.ac.uk/objects/uuid:4f321519-a0b7-4879-a521-139cbca81b25/files/r0v8380664) | In 1588 30 people span and carded 12 stone of wool a week for broadcloth, 5.6 pounds each, and 40 did 20 stone for kerseys, 7 pounds each (p. 7). From account books and workhouses later, 2.5 pounds a week, mostly finer yarn (Table 5). Some 1.2 to 1.4 million spun in the 1770s (note 57). Those pages were read. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/britain/j_cloth_from_sources.toml](../trials/britain/j_cloth_from_sources.toml) |
 | `kasahara-li-2020` | Hiroyuki Kasahara and Bingjing Li, 'Grain exports and the causes of China's Great Famine, 1959-1961: County-level evidence', Journal of Development Economics 146 (2020); working paper of 20 March 2019. [Link](https://www.asiaglobalinstitute.hku.hk/storage/app/media/APAC%20Study%20Center/pdf/20Mar2019.pdf) | Deaths in 805 counties in 1960 against calories the year before. Table A.10, column 4: 124.3 (s.e. 35.3) in 1,000 a year x ln(1500 / calories) below 1,500 a day, none above. Column 2: 70.1 below and 26.1 above. Figure 7: births rise nearly straight with ln(calories). | [crates/core/src/people.rs](../crates/core/src/people.rs); [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml); setting `people.hunger_from` |
 | `munro-2003` | John Munro, 'Luxury and Ultra-Luxury Consumption in Later Medieval and Early Modern European Dress: Relative and Real Values of Woollen Textiles in the Low Countries and England, 1330-1570', working paper tecipa-243, Department of Economics, University of Toronto (2006). [Link](https://www.economics.utoronto.ca/public/workingPapers/tecipa-243-1.pdf) | What a cloth cost to make: at Leuven in 1434 wool was 62.5%, dyes and dressing 18.0 and other work 19.5; at Ypres in 1500 wool was 52.0%, dyes and dressing 19.2, and spinning, weaving, fulling and tentering 26.2 (p. 12). A sack of 364 pounds made 4.333 broadcloths of 24 by 1.75 yards, finished at 64 pounds or 29.02 kg each. Only those pages were read. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/britain/j_cloth_from_sources.toml](../trials/britain/j_cloth_from_sources.toml); [trials/britain/l_cloth_sold_by_date.toml](../trials/britain/l_cloth_sold_by_date.toml) |
-| `munro-2005` | John Munro, 'Hanseatic Commerce in Textiles from the Low Countries and England during the Later Middle Ages: Changing Trends in Textiles, Markets, Prices, and Values, 1290-1570', working paper tecipa-303, Department of Economics, University of Toronto (2007). [Link](https://www.economics.utoronto.ca/public/workingPapers/tecipa-303.pdf) | A broadcloth took 38.2 kg of wool and two weavers at least 12 days; 26 to 30 people readied and spun its wool; about 210 working days a year and 10 cloths to a weaver. In the 1780s 364 hours at the loom and 888 before it, for 70 pounds of wool (p. 23). English wool cost 5.07 pounds a sack in 1401-05 and 4.97 in 1406-10 (Table 14); English broadcloth bought at Cambridge and Winchester 1.81 to 2.44 pounds in those years (Table 8b). Those tables and pages were read. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/britain/j_cloth_from_sources.toml](../trials/britain/j_cloth_from_sources.toml) |
+| `munro-2005` | John Munro, 'Hanseatic Commerce in Textiles from the Low Countries and England during the Later Middle Ages: Changing Trends in Textiles, Markets, Prices, and Values, 1290-1570', working paper tecipa-303, Department of Economics, University of Toronto (2007). [Link](https://www.economics.utoronto.ca/public/workingPapers/tecipa-303.pdf) | A broadcloth took 38.2 kg of wool and two weavers at least 12 days; 26 to 30 people readied and spun its wool; about 210 working days a year and 10 cloths to a weaver. In the 1780s 364 hours at the loom and 888 before it, for 70 pounds of wool (p. 23). English wool cost 5.07 pounds a sack in 1401-05 and 4.97 in 1406-10 (Table 14); English broadcloth bought at Cambridge and Winchester 1.81 to 2.44 pounds in those years (Table 8b). Those tables and pages were read. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/britain/j_cloth_from_sources.toml](../trials/britain/j_cloth_from_sources.toml); [trials/britain/m_only_food_kept_back.toml](../trials/britain/m_only_food_kept_back.toml) |
 | `munro-2011` | John Munro, working paper tecipa-440, Department of Economics, University of Toronto (17 October 2011), from Carus-Wilson and Coleman, England's Export Trade 1275-1547 (Oxford, 1963). [Link](https://www.economics.utoronto.ca/workingPapers/tecipa-440.pdf) | English wool sold abroad in sacks a year, by five years: 12,904 in 1401-05, 13,359 in 1426-30, 5,379 in 1436-40, 9,765 in 1446-50, 6,386 in 1456-60 and 8,937 in 1496-1500; 30,129 in 1361-65 (Table 4). A sack is 165.1 kg. London's cloths sold abroad fell from 127,215 in 1614 to 75,631 in 1622. Table 4 and the pages on the 17th century were read. | [open_questions.md](../docs/open_questions.md); [trials/britain/c_wool_by_date.toml](../trials/britain/c_wool_by_date.toml); [trials/britain/l_cloth_sold_by_date.toml](../trials/britain/l_cloth_sold_by_date.toml) |
-| `munro-tables` | John Munro, 'Statistical Tables on Medieval and Early-Modern Textiles for England, the Low Countries, and Italy, ca. 1280 - ca. 1580', University of Toronto (2011). [Link](https://www.economics.utoronto.ca/munro5/MedTextileStats.pdf) | Table 1: English wool and broadcloth sold abroad by five years, 1281 to 1545, and one sack of 165.45 kg counted as 4.333 broadcloths. Only Table 1 was read. It may give the cloth exports wanted for Q-086. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/britain/j_cloth_from_sources.toml](../trials/britain/j_cloth_from_sources.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/l_cloth_sold_by_date.toml](../trials/britain/l_cloth_sold_by_date.toml) |
+| `munro-tables` | John Munro, 'Statistical Tables on Medieval and Early-Modern Textiles for England, the Low Countries, and Italy, ca. 1280 - ca. 1580', University of Toronto (2011). [Link](https://www.economics.utoronto.ca/munro5/MedTextileStats.pdf) | Table 1: English wool and broadcloth sold abroad by five years, 1281 to 1545, and one sack of 165.45 kg counted as 4.333 broadcloths. Only Table 1 was read. It may give the cloth exports wanted for Q-086. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/britain/j_cloth_from_sources.toml](../trials/britain/j_cloth_from_sources.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/l_cloth_sold_by_date.toml](../trials/britain/l_cloth_sold_by_date.toml); [trials/britain/m_only_food_kept_back.toml](../trials/britain/m_only_food_kept_back.toml) |
 | `sharp-2008` | Paul Sharp, 'The long American grain invasion of Britain', Discussion Paper 08-20, Department of Economics, University of Copenhagen (2008). [Link](https://www.economics.ku.dk/research/publications/wp/2008/0820.pdf) | Britain sold more wheat than it bought until the 1760s and 70s. Wheat from abroad, of all eaten: next to none to 1765, mostly 3 to 10% from 1795 to 1830, 6 to 20% in the 1830s and 20 to 40% in the 1850s, read by eye from Figure 2, which takes 0.9 quarters a head for all. Pages 4 to 6 were read. | [trials/britain/d_wheat_by_date.toml](../trials/britain/d_wheat_by_date.toml) |
 | `sharp-thesis` | Paul Sharp, 'Wheat, Globalization and Economic History', PhD thesis, University of Copenhagen. [Link](https://www.economics.ku.dk/research/workingpapers/phdseries/phd-series_2007-/PSharp.pdf) | Wheat brought into the United Kingdom, every year from 1828 to 1869, in quarters of 4.4 hundredweight: a mean of 0.72 million a year in the 1830s, 1.94 in the 1840s, 3.68 in the 1850s and 6.66 in the 1860s (Table 3; the means are ours). Table 3 and the text beside it were read. | [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md); [trials/britain/d_wheat_by_date.toml](../trials/britain/d_wheat_by_date.toml) |
 | `wallis-2018` | Patrick Wallis, Justin Colson and David Chilosi, 'Structural change and economic growth in the British economy before the Industrial Revolution, 1500-1800', Journal of Economic History 78 (2018), 862 onward. [Link](https://pmc.ncbi.nlm.nih.gov/articles/PMC6420141/) | Men at work on the land in England: 68% in 1522 and 46% about 1700, as given there from Broadberry, Campbell and van Leeuwen; 43% about 1710 from baptisms. London: some 80,000 people in 1550 and 400,000 by 1650, 2.6% and 7.5% of England. 'Full' is for these passages; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-britain-region-425.md](../docs/reviews/2026-12-31-britain-region-425.md); [trials/britain/a_opening_1400.toml](../trials/britain/a_opening_1400.toml) |
@@ -1668,7 +1667,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 373 settings, 15 are from sources, 5 have a source they do not fit yet, 74 rest on general knowledge, 240 are guesses, and 39 are devices of the model.
+Of 374 settings, 15 are from sources, 5 have a source they do not fit yet, 75 rest on general knowledge, 240 are guesses, and 39 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -34665,6 +34664,12 @@ stands_for = "Export bans and unease whenever grain ran short at home."
 higher = "Less grain leaves."
 basis = "guess"
 
+["provision.export.reserve_food_only"]
+what = "Only food is kept back from the ships. Off, a town keeps `reserve_days` of every good, wool and cloth too."
+stands_for = "Leave to export was a matter of bread. Wool and cloth were made for the ships, and the crown lived on the duty."
+higher = "On: wool, cloth and timber go abroad whenever it pays."
+basis = "broad"
+
 ["provision.export.cargo_days"]
 what = "Days of overseas demand the quays gather."
 stands_for = "Baltic granaries that filled over winter for the spring fleet."
@@ -36008,6 +36013,11 @@ since = "1400 v0.30.264; 1850 build 4"
 why = "D-023"
 
 [[setting]]
+key = "provision.export.reserve_food_only"
+since = "v0.30.439"
+why = "D-097"
+
+[[setting]]
 key = "provision.export.quay_prices"
 since = "v0.30.191"
 why = "D-019"
@@ -36685,7 +36695,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). b to d, h, i and l have no long run"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over l (D-097, R-091). b to d, h, i and l have no long run"
 
 [[trial]]
 file = "farming/"
@@ -39833,27 +39843,6 @@ substitutes = { wool = ["cotton", 1.0] }
 name = "Bruges"
 [outside.goods]
 cotton = { price = 1.0, price_by_year = [[1784, 3.4], [1812, 1.13], [1832, 0.56]], daily = 13.8, daily_by_year = [[1760, 13.8], [1800, 275.0], [1850, 3300.0]], from_year = 1760 }
-
-===== FILE: trials/britain/l_cloth_sold_by_date.toml =====
-
-# English cloth sold abroad in the amounts of the time, by date (D-095, Q-086), where the market that
-# buys cloth takes up to 45 pieces a day at all dates. Lay over k_cloth_as_england_wore.toml.
-#
-# Amounts: broadcloths a year, means of five years: 34,570 in 1401-05, 31,746 in 1406-10, 27,183 in
-# 1411-15, 40,275 in 1421-25, 56,456 in 1441-45, 29,002 in 1461-65, 50,441 in 1476-80, 62,583 in
-# 1496-1500, 84,803 in 1506-10, 90,099 in 1516-20, 109,278 in 1536-40, 135,190 in 1546-50 and 126,595
-# in 1551-55 [ref: munro-tables, Table 1]. A cloth weighed 29.02 kg [ref: munro-2003, tables], a piece
-# is 25, and our land is 1 part in 4.67 of England's.
-# Level after 1553 for want of a reading: London alone sent 127,215 in 1614 [ref: munro-2011].
-# The price there, 1.55 times ours, stays the bundle's, a guess. So does the little cloth we buy.
-#
-# Set before any run (D-060). Foreseen: little change to 1500, as the market there takes less than
-# before but we sell it less still; from 1500 more weaving and more wool wanted, if merchants fill it.
-# Tried on 2 maps to 1420: we sell no cloth at all, with it or without (Q-096). Left as set.
-[[outside]]
-name = "Amsterdam & Seville"
-[outside.goods]
-cloth = { daily_by_year = [[1403, 23.5], [1408, 21.6], [1413, 18.5], [1423, 27.4], [1443, 38.4], [1463, 19.8], [1478, 34.4], [1498, 42.6], [1508, 57.8], [1518, 61.4], [1538, 74.4], [1548, 92.1], [1553, 86.2]] }
 
 ===== FILE: trials/bulk_ships.toml =====
 

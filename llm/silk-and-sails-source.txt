@@ -1,10 +1,10 @@
-Version: v0.30.438
+Version: v0.30.439
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (151):
+Files here (153):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -151,13 +151,15 @@ Files here (151):
   trials/britain/c_wool_by_date.toml
   trials/britain/k_cloth_as_england_wore.toml
   trials/britain/j_cloth_from_sources.toml
+  trials/britain/m_only_food_kept_back.toml
+  trials/britain/l_cloth_sold_by_date.toml
   docs/results/R-087-landlords-at-home.md
   docs/results/R-086-britain-opening.md
   docs/results/R-085-gate-m-district-fields.md
   docs/results/R-084-gate-m-ground-as-in-history.md
   docs/results/R-083-gate-m-diminishing-returns.md
 
-Not here, but in llm/silk-and-sails-records.txt (257). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (256). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -306,7 +308,6 @@ Not here, but in llm/silk-and-sails-records.txt (257). They exist, and are not m
   trials/britain/f_landlords_at_home.toml
   trials/britain/h_rents_by_date.toml
   trials/britain/i_raw_cotton.toml
-  trials/britain/l_cloth_sold_by_date.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -1347,12 +1348,12 @@ Nothing at present.
 | Q-088 | **How is meat carved out of grain?** Animal foods gave 292 of 1,760 calories a head in 1420–29, 17%, and 11 to 13% in 1600 and 1700 [ref: broadberry-2010, Table 19]. A calorie of them was worth some 3 times one of grain in the 1690s and more in the 1450s, by Tables 9 and 19 there; the sum is ours. Known: with animals the farms must feed as many in all as now, so grain has to give less. **Found** (v0.30.431): a day with herds gave 0.31 of the food of a day at the plough about 1500, and grassland 0.12 of the food an acre [ref: allen-2005, Tables 1, 4 and 12]; built as a trial, `britain/e_meat_and_dairy` (D-084). The price of 3 times grain holds for 1400 too: the larger sum for the 1450s leans on one decade's mutton, and meat against crops moved little [ref: clark-agprice, appendix table 4]. Still guessed: how long it keeps, that herds give the same all year, and that rich and poor ate the same share. Our sheep give 2.9 times England's wool as it is, 269 units a day by 1430 for 94 in 1400–09 (Table 7 there; 2 maps), so nothing can be laid on top of them |
 | Q-089 | **How much of England was common, and who could use it?** 35% about 1500 (20 to 50), 27% about 1600, 22% about 1700 and 5% by 1830, most of it open fields and stinted pasture whose use was owned; free to all were under 5% [ref: clark-commons, Tables 6 and 9]. Others have far more: 55% open in 1500 by Wordie, not opened. The two differ on when it was enclosed as well: by Clark little from 1600 to 1750. And how much did the poor lose by it? |
 | Q-090 | **Why does no city pull ahead, though London opens as the one great town?** In R-086 the largest town holds 5.0% of people in 1600 and 3.3% in 1700, where London went from 5 to over 10. Not looked into: the crown spends where it sits, but little; one port is not better placed than the next; and nothing draws the trade of the whole country to one place **Found since (v0.30.432):** London opened as a great town on rents that were never the crown's (D-085). Without them it has 1.5% of people by 1420, not 2.4. What truly fed it is still wanted: rents and tithes went from 19% of farm incomes in 1500 to 50% in 1700 [ref: allen-2005, Table 9], where ours stay at 25% for ever, and gentry came to spend them in London. What share they spent there no source here says **R-087:** with rents at home London has 3.4 to 3.7% from 1600 on |
-| Q-091 | **Why do our people eat so little meat?** With the herds of D-084 they get 6% of meals from it, where England had 17% (2 maps, to 1450). My first answer, that grain is dear and people poor, was wrong (v0.30.432). Asked at every purchase, to 1420: only 8% is not bought for want of coin, and 75% because meat costs 6 times the cheapest meal and not 3. In the villages grain lies unsold at half its usual price, while towns pay several times more. So grain does not get out of the villages. Three causes found, each a fault of scale: **a fifth of all farm earnings went to London** (D-085); **a carter had to earn the food of 200 people** (Q-069, D-086); and carriers chase the same news, so that 9 in 10 with iron and 7 in 10 with cloth or wool find the price below what they paid, and a third stand waiting. The third is open. **The waiting is a sign and not the harm (v0.30.433):** let carriers sell at any price and those standing fall from 40 to 15%, but grain is 0.7 times further apart between towns, and cloth and tools fall by 1.1 and 2.6 points (4 maps, 20 years), so the rule stays. A quarter of the waiting goes if carriers count loads that left their own market before them (one world, one year); that has no source, so it is kept apart on a branch. Wanted: how carriers and merchants shared news, as in Hanham, The Celys and their World. **The third of the meat not eaten spoils (30%, 2 maps, 1420)**, unsold in the villages it is made in. Its loss of half a percent a day in a market is a guess, taken from salted fish |
+| Q-091 | **Why do our people eat so little meat?** With the herds of D-084 they get 6% of meals from it, where England had 17% (2 maps, to 1450). My first answer, that grain is dear and people poor, was wrong (v0.30.432). Asked at every purchase, to 1420: only 8% is not bought for want of coin, and 75% because meat costs 6 times the cheapest meal and not 3. In the villages grain lies unsold at half its usual price, while towns pay several times more. So grain does not get out of the villages. Three causes found, each a fault of scale: **a fifth of all farm earnings went to London** (D-085); **a carter had to earn the food of 200 people** (Q-069, D-086); and carriers chase the same news, so that 9 in 10 with iron and 7 in 10 with cloth or wool find the price below what they paid, and a third stand waiting. The third is open. **The waiting is a sign and not the harm (v0.30.433):** let carriers sell at any price and those standing fall from 40 to 15%, but grain is 0.7 times further apart between towns, and cloth and tools fall by 1.1 and 2.6 points (4 maps, 20 years), so the rule stays. A quarter of the waiting goes if carriers count loads that left their own market before them (one world, one year); that has no source, so it is kept apart on a branch. Wanted: how carriers and merchants shared news, as in Hanham, The Celys and their World. **The third of the meat not eaten spoils (30%, 2 maps, 1420)**, unsold in the villages it is made in. Its loss of half a percent a day in a market is a guess, taken from salted fish **Eating more where it is cheap** does not help (D-096). How much less meat people bought as it grew dearer has no source here yet: wanted, Gazeley and Newell, IZA paper 7275, and Clark, Huberman and Lindert 1995 |
 | Q-092 | **Do our people want too much cloth?** The pack's usual amount, 214 units a day for 4,460 heads, takes 274 of wool. England made 94 for as many people in 1400–09 [ref: broadberry-2010, Table 7] and sold 25 of it abroad [ref: munro-2011, Table 4]. So that much cloth can never be had from England's sheep, and "cloth wanted that was had" is too low by that in every British run. Linen is in our cloth and not in that wool, and how much there was is not known. Wanted: cloth used a head about 1400 **Yes (v0.30.436):** some 79 pieces a day were used at home by as many people, 0.37 of what the pack wants, once cloth sold abroad is taken off [ref: munro-tables, Table 1]. In `trials/britain/k_cloth_as_england_wore.toml` (D-093). Still open: linen and homespun, which would raise it, and how rich and poor differed |
 | Q-093 | **Should rents go by date?** Rents and tithes were 37% of farm incomes in England in 1300, 19% in 1500, 50% in 1700, 46% in 1750 and 1800 and 45% in 1850 [ref: allen-2005, Table 9]; ours are 25% throughout. They rise as people press on the land, so a rule might give them of itself. It bears on who has coin for town goods, and on London (Q-090). Wanted: where landlords lived and spent, by date **Built, off (v0.30.433):** `ownership.tithe_by_year`, `trials/britain/h_rents_by_date.toml` (D-088). Between 1300 and 1500 it is a straight line, though rents fell mostly after 1348. **Ploughland and grass paid unlike rents (v0.30.437):** for a day's work, grass paid 0.87 times what ploughland did in 1300, 0.72 in 1500, 1.6 in 1700, 2.2 in 1750, 1.9 in 1800 and 1.3 in 1850 [ref: allen-2005, Tables 1, 4, 10], worked out from acres, days and rents an acre. So a rule that rents grass dearer than ploughland is wrong for 1400 and may matter from 1700. To do, once R-089 shows what herds do after 1700: a rent share by kind of land and date |
 | Q-094 | **Are wool and spinning far too cheap in our cloth?** Yes (v0.30.435). **Price:** wool cost 24 times as much as wheat by weight in 1401-10 [ref: munro-2005, Table 14] [ref: clark-agprice, appendix table 1], where ours costs 1.7 times. In v0.30.434 I wrote 41 times, from Clark's wool: that is too much for common cloth, as the wool in a broadcloth would then cost more than the cloth. **Hands:** 4.3 spinners to a weaver [ref: humphries-schneider-2016] [ref: munro-2005], where ours has 1.1. **Weight:** 33 kg of wool to 25 kg of cloth [ref: munro-2003], where ours takes 64. All three are put right in `trials/britain/j_cloth_from_sources.toml` (D-092), off. Still open: linen and coarse cloth, which are in our cloth and not in these figures; how many days spinners worked; dyes, a fifth of the price, which our world lacks; and wool, yarn and cloth by date after 1500. Wanted: Munro, 'Medieval Woollens', Cambridge History of Western Textiles (2003); Muldrew, 'Th'ancient Distaff and Whirling Spindle', Economic History Review 65 (2012) |
 | Q-095 | **Why did all prices double when wool and cloth grew dearer?** Answered (v0.30.436), and not as I first wrote: the rule that a market with more coin asks more is not the cause. It moved prices from 0.74 to 0.84 of usual, while grain went from 0.86 to 2.72. Grain was scarcer. People wanted over twice the cloth England used (Q-092), so wool stood at 3.5 times its usual price, and hands left the plough for the herds until grain paid as well. With cloth wanted as England used it (D-093) grain is at 1.15. A part stays: a day with the herds earns 43 at usual prices and one at the plough 37 (47 and 32 before D-094 put a figure right). I took the gap for rent that our herdsman keeps, and that was wrong too: about 1500 grass paid 0.72 times as much rent for a day's work as ploughland [ref: allen-2005, Tables 1, 4, 10]. The figures come from different studies, and a gap of a sixth is within what they can tell |
-| Q-096 | **Why does our England sell almost no wool or cloth abroad?** On 2 maps, 1405 to 1420, with every British trial laid on, 0 to 1.4 units of wool a day go abroad and under 0.1 pieces of cloth, where England sent 27 and 23 on our land [ref: munro-tables, Table 1]. It buys 1 to 10 pieces of cloth and sells 10 to 160 of grain instead. What is seen so far: our herds give some 57 units of wool where England's gave 94, and all of it is wanted at home, so wool and cloth stand above their usual price and a ship gains little; and two of our three markets abroad sell cloth at 0.7 and 0.8 of the usual price, a guess from the first pack, though England was the one that sold. To do: how prices abroad stood to English ones about 1400, wool and cloth, with duty and freight (Munro has wool with duty, and both on the same markets); then more wool, which hangs on Q-091. It bears on ports, on London and on the coin in the country |
+| Q-096 | **Why does our England sell almost no wool or cloth abroad?** On 2 maps, 1405 to 1420, with every British trial laid on, 0 to 1.4 units of wool a day go abroad and under 0.1 pieces of cloth, where England sent 27 and 23 on our land [ref: munro-tables, Table 1]. **My first answer, that a ship gains little by it, was wrong for wool (v0.30.439):** Antwerp pays 290 to 430 for a unit that costs 90 to 160 in our cheaper towns, and has the coin. Causes found: **(1) every town kept 60 days of wool and cloth from the ships**, a rule meant for grain (D-097); without it 0.1 to 2.4 go. **(2) Too few ships, nearly empty:** some 9, with 20 units of wool in a hold of 1,600, a third of their days at sea with nothing aboard (one map, 1404 to 1408), as each port has 30 to 70 units and a ship loads one port's. London gathers 300 to 400 for the ships, but asks 170 to 260 for it, so near to what Antwerp pays that little is left. To do: how exporters bought and lent on wool, and what a wool ship held (Hanham, The Celys and their World, wanted), before any rule. **(3) Cloth** costs as much here as there: two of the three markets abroad sell it at 0.7 and 0.8 of the usual price, a guess of the first pack. What English cloth fetched abroad against home is not in what we have; Munro gives what it was worth as it left. **(4) The duty is not in the world:** Antwerp's price stands for one with 43 to 54% of the home price paid to the crown on it [ref: munro-2005, Table 14]. It bears on ports, on London and on the coin in the country |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -2995,6 +2996,13 @@ pub struct Dealing {
     pub payout_days: u64,
 }
 
+impl Export {
+    /// Days of its own use of this good that a town keeps back.
+    pub fn keeps(&self, good: &Good) -> f64 {
+        if self.reserve_food_only && good.food <= 0.0 { 0.0 } else { self.reserve_days }
+    }
+}
+
 /// How large towns are fed.
 /// Port merchants who gather cargoes inland for the ships.
 #[derive(Clone, Debug, Deserialize)]
@@ -3002,6 +3010,9 @@ pub struct Dealing {
 pub struct Export {
     /// Days of its own use a supplier keeps back: only what is above this goes.
     pub reserve_days: f64,
+    /// Whether that holds for food alone. Otherwise it holds for every good.
+    #[serde(default)]
+    pub reserve_food_only: bool,
     /// Days of what the markets over the sea buy that the quays gather, between
     /// them.
     pub cargo_days: f64,
@@ -12880,7 +12891,7 @@ impl World {
         let town = &self.settlements[from];
         let reserve = self.config.provision.as_ref().and_then(|p| p.export.as_ref());
         match reserve {
-            Some(rules) if town.outside.is_none() && self.settlements[to].outside.is_some() => (town.stock[g] - town.daily[g] * rules.reserve_days).max(0.0),
+            Some(rules) if town.outside.is_none() && self.settlements[to].outside.is_some() => (town.stock[g] - town.daily[g] * rules.keeps(&self.config.goods[g])).max(0.0),
             _ => f64::INFINITY,
         }
     }
@@ -12906,6 +12917,7 @@ impl World {
             if cargo <= 0.0 {
                 continue;
             }
+            let keep_days = export.keeps(&self.config.goods[g]);
             // The best that is paid for it over the sea.
             let fetches = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_some() && self.abroad_room(s, g) > 0.0).map(|s| self.price(s, g) * self.bid()).fold(0.0, f64::max);
             for port in 0..self.settlements.len() {
@@ -12915,7 +12927,7 @@ impl World {
                 let have = self.settlements[port].stock[g] + self.coming(port, g);
                 let wanted = (cargo - have).min(self.room_unspoken_for(port, g)) / rules.order_days;
                 if wanted > 0.0 {
-                    self.order(port, g, wanted, fetches / margin, export.reserve_days, true);
+                    self.order(port, g, wanted, fetches / margin, keep_days, true);
                 }
             }
         }
@@ -12997,6 +13009,31 @@ impl World {
             let sent = Shipment { from, to: city, good: g, amount: sound, arrives: 0, stored: false, days, fee: carriage, by: Carrier::Waiting, tithe: false };
             self.send(sent);
         }
+    }
+}
+
+#[cfg(test)]
+mod kept_back {
+    use crate::{Config, World};
+
+    #[test]
+    fn a_reserve_for_food_lets_wool_go_over_the_sea() {
+        let spare = |food_only: bool| {
+            let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+            c.labour.settle_days = 0;
+            c.provision.as_mut().unwrap().export.as_mut().unwrap().reserve_food_only = food_only;
+            let mut w = World::new(c);
+            let abroad = w.settlements.iter().position(|t| t.outside.is_some()).unwrap();
+            let [wool, grain] = ["wool", "grain"].map(|n| w.config.good_index(n).unwrap());
+            for g in [wool, grain] {
+                // Ten days of what the town uses.
+                w.settlements[0].daily[g] = 2.0;
+                w.settlements[0].stock[g] = 20.0;
+            }
+            (w.to_spare(0, abroad, wool), w.to_spare(0, abroad, grain))
+        };
+        assert_eq!(spare(false), (0.0, 0.0));
+        assert_eq!(spare(true), (20.0, 0.0));
     }
 }
 
@@ -17860,7 +17897,7 @@ fn port_merchants_buy_for_the_ships_only_what_a_town_can_spare() {
         c.market.export_demand = 0.0;
         let p = c.provision.as_mut().unwrap();
         p.from_people = u32::MAX;
-        p.export = Some(sim_core::config::Export { reserve_days: reserve, cargo_days: 40.0, quay_prices: false });
+        p.export = Some(sim_core::config::Export { reserve_days: reserve, reserve_food_only: false, cargo_days: 40.0, quay_prices: false });
         // Merchants set the size of port that gathers, so keep their rules.
         c.merchants = pack(0).merchants;
         let w = run(c, 360);
@@ -36803,6 +36840,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `market.least_people_priced` | 1 | 1 | 20 | v0.30.264 | D-023 | Smallest town size used in pricing (1 = no floor) |
 | `market.room_grows` | false | false | true | v0.30.264 | D-023 | Free stalls and berths as a town grows |
 | `market.price_elasticity` | 1.0 | 1.0 | required | 1400 v0.30.264; 1850 build 4 | D-023 | How hard prices answer scarcity |
+| `provision.export.reserve_food_only` | false | false | false | v0.30.439 | D-097 | Only food is kept back from the ships. Off, a town keeps `reserve_days` of every good, wool and cloth too |
 | `provision.export.quay_prices` | true | false | false | v0.30.191 | D-019 | A glut on a quay sells at a price ships can pay |
 | `market.freight_by_vehicle` | true | true | false | v0.30.163 | D-012 | Food orders and merchants pay by the vehicle that does the run |
 | `market.credit_floats` | 64.0 | 64.0 | none | v0.30.170 | D-013 | A market in debt pays less, down to nothing at this many floats |
@@ -36943,7 +36981,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
-| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). b to d, h, i and l have no long run | several |
+| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over l (D-097, R-091). b to d, h, i and l have no long run | several |
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
@@ -36976,7 +37014,9 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
-| D-095 | v0.30.438 | agent, on Q-086 | English cloth sold abroad by date, 1401 to 1555, from Munro's table [ref: munro-tables, Table 1], in `trials/britain/l_cloth_sold_by_date.toml`, off. Tried on 2 maps, 1405 to 1420, over all the British trials: none is sold, with or without it, so it changes nothing that can be told from chance and gets no long run. Why nothing is sold is Q-096. | Q-086, Q-096 | under test |
+| D-097 | v0.30.439 | agent, on Q-096 | **Only food is kept back from the ships** (`provision.export.reserve_food_only`, off), tried in `trials/britain/m_only_food_kept_back.toml`. The packs keep 60 days' use of every good at home, a rule whose reason was grain. No port holds 60 days of wool, so none could leave at any price. Wool was not held back so: England sent 13,000 sacks a year about 1405 [ref: munro-tables, Table 1] and paid 43 to 45% of the price in duty [ref: munro-2005, Table 14]. On 4 maps to 1420, over every British trial: needs other than food met +2.8 points and holds filled +5 points, both on 4 of 4; industry -0.6 on 3 of 4; the rest noise. Wool abroad only 0.1 to 2.4 units a day (foreseen 25). Long run: R-091. | Q-096, Q-086 | under test |
+| D-096 | v0.30.439 | agent, on Q-091 | More meat eaten where it is cheap, as less is where it is dear: **tried and taken out again.** 7.7% of meals without it and 7.9 with it (2 maps, 1420), which cannot be told from chance, as even the cheapest town asks nearly 3 times grain for it. It would have added a guess to the engine for nothing. | Q-091 | dropped |
+| D-095 | v0.30.438 | agent, on Q-086 | English cloth sold abroad by date, 1401 to 1555, from Munro's table [ref: munro-tables, Table 1], in `trials/britain/l_cloth_sold_by_date.toml`, off. Tried on 2 maps, 1405 to 1420, over all the British trials: none is sold, with or without it, so it changes nothing that can be told from chance and gets no long run. Why nothing is sold is Q-096; one cause is mended in D-097. | Q-086, Q-096 | under test |
 | D-094 | v0.30.437 | agent, putting right D-084 | The meat and dairy trial took England's ploughland of 1500 for 12.0 million acres. That is 1300; 1500 had 9.0 [ref: allen-2005, Table 1]. So a ploughman makes 7.7 units and not 6.7, a herdsman 0.94 meals and not 1.09, and grass alone gives 1.36 times what the mix does and not 1.48. No long run had used it: R-089 and R-090 were still waiting. The start checks were done again. Meat, 2 maps: 6.3% of meals, and 7.4 with the two cloth trials (5.7 and 7.0 before). The pair of D-092 and D-093 on 4 maps: cloth had 23 to 77% of what is wanted, other needs by value 38 to 69%, work in crafts 11.9 to 13.4%, nothing clearly worse, and the rise in sickness seen under D-093 is not there, so it was chance. Step 3 of D-083, ploughland against pasture by rent, is put off: the sources speak against it for 1400 (Q-093). | Q-091, Q-093, Q-095 | under test |
 | D-093 | v0.30.436 | agent, on Q-092 and Q-095 | People want as much cloth as England used about 1400: its wool less what went abroad, less the cloth that went abroad [ref: broadberry-2010, Table 7] [ref: munro-tables, Table 1]. In `trials/britain/k_cloth_as_england_wore.toml`, off, to be laid over D-092 and not read without it. The two together on 4 maps over 20 years, over meat and dairy with rents at home: cloth had 17 to 73% of what is wanted, of which cutting the want alone would give 45; other needs by value 35 to 65%; food 98.1 to 98.4%; tools, hungry towns, grain prices and hunger deaths no worse, so what D-092 did badly is gone; people in towns of 5,000 and more 7.5 to 5.4%, where England had 5 to 8 about 1430. More died of sickness on 3 of 4 maps, within the noise. R-090 is now this pair, over R-089. | Q-092, Q-094, Q-095 | under test |
 | D-092 | v0.30.435 | agent, on Q-094 | Wool, spinning and cloth are set together from cloth accounts, in `trials/britain/j_cloth_from_sources.toml`, off: weights, hands and prices of 1401-10 [ref: munro-2003] [ref: munro-2005] [ref: humphries-schneider-2016]. The sources bear each other out: wool comes to 53% of a cloth's cost and work to 28%, where Ypres had 52.0 and 26.2, and spinners to 4.3 for each weaver. On 4 maps over 20 years, over meat and dairy with rents at home: cloth had 17 to 38% of what is wanted, 28% more of it made, work in crafts 11.6 to 15.1%, households' coin more evenly held (Gini 0.83 to 0.70). On 2 maps meat goes from 5.7 to 9.1% of meals, spoiling less (Q-091), and spinners from 0.8 to 3.1% of people. **Against it:** all prices double (Q-095), fewer tools are had (82 to 58%), and 2.6 towns a year go hungry where 0.6 did, though no more die. Nothing is moved for that (D-060). The cause was found next: D-093. | Q-091, Q-094, Q-095 | under test |
@@ -37190,13 +37230,15 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 #
 # The owner let R-085 go and dropped R-044, R-045, R-046 and R-048 on 31 December (D-078). The
 # held ones wait. To let a run go again, take "# HELD " off its line.
-# R-088 to R-090: the owner let the 845 run again ("Use the 845 if needed", D-087). Judged by section 8 of the benchmarks.
+# R-088 to R-091: the owner let the 845 run again ("Use the 845 if needed", D-087). Judged by section 8 of the benchmarks.
 # R-088: the same with carters who live on a household's food, and plague for that traffic (Q-069, D-086)
 R-088-carters-and-landlords | Britain: rents at home, carters on a household's living and plague by load, over England's opening and the bundle of R-086, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/g_carters_and_landlords.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
 # R-089: meat and dairy over that, with wool sold abroad by date (Q-088, D-084)
 R-089-meat-and-dairy | Britain: meat and dairy carved out of grain, over dated wool, rents at home, carters on a household's living and the bundle of R-086, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/e_meat_and_dairy.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
 # R-090: wool, spinning and cloth from cloth accounts, over R-089's bundle; its first column has them alone, and the change is people wanting as much cloth as England used (Q-092, Q-094, D-092, D-093)
 R-090-cloth-as-england-wore | Britain: as much cloth wanted as England used, over wool, spinning and cloth from cloth accounts, meat and dairy, dated wool, rents at home, carters on a household's living and the bundle of R-086, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/k_cloth_as_england_wore.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
+# R-091: wool and cloth may leave as they did in history, over R-090's bundle (Q-096, D-097)
+R-091-only-food-kept-back | Britain: only food kept back from the ships, over cloth sold abroad by date, as much cloth wanted as England used, wool, spinning and cloth from cloth accounts, meat and dairy, dated wool, rents at home, carters on a household's living and the bundle of R-086, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/m_only_food_kept_back.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/l_cloth_sold_by_date.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
 # R-068 to R-070: what if traders carry ordered food for pay, at the packs' rate and at one that pays? (D-052, Q-061)
 # HELD R-068-freight-that-pays | The same, for freight that pays for the vehicle, 1400, 30 years | target/abl/scorecard trials/cargoes/c_freight_that_pays.toml --maps 8 --lucks 3
 # HELD R-069-freight-by-traders-1850 | Traders carry orders and merchants' cargoes for pay, 1850, 30 years | target/abl/scorecard trials/cargoes/b_by_traders.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
@@ -38381,6 +38423,46 @@ per_worker = 3.18
 name = "spinner"
 inputs = { wool = 0.6 }
 per_worker = 0.81
+
+===== FILE: trials/britain/m_only_food_kept_back.toml =====
+
+# Only food is kept back from the ships, no longer wool and cloth (D-097, Q-096). Lay over
+# l_cloth_sold_by_date.toml and all it lies on.
+#
+# The packs let nothing leave for abroad but what a town holds beyond 60 days of its own use. That
+# stands for bans on selling grain when it ran short. Our ports hold far less than 60 days of wool,
+# so none could go, though Antwerp pays 2 to 3 times the price here. England sent 13,000 sacks a year
+# about 1405, a quarter to a third of the wool [ref: munro-tables, Table 1], and paid 43 to 45% of
+# its price in duty to do so [ref: munro-2005, Table 14].
+#
+# Set before any run (D-060). Foreseen: wool goes abroad up to the 25 units a day that the market
+# there takes; wool dearer here, so cloth dearer and less of it had; more kept in herds, slowly; more
+# coin in the country. Little cloth sold, as it costs as much here as there.
+# Found on 3 maps, 1405 to 1420: 0.1 to 2.4 units of wool a day, not 25. The ships are few and carry
+# some 20 units in a hold of 1,600 (Q-096). Left as set.
+[provision.export]
+reserve_food_only = true
+
+===== FILE: trials/britain/l_cloth_sold_by_date.toml =====
+
+# English cloth sold abroad in the amounts of the time, by date (D-095, Q-086), where the market that
+# buys cloth takes up to 45 pieces a day at all dates. Lay over k_cloth_as_england_wore.toml.
+#
+# Amounts: broadcloths a year, means of five years: 34,570 in 1401-05, 31,746 in 1406-10, 27,183 in
+# 1411-15, 40,275 in 1421-25, 56,456 in 1441-45, 29,002 in 1461-65, 50,441 in 1476-80, 62,583 in
+# 1496-1500, 84,803 in 1506-10, 90,099 in 1516-20, 109,278 in 1536-40, 135,190 in 1546-50 and 126,595
+# in 1551-55 [ref: munro-tables, Table 1]. A cloth weighed 29.02 kg [ref: munro-2003, tables], a piece
+# is 25, and our land is 1 part in 4.67 of England's.
+# Level after 1553 for want of a reading: London alone sent 127,215 in 1614 [ref: munro-2011].
+# The price there, 1.55 times ours, stays the bundle's, a guess. So does the little cloth we buy.
+#
+# Set before any run (D-060). Foreseen: little change to 1500, as the market there takes less than
+# before but we sell it less still; from 1500 more weaving and more wool wanted, if merchants fill it.
+# Tried on 2 maps to 1420: we sell no cloth at all, with it or without (Q-096). Left as set.
+[[outside]]
+name = "Amsterdam & Seville"
+[outside.goods]
+cloth = { daily_by_year = [[1403, 23.5], [1408, 21.6], [1413, 18.5], [1423, 27.4], [1443, 38.4], [1463, 19.8], [1478, 34.4], [1498, 42.6], [1508, 57.8], [1518, 61.4], [1538, 74.4], [1548, 92.1], [1553, 86.2]] }
 
 ===== FILE: docs/results/R-087-landlords-at-home.md =====
 

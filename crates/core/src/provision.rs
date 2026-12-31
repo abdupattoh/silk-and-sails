@@ -195,7 +195,7 @@ impl World {
         let town = &self.settlements[from];
         let reserve = self.config.provision.as_ref().and_then(|p| p.export.as_ref());
         match reserve {
-            Some(rules) if town.outside.is_none() && self.settlements[to].outside.is_some() => (town.stock[g] - town.daily[g] * rules.reserve_days).max(0.0),
+            Some(rules) if town.outside.is_none() && self.settlements[to].outside.is_some() => (town.stock[g] - town.daily[g] * rules.keeps(&self.config.goods[g])).max(0.0),
             _ => f64::INFINITY,
         }
     }
@@ -221,6 +221,7 @@ impl World {
             if cargo <= 0.0 {
                 continue;
             }
+            let keep_days = export.keeps(&self.config.goods[g]);
             // The best that is paid for it over the sea.
             let fetches = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_some() && self.abroad_room(s, g) > 0.0).map(|s| self.price(s, g) * self.bid()).fold(0.0, f64::max);
             for port in 0..self.settlements.len() {
@@ -230,7 +231,7 @@ impl World {
                 let have = self.settlements[port].stock[g] + self.coming(port, g);
                 let wanted = (cargo - have).min(self.room_unspoken_for(port, g)) / rules.order_days;
                 if wanted > 0.0 {
-                    self.order(port, g, wanted, fetches / margin, export.reserve_days, true);
+                    self.order(port, g, wanted, fetches / margin, keep_days, true);
                 }
             }
         }
@@ -312,6 +313,31 @@ impl World {
             let sent = Shipment { from, to: city, good: g, amount: sound, arrives: 0, stored: false, days, fee: carriage, by: Carrier::Waiting, tithe: false };
             self.send(sent);
         }
+    }
+}
+
+#[cfg(test)]
+mod kept_back {
+    use crate::{Config, World};
+
+    #[test]
+    fn a_reserve_for_food_lets_wool_go_over_the_sea() {
+        let spare = |food_only: bool| {
+            let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+            c.labour.settle_days = 0;
+            c.provision.as_mut().unwrap().export.as_mut().unwrap().reserve_food_only = food_only;
+            let mut w = World::new(c);
+            let abroad = w.settlements.iter().position(|t| t.outside.is_some()).unwrap();
+            let [wool, grain] = ["wool", "grain"].map(|n| w.config.good_index(n).unwrap());
+            for g in [wool, grain] {
+                // Ten days of what the town uses.
+                w.settlements[0].daily[g] = 2.0;
+                w.settlements[0].stock[g] = 20.0;
+            }
+            (w.to_spare(0, abroad, wool), w.to_spare(0, abroad, grain))
+        };
+        assert_eq!(spare(false), (0.0, 0.0));
+        assert_eq!(spare(true), (20.0, 0.0));
     }
 }
 

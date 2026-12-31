@@ -1,0 +1,16 @@
+# Only food is kept back from the ships, no longer wool and cloth (D-097, Q-096). Lay over
+# l_cloth_sold_by_date.toml and all it lies on.
+#
+# The packs let nothing leave for abroad but what a town holds beyond 60 days of its own use. That
+# stands for bans on selling grain when it ran short. Our ports hold far less than 60 days of wool,
+# so none could go, though Antwerp pays 2 to 3 times the price here. England sent 13,000 sacks a year
+# about 1405, a quarter to a third of the wool [ref: munro-tables, Table 1], and paid 43 to 45% of
+# its price in duty to do so [ref: munro-2005, Table 14].
+#
+# Set before any run (D-060). Foreseen: wool goes abroad up to the 25 units a day that the market
+# there takes; wool dearer here, so cloth dearer and less of it had; more kept in herds, slowly; more
+# coin in the country. Little cloth sold, as it costs as much here as there.
+# Found on 3 maps, 1405 to 1420: 0.1 to 2.4 units of wool a day, not 25. The ships are few and carry
+# some 20 units in a hold of 1,600 (Q-096). Left as set.
+[provision.export]
+reserve_food_only = true

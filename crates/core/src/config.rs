@@ -953,6 +953,13 @@ pub struct Dealing {
     pub payout_days: u64,
 }
 
+impl Export {
+    /// Days of its own use of this good that a town keeps back.
+    pub fn keeps(&self, good: &Good) -> f64 {
+        if self.reserve_food_only && good.food <= 0.0 { 0.0 } else { self.reserve_days }
+    }
+}
+
 /// How large towns are fed.
 /// Port merchants who gather cargoes inland for the ships.
 #[derive(Clone, Debug, Deserialize)]
@@ -960,6 +967,9 @@ pub struct Dealing {
 pub struct Export {
     /// Days of its own use a supplier keeps back: only what is above this goes.
     pub reserve_days: f64,
+    /// Whether that holds for food alone. Otherwise it holds for every good.
+    #[serde(default)]
+    pub reserve_food_only: bool,
     /// Days of what the markets over the sea buy that the quays gather, between
     /// them.
     pub cargo_days: f64,
