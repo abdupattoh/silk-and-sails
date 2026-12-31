@@ -1,8 +1,8 @@
-Version: v0.30.416
+Version: v0.30.417
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (221):
+Files here (222):
   .gitignore
   .ignore
   assets/README.md
@@ -172,6 +172,7 @@ Files here (221):
   trials/farming/c_barns.toml
   trials/farming/e_gardens_high.toml
   trials/farming/i_methods_from_1600.toml
+  trials/farming/j_crowding_by_ground.toml
   trials/fish/b_fish_feeds_less.toml
   trials/forest_limits.toml
   trials/grain/a_tithe_in_sheaves.toml
@@ -916,7 +917,7 @@ rule that is missing has not been checked, so take its shape for a guess (Q-073)
 | Rule | Form | Reference for the shape | Basis |
 | --- | --- | --- | --- |
 | Deaths from hunger by calories (`people.hunger_from`), people.rs | `rate x ln((1 - from) / (1 - share missed))`, by trade; none below `from` | [ref: kasahara-li-2020, Table A.10, column 4]; need of 1,871 calories [ref: meng-qian-yared-2015]. Held below a hundredth of the need, far outside the study | sourced |
-| What a farm hand wins (`labour.land_weight`), land.rs | `per_worker x (hands on a tile / those of the first year) ^ -weight`, by town; a town founded later is held against the ground of all | Labour and land in England, 1250 to 1870 [ref: bouscasse-2025, page 869]. Measured for a country, used here for each town | sourced |
+| What a farm hand wins (`labour.land_weight`), land.rs | `per_worker x (hands on a tile / those of the first year) ^ -weight`, by town; a town founded later is held against the ground of all. With `labour.crowd_by_ground` each kind of field work is told by its own hands on its own ground | Labour and land in England, 1250 to 1870 [ref: bouscasse-2025, page 869]. Measured for a country, used here for each town | sourced |
 | Deaths from hunger (the packs), people.rs | in step with the meals the town misses | None, and sources speak against it: [ref: mokyr-ograda-2002], [ref: lee-1981] | guess |
 | Cottage gardens (`people.garden_share`), production.rs | `share x min(1, garden_heads / heads)` of all meals, after what was set by of one's own harvest | The share: [ref: dyer-1989], [ref: muldrew-2011], [ref: dyer-2006]. That it is the same in every season and year, and how it thins out in towns: none (Q-074) | guess |
 | Births (`people.births_per_year`), people.rs | in step with the share of meals had of late | Nearly straight with ln(calories) [ref: kasahara-li-2020, Figure 7]; they fall in dear years [ref: lee-1981], [ref: galloway-1988] | broad |
@@ -1248,8 +1249,8 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 
 | Id | Study | What we take from it | Used by |
 | --- | --- | --- | --- |
-| `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); setting `labour.land_weight` |
-| `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/farming/g_ground_as_in_history.toml](../trials/farming/g_ground_as_in_history.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml) |
+| `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.land_weight` |
+| `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/farming/g_ground_as_in_history.toml](../trials/farming/g_ground_as_in_history.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.crowd_by_ground` |
 | `davenport-2019` | Romola Davenport, 'Urbanisation and mortality in Britain, c.1800-1850', Economic History Review (2019), open access manuscript. [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportechr2019foropenaccess.pdf) | By c.1800 cities in Britain and parts of north-west Europe could keep up and increase their numbers by themselves. Manchester's inner districts 35 deaths in 1,000 in 1837-44, against 21 in its rural ones. | [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
 | `davenport-2020` | Romola Davenport, 'Mortality, migration and epidemiological change in English cities, 1600-1870', author's manuscript (about 2020). [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportsubmitted.pdf) | More burials than baptisms in towns, above all c.1650-1770 (page 6). Life expectancy at birth 37 to 40 in the early 1600s, worse c.1650-1740, better after, level c.1820-70. By the mid-19th century even the worst cities grew by themselves. | [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
 | `davenport-2024` | Romola Davenport, 'Why were Hansel and Gretel not English?', Cambridge Group for the History of Population and Social Structure, 29 August 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/08/29/hansel-and-gretel/) | About 10% of the English died in 1315-22; about 1% in 1597; perhaps 10% in France and Scotland in the 1690s. At least two failed harvests in a row for a famine. | [crates/core/examples/famine.rs](../crates/core/examples/famine.rs); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-famine-sources-397.md](../docs/reviews/2026-12-31-famine-sources-397.md); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml) |
@@ -1301,7 +1302,7 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 
 ## How much has a source
 
-Of 366 settings, 14 are from sources, 5 have a source they do not fit yet, 72 rest on general knowledge, 240 are guesses, and 35 are devices of the model.
+Of 367 settings, 14 are from sources, 5 have a source they do not fit yet, 73 rest on general knowledge, 240 are guesses, and 35 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -32225,6 +32226,13 @@ source = "Land's weight in England's production before 1760: 0.54, give or take 
 refs = ["bouscasse-2025, pages 847 and 869"]
 basis = "sourced"
 
+["labour.crowd_by_ground"]
+what = "Hands crowd only the kind of ground they work. Otherwise all field hands of a place count together, over all its dry land."
+stands_for = "Ploughmen crowd the arable and not the sheep on the hills. From the 1450s to the 1650s animal products grew cheaper against crops in England, and wool did not grow scarcer."
+higher = "On: wool stays cheaper as people multiply, and grain grows dearer against it."
+refs = ["broadberry-2012, section 4 and Table 3"]
+basis = "broad"
+
 ["labour.shop_worth_opening"]
 what = "Smallest workshop worth opening."
 stands_for = "A new trade needs a living for the master and helpers before anyone risks it."
@@ -34220,6 +34228,11 @@ why = "Q-071"
 key = "haulage.reach_tiles"
 since = "v0.30.411"
 why = "Q-077"
+
+[[setting]]
+key = "labour.crowd_by_ground"
+since = "v0.30.417"
+why = "Q-079"
 
 [[setting]]
 key = "labour.land_weight"
@@ -38423,12 +38436,29 @@ garden_heads = 50
 # and 2% a decade after [ref: bouscasse-2025, page 836]. The gains are left as they are.
 # Against it: wheat won from an acre, net of seed, doubled between the 1450s and the 1550s and was
 # then above 1300 [ref: broadberry-2012, Tables 1 and 2]. More hands on each acre can do that too.
+# Found, 4 maps: 1.07 times the people by 1600 for 1.35, and more hunger. Not taken up: the two
+# sources disagree (Q-076).
 [[recipe]]
 name = "grain farm"
 upgrades = [
   { name = "beans in the fallow", from_year = 1600 },
   { name = "convertible husbandry", from_year = 1600 },
 ]
+
+===== FILE: trials/farming/j_crowding_by_ground.toml =====
+
+# Hands crowd only the kind of ground they work (Q-079, D-076). Over f_diminishing_returns.toml,
+# which counts all field hands together, so that ploughmen crowding the arable make the shepherds
+# on the hills win less wool. In England animal products grew cheaper against crops from the 1450s
+# to the 1650s, and wool made went from 15.1 million pounds a year in the 1400s to 14.1 in the
+# 1550s and 28.3 in the 1600s [ref: broadberry-2012, section 4 and Table 3]. Ours halved by 1600
+# against the same worlds without the rule, and rose more in price than grain.
+# Pasture keeps the weight of 0.54, which is for all production: the study calls pasture land
+# intensive, so its own weight should be higher, but gives no figure [ref: bouscasse-2025].
+# Set before any run (D-060). Foreseen: wool cheaper and more of it, cloth met 5 to 15 points
+# better by 1600, and people hardly changed.
+[labour]
+crowd_by_ground = true
 
 ===== FILE: trials/fish/b_fish_feeds_less.toml =====
 

@@ -2349,6 +2349,34 @@ fn more_hands_on_the_same_ground_win_less_each() {
 }
 
 #[test]
+fn ploughmen_do_not_crowd_the_shepherds() {
+    let wins = |by_ground: bool, times: f64| {
+        let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+        c.labour.land_weight = 0.5;
+        c.labour.crowd_by_ground = by_ground;
+        let mut w = World::new(c);
+        (0..400).for_each(|_| w.step());
+        let find = |name: &str| w.config.recipes.iter().position(|r| r.name == name).unwrap();
+        let (grain, sheep) = (find("grain farm"), find("sheep pasture"));
+        for t in w.settlements.iter_mut().filter(|t| t.outside.is_none()) {
+            let farms: Vec<usize> = (0..t.sites.len()).filter(|&i| t.sites[i].recipe == grain).collect();
+            farms.into_iter().for_each(|i| t.groups[i].people *= times);
+        }
+        (0..40).for_each(|_| w.step());
+        let at_home = w.settlements.iter().filter(|t| t.outside.is_none()).count();
+        [grain, sheep].map(|r| (0..at_home).map(|s| w.per_worker(s, r)).sum::<f64>())
+    };
+    let change = |by_ground| {
+        let (few, many) = (wins(by_ground, 1.0), wins(by_ground, 3.0));
+        [many[0] / few[0], many[1] / few[1]]
+    };
+    let (together, apart) = (change(false), change(true));
+    assert!(together[1] < 0.9, "{together:?}");
+    assert!(apart[1] > together[1] + 0.1, "{apart:?} {together:?}");
+    assert!(apart[0] < 0.9, "{apart:?}");
+}
+
+#[test]
 fn new_settlements_join_where_crowding_counts() {
     let mut c = pack(0);
     c.founding.chance = 0.5;

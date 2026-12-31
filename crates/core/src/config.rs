@@ -971,6 +971,10 @@ pub struct Labour {
     /// not at all.
     #[serde(default)]
     pub land_weight: f64,
+    /// Hands crowd only the kind of ground they work: ploughmen the arable,
+    /// shepherds the hills. Otherwise all count together, over all dry land.
+    #[serde(default)]
+    pub crowd_by_ground: bool,
     /// The most of a poorly paid trade that leaves it at one review.
     pub change_share: f64,
     /// Share of a trade's earnings that goes round the whole town.

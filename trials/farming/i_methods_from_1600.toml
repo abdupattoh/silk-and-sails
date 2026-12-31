@@ -3,6 +3,8 @@
 # and 2% a decade after [ref: bouscasse-2025, page 836]. The gains are left as they are.
 # Against it: wheat won from an acre, net of seed, doubled between the 1450s and the 1550s and was
 # then above 1300 [ref: broadberry-2012, Tables 1 and 2]. More hands on each acre can do that too.
+# Found, 4 maps: 1.07 times the people by 1600 for 1.35, and more hunger. Not taken up: the two
+# sources disagree (Q-076).
 [[recipe]]
 name = "grain farm"
 upgrades = [

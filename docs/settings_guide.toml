@@ -364,6 +364,13 @@ source = "Land's weight in England's production before 1760: 0.54, give or take 
 refs = ["bouscasse-2025, pages 847 and 869"]
 basis = "sourced"
 
+["labour.crowd_by_ground"]
+what = "Hands crowd only the kind of ground they work. Otherwise all field hands of a place count together, over all its dry land."
+stands_for = "Ploughmen crowd the arable and not the sheep on the hills. From the 1450s to the 1650s animal products grew cheaper against crops in England, and wool did not grow scarcer."
+higher = "On: wool stays cheaper as people multiply, and grain grows dearer against it."
+refs = ["broadberry-2012, section 4 and Table 3"]
+basis = "broad"
+
 ["labour.shop_worth_opening"]
 what = "Smallest workshop worth opening."
 stands_for = "A new trade needs a living for the master and helpers before anyone risks it."

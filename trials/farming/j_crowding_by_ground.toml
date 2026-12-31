@@ -1,0 +1,12 @@
+# Hands crowd only the kind of ground they work (Q-079, D-076). Over f_diminishing_returns.toml,
+# which counts all field hands together, so that ploughmen crowding the arable make the shepherds
+# on the hills win less wool. In England animal products grew cheaper against crops from the 1450s
+# to the 1650s, and wool made went from 15.1 million pounds a year in the 1400s to 14.1 in the
+# 1550s and 28.3 in the 1600s [ref: broadberry-2012, section 4 and Table 3]. Ours halved by 1600
+# against the same worlds without the rule, and rose more in price than grain.
+# Pasture keeps the weight of 0.54, which is for all production: the study calls pasture land
+# intensive, so its own weight should be higher, but gives no figure [ref: bouscasse-2025].
+# Set before any run (D-060). Foreseen: wool cheaper and more of it, cloth met 5 to 15 points
+# better by 1600, and people hardly changed.
+[labour]
+crowd_by_ground = true

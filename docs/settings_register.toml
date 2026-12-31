@@ -219,6 +219,11 @@ since = "v0.30.411"
 why = "Q-077"
 
 [[setting]]
+key = "labour.crowd_by_ground"
+since = "v0.30.417"
+why = "Q-079"
+
+[[setting]]
 key = "labour.land_weight"
 since = "v0.30.406"
 why = "Q-076"

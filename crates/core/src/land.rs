@@ -228,38 +228,51 @@ impl World {
         if weight <= 0.0 || self.day < 365 {
             return;
         }
-        let dry = |i: &&usize| !matches!(self.map.at(**i), Terrain::Sea | Terrain::River);
-        let fields: Vec<bool> = self.config.recipes.iter().map(|r| branch(r) == Branch::Farm && r.land.keys().any(|t| !matches!(t, Terrain::Sea | Terrain::River))).collect();
-        let now: Vec<[f64; 2]> = (0..self.settlements.len())
-            .map(|s| {
-                let sites = &self.settlements[s].sites;
-                let hands = (0..sites.len().min(self.settlements[s].groups.len())).filter(|&w| fields[sites[w].recipe]).map(|w| self.workers(s, w)).sum();
-                [hands, self.holdings[s].tiles.iter().filter(dry).count() as f64]
-            })
-            .collect();
-        let each = |[hands, tiles]: [f64; 2]| if tiles > 0.0 { hands / tiles } else { 0.0 };
-        if self.first_hands.is_empty() {
-            let all = now.iter().fold([0.0; 2], |a, b| [a[0] + b[0], a[1] + b[1]]);
-            self.first_hands = now.iter().map(|&x| each(x)).chain([each(all)]).collect();
+        let dry = |t: Terrain| !matches!(t, Terrain::Sea | Terrain::River);
+        let recipes = &self.config.recipes;
+        let fields: Vec<usize> = (0..recipes.len()).filter(|&r| branch(&recipes[r]) == Branch::Farm && recipes[r].land.keys().any(|&t| dry(t))).collect();
+        // Which work is told together: each on its own ground, or all on all of it.
+        let by_ground = self.config.labour.crowd_by_ground;
+        let sets: Vec<Vec<usize>> = if by_ground { fields.iter().map(|&r| vec![r]).collect() } else { vec![fields] };
+        let mut first_hands = std::mem::take(&mut self.first_hands);
+        first_hands.resize(sets.len(), Vec::new());
+        for (set, firsts) in sets.iter().zip(&mut first_hands) {
+            let now: Vec<[f64; 2]> = (0..self.settlements.len())
+                .map(|s| {
+                    let sites = &self.settlements[s].sites;
+                    let hands = (0..sites.len().min(self.settlements[s].groups.len())).filter(|&w| set.contains(&sites[w].recipe)).map(|w| self.workers(s, w)).sum();
+                    let ground = |i: &&usize| {
+                        let t = self.map.at(**i);
+                        dry(t) && (!by_ground || self.config.recipes[set[0]].land.contains_key(&t))
+                    };
+                    [hands, self.holdings[s].tiles.iter().filter(ground).count() as f64]
+                })
+                .collect();
+            let each = |[hands, tiles]: [f64; 2]| if tiles > 0.0 { hands / tiles } else { 0.0 };
+            if firsts.is_empty() {
+                let all = now.iter().fold([0.0; 2], |a, b| [a[0] + b[0], a[1] + b[1]]);
+                *firsts = now.iter().map(|&x| each(x)).chain([each(all)]).collect();
+            }
+            let usual = firsts[firsts.len() - 1];
+            // Towns founded since are held against the ground of all.
+            let since = self.settlements.len() + 1 - firsts.len();
+            firsts.extend(std::iter::repeat_n(usual, since));
+            for (s, &now) in now.iter().enumerate() {
+                // A town being founded has no trades yet.
+                if self.settlements[s].groups.is_empty() {
+                    continue;
+                }
+                let first = if firsts[s] > 0.0 { firsts[s] } else { usual };
+                if first <= 0.0 {
+                    continue;
+                }
+                let worth = (each(now) / first).max(EMPTIEST).powf(-weight);
+                for &r in set {
+                    self.holdings[s].near[r] *= worth;
+                }
+            }
         }
-        let usual = self.first_hands[self.first_hands.len() - 1];
-        // Towns founded since are held against the ground of all.
-        let since = self.settlements.len() + 1 - self.first_hands.len();
-        self.first_hands.extend(std::iter::repeat_n(usual, since));
-        for (s, &now) in now.iter().enumerate() {
-            // A town being founded has no trades yet.
-            if self.settlements[s].groups.is_empty() {
-                continue;
-            }
-            let first = if self.first_hands[s] > 0.0 { self.first_hands[s] } else { usual };
-            if first <= 0.0 {
-                continue;
-            }
-            let worth = (each(now) / first).max(EMPTIEST).powf(-weight);
-            for (near, _) in self.holdings[s].near.iter_mut().zip(&fields).filter(|x| *x.1) {
-                *near *= worth;
-            }
-        }
+        self.first_hands = first_hands;
     }
 
     /// What a new town at this tile would win of the land about it.
