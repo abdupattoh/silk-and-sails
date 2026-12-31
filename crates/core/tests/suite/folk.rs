@@ -125,6 +125,7 @@ fn houses_of_a_town_have_names_of_their_own_and_common_names_lead() {
         include_str!("../../../../assets/people/central_europe.toml"),
         include_str!("../../../../assets/people/spain.toml"),
         include_str!("../../../../assets/people/finland.toml"),
+        include_str!("../../../../assets/people/britain.toml"),
     ] {
         let customs = Customs::read(text).unwrap();
         let all = customs.house.first.len() * customs.house.second.len();

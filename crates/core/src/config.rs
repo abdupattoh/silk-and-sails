@@ -1570,6 +1570,10 @@ impl Config {
             // Things the region calls by another name are renamed first, so that
             // it speaks of them by its own.
             if let Some(toml::Value::Table(names)) = region.as_table_mut().and_then(|t| t.remove("rename")) {
+                // One that is not a name would do nothing, and nobody would know.
+                if let Some((old, _)) = names.iter().find(|(_, new)| !new.is_str()) {
+                    return Err(format!("rename: {old} must be given a name, as in {old} = \"another\""));
+                }
                 rename(&mut base, &names);
             }
             overlay(&mut base, region);

@@ -61,8 +61,9 @@ const ERAS: [(&str, usize, Option<i64>); 3] = [
     ("1850", 1, None),
 ];
 /// Where the towns are. Each region but the first is laid over the pack.
-const REGIONS: [(&str, Option<&str>); 3] = [
+const REGIONS: [(&str, Option<&str>); 4] = [
     ("Northern Europe", None),
+    ("Britain", Some(include_str!("../../../regions/britain.toml"))),
     ("Finland", Some(include_str!("../../../regions/finland.toml"))),
     ("Spain", Some(include_str!("../../../regions/spain.toml"))),
 ];

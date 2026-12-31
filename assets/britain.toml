@@ -1,0 +1,97 @@
+# Britain: oak framing and stone, then brick terraces, then the mill towns.
+# A region names this file in [scenery]; see assets/README.md. Fields, cards and
+# markets are those of central_europe.toml.
+
+[[period]]
+from = 0
+# Houses about the square, and out towards the edge of town.
+inner = ["halftimber", "townhouse", "halftimber", "stepgable", "stonehouse"]
+edge = ["cottage", "cottage", "halftimber"]
+# Trees that lose their leaves, which of them flower in spring, and firs.
+broadleaf = ["oak0", "oak1", "oak2"]
+flowering = ["oak2"]
+conifer = ["pine0", "pine1"]
+
+# Fields. length and width are in house widths. bend: how far a strip follows
+# the lie of the land, 0 being dead straight. uneven: how much strips differ in
+# width and length.
+[period.fields]
+length = 4.2
+width = 0.7
+bend = 0.55
+uneven = 0.45
+
+# Name tags and the cards shown on hover. lettering: "blackletter" (headings in
+# blackletter), "roman" or "plain".
+[period.card]
+lettering = "blackletter"
+paper = "#eee0bd"
+ink = "#34220f"
+edge = "#7a5526"
+[period.market]
+covers = ["tilt", "tilt", "tilt", "ground", "ground"]
+tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
+elsewhere = ["iron ore", "coal"]
+
+[[period]]
+from = 1550
+inner = ["halftimber", "townhouse", "terrace"]
+edge = ["cottage", "halftimber", "townhouse"]
+[period.fields]
+length = 3.4
+width = 0.95
+bend = 0.3
+uneven = 0.25
+[period.card]
+lettering = "roman"
+paper = "#f1e8d0"
+ink = "#2b2118"
+edge = "#6d5a40"
+
+# Enclosure, and brick.
+[period.market]
+covers = ["booth", "booth", "tilt", "tilt", "ground"]
+tints = ["#e6dbc4", "#d8cbab", "#b9a07a"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt", "timber", "grain"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
+elsewhere = ["iron ore", "coal", "iron"]
+
+[[period]]
+from = 1750
+inner = ["terrace", "townhouse", "tenement"]
+edge = ["cottage", "terrace", "terrace"]
+[period.fields]
+length = 2.6
+width = 1.3
+bend = 0.07
+uneven = 0.1
+# Any other picture can be replaced by name.
+[period.swap]
+church = "church_brick"
+warehouse = "warehouse_brick"
+[period.market]
+covers = ["awning", "awning", "awning", "booth", "ground"]
+tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
+wagons = []
+quay = ["fresh fish"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
+elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
+
+[[period]]
+from = 1900
+inner = ["terrace", "tenement", "tenement"]
+edge = ["terrace", "terrace", "tenement"]
+[period.card]
+lettering = "plain"
+paper = "#f7f5ef"
+ink = "#1f2328"
+edge = "#5a6370"
+[period.fields]
+length = 3.0
+width = 1.7
+bend = 0.0
+uneven = 0.0

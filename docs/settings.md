@@ -167,6 +167,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
+| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086) | several |
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |

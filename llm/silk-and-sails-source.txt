@@ -1,10 +1,10 @@
-Version: v0.30.425
+Version: v0.30.426
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (143):
+Files here (146):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -46,6 +46,7 @@ Files here (143):
   crates/core/src/works.rs
   packs/northern_1400.toml
   packs/steam_1850.toml
+  regions/britain.toml
   regions/finland.toml
   regions/spain.toml
   crates/core/tests/suite/city.rs
@@ -103,6 +104,7 @@ Files here (143):
   crates/app/src/travel.rs
   crates/app/src/tree.rs
   crates/app/src/ways.rs
+  assets/britain.toml
   assets/central_europe.toml
   assets/finland.toml
   assets/spain.toml
@@ -142,6 +144,7 @@ Files here (143):
   trials/bread/a_fresh_shelf.toml
   trials/deaths/j_deaths_by_calories.toml
   trials/farming/d_cottage_gardens.toml
+  trials/britain/a_opening_1400.toml
   trials/farming/h_district_fields.toml
   docs/results/R-083-gate-m-diminishing-returns.md
   docs/results/R-082-gate-m-urban-graveyard.md
@@ -149,10 +152,11 @@ Files here (143):
   docs/results/R-080-gate-m-deaths-by-calories.md
   docs/results/R-079-gate-m-small-wants-kill-few.md
 
-Not here, but in llm/silk-and-sails-records.txt (236). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (238). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
+  assets/people/britain.toml
   assets/people/central_europe.toml
   assets/people/finland.toml
   assets/people/spain.toml
@@ -249,6 +253,7 @@ Not here, but in llm/silk-and-sails-records.txt (236). They exist, and are not m
   docs/reviews/2026-12-30-roadmap-playbook.md
   docs/reviews/2026-12-30-scorecard-options.md
   docs/reviews/2026-12-31-britain-plan-419.md
+  docs/reviews/2026-12-31-britain-region-425.md
   docs/reviews/2026-12-31-britain-split-409.md
   docs/reviews/2026-12-31-british-table-424.md
   docs/reviews/2026-12-31-diminishing-returns-409.md
@@ -585,6 +590,8 @@ in declarative TOML packs in `packs/`, `regions/`, and `trials/`.
 - **`packs/steam_1850.toml` — Coal and iron, 1850 (sketch):** Mechanised grain, bread, coal, iron
   ore, iron, tools, and timber; tool kits on every industry; wagons, steam barges, steamers, and
   station-gated trains.
+- **`regions/britain.toml`:** England in small, London on the map; its opening of 1400 is
+  `trials/britain/a_opening_1400.toml`.
 - **`regions/finland.toml` & `regions/spain.toml`:** Regional geography, climate, crop/export
   chains (tar, beer; wine, olive oil), architecture, and family naming overlays.
 - **`trials/`:** Experimental overlays under measurement (including `continuous_1400_1870.toml` and
@@ -737,7 +744,7 @@ Order from D-032. Each step is done when the line says so.
 
 **Now (D-056):** more villages did not pass gate M (R-056): six times the people by 1870, and the better spread gone by 1600. First what draws people to town (R-071, R-057), then what held numbers back before 1750 (Q-062), then the villages again: plague as often as in history, **built, off** (D-057), and with it people end inside their band (R-075, D-059). Too many still live in great towns: R-076 adds ties to the land. After that, what the great towns lose (`trials/deaths/f_great_towns.toml`), the 1400 pack. **Farms, waters, the growers' own table and the drift to towns set from their sources (D-061)** bring the towns to size without ties; they do so to 1870 (R-078), and that bundle is the candidate (D-062). Left to find: why too few live before 1750 (Q-068), which deaths from hunger by a measured curve answer (D-067, R-080); **what holds numbers back after 1700** instead (Q-075, R-082: towns that were graveyards from 1650 to 1770, D-069; diminishing returns on the land, Q-076, which comes first), and what cottage gardens leave out, weather first (Q-074); why grain costs 5 times as much in one town as another (Q-066); and plague that goes by traffic, not by carts (Q-069). **Before the pack changes** (D-060): count its guesses, then one run on maps 101 to 116, Finland, Spain and the worlds of `trials/checks/`. Against Q-052, raw fibre from abroad is **built, off** (R-074).
 
-**Britain (D-077, D-078):** 1. The table in section 8 of the [benchmarks](historical_benchmarks.md): **in force** (D-079). 2. The 1400 candidate read against it, with no run: **done**, in the [check of section 8](reviews/2026-12-31-british-table-424.md). 3. **Next:** `regions/britain.toml` is built: England in small, one London, opening people and towns from sources. 4. One paired run on maps 1 to 8, and no tuning to close gaps. What a new map must answer is in the [open questions](open_questions.md) (Q-083).
+**Britain (D-077, D-078):** 1. The table in section 8 of the [benchmarks](historical_benchmarks.md): **in force** (D-079). 2. The 1400 candidate read against it, with no run: **done**, in the [check of section 8](reviews/2026-12-31-british-table-424.md). 3. `regions/britain.toml` and its opening of 1400: **built** (D-080). 4. **Under way:** one paired run on maps 1 to 8, R-086, and no tuning to close gaps. 5. Then, each from its own source: trade over the sea (Q-086), builders (Q-085), what held hands on the land. What a new map must answer is in the [open questions](open_questions.md) (Q-083).
 
 **Then (D-031):** one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -1309,6 +1316,7 @@ Nothing at present.
 | Q-082 | **Whose work do we count?** **Closed by D-079:** all workers, women with them, as the source has 43 in 100 people at work and we have 45 [ref: broadberry-2013, Table 13]. Before 1800 the women's part is assumed there |
 | Q-084 | **Pay is measured in food, and its source is over a whole cost of living.** `examples/pay.rs` counts days of the cheapest food a day's pay buys; Clark divides pay by rent, fuel, cloth and food together [ref: clark-2005]. By the rule used for grain, the row shows direction only until ours is alike. To do: a day's pay over what a working household lays out, 1400 = 1, in the scorecard, for hands on the land and for builders. Clark's weights for each good are to be read first |
 | Q-085 | **Where are the builders of 1400?** Counted apart for the first time (v0.30.425, 4 maps): some 0.3 in 100 workers in 1430, where some 4 in 100 men were in the building trades about 1600 and 8 about 1750 [ref: campop-industry]. In the 1850 pack there are 4. Crafts and industry as a whole are 11% in 1430, for 15 to 22, so builders may be a good part of what is missing. Likely causes, not looked into: country people put up their own houses, and nobody is paid to build churches, barns, mills, ships or roads. No source found yet for builders about 1400; the poll tax of 1381 would have them |
+| Q-086 | **What did England trade over the sea, how much, and when?** The British region keeps the pack's partners, with the pack's London called Antwerp: it buys wool and sells cloth, and Bruges sells cloth and salt and buys grain and timber. England by 1400 sold cloth, and later bought its timber. The owner's draft turns this round, with no source for the amounts. One series seen in summary: 28,290 sacks of wool a year in 1361–70 and 13,936 in 1401–10 [ref: munro-2011]; on our land that is 8 sacks a day for the later, where the pack's market takes up to 90, so the pack's trade is far too large for England in wool alone. To do: open the series for wool and cloth, set each offer from it by date (`from_year`, `until_year`), and only then grain and cotton after 1800. A partner has one price for each good for all time |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -1325,12 +1333,12 @@ One question number covers the list: **Q-083**. Mark a line settled where it is,
 | Question | For Britain |
 | --- | --- |
 | **What does the map stand for:** a country in small, or one province? | Settled: England in small, London on it (D-077) |
-| **How many people open it,** and on how much land? | 2.08 million in 1400 on 130,400 square km [ref: broadberry-2011, Table 6], so some 446,000 on ours; the candidate opens with 383,500 |
-| **How are they spread over towns and villages?** | Open. Shares in towns are known from 1520 only (Wrigley, in summary). None found for 1400, nor for how many places of each size |
+| **How many people open it,** and on how much land? | **Settled** (D-080): 2.08 million in 1400 on 130,400 square km [ref: broadberry-2011, Table 6], so some 446,000 on ours |
+| **How are they spread over towns and villages?** | In part: one London, 11 market towns, 63 villages. The six largest towns of 1377 had some 3% of the people [ref: poll-tax-1377], and ours open with 3.4% in towns of 5,000 and more. So the band of 5 to 8% for 1430, which rests on 1520, may be too high for its date. How many smaller towns there were is wanted |
 | **Does one city stand above the rest,** and what keeps it there? | Open. London had 2.6% of England in 1550 and over 10% by 1700. The map draws three like ports. What made London grow, court, law and the port, is not in the engine: `elite.at_seat` is the nearest |
 | **What does the ground give,** and how much of it is ploughed, grazed or wooded? | In part: England fed 37 people to a square km at its peak (D-073). Open: hills, wood and pasture by share, as the terrain is still the old map's |
 | **Where are the coal, ore, salt and fish?** | Open. Coal lay by the sea and rivers of the north-east and in the Midlands; ours lies in hills and mountains |
-| **What are the coast and rivers like?** | Put off by the owner's plan: the old terrain is kept, so that the maps stay the same |
+| **What are the coast and rivers like?** | Put off by the owner's plan: the old terrain is kept, so that the maps stay the same. Woods covered some 10% of England by 1350 [ref: rackham-woodland]; ours are not measured yet |
 | **Who trades with it, in what, and when does that turn round?** | Open. Wool out early and cloth later; grain in from about 1800. Shares by date are wanted. A partner has one price for each good for all time |
 | **Which law and custom bind people?** | In part: ties to the land are off in every pack. When serfdom ended in England is to be read |
 | **Which dates of tools and works are the country's own?** | In part: most dates we use are Britain's, but none has been checked against a study |
@@ -1340,7 +1348,7 @@ One question number covers the list: **Q-083**. Mark a line settled where it is,
 | **Which targets, from which opened sources?** | Draft in section 8 of the [benchmarks](historical_benchmarks.md), for the owner to approve |
 | **Which settings are the engine's, and which the country's?** | Open. A rule should hold everywhere; a figure from one country's source belongs in its region. Now they are mixed in the pack and the trials |
 | **What was it never tuned on?** | Maps 101 to 116, and Finland and Spain |
-| **What must the app know?** | Names of towns and people, its look, and a line in three lists |
+| **What must the app know?** | **Settled:** names of towns and people, its look, and a line in three lists. A region is laid over every era, so what holds in one year only goes in a layer of its own |
 
 ## Closed by D-031
 
@@ -3554,6 +3562,10 @@ impl Config {
             // Things the region calls by another name are renamed first, so that
             // it speaks of them by its own.
             if let Some(toml::Value::Table(names)) = region.as_table_mut().and_then(|t| t.remove("rename")) {
+                // One that is not a name would do nothing, and nobody would know.
+                if let Some((old, _)) = names.iter().find(|(_, new)| !new.is_str()) {
+                    return Err(format!("rename: {old} must be given a name, as in {old} = \"another\""));
+                }
                 rename(&mut base, &names);
             }
             overlay(&mut base, region);
@@ -16317,6 +16329,39 @@ timber = { price = 0.8, daily = 40.0 }
 "market.stall_bulk_per_day" = "Goods yards and wholesale halls."
 "traders.starting_cash" = "A larger firm than the pedlar of 1400."
 
+===== FILE: regions/britain.toml =====
+
+# Britain, laid over an era pack: England in small, with London on the map (D-077).
+# 27,940 square km of dry land, 1 part in 4.67 of England's 130,400.
+#
+# Only what holds in every era is here. How many people open the world in 1400, in how many
+# towns, and under how many lords is trials/britain/a_opening_1400.toml, as this file is laid
+# over the 1850 pack too. The land is still the pack's own (Q-083).
+
+# London is a town here, and no longer a market over the sea. What the packs call by its name
+# there buys our wool and sells cloth, as the great mart of the Low Countries did.
+[rename]
+London = "Antwerp"
+
+[scenery]
+assets = "britain"
+
+[map]
+# The first is the chief port. The rest follow roughly by their rank in 1377.
+names = [
+    "London", "Bristol", "York", "Norwich", "Coventry", "Salisbury", "Exeter", "Newcastle",
+    "Hull", "Boston", "Lynn", "Canterbury", "Lincoln", "Colchester", "Chester", "Shrewsbury",
+    "Gloucester", "Oxford", "Cambridge", "Ipswich", "Southampton", "Yarmouth", "Worcester", "Hereford",
+    "Leicester", "Nottingham", "Derby", "Northampton", "Stamford", "Beverley", "Durham", "Carlisle",
+    "Lancaster", "Preston", "Manchester", "Leeds", "Halifax", "Wakefield", "Sheffield", "Birmingham",
+    "Wolverhampton", "Stafford", "Warwick", "Stratford", "Reading", "Winchester", "Chichester", "Dover",
+    "Sandwich", "Rye", "Maidstone", "Guildford", "St Albans", "Bedford", "Huntingdon", "Ely",
+    "Bury", "Sudbury", "Chelmsford", "Hertford", "Aylesbury", "Banbury", "Cirencester", "Bath",
+    "Wells", "Taunton", "Bridgwater", "Dorchester", "Poole", "Plymouth", "Dartmouth", "Barnstaple",
+    "Truro", "Kendal", "Ripon", "Whitby", "Scarborough", "Grantham", "Newark", "Lichfield",
+    "Tewkesbury", "Ludlow", "Devizes", "Newbury", "Lewes",
+]
+
 ===== FILE: regions/finland.toml =====
 
 # Finland, laid over an era pack: only what differs is said here. The economy
@@ -19291,6 +19336,7 @@ fn houses_of_a_town_have_names_of_their_own_and_common_names_lead() {
         include_str!("../../../../assets/people/central_europe.toml"),
         include_str!("../../../../assets/people/spain.toml"),
         include_str!("../../../../assets/people/finland.toml"),
+        include_str!("../../../../assets/people/britain.toml"),
     ] {
         let customs = Customs::read(text).unwrap();
         let all = customs.house.first.len() * customs.house.second.len();
@@ -20198,6 +20244,32 @@ fn finland_is_the_same_economy_in_another_country() {
 
 fn there_recipes(w: &World) -> Vec<usize> {
     (0..w.config.recipes.len()).filter(|&r| !w.config.recipes[r].land.is_empty()).collect()
+}
+
+/// Britain by itself changes names only; its opening of 1400 brings one London and one lord.
+#[test]
+fn britain_has_london_on_the_map_and_no_london_over_the_sea() {
+    let region: &str = include_str!("../../../../regions/britain.toml");
+    for pack in [PACK, include_str!("../../../../packs/steam_1850.toml")] {
+        let c = Config::parse_region(pack, region).unwrap();
+        assert!(c.outside.iter().any(|o| o.name == "Antwerp") && !c.outside.iter().any(|o| o.name == "London"));
+        assert_eq!(c.map.names[0], "London");
+    }
+    assert!(Config::parse_region(PACK, "[rename.outside]\nLondon = \"Danzig\"").is_err());
+    let opening: &str = include_str!("../../../../trials/britain/a_opening_1400.toml");
+    let ground: &str = include_str!("../../../../trials/farming/g_ground_as_in_history.toml");
+    for seed in 1..=8 {
+        let mut c = Config::parse_layers(PACK, &[region, ground, opening]).unwrap();
+        c.seed = seed;
+        let w = World::new(c);
+        let towns: Vec<_> = w.settlements.iter().filter(|t| t.outside.is_none()).collect();
+        let people: u32 = towns.iter().map(|t| t.population).sum();
+        assert_eq!(towns.len(), 75);
+        assert!((4200..4700).contains(&people), "{people} heads for some 4,460");
+        let largest = towns.iter().max_by_key(|t| t.population).unwrap();
+        assert_eq!(largest.name, "London");
+        assert_eq!(w.lords.len(), 1);
+    }
 }
 
 /// Finland's long winter and its own crafts leave it as well fed as the north.
@@ -22137,6 +22209,7 @@ use std::sync::LazyLock;
 /// not known.
 const SETS: &[(&str, &str)] = &[
     ("central_europe", include_str!("../../../assets/central_europe.toml")),
+    ("britain", include_str!("../../../assets/britain.toml")),
     ("finland", include_str!("../../../assets/finland.toml")),
     ("spain", include_str!("../../../assets/spain.toml")),
 ];
@@ -22144,6 +22217,7 @@ const SETS: &[(&str, &str)] = &[
 /// Who lives in each set's towns, by the same names.
 const PEOPLE: &[(&str, &str)] = &[
     ("central_europe", include_str!("../../../assets/people/central_europe.toml")),
+    ("britain", include_str!("../../../assets/people/britain.toml")),
     ("finland", include_str!("../../../assets/people/finland.toml")),
     ("spain", include_str!("../../../assets/people/spain.toml")),
 ];
@@ -27775,8 +27849,9 @@ const ERAS: [(&str, usize, Option<i64>); 3] = [
     ("1850", 1, None),
 ];
 /// Where the towns are. Each region but the first is laid over the pack.
-const REGIONS: [(&str, Option<&str>); 3] = [
+const REGIONS: [(&str, Option<&str>); 4] = [
     ("Northern Europe", None),
+    ("Britain", Some(include_str!("../../../regions/britain.toml"))),
     ("Finland", Some(include_str!("../../../regions/finland.toml"))),
     ("Spain", Some(include_str!("../../../regions/spain.toml"))),
 ];
@@ -35283,6 +35358,106 @@ pub fn halt(painter: &Painter, at: Pos2, way: Vec2, wide: f32) {
     block(-4.5, -1.0, 2.2, 2.7, Color32::from_rgb(92, 98, 112));
 }
 
+===== FILE: assets/britain.toml =====
+
+# Britain: oak framing and stone, then brick terraces, then the mill towns.
+# A region names this file in [scenery]; see assets/README.md. Fields, cards and
+# markets are those of central_europe.toml.
+
+[[period]]
+from = 0
+# Houses about the square, and out towards the edge of town.
+inner = ["halftimber", "townhouse", "halftimber", "stepgable", "stonehouse"]
+edge = ["cottage", "cottage", "halftimber"]
+# Trees that lose their leaves, which of them flower in spring, and firs.
+broadleaf = ["oak0", "oak1", "oak2"]
+flowering = ["oak2"]
+conifer = ["pine0", "pine1"]
+
+# Fields. length and width are in house widths. bend: how far a strip follows
+# the lie of the land, 0 being dead straight. uneven: how much strips differ in
+# width and length.
+[period.fields]
+length = 4.2
+width = 0.7
+bend = 0.55
+uneven = 0.45
+
+# Name tags and the cards shown on hover. lettering: "blackletter" (headings in
+# blackletter), "roman" or "plain".
+[period.card]
+lettering = "blackletter"
+paper = "#eee0bd"
+ink = "#34220f"
+edge = "#7a5526"
+[period.market]
+covers = ["tilt", "tilt", "tilt", "ground", "ground"]
+tints = ["#e6dbc4", "#e6dbc4", "#c99a4e", "#9c4a35"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
+elsewhere = ["iron ore", "coal"]
+
+[[period]]
+from = 1550
+inner = ["halftimber", "townhouse", "terrace"]
+edge = ["cottage", "halftimber", "townhouse"]
+[period.fields]
+length = 3.4
+width = 0.95
+bend = 0.3
+uneven = 0.25
+[period.card]
+lettering = "roman"
+paper = "#f1e8d0"
+ink = "#2b2118"
+edge = "#6d5a40"
+
+# Enclosure, and brick.
+[period.market]
+covers = ["booth", "booth", "tilt", "tilt", "ground"]
+tints = ["#e6dbc4", "#d8cbab", "#b9a07a"]
+wagons = ["grain", "timber"]
+quay = ["fresh fish", "salt", "timber", "grain"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
+elsewhere = ["iron ore", "coal", "iron"]
+
+[[period]]
+from = 1750
+inner = ["terrace", "townhouse", "tenement"]
+edge = ["cottage", "terrace", "terrace"]
+[period.fields]
+length = 2.6
+width = 1.3
+bend = 0.07
+uneven = 0.1
+# Any other picture can be replaced by name.
+[period.swap]
+church = "church_brick"
+warehouse = "warehouse_brick"
+[period.market]
+covers = ["awning", "awning", "awning", "booth", "ground"]
+tints = ["#4a5a86", "#9a5238", "#4a6a4a", "#7a3f48"]
+wagons = []
+quay = ["fresh fish"]
+by_hall = ["cloth", "yarn", "wool", "furs", "tools"]
+elsewhere = ["coal", "iron ore", "iron", "timber", "grain"]
+
+[[period]]
+from = 1900
+inner = ["terrace", "tenement", "tenement"]
+edge = ["terrace", "terrace", "tenement"]
+[period.card]
+lettering = "plain"
+paper = "#f7f5ef"
+ink = "#1f2328"
+edge = "#5a6370"
+[period.fields]
+length = 3.0
+width = 1.7
+bend = 0.0
+uneven = 0.0
+
 ===== FILE: assets/central_europe.toml =====
 
 # The look of one culture's towns through the centuries. A pack names this file
@@ -35709,6 +35884,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
+| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086) | several |
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
@@ -35741,6 +35917,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-080 | v0.30.426 | owner's drafts of the British region, look and people, sent on 31 December, fitted to the engine | `regions/britain.toml` holds what is true of Britain in every era, and `trials/britain/a_opening_1400.toml` how it opened in 1400. The opening is set from sources: 446,000 people, one London, 11 market towns, 63 villages, one crown. What the drafts gave without a source for its size waits as a trial of its own: woods, sheep and coal yields, trade, spending at court, grain contracts and founding. One paired run follows, R-086, and nothing is moved to close gaps after it. | [check of the drafts](reviews/2026-12-31-britain-region-425.md), Q-083, Q-086 | current |
 | D-079 | v0.30.425 | owner, in the check of section 8 sent on 31 December | The British table is in force. All workers are counted, and Britain in 1700 has 38% on the land and not 46%. Farm and building pay are the edges of the pay band. Neither grain row is judged until it is measured as its source does. Four bands were widened or moved to hold their own source. A row whose source nobody here has opened shows direction only. The tools count builders with industry, and woodcutters with the land, as the sources do. | [check of section 8](reviews/2026-12-31-british-table-424.md), Q-081, Q-082, Q-084 | current |
 | D-078 | v0.30.423 | owner: "Yes go ahead" | R-085 is let go; R-044, R-045, R-046 and R-048 are dropped, as the parts they test are in the candidate or belong to the 1850 pack alone. The first British run sets the opening people, the towns and one London from sources, and not only names. The British table is drafted beside the old one for the owner to approve. Papers we cannot open are listed as wanted in the references, and a new map has its own list of open questions. | [check of the plan](reviews/2026-12-31-britain-plan-419.md), Q-080 to Q-083 | current |
 | D-077 | v0.30.422 | owner, in the plan sent on 31 December | We calibrate on Britain, and the map stands for England in small, London on it. Britain is a region file over the untouched pack. The British table of targets is approved before any British run, and no setting is moved to close a gap after it. No run starts until the next steps are agreed. | [check of the plan](reviews/2026-12-31-britain-plan-419.md), Q-080 | current |
@@ -35937,6 +36114,8 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 # until the first British result is read. To let a run go again, take "# HELD " off its line.
 # R-084: does farmland no richer than England's hold numbers and towns back? (Q-076, D-073). Its other side is R-083.
 R-084-gate-m-ground-as-in-history | Gate M: farmland that feeds what England's fed, over diminishing returns, graveyard towns, deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/farming/g_ground_as_in_history.toml --base-layer trials/farming/f_diminishing_returns.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
+# R-086: the first British run: England's people, towns and one London, over the candidate (D-080, Q-080). Judged by section 8 of the benchmarks.
+R-086-britain-opening | Britain: England's opening of 1400, one London and one crown, over the 1400 candidate with graveyard towns and cottage gardens, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/a_opening_1400.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
 # R-085: does it matter that places hold only a third of the land? (Q-077, D-074). Its other side is R-084.
 R-085-gate-m-district-fields | Gate M: places that farm their whole district, over England's farmland, diminishing returns, graveyard towns, deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/farming/h_district_fields.toml --base-layer trials/farming/g_ground_as_in_history.toml --base-layer trials/farming/f_diminishing_returns.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-068 to R-070: what if traders carry ordered food for pay, at the packs' rate and at one that pays? (D-052, Q-061)
@@ -36910,6 +37089,55 @@ hunger_deaths_per_year = 0.1243
 [people]
 garden_share = 0.1
 garden_heads = 50
+
+===== FILE: trials/britain/a_opening_1400.toml =====
+
+# England in small as it stood in 1400: its people, its towns, one London and one crown.
+# Over regions/britain.toml and the candidate (D-077, D-080).
+#
+# People: England had 2.08 million in 1400 on 130,400 square km [ref: broadberry-2011, Table 6].
+# Our 27,940 square km would hold 1 in 4.67 of them: 446,000, or 4,460 heads.
+# London: some 40,000 to 50,000 people, or 2%, by the poll tax of 1377, seen in summaries only
+# [ref: poll-tax-1377]; it had 2.6% in 1550 [ref: wallis-2018]. 2% of ours is 9,000. A town's
+# number takes in those on the farmsteads round it, who are not counted as townsfolk, some two
+# fifths of it: so 140 to 170 heads.
+# Market towns: about twenty places had some 2,000 taxpayers and more in 1377, or 3,000 to
+# 4,000 people and up; 1 in 4.67 of them is four or five. We have 11, down to smaller ones, by
+# the owner's draft. Of the size the candidate has.
+# Villages: of the size the candidate has, 40 to 70, and as many as bring the people to 4,460.
+# It keeps them under the 60 heads from which weavers, smiths and merchants set up, but for some.
+# Lords: one, at London. England was one realm with one court, where the pack has three princes.
+#
+# Set before any run (D-060). Foreseen: 4 to 7% in towns of 5,000 and more, for 10 in the
+# candidate; no large town but London; and fewer merchants' cargoes, as fewer great ports buy.
+# Not foreseen to help: hands leaving the land, and people after 1500.
+# Checked at the start, 5 years on 8 maps, before the long run: 445,000 people; London 10,000, or
+# 2.2%; 3.4% in towns of 5,000 and more, a little under what was foreseen, and near the 3% that
+# the six largest towns had in 1377 by that tax. Left as set.
+[map]
+settlements = 75
+
+[[map.rank]]
+name = "great port"
+count = 1
+population = [140, 170]
+
+[[map.rank]]
+name = "market town"
+count = 11
+population = [60, 90]
+
+[[map.rank]]
+name = "village"
+count = 63
+population = [40, 70]
+
+# As many new places may be founded as in the candidate: 32 over those there are.
+[founding]
+max_towns = 107
+
+[elite]
+lords = 1
 
 ===== FILE: trials/farming/h_district_fields.toml =====
 

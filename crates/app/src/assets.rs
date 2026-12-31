@@ -12,6 +12,7 @@ use std::sync::LazyLock;
 /// not known.
 const SETS: &[(&str, &str)] = &[
     ("central_europe", include_str!("../../../assets/central_europe.toml")),
+    ("britain", include_str!("../../../assets/britain.toml")),
     ("finland", include_str!("../../../assets/finland.toml")),
     ("spain", include_str!("../../../assets/spain.toml")),
 ];
@@ -19,6 +20,7 @@ const SETS: &[(&str, &str)] = &[
 /// Who lives in each set's towns, by the same names.
 const PEOPLE: &[(&str, &str)] = &[
     ("central_europe", include_str!("../../../assets/people/central_europe.toml")),
+    ("britain", include_str!("../../../assets/people/britain.toml")),
     ("finland", include_str!("../../../assets/people/finland.toml")),
     ("spain", include_str!("../../../assets/people/spain.toml")),
 ];

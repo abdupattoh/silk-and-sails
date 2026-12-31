@@ -302,3 +302,23 @@ cite = "Ulrich Pfister, 'Economic growth in Germany, 1500-1850', Journal of Econ
 read = "unseen"
 gives = "Nothing yet."
 wanted = "People, towns and work in Germany by half century, for Central Europe as a check on the engine (D-077)"
+
+[poll-tax-1377]
+cite = "The poll tax of 1377, in Alan Dyer, 'Ranking lists of English medieval towns', The Cambridge Urban History of Britain, volume 1 (2000), 747-770"
+read = "summary"
+gives = "Taxpayers in 1377, from lists that repeat it: London 23,314, York 7,248, Bristol 6,345, Coventry 4,817, Norwich 3,952 and Lincoln 3,569. Some twenty places had 2,000 or so and more. London had at least 40,000 people, or by another reckoning 50,000."
+wanted = "The ranking lists themselves, for how many towns of each size there were about 1400 (Q-083). A free copy was not looked for beyond one search"
+
+[munro-2011]
+cite = "John Munro, working paper tecipa-440, Department of Economics, University of Toronto (17 October 2011), from Carus-Wilson and Coleman, England's Export Trade 1275-1547 (Oxford, 1963)"
+url = "https://www.economics.utoronto.ca/workingPapers/tecipa-440.pdf"
+read = "summary"
+gives = "English wool exports averaged 28,290 sacks a year in 1361-70 and 13,936 in 1401-10."
+wanted = "Wool and cloth sent abroad by decade, to set the trade of the British region (Q-086). Host not allowed"
+
+[rackham-woodland]
+cite = "Oliver Rackham on the woods of England, as given by a woodland handbook"
+url = "https://conservationhandbooks.com/?p=2161"
+read = "summary"
+gives = "Woodland covered some 15% of England in 1086 and 10% by 1350."
+wanted = "The figure for 1350 in Rackham's Ancient Woodland or Trees and Woodland in the British Landscape, for the terrain of the British region (Q-083)"

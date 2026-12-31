@@ -1,0 +1,73 @@
+# Who lives in the towns of Britain: names and the odds of a life. See central_europe.toml.
+
+female = [
+    "Alice", "Joan", "Margaret", "Agnes", "Elizabeth", "Matilda", "Isabella", "Ellen",
+    "Catherine", "Margery", "Cecily", "Edith", "Emma", "Juliana", "Beatrice", "Eleanor",
+    "Anne", "Mary", "Sarah", "Jane", "Hannah", "Martha", "Dorothy", "Susannah",
+    "Grace", "Rose", "Lucy", "Fanny", "Harriet", "Charlotte", "Ruth", "Clara",
+]
+male = [
+    "John", "William", "Thomas", "Richard", "Robert", "Henry", "Edward", "Walter",
+    "Roger", "Hugh", "Geoffrey", "Simon", "Ralph", "Nicholas", "Peter", "Stephen",
+    "Adam", "Gilbert", "Philip", "Martin", "George", "James", "Francis", "Arthur",
+    "Charles", "Samuel", "Joseph", "Benjamin", "Matthew", "Christopher", "Anthony", "Edmund",
+]
+# From a trade, a place, a nickname or a father. The commonest come first.
+byname = [
+    "Smith", "Taylor", "Wright", "Brown", "Walker", "Turner", "Johnson", "Cooper",
+    "Baker", "Miller", "Carter", "Clarke", "Wood", "Green", "Hall", "Hill",
+    "White", "Wilson", "Shepherd", "Robinson", "Thompson", "Jackson", "Fletcher", "Webber",
+    "Fuller", "Chapman", "Fisher", "Mason", "Ward", "Moore", "Young", "Harrison",
+    "Carpenter", "Wheeler", "Shaw", "Brook", "Ford", "King", "Richardson", "Watson",
+    "Sawyer", "Potter", "Tanner", "Dyer", "Field", "Dale", "Grey", "Wilkinson",
+    "Hurst", "Hodgson",
+]
+
+# Houses go by a sign, like an inn's. No two of a town share one until every pairing is used.
+[house]
+form = "The {first} {second}"
+first = [
+    "Red", "White", "Black", "Green", "Golden", "Blue", "Silver", "Grey",
+    "Old", "Little", "Great", "Three",
+]
+second = [
+    "Lion", "Hart", "Swan", "Bell", "Plough", "Wheatsheaf", "Anchor", "Ship",
+    "Fleece", "Greyhound", "Horse", "Angel", "Tun", "Bull", "Crown", "Rose",
+    "Woolpack", "Key", "Bear", "Boar", "Lamb", "Ram", "Fox", "Hare",
+    "Star", "Oak", "Wheel", "Cock", "Dragon", "Falcon",
+]
+# Said before a given name, where several houses bear one family name.
+nicknames = [
+    "Long", "Short", "Red", "Black", "Fair", "Little", "Big", "Lame",
+    "Merry", "Quiet", "Sharp", "Lucky", "Squint", "Curly", "Bald", "Swift",
+    "Sober", "Loud", "Gentle", "Crooked",
+]
+
+[odds]
+# Of births, the share that are twins and the share to unmarried mothers.
+twins = 0.012
+outside_marriage = 0.03
+# Chance a month that a single person old enough marries, if a match is there.
+marries = 0.04
+# Share of weddings between two towns, and of children who leave the family's
+# trade for another.
+weds_away = 0.2
+leaves_the_trade = 0.2
+
+# What the chronicle says. {name} {other} {mother} {father} {town} {trade}
+# {cause}.
+[says]
+born = "{name} was born to {mother} and {father} in {town}."
+married = "{name} wed {other} in {town}."
+married_away = "{name} wed {other}, and they made their home in {town}."
+moved = "{name} left to live in {town}."
+took_up = "{name} took up the family's work among the {trade}."
+apprenticed = "{name} was bound apprentice among the {trade}."
+child_born = "{name} had a child, {other}."
+widowed = "{name} was widowed of {other}."
+inherited = "{name} now heads the house that was {other}'s."
+taken_in = "{name} was taken into the house of {other}."
+died = "{name} died in {town} {cause}."
+to_sea = "{name} went to sea out of {town}."
+to_road = "{name} took to the road as a carrier out of {town}."
+mustered = "{name} was called to the war muster out of {town}."

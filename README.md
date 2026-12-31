@@ -94,6 +94,8 @@ in declarative TOML packs in `packs/`, `regions/`, and `trials/`.
 - **`packs/steam_1850.toml` — Coal and iron, 1850 (sketch):** Mechanised grain, bread, coal, iron
   ore, iron, tools, and timber; tool kits on every industry; wagons, steam barges, steamers, and
   station-gated trains.
+- **`regions/britain.toml`:** England in small, London on the map; its opening of 1400 is
+  `trials/britain/a_opening_1400.toml`.
 - **`regions/finland.toml` & `regions/spain.toml`:** Regional geography, climate, crop/export
   chains (tar, beer; wine, olive oil), architecture, and family naming overlays.
 - **`trials/`:** Experimental overlays under measurement (including `continuous_1400_1870.toml` and

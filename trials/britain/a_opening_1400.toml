@@ -1,0 +1,46 @@
+# England in small as it stood in 1400: its people, its towns, one London and one crown.
+# Over regions/britain.toml and the candidate (D-077, D-080).
+#
+# People: England had 2.08 million in 1400 on 130,400 square km [ref: broadberry-2011, Table 6].
+# Our 27,940 square km would hold 1 in 4.67 of them: 446,000, or 4,460 heads.
+# London: some 40,000 to 50,000 people, or 2%, by the poll tax of 1377, seen in summaries only
+# [ref: poll-tax-1377]; it had 2.6% in 1550 [ref: wallis-2018]. 2% of ours is 9,000. A town's
+# number takes in those on the farmsteads round it, who are not counted as townsfolk, some two
+# fifths of it: so 140 to 170 heads.
+# Market towns: about twenty places had some 2,000 taxpayers and more in 1377, or 3,000 to
+# 4,000 people and up; 1 in 4.67 of them is four or five. We have 11, down to smaller ones, by
+# the owner's draft. Of the size the candidate has.
+# Villages: of the size the candidate has, 40 to 70, and as many as bring the people to 4,460.
+# It keeps them under the 60 heads from which weavers, smiths and merchants set up, but for some.
+# Lords: one, at London. England was one realm with one court, where the pack has three princes.
+#
+# Set before any run (D-060). Foreseen: 4 to 7% in towns of 5,000 and more, for 10 in the
+# candidate; no large town but London; and fewer merchants' cargoes, as fewer great ports buy.
+# Not foreseen to help: hands leaving the land, and people after 1500.
+# Checked at the start, 5 years on 8 maps, before the long run: 445,000 people; London 10,000, or
+# 2.2%; 3.4% in towns of 5,000 and more, a little under what was foreseen, and near the 3% that
+# the six largest towns had in 1377 by that tax. Left as set.
+[map]
+settlements = 75
+
+[[map.rank]]
+name = "great port"
+count = 1
+population = [140, 170]
+
+[[map.rank]]
+name = "market town"
+count = 11
+population = [60, 90]
+
+[[map.rank]]
+name = "village"
+count = 63
+population = [40, 70]
+
+# As many new places may be founded as in the candidate: 32 over those there are.
+[founding]
+max_towns = 107
+
+[elite]
+lords = 1

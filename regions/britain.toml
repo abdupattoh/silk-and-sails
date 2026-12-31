@@ -1,0 +1,30 @@
+# Britain, laid over an era pack: England in small, with London on the map (D-077).
+# 27,940 square km of dry land, 1 part in 4.67 of England's 130,400.
+#
+# Only what holds in every era is here. How many people open the world in 1400, in how many
+# towns, and under how many lords is trials/britain/a_opening_1400.toml, as this file is laid
+# over the 1850 pack too. The land is still the pack's own (Q-083).
+
+# London is a town here, and no longer a market over the sea. What the packs call by its name
+# there buys our wool and sells cloth, as the great mart of the Low Countries did.
+[rename]
+London = "Antwerp"
+
+[scenery]
+assets = "britain"
+
+[map]
+# The first is the chief port. The rest follow roughly by their rank in 1377.
+names = [
+    "London", "Bristol", "York", "Norwich", "Coventry", "Salisbury", "Exeter", "Newcastle",
+    "Hull", "Boston", "Lynn", "Canterbury", "Lincoln", "Colchester", "Chester", "Shrewsbury",
+    "Gloucester", "Oxford", "Cambridge", "Ipswich", "Southampton", "Yarmouth", "Worcester", "Hereford",
+    "Leicester", "Nottingham", "Derby", "Northampton", "Stamford", "Beverley", "Durham", "Carlisle",
+    "Lancaster", "Preston", "Manchester", "Leeds", "Halifax", "Wakefield", "Sheffield", "Birmingham",
+    "Wolverhampton", "Stafford", "Warwick", "Stratford", "Reading", "Winchester", "Chichester", "Dover",
+    "Sandwich", "Rye", "Maidstone", "Guildford", "St Albans", "Bedford", "Huntingdon", "Ely",
+    "Bury", "Sudbury", "Chelmsford", "Hertford", "Aylesbury", "Banbury", "Cirencester", "Bath",
+    "Wells", "Taunton", "Bridgwater", "Dorchester", "Poole", "Plymouth", "Dartmouth", "Barnstaple",
+    "Truro", "Kendal", "Ripon", "Whitby", "Scarborough", "Grantham", "Newark", "Lichfield",
+    "Tewkesbury", "Ludlow", "Devizes", "Newbury", "Lewes",
+]

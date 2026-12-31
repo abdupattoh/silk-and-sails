@@ -753,6 +753,12 @@ why = "D-045"
 note = "As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056)"
 
 [[trial]]
+file = "britain/"
+status = "under test"
+why = "D-080"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086)"
+
+[[trial]]
 file = "farming/"
 status = "under test"
 why = "Q-055"
