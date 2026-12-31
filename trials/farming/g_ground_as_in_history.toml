@@ -5,8 +5,9 @@
 # which at that rate feed 1.03 million, or 10,310 heads. At 0.65 meals a barrel that is 15,860
 # barrels a day. The pack's 36 and 14, on 263 fertile tiles and 2,679 of plain, give 46,970: three
 # times too much. Both are cut alike, by 0.3375, as nothing here tells rich soil from plain.
-# Check, not used to set it: 68% of what our towns' ground could bear is then in use by 1405, and
-# England had 8.75 of its 12.72 million acres under the plough in 1420, 69%.
+# A check, not used to set it: worked out beforehand, 68% of the ground our towns hold would be in
+# use by 1405, and England had 8.75 of its 12.72 million acres in 1420, 69%. Measured since: 54%,
+# as towns on poorer soil stand elsewhere and hold more. The figures stay (D-060).
 # Set before any run (D-060). Foreseen: grain dearer, great towns smaller and fed from afar, more
 # villages, and with f_diminishing_returns.toml fewer people after 1500 as good ground fills.
 [[recipe]]
