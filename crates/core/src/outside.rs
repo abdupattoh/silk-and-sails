@@ -66,7 +66,7 @@ impl World {
 
     /// What a unit fetches at an outside market, against its base price.
     pub(crate) fn abroad_price(&self, k: usize, g: usize) -> f64 {
-        self.config.outside[k].goods.get(&self.config.goods[g].name).map_or(1.0, |o| o.price)
+        self.config.outside[k].goods.get(&self.config.goods[g].name).map_or(1.0, |o| o.price_in(self.year()))
     }
 
     /// Whether trade with this market is forbidden.
@@ -242,6 +242,20 @@ mod supply_that_answers {
             w.trade_abroad();
             assert!((w.settlements[s].stock[salt] - daily).abs() < 1e-6, "{year}");
             assert!((w.settlements[s].target[salt] - daily * days).abs() < 1e-6, "{year}");
+        }
+    }
+
+    #[test]
+    fn a_price_abroad_can_go_by_date() {
+        let (mut w, s, salt) = abroad(|o| {
+            if let Some(offer) = o.goods.get_mut("salt") {
+                offer.price_by_year = vec![(1410, 4.0), (1430, 1.0)];
+            }
+        });
+        let k = w.settlements[s].outside.unwrap();
+        for (year, price) in [(1400, 4.0), (1410, 4.0), (1420, 2.0), (1430, 1.0), (1500, 1.0)] {
+            w.day = (year - 1400) as u64 * w.config.seasons.year_days;
+            assert!((w.abroad_price(k, salt) - price).abs() < 1e-9, "{year}");
         }
     }
 

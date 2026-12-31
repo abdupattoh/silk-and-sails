@@ -146,7 +146,9 @@ impl World {
         if share > 0.0 && town.harbour {
             let harbours = self.settlements.iter().filter(|t| t.outside.is_none() && t.harbour && t.population > 0).count().max(1) as f64;
             for market in &self.config.outside {
-                for (name, offer) in market.goods.iter().filter(|(_, o)| o.price >= 1.0) {
+                // What nobody here can make is not looked for from us.
+                let ours = |name: &String| self.config.recipes.iter().any(|r| r.output == *name || r.byproducts.contains_key(name));
+                for (name, offer) in market.goods.iter().filter(|(name, o)| o.price_in(self.year()) >= 1.0 && ours(name)) {
                     if let Some(g) = self.config.good_index(name) {
                         demand[g] += share * offer.a_day(self.year(), 1.0) / harbours;
                     }

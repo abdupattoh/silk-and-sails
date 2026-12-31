@@ -2165,6 +2165,12 @@ stands_for = "A trade whose amounts are known by date: 2.6 million pounds of raw
 higher = "More trade in those years."
 basis = "engine"
 
+["outside.goods.price_by_year"]
+what = "The price there by year, against the usual price, in place of one for all time."
+stands_for = "Goods that grew cheap or dear over a lifetime: a pound of raw cotton cost 2 shillings in 1784 and 0.6 in 1832."
+higher = "Dearer there in those years."
+basis = "engine"
+
 ["outside.goods.from_year"]
 what = "Year from which it is traded there. 0: from the first."
 stands_for = "New trades opened from without: raw cotton came to European ports in bulk from about 1770."

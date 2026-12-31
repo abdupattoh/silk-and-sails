@@ -133,6 +133,9 @@ pub struct Offer {
     /// Against the good's base price: above 1 it is wanted there, below 1 it
     /// is cheap there.
     pub price: f64,
+    /// The same by year, `[[1784, 3.4], [1832, 0.56]]`, in place of `price`.
+    #[serde(default)]
+    pub price_by_year: Vec<(i64, f64)>,
     /// Units a day it can make or use.
     pub daily: f64,
     /// Units a day by year, `[[1760, 4.2], [1800, 83.0]]`, in place of `daily`:
@@ -155,19 +158,29 @@ impl Offer {
 
     /// Units a day in a year, where the market deals in `times` its `daily`.
     pub fn a_day(&self, year: i64, times: f64) -> f64 {
-        let Some(&(first, least)) = self.daily_by_year.first() else { return self.daily * times };
-        if year <= first {
-            return least;
-        }
-        for pair in self.daily_by_year.windows(2) {
-            let ((from, a), (to, b)) = (pair[0], pair[1]);
-            if year < to {
-                // As much a year in proportion, as growth rates are given.
-                return a * (b / a).powf((year - from) as f64 / (to - from) as f64);
-            }
-        }
-        self.daily_by_year.last().map_or(least, |x| x.1)
+        evenly(&self.daily_by_year, year).unwrap_or(self.daily * times)
     }
+
+    /// What a unit fetches there in a year, against the good's base price.
+    pub fn price_in(&self, year: i64) -> f64 {
+        evenly(&self.price_by_year, year).unwrap_or(self.price)
+    }
+}
+
+/// A dated figure in a year: even growth or fall from one reading to the next,
+/// as much a year in proportion, and level outside them. None without readings.
+fn evenly(dated: &[(i64, f64)], year: i64) -> Option<f64> {
+    let &(first, start) = dated.first()?;
+    if year <= first {
+        return Some(start);
+    }
+    for pair in dated.windows(2) {
+        let ((from, a), (to, b)) = (pair[0], pair[1]);
+        if year < to {
+            return Some(a * (b / a).powf((year - from) as f64 / (to - from) as f64));
+        }
+    }
+    dated.last().map(|x| x.1)
 }
 
 impl Ownership {
@@ -1889,9 +1902,10 @@ impl Config {
                 if self.good_index(name).is_none() || !(offer.price > 0.0 && offer.price.is_finite() && offer.daily > 0.0 && offer.daily.is_finite()) {
                     return Err(format!("outside {}: {name} needs to be a good, with a price and daily above 0", o.name));
                 }
-                let dated = &offer.daily_by_year;
-                if dated.iter().any(|x| !(x.1 > 0.0 && x.1.is_finite())) || dated.windows(2).any(|x| x[0].0 >= x[1].0) {
-                    return Err(format!("outside {}: {name}: daily_by_year needs its years in order and amounts above 0", o.name));
+                for (what, dated) in [("daily_by_year", &offer.daily_by_year), ("price_by_year", &offer.price_by_year)] {
+                    if dated.iter().any(|x| !(x.1 > 0.0 && x.1.is_finite())) || dated.windows(2).any(|x| x[0].0 >= x[1].0) {
+                        return Err(format!("outside {}: {name}: {what} needs its years in order and figures above 0", o.name));
+                    }
                 }
             }
         }

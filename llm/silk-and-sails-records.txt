@@ -1,8 +1,8 @@
-Version: v0.30.433
+Version: v0.30.434
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (253):
+Files here (254):
   .gitignore
   .ignore
   assets/README.md
@@ -148,6 +148,7 @@ Files here (253):
   trials/britain/b_cotton_by_date.toml
   trials/britain/d_wheat_by_date.toml
   trials/britain/h_rents_by_date.toml
+  trials/britain/i_raw_cotton.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -1028,7 +1029,7 @@ rule that is missing has not been checked, so take its shape for a guess (Q-073)
 | Deaths from hunger (the packs), people.rs | in step with the meals the town misses | None, and sources speak against it: [ref: mokyr-ograda-2002], [ref: lee-1981] | guess |
 | Cottage gardens (`people.garden_share`), production.rs | `share x min(1, garden_heads / heads)` of all meals, after what was set by of one's own harvest | The share: [ref: dyer-1989], [ref: muldrew-2011], [ref: dyer-2006]. That it is the same in every season and year, and how it thins out in towns: none (Q-074) | guess |
 | What growers keep of their own food (`good.own_share`), production.rs | up to that share of their meals, the rest bought | Farm families ate a mixed diet; that they take the same share as everyone is ours, as no source here gives theirs | guess |
-| Trade over the sea by date (`outside.goods.daily_by_year`), config.rs | `a x (b / a) ^ share of the years gone by` between two readings; level outside them | Even growth, as growth rates are printed. The readings are sourced and what lies between them is not | broad |
+| Trade and prices over the sea by date (`outside.goods.daily_by_year`, `price_by_year`), config.rs | `a x (b / a) ^ share of the years gone by` between two readings; level outside them | Even growth, as growth rates are printed. The readings are sourced and what lies between them is not | broad |
 | Births (`people.births_per_year`), people.rs | in step with the share of meals had of late | Nearly straight with ln(calories) [ref: kasahara-li-2020, Figure 7]; they fall in dear years [ref: lee-1981], [ref: galloway-1988] | broad |
 | Plague by load (`event.spread_load`), hazard.rs | `1 - exp(-spreads x load / spread_load)` for each arrival | The law of independent chances [ref: wells-riley]. Splitting a load changes nothing, which is why it was chosen | broad |
 | Plague by vehicle (the packs), hazard.rs | the same chance for each vehicle | None. It makes four carts four times as dangerous as one wagon with their load (Q-069) | guess |
@@ -1561,9 +1562,9 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 | `campop-towns` | Cambridge Group for the History of Population and Social Structure, 'urban society', Top of the Campops, 31 October 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/10/31/urban-society/) | London had some 180,000 people in 1600, about 5% of England, and 600,000 by 1700, over a tenth, when no other city passed 30,000; 10% in 1801. Norwich, the second, had 12,000 in 1520 and perhaps 30,000 by 1700. Over half of Britain lived in towns by 1851. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml) |
 | `clark-1381` | Gregory Clark, '1381 and the Malthus delusion', working paper, University of California, Davis. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/England%201381.pdf) | From the poll taxes of 1379 to 1381, of all at work: cloth making 6.3%, clothing 3.2, clergy 5.0, brewers 2.5, carpenters 2.2, shoemakers 1.6, smiths 1.6, butchers 1.2, merchants 1.0, masons 0.4, labourers in towns 0.5; servants are set at 10 (Table 6). Table 6 and the text beside it were read. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md) |
 | `clark-2005` | Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005); his data file 'Wages 2014'. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/data.html) | Real day wages by decade, with 1400-09 as 1: farm workers 1.03 in the 1430s, 0.59 in the 1600s, 0.58 in the 1700s, 0.59 in the 1750s, 0.82 in the 1850s and 0.83 in the 1860s; building labourers 1.05, 0.65, 0.77, 0.78, 1.22 and 1.33. From the data file; the article itself was not opened. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
-| `clark-agprice` | Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf) | Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. 'Full' is for this table and the pages on pasture. | [open_questions.md](../docs/open_questions.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml) |
+| `clark-agprice` | Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf) | Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. Appendix tables 1 and 2, in pence and shillings: wheat 0.68 s. a bushel in 1400-09, 3.66 in 1700-09 and 6.47 in 1850-59; wool 5.49 d. a pound, 8.27 and 15.24. 'Full' is for these tables and the pages on pasture. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/i_raw_cotton.toml](../trials/britain/i_raw_cotton.toml) |
 | `clark-britannia` | Gregory Clark, 'What made Britannia great? How much of the rise of Britain to world dominance by 1850 does the Industrial Revolution explain?' (2006). [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Britgreat2006.pdf) | Imports as a share of the food, fuel and raw materials England used: 1% in 1700-09 and 53% in 1860-69. In millions of pounds in the 1860s: farms 107.2, net food imports 75.2, net raw materials 62.7, coal 17.5 (Table 2.2). In work on farms or in coal: 55% in the 1730s, 24% in the 1860s (Table 2.1). The tables and the text beside them were read. | [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md) |
-| `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | Raw cotton used in Britain: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 (Table 1); 90 million pounds of wool in 1760. Raw cotton cost 2.0 shillings a pound in 1784, 1.5 in 1812 and 0.6 in 1832 (Table 2). In 1860 65% of cotton goods were sold abroad. Tables 1 and 2 and the text beside them were read. | [open_questions.md](../docs/open_questions.md); [trials/britain/b_cotton_by_date.toml](../trials/britain/b_cotton_by_date.toml) |
+| `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | Raw cotton used in Britain: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 (Table 1); 90 million pounds of wool in 1760. Raw cotton cost 2.0 shillings a pound in 1784, 1.5 in 1812 and 0.6 in 1832 (Table 2). In 1860 65% of cotton goods were sold abroad. Tables 1 and 2 and the text beside them were read. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [trials/britain/b_cotton_by_date.toml](../trials/britain/b_cotton_by_date.toml); [trials/britain/i_raw_cotton.toml](../trials/britain/i_raw_cotton.toml) |
 | `clark-commons` | Gregory Clark and Anthony Clark, 'Common rights in land in England, 1475-1839', working paper of January 2001, later in the Journal of Economic History 61 (2001). [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/commons.pdf) | Common land of any kind, by charity plots: 34.8% in 1475-1524 (20.0 to 49.7), 26.6 in 1575-1624, 21.5 in 1675-1724, 19.5 in 1725-74, 7.5 in 1775-1824 and 5.3 in 1825-39 (Table 6). It counts open fields and stinted pasture, whose use was owned. Waste free to all was 3.8% before 1750, at most 5 (Table 9). From 1600 to 1750 at most one acre was enclosed for every four that Parliament enclosed later. Tables 6 to 9 and the conclusions were read. | [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md) |
 | `clark-markets-1999` | Gregory Clark, 'Markets and economic growth: the grain market of medieval England', working paper, University of California, Davis. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/market99.pdf) | Between harvests wheat and rye rose at a rate a year of 12.5% (6.9 to 18.4) before 1350, 9.2% (3.6 to 15.1) from 1350 to 1599 and 6.6% (1.7 to 11.7) from 1600 to 1703; oats 13.7 and 28.0% in the last two (Table 4). He calls the 27 to 43% of McCloskey and Nash too high. Storing costs up to 5% of the price a year. Over 171 manors, 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's, 27 lower and 6 higher; carriage made some 20% of the price in differences (Table 3). Tables 3 and 4 and the text beside them were read. Carrying wheat by land cost about 0.2 shillings a quarter for 10 miles about 1300, with wheat at about 6: 3.3% of the price; by water a tenth of that. Carriage made prices differ by some 20% over manors of the south-east. | [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [trials/carriers/a_a_carters_living.toml](../trials/carriers/a_a_carters_living.toml) |
 | `davenport-2019` | Romola Davenport, 'Urbanisation and mortality in Britain, c.1800-1850', Economic History Review (2019), open access manuscript. [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportechr2019foropenaccess.pdf) | By c.1800 cities in Britain and parts of north-west Europe could keep up and increase their numbers by themselves. Manchester's inner districts 35 deaths in 1,000 in 1837-44, against 21 in its rural ones. | [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
@@ -1660,7 +1661,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 372 settings, 15 are from sources, 5 have a source they do not fit yet, 74 rest on general knowledge, 240 are guesses, and 38 are devices of the model.
+Of 373 settings, 15 are from sources, 5 have a source they do not fit yet, 74 rest on general knowledge, 240 are guesses, and 39 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -1950,7 +1951,7 @@ gives = "Table 1: about 1500, 12.0 million acres of ploughland with fallow, and 
 cite = "Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper"
 url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf"
 read = "full"
-gives = "Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. 'Full' is for this table and the pages on pasture."
+gives = "Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. Appendix tables 1 and 2, in pence and shillings: wheat 0.68 s. a bushel in 1400-09, 3.66 in 1700-09 and 6.47 in 1850-59; wool 5.49 d. a pound, 8.27 and 15.24. 'Full' is for these tables and the pages on pasture."
 
 [allen-2001]
 cite = "Robert Allen, 'The great divergence in European wages and prices from the Middle Ages to the First World War', Explorations in Economic History 38 (2001)"
@@ -35693,6 +35694,12 @@ stands_for = "A trade whose amounts are known by date: 2.6 million pounds of raw
 higher = "More trade in those years."
 basis = "engine"
 
+["outside.goods.price_by_year"]
+what = "The price there by year, against the usual price, in place of one for all time."
+stands_for = "Goods that grew cheap or dear over a lifetime: a pound of raw cotton cost 2 shillings in 1784 and 0.6 in 1832."
+higher = "Dearer there in those years."
+basis = "engine"
+
 ["outside.goods.from_year"]
 what = "Year from which it is traded there. 0: from the first."
 stands_for = "New trades opened from without: raw cotton came to European ports in bulk from about 1770."
@@ -35749,6 +35756,11 @@ why = "D-042"
 key = "outside.coin_most"
 since = "v0.30.345"
 why = "D-042"
+
+[[setting]]
+key = "outside.goods.price_by_year"
+since = "v0.30.434"
+why = "D-090"
 
 [[setting]]
 key = "outside.goods.daily_by_year"
@@ -36478,7 +36490,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). b to d have no long run"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). b to d, h and i have no long run"
 
 [[trial]]
 file = "farming/"
@@ -39555,6 +39567,53 @@ grain = { until_year = 1770 }
 # richer, so more hunger among the poorest from 1650, and more custom for crafts where owners live.
 [ownership]
 tithe_by_year = [[1300, 0.324], [1500, 0.14], [1700, 0.452], [1750, 0.415], [1800, 0.412], [1850, 0.401]]
+
+===== FILE: trials/britain/i_raw_cotton.toml =====
+
+# Raw cotton as a good of its own, from over the sea, in the amounts and at the prices of the time
+# (D-083 step 4, D-090, Q-086). In place of b_cotton_by_date.toml, where it came as wool. Lay over
+# a_opening_1400.toml and c_wool_by_date.toml.
+#
+# Amounts: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 [ref: clark-british-ir, Table 1].
+# A unit is 50 kg and our land 1 part in 4.67 of England's: 13.8, 275 and 3,300 units a day. The
+# source is for Britain, and nearly all was spun in England. Level from 1850 for want of a reading.
+# Price: 24 pence a pound in 1784, 18 in 1812 and 7.2 in 1832 [ref: clark-british-ir, Table 2],
+# against wool at 6.96 in 1780-89, 15.97 in 1810-14 and 12.89 in 1830-34 [ref: clark-agprice,
+# appendix table 2]: 3.4, 1.13 and 0.56 times wool. Against wool, as both are spun, and because our
+# wool is far too cheap against grain (Q-094). Level outside those years.
+# Spinners take it for wool, weight for weight, where it is cheaper or wool is short.
+#
+# Guesses: weight for weight, though cotton loses less in spinning; its colour and picture; and
+# that cotton cloth is the same good as woollen and linen. What was spun and sold abroad again, 65%
+# of cotton goods in 1860, is left to the pack's markets.
+#
+# Towns look for what may stand in for a fibre as well as for the fibre (demand_substitutes), or no
+# market would hold any cotton: nobody uses it for itself. That rule holds for every craft.
+#
+# Set before any run (D-060). Foreseen: nothing before 1784, hardly any use before 1810, as it is
+# the dearer; then cheap fibre in bulk. More spinners, weavers and cloth after 1820.
+# Tried on 1 map from 1805: 10 units a day by 1825 and not bulk, half as much again spun, and no
+# more cloth. Left as set.
+[market]
+demand_substitutes = true
+
+[[good]]
+name = "cotton"
+about = "Raw cotton, from the Levant, the Indies and then America. Spun and woven here, and never grown."
+icon = "fleece"
+base_price = 10.0
+spoil = 0.0
+bulk = 1.0
+color = "#dfe6ea"
+
+[[recipe]]
+name = "spinner"
+substitutes = { wool = ["cotton", 1.0] }
+
+[[outside]]
+name = "Bruges"
+[outside.goods]
+cotton = { price = 1.0, price_by_year = [[1784, 3.4], [1812, 1.13], [1832, 0.56]], daily = 13.8, daily_by_year = [[1760, 13.8], [1800, 275.0], [1850, 3300.0]], from_year = 1760 }
 
 ===== FILE: trials/bulk_ships.toml =====
 

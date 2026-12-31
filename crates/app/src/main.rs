@@ -68,6 +68,9 @@ const REGIONS: [(&str, Option<&str>); 4] = [
     ("Finland", Some(include_str!("../../../regions/finland.toml"))),
     ("Spain", Some(include_str!("../../../regions/spain.toml"))),
 ];
+/// How a region opened in one era, laid over it: people, towns and lords.
+/// Only England in 1400 has been looked up (D-080).
+const OPENINGS: [(usize, usize, &str); 1] = [(1, 0, include_str!("../../../trials/britain/a_opening_1400.toml"))];
 const EMPTY: Color32 = Color32::from_gray(60);
 const PICKED: Color32 = Color32::from_rgb(214, 69, 65);
 const AVERAGE: Color32 = Color32::from_gray(130);
@@ -142,11 +145,9 @@ fn enroll(w: &World) -> Register {
 
 fn pack_of(region: usize, era: usize, seed: Option<u64>) -> Config {
     let (name, pack, year) = ERAS[era];
-    let mut config = match REGIONS[region].1 {
-        Some(over) => Config::parse_region(PACKS[pack], over),
-        None => Config::parse(PACKS[pack]),
-    }
-    .expect("bundled packs are valid");
+    let opening = OPENINGS.iter().find(|o| (o.0, o.1) == (region, era)).map(|o| o.2);
+    let layers: Vec<&str> = REGIONS[region].1.into_iter().chain(opening).collect();
+    let mut config = Config::parse_layers(PACKS[pack], &layers).expect("bundled packs are valid");
     config.name = format!("{}, {name}", REGIONS[region].0);
     if let Some(year) = year {
         config.scenery.year = year;
@@ -1478,6 +1479,16 @@ fn bar_km(km: f32, tile: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn britain_in_1400_opens_as_england_did() {
+        let people = |region, era| load(region, era, None).settlements.iter().map(|t| f64::from(t.population) * 100.0).sum::<f64>();
+        let (first, lords) = (people(1, 0), pack_of(1, 0, None).elite.lords);
+        assert!((400_000.0..500_000.0).contains(&first), "{first}");
+        assert_eq!(lords, 1);
+        // Later eras keep the pack's own opening.
+        assert_eq!(pack_of(1, 2, None).elite.lords, pack_of(0, 2, None).elite.lords);
+    }
 
     #[test]
     fn racing_ahead_changes_nothing_but_the_drawing() {

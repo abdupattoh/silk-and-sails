@@ -1,0 +1,44 @@
+# Raw cotton as a good of its own, from over the sea, in the amounts and at the prices of the time
+# (D-083 step 4, D-090, Q-086). In place of b_cotton_by_date.toml, where it came as wool. Lay over
+# a_opening_1400.toml and c_wool_by_date.toml.
+#
+# Amounts: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 [ref: clark-british-ir, Table 1].
+# A unit is 50 kg and our land 1 part in 4.67 of England's: 13.8, 275 and 3,300 units a day. The
+# source is for Britain, and nearly all was spun in England. Level from 1850 for want of a reading.
+# Price: 24 pence a pound in 1784, 18 in 1812 and 7.2 in 1832 [ref: clark-british-ir, Table 2],
+# against wool at 6.96 in 1780-89, 15.97 in 1810-14 and 12.89 in 1830-34 [ref: clark-agprice,
+# appendix table 2]: 3.4, 1.13 and 0.56 times wool. Against wool, as both are spun, and because our
+# wool is far too cheap against grain (Q-094). Level outside those years.
+# Spinners take it for wool, weight for weight, where it is cheaper or wool is short.
+#
+# Guesses: weight for weight, though cotton loses less in spinning; its colour and picture; and
+# that cotton cloth is the same good as woollen and linen. What was spun and sold abroad again, 65%
+# of cotton goods in 1860, is left to the pack's markets.
+#
+# Towns look for what may stand in for a fibre as well as for the fibre (demand_substitutes), or no
+# market would hold any cotton: nobody uses it for itself. That rule holds for every craft.
+#
+# Set before any run (D-060). Foreseen: nothing before 1784, hardly any use before 1810, as it is
+# the dearer; then cheap fibre in bulk. More spinners, weavers and cloth after 1820.
+# Tried on 1 map from 1805: 10 units a day by 1825 and not bulk, half as much again spun, and no
+# more cloth. Left as set.
+[market]
+demand_substitutes = true
+
+[[good]]
+name = "cotton"
+about = "Raw cotton, from the Levant, the Indies and then America. Spun and woven here, and never grown."
+icon = "fleece"
+base_price = 10.0
+spoil = 0.0
+bulk = 1.0
+color = "#dfe6ea"
+
+[[recipe]]
+name = "spinner"
+substitutes = { wool = ["cotton", 1.0] }
+
+[[outside]]
+name = "Bruges"
+[outside.goods]
+cotton = { price = 1.0, price_by_year = [[1784, 3.4], [1812, 1.13], [1832, 0.56]], daily = 13.8, daily_by_year = [[1760, 13.8], [1800, 275.0], [1850, 3300.0]], from_year = 1760 }
