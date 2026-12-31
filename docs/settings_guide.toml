@@ -356,6 +356,14 @@ what = "When a workshop closes."
 stands_for = "Failed shops taken over by their neighbours."
 basis = "engine"
 
+["labour.land_weight"]
+what = "How fast a farm hand's output falls as hands crowd the ground: to this power of the hands on each tile, over those of the first year. 0 is not at all."
+stands_for = "Diminishing returns: smaller holdings, poorer soil taken in, less pasture and dung for each acre. The other way round, the better living of those the plague left."
+higher = "Crowding makes farm people poorer sooner, and plague makes them better off."
+source = "Land's weight in England's production before 1760: 0.54, give or take 0.05, with capital counted apart; 0.70 from wages before and after the Black Death. Off in the packs."
+refs = ["bouscasse-2025, pages 847 and 869"]
+basis = "sourced"
+
 ["labour.shop_worth_opening"]
 what = "Smallest workshop worth opening."
 stands_for = "A new trade needs a living for the master and helpers before anyone risks it."

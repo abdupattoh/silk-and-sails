@@ -10,7 +10,13 @@ use std::collections::BinaryHeap;
 
 use crate::config::Config;
 use crate::map::{Map, Terrain, REACH};
+use crate::measures::{branch, Branch};
 use crate::World;
+
+/// Land with fewer hands than this, over the first year's, wins them no more:
+/// the plague left England with 1.9 of 4.8 million people, and nothing emptier
+/// was measured. [ref: broadberry-population]
+const EMPTIEST: f64 = 0.4;
 
 /// What one town's land yields of each recipe.
 #[derive(Clone, Debug, Default)]
@@ -210,6 +216,49 @@ impl World {
             .map(|s| (s.tile, if s.outside.is_some() { 0 } else { s.population }))
             .collect();
         (self.holdings, self.tile_days) = share(&self.config, &self.map, &towns);
+        self.crowd_land();
+    }
+
+    /// More hands on the same ground win less each, and fewer win more.
+    /// [ref: bouscasse-2025, page 869]
+    fn crowd_land(&mut self) {
+        let weight = self.config.labour.land_weight;
+        // Trades find their hands in the first year.
+        if weight <= 0.0 || self.day < 365 {
+            return;
+        }
+        let dry = |i: &&usize| !matches!(self.map.at(**i), Terrain::Sea | Terrain::River);
+        let fields: Vec<bool> = self.config.recipes.iter().map(|r| branch(r) == Branch::Farm && r.land.keys().any(|t| !matches!(t, Terrain::Sea | Terrain::River))).collect();
+        let now: Vec<[f64; 2]> = (0..self.settlements.len())
+            .map(|s| {
+                let sites = &self.settlements[s].sites;
+                let hands = (0..sites.len().min(self.settlements[s].groups.len())).filter(|&w| fields[sites[w].recipe]).map(|w| self.workers(s, w)).sum();
+                [hands, self.holdings[s].tiles.iter().filter(dry).count() as f64]
+            })
+            .collect();
+        let each = |[hands, tiles]: [f64; 2]| if tiles > 0.0 { hands / tiles } else { 0.0 };
+        if self.first_hands.is_empty() {
+            let all = now.iter().fold([0.0; 2], |a, b| [a[0] + b[0], a[1] + b[1]]);
+            self.first_hands = now.iter().map(|&x| each(x)).chain([each(all)]).collect();
+        }
+        let usual = self.first_hands[self.first_hands.len() - 1];
+        // Towns founded since are held against the ground of all.
+        let since = self.settlements.len() + 1 - self.first_hands.len();
+        self.first_hands.extend(std::iter::repeat_n(usual, since));
+        for (s, &now) in now.iter().enumerate() {
+            // A town being founded has no trades yet.
+            if self.settlements[s].groups.is_empty() {
+                continue;
+            }
+            let first = if self.first_hands[s] > 0.0 { self.first_hands[s] } else { usual };
+            if first <= 0.0 {
+                continue;
+            }
+            let worth = (each(now) / first).max(EMPTIEST).powf(-weight);
+            for (near, _) in self.holdings[s].near.iter_mut().zip(&fields).filter(|x| *x.1) {
+                *near *= worth;
+            }
+        }
     }
 
     /// What a new town at this tile would win of the land about it.

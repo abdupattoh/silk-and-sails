@@ -594,6 +594,9 @@ pub struct World {
     pub shipments: Vec<Shipment>,
     /// What each town's land yields it.
     pub holdings: Vec<Holding>,
+    /// Farm hands on each tile of a town's ground in the first year, and last
+    /// for all towns together. Empty until that year is over.
+    pub(crate) first_hands: Vec<f64>,
     /// Days from each tile to the town that holds it.
     tile_days: Vec<f64>,
     pub news: Vec<News>,

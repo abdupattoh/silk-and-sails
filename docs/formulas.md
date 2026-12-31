@@ -14,6 +14,7 @@ rule that is missing has not been checked, so take its shape for a guess (Q-073)
 | Rule | Form | Reference for the shape | Basis |
 | --- | --- | --- | --- |
 | Deaths from hunger by calories (`people.hunger_from`), people.rs | `rate x ln((1 - from) / (1 - share missed))`, by trade; none below `from` | [ref: kasahara-li-2020, Table A.10, column 4]; need of 1,871 calories [ref: meng-qian-yared-2015]. Held below a hundredth of the need, far outside the study | sourced |
+| What a farm hand wins (`labour.land_weight`), land.rs | `per_worker x (hands on a tile / those of the first year) ^ -weight`, by town; a town founded later is held against the ground of all | Labour and land in England, 1250 to 1870 [ref: bouscasse-2025, page 869]. Measured for a country, used here for each town | sourced |
 | Deaths from hunger (the packs), people.rs | in step with the meals the town misses | None, and sources speak against it: [ref: mokyr-ograda-2002], [ref: lee-1981] | guess |
 | Cottage gardens (`people.garden_share`), production.rs | `share x min(1, garden_heads / heads)` of all meals, after what was set by of one's own harvest | The share: [ref: dyer-1989], [ref: muldrew-2011], [ref: dyer-2006]. That it is the same in every season and year, and how it thins out in towns: none (Q-074) | guess |
 | Births (`people.births_per_year`), people.rs | in step with the share of meals had of late | Nearly straight with ln(calories) [ref: kasahara-li-2020, Figure 7]; they fall in dear years [ref: lee-1981], [ref: galloway-1988] | broad |
@@ -30,6 +31,7 @@ into a line of code is not found by it.
 | Number | Value | What it is | Rests on | Basis |
 | --- | --- | --- | --- | --- |
 | `TOWN` | 5,000 people | from this size a place counts as a town in what we report | [ref: benchmarks-2, 2.2] | sourced |
+| `EMPTIEST` | 0.4 | land with fewer hands than this, over the first year's, wins them no more | 1.9 of 4.8 million people left in England by 1450; nothing emptier was measured [ref: broadberry-population] | broad |
 | `HUNGRY` | 0.9 | below this share of meals a town is reported as hungry | nothing; changes no world | guess |
 | `UNDER_ARMS` | 30 | how much likelier a man of fighting age is to be among a war's dead, in the household register | nothing noted; changes no world | guess |
 | `GREAT_WAR_TIMES` | 4 | how much oftener war and camp sickness come in a great war | nothing noted | guess |

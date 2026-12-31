@@ -214,6 +214,11 @@ since = "v0.30.400"
 why = "Q-071"
 
 [[setting]]
+key = "labour.land_weight"
+since = "v0.30.406"
+why = "Q-076"
+
+[[setting]]
 key = "people.crowding_years"
 since = "v0.30.401"
 why = "Q-075"

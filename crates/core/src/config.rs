@@ -963,6 +963,11 @@ pub struct Bandits {
 pub struct Labour {
     /// Share of a town's people who work.
     pub workforce: f64,
+    /// How fast a farm hand's output falls as hands crowd the ground: to this
+    /// power of the hands on each tile, over those of the first year. 0 is
+    /// not at all.
+    #[serde(default)]
+    pub land_weight: f64,
     /// The most of a poorly paid trade that leaves it at one review.
     pub change_share: f64,
     /// Share of a trade's earnings that goes round the whole town.

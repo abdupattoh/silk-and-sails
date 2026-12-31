@@ -1,0 +1,11 @@
+# More hands on the same ground win less each, and fewer win more (Q-076, D-071). Without it a
+# farm hand makes a set amount until the farm is full, and pay on the land rises as people multiply.
+# land_weight = 0.54: land's weight in England's production before 1760, 0.54 with a standard
+# deviation of 0.05, capital counted apart [ref: bouscasse-2025, page 869]. Capital is counted
+# apart as our tools go with the hands. Without that it is 0.70 (page 847), a sensitivity only.
+# Their figure falls to 0.29 by 1860 as steam took over from land. Ours is for the fields alone,
+# and crafts and steam need no land here, so it is kept level.
+# Set before any run (D-060). Foreseen: more hands on the land and fewer in large towns by 1600,
+# grain dearer than without, and a day's pay on the land no longer rising before 1600.
+[labour]
+land_weight = 0.54

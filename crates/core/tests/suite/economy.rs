@@ -2323,3 +2323,49 @@ fn gardens_feed_those_without_coin_and_thin_out_in_towns() {
     // What a garden gives is not taken from the market's stores.
     assert!(still <= bought + 1e-6);
 }
+
+#[test]
+fn more_hands_on_the_same_ground_win_less_each() {
+    let wins = |weight: f64, times: u32| {
+        let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+        c.labour.land_weight = weight;
+        let mut w = World::new(c);
+        (0..400).for_each(|_| w.step());
+        for t in w.settlements.iter_mut().filter(|t| t.outside.is_none()) {
+            t.population *= times;
+            t.groups.iter_mut().for_each(|g| g.people *= f64::from(times));
+        }
+        (0..40).for_each(|_| w.step());
+        let grain = w.config.recipes.iter().position(|r| r.name == "grain farm").unwrap();
+        let at_home = w.settlements.iter().filter(|t| t.outside.is_none()).count();
+        (0..at_home).map(|s| w.per_worker(s, grain)).sum::<f64>()
+    };
+    // Those who walk further to their fields as a town grows win less too.
+    let farther = wins(0.0, 3) / wins(0.0, 1);
+    let crowded = wins(0.5, 3) / wins(0.5, 1);
+    assert!(crowded < 0.8 * farther, "{crowded} {farther}");
+}
+
+#[test]
+fn new_settlements_join_where_crowding_counts() {
+    let mut c = pack(0);
+    c.founding.chance = 0.5;
+    c.founding.coin_per_head = 0.0;
+    let mut w = World::new(c);
+    w.config.labour.land_weight = 0.54;
+    let (money, first) = (w.total_money() - w.totals.minted, w.settlements.len());
+    for _ in 0..600 {
+        w.step();
+    }
+    let towns = w.settlements.len();
+    assert!(towns > first, "none founded");
+    assert!(w.settlements.iter().filter(|t| t.outside.is_none()).count() <= w.config.founding.max_towns);
+    head_count(&w);
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
+    for new in first..towns {
+        assert!((0..towns).all(|j| j == new || w.settlements[j].outside.is_some() || w.routes[0].get(new, j).is_some()));
+        assert!(w.traders.iter().any(|t| t.known.iter().any(|k| k.0 == new)), "no trader heard of town {new}");
+    }
+    assert_eq!(w.history.front().unwrap().population.len(), first);
+    assert_eq!(w.history.back().unwrap().population.len(), towns);
+}

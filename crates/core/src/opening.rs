@@ -508,6 +508,7 @@ impl World {
             output: Output::default(),
             shipments: Vec::new(),
             holdings: Vec::new(),
+            first_hands: Vec::new(),
             tile_days: Vec::new(),
             news: Vec::new(),
             robberies: 0,

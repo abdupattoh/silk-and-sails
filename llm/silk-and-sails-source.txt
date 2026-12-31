@@ -1,10 +1,10 @@
-Version: v0.30.405
+Version: v0.30.406
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (150):
+Files here (151):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -140,6 +140,7 @@ Files here (150):
   trials/deaths/j_deaths_by_calories.toml
   trials/farming/d_cottage_gardens.toml
   trials/deaths/k_urban_graveyard.toml
+  trials/farming/f_diminishing_returns.toml
   trials/cargoes/c_freight_that_pays.toml
   trials/cargoes/b_by_traders.toml
   trials/living/e_household_at_seat.toml
@@ -1283,8 +1284,9 @@ Nothing at present.
 | Q-072 | How steeply do deaths rise as food falls short? The square in `people.hunger_curve` is a guess at a shape that sources agree on. Kasahara and Li (2020) estimate the curve itself from Chinese counties; its points would replace the guess. Those are of the 1950s, so the fevers of 1315 may have made it steeper. `examples/famine.rs` plays 1315 to 1317 again: 6.7% die, where about 10% did. **Answered, v0.30.399, for the most part:** the paper was opened and its curve put in (D-067). The famine then kills 8.6%. Left: two bad years in a row are what made a famine [ref: davenport-2024], and the packs' come singly and at random |
 | Q-073 | What do the numbers really rest on? Of 361 settings 11 are sourced, 5 have a source they do not fit, 71 rest on general knowledge and 240 are guesses ([references.md](references.md)). The studies behind the benchmarks have not been opened here, so their figures are taken on trust. In order: open those behind the bands we judge by; then find studies for the guesses that move the outcome most; then look for numbers written straight into the engine, which the test does not see. **First looks, from summaries only:** Europe had 10.9% in towns of 5,000 and more in 1800 and 16.4% in 1850 [ref: bairoch-goertz-1986], where our bands have 15 to 24 and 32 to 52: they fit the most urban north-west. England's people fell from some 2.5 million in 1377 to 1.9 by 1450 [ref: broadberry-population], where our band grows from 1400. The bands may be right for another country; which one do we mean? For the owner to decide, once the studies are opened. **Opened, and against us:** section 2.2 has towns above 15,000 lose people from 1400 to 1700 and gain only once sewers come. For England it was c.1650 to 1770, with small gains before outside plague years and again by 1800 [ref: davenport-2020], [ref: davenport-2019]. **For the owner:** may the benchmark be corrected? |
 | Q-074 | **What do cottage gardens leave out?** (`people.garden_share`, D-068; owner: "document open questions like cottage garden production and weather") (1) **Weather:** ours never fail. The rains of 1315 to 1317 must have spoiled peas and beans too; the famine replayed kills 6.2% with gardens and 8.6 without, where about 10% died [ref: davenport-2024]. Did gardens fail with the grain, or less, being mixed? (2) **Seasons:** cabbages and beans came in summer and autumn, and the hungry months were spring and early summer; ours give the same every day. (3) **Work:** none is counted, though it took evenings and mostly women's and children's hours. (4) **How much over time:** 10% throughout, where potatoes should raise it from about 1730 and enclosure of commons lower it (Humphries 1990). (5) **Who:** the same for master, servant and labourer. Did servants who lived in have any? (6) **Towns:** gardens for the first 5,000 people and none for the rest is a guess. (7) **The pig:** its share is inside the 10 to 20% of the sources, but it ate scraps, mast and some grain, and ours eats nothing. Weather first: a study of legume or garden crops in 1315 to 1317 would settle it. **Looked for, not found yet:** beans and peas were as dear as wheat in 1315 to 1317, four times their price of 1313, by a chronicle quoted in a search summary, so they failed too; Slavin's and Campbell's yields by crop would give the figure |
-| Q-075 | **What holds numbers back after 1700?** With hunger that kills only in real want, people are 2.6 times by 1750 and 8.1 by 1870 (R-079), against 1.90 to 2.15 and 4.40 to 5.40. The old rule hid it, by killing 3 to 4 in 1,000 in every year. To test in turn, each from its own source: **great towns that buried more than they bore**, 5 to 15 in 1,000 a year above 15,000 people [ref: benchmarks-2, 2.2], from about 1650 to 1770 (`trials/deaths/k_urban_graveyard.toml`, D-069, R-082); **late marriage** when land and work are short, as births stay near 34 at any crowding (Q-062); **typhus, smallpox and dysentery**, as our deaths from sickness are 0.05 to 0.08 in 1,000 once plague is gone, where history has 1.5 to 3 (section 2.2); **people who left** for overseas. **First run of the graveyard:** 1.38 times by 1750 and 1.93 by 1800, against 2.58 and 3.92 without, 10% in large towns for 34, and 5.8 in 1,000 dead of it: too strong, as it fell on farmsteads too (D-070). **Mended, farmsteads left out** (4 maps, over gardens, run in the cloud): 1.71 times by 1700 (1.78 without; band 1.65 to 1.85), 2.25 by 1750 (2.58; 1.90 to 2.15) and 3.28 by 1800 (3.92; 2.50 to 2.90). It kills 2.9 in 1,000 of all by 1750. In large towns still 32% by 1750 and 41% by 1800, hardly fewer than without, so it slows towns but newcomers refill them. A part of the answer and not all of it; its figures are not raised to make up the rest (D-060). **Marriage that waits for good pay:** births rose 0.90% for each 1% on real earnings in 1570 to 1760 and 0.54% after, and England could grow by only 0.42 to 0.47% a year to 1800 without real wages falling [ref: crafts-mills-2020], read in a summary only. It cannot work here yet: what a day's work buys rose in our worlds as people multiplied, on older rules (Q-062), so births that follow it would add people. **So ask first:** why does crowding not make pay fall? Measure what a day buys, and food won by a hand on the land, at 1400, 1600 and 1800, on the present candidate. **Measured** with `examples/pay.rs`, on the candidate with gardens and graveyard towns, 4 maps: pay rises. See Q-076 |
-| Q-076 | **More hands on the same land win as much each: where is the diminishing return?** A farm hand makes a set amount (`per_worker`) until the farm's room is full, so crowding costs nobody anything. On 4 maps, by 1405, 1500, 1600, 1700 and 1800: people 1.01, 1.31, 1.50, 1.86 and 3.43 times; a day's pay on the land buys 1.38, 1.62, 1.83, 1.97 and 2.68 days of food; a hand wins 2.55, 2.88, 3.24, 3.20 and 3.88 meals a day; grain is 1.75, 0.93, 0.62, 0.74 and 0.64 times its usual price. Better ways of farming lift all this and nothing pulls it down. Grain made is 23, 29 and 31% of what the ground could bear in 1405, 1500 and 1600, counting all of it as open to grain, though herds, wood and flax share it. In England real wages fell as people multiplied, and rose for a century after the Black Death [ref: bouscasse-2025], read in a summary only. **Design, not built:** what a hand wins falls as hands crowd the ground, to a power taken from that study, and equals today's `per_worker` at the crowding of 1400 as measured. To be weighed against the ground itself (`Holding::land`) and not the farm's room, which follows its people. Fewer people then win more each, as after 1350. Six places in the code count hands against room and must share one rule; the places on a farm must grow, as the land can hold more hands at less each. **Still to settle:** the power, from the study; ground shared between crops; whether the ground our maps give is too much, against acres a head in 1400; and only then births that follow pay (Q-075) |
+| Q-075 | **What holds numbers back after 1700?** With hunger that kills only in real want, people are 2.6 times by 1750 and 8.1 by 1870 (R-079), against 1.90 to 2.15 and 4.40 to 5.40. The old rule hid it, by killing 3 to 4 in 1,000 in every year. To test in turn, each from its own source: **great towns that buried more than they bore**, 5 to 15 in 1,000 a year above 15,000 people [ref: benchmarks-2, 2.2], from about 1650 to 1770 (`trials/deaths/k_urban_graveyard.toml`, D-069, R-082); **late marriage** when land and work are short, as births stay near 34 at any crowding (Q-062); **typhus, smallpox and dysentery**, as our deaths from sickness are 0.05 to 0.08 in 1,000 once plague is gone, where history has 1.5 to 3 (section 2.2); **people who left** for overseas. **First run of the graveyard:** 1.38 times by 1750 and 1.93 by 1800, against 2.58 and 3.92 without, 10% in large towns for 34, and 5.8 in 1,000 dead of it: too strong, as it fell on farmsteads too (D-070). **Mended, farmsteads left out** (4 maps, over gardens, run in the cloud): 1.71 times by 1700 (1.78 without; band 1.65 to 1.85), 2.25 by 1750 (2.58; 1.90 to 2.15) and 3.28 by 1800 (3.92; 2.50 to 2.90). It kills 2.9 in 1,000 of all by 1750. In large towns still 32% by 1750 and 41% by 1800, hardly fewer than without, so it slows towns but newcomers refill them. A part of the answer and not all of it; its figures are not raised to make up the rest (D-060). **Marriage that waits for good pay:** births rose 0.90% for each 1% on real earnings in 1570 to 1760 and 0.54% after, and England could grow by only 0.42 to 0.47% a year to 1800 without real wages falling [ref: crafts-mills-2020], read in a summary only. It cannot work here yet: what a day's work buys rose in our worlds as people multiplied, on older rules (Q-062), so births that follow it would add people. **So ask first:** why does crowding not make pay fall? Measure what a day buys, and food won by a hand on the land, at 1400, 1600 and 1800, on the present candidate. **Measured** with `examples/pay.rs`, on the candidate with gardens and graveyard towns, 4 maps: pay rises. See Q-076. **Weak brake after all:** with doubled real income people grew only 3 to 6 points a decade faster [ref: bouscasse-2025, pages 877-878] |
+| Q-076 | **More hands on the same land win as much each: where is the diminishing return?** A farm hand makes a set amount (`per_worker`) until the farm's room is full, so crowding costs nobody anything. On 4 maps, by 1405, 1500, 1600, 1700 and 1800: people 1.01, 1.31, 1.50, 1.86 and 3.43 times; a day's pay on the land buys 1.38, 1.62, 1.83, 1.97 and 2.68 days of food; a hand wins 2.55, 2.88, 3.24, 3.20 and 3.88 meals a day; grain is 1.75, 0.93, 0.62, 0.74 and 0.64 times its usual price. Better ways of farming lift all this and nothing pulls it down. Grain made is 23, 29 and 31% of what the ground could bear in 1405, 1500 and 1600, counting all of it as open to grain, though herds, wood and flax share it. In England real wages fell as people multiplied, and rose for a century after the Black Death [ref: bouscasse-2025]. **Built, off** (D-071, `trials/farming/f_diminishing_returns.toml`): what a hand wins falls as hands crowd the ground, to a power taken from that study, and equals today's `per_worker` at the crowding of 1400 as measured. To be weighed against the ground itself (`Holding::land`) and not the farm's room, which follows its people. Fewer people then win more each, as after 1350. Six places in the code count hands against room and must share one rule; the places on a farm must grow, as the land can hold more hands at less each. **Still to settle:** ground shared between crops; whether the ground our maps give is too much, against acres a head in 1400; and only then births that follow pay (Q-075). **Another finding of the study:** no growth in productivity before 1600, then 2% a decade to 1800 and 5% from 1810. Our farms take up beans in the fallow from 1420 and convertible husbandry from 1500, 45% better between them, and have 1.5 of the two on average by 1600: too early or too much, against this study. **First run** (4 maps, over gardens and graveyard towns): by 1500 people 1.18 times and not 1.31 (history 1.20 to 1.30). A day's pay on the land still rises, 1.32 to 1.61 days of food, much as without: better farming outweighs crowding so early |
+| Q-077 | **What does the rule of diminishing returns leave out?** (D-071) (1) **Measured for a country, used for each town:** in England wages of all trades fell by the figure; here only the fields do. (2) **Tools and beasts:** 0.54 supposes that capital grows with the hands. Ours have tools, but no plough teams, barns or drains that cost; with none it would be 0.70 [ref: bouscasse-2025, page 847]. (3) **What is grown:** crowded villages ploughed up pasture and lost its dung, and empty ones went over to sheep, as England did after the plague; our mix follows price alone. (4) **Poorer soil:** all tiles of a kind are alike, so taking in the worst last is only inside the figure. (5) **Weather:** worn or marginal land failed oftener in bad years, which would make crowded places hungrier; ours fail alike (with Q-074). (6) **The first year as the measure:** a town that opens with too many or too few hands is held to that for good. (7) **Newcomers:** a founded village is held against the average ground of all. (8) **Time:** land's weight in all production halved by 1860; for the fields alone we have no figure. (9) **Ground:** do our maps give as many acres a head as Europe had in 1400? Grain takes 23 to 31% of what they could bear (Q-076). Each needs a source before a number |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -2806,6 +2808,11 @@ pub struct Bandits {
 pub struct Labour {
     /// Share of a town's people who work.
     pub workforce: f64,
+    /// How fast a farm hand's output falls as hands crowd the ground: to this
+    /// power of the hands on each tile, over those of the first year. 0 is
+    /// not at all.
+    #[serde(default)]
+    pub land_weight: f64,
     /// The most of a poorly paid trade that leaves it at one review.
     pub change_share: f64,
     /// Share of a trade's earnings that goes round the whole town.
@@ -7623,7 +7630,13 @@ use std::collections::BinaryHeap;
 
 use crate::config::Config;
 use crate::map::{Map, Terrain, REACH};
+use crate::measures::{branch, Branch};
 use crate::World;
+
+/// Land with fewer hands than this, over the first year's, wins them no more:
+/// the plague left England with 1.9 of 4.8 million people, and nothing emptier
+/// was measured. [ref: broadberry-population]
+const EMPTIEST: f64 = 0.4;
 
 /// What one town's land yields of each recipe.
 #[derive(Clone, Debug, Default)]
@@ -7823,6 +7836,49 @@ impl World {
             .map(|s| (s.tile, if s.outside.is_some() { 0 } else { s.population }))
             .collect();
         (self.holdings, self.tile_days) = share(&self.config, &self.map, &towns);
+        self.crowd_land();
+    }
+
+    /// More hands on the same ground win less each, and fewer win more.
+    /// [ref: bouscasse-2025, page 869]
+    fn crowd_land(&mut self) {
+        let weight = self.config.labour.land_weight;
+        // Trades find their hands in the first year.
+        if weight <= 0.0 || self.day < 365 {
+            return;
+        }
+        let dry = |i: &&usize| !matches!(self.map.at(**i), Terrain::Sea | Terrain::River);
+        let fields: Vec<bool> = self.config.recipes.iter().map(|r| branch(r) == Branch::Farm && r.land.keys().any(|t| !matches!(t, Terrain::Sea | Terrain::River))).collect();
+        let now: Vec<[f64; 2]> = (0..self.settlements.len())
+            .map(|s| {
+                let sites = &self.settlements[s].sites;
+                let hands = (0..sites.len().min(self.settlements[s].groups.len())).filter(|&w| fields[sites[w].recipe]).map(|w| self.workers(s, w)).sum();
+                [hands, self.holdings[s].tiles.iter().filter(dry).count() as f64]
+            })
+            .collect();
+        let each = |[hands, tiles]: [f64; 2]| if tiles > 0.0 { hands / tiles } else { 0.0 };
+        if self.first_hands.is_empty() {
+            let all = now.iter().fold([0.0; 2], |a, b| [a[0] + b[0], a[1] + b[1]]);
+            self.first_hands = now.iter().map(|&x| each(x)).chain([each(all)]).collect();
+        }
+        let usual = self.first_hands[self.first_hands.len() - 1];
+        // Towns founded since are held against the ground of all.
+        let since = self.settlements.len() + 1 - self.first_hands.len();
+        self.first_hands.extend(std::iter::repeat_n(usual, since));
+        for (s, &now) in now.iter().enumerate() {
+            // A town being founded has no trades yet.
+            if self.settlements[s].groups.is_empty() {
+                continue;
+            }
+            let first = if self.first_hands[s] > 0.0 { self.first_hands[s] } else { usual };
+            if first <= 0.0 {
+                continue;
+            }
+            let worth = (each(now) / first).max(EMPTIEST).powf(-weight);
+            for (near, _) in self.holdings[s].near.iter_mut().zip(&fields).filter(|x| *x.1) {
+                *near *= worth;
+            }
+        }
     }
 
     /// What a new town at this tile would win of the land about it.
@@ -8608,6 +8664,9 @@ pub struct World {
     pub shipments: Vec<Shipment>,
     /// What each town's land yields it.
     pub holdings: Vec<Holding>,
+    /// Farm hands on each tile of a town's ground in the first year, and last
+    /// for all towns together. Empty until that year is over.
+    pub(crate) first_hands: Vec<f64>,
     /// Days from each tile to the town that holds it.
     tile_days: Vec<f64>,
     pub news: Vec<News>,
@@ -10599,6 +10658,7 @@ impl World {
             output: Output::default(),
             shipments: Vec::new(),
             holdings: Vec::new(),
+            first_hands: Vec::new(),
             tile_days: Vec::new(),
             news: Vec::new(),
             robberies: 0,
@@ -18834,6 +18894,52 @@ fn gardens_feed_those_without_coin_and_thin_out_in_towns() {
     assert!((half - none - 0.05).abs() < 0.02, "{none} {half}");
     // What a garden gives is not taken from the market's stores.
     assert!(still <= bought + 1e-6);
+}
+
+#[test]
+fn more_hands_on_the_same_ground_win_less_each() {
+    let wins = |weight: f64, times: u32| {
+        let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+        c.labour.land_weight = weight;
+        let mut w = World::new(c);
+        (0..400).for_each(|_| w.step());
+        for t in w.settlements.iter_mut().filter(|t| t.outside.is_none()) {
+            t.population *= times;
+            t.groups.iter_mut().for_each(|g| g.people *= f64::from(times));
+        }
+        (0..40).for_each(|_| w.step());
+        let grain = w.config.recipes.iter().position(|r| r.name == "grain farm").unwrap();
+        let at_home = w.settlements.iter().filter(|t| t.outside.is_none()).count();
+        (0..at_home).map(|s| w.per_worker(s, grain)).sum::<f64>()
+    };
+    // Those who walk further to their fields as a town grows win less too.
+    let farther = wins(0.0, 3) / wins(0.0, 1);
+    let crowded = wins(0.5, 3) / wins(0.5, 1);
+    assert!(crowded < 0.8 * farther, "{crowded} {farther}");
+}
+
+#[test]
+fn new_settlements_join_where_crowding_counts() {
+    let mut c = pack(0);
+    c.founding.chance = 0.5;
+    c.founding.coin_per_head = 0.0;
+    let mut w = World::new(c);
+    w.config.labour.land_weight = 0.54;
+    let (money, first) = (w.total_money() - w.totals.minted, w.settlements.len());
+    for _ in 0..600 {
+        w.step();
+    }
+    let towns = w.settlements.len();
+    assert!(towns > first, "none founded");
+    assert!(w.settlements.iter().filter(|t| t.outside.is_none()).count() <= w.config.founding.max_towns);
+    head_count(&w);
+    assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
+    for new in first..towns {
+        assert!((0..towns).all(|j| j == new || w.settlements[j].outside.is_some() || w.routes[0].get(new, j).is_some()));
+        assert!(w.traders.iter().any(|t| t.known.iter().any(|k| k.0 == new)), "no trader heard of town {new}");
+    }
+    assert_eq!(w.history.front().unwrap().population.len(), first);
+    assert_eq!(w.history.back().unwrap().population.len(), towns);
 }
 
 ===== FILE: crates/core/tests/suite/folk.rs =====
@@ -35152,6 +35258,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `ownership.tithe_in_kind` | false | false | false | v0.30.396 | Q-066 | The tithe of grain leaves as sheaves, is carted to the lord's town and sold there |
 | `people.garden_share` | 0.0 | 0.0 | 0.0 | v0.30.400 | Q-071 | Share of its meals a household takes from its own garden, after what it set by of its own harvest |
 | `people.garden_heads` | 0.0 | 0.0 | 0.0 | v0.30.400 | Q-071 | Heads in one place who have a garden; in a larger place the rest go without |
+| `labour.land_weight` | 0.0 | 0.0 | 0.0 | v0.30.406 | Q-076 | How fast a farm hand's output falls as hands crowd the ground: to this power of the hands on each tile, over those of the first year. 0 is not at all |
 | `people.crowding_years` | 0, 0 | 0, 0 | 0, 0 | v0.30.401 | Q-075 | The years the deaths of crowding begin and end; 0 for no beginning or no end |
 | `people.hunger_from` | 0.0 | 0.0 | 0.0 | v0.30.399 | Q-072 | Share of meals missed up to which nobody dies of it. Beyond it, deaths rise with the logarithm of what is still eaten. 0: they rise in step with the meals a town misses |
 | `labour.cottage` | 0.0 | 0.0 | 0.0 | v0.30.391 | Q-065 | Share of their resting winter days that farm people give to home crafts (0 = off) |
@@ -35294,6 +35401,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-071 | v0.30.406 | agent, under D-064 | Diminishing returns on the land, `labour.land_weight`, off. What a farm hand wins falls as hands crowd each tile, to the power 0.54, from a paper opened for it [ref: bouscasse-2025, page 869]. Weighed against the tiles a town holds, not the farms' room, which follows their people; and against each town's own first year, so that the opening is as before. The figure is used once and not moved by outcome (D-060); 0.70, the same paper's figure with capital left out, is a sensitivity only. Births that follow pay are put off: the paper finds that doubled income adds 3 to 6 points to growth in a decade, a weak brake. Fingerprints unchanged. | [question](open_questions.md) Q-076 | under test |
 | D-070 | v0.30.402 | agent | A town's crowding is measured on, and kills, those who live in the town itself: farmsteads are left out (`Settlement::townsfolk`). The first run of D-069 gave 1.38 times the people by 1750, because it laid town deaths on the whole district. The sources are about townspeople, so the rule was wrong and not the figures, which stand. With farmsteads out, 50 heads and 150 are the 5,000 and 15,000 people of the benchmark. R-082 tests it to 1870; R-081 ran on the 845 with the older trial and is for the record only. Fingerprints unchanged. | [question](open_questions.md) Q-075 | under test |
 | D-069 | v0.30.401 | agent, under D-064 | The deaths of crowded towns get dates, `people.crowding_years`, off: 1650 to 1770, from three papers by Davenport opened here [ref: davenport-2020], [ref: davenport-2019], [ref: davenport-manchester]. This is a dated disease, as plague's end in 1715 is, and not a clamp on numbers. The size of it, 18 in 1,000 above some 15,000 people, is worked out from the benchmark and our own births and deaths before any run. It takes the place of `trials/deaths/f_great_towns.toml`, which ran from 1400 until sewers and was too weak to give what the benchmark says. The benchmark's own dates are left alone, for the owner to decide (Q-073). Fingerprints unchanged. | [question](open_questions.md) Q-075 | under test |
 | D-068 | v0.30.400 | agent; gardens at the owner's word ("cottage gardens next") | Gardens are **built, off**: a tenth of meals, after one's own harvest, for the first 5,000 people of a place. The low end of the range (10 to 20%), chosen before any run because grain was over 80% of the food and potatoes came later; 20% was run once to see how much the choice matters, and is no candidate. What it leaves out is in Q-074. They join the candidate, as households had them, though by 1600 they change little. The guessed square of D-063 is taken out, setting and trial, as D-067 said. R-081 tests deaths in great towns over it all. Fingerprints unchanged. | [questions](open_questions.md) Q-071, Q-074, Q-075 | under test |
@@ -35478,6 +35586,8 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 R-081-gate-m-great-towns | Gate M: deaths in great towns until sewers, over deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/deaths/f_great_towns.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-082: do towns that bury more than they bear from 1650 to 1770 hold numbers back? (Q-075, D-070). Its other side is R-080 with gardens.
 R-082-gate-m-urban-graveyard | Gate M: towns that bury more than they bear, 1650 to 1770, farmsteads left out, over deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/deaths/k_urban_graveyard.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
+# R-083: does crowding of the land hold numbers and towns back? (Q-076, D-071). Its other side is R-082.
+R-083-gate-m-diminishing-returns | Gate M: more hands on the same ground win less each, over graveyard towns, deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/farming/f_diminishing_returns.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-068 to R-070: what if traders carry ordered food for pay, at the packs' rate and at one that pays? (D-052, Q-061)
 R-068-freight-that-pays | The same, for freight that pays for the vehicle, 1400, 30 years | target/abl/scorecard trials/cargoes/c_freight_that_pays.toml --maps 8 --lucks 3
 R-069-freight-by-traders-1850 | Traders carry orders and merchants' cargoes for pay, 1850, 30 years | target/abl/scorecard trials/cargoes/b_by_traders.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
@@ -36439,6 +36549,20 @@ garden_heads = 50
 crowding_from = 50
 crowding_deaths = 0.009
 crowding_years = [1650, 1770]
+
+===== FILE: trials/farming/f_diminishing_returns.toml =====
+
+# More hands on the same ground win less each, and fewer win more (Q-076, D-071). Without it a
+# farm hand makes a set amount until the farm is full, and pay on the land rises as people multiply.
+# land_weight = 0.54: land's weight in England's production before 1760, 0.54 with a standard
+# deviation of 0.05, capital counted apart [ref: bouscasse-2025, page 869]. Capital is counted
+# apart as our tools go with the hands. Without that it is 0.70 (page 847), a sensitivity only.
+# Their figure falls to 0.29 by 1860 as steam took over from land. Ours is for the fields alone,
+# and crafts and steam need no land here, so it is kept level.
+# Set before any run (D-060). Foreseen: more hands on the land and fewer in large towns by 1600,
+# grain dearer than without, and a day's pay on the land no longer rising before 1600.
+[labour]
+land_weight = 0.54
 
 ===== FILE: trials/cargoes/c_freight_that_pays.toml =====
 
