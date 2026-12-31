@@ -7,5 +7,7 @@
 # and crafts and steam need no land here, so it is kept level.
 # Set before any run (D-060). Foreseen: more hands on the land and fewer in large towns by 1600,
 # grain dearer than without, and a day's pay on the land no longer rising before 1600.
+# Found, 4 maps: large towns 22% by 1800 for 41, people 3.00 times for 3.27, farm work 66% for 53,
+# and cloth met 56% for 70, under its floor (Q-076).
 [labour]
 land_weight = 0.54
