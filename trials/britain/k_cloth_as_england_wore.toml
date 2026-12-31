@@ -1,0 +1,23 @@
+# As much cloth wanted as England used about 1400 (D-093, Q-092). Lay over j_cloth_from_sources.toml.
+#
+# England sheared 17.57 million pounds of wool a year in 1400-09 [ref: broadberry-2010, Table 7], 94
+# units a day on our land, and sent 13,936 sacks a year abroad in 1401-10 [ref: munro-tables, Table 1],
+# 27 units. The 67 left make 102 pieces at 32.9 kg each (j_cloth_from_sources.toml). Of these 33,158
+# broadcloths a year went abroad [ref: munro-tables, Table 1], 23 pieces a day. So 79 a day were used
+# at home by as many people as our 4,460 heads, or 0.0177 a head, where the pack wants 0.048.
+# Both tiers are cut alike, to 0.37 of the pack's, as no source here tells them apart.
+#
+# Guess: linen, homespun that no market saw and wool brought in are left out, so it may be too low.
+# What England used is not what it would have liked; the two are taken for the same.
+#
+# Set before any run (D-060). Foreseen: most of the cloth wanted is had; wool and yarn nearer their
+# usual price; fewer hands drawn from the plough, so grain and tools cheaper than with j alone, though
+# dearer than with e.
+# Checked at the start, 20 years: all of it came. Left as set.
+[[tier]]
+name = "burgher"
+goods = { cloth = 0.055 }
+
+[[tier]]
+name = "commoner"
+goods = { cloth = 0.011 }
