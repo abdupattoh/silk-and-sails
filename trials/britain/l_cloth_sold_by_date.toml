@@ -1,0 +1,18 @@
+# English cloth sold abroad in the amounts of the time, by date (D-095, Q-086), where the market that
+# buys cloth takes up to 45 pieces a day at all dates. Lay over k_cloth_as_england_wore.toml.
+#
+# Amounts: broadcloths a year, means of five years: 34,570 in 1401-05, 31,746 in 1406-10, 27,183 in
+# 1411-15, 40,275 in 1421-25, 56,456 in 1441-45, 29,002 in 1461-65, 50,441 in 1476-80, 62,583 in
+# 1496-1500, 84,803 in 1506-10, 90,099 in 1516-20, 109,278 in 1536-40, 135,190 in 1546-50 and 126,595
+# in 1551-55 [ref: munro-tables, Table 1]. A cloth weighed 29.02 kg [ref: munro-2003, tables], a piece
+# is 25, and our land is 1 part in 4.67 of England's.
+# Level after 1553 for want of a reading: London alone sent 127,215 in 1614 [ref: munro-2011].
+# The price there, 1.55 times ours, stays the bundle's, a guess. So does the little cloth we buy.
+#
+# Set before any run (D-060). Foreseen: little change to 1500, as the market there takes less than
+# before but we sell it less still; from 1500 more weaving and more wool wanted, if merchants fill it.
+# Tried on 2 maps to 1420: we sell no cloth at all, with it or without (Q-096). Left as set.
+[[outside]]
+name = "Amsterdam & Seville"
+[outside.goods]
+cloth = { daily_by_year = [[1403, 23.5], [1408, 21.6], [1413, 18.5], [1423, 27.4], [1443, 38.4], [1463, 19.8], [1478, 34.4], [1498, 42.6], [1508, 57.8], [1518, 61.4], [1538, 74.4], [1548, 92.1], [1553, 86.2]] }
