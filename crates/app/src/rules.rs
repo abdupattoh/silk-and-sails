@@ -389,7 +389,8 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "people.births_per_year", "births a year (share)", &mut p.births_per_year, 0.0..=1.0, 0.001);
                 setting(ui, "people.deaths_per_year", "deaths a year (share)", &mut p.deaths_per_year, 0.0..=1.0, 0.001);
                 setting(ui, "people.hunger_deaths_per_year", "extra deaths with no food", &mut p.hunger_deaths_per_year, 0.0..=5.0, 0.005);
-                setting(ui, "people.hunger_curve", "how deaths rise with hunger (1: in step)", &mut p.hunger_curve, 1.0..=4.0, 0.1);
+                setting(ui, "people.hunger_from", "meals missed before any die of it (share)", &mut p.hunger_from, 0.0..=0.9, 0.01);
+                setting(ui, "people.garden_share", "meals from a garden (share)", &mut p.garden_share, 0.0..=0.5, 0.01);
                 setting(ui, "people.memory_days", "days of memory", &mut p.memory_days, 1.0..=1000.0, 1.0);
                 setting(ui, "people.comfort_most", "most goods the well-off buy (x usual)", &mut p.comfort_most, 1.0..=10.0, 0.1);
                 setting(ui, "people.comfort_plenty", "budget over usual cost before more", &mut p.comfort_plenty, 0.1..=100.0, 0.1);

@@ -280,6 +280,12 @@ impl World {
         paid * self.config.market.work_margin > spent && (on_cost || price > floor || self.laying_by(s, output))
     }
 
+    /// Share of their meals the people of a place take from gardens, on average.
+    pub(crate) fn garden_meals(&self, s: usize) -> f64 {
+        let (p, heads) = (&self.config.people, f64::from(self.settlements[s].population));
+        if p.garden_share > 0.0 { p.garden_share * (p.garden_heads / heads.max(1e-9)).min(1.0) } else { 0.0 }
+    }
+
     pub(crate) fn consume(&mut self, s: usize) {
         let (mut meals_wanted, mut meals_eaten) = (0.0, 0.0);
         let (mut no_food, mut no_money) = (0.0, 0.0);
@@ -292,6 +298,7 @@ impl World {
         let mut service = self.service_day(s);
         let mut short = vec![0.0; self.config.goods.len()];
         let mut at_home = 0.0;
+        let garden = self.garden_meals(s);
         for turn in 0..trades {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
@@ -324,6 +331,10 @@ impl World {
                 self.totals.eaten[grown] += eaten / self.config.goods[grown].food;
                 self.totals.spent[usize::from(owning)][grown] += eaten / self.config.goods[grown].food * self.price(s, grown);
             }
+            // Then what the garden gives, which is no good of the market's.
+            let picked = (wanted * garden).min(wanted - eaten);
+            eaten += picked;
+            at_home += picked;
             for k in 0..self.config.tiers[t].diet_ids.len() {
                 let (g, part) = self.config.tiers[t].diet_ids[k];
                 let (got, spent) = self.buy_liked_food(s, g, wanted * part, wanted - eaten, budget, lent);

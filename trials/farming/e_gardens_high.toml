@@ -1,0 +1,5 @@
+# d_cottage_gardens.toml at the top of the range its sources give, 20%, only to see how much
+# the choice inside it matters. Not a candidate, whatever it gives (D-060).
+[people]
+garden_share = 0.2
+garden_heads = 50

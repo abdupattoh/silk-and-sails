@@ -13,19 +13,13 @@ impl Settlement {
     /// without food die, though the town as a whole is nine tenths fed.
     pub fn hunger(&self, p: &People) -> f64 {
         let held: f64 = self.groups.iter().map(|g| g.people).sum();
-        if (p.hunger_curve == 1.0 && p.hunger_from == 0.0) || held <= 0.0 {
+        if p.hunger_from == 0.0 || held <= 0.0 {
             return 1.0 - self.comfort;
         }
-        let deadly = |missed: f64| {
-            if p.hunger_from > 0.0 {
-                // [ref: kasahara-li-2020, Table A.10, column 4]
-                // Nobody in the study ate less than a third of their need; below
-                // a hundredth the logarithm is held, so as to stay finite.
-                ((1.0 - p.hunger_from) / (1.0 - missed).max(0.01)).ln().max(0.0)
-            } else {
-                missed.max(0.0).powf(p.hunger_curve)
-            }
-        };
+        // [ref: kasahara-li-2020, Table A.10, column 4]
+        // Nobody in the study ate less than a third of their need; below a
+        // hundredth the logarithm is held, so as to stay finite.
+        let deadly = |missed: f64| ((1.0 - p.hunger_from) / (1.0 - missed).max(0.01)).ln().max(0.0);
         self.groups.iter().map(|g| g.people * deadly(g.hungry)).sum::<f64>() / held
     }
 }

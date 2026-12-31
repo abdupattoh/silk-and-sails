@@ -78,6 +78,17 @@ cite = "Christopher Dyer, Standards of Living in the Later Middle Ages (Cambridg
 read = "owner"
 gives = "Cottage gardens and a pig gave 10 to 20% of a labouring family's calories."
 
+[dyer-2006]
+cite = "Christopher Dyer, 'Gardens and Garden Produce in the Later Middle Ages', in Woolgar, Serjeantson and Waldron (eds), Food in Medieval England: Diet and Nutrition (Oxford, 2006), 27-40"
+url = "https://www.karelsavry.us/medieval/gardens_and_garden_produce_in_the_later_middle_ages.html"
+read = "summary"
+gives = "Gardens were commonplace and not a major component of the diet, though more of it for the poor. Grain was over 80% of food allowances (Dyer, from another summary)."
+
+[burchardt-2002]
+cite = "Jeremy Burchardt, The Allotment Movement in England, 1793-1873 (Royal Historical Society, 2002)"
+read = "summary"
+gives = "A quarter acre added 11% to a labourer's yearly income, and 15 to 21% with a pig. Author and year from memory; the summary gave the title."
+
 [muldrew-2011]
 cite = "Craig Muldrew, Food, Energy and the Creation of Industriousness (Cambridge, 2011), chapters 3 and 4"
 read = "owner"
@@ -87,6 +98,17 @@ gives = "As Dyer, for England from 1550 to 1780."
 cite = "Jane Humphries, 'Enclosures, Common Rights, and Women', Journal of Economic History 50 (1990), 17-42"
 read = "owner"
 gives = "Gleaning gave 5 to 15% of a labouring family's grain a year; commons 15 to 35% of its income."
+
+[bairoch-goertz-1986]
+cite = "Paul Bairoch and Gary Goertz, 'Factors of Urbanisation in the Nineteenth Century Developed Countries', Urban Studies 23 (1986), 285-305"
+read = "summary"
+gives = "Share of Europe in towns of 5,000 and more: 10.9% in 1800, 16.4% in 1850, 23.5% in 1880."
+
+[broadberry-population]
+cite = "Stephen Broadberry on the population of medieval England, chapter, Oxford University Research Archive"
+url = "https://ora.ox.ac.uk/objects/uuid:7492273c-857d-45b4-9702-3716fca15418/files/rj9602229v"
+read = "summary"
+gives = "England: 4.8 million in 1348, about 2.5 in 1377, and a trough of 1.9 by 1450."
 
 # The sections of historical_benchmarks.md. Each names its studies, and none of those has been
 # opened here to check the figure taken from it (Q-073).

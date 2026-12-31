@@ -2238,10 +2238,9 @@ fn hunger_does_not_empty_a_village_faster_than_a_town() {
 
 #[test]
 fn a_small_want_kills_few_and_a_famine_many() {
-    let dead = |fed: f64, curve: f64| {
+    let dead = |fed: f64, from: f64| {
         let mut c = pack(0);
-        c.people.hunger_curve = curve;
-        c.people.hunger_deaths_per_year = 0.2;
+        c.people.hunger_from = from;
         let mut w = World::new(c);
         w.settlements.iter_mut().for_each(|t| t.deaths_by = [0.0; 3]);
         for _ in 0..180 {
@@ -2254,9 +2253,10 @@ fn a_small_want_kills_few_and_a_famine_many() {
         }
         w.settlements.iter().map(|t| t.deaths_by[0]).sum::<f64>()
     };
-    let (want, famine) = (0.95, 0.4);
-    assert!(dead(want, 2.0) < 0.25 * dead(want, 1.0));
-    assert!(dead(famine, 2.0) > 8.0 * dead(want, 2.0));
+    let (want, famine) = (0.85, 0.4);
+    assert!(dead(want, 0.0) > 0.0);
+    assert_eq!(dead(want, 0.198), 0.0);
+    assert!(dead(famine, 0.198) > 0.0);
 }
 
 #[test]
@@ -2271,10 +2271,8 @@ fn hunger_is_counted_where_it_falls() {
     town.comfort = 1.0 - share;
     let mut p = pack(0).people;
     assert!((town.hunger(&p) - share).abs() < 1e-9);
-    p.hunger_curve = 2.0;
-    assert!((town.hunger(&p) - share).abs() < 1e-9);
     // By calories: none die at 1,500 of 1,871 a day, and 124 x ln(1500 / 900) at 900.
-    (p.hunger_curve, p.hunger_from) = (1.0, 1.0 - 1500.0 / 1871.0);
+    p.hunger_from = 1.0 - 1500.0 / 1871.0;
     town.groups.iter_mut().for_each(|g| g.hungry = 0.19);
     assert_eq!(town.hunger(&p), 0.0);
     town.groups.iter_mut().for_each(|g| g.hungry = 1.0 - 900.0 / 1871.0);
@@ -2299,4 +2297,29 @@ fn plague_by_load_goes_by_how_much_arrives() {
     };
     assert!(caught(1.0) > 0);
     assert_eq!(caught(1e12), 0);
+}
+
+#[test]
+fn gardens_feed_those_without_coin_and_thin_out_in_towns() {
+    // Nobody has a coin, and nobody sets food by.
+    let fed = |heads: f64| {
+        let mut c = pack(0);
+        (c.people.garden_share, c.people.garden_heads) = (0.1, heads);
+        let mut w = World::new(c);
+        for t in &mut w.settlements {
+            t.household_cash = 0.0;
+            t.groups.iter_mut().for_each(|g| g.purse = 0.0);
+        }
+        let eaten: f64 = w.totals.eaten.iter().sum();
+        w.step();
+        let t = w.settlements.iter().filter(|t| t.outside.is_none()).max_by_key(|t| t.population).unwrap();
+        (t.fed, f64::from(t.population), w.totals.eaten.iter().sum::<f64>() - eaten)
+    };
+    let (none, people, bought) = fed(0.0);
+    let (all, _, still) = fed(1e9);
+    let (half, ..) = fed(people / 2.0);
+    assert!((all - none - 0.1).abs() < 0.02, "{none} {all}");
+    assert!((half - none - 0.05).abs() < 0.02, "{none} {half}");
+    // What a garden gives is not taken from the market's stores.
+    assert!(still <= bought + 1e-6);
 }

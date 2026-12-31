@@ -595,16 +595,20 @@ pub struct People {
     pub deaths_per_year: f64,
     /// Added to the death rate in a town with no food at all.
     pub hunger_deaths_per_year: f64,
-    /// How deaths rise with the share of meals missed: in step with it at 1,
-    /// with its square at 2, so that a small want kills few and a great one many.
-    #[serde(default = "one")]
-    pub hunger_curve: f64,
     /// Share of meals missed up to which nobody dies of it. Beyond it deaths
     /// rise with the logarithm of what is still eaten, as measured in China in
-    /// 1960, `hunger_deaths_per_year` being the slope. 0, or left out, uses
-    /// `hunger_curve`.
+    /// 1960, `hunger_deaths_per_year` being the slope. 0, or left out, has
+    /// them rise in step with the meals a town misses.
     #[serde(default)]
     pub hunger_from: f64,
+    /// Share of its meals a household takes from its own garden, once it has
+    /// eaten what it set by of its own making. No goods or coin change hands.
+    #[serde(default)]
+    pub garden_share: f64,
+    /// Heads in one place who have a garden. In a larger place the rest go
+    /// without.
+    #[serde(default)]
+    pub garden_heads: f64,
     /// Days over which a town's reputation for food is formed.
     pub memory_days: f64,
     /// Days between households weighing up a move.
@@ -1870,8 +1874,11 @@ impl Config {
             }
         }
         let p = &self.people;
-        if !(p.hunger_curve >= 1.0 && p.hunger_curve.is_finite() && (0.0..1.0).contains(&p.hunger_from)) {
-            return Err("people: hunger_curve must be at least 1, and hunger_from from 0 to below 1".into());
+        if !((0.0..=1.0).contains(&p.garden_share) && p.garden_heads >= 0.0) {
+            return Err("people: garden_share must be from 0 to 1 and garden_heads not negative".into());
+        }
+        if !(0.0..1.0).contains(&p.hunger_from) {
+            return Err("people: hunger_from must be from 0 to below 1".into());
         }
         if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0 && p.diet_dearer >= 1.0) {
             return Err("people: comfort_most and diet_dearer must be at least 1 and comfort_plenty positive".into());

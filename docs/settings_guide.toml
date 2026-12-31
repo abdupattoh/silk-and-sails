@@ -1169,21 +1169,29 @@ stands_for = "Most famine dead were killed by the fevers that travelled with hun
 higher = "Deadlier dearths."
 basis = "broad"
 
-["people.hunger_curve"]
-what = "How deaths rise with the share of meals missed: 1 in step with it, 2 with its square."
-stands_for = "Bodies bear a little want for years; past a point hunger and its fevers kill many at once."
-higher = "Fewer die of a small want, against a great one."
-source = "A threshold between want and famine: Mokyr and O Grada on the Irish famine. The square is a guess (docs/formulas.md)."
-refs = ["mokyr-ograda-2002", "lee-1981"]
-basis = "guess"
-
 ["people.hunger_from"]
-what = "Share of meals missed up to which nobody dies of it. Beyond it, deaths rise with the logarithm of what is still eaten. 0: the curve above is used."
+what = "Share of meals missed up to which nobody dies of it. Beyond it, deaths rise with the logarithm of what is still eaten. 0: they rise in step with the meals a town misses."
 stands_for = "Bodies live on less for a long time by losing weight and working less; past a point the fevers of famine set in."
 higher = "Only deeper hunger kills."
 source = "Counties of China in 1960: nobody more dies above 1,500 calories a day, against a need of 1,871, so 0.198; below it 124.3 in 1,000 a year times the logarithm. Used in a trial only."
 refs = ["kasahara-li-2020, Table A.10, column 4", "meng-qian-yared-2015"]
 basis = "sourced"
+
+["people.garden_share"]
+what = "Share of its meals a household takes from its own garden, after what it set by of its own harvest."
+stands_for = "The croft behind the cottage: peas, beans, cabbages, onions, fruit, hens and a pig. It cost no coin, so it fed the poor when work or prices failed."
+higher = "Less hunger among those without fields, and less food bought."
+source = "10 to 20% of a labouring family's calories, with a pig. Off in the packs; the trial takes 10%, for the time before potatoes."
+refs = ["dyer-1989", "muldrew-2011", "dyer-2006", "burchardt-2002"]
+basis = "sourced"
+
+["people.garden_heads"]
+what = "Heads in one place who have a garden; in a larger place the rest go without."
+stands_for = "Room behind the houses, which towns built over."
+higher = "Gardens in larger towns too."
+source = "50 heads are 5,000 people, from where a place counts as a town. That gardens stop there is a guess."
+refs = ["benchmarks-2, 2.2"]
+basis = "guess"
 
 ["people.memory_days"]
 what = "Days over which a town's reputation for food is formed."
