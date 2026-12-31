@@ -1,0 +1,14 @@
+# Ground that feeds what England's fed at its fullest, about 1300 (Q-076, D-073).
+# England fed 4.81 million people in 1348 with its arable at its medieval peak, 12.7 million
+# acres [ref: broadberry-2012, page 21 and Table 1]: 37 to a square km, on 130,400 square km
+# (an atlas figure). On 8 maps we have some 6,985 dry tiles of 4 square km, 27,940 square km,
+# which at that rate feed 1.03 million, or 10,310 heads. At 0.65 meals a barrel that is 15,860
+# barrels a day. The pack's 36 and 14, on 263 fertile tiles and 2,679 of plain, give 46,970: three
+# times too much. Both are cut alike, by 0.3375, as nothing here tells rich soil from plain.
+# Check, not used to set it: 68% of what our towns' ground could bear is then in use by 1405, and
+# England had 8.75 of its 12.72 million acres under the plough in 1420, 69%.
+# Set before any run (D-060). Foreseen: grain dearer, great towns smaller and fed from afar, more
+# villages, and with f_diminishing_returns.toml fewer people after 1500 as good ground fills.
+[[recipe]]
+name = "grain farm"
+land = { fertile = 12.2, plain = 4.7 }

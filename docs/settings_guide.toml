@@ -1352,7 +1352,7 @@ basis = "sourced"
 what = "Deaths added in crowded towns."
 stands_for = "See people.crowding_from."
 higher = "Deadlier towns."
-source = "Above 15,000 people deaths outran births by 5 to 15 in 1,000 until piped water and sewers (section 2.2). Off in the packs, so our cities grow by themselves."
+source = "Above 15,000 people deaths outran births by 5 to 15 in 1,000 from about 1650 to 1770 (section 2.2). Off in the packs, so our cities grow by themselves."
 refs = ["benchmarks-2"]
 basis = "guess"
 
@@ -1738,9 +1738,9 @@ basis = "broad"
 
 ["work.crowding_deaths"]
 what = "Share of the deaths of crowding spared once built, besides what it spares of all ordinary deaths."
-stands_for = "Piped water and sewers: great towns came to bear more than they buried from the 1870s."
+stands_for = "Piped water and sewers: the fevers of filth and cholera fell away from the 1870s."
 higher = "Healthier great towns."
-source = "The balance of births in towns turns positive once piped water and sewers arrive (section 2.2)."
+source = "Towns grew by themselves by about 1800, before sewers, but stayed deadlier than the country (section 2.2). What sewers spared is not given there."
 refs = ["benchmarks-2"]
 basis = "guess"
 
