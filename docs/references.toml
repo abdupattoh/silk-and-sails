@@ -329,6 +329,30 @@ read = "full"
 gives = "English wool sold abroad in sacks a year, by five years: 12,904 in 1401-05, 13,359 in 1426-30, 5,379 in 1436-40, 9,765 in 1446-50, 6,386 in 1456-60 and 8,937 in 1496-1500; 30,129 in 1361-65 (Table 4). A sack is 165.1 kg. London's cloths sold abroad fell from 127,215 in 1614 to 75,631 in 1622. Table 4 and the pages on the 17th century were read."
 wanted = "Cloth sent abroad by decade from 1400, for the trade of the British region: this paper has it for the 1600s only (Q-086)"
 
+[munro-2003]
+cite = "John Munro, 'Luxury and Ultra-Luxury Consumption in Later Medieval and Early Modern European Dress: Relative and Real Values of Woollen Textiles in the Low Countries and England, 1330-1570', working paper tecipa-243, Department of Economics, University of Toronto (2006)"
+url = "https://www.economics.utoronto.ca/public/workingPapers/tecipa-243-1.pdf"
+read = "full"
+gives = "What a cloth cost to make: at Leuven in 1434 wool was 62.5%, dyes and dressing 18.0 and other work 19.5; at Ypres in 1500 wool was 52.0%, dyes and dressing 19.2, and spinning, weaving, fulling and tentering 26.2 (p. 12). A sack of 364 pounds made 4.333 broadcloths of 24 by 1.75 yards, finished at 64 pounds or 29.02 kg each. Only those pages were read."
+
+[munro-2005]
+cite = "John Munro, 'Hanseatic Commerce in Textiles from the Low Countries and England during the Later Middle Ages: Changing Trends in Textiles, Markets, Prices, and Values, 1290-1570', working paper tecipa-303, Department of Economics, University of Toronto (2007)"
+url = "https://www.economics.utoronto.ca/public/workingPapers/tecipa-303.pdf"
+read = "full"
+gives = "A broadcloth took 38.2 kg of wool and two weavers at least 12 days; 26 to 30 people readied and spun its wool; about 210 working days a year and 10 cloths to a weaver. In the 1780s 364 hours at the loom and 888 before it, for 70 pounds of wool (p. 23). English wool cost 5.07 pounds a sack in 1401-05 and 4.97 in 1406-10 (Table 14); English broadcloth bought at Cambridge and Winchester 1.81 to 2.44 pounds in those years (Table 8b). Those tables and pages were read."
+
+[munro-tables]
+cite = "John Munro, 'Statistical Tables on Medieval and Early-Modern Textiles for England, the Low Countries, and Italy, ca. 1280 - ca. 1580', University of Toronto (2011)"
+url = "https://www.economics.utoronto.ca/munro5/MedTextileStats.pdf"
+read = "full"
+gives = "Table 1: English wool and broadcloth sold abroad by five years, 1281 to 1545, and one sack of 165.45 kg counted as 4.333 broadcloths. Only Table 1 was read. It may give the cloth exports wanted for Q-086."
+
+[humphries-schneider-2016]
+cite = "Jane Humphries and Benjamin Schneider, 'Spinning the Industrial Revolution', Oxford Economic and Social History Working Paper 145 (2016); later Economic History Review 72 (2019), 126-155"
+url = "https://ora.ox.ac.uk/objects/uuid:4f321519-a0b7-4879-a521-139cbca81b25/files/r0v8380664"
+read = "full"
+gives = "In 1588 30 people span and carded 12 stone of wool a week for broadcloth, 5.6 pounds each, and 40 did 20 stone for kerseys, 7 pounds each (p. 7). From account books and workhouses later, 2.5 pounds a week, mostly finer yarn (Table 5). Some 1.2 to 1.4 million spun in the 1770s (note 57). Those pages were read."
+
 [rackham-woodland]
 cite = "Oliver Rackham on the woods of England, as given by a woodland handbook"
 url = "https://conservationhandbooks.com/?p=2161"

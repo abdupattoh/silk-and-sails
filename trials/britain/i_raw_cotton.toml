@@ -9,6 +9,7 @@
 # against wool at 6.96 in 1780-89, 15.97 in 1810-14 and 12.89 in 1830-34 [ref: clark-agprice,
 # appendix table 2]: 3.4, 1.13 and 0.56 times wool. Against wool, as both are spun, and because our
 # wool is far too cheap against grain (Q-094). Level outside those years.
+# Those ratios are to wool at 10. Over j_cloth_from_sources.toml, where wool is 146, set base_price to 146.
 # Spinners take it for wool, weight for weight, where it is cheaper or wool is short.
 #
 # Guesses: weight for weight, though cotton loses less in spinning; its colour and picture; and

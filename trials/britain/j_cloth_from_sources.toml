@@ -1,0 +1,54 @@
+# Wool, spinning and cloth set together from cloth accounts of the time (D-092, Q-094). Lay over
+# e_meat_and_dairy.toml, as shepherds without its herds shear some 20 times what they could.
+#
+# Weight: a sack of 165.45 kg made 4.333 broadcloths [ref: munro-tables, Table 1], or 38.2 kg of wool
+# each, and a finished one weighed 29.02 kg [ref: munro-2005, tables]. So a piece of 25 kg takes 32.9 kg
+# of yarn, 1.10 units of 30 kg, and as much wool, or 0.6 units to one of yarn. What is lost goes in
+# fulling. The pack takes 64 kg of wool to a piece.
+# Weavers: 10 broadcloths a year for each, in 210 days [ref: munro-2005, p. 23]: 3.18 pieces a day for
+# 100 workers, slack days counted. The pack has 3.5.
+# Spinners: 30 people span and carded 12 stone a week for broadcloth in 1588, 5.6 pounds each
+# [ref: humphries-schneider-2016, p. 7]. In the weavers' 210 days, or 35 weeks, that is 0.81 units a
+# day for 100 workers, where the pack has 5. So 4.3 spinners keep one weaver at work.
+# Prices, 1401-10, with wheat at 0.68 shillings a bushel [ref: clark-agprice, appendix table 1] as our
+# grain at 6, so that a penny is 0.40 of our coin:
+#   wool 5.02 pounds a sack, all wools [ref: munro-2005, Table 14]: 146 a unit, 24 times wheat by weight.
+#   cloth 2.20 pounds, first quality at Cambridge and Winchester [ref: munro-2005, Table 8b]: 182 a
+#   piece. Dyes and dressing were 19.2% at Ypres in 1500 [ref: munro-2003, p. 12] and are not in our
+#   world, so 147.
+#   yarn: wool is then 53% of the cloth and work 28%, where Ypres had 52.0 and 26.2. Of the hours in a
+#   cloth 888 of 1,252 went before the loom [ref: munro-2005, p. 23, for the 1780s]. So 121.
+#
+# Guesses: that spinners worked as many days as weavers; the hours of the 1780s for the shares of 1400;
+# broadcloth for all cloth, linen and coarse stuff with it; weavers who spin for themselves waste as
+# much more wool as in the pack; and what abroad pays, still so many times our usual price.
+#
+# Set before any run (D-060). A check that set nothing: at these prices a day at the wheel earns 27, at
+# the loom 45, at the plough 32.
+# Foreseen: many more spinners, in villages above all; less wool wanted for each piece; cloth dear
+# against grain, so fewer pieces bought for the same money; more herds, as wool now pays for a third of
+# a herdsman's day; and a poor trade over the sea at first, as markets abroad open with little coin.
+# Checked at the start, 20 years: the first, second and fourth came. Not the third: more cloth is made
+# and bought. The fifth was not looked at. Not foreseen: all prices double (Q-095). Left as set.
+[[good]]
+name = "wool"
+base_price = 146.0
+
+[[good]]
+name = "yarn"
+base_price = 121.0
+
+[[good]]
+name = "cloth"
+base_price = 147.0
+
+[[recipe]]
+name = "weaver"
+inputs = { yarn = 1.10 }
+substitutes = { yarn = ["wool", 0.94] }
+per_worker = 3.18
+
+[[recipe]]
+name = "spinner"
+inputs = { wool = 0.6 }
+per_worker = 0.81
