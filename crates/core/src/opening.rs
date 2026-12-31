@@ -393,6 +393,7 @@ impl World {
                     loads: 0.0,
                     upkept: 1.0,
                     taste: Vec::new(),
+                    at_home: 0.0,
                     sites: works
                         .iter()
                         .zip(&reserves)

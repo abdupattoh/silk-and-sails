@@ -160,3 +160,21 @@ fn every_trial_of_the_clamp_audit_keeps_the_books() {
         }
     });
 }
+
+#[test]
+fn tithe_sheaves_and_thinner_stalls_keep_the_books() {
+    let over = |sheaves: bool| {
+        let read = |p: &str| std::fs::read_to_string(format!("{}/../../{p}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let mut layers = vec![read("trials/owners/candidate.toml"), read("trials/farming/b_own_table.toml"), read("trials/grain/b_stock_for_buyers.toml")];
+        if sheaves {
+            layers.push(read("trials/grain/a_tithe_in_sheaves.toml"));
+        }
+        let mut c = Config::parse_layers(PACKS[0], &layers.iter().map(String::as_str).collect::<Vec<_>>()).unwrap();
+        c.labour.settle_days = 0;
+        run_checked(c, 400, "tithe")
+    };
+    let (coin, kind) = (over(false), over(true));
+    assert!(coin.shipments.iter().all(|x| !x.tithe));
+    assert!(kind.shipments.iter().any(|x| x.tithe && x.amount > 0.0), "sheaves are on the road");
+    assert!(kind.settlements.iter().any(|t| t.at_home > 0.3), "villages eat of their own");
+}

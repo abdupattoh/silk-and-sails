@@ -19,6 +19,8 @@ pub struct Shipment {
     /// Coin the buyer has put by for whoever carries it, until it is paid.
     pub fee: f64,
     pub by: Carrier,
+    /// Tithe sheaves: sold where they land, for the people of the seat.
+    pub tithe: bool,
 }
 
 /// Who has a shipment in hand.
@@ -72,6 +74,23 @@ impl World {
         self.shipments.push(x);
     }
 
+    /// Carts a farm's tithe of the day to the lord's seat, if it keeps and there
+    /// is a way. Tenants owed the carting. Returns the units that leave.
+    pub(crate) fn cart_tithe(&mut self, s: usize, w: usize, g: usize, units: f64) -> f64 {
+        let Some((seat, share)) = self.tithe_in_kind(s, w) else { return 0.0 };
+        let Some((_, days)) = self.carriage(seat, s, 0.0) else { return 0.0 };
+        let sheaves = units * share;
+        if sheaves <= 0.0 {
+            return 0.0;
+        }
+        let sound = sheaves * (1.0 - self.config.goods[g].spoil).powi(days as i32);
+        self.totals.spoiled[g] += sheaves - sound;
+        let mut x = Shipment { from: s, to: seat, good: g, amount: sound, arrives: 0, stored: false, days, fee: 0.0, by: Carrier::Suppliers, tithe: true };
+        self.send_by_suppliers(&mut x);
+        self.shipments.push(x);
+        sheaves
+    }
+
     fn send_by_suppliers(&mut self, x: &mut Shipment) {
         x.by = Carrier::Suppliers;
         x.arrives = self.day + u64::from(x.days);
@@ -110,6 +129,10 @@ impl World {
     pub(crate) fn land(&mut self, x: &Shipment) {
         match self.settlements[x.to].merchants.stock.get_mut(x.good).filter(|_| x.stored) {
             Some(held) => *held += x.amount,
+            None if x.tithe => {
+                let paid = self.give(x.to, x.good, x.amount);
+                self.settlements[x.to].household_cash += paid;
+            }
             None => self.settlements[x.to].stock[x.good] += x.amount,
         }
         self.totals.shipped[x.good] += x.amount;
@@ -286,7 +309,7 @@ impl World {
             // Some spoils on the way.
             let sound = got * (1.0 - self.config.goods[g].spoil).powi(days as i32);
             self.totals.spoiled[g] += got - sound;
-            let sent = Shipment { from, to: city, good: g, amount: sound, arrives: 0, stored: false, days, fee: carriage, by: Carrier::Waiting };
+            let sent = Shipment { from, to: city, good: g, amount: sound, arrives: 0, stored: false, days, fee: carriage, by: Carrier::Waiting, tithe: false };
             self.send(sent);
         }
     }
@@ -364,7 +387,7 @@ mod travelling {
         let pairs = (0..n).flat_map(|a| (0..n).map(move |b| (a, b)));
         let by_road = |&(a, b): &(usize, usize)| a != b && w.carrier(a, b).is_some_and(|m| !w.config.transports[m].quay);
         let (from, to) = pairs.into_iter().find(by_road).expect("two towns joined by road");
-        Shipment { from, to, good: 0, amount: 10.0, arrives: w.day, stored: false, days: 2, fee: 0.0, by: Carrier::Suppliers }
+        Shipment { from, to, good: 0, amount: 10.0, arrives: w.day, stored: false, days: 2, fee: 0.0, by: Carrier::Suppliers, tithe: false }
     }
 
     #[test]

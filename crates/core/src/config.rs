@@ -1029,6 +1029,10 @@ pub struct Ownership {
     /// that is spent at its lord's seat, where church and landowners live.
     #[serde(default)]
     pub tithe: f64,
+    /// The tithe of what keeps, grain above all, is taken as sheaves and carted
+    /// to the seat to be sold there. Without it the farm sells all, and coin goes.
+    #[serde(default)]
+    pub tithe_in_kind: bool,
     /// `owners` as a position among the tiers.
     #[serde(skip)]
     pub(crate) tier: usize,
@@ -1489,6 +1493,10 @@ pub struct Market {
     /// could make.
     #[serde(default)]
     pub demand_as_worked: bool,
+    /// A market stocks food for the meals bought there, and not for those
+    /// growers eat of their own (`own_food`).
+    #[serde(default)]
+    pub stock_for_buyers: bool,
     /// The stock a store lays by for winter changes hands at the usual price.
     #[serde(default)]
     pub hold_winter_store: bool,

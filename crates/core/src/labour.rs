@@ -34,6 +34,9 @@ pub(crate) struct ServiceDay {
     served: Vec<f64>,
 }
 
+/// Food that loses more than this a day is tithed in coin.
+const KEEPS: f64 = 0.01;
+
 impl World {
     /// Units a day one worker of a trade can make.
     pub fn per_worker(&self, s: usize, recipe: usize) -> f64 {
@@ -132,6 +135,14 @@ impl World {
         }
         let seat = self.lords[self.landlord(s)?].seat;
         (seat != s && self.settlements[seat].population > 0).then_some((seat, share))
+    }
+
+    /// The same, where it is taken as sheaves and not as coin.
+    pub(crate) fn tithe_in_kind(&self, s: usize, w: usize) -> Option<(usize, f64)> {
+        let good = &self.config.goods[self.config.recipes[self.settlements[s].sites[w].recipe].output_id];
+        let on = self.config.ownership.as_ref()?.tithe_in_kind && good.food > 0.0 && good.spoil <= KEEPS;
+        let (seat, share) = self.tithe_from(s, w).filter(|_| on)?;
+        self.carriage(seat, s, 0.0).map(|_| (seat, share))
     }
 
     /// The share of a trade's earnings that stays with those who work and own
@@ -464,12 +475,15 @@ impl World {
         // Rent leaves for the lord, the owners take their share, and the rest
         // is the workers'.
         let (rent, capital) = self.dues(s, w);
+        // Where the tithe left as sheaves, this is the coin of the rest.
+        let carted = self.tithe_in_kind(s, w).map_or(0.0, |t| t.1);
+        let coin = if carted > 0.0 { coin / (1.0 - carted) } else { coin };
         if let Some(l) = self.landlord(s).filter(|_| rent > 0.0) {
             self.lords[l].purse += coin * rent;
         }
         // The tithe leaves too, for the lord's seat.
         let tithe = self.tithe_from(s, w);
-        if let Some((seat, share)) = tithe {
+        if let Some((seat, share)) = tithe.filter(|_| carted <= 0.0) {
             self.settlements[seat].household_cash += coin * share;
         }
         let gone = rent + tithe.map_or(0.0, |t| t.1);

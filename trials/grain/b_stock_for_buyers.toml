@@ -1,0 +1,5 @@
+# Markets stock food for the meals bought there, not for those growers eat of their own
+# (Q-066, over farming/b_own_table.toml). No new figure. Foreseen: cheaper grain in the
+# villages at harvest, so more carried off; perhaps thinner stores for their winter.
+[market]
+stock_for_buyers = true

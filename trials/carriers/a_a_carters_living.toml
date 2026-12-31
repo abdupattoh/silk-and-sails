@@ -1,0 +1,8 @@
+# A carrier lives on a household's food (Q-069). The packs ask for 2 meals a day, but one
+# person of the model stands for 100, so that is the food of 200, from one cart of 500 kg. Five
+# people are 0.05. Set by that arithmetic alone (D-060); fodder and wages at sea are in
+# cost_per_day. Foreseen: more carts on the roads, smaller price gaps between towns.
+# Found: 1,800 carriers and not 450, a fifth off the gap, and far more plague, as each cart
+# is one more chance of it.
+[traders.grow]
+living_meals = 0.05

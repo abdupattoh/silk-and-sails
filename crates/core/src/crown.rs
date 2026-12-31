@@ -123,6 +123,13 @@ impl World {
             })
             .collect();
         let mut demand = daily_use(&self.config, town.population, town.houses, &works, &town.taste);
+        if self.config.market.stock_for_buyers {
+            // What growers eat of their own is not looked for at the stall.
+            let all = daily_use(&self.config, town.population, town.houses, &[], &town.taste);
+            for (g, daily) in demand.iter_mut().enumerate().filter(|&(g, _)| self.config.goods[g].food > 0.0) {
+                *daily -= all[g] * town.at_home;
+            }
+        }
         if self.config.market.demand_substitutes {
             self.demand_stand_ins(s, &works, &mut demand);
         }

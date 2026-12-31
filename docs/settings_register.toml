@@ -194,6 +194,16 @@ since = "v0.30.393"
 why = "Q-067"
 
 [[setting]]
+key = "market.stock_for_buyers"
+since = "v0.30.396"
+why = "Q-066"
+
+[[setting]]
+key = "ownership.tithe_in_kind"
+since = "v0.30.396"
+why = "Q-066"
+
+[[setting]]
 key = "labour.cottage"
 since = "v0.30.391"
 why = "Q-065"
@@ -724,6 +734,18 @@ file = "cottage/"
 status = "under test"
 why = "Q-065"
 note = "Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short"
+
+[[trial]]
+file = "carriers/"
+status = "under test"
+why = "Q-069"
+note = "A carter's living in the model's own scale. Four times the carriers, and plague with them: not to be used until sickness goes by traffic and not by the number of carts"
+
+[[trial]]
+file = "grain/"
+status = "under test"
+why = "Q-066"
+note = "a: tithe in sheaves, which did harm; b: stalls that stock for buyers only, little either way"
 
 [[trial]]
 file = "checks/"

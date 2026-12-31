@@ -113,7 +113,7 @@ impl World {
             self.settlements[from].merchants.stock[g] -= amount;
             let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
             self.totals.spoiled[g] += amount - sound;
-            let sent = Shipment { from, to, good: g, amount: sound, arrives: 0, stored: true, days, fee: carriage, by: Carrier::Waiting };
+            let sent = Shipment { from, to, good: g, amount: sound, arrives: 0, stored: true, days, fee: carriage, by: Carrier::Waiting, tithe: false };
             self.send(sent);
             wanted -= amount;
         }

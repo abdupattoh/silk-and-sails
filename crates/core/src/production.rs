@@ -173,13 +173,15 @@ impl World {
             let poor = days > 0.0 && self.price(s, output) < self.config.goods[output].base_price * self.config.market.work_floor * 2.0;
             // The makers of food set by their own meals first.
             let food = self.config.goods[output].food;
-            let kept = if food > 0.0 { (units * self.config.market.own_food).min(self.settlements[s].groups[w].people / food) } else { 0.0 };
+            let sheaves = if food > 0.0 { self.cart_tithe(s, w, output, units) } else { 0.0 };
+            let own = (units * self.config.market.own_food).min(units - sheaves);
+            let kept = if food > 0.0 { own.min(self.settlements[s].groups[w].people / food) } else { 0.0 };
             self.settlements[s].groups[w].kept = (output, kept);
             // Counted as earned, or growing your own would look like poor work.
             self.settlements[s].groups[w].takings += kept * price;
             // Masters and yeomen eat at the table of the trades they live from.
-            let theirs = if kept > 0.0 { self.feed_owners(s, w, output, units * self.config.market.own_food - kept, price) } else { 0.0 };
-            let to_sell = units - kept - theirs;
+            let theirs = if kept > 0.0 { self.feed_owners(s, w, output, own - kept, price) } else { 0.0 };
+            let to_sell = units - sheaves - kept - theirs;
             let offered = if poor {
                 (to_sell + unsold - days * capacity).max(0.0)
             } else {
@@ -289,6 +291,7 @@ impl World {
         let trades = self.settlements[s].groups.len();
         let mut service = self.service_day(s);
         let mut short = vec![0.0; self.config.goods.len()];
+        let mut at_home = 0.0;
         for turn in 0..trades {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
@@ -316,6 +319,7 @@ impl World {
             let mut eaten = own_store.min(wanted);
             if eaten > 0.0 {
                 own_store -= eaten;
+                at_home += eaten;
                 meals_of[grown] += eaten;
                 self.totals.eaten[grown] += eaten / self.config.goods[grown].food;
                 self.totals.spent[usize::from(owning)][grown] += eaten / self.config.goods[grown].food * self.price(s, grown);
@@ -394,6 +398,10 @@ impl World {
         }
         self.tally_shortages(s, &short);
         self.acquire_taste(s, &meals_of);
+        if self.config.market.stock_for_buyers && meals_wanted > 0.0 {
+            let town = &mut self.settlements[s];
+            town.at_home += (at_home / meals_wanted - town.at_home) / self.config.market.demand_days;
+        }
         self.note_services(s, service);
         let town = &mut self.settlements[s];
         town.missed_no_food = no_food;

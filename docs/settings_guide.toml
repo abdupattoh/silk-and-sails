@@ -633,6 +633,11 @@ what = "A town short of an input also stocks its stand-in."
 stands_for = "Dealers stocked second-best fuels and materials when the best ran short."
 basis = "guess"
 
+["market.stock_for_buyers"]
+what = "Markets stock food only for the meals bought there, not for those growers eat of their own."
+stands_for = "A village stall served those without land; the rest ate from their own barn."
+basis = "engine"
+
 ["market.stock_for_hands"]
 what = "Markets stock for the hands there are, not only what was made."
 stands_for = "Dealers supplied idle workshops in hope of trade."
@@ -1412,6 +1417,12 @@ what = "The lords' share of what land earns."
 stands_for = "Rents, dues and labour service put into coin."
 higher = "Richer lords."
 source = "Rent, tithe and taxes together took 10 to 25% of the harvest before 1650 (section 4.2). Ours, with the tithe: 25% before taxes, the top of that."
+basis = "sourced"
+
+["ownership.tithe_in_kind"]
+what = "The tithe of grain leaves as sheaves, is carted to the lord's town and sold there."
+stands_for = "Tithe barns: corn was tithed in the field, and tenants owed the carting. By then many paid coin instead."
+source = "Bret Devereaux, Bread, How Did They Make It?, parts II and IV, as given in the owner's note of December 2026"
 basis = "sourced"
 
 ["ownership.tithe"]

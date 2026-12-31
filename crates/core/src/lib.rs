@@ -245,6 +245,8 @@ pub struct Settlement {
     pub upkept: f64,
     /// Share of meals eaten from each good, smoothed over recent weeks.
     pub taste: Vec<f64>,
+    /// Share of meals lately eaten of the growers' own, with `stock_for_buyers`.
+    pub at_home: f64,
     pub sites: Vec<Site>,
     /// Loads the market and the harbour can handle in a day.
     pub stalls: u32,
@@ -322,6 +324,7 @@ impl Settlement {
             loads: 0.0,
             upkept: 0.0,
             taste: Vec::new(),
+            at_home: 0.0,
             sites: Vec::new(),
             stalls: 0,
             berths: 0,

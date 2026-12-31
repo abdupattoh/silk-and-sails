@@ -50,6 +50,8 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.shared_income` | 0.75 | 0.75 | required | build 27 | Q-002 | Share of a trade's earnings that goes round the town |
 | `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
 | `people.part_groups` | false | false | false | v0.30.393 | Q-067 | A hungry village loses the same share of its people as a hungry town, not one whole group at least |
+| `market.stock_for_buyers` | false | false | false | v0.30.396 | Q-066 | Markets stock food only for the meals bought there, not for those growers eat of their own |
+| `ownership.tithe_in_kind` | false | false | false | v0.30.396 | Q-066 | The tithe of grain leaves as sheaves, is carted to the lord's town and sold there |
 | `labour.cottage` | 0.0 | 0.0 | 0.0 | v0.30.391 | Q-065 | Share of their resting winter days that farm people give to home crafts (0 = off) |
 | `labour.stockroom_days` | 0.0 | 0.0 | 0.0 | v0.30.71 | Q-003 | Days of stock a workshop holds back (0 = off) |
 | `labour.craft_intake` | 0.0 | 0.0 | 0.0 | v0.30.76 | Q-003 | Limit on how fast crafts take learners (0 = off) |
@@ -161,6 +163,8 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
+| `carriers/` | under test | Q-069 | A carter's living in the model's own scale. Four times the carriers, and plague with them: not to be used until sickness goes by traffic and not by the number of carts | several |
+| `grain/` | under test | Q-066 | a: tithe in sheaves, which did harm; b: stalls that stock for buyers only, little either way | several |
 | `checks/` | checks only | D-060 | Worlds without what should drive history: no public works, no new farming, no coal. Never for a pack; run before one changes, to see whether causes or dates drive the model | several |
 | `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041). None of them helps (R-043). Still to run: spending at the seat and crafts kept to towns (R-061) | several |
 | `deaths/` | under test | D-041 | Normal and epidemic deaths cut by a dispensary from 1735 and by piped water from 1825, alone and with the salt works of step 6; then with dates from sources: quarantine 1720, inoculation 1765, vaccination 1800, sewers 1850 | several |

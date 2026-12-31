@@ -1108,7 +1108,7 @@ mod freight {
         // Twice what the vehicle holds.
         let amount = 2.0 * w.config.transports[mode].capacity / w.config.goods[0].bulk;
         w.shipments.clear();
-        w.send(Shipment { from, to, good: 0, amount, arrives: 0, stored: false, days: 3, fee: 10.0, by: Carrier::Waiting });
+        w.send(Shipment { from, to, good: 0, amount, arrives: 0, stored: false, days: 3, fee: 10.0, by: Carrier::Waiting, tithe: false });
         assert!(w.freight_offers(from, mode).iter().any(|o| o.1 == to));
         let (coin, all, cash, stock) = (w.total_money(), w.goods_in_world(0), w.traders[i].cash, w.settlements[to].stock[0]);
         (w.traders[i].cargo, w.settlements[from].stalls_used, w.settlements[from].berths_used) = (None, 0, 0);

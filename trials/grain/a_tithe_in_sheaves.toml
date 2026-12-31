@@ -1,0 +1,7 @@
+# The tithe leaves as grain, carted to the lord's seat and sold there (Q-066). In the packs a
+# village sells its whole crop at home and sends a fifth of the coin away, so that coin drains
+# off and the grain stays. Tithes of corn were gathered as sheaves. No new figure (D-060).
+# Over 40 years on 4 maps it did harm: free grain drew people to the lord's town.
+# Foreseen: cheaper grain in the towns, more coin in the villages, a smaller gap between them.
+[ownership]
+tithe_in_kind = true

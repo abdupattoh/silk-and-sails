@@ -1,0 +1,8 @@
+# Villages of 5,000 may send out a party of 1,200, as growing parishes settled new ground
+# (Q-070). The packs ask for a town of 10,000 and a party of 2,500, more than any village
+# opens with. Two guesses, halved with no source for the figures. Foreseen: more places and
+# more people by 1600.
+# Found, 4 maps to 1600: nothing beyond noise.
+[founding]
+min_town = 50
+party = 12
