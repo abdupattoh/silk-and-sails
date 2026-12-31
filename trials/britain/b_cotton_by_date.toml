@@ -3,7 +3,8 @@
 # and c_wool_by_date.toml: while Antwerp still buys wool, traders would carry this on to it.
 #
 # Amounts: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 [ref: clark-british-ir, Table 1].
-# Our sack is 165 kg and our land 1 part in 4.67 of England: 4.2, 83 and 1,000 sacks a day. The
+# A unit is 50 kg, as the pack's [scale] says, and our land 1 part in 4.67 of England's: 13.8, 275
+# and 3,300 units a day. (To v0.30.429 a unit was taken for a whole sack of 165 kg, 3.3 times too few.) The
 # source is for Britain and nearly all was spun in England. Level from 1850 for want of a reading.
 # price: a guess, the one of trials/living/h_raw_fibre.toml. By the source raw cotton fell from
 # 2.0 shillings a pound in 1784 to 0.6 in 1832 (Table 2), and we have one price for all time.
@@ -13,4 +14,4 @@
 [[outside]]
 name = "Bruges"
 [outside.goods]
-wool = { price = 0.75, daily = 4.2, daily_by_year = [[1760, 4.2], [1800, 83.0], [1850, 1000.0]], from_year = 1760 }
+wool = { price = 0.75, daily = 13.8, daily_by_year = [[1760, 13.8], [1800, 275.0], [1850, 3300.0]], from_year = 1760 }

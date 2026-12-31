@@ -456,11 +456,12 @@ impl App {
         ui.small(if self.fast() { "Running fast: traders are shown as counts." } else { " " });
 
         self.section(ui, "Good", Topic::Goods, true, |app, ui| {
+        let known: Vec<bool> = (0..app.world.config.goods.len()).map(|g| app.world.good_is_known(g)).collect();
         let c = &mut app.world.config;
-        for (g, good) in c.goods.iter().enumerate() {
+        for (g, good) in c.goods.iter().enumerate().filter(|x| known[x.0]) {
             ui.horizontal(|ui| {
                 ui.colored_label(hex(&good.color), "\u{25cf}");
-                ui.selectable_value(&mut app.good, g, &good.name);
+                inspector::about(ui.selectable_value(&mut app.good, g, &good.name), good);
             });
         }
         rules::explained(ui.add(Slider::new(&mut c.goods[app.good].spoil, 0.0..=0.5).text("lost per day")), "good.spoil");

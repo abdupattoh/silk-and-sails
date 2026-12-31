@@ -49,7 +49,7 @@ gives = "Table 6: England had 4.81 million people in 1348, 2.50 in 1377, 2.08 in
 cite = "Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010)"
 url = "https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf"
 read = "full"
-gives = "Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. 'Full' is for this table; the rest was not gone through."
+gives = "Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through."
 
 [wallis-2018]
 cite = "Patrick Wallis, Justin Colson and David Chilosi, 'Structural change and economic growth in the British economy before the Industrial Revolution, 1500-1800', Journal of Economic History 78 (2018), 862 onward"
@@ -158,6 +158,7 @@ gives = "As Dyer, for England from 1550 to 1780."
 cite = "Jane Humphries, 'Enclosures, Common Rights, and Women', Journal of Economic History 50 (1990), 17-42"
 read = "owner"
 gives = "Gleaning gave 5 to 15% of a labouring family's grain a year; commons 15 to 35% of its income."
+wanted = "Its tables of what a cow, fuel and gleaning were worth to a family (Q-089)"
 
 [bairoch-goertz-1986]
 cite = "Paul Bairoch and Gary Goertz, 'Factors of Urbanisation in the Nineteenth Century Developed Countries', Urban Studies 23 (1986), 285-305"
@@ -374,3 +375,27 @@ cite = "Paul Sharp, 'The long American grain invasion of Britain', Discussion Pa
 url = "https://www.economics.ku.dk/research/publications/wp/2008/0820.pdf"
 read = "full"
 gives = "Britain sold more wheat than it bought until the 1760s and 70s. Wheat from abroad, of all eaten: next to none to 1765, mostly 3 to 10% from 1795 to 1830, 6 to 20% in the 1830s and 20 to 40% in the 1850s, read by eye from Figure 2, which takes 0.9 quarters a head for all. Pages 4 to 6 were read."
+
+[clark-commons]
+cite = "Gregory Clark and Anthony Clark, 'Common rights in land in England, 1475-1839', working paper of January 2001, later in the Journal of Economic History 61 (2001)"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/commons.pdf"
+read = "full"
+gives = "Common land of any kind, by charity plots: 34.8% in 1475-1524 (20.0 to 49.7), 26.6 in 1575-1624, 21.5 in 1675-1724, 19.5 in 1725-74, 7.5 in 1775-1824 and 5.3 in 1825-39 (Table 6). It counts open fields and stinted pasture, whose use was owned. Waste free to all was 3.8% before 1750, at most 5 (Table 9). From 1600 to 1750 at most one acre was enclosed for every four that Parliament enclosed later. Tables 6 to 9 and the conclusions were read."
+
+[wordie-1983]
+cite = "J. R. Wordie, 'The chronology of English enclosure, 1500-1914', Past & Present 101 (1983), 55-85"
+read = "owner"
+gives = "Enclosed: 45% in 1500, 47% in 1600, 71% in 1700 and 94% in 1850, by the owner's proposal."
+wanted = "Its table of enclosure by date, as [ref: clark-commons] finds far less common land and later enclosure (Q-089)"
+
+[overton-1996]
+cite = "Mark Overton, Agricultural Revolution in England (Cambridge, 1996)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "Turnips and clover by date and county, and the beasts they kept (D-083)"
+
+[salaman-1949]
+cite = "Redcliffe Salaman, The History and Social Influence of the Potato (Cambridge, 1949)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "Potatoes eaten a head in England by date, 1700 to 1850 (D-083)"

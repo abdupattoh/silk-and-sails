@@ -180,6 +180,11 @@ what = "Not eaten in Lent."
 stands_for = "The church's fasts kept fish in demand and butchers idle for weeks in spring."
 basis = "broad"
 
+["good.about"]
+what = "What a good stands for, shown when it is pointed at."
+stands_for = "What else is counted in it, so that nobody takes meat, beer or tin for forgotten. It changes only what is shown."
+basis = "engine"
+
 ["good.measure.kg"]
 what = "Kilos in the measure the trade counted by."
 stands_for = "Period measures such as the barrel or the piece varied from town to town; one figure stands for them. It changes only what is shown."

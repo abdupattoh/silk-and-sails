@@ -3,7 +3,7 @@
 #
 # Amounts: means of ten years, 0.72 million quarters in the 1830s, 1.94 in the 1840s, 3.68 in the
 # 1850s and 6.66 in the 1860s [ref: sharp-thesis, Table 3]; 4.4 hundredweight or 223.5 kg to the
-# quarter, 100 kg to our barrel, over 365 days and 4.67. The source is for the United Kingdom and all
+# quarter, 50 kg to our unit (to v0.30.429 it was taken for 100), over 365 days and 4.67. The source is for the United Kingdom and all
 # of it is laid to England, which is somewhat too much.
 # from_year = 1830: where the table's first whole decade begins. In the source's chart 3 to 10% of
 # the wheat eaten came from abroad in most years from 1795 on, which is left out.
@@ -17,7 +17,7 @@
 [[outside]]
 name = "Antwerp"
 [outside.goods]
-grain = { price = 0.9, daily = 946.0, daily_by_year = [[1835, 946.0], [1845, 2542.0], [1855, 4827.0], [1865, 8735.0]], from_year = 1830 }
+grain = { price = 0.9, daily = 1890.0, daily_by_year = [[1835, 1890.0], [1845, 5090.0], [1855, 9650.0], [1865, 17470.0]], from_year = 1830 }
 
 [[outside]]
 name = "Bruges"

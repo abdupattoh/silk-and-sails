@@ -44,6 +44,7 @@ population = [50, 100]
 
 [[good]]
 name = "grain"
+about = "All that a farm raises to eat: wheat, rye, barley, oats and pulses, and the milk, cheese and meat of the farmstead. The barley for ale and beer is in it too. Boiled as porridge where there is no bread."
 # Boiled as porridge when there is no bread: worth less than bread.
 food = 0.65
 icon = "sheaf"
@@ -53,6 +54,7 @@ color = "#d69e2e"
 
 [[good]]
 name = "bread"
+about = "Baked for sale by town bakers, from grain. Many country people lived on porridge, or baked at home."
 icon = "loaf"
 base_price = 10.0
 spoil = 0.2
@@ -61,6 +63,7 @@ color = "#a05a2c"
 
 [[good]]
 name = "coal"
+about = "Pit coal, for hearths and ovens as well as for furnaces and steam."
 icon = "lump"
 base_price = 5.0
 spoil = 0.0
@@ -68,6 +71,7 @@ color = "#1a202c"
 
 [[good]]
 name = "iron ore"
+about = "Dug in the hills. Tin, copper and lead have no mines of their own."
 icon = "lump"
 base_price = 6.0
 spoil = 0.0
@@ -75,6 +79,7 @@ color = "#c05621"
 
 [[good]]
 name = "iron"
+about = "Smelted with charcoal, so it is made near woods, and with coke once that is known."
 icon = "bolt"
 base_price = 24.0
 spoil = 0.0
@@ -83,6 +88,7 @@ color = "#718096"
 
 [[good]]
 name = "tools"
+about = "The smith's work: scythes, ploughshares, nails and fittings. They wear out and must be bought again."
 icon = "tool"
 base_price = 60.0
 spoil = 0.0
@@ -91,6 +97,7 @@ color = "#e53e3e"
 
 [[good]]
 name = "timber"
+about = "For building, ships, barrels and charcoal. Bricks, tiles and glass are not told apart from it."
 icon = "log"
 base_price = 5.0
 spoil = 0.001

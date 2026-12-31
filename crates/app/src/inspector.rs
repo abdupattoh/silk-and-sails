@@ -222,8 +222,8 @@ impl App {
                 ui.small(h);
             }
             ui.end_row();
-            for (g, _) in w.config.goods.iter().enumerate() {
-                ui.selectable_value(&mut self.good, g, real::unit(&w.config, g));
+            for (g, good) in w.config.goods.iter().enumerate().filter(|x| w.good_is_known(x.0)) {
+                about(ui.selectable_value(&mut self.good, g, real::unit(&w.config, g)), good);
                 ui.label(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
                 // The market's daily book of prices, over the last year.
                 let prices: Vec<f64> = w.history.iter().skip(w.history.len().saturating_sub(365)).filter_map(|d| d.price.get(self.town).map(|p| real::price(&w.config, g, p[g]))).collect();
@@ -236,4 +236,9 @@ impl App {
             }
         });
     }
+}
+
+/// Says what a good stands for when it is pointed at.
+pub fn about(shown: egui::Response, good: &sim_core::config::Good) -> egui::Response {
+    if good.about.is_empty() { shown } else { shown.on_hover_text(&good.about) }
 }

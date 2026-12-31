@@ -2410,3 +2410,13 @@ fn a_wider_reach_holds_more_of_the_country() {
     assert_eq!(held(0), held(3));
     assert!(held(5) as f64 > 1.5 * held(3) as f64);
 }
+
+#[test]
+fn a_good_is_unknown_until_its_time() {
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+    let coal = c.good_index("coal").unwrap();
+    assert!(!World::new(c.clone()).good_is_known(coal), "coal in 1400");
+    assert!((0..c.goods.len()).filter(|&g| g != coal).all(|g| World::new(c.clone()).good_is_known(g)));
+    c.scenery.year = 1710;
+    assert!(World::new(c).good_is_known(coal), "coal in 1710");
+}

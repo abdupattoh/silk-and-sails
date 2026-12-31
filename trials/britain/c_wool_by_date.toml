@@ -1,9 +1,10 @@
 # English wool sold abroad in the amounts of the time, by date (D-081, Q-086), where the pack's
-# market takes up to 90 sacks a day. Lay over a_opening_1400.toml.
+# market takes up to 90 units a day. Lay over a_opening_1400.toml.
 #
 # Amounts: means of five years, 12,904 sacks in 1401-05, 13,359 in 1426-30, 5,379 in 1436-40, 9,765
 # in 1446-50, 6,386 in 1456-60 and 8,937 in 1496-1500 [ref: munro-2011, Table 4], over 365 days and
-# 4.67, as our land is 1 part in 4.67 of England's. Level after 1498 for want of a reading.
+# 4.67, as our land is 1 part in 4.67 of England's. A sack is 165.1 kg and a unit 50. (To v0.30.429 a
+# unit was taken for a sack, 3.3 times too few.) Level after 1498 for want of a reading.
 # until_year = 1620: the owner's audit, not checked here. price stays the pack's 1.8, a guess.
 #
 # Set before any run (D-060). Foreseen: wool cheaper at home, more of it spun and woven there, and
@@ -11,4 +12,4 @@
 [[outside]]
 name = "Antwerp"
 [outside.goods]
-wool = { daily_by_year = [[1403, 7.6], [1428, 7.8], [1438, 3.2], [1448, 5.7], [1458, 3.7], [1498, 5.2]], until_year = 1620 }
+wool = { daily_by_year = [[1403, 25.0], [1428, 25.9], [1438, 10.4], [1448, 18.9], [1458, 12.4], [1498, 17.3]], until_year = 1620 }

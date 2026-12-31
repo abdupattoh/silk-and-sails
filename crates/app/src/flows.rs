@@ -163,8 +163,9 @@ impl App {
                     ui.selectable_value(&mut self.flows.filter, f, label);
                 }
                 ui.separator();
-                for (g, good) in goods.iter().enumerate() {
-                    if ui.selectable_label(self.flows.filter == Filter::Picked && self.good == g, &good.name).clicked() {
+                for (g, good) in goods.iter().enumerate().filter(|x| self.world.good_is_known(x.0)) {
+                    let row = ui.selectable_label(self.flows.filter == Filter::Picked && self.good == g, &good.name);
+                    if crate::inspector::about(row, good).clicked() {
                         (self.flows.filter, self.good) = (Filter::Picked, g);
                     }
                 }

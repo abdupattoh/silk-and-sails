@@ -272,6 +272,10 @@ pub struct Good {
     pub icon: Icon,
     /// What the trade of the day counted it in. It changes only what is shown.
     pub measure: Option<Measure>,
+    /// What it stands for, in a sentence or two, with what else is counted in
+    /// it. It changes only what is shown.
+    #[serde(default)]
+    pub about: String,
 }
 
 /// A historical measure, such as a barrel or a piece of cloth.

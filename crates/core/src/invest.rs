@@ -131,6 +131,16 @@ impl World {
         self.config.scenery.year + self.day.checked_div(self.config.seasons.year_days).unwrap_or(0) as i64
     }
 
+    /// Whether a good is of its time: a way to make it is known, or a market
+    /// over the sea trades in it. Stock does not tell, as every town opens with
+    /// a little of all there is.
+    pub fn good_is_known(&self, g: usize) -> bool {
+        let (year, name) = (self.year(), &self.config.goods[g].name);
+        let made = |r: &crate::config::Recipe| r.from_year <= year && (r.output == *name || r.byproducts.contains_key(name));
+        self.config.recipes.iter().any(made)
+            || self.config.outside.iter().filter_map(|m| m.goods.get(name)).any(|o| o.open_in(year))
+    }
+
     /// The upgrade that would repay the owners soonest, of those that repay
     /// soon enough.
     fn best_upgrade(&self, s: usize) -> Option<Better> {

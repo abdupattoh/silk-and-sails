@@ -47,6 +47,7 @@ population = [40, 80]
 # bulk: space one unit takes in a load. color: dots on the map.
 [[good]]
 name = "grain"
+about = "All that a farm raises to eat: wheat, rye, barley, oats and pulses, and the milk, cheese and meat of the farmstead. The barley for ale and beer is in it too. Boiled as porridge where there is no bread."
 measure = { one = "barrel", many = "barrels", kg = 100.0 }
 # Boiled as porridge when there is no bread: worth less than bread.
 food = 0.65
@@ -57,6 +58,7 @@ color = "#d69e2e"
 
 [[good]]
 name = "bread"
+about = "Baked for sale by town bakers, from grain. Many country people lived on porridge, or baked at home."
 icon = "loaf"
 base_price = 10.0
 spoil = 0.25
@@ -65,6 +67,7 @@ color = "#a05a2c"
 
 [[good]]
 name = "fresh fish"
+about = "From the sea and the rivers. It keeps a few days, so it is eaten near where it is caught."
 icon = "fish"
 base_price = 7.0
 spoil = 0.2
@@ -73,6 +76,7 @@ color = "#3182ce"
 
 [[good]]
 name = "salt"
+about = "From the sea pans. It cures fish for the winter and for the road."
 measure = { one = "barrel", many = "barrels", kg = 140.0 }
 icon = "crystal"
 base_price = 8.0
@@ -82,6 +86,7 @@ color = "#cbd5e0"
 
 [[good]]
 name = "salted fish"
+about = "Herring and cod in salt. It keeps for months, travels far, and was the food of the fasts."
 measure = { one = "barrel", many = "barrels", kg = 120.0 }
 icon = "barrel"
 base_price = 11.0
@@ -92,6 +97,7 @@ color = "#38b2ac"
 
 [[good]]
 name = "wool"
+about = "From the hill pastures, for spinning. The sheep give nothing else here: their meat and milk are counted in grain."
 measure = { one = "sack", many = "sacks", kg = 165.0 }
 icon = "fleece"
 base_price = 10.0
@@ -100,6 +106,7 @@ color = "#ed64a6"
 
 [[good]]
 name = "cloth"
+about = "Woollens above all, and linen with them. The great manufacture of the age."
 measure = { one = "piece", many = "pieces", kg = 25.0 }
 icon = "bolt"
 base_price = 30.0
@@ -112,6 +119,7 @@ color = "#9f5abe"
 # Spun wool, worked in cottages for the town looms.
 [[good]]
 name = "yarn"
+about = "Spun at home, by women above all, in villages and small towns, for the looms."
 icon = "bolt"
 base_price = 12.0
 spoil = 0.0
@@ -120,6 +128,7 @@ color = "#b7a57a"
 
 [[good]]
 name = "iron ore"
+about = "Dug in the hills. Tin, copper and lead have no mines of their own."
 icon = "lump"
 base_price = 8.0
 spoil = 0.0
@@ -128,6 +137,7 @@ color = "#8b5a3c"
 
 [[good]]
 name = "iron"
+about = "Smelted with charcoal, so it is made near woods, and with coke once that is known."
 icon = "lump"
 base_price = 32.0
 spoil = 0.0
@@ -136,6 +146,7 @@ color = "#718096"
 
 [[good]]
 name = "tools"
+about = "The smith's work: scythes, ploughshares, nails and fittings. They wear out and must be bought again."
 icon = "tool"
 base_price = 52.0
 spoil = 0.0
@@ -145,6 +156,7 @@ color = "#c53030"
 # Dug for smelting once it is known how to use it.
 [[good]]
 name = "coal"
+about = "Pit coal. Only coke furnaces burn it here. England's hearths did so from the 1500s on, which is not in yet."
 icon = "lump"
 base_price = 6.0
 spoil = 0.0
@@ -153,6 +165,7 @@ color = "#2d3748"
 
 [[good]]
 name = "furs"
+about = "Trapped in the forests, for the rich."
 icon = "pelt"
 base_price = 60.0
 spoil = 0.001
@@ -801,6 +814,7 @@ color = "#975a16"
 # Timber, and those who keep houses up. Cottages are cheap to keep.
 [[good]]
 name = "timber"
+about = "For building, ships, barrels and charcoal. Bricks, tiles and glass are not told apart from it."
 icon = "log"
 base_price = 5.0
 spoil = 0.001
