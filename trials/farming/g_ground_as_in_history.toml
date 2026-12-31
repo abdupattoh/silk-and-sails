@@ -9,6 +9,8 @@
 # use by 1405, and England had 8.75 of its 12.72 million acres in 1420, 69%. Measured since: 67.5%.
 # Set before any run (D-060). Foreseen: grain dearer, great towns smaller and fed from afar, more
 # villages, and with f_diminishing_returns.toml fewer people after 1500 as good ground fills.
+# Found, 4 maps: too few people, 1.12 times by 1600 for 1.39, as places hold a third of the land.
+# Only with h_district_fields.toml (Q-077).
 [[recipe]]
 name = "grain farm"
 land = { fertile = 12.2, plain = 4.7 }
