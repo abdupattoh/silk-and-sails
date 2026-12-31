@@ -1,0 +1,14 @@
+# A place in reach of several outbreaks at once has plague once (Q-078, D-075). The engine added the
+# deaths of every outbreak within 16 km, a rule made when places stood far apart. With 60 to 80
+# places, on 4 maps over 100 years, hamlets under 40 heads spent 4.1 of 13 weeks with two or more
+# at once, and lost 19.8% a visit, larger places 15 to 16%.
+# How often plague comes (every 17 to 37 years) and how many it kills in a visit (15 to 20%) were
+# near their source without this, 15 to 30 years and 10 to 25% [ref: benchmarks-2, 2.2], and
+# neither figure is touched.
+# Set before any run (D-060). Foreseen: 14 to 15% dead a visit in places of every size, 0.5 to 0.8
+# fewer deaths in 1,000 a year, and 5 to 10% more people after a century.
+# Found, 4 maps, 100 years: 14 to 16% dead a visit, as foreseen, but more visits, and 6.6 deaths in
+# 1,000 a year for 5.4. Too few worlds to tell; 8 maps are under way.
+[[event]]
+name = "plague"
+caught_once = true

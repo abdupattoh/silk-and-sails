@@ -383,6 +383,7 @@ fn winter_and_harvest_failure_cut_the_crop() {
         from_year: 0,
         until_year: 0,
         past_care: false,
+        caught_once: false,
         male_deaths: false,
         peril_times: 0.0,
         treasury_levy: 0.0,

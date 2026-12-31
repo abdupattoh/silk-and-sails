@@ -118,3 +118,16 @@ fn farmsteads_do_not_crowd_a_town() {
     let (all, inside) = living.fold((0.0, 0.0), |(a, i), t| (a + f64::from(t.population), i + t.townsfolk(&w.config.recipes)));
     assert!(((all - inside) - away).abs() < 0.05 * all, "{all} {inside} {away}");
 }
+
+#[test]
+fn a_place_near_two_outbreaks_can_die_of_one() {
+    let mut w = World::new(pack());
+    let kind = w.config.events.iter().position(|e| e.name == "plague").unwrap();
+    let sick = |town: usize| sim_core::Trouble { carried_from: None, great: false, kind, town, until: 99 };
+    w.troubles = vec![sick(0)];
+    let one = w.extra_deaths(0);
+    w.troubles = vec![sick(0), sick(0)];
+    assert!(one > 0.0 && (w.extra_deaths(0) - 2.0 * one).abs() < 1e-12);
+    w.config.events[kind].caught_once = true;
+    assert!((w.extra_deaths(0) - one).abs() < 1e-12);
+}

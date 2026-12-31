@@ -1347,6 +1347,9 @@ pub struct Event {
     /// No physician, well or other care keeps it out or makes it milder.
     #[serde(default)]
     pub past_care: bool,
+    /// A place in reach of several outbreaks at once dies of one, not of each.
+    #[serde(default)]
+    pub caught_once: bool,
 }
 
 impl Event {

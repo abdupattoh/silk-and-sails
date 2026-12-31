@@ -60,7 +60,8 @@ impl World {
         self.config.seasons.depth * even.powf(1.0 / self.config.seasons.length.max(0.1))
     }
 
-    fn reaches(&self, trouble: &Trouble, s: usize) -> bool {
+    /// Whether a misfortune is felt at a place.
+    pub fn reaches(&self, trouble: &Trouble, s: usize) -> bool {
         if self.settlements[s].outside.is_some() {
             return false;
         }
@@ -160,8 +161,12 @@ impl World {
     /// Deaths a year, as a share, added by troubles here.
     pub fn extra_deaths(&self, s: usize) -> f64 {
         let added = |past_care: bool| -> f64 {
-            let here = self.troubles.iter().filter(|t| self.reaches(t, s)).map(|t| &self.config.events[t.kind]);
-            here.filter(|e| e.past_care == past_care).map(|e| e.extra_deaths).sum()
+            let here = self.troubles.iter().enumerate().filter(|(_, t)| self.reaches(t, s));
+            here.map(|(i, t)| (i, t.kind, &self.config.events[t.kind]))
+                .filter(|(_, _, e)| e.past_care == past_care)
+                .filter(|&(i, kind, e)| !e.caught_once || !self.troubles[..i].iter().any(|t| t.kind == kind && self.reaches(t, s)))
+                .map(|(_, _, e)| e.extra_deaths)
+                .sum()
         };
         added(false) * self.unguarded(s, |p| p.extra_deaths) + added(true)
     }

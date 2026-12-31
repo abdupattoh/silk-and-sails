@@ -2007,6 +2007,12 @@ what = "How far it reaches."
 higher = "Wider harm."
 basis = "guess"
 
+["event.caught_once"]
+what = "A place in reach of several outbreaks at once dies of one of them, not of each."
+stands_for = "Nobody dies twice, and those who live through a sickness are mostly spared by it for a while. Without this, villages close together take each other's plague on top of their own."
+higher = "On: fewer dead where places lie close."
+basis = "engine"
+
 ["event.output"]
 what = "Output of these goods is multiplied while it lasts."
 stands_for = "Rust, murrain, drowned fields and trampled corn."
