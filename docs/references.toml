@@ -339,7 +339,7 @@ gives = "What a cloth cost to make: at Leuven in 1434 wool was 62.5%, dyes and d
 cite = "John Munro, 'Hanseatic Commerce in Textiles from the Low Countries and England during the Later Middle Ages: Changing Trends in Textiles, Markets, Prices, and Values, 1290-1570', working paper tecipa-303, Department of Economics, University of Toronto (2007)"
 url = "https://www.economics.utoronto.ca/public/workingPapers/tecipa-303.pdf"
 read = "full"
-gives = "A broadcloth took 38.2 kg of wool and two weavers at least 12 days; 26 to 30 people readied and spun its wool; about 210 working days a year and 10 cloths to a weaver. In the 1780s 364 hours at the loom and 888 before it, for 70 pounds of wool (p. 23). English wool cost 5.07 pounds a sack in 1401-05 and 4.97 in 1406-10 (Table 14); English broadcloth bought at Cambridge and Winchester 1.81 to 2.44 pounds in those years (Table 8b). Those tables and pages were read."
+gives = "A broadcloth took 38.2 kg of wool and two weavers at least 12 days; 26 to 30 people readied and spun its wool; about 210 working days a year and 10 cloths to a weaver. In the 1780s 364 hours at the loom and 888 before it, for 70 pounds of wool (p. 23). English wool cost 5.07 pounds a sack in 1401-05 and 4.97 in 1406-10 (Table 14), and paid 45 and 43% of that in export duty by Englishmen, 54 and 52% by foreigners (same table); English broadcloth bought at Cambridge and Winchester 1.81 to 2.44 pounds in those years (Table 8b). Those tables and pages were read."
 
 [munro-tables]
 cite = "John Munro, 'Statistical Tables on Medieval and Early-Modern Textiles for England, the Low Countries, and Italy, ca. 1280 - ca. 1580', University of Toronto (2011)"
@@ -435,3 +435,22 @@ cite = "Redcliffe Salaman, The History and Social Influence of the Potato (Cambr
 read = "unseen"
 gives = "Nothing yet."
 wanted = "Potatoes eaten a head in England by date, 1700 to 1850 (D-083)"
+
+[nuvolari-ricci-2011]
+cite = "Alessandro Nuvolari and Mattia Ricci, 'Economic Growth in England, 1250-1850: Some New Estimates Using a Demand Side Approach', LEM Working Paper 2011/22, Sant'Anna School of Advanced Studies, Pisa (2011)"
+url = "https://www.lem.sssup.it/WPLem/files/2011-22.pdf"
+read = "full"
+gives = "Farm goods bought a head go by -0.6 with their own price, 0.5 with income and 0.1 with the price of manufactures, for 1250 to 1850. The figures are Allen's of 2000, which he took from studies of poor countries of our own time: assumed and not measured in England, and for all farm goods together, not meat. 'Full' is for the page on these figures."
+
+[gazeley-newell-iza]
+cite = "Ian Gazeley and Andrew Newell, on food in British workers' households about 1900, IZA Discussion Paper 7275 (title to be checked)"
+url = "https://repec.iza.org/dp7275.pdf"
+read = "summary"
+gives = "Meat answers strongly to income (from a search summary, no figure)."
+wanted = "How much less meat a family bought as it grew dearer or they grew poorer (Q-091). The site refuses us (403, 31 December); a copy by hand would do"
+
+[clark-huberman-lindert-1995]
+cite = "Gregory Clark, Michael Huberman and Peter Lindert, 'A British food puzzle, 1770-1850', Economic History Review 48 (1995), 215-237"
+read = "secondhand"
+gives = "For the poorest English families food bought goes by 0.6 with income (p. 224, as Clark's paper on 1381 gives it)."
+wanted = "The same for meat and for its price (Q-091)"
