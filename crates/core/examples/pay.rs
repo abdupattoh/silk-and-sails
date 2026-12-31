@@ -16,7 +16,7 @@ const ROWS: [&str; 10] = [
     "food won a day by a hand on the land, meals",
     "upgrades on a workshop of the land",
     "farms' room in use, %",
-    "grain made, % of what the ground could bear",
+    "grain made, % of what the ground could bear in a year",
 ];
 
 fn look(w: &World, start: f64) -> [f64; ROWS.len()] {
@@ -43,7 +43,9 @@ fn look(w: &World, start: f64) -> [f64; ROWS.len()] {
         // Crops that share the same ground are each counted at the whole of it,
         // so this is told by the grain farms alone.
         for (r, _) in w.config.recipes.iter().enumerate().filter(|(_, r)| r.output == "grain" && !r.land.is_empty()) {
-            ground += w.holdings[s].land[r] * w.config.goods[grain].food;
+            // The ground's ceiling is that of midsummer: this is what today allows.
+            let season = 1.0 - (1.0 - w.config.recipes[r].winter) * w.winter();
+            ground += w.holdings[s].land[r] * season * w.config.goods[grain].food;
             tilled += town.sites.iter().filter(|x| x.recipe == r).map(|x| x.made).sum::<f64>() * w.config.goods[grain].food;
         }
         for (k, site) in town.sites.iter().enumerate() {

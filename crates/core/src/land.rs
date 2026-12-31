@@ -41,6 +41,7 @@ pub struct Farmstead {
 pub(crate) fn walk(config: &Config, map: &Map, from: usize) -> Vec<(usize, f64)> {
     let Some(h) = &config.haulage else { return Vec::new() };
     let (x0, y0) = map.xy(from);
+    let reach = if h.reach_tiles > 0 { i64::from(h.reach_tiles) } else { REACH };
     let mut best = vec![(from, 0.0)];
     let mut queue = BinaryHeap::from([Reverse((0u64, from))]);
     while let Some(Reverse((so_far, i))) = queue.pop() {
@@ -50,7 +51,7 @@ pub(crate) fn walk(config: &Config, map: &Map, from: usize) -> Vec<(usize, f64)>
         let here = so_far as f64 / 1e6;
         for j in map.neighbours(i) {
             let (x, y) = map.xy(j);
-            if (x - x0).abs() > REACH || (y - y0).abs() > REACH {
+            if (x - x0).abs() > reach || (y - y0).abs() > reach {
                 continue;
             }
             let Some(&cost) = h.cost.get(&map.at(j)) else { continue };

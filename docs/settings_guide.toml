@@ -434,6 +434,14 @@ stands_for = "An ox or horse cart on dry unmade roads made some 20 to 30 km a da
 higher = "Farther fields can be used."
 basis = "broad"
 
+["haulage.reach_tiles"]
+what = "How many tiles from a place its land may lie, each way. 0 is 3, or 6 km."
+stands_for = "The country a market place drew on: its own fields and those of the hamlets about it, which the map does not show."
+higher = "Fewer places hold more of the land."
+source = "Dry land over places: 22 km across for each of 58, or 5 tiles each way. Off in the packs."
+refs = ["benchmarks-1"]
+basis = "broad"
+
 ["haulage.own_deposits"]
 what = "Woods and mines a town uses up are those on the land it holds, not all in the square about it."
 stands_for = "Rights to wood, pasture and ore belonged to a manor, parish or town, so that neighbours did not each have the whole."

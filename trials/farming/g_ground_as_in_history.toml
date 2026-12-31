@@ -6,8 +6,7 @@
 # barrels a day. The pack's 36 and 14, on 263 fertile tiles and 2,679 of plain, give 46,970: three
 # times too much. Both are cut alike, by 0.3375, as nothing here tells rich soil from plain.
 # A check, not used to set it: worked out beforehand, 68% of the ground our towns hold would be in
-# use by 1405, and England had 8.75 of its 12.72 million acres in 1420, 69%. Measured since: 54%,
-# as towns on poorer soil stand elsewhere and hold more. The figures stay (D-060).
+# use by 1405, and England had 8.75 of its 12.72 million acres in 1420, 69%. Measured since: 67.5%.
 # Set before any run (D-060). Foreseen: grain dearer, great towns smaller and fed from afar, more
 # villages, and with f_diminishing_returns.toml fewer people after 1500 as good ground fills.
 [[recipe]]

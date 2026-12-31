@@ -54,6 +54,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `ownership.tithe_in_kind` | false | false | false | v0.30.396 | Q-066 | The tithe of grain leaves as sheaves, is carted to the lord's town and sold there |
 | `people.garden_share` | 0.0 | 0.0 | 0.0 | v0.30.400 | Q-071 | Share of its meals a household takes from its own garden, after what it set by of its own harvest |
 | `people.garden_heads` | 0.0 | 0.0 | 0.0 | v0.30.400 | Q-071 | Heads in one place who have a garden; in a larger place the rest go without |
+| `haulage.reach_tiles` | 0 | 0 | 0 | v0.30.411 | Q-077 | How many tiles from a place its land may lie, each way. 0 is 3, or 6 km |
 | `labour.land_weight` | 0.0 | 0.0 | 0.0 | v0.30.406 | Q-076 | How fast a farm hand's output falls as hands crowd the ground: to this power of the hands on each tile, over those of the first year. 0 is not at all |
 | `people.crowding_years` | 0, 0 | 0, 0 | 0, 0 | v0.30.401 | Q-075 | The years the deaths of crowding begin and end; 0 for no beginning or no end |
 | `people.hunger_from` | 0.0 | 0.0 | 0.0 | v0.30.399 | Q-072 | Share of meals missed up to which nobody dies of it. Beyond it, deaths rise with the logarithm of what is still eaten. 0: they rise in step with the meals a town misses |

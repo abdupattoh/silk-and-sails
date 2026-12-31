@@ -1900,6 +1900,7 @@ fn the_real_scale_trial_feeds_its_towns() {
 fn hauled_land_is_held_once_and_far_fields_yield_less() {
     let mut c = pack(0);
     c.haulage = Some(sim_core::config::Haulage {
+        reach_tiles: 0,
         own_deposits: false,
         haul: 0.1,
         km_per_day: 24.0,
@@ -2368,4 +2369,15 @@ fn new_settlements_join_where_crowding_counts() {
     }
     assert_eq!(w.history.front().unwrap().population.len(), first);
     assert_eq!(w.history.back().unwrap().population.len(), towns);
+}
+
+#[test]
+fn a_wider_reach_holds_more_of_the_country() {
+    let held = |reach: u32| {
+        let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+        c.haulage.as_mut().unwrap().reach_tiles = reach;
+        World::new(c).holdings.iter().map(|h| h.tiles.len()).sum::<usize>()
+    };
+    assert_eq!(held(0), held(3));
+    assert!(held(5) as f64 > 1.5 * held(3) as f64);
 }

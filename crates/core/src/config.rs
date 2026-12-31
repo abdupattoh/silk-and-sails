@@ -846,6 +846,9 @@ pub struct Haulage {
     pub km_per_day: f64,
     /// Difficulty per terrain; terrain not listed cannot be crossed.
     pub cost: BTreeMap<Terrain, f64>,
+    /// How many tiles from a place its land may lie, each way. 0 is `REACH`.
+    #[serde(default)]
+    pub reach_tiles: u32,
     /// Woods and mines are as large as the land a town holds, not as the square
     /// about it, which neighbours may share.
     #[serde(default)]

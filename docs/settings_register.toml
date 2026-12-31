@@ -214,6 +214,11 @@ since = "v0.30.400"
 why = "Q-071"
 
 [[setting]]
+key = "haulage.reach_tiles"
+since = "v0.30.411"
+why = "Q-077"
+
+[[setting]]
 key = "labour.land_weight"
 since = "v0.30.406"
 why = "Q-076"

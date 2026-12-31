@@ -1,0 +1,11 @@
+# Better farming from 1600 and not before (Q-076). Over the bundle beans in the fallow start in
+# 1420 and convertible husbandry in 1540; the study finds no growth in productivity before 1600
+# and 2% a decade after [ref: bouscasse-2025, page 836]. The gains are left as they are.
+# Against it: wheat won from an acre, net of seed, doubled between the 1450s and the 1550s and was
+# then above 1300 [ref: broadberry-2012, Tables 1 and 2]. More hands on each acre can do that too.
+[[recipe]]
+name = "grain farm"
+upgrades = [
+  { name = "beans in the fallow", from_year = 1600 },
+  { name = "convertible husbandry", from_year = 1600 },
+]

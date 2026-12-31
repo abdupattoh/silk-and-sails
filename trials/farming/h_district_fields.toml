@@ -1,0 +1,11 @@
+# Each place farms its whole market district (Q-077, D-074). Land could lie 3 tiles off: 24 km when
+# a tile was 8 km, and 6 km since tiles are 2 (D-020). So 58 places held a third of the dry land,
+# and the rest lay idle, where Europe had villages nearly everywhere.
+# reach_tiles = 5: 27,940 square km of dry land shared by 58 places is 480 each, a square 22 km
+# wide, which is 11 tiles: 5 each way. The benchmarks reckon districts the same way, land over
+# places [ref: benchmarks-1]. What is carried from farther off loses more on the road, as before.
+# Over g_ground_as_in_history.toml, which cut the yield as if all the land were held.
+# Set before any long run (D-060). Foreseen: grain cheaper than with g alone, more people after 1500,
+# and villages founded into less empty land.
+[haulage]
+reach_tiles = 5
