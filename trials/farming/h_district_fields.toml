@@ -7,5 +7,6 @@
 # Over g_ground_as_in_history.toml, which cut the yield as if all the land were held.
 # Set before any long run (D-060). Foreseen: grain cheaper than with g alone, more people after 1500,
 # and villages founded into less empty land.
+# Found, 4 maps: 1.31 times the people by 1600 for 1.12 without, still under history (Q-077, Q-078).
 [haulage]
 reach_tiles = 5

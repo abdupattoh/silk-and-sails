@@ -6,7 +6,7 @@
 
 use sim_core::{config::Config, World};
 
-const ROWS: [&str; 10] = [
+const ROWS: [&str; 13] = [
     "people, x day 0",
     "towns lived in",
     "a day's pay buys, days of food: land",
@@ -17,6 +17,9 @@ const ROWS: [&str; 10] = [
     "upgrades on a workshop of the land",
     "farms' room in use, %",
     "grain made, % of what the ground could bear in a year",
+    "since the date before, a year per 1,000: hunger",
+    "sickness and calamity",
+    "all other deaths",
 ];
 
 fn look(w: &World, start: f64) -> [f64; ROWS.len()] {
@@ -62,7 +65,7 @@ fn look(w: &World, start: f64) -> [f64; ROWS.len()] {
         }
     }
     let buys = |k: usize| pay[k][0] / f64::max(pay[k][1], 1e-9);
-    [people / start, towns, buys(0), buys(1), buys(2), dear / people, won / f64::max(hands, 1e-9), ups / f64::max(shops, 1.0), 100.0 * made / f64::max(room, 1e-9), 100.0 * tilled / f64::max(ground, 1e-9)]
+    [people / start, towns, buys(0), buys(1), buys(2), dear / people, won / f64::max(hands, 1e-9), ups / f64::max(shops, 1.0), 100.0 * made / f64::max(room, 1e-9), 100.0 * tilled / f64::max(ground, 1e-9), 0.0, 0.0, 0.0]
 }
 
 fn main() {
@@ -85,15 +88,22 @@ fn main() {
         for &year in &at {
             // The mean of the five years before, looked at every ten days.
             let (mut sum, mut looks) = ([0.0; ROWS.len()], 0.0);
+            let dead = |w: &World| [0, 1, 2].map(|k| w.settlements.iter().map(|t| t.deaths_by[k]).sum::<f64>());
+            let (before, mut lived) = (dead(&w), 0.0);
             while w.year() < year {
                 w.step();
+                lived += w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| f64::from(t.population)).sum::<f64>() / 365.0;
                 if w.year() >= year - 5 && w.day % 10 == 0 {
                     let now = look(&w, start);
                     (0..ROWS.len()).for_each(|i| sum[i] += now[i]);
                     looks += 1.0;
                 }
             }
-            ends.push(sum.map(|x| x / looks));
+            let mut row = sum.map(|x| x / looks);
+            for (k, now) in dead(&w).into_iter().enumerate() {
+                row[ROWS.len() - 3 + k] = 1000.0 * (now - before[k]) / lived;
+            }
+            ends.push(row);
         }
         ends
     };
