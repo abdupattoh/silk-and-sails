@@ -8,5 +8,8 @@
 # intensive, so its own weight should be higher, but gives no figure [ref: bouscasse-2025].
 # Set before any run (D-060). Foreseen: wool cheaper and more of it, cloth met 5 to 15 points
 # better by 1600, and people hardly changed.
+# Found, 4 maps: worse, against what was foreseen. Cloth met 48% by 1600 for 51, and 45% by 1700 for
+# 55. The first year has few shepherds, so a few more count as a crowd on nearly empty hills. Not to
+# be used until crowding is told against what the ground can bear (Q-079).
 [labour]
 crowd_by_ground = true
