@@ -44,6 +44,9 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **No conjured numbers or formulas** (D-064): look for a reference first. The shape of a rule goes in
   `docs/formulas.md` with its reference before it is committed. Where none is found, say "guess" there,
   in the trial file and in the chat, with what would settle it.
+- **Every study is listed once** in `docs/references.toml` (D-066), with how far it was really read. Cite
+  by id: `refs = ["id, Table 3"]` in the guide, `[ref: id, Table 3]` beside the value in a trial, a pack
+  or the engine. A number fixed in the engine goes in `docs/formulas.md`. In chat, name the study.
 - **Changing a pack or adding a switch:** add the decision to `docs/decisions.md`, set `since` and
   `why` in `docs/settings_register.toml`, then
   `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::`.

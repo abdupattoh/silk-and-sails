@@ -3,7 +3,8 @@
 //! many die, of what, and who goes hungry?
 //!
 //! Usage: famine PACK [OVERLAY...] [--maps N] [--settle YEARS]
-//! History: about a tenth of the English died (see docs/historical_benchmarks.md).
+//! The harvests are from [ref: slavin-great-famine], and about a tenth of the
+//! English died [ref: davenport-2024].
 
 use sim_core::{config::Config, Trouble, World};
 

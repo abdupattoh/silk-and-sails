@@ -314,7 +314,7 @@ impl World {
                 let nth = arrivals.entry((t.kind, to)).or_default();
                 *nth += 1;
                 let open = if event.past_care { 1.0 } else { self.unguarded(to, |p| p.extra_deaths) };
-                // By load, two half loads bring as much danger as one whole.
+                // By load, two half loads bring as much danger as one whole [ref: wells-riley].
                 let chance = if event.spread_load > 0.0 {
                     1.0 - (-event.spreads * open * bulk / event.spread_load).exp()
                 } else {

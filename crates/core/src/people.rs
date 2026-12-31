@@ -4,18 +4,29 @@
 //! for the road are bought at home, and the rest goes with them.
 
 use crate::books::Holder;
+use crate::config::People;
 use crate::{Settlement, World};
 
 impl Settlement {
     /// The share of a famine's deaths that falls on a town. Where deaths do not
     /// rise in step with hunger, each trade is weighed by its own: a tenth
     /// without food die, though the town as a whole is nine tenths fed.
-    pub fn hunger(&self, curve: f64) -> f64 {
+    pub fn hunger(&self, p: &People) -> f64 {
         let held: f64 = self.groups.iter().map(|g| g.people).sum();
-        if curve == 1.0 || held <= 0.0 {
+        if (p.hunger_curve == 1.0 && p.hunger_from == 0.0) || held <= 0.0 {
             return 1.0 - self.comfort;
         }
-        self.groups.iter().map(|g| g.people * g.hungry.max(0.0).powf(curve)).sum::<f64>() / held
+        let deadly = |missed: f64| {
+            if p.hunger_from > 0.0 {
+                // [ref: kasahara-li-2020, Table A.10, column 4]
+                // Nobody in the study ate less than a third of their need; below
+                // a hundredth the logarithm is held, so as to stay finite.
+                ((1.0 - p.hunger_from) / (1.0 - missed).max(0.01)).ln().max(0.0)
+            } else {
+                missed.max(0.0).powf(p.hunger_curve)
+            }
+        };
+        self.groups.iter().map(|g| g.people * deadly(g.hungry)).sum::<f64>() / held
     }
 }
 
@@ -45,7 +56,7 @@ impl World {
             for group in &mut town.groups {
                 group.hungry += (1.0 - group.fed - group.hungry) / p.memory_days;
             }
-            let hunger = town.hunger(p.hunger_curve);
+            let hunger = town.hunger(&p);
             let rates = [p.hunger_deaths_per_year * hunger, sick + air, p.deaths_per_year * spared];
             let all: f64 = rates.iter().sum();
             let died = people * all / 365.0;

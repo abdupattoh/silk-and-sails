@@ -21,7 +21,7 @@ pub enum Basis {
 impl Basis {
     pub fn text(self) -> &'static str {
         match self {
-            Basis::Sourced => "From sources, in historical_benchmarks.md",
+            Basis::Sourced => "From sources",
             Basis::Misfit => "Sources give a figure, and the value here does not fit it yet",
             Basis::Broad => "General historical knowledge; no source noted yet",
             Basis::Guess => "An estimate, or tuned until the outcome looked right",
@@ -41,7 +41,57 @@ pub struct Entry {
     /// What the sources say, and how the packs' values compare.
     #[serde(default)]
     pub source: String,
+    /// The studies it is from, by their id in docs/references.toml, with the
+    /// place in them after a comma.
+    #[serde(default)]
+    pub refs: Vec<String>,
     pub basis: Basis,
+}
+
+/// A study, as listed in docs/references.toml.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reference {
+    pub cite: String,
+    #[serde(default)]
+    pub url: String,
+    pub read: Seen,
+    /// What we take from it.
+    pub gives: String,
+}
+
+/// How far a study has really been read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Seen {
+    Full,
+    Secondhand,
+    Summary,
+    Owner,
+    Memory,
+}
+
+impl Seen {
+    pub fn text(self) -> &'static str {
+        match self {
+            Seen::Full => "read",
+            Seen::Secondhand => "as another study gives it",
+            Seen::Summary => "from a search summary only",
+            Seen::Owner => "as the owner's notes give it",
+            Seen::Memory => "from memory, to be checked",
+        }
+    }
+}
+
+/// The studies, by id.
+pub fn references() -> &'static BTreeMap<String, Reference> {
+    static LIST: LazyLock<BTreeMap<String, Reference>> = LazyLock::new(|| toml::from_str(include_str!("../../../docs/references.toml")).expect("docs/references.toml"));
+    &LIST
+}
+
+/// The id in a citation such as `"kasahara-li-2020, Table A.10"`.
+pub fn cited(citation: &str) -> &str {
+    citation.split_once(',').map_or(citation, |(id, _)| id).trim()
 }
 
 pub struct Guide {

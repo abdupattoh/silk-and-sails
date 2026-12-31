@@ -2,7 +2,7 @@
 # great towns and leave the villages the whole of it, so that it moves people to town
 # (Q-062). As the towns then lose more, it breaks out 0.3 times a year and not 0.5: at 0.5
 # calamities took some 7 in 1,000 a year on 4 maps to 1500, over the 3 to 6 that crises and
-# hunger took together (benchmarks, section 2.2). Lay over e_plague_as_in_history.toml.
+# hunger took together [ref: benchmarks-2, 2.2]. Lay over e_plague_as_in_history.toml.
 [[event]]
 name = "plague"
 per_year = 0.3

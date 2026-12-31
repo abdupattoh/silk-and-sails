@@ -291,3 +291,102 @@ fn notes_are_on_real_settings_and_regions_explain_theirs() {
         }
     }
 }
+
+/// Every file that may cite a study, with its path from the root.
+fn citing() -> Vec<(String, String)> {
+    let mut open: Vec<PathBuf> = ["packs", "regions", "trials", "docs", "crates/core/src", "crates/core/examples", "crates/app/src"].map(|f| root().join(f)).into();
+    let mut found = Vec::new();
+    while let Some(at) = open.pop() {
+        for entry in std::fs::read_dir(at).expect("a folder") {
+            let path = entry.expect("a file").path();
+            let name = path.strip_prefix(root()).expect("inside").display().to_string();
+            // References.md is made from the rest, and references.toml says how to cite.
+            if path.is_dir() {
+                if !name.ends_with("archive") {
+                    open.push(path);
+                }
+            } else if path.extension().is_some_and(|e| e == "toml" || e == "md" || e == "rs") && !name.starts_with("docs/references.") {
+                found.push((name.clone(), std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"))));
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// Where each study is cited: settings first, then files.
+fn uses() -> std::collections::BTreeMap<String, std::collections::BTreeSet<String>> {
+    let mut found: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = Default::default();
+    for (key, entry) in &guide::guide().entries {
+        for citation in &entry.refs {
+            found.entry(guide::cited(citation).into()).or_default().insert(format!("setting `{key}`"));
+        }
+    }
+    for (name, text) in citing() {
+        for part in text.split("[ref: ").skip(1) {
+            let citation = part.split(']').next().expect("the citation");
+            found.entry(guide::cited(citation).into()).or_default().insert(format!("[{}](../{name})", name.trim_start_matches("docs/")));
+        }
+    }
+    found
+}
+
+fn references_page() -> String {
+    let mut out = String::from(
+        "# References\n\nMade from [references.toml](references.toml) by a test; do not edit. Each study, how far we have \
+         really read it, what we take from it, and every setting, trial, rule and record that rests on it. \
+         From a number to its study: look the setting up in [settings_guide.toml](settings_guide.toml) (`refs`), \
+         the shape of a rule in [formulas.md](formulas.md), or read `[ref: ...]` beside the value in a trial or the engine.\n",
+    );
+    let uses = uses();
+    for seen in [guide::Seen::Full, guide::Seen::Secondhand, guide::Seen::Summary, guide::Seen::Owner, guide::Seen::Memory] {
+        out += &format!("\n## Seen: {}\n\n| Id | Study | What we take from it | Used by |\n| --- | --- | --- | --- |\n", seen.text());
+        for (id, study) in guide::references().iter().filter(|(_, r)| r.read == seen) {
+            let link = if study.url.is_empty() { String::new() } else { format!(" [Link]({})", study.url) };
+            let used = uses.get(id).map_or("nothing yet".into(), |u| u.iter().cloned().collect::<Vec<_>>().join("; "));
+            out += &format!("| `{id}` | {}.{link} | {} | {used} |\n", study.cite, study.gives);
+        }
+    }
+    let count = |basis| guide::guide().entries.values().filter(|e| e.basis == basis).count();
+    out += &format!(
+        "\n## How much has a source\n\nOf {} settings, {} are from sources, {} have a source they do not fit yet, {} rest on general \
+         knowledge, {} are guesses, and {} are devices of the model.\n",
+        guide::guide().entries.len(),
+        count(guide::Basis::Sourced),
+        count(guide::Basis::Misfit),
+        count(guide::Basis::Broad),
+        count(guide::Basis::Guess),
+        count(guide::Basis::Engine)
+    );
+    out
+}
+
+#[test]
+fn every_citation_leads_to_a_study() {
+    let known = guide::references();
+    let astray: Vec<_> = uses().into_iter().filter(|(id, _)| !known.contains_key(id)).collect();
+    assert!(astray.is_empty(), "cited, but not in docs/references.toml: {astray:?}");
+    let bare: Vec<&String> = guide::guide().entries.iter().filter(|(_, e)| matches!(e.basis, guide::Basis::Sourced | guide::Basis::Misfit) && e.refs.is_empty()).map(|(k, _)| k).collect();
+    assert!(bare.is_empty(), "called sourced in docs/settings_guide.toml, with no `refs`: {bare:?}");
+    let page = references_page();
+    if std::env::var_os("UPDATE_RECORDS").is_some() {
+        std::fs::write(root().join("docs/references.md"), &page).expect("write docs/references.md");
+    }
+    assert!(read("docs/references.md") == page, "docs/references.md is out of step: run with UPDATE_RECORDS=1");
+}
+
+#[test]
+fn numbers_fixed_in_the_engine_are_listed() {
+    let listed = read("docs/formulas.md");
+    let mut silent = Vec::new();
+    for (name, text) in citing().into_iter().filter(|(n, _)| n.starts_with("crates/core/src")) {
+        for line in text.lines() {
+            let line = line.trim_start_matches("pub(crate) ").trim_start_matches("pub ");
+            let Some((constant, _)) = line.strip_prefix("const ").and_then(|l| l.split_once(": f64 =")) else { continue };
+            if !listed.contains(&format!("`{constant}`")) {
+                silent.push(format!("{name}: {constant}"));
+            }
+        }
+    }
+    assert!(silent.is_empty(), "say in docs/formulas.md what these rest on: {silent:?}");
+}

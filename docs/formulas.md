@@ -1,16 +1,46 @@
 # Formulas, and what each rests on
 
 Settings are explained in [settings_guide.toml](settings_guide.toml). This is the same for the
-**shape** of a rule: why a square and not a straight line (D-064). `basis` as in the guide:
-**sourced**, **broad** (sources agree on the shape, not on this form), **guess**, or **engine** (book-keeping).
+**shape** of a rule, why a curve and not a straight line (D-064), and for numbers fixed in the
+engine. Studies are cited by their id in [references.md](references.md). `Basis` as in the guide:
+**sourced**, **broad** (sources agree on the shape, not on this form), **guess**, or **engine**
+(book-keeping, with no counterpart in history).
+
 A new rule needs a row here before it is committed. Older ones are added as they are looked at: a
-rule that is missing has not been checked, so take its shape for a guess.
+rule that is missing has not been checked, so take its shape for a guess (Q-073).
+
+## Rules
 
 | Rule | Form | Reference for the shape | Basis |
 | --- | --- | --- | --- |
-| Deaths from hunger (`people.hunger_curve`), people.rs | `rate x share of meals missed ^ curve`, by trade. 1 in the packs, 2 in the trial | That it bends: Mokyr and O Grada 2002 (a threshold between want and famine); Lee 1981 in Wrigley and Schofield (deaths followed the price of wheat weakly, but sharply in the dearest years); Kasahara and Li 2020, *J. Development Economics* 146 (Chinese counties 1955 to 1963: deaths rise far more steeply where food is least). **That it is a square is a guess;** the curve in Kasahara and Li could set it (Q-072). Read in search summaries only | broad |
-| Plague by load (`event.spread_load`), hazard.rs | `1 - exp(-spreads x load / spread_load)` for each arrival | Poisson law of independent chances, as in the infection models of Wells (1955) and Riley (1978). Splitting a load changes nothing, which is why it was chosen. From general knowledge, not looked up | broad |
+| Deaths from hunger by calories (`people.hunger_from`), people.rs | `rate x ln((1 - from) / (1 - share missed))`, by trade; none below `from` | [ref: kasahara-li-2020, Table A.10, column 4]; need of 1,871 calories [ref: meng-qian-yared-2015]. Held below a hundredth of the need, far outside the study | sourced |
+| Deaths from hunger, other form (`people.hunger_curve`), people.rs | `rate x share missed ^ curve`. 1 in the packs | That it bends: [ref: mokyr-ograda-2002], [ref: lee-1981]. That it is a power: none. To go once R-079 is in | guess |
+| Births (`people.births_per_year`), people.rs | in step with the share of meals had of late | Nearly straight with ln(calories) [ref: kasahara-li-2020, Figure 7]; they fall in dear years [ref: lee-1981], [ref: galloway-1988] | broad |
+| Plague by load (`event.spread_load`), hazard.rs | `1 - exp(-spreads x load / spread_load)` for each arrival | The law of independent chances [ref: wells-riley]. Splitting a load changes nothing, which is why it was chosen | broad |
 | Plague by vehicle (the packs), hazard.rs | the same chance for each vehicle | None. It makes four carts four times as dangerous as one wagon with their load (Q-069) | guess |
-| Deaths in crowded towns (`people.crowding_deaths`), people.rs | a straight line from `crowding_from` to three times that, then level | That great towns lost 5 to 15 in 1,000 a year: benchmarks, section 2.2. The line and its end: none | guess |
-| Price by scarcity (`market.price_elasticity`), lib.rs | `(wanted stock / stock) ^ elasticity` | King's law has prices rise faster than the harvest falls. It is about harvests, and ours is about stocks, so the two are not the same measure (Q-071) | guess |
-| Births (`people.births_per_year`), people.rs | in step with the share of meals had of late | That births fall in dear years: Lee 1981, Galloway 1988. The straight line: none | broad |
+| Deaths in crowded towns (`people.crowding_deaths`), people.rs | a straight line from `crowding_from` to three times that, then level | That great towns lost 5 to 15 in 1,000 a year [ref: benchmarks-2, 2.2]. The line and its end: none | guess |
+| Price by scarcity (`market.price_elasticity`), lib.rs | `(wanted stock / stock) ^ elasticity` | None noted. King's law is about harvests and ours about stocks (Q-071) | guess |
+
+## Numbers fixed in the engine
+
+A test fails if one is added and not listed. It sees named numbers only: one written straight
+into a line of code is not found by it.
+
+| Number | Value | What it is | Rests on | Basis |
+| --- | --- | --- | --- | --- |
+| `TOWN` | 5,000 people | from this size a place counts as a town in what we report | [ref: benchmarks-2, 2.2] | sourced |
+| `HUNGRY` | 0.9 | below this share of meals a town is reported as hungry | nothing; changes no world | guess |
+| `UNDER_ARMS` | 30 | how much likelier a man of fighting age is to be among a war's dead, in the household register | nothing noted; changes no world | guess |
+| `GREAT_WAR_TIMES` | 4 | how much oftener war and camp sickness come in a great war | nothing noted | guess |
+| `KEEPS` | 0.01 a day | food that spoils faster is tithed in coin | nothing noted; off in the packs | guess |
+| `CURIOSITY` | 0.01 a day | an idle trader goes to look at another market | nothing noted | guess |
+| `CAUTION` | 0.85 | share of a remembered price a trader counts on | nothing noted | guess |
+| `NEWCOMER` | 0.05 a day | a ruined trader is replaced | nothing noted | guess |
+| `EAGERNESS` | 0.2 a day | an idle trader acts on a reason to travel empty | nothing noted | guess |
+| `RETHINK` | 0.03 a day | a trader thinks of another vehicle | nothing noted | guess |
+| `SWITCH_GAIN` | 1.3 | how much better that vehicle must look | nothing noted | guess |
+| `RESALE` | 0.5 | part of the price got back for an old vehicle | nothing noted | guess |
+| `INVESTMENT` | 0.02 a day | most of their coin households put into one workshop | nothing noted | guess |
+| `INPUT_DAYS` | 3 days | inputs a workshop keeps coin for | nothing noted | guess |
+| `WORKSHOP_CASH` | 300 coin | what a workshop opens with | sets the coin in the world | engine |
+| `HOUSEHOLD_CASH_PER_HEAD` | 80 coin | what a head opens with | sets the coin in the world | engine |

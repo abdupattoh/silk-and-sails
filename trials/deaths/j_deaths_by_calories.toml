@@ -1,0 +1,14 @@
+# Deaths from hunger as measured, in place of the guessed square of
+# h_small_wants_kill_few.toml (Q-072).
+# hunger_deaths_per_year = 0.1243, and nobody dead above 1,500 calories a head a day: 805
+# counties of China in 1960 [ref: kasahara-li-2020, Table A.10, column 4]. Deaths rise by 124.3
+# (standard error 35) in 1,000 a year times the logarithm of 1,500 over the calories.
+# hunger_from = 0.198: 1 - 1500 / 1871, the average need being 1,871 [ref: meng-qian-yared-2015].
+# Both set before any run (D-060). Weak points: 1960 and not 1315; averages of counties laid on
+# trades; the study's other estimate, column 2, has 70 below 1,500 and still 26 above it.
+# Foreseen: no deaths from hunger in common years, about as many in a famine as with the square.
+# Found: with the harvests of 1315 to 1317 [ref: slavin-great-famine] played again, 8.6% die, and
+# about 10% did [ref: davenport-2024]. Some hunger still kills in common years, 1.2 in 1,000.
+[people]
+hunger_from = 0.198
+hunger_deaths_per_year = 0.1243

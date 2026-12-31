@@ -2269,8 +2269,16 @@ fn hunger_is_counted_where_it_falls() {
     town.groups[0].hungry = 1.0;
     let share = town.groups[0].people / all;
     town.comfort = 1.0 - share;
-    assert!((town.hunger(1.0) - share).abs() < 1e-9);
-    assert!((town.hunger(2.0) - share).abs() < 1e-9);
+    let mut p = pack(0).people;
+    assert!((town.hunger(&p) - share).abs() < 1e-9);
+    p.hunger_curve = 2.0;
+    assert!((town.hunger(&p) - share).abs() < 1e-9);
+    // By calories: none die at 1,500 of 1,871 a day, and 124 x ln(1500 / 900) at 900.
+    (p.hunger_curve, p.hunger_from) = (1.0, 1.0 - 1500.0 / 1871.0);
+    town.groups.iter_mut().for_each(|g| g.hungry = 0.19);
+    assert_eq!(town.hunger(&p), 0.0);
+    town.groups.iter_mut().for_each(|g| g.hungry = 1.0 - 900.0 / 1871.0);
+    assert!((town.hunger(&p) - (1500.0f64 / 900.0).ln()).abs() < 1e-9);
 }
 
 #[test]

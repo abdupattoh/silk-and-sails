@@ -126,6 +126,12 @@ pub fn about(ui: &mut Ui, key: &str) {
     if !entry.source.is_empty() {
         ui.label(format!("Sources: {}", entry.source));
     }
+    for citation in &entry.refs {
+        if let Some(study) = guide::references().get(guide::cited(citation)) {
+            let place = citation.split_once(',').map_or(String::new(), |(_, at)| format!(",{at}"));
+            ui.weak(format!("{}{place} ({})", study.cite, study.read.text()));
+        }
+    }
     if let Some(notes) = ui.data(|d| d.get_temp::<Notes>(notes_id())) {
         for (k, note) in notes.iter().filter(|(k, _)| guide::noted(k) == key) {
             let which = k.strip_prefix(key).unwrap_or("");
@@ -345,7 +351,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));
             let births = p.births_per_year * s.comfort;
-            let deaths = p.deaths_per_year + p.hunger_deaths_per_year * s.hunger(p.hunger_curve);
+            let deaths = p.deaths_per_year + p.hunger_deaths_per_year * s.hunger(p);
             ui.label(format!("{} people, comfort {:.0}%", real::people(&w.config, people), s.comfort * 100.0));
             ui.label(format!("About {} births and {} deaths a year at this rate", real::people(&w.config, births * people), real::people(&w.config, deaths * people)));
             ui.label(format!("Food short yesterday, in meals: {:.0} for lack of food on sale, {:.0} for lack of coin", s.missed_no_food, s.missed_no_money));

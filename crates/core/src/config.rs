@@ -599,6 +599,12 @@ pub struct People {
     /// with its square at 2, so that a small want kills few and a great one many.
     #[serde(default = "one")]
     pub hunger_curve: f64,
+    /// Share of meals missed up to which nobody dies of it. Beyond it deaths
+    /// rise with the logarithm of what is still eaten, as measured in China in
+    /// 1960, `hunger_deaths_per_year` being the slope. 0, or left out, uses
+    /// `hunger_curve`.
+    #[serde(default)]
+    pub hunger_from: f64,
     /// Days over which a town's reputation for food is formed.
     pub memory_days: f64,
     /// Days between households weighing up a move.
@@ -1864,8 +1870,8 @@ impl Config {
             }
         }
         let p = &self.people;
-        if !(p.hunger_curve >= 1.0 && p.hunger_curve.is_finite()) {
-            return Err("people: hunger_curve must be at least 1".into());
+        if !(p.hunger_curve >= 1.0 && p.hunger_curve.is_finite() && (0.0..1.0).contains(&p.hunger_from)) {
+            return Err("people: hunger_curve must be at least 1, and hunger_from from 0 to below 1".into());
         }
         if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0 && p.diet_dearer >= 1.0) {
             return Err("people: comfort_most and diet_dearer must be at least 1 and comfort_plenty positive".into());

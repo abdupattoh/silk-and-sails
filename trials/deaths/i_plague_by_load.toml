@@ -1,6 +1,6 @@
 # Plague goes by the goods that arrive and not by the number of vehicles (Q-069). The form is
-# the Poisson law of independent chances, 1 - exp(-chance x load), as in the infection models of
-# Wells and Riley: a load brings the same danger in one wagon or in seven. 5.4 is no source's
+# the Poisson law of independent chances, 1 - exp(-chance x load), as in infection models
+# [ref: wells-riley]: a load brings the same danger in one wagon or in seven. 5.4 is no source's
 # figure but the model's own mean load: arrivals over years 10 to 15 on one map of R-078's
 # bundle, so that all traffic together is as dangerous as before. An empty cart brings none,
 # which leaves out its driver. Foreseen: plague as often as now, and no more of it with more,

@@ -52,6 +52,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `people.part_groups` | false | false | false | v0.30.393 | Q-067 | A hungry village loses the same share of its people as a hungry town, not one whole group at least |
 | `market.stock_for_buyers` | false | false | false | v0.30.396 | Q-066 | Markets stock food only for the meals bought there, not for those growers eat of their own |
 | `ownership.tithe_in_kind` | false | false | false | v0.30.396 | Q-066 | The tithe of grain leaves as sheaves, is carted to the lord's town and sold there |
+| `people.hunger_from` | 0.0 | 0.0 | 0.0 | v0.30.399 | Q-072 | Share of meals missed up to which nobody dies of it. Beyond it, deaths rise with the logarithm of what is still eaten. 0: the curve above is used |
 | `people.hunger_curve` | 1.0 | 1.0 | 1.0 | v0.30.397 | Q-068 | How deaths rise with the share of meals missed: 1 in step with it, 2 with its square |
 | `labour.cottage` | 0.0 | 0.0 | 0.0 | v0.30.391 | Q-065 | Share of their resting winter days that farm people give to home crafts (0 = off) |
 | `labour.stockroom_days` | 0.0 | 0.0 | 0.0 | v0.30.71 | Q-003 | Days of stock a workshop holds back (0 = off) |
