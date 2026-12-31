@@ -1,0 +1,14 @@
+# Three mends of scale together, to be run over centuries on top of R-086's bundle (D-085, D-086):
+# landlords' rents stay in the country (f_landlords_at_home.toml), a carter lives on a household's
+# food (../carriers/a_a_carters_living.toml), and plague goes by load, for the traffic there then
+# is (../deaths/i_plague_by_load.toml, ../carriers/b_plague_for_carters.toml). The figures and
+# their sources are in those files.
+[ownership]
+tithe_at_home = 1.0
+
+[traders.grow]
+living_meals = 0.05
+
+[[event]]
+name = "plague"
+spread_load = 10.0

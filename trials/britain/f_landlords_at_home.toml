@@ -1,0 +1,20 @@
+# Tithes and landlords' rents stay with the parson and squire of the place (D-085, Q-090, Q-093).
+# Lay over a_opening_1400.toml.
+#
+# The packs send a fifth of what the land earns to the seat of the nearest lord. With three
+# princes that is spread about. The opening of D-080 has one crown, so a fifth of all the farm
+# earnings of England went to the 16,000 people of London, who within a year held three quarters of
+# all households' coin. But the crown was one landlord among thousands, and tithe was the parish's.
+# The fifth itself stands: rents and tithes were 19% of farm output in 1500
+# [ref: allen-2005, Table 9]. The crown keeps its own 0.05 and its taxes.
+#
+# All of it stays, as no source here says what part was spent in London; about 1400 some was. It
+# grew after 1600, as gentry took houses there, which is wanted for Q-090.
+# Set before any run (D-060). Foreseen: coin in the villages, more trade with them, grain prices
+# closer together, more meat eaten; and a smaller London.
+# Found, 4 maps, 20 years: hunger takes 0.8 in 1,000 for 1.5, the poorest tenth of places are 3 points
+# better fed, tools +5 and cloth +4 points. London has 1.5% of people for 2.4 (England about 2).
+# Not as foreseen: grain prices no closer together, and as little meat eaten. That is the carters
+# (../carriers/a_a_carters_living.toml).
+[ownership]
+tithe_at_home = 1.0

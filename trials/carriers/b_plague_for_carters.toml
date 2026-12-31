@@ -1,0 +1,17 @@
+# Plague for the traffic of trials/carriers/a_a_carters_living.toml (D-086, Q-069). Lay over it and
+# over trials/deaths/i_plague_by_load.toml.
+#
+# How often plague comes to a place is a sourced figure: every 15 to 30 years, with 10 to 25% dead
+# [ref: benchmarks-2, 2.2]. This number is set by that alone, and not by people or deaths (D-060).
+# With carters on a real living far more goods move, and at the old 5.4 units a load sickness and
+# calamity took 33 in 1,000 a year.
+# First try, 21.0, by a rule and before any run: as much danger in all traffic together as where
+# plague was held against its source (478,433 loads there, 10,035,843 units here, 2 maps, 1405 to
+# 1414). It gave a visit every 57, 86 and 32 years to places under 40 heads, of 40 to 150 and over.
+# The rule was wrong, as an epidemic does not grow in step with traffic.
+# Second and last, 10.0: every 21, 34 and 17 years, 17, 15 and 15% dead, 5.1 in 1,000 a year (4
+# maps, 60 years). The packs' rule in the same worlds: 29, 39 and 36 years, and 4.2.
+# It holds for this amount of traffic. Trade grows over the centuries, but plague ends in 1715.
+[[event]]
+name = "plague"
+spread_load = 10.0

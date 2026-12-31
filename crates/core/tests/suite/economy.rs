@@ -2420,3 +2420,21 @@ fn a_good_is_unknown_until_its_time() {
     c.scenery.year = 1710;
     assert!(World::new(c).good_is_known(coal), "coal in 1710");
 }
+
+#[test]
+fn rents_kept_in_the_country_stay_out_of_the_capital() {
+    let share = |at_home: f64| {
+        let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+        c.elite.lords = 1;
+        c.ownership.as_mut().unwrap().tithe_at_home = at_home;
+        let mut w = World::new(c);
+        let money = w.total_money() - w.totals.minted;
+        (0..300).for_each(|_| w.step());
+        assert!((w.total_money() - w.totals.minted - money).abs() < 1e-3);
+        let seat = w.lords[0].seat;
+        let all: f64 = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.household_cash).sum();
+        w.settlements[seat].household_cash / all
+    };
+    let (away, home) = (share(0.0), share(1.0));
+    assert!(home < 0.7 * away, "at the seat: {away} {home}");
+}

@@ -4,5 +4,9 @@
 # cost_per_day. Foreseen: more carts on the roads, smaller price gaps between towns.
 # Found: 1,800 carriers and not 450, a fifth off the gap, and far more plague, as each cart
 # is one more chance of it.
+# Checked against carriage by land since (v0.30.432): wheat cost 3.3% of its price for 10 miles about
+# 1300 [ref: clark-markets-1999]. Here a mule comes to 2.6% and a wagon to 1.6, twice that if they go
+# home empty; with the packs' 2 meals 56 and 21%, and twice that.
+# Plague then needs trials/deaths/i_plague_by_load.toml and b_plague_for_carters.toml.
 [traders.grow]
 living_meals = 0.05

@@ -1088,6 +1088,10 @@ pub struct Ownership {
     /// that is spent at its lord's seat, where church and landowners live.
     #[serde(default)]
     pub tithe: f64,
+    /// The part of `tithe` that goes to the owners of the place it is raised in,
+    /// its parson, squire or abbey, and never sees the lord's seat.
+    #[serde(default)]
+    pub tithe_at_home: f64,
     /// The tithe of what keeps, grain above all, is taken as sheaves and carted
     /// to the seat to be sold there. Without it the farm sells all, and coin goes.
     #[serde(default)]
@@ -1990,8 +1994,8 @@ impl Config {
             if self.tiers.len() < 2 || !(tier.share > 0.0 && tier.share < 1.0) {
                 return Err("ownership: the owners need a share between 0 and 1, and others to work".into());
             }
-            if !([o.capital_share, o.land_rent, o.tithe].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
-                return Err("ownership: capital_share, land_rent and tithe must be from 0 to 1, rent and tithe together no more".into());
+            if !([o.capital_share, o.land_rent, o.tithe, o.tithe_at_home].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
+                return Err("ownership: capital_share, land_rent, tithe and tithe_at_home must be from 0 to 1, rent and tithe together no more".into());
             }
         }
         if let Some(v) = &self.investment {
