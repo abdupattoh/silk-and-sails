@@ -4,7 +4,20 @@
 //! for the road are bought at home, and the rest goes with them.
 
 use crate::books::Holder;
-use crate::{World};
+use crate::{Settlement, World};
+
+impl Settlement {
+    /// The share of a famine's deaths that falls on a town. Where deaths do not
+    /// rise in step with hunger, each trade is weighed by its own: a tenth
+    /// without food die, though the town as a whole is nine tenths fed.
+    pub fn hunger(&self, curve: f64) -> f64 {
+        let held: f64 = self.groups.iter().map(|g| g.people).sum();
+        if curve == 1.0 || held <= 0.0 {
+            return 1.0 - self.comfort;
+        }
+        self.groups.iter().map(|g| g.people * g.hungry.max(0.0).powf(curve)).sum::<f64>() / held
+    }
+}
 
 impl World {
     /// One day of growth, decline and decay. Every few weeks, moves too.
@@ -29,8 +42,10 @@ impl World {
             };
             let unhoused = (1.0 - town.houses * p.house_size / people.max(1.0)).clamp(0.0, 1.0);
             let air = (p.crowding_deaths * crowd * cleaned + p.unhoused_deaths * unhoused) * spared;
-            let missed = 1.0 - town.comfort;
-            let hunger = if p.hunger_curve == 1.0 { missed } else { missed.max(0.0).powf(p.hunger_curve) };
+            for group in &mut town.groups {
+                group.hungry += (1.0 - group.fed - group.hungry) / p.memory_days;
+            }
+            let hunger = town.hunger(p.hunger_curve);
             let rates = [p.hunger_deaths_per_year * hunger, sick + air, p.deaths_per_year * spared];
             let all: f64 = rates.iter().sum();
             let died = people * all / 365.0;

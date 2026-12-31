@@ -1,8 +1,8 @@
-Version: v0.30.397
+Version: v0.30.398
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (207):
+Files here (211):
   .gitignore
   .ignore
   assets/README.md
@@ -13,6 +13,7 @@ Files here (207):
   crates/app/fonts/OFL-almendra.txt
   crates/app/fonts/OFL-imfellenglish.txt
   docs/families.md
+  docs/formulas.md
   docs/jobs-design.md
   docs/merchants.md
   docs/ownership.md
@@ -76,6 +77,7 @@ Files here (207):
   docs/results/R-064-own-woods-and-mines.md
   docs/results/R-065-cargoes-travel.md
   docs/results/R-066-cargoes-travel-1850.md
+  docs/results/R-067-freight-by-traders.md
   docs/results/R-071-gate-m-better-wages.md
   docs/results/R-072-crafts-in-market-towns.md
   docs/reviews/2026-12-30-architecture-372.md
@@ -92,6 +94,7 @@ Files here (207):
   docs/reviews/2026-12-30-roadmap-379.md
   docs/reviews/2026-12-30-roadmap-playbook.md
   docs/reviews/2026-12-30-scorecard-options.md
+  docs/reviews/2026-12-31-famine-sources-397.md
   docs/reviews/2026-12-31-hunger-and-grain-gap-395.md
   docs/reviews/2026-12-31-why-towns-were-too-big.md
   docs/settings_guide.toml
@@ -155,6 +158,7 @@ Files here (207):
   trials/deaths/b_with_salt.toml
   trials/deaths/d_no_inoculation.toml
   trials/deaths/f_great_towns.toml
+  trials/deaths/i_plague_by_load.toml
   trials/decrees_1618.toml
   trials/farm_tools.toml
   trials/farming/c_barns.toml
@@ -883,6 +887,25 @@ change, for later.
 3. How frank about the age? Medieval infant deaths were very high. Proposed: show
    them, plainly worded.
 4. Should lords and the very rich have families too? Proposed: yes, from stage 3.
+
+===== FILE: docs/formulas.md =====
+
+# Formulas, and what each rests on
+
+Settings are explained in [settings_guide.toml](settings_guide.toml). This is the same for the
+**shape** of a rule: why a square and not a straight line (D-064). `basis` as in the guide:
+**sourced**, **broad** (sources agree on the shape, not on this form), **guess**, or **engine** (book-keeping).
+A new rule needs a row here before it is committed. Older ones are added as they are looked at: a
+rule that is missing has not been checked, so take its shape for a guess.
+
+| Rule | Form | Reference for the shape | Basis |
+| --- | --- | --- | --- |
+| Deaths from hunger (`people.hunger_curve`), people.rs | `rate x share of meals missed ^ curve`, by trade. 1 in the packs, 2 in the trial | That it bends: Mokyr and O Grada 2002 (a threshold between want and famine); Lee 1981 in Wrigley and Schofield (deaths followed the price of wheat weakly, but sharply in the dearest years); Kasahara and Li 2020, *J. Development Economics* 146 (Chinese counties 1955 to 1963: deaths rise far more steeply where food is least). **That it is a square is a guess;** the curve in Kasahara and Li could set it (Q-072). Read in search summaries only | broad |
+| Plague by load (`event.spread_load`), hazard.rs | `1 - exp(-spreads x load / spread_load)` for each arrival | Poisson law of independent chances, as in the infection models of Wells (1955) and Riley (1978). Splitting a load changes nothing, which is why it was chosen. From general knowledge, not looked up | broad |
+| Plague by vehicle (the packs), hazard.rs | the same chance for each vehicle | None. It makes four carts four times as dangerous as one wagon with their load (Q-069) | guess |
+| Deaths in crowded towns (`people.crowding_deaths`), people.rs | a straight line from `crowding_from` to three times that, then level | That great towns lost 5 to 15 in 1,000 a year: benchmarks, section 2.2. The line and its end: none | guess |
+| Price by scarcity (`market.price_elasticity`), lib.rs | `(wanted stock / stock) ^ elasticity` | King's law has prices rise faster than the harvest falls. It is about harvests, and ours is about stocks, so the two are not the same measure (Q-071) | guess |
+| Births (`people.births_per_year`), people.rs | in step with the share of meals had of late | That births fall in dear years: Lee 1981, Galloway 1988. The straight line: none | broad |
 
 ===== FILE: docs/jobs-design.md =====
 
@@ -28514,6 +28537,43 @@ grain price between towns, p90 over p10        3.43x ±  0.44   with change   +0
 spread of people between maps 0.022, between histories on one map 0.016
 ```
 
+===== FILE: docs/results/R-067-freight-by-traders.md =====
+
+# R-067: Traders carry orders and merchants' cargoes for pay, 1400, 30 years
+
+- Build: v0.30.396, commit 3a4e429
+- Command: `target/abl/scorecard trials/cargoes/b_by_traders.toml --maps 8 --lucks 3`
+
+```text
+packs/northern_1400.toml: 8 maps, 3 histories each, 30 years (to 1430), last 5 averaged
+people, times day 0                            1.08  ±  0.01   with change   -0.00 ±  0.00, up on 3, down on 5  (noise)
+food needs met                                96.24% ±  0.17   with change   -0.22 ±  0.07, up on 0, down on 8
+other needs met                               52.50% ±  1.67   with change   -0.30 ±  0.37, up on 3, down on 5  (noise)
+hungry towns a year                            0.94  ±  0.13   with change   +0.09 ±  0.07, up on 5, down on 3  (noise)
+first towns deserted                           0.93% ±  0.51   with change   +0.15 ±  0.49, up on 2, down on 1  (noise)
+people in the country                         41.69% ±  0.46   with change   +0.48 ±  0.39, up on 4, down on 4  (noise)
+largest town over the median                  10.09x ±  0.44   with change   -0.20 ±  0.38, up on 5, down on 3  (noise)
+grain price, dearest over cheapest month       2.04x ±  0.10   with change   -0.17 ±  0.05, up on 1, down on 7
+coin inequality (Gini)                         0.79  ±  0.00   with change   +0.00 ±  0.00, up on 3, down on 5  (noise)
+poorest tenth of towns, food                  88.97% ±  0.53   with change   -0.53 ±  0.26, up on 2, down on 6
+cloth wanted that was had                     65.53% ±  1.91   with change   +2.88 ±  1.00, up on 7, down on 1
+tools wanted that were had                    43.25% ±  0.63   with change   -1.41 ±  0.40, up on 1, down on 7
+hold filled, loaded traders on the way        69.10% ±  0.68   with change   +2.28 ±  0.85, up on 7, down on 1
+other needs by value, food left out           59.82% ±  1.33   with change   +1.76 ±  0.71, up on 7, down on 1
+coin Gini among households                     0.65  ±  0.01   with change   +0.00 ±  0.00, up on 5, down on 3  (noise)
+work: farming and fishing                     44.23% ±  0.35   with change   -0.13 ±  0.20, up on 3, down on 5  (noise)
+work: industry, mining, forestry              26.54% ±  0.39   with change   -0.15 ±  0.22, up on 3, down on 5  (noise)
+work: services and carrying                   29.23% ±  0.55   with change   +0.28 ±  0.12, up on 6, down on 2
+born a year per 1,000                         33.69  ±  0.05   with change   -0.04 ±  0.06, up on 2, down on 6  (noise)
+died of hunger a year per 1,000                3.71  ±  0.16   with change   +0.14 ±  0.08, up on 5, down on 3  (noise)
+died of sickness and calamity per 1,000        0.33  ±  0.06   with change   +0.15 ±  0.11, up on 5, down on 3  (noise)
+died otherwise a year per 1,000               25.48  ±  0.02   with change   -0.02 ±  0.04, up on 4, down on 4  (noise)
+people in towns of 5,000 and more             53.16% ±  0.55   with change   -0.40 ±  0.38, up on 3, down on 5  (noise)
+largest town, thousands                       73.77  ±  4.32   with change   -2.98 ±  1.95, up on 2, down on 6  (noise)
+grain price between towns, p90 over p10        4.65x ±  0.45   with change   +0.75 ±  0.22, up on 7, down on 1
+spread of people between maps 0.024, between histories on one map 0.013
+```
+
 ===== FILE: docs/results/R-071-gate-m-better-wages.md =====
 
 # R-071: Gate M: people move to a town only where work pays about as well or better, over the 1400 candidate and deaths dated from sources, 8 maps, 1400 to 1870
@@ -29231,6 +29291,26 @@ How it is built:
   partly kept as world totals. They are left out of the table.
 - `--branch-at` does not exist, and is not needed for this.
 - Run measurements with `--release`; `fast-test` builds sooner but runs slower.
+
+===== FILE: docs/reviews/2026-12-31-famine-sources-397.md =====
+
+# Famine sources and an audit of v0.30.397, and what was found
+
+Sent by the owner on 31 December. The page by Davenport and the papers are closed to this machine,
+so their wording rests on the reviewer. Runs are 4 maps of R-078's bundle, not recorded, unless said.
+
+| Point | Checked | Done |
+| --- | --- | --- |
+| About 10% of the English died in 1315 to 1322; the 1% is of 1597 | Not read here. It fits the summary found earlier, which left it open | 0.19 in the trial keeps its source |
+| Two bad harvests in a row make a famine, not one | Not read here. In our worlds one year 40% short already kills 2% | Noted; the packs' bad years last 180 days and come singly |
+| **Squaring the town's mean hides a hungry minority** | **True, and it mattered.** Each trade now has its own memory of hunger | Fixed. People by 1500 and 1600: 1.17 and 1.27 times, not the 1.24 and 1.56 of v0.30.397 (0.95 and 1.18 without the curve; history 1.20 to 1.30 and 1.55 to 1.70) |
+| Bad harvests may kill too few | **True, by a third.** `examples/famine.rs` plays 1315 to 1317 again (40, 60 and 10% short, all towns): 6.7% die with the curve and 6.5% without, against about 10 | Q-072. 0.19 is not moved to meet it (D-060) |
+| Stores ride out a short harvest | In part: meals missed are 26, 49 and 7% where harvests are 40, 60 and 10% short | |
+| More in large towns by 1600, as town hunger no longer stands in for the graveyard effect | With the fix, 1.75 ± 1.53 points more, so not shown | `trials/deaths/f_great_towns.toml` after R-080 |
+| Plague should go by load | True. The pooled draw proposed is not needed: chances of the form 1 - exp(-x) add up to it by themselves | Built, off: `event.spread_load`. The note's 20 to 25 for a mean load is 5.4 as measured. Drivers are left out, for want of a source |
+| A carrier is counted as 100 people at work | True only once its living is small: at 2 meals a day it does feed 200. So it counts as those who live from it (living x share at work) and not as the 1, 3 or 12 hands proposed | Fixed in `measures.rs`; 0.9 for 1 in the packs, so services read a little lower than in results before v0.30.398 |
+| The panel shows deaths without the curve | True | Fixed, and a slider added |
+| Gardens gave 10 to 20% of a labourer's food (Muldrew 2011, Dyer 1989); gleaning 5 to 15% of grain (Humphries 1990) | Not read here | Q-071: a source at last. Next to build |
 
 ===== FILE: docs/reviews/2026-12-31-hunger-and-grain-gap-395.md =====
 
@@ -30492,8 +30572,8 @@ basis = "broad"
 what = "How deaths rise with the share of meals missed: 1 in step with it, 2 with its square."
 stands_for = "Bodies bear a little want for years; past a point hunger and its fevers kill many at once."
 higher = "Fewer die of a small want, against a great one."
-source = "A threshold between want and famine: Mokyr and O Grada on the Irish famine. The square is the simplest curve with one, and a guess."
-basis = "broad"
+source = "A threshold between want and famine: Mokyr and O Grada on the Irish famine. The square is a guess (docs/formulas.md)."
+basis = "guess"
 
 ["people.memory_days"]
 what = "Days over which a town's reputation for food is formed."
@@ -31341,6 +31421,12 @@ basis = "guess"
 what = "Chance that a trader from a stricken town brings it along."
 stands_for = "Plague moved along trade routes with goods, rats, fleas and people."
 higher = "Wider epidemics."
+basis = "guess"
+
+["event.spread_load"]
+what = "Bulk of goods that brings it with the chance above. 0: every vehicle alike, full or empty."
+stands_for = "Rats and fleas travel in the goods, so the same grain is as dangerous in one wagon as in seven."
+higher = "Fewer epidemics."
 basis = "guess"
 
 # ---- Markets beyond the map ----
@@ -35655,6 +35741,19 @@ crowding_deaths = 0.006
 [[work]]
 name = "piped water and sewers"
 crowding_deaths = 0.75
+
+===== FILE: trials/deaths/i_plague_by_load.toml =====
+
+# Plague goes by the goods that arrive and not by the number of vehicles (Q-069). The form is
+# the Poisson law of independent chances, 1 - exp(-chance x load), as in the infection models of
+# Wells and Riley: a load brings the same danger in one wagon or in seven. 5.4 is no source's
+# figure but the model's own mean load: arrivals over years 10 to 15 on one map of R-078's
+# bundle, so that all traffic together is as dangerous as before. An empty cart brings none,
+# which leaves out its driver. Foreseen: plague as often as now, and no more of it with more,
+# smaller carts. Found: both, over 40 years on 4 maps.
+[[event]]
+name = "plague"
+spread_load = 5.4
 
 ===== FILE: trials/decrees_1618.toml =====
 

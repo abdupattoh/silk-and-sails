@@ -1162,8 +1162,8 @@ basis = "broad"
 what = "How deaths rise with the share of meals missed: 1 in step with it, 2 with its square."
 stands_for = "Bodies bear a little want for years; past a point hunger and its fevers kill many at once."
 higher = "Fewer die of a small want, against a great one."
-source = "A threshold between want and famine: Mokyr and O Grada on the Irish famine. The square is the simplest curve with one, and a guess."
-basis = "broad"
+source = "A threshold between want and famine: Mokyr and O Grada on the Irish famine. The square is a guess (docs/formulas.md)."
+basis = "guess"
 
 ["people.memory_days"]
 what = "Days over which a town's reputation for food is formed."
@@ -2011,6 +2011,12 @@ basis = "guess"
 what = "Chance that a trader from a stricken town brings it along."
 stands_for = "Plague moved along trade routes with goods, rats, fleas and people."
 higher = "Wider epidemics."
+basis = "guess"
+
+["event.spread_load"]
+what = "Bulk of goods that brings it with the chance above. 0: every vehicle alike, full or empty."
+stands_for = "Rats and fleas travel in the goods, so the same grain is as dangerous in one wagon as in seven."
+higher = "Fewer epidemics."
 basis = "guess"
 
 # ---- Markets beyond the map ----

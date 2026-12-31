@@ -65,7 +65,9 @@ pub fn gini(mut held: Vec<(f64, f64)>) -> f64 {
 impl World {
     /// Hands at work in farming, in industry, and in services and carrying.
     pub fn hands_by_work(&self) -> [f64; 3] {
-        let mut work = [0.0, 0.0, self.traders.iter().filter(|t| !t.retired).count() as f64];
+        // As many live from a vehicle as it must feed to stay in trade.
+        let crew = self.config.traders.grow.as_ref().map_or(1.0, |g| g.living_meals * self.config.labour.workforce);
+        let mut work = [0.0, 0.0, crew * self.traders.iter().filter(|t| !t.retired).count() as f64];
         for (s, town) in self.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
             work[2] += (0..self.config.services.len()).map(|i| self.serving(s, i)).sum::<f64>();
             for (k, site) in town.sites.iter().enumerate() {

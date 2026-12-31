@@ -80,7 +80,7 @@ impl World {
                 lent: 0.0,
             });
             // Nobody works there yet; people drift in as it pays.
-            town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0, kept: (0, 0.0) });
+            town.groups.insert(at, Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, hungry: 0.0, takings: 0.0, kept: (0, 0.0) });
             let text = format!("{}: its first {} opens", town.name, self.config.recipes[r].name);
             if self.config.market.stake_new_shops {
                 self.stake(s, at);
@@ -125,6 +125,7 @@ impl World {
                 let site = &mut town.sites[into];
                 site.absorb(gone);
                 let group = &mut town.groups[into];
+                group.join(people.people, people.hungry);
                 let all = group.people + people.people;
                 if all > 0.0 {
                     group.earns = (group.earns * group.people + people.earns * people.people) / all;

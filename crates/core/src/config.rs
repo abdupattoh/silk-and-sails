@@ -1317,6 +1317,11 @@ pub struct Event {
     /// Chance that a trader arriving from a stricken town brings it along.
     #[serde(default)]
     pub spreads: f64,
+    /// Bulk of goods arriving that brings it with that chance: more brings it
+    /// more often, in however many carts it comes. 0, or left out, counts each
+    /// vehicle alike, full or empty.
+    #[serde(default)]
+    pub spread_load: f64,
     /// No physician, well or other care keeps it out or makes it milder.
     #[serde(default)]
     pub past_care: bool,
@@ -1819,7 +1824,7 @@ impl Config {
             if let Some(name) = v.output.keys().find(|&n| !known(n)) {
                 return Err(format!("event '{}': unknown good '{name}'", v.name));
             }
-            if !(v.per_year >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0) && share(v.killed) && share(v.houses_lost) && share(v.spreads)) {
+            if !(v.per_year >= 0.0 && v.spread_load >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0) && share(v.killed) && share(v.houses_lost) && share(v.spreads)) {
                 return Err(format!("event '{}': numbers cannot be negative", v.name));
             }
         }

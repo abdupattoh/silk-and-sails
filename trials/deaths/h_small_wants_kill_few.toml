@@ -8,3 +8,5 @@
 [people]
 hunger_curve = 2.0
 hunger_deaths_per_year = 0.19
+# Found: played again (examples/famine.rs), those three harvests kill 6.7% and not a tenth.
+# The figure stays as it was set (D-060, Q-072).

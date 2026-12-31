@@ -41,6 +41,9 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **Every setting is explained, with its history,** in `docs/settings_guide.toml`: what it does, what
   it stands for (often many causes in one number), and how well founded it is. The app shows it. Why
   a pack, region or trial has its own value goes in that file's `[notes]`. Never call a guess sourced.
+- **No conjured numbers or formulas** (D-064): look for a reference first. The shape of a rule goes in
+  `docs/formulas.md` with its reference before it is committed. Where none is found, say "guess" there,
+  in the trial file and in the chat, with what would settle it.
 - **Changing a pack or adding a switch:** add the decision to `docs/decisions.md`, set `since` and
   `why` in `docs/settings_register.toml`, then
   `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::`.

@@ -345,7 +345,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let p = &w.config.people;
             now(ui, &format!("In {name} now"));
             let births = p.births_per_year * s.comfort;
-            let deaths = p.deaths_per_year + p.hunger_deaths_per_year * (1.0 - s.comfort);
+            let deaths = p.deaths_per_year + p.hunger_deaths_per_year * s.hunger(p.hunger_curve);
             ui.label(format!("{} people, comfort {:.0}%", real::people(&w.config, people), s.comfort * 100.0));
             ui.label(format!("About {} births and {} deaths a year at this rate", real::people(&w.config, births * people), real::people(&w.config, deaths * people)));
             ui.label(format!("Food short yesterday, in meals: {:.0} for lack of food on sale, {:.0} for lack of coin", s.missed_no_food, s.missed_no_money));
@@ -383,6 +383,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 setting(ui, "people.births_per_year", "births a year (share)", &mut p.births_per_year, 0.0..=1.0, 0.001);
                 setting(ui, "people.deaths_per_year", "deaths a year (share)", &mut p.deaths_per_year, 0.0..=1.0, 0.001);
                 setting(ui, "people.hunger_deaths_per_year", "extra deaths with no food", &mut p.hunger_deaths_per_year, 0.0..=5.0, 0.005);
+                setting(ui, "people.hunger_curve", "how deaths rise with hunger (1: in step)", &mut p.hunger_curve, 1.0..=4.0, 0.1);
                 setting(ui, "people.memory_days", "days of memory", &mut p.memory_days, 1.0..=1000.0, 1.0);
                 setting(ui, "people.comfort_most", "most goods the well-off buy (x usual)", &mut p.comfort_most, 1.0..=10.0, 0.1);
                 setting(ui, "people.comfort_plenty", "budget over usual cost before more", &mut p.comfort_plenty, 0.1..=100.0, 0.1);

@@ -288,17 +288,21 @@ impl World {
         // Who comes to a town today and from where. A cargo of less than a full
         // vehicle travels with others, and brings its share of the danger.
         let traders = self.traders.iter().filter_map(|t| match t.place {
-            Place::Road { from, to, left: 1 } => Some((from, to, 1.0)),
+            Place::Road { from, to, left: 1 } => {
+                let own: f64 = t.lots().map(|(g, n, _)| n * self.config.goods[g].bulk).sum();
+                Some((from, to, 1.0, own + t.freight_bulk()))
+            }
             _ => None,
         });
         let cargoes = self.shipments.iter().filter(|x| self.config.market.cargoes_travel && x.by == Carrier::Suppliers && x.arrives <= day);
-        let coming: Vec<(usize, usize, f64)> = traders.chain(cargoes.map(|x| (x.from, x.to, self.loads(x).min(1.0)))).collect();
+        let bulk = |x: &crate::Shipment| x.amount * self.config.goods[x.good].bulk;
+        let coming: Vec<(usize, usize, f64, f64)> = traders.chain(cargoes.map(|x| (x.from, x.to, self.loads(x).min(1.0), bulk(x)))).collect();
         for t in &self.troubles {
             let event = &self.config.events[t.kind];
             if event.spreads <= 0.0 || !event.known_in(self.year()) {
                 continue;
             }
-            for &(from, to, chance) in &coming {
+            for &(from, to, vehicles, bulk) in &coming {
                 if self.settlements[to].outside.is_some() || !self.reaches(t, from) || self.reaches(t, to) {
                     continue;
                 }
@@ -310,7 +314,13 @@ impl World {
                 let nth = arrivals.entry((t.kind, to)).or_default();
                 *nth += 1;
                 let open = if event.past_care { 1.0 } else { self.unguarded(to, |p| p.extra_deaths) };
-                if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < event.spreads * chance * open {
+                // By load, two half loads bring as much danger as one whole.
+                let chance = if event.spread_load > 0.0 {
+                    1.0 - (-event.spreads * open * bulk / event.spread_load).exp()
+                } else {
+                    event.spreads * vehicles * open
+                };
+                if Rng::keyed(self.luck, &[day, t.kind as u64, CARRIED, to as u64, *nth]).unit() < chance {
                     caught.push(Trouble { kind: t.kind, town: to, until: day + event.days, great: t.great, carried_from: Some(from) });
                 }
             }

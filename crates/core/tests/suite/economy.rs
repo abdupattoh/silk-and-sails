@@ -398,6 +398,7 @@ fn winter_and_harvest_failure_cut_the_crop() {
         levy: 0.0,
         killed: 0.0,
         houses_lost: 0.0,
+        spread_load: 0.0,
         spreads: 0.0,
     }];
     let mut sick = World::new(blight);
@@ -2245,7 +2246,10 @@ fn a_small_want_kills_few_and_a_famine_many() {
         w.settlements.iter_mut().for_each(|t| t.deaths_by = [0.0; 3]);
         for _ in 0..180 {
             // Held as hungry as this whatever they eat.
-            w.settlements.iter_mut().for_each(|t| t.comfort = fed);
+            w.settlements.iter_mut().for_each(|t| {
+                t.comfort = fed;
+                t.groups.iter_mut().for_each(|g| g.hungry = 1.0 - fed);
+            });
             w.step();
         }
         w.settlements.iter().map(|t| t.deaths_by[0]).sum::<f64>()
@@ -2253,4 +2257,38 @@ fn a_small_want_kills_few_and_a_famine_many() {
     let (want, famine) = (0.95, 0.4);
     assert!(dead(want, 2.0) < 0.25 * dead(want, 1.0));
     assert!(dead(famine, 2.0) > 8.0 * dead(want, 2.0));
+}
+
+#[test]
+fn hunger_is_counted_where_it_falls() {
+    let mut w = World::new(pack(0));
+    let town = &mut w.settlements[0];
+    let all: f64 = town.groups.iter().map(|g| g.people).sum();
+    // One trade goes without; the town as a whole is nearly fed.
+    town.groups.iter_mut().for_each(|g| g.hungry = 0.0);
+    town.groups[0].hungry = 1.0;
+    let share = town.groups[0].people / all;
+    town.comfort = 1.0 - share;
+    assert!((town.hunger(1.0) - share).abs() < 1e-9);
+    assert!((town.hunger(2.0) - share).abs() < 1e-9);
+}
+
+#[test]
+fn plague_by_load_goes_by_how_much_arrives() {
+    // The same traffic; only how much of it carries the sickness differs.
+    let caught = |load: f64| {
+        let mut c = pack(0);
+        for e in c.events.iter_mut().filter(|e| e.spreads > 0.0) {
+            (e.per_year, e.spreads, e.spread_load) = (4.0, 0.5, load);
+        }
+        let mut w = World::new(c);
+        let mut seen = 0;
+        for _ in 0..720 {
+            w.step();
+            seen += w.troubles.iter().filter(|t| t.carried_from.is_some()).count();
+        }
+        seen
+    };
+    assert!(caught(1.0) > 0);
+    assert_eq!(caught(1e12), 0);
 }

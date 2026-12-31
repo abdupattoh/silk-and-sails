@@ -21,8 +21,17 @@ pub struct Group {
     pub fed: f64,
     /// Wages taken home since the purses were last made up.
     pub(crate) takings: f64,
+    /// Share of meals missed of late, over `people.memory_days`.
+    pub hungry: f64,
     /// Food of their own making set by for the table: which good, how much.
     pub(crate) kept: (usize, f64),
+}
+
+impl Group {
+    /// `n` newcomers bring their hunger with them. Call before they are counted.
+    pub(crate) fn join(&mut self, n: f64, hungry: f64) {
+        self.hungry += (hungry - self.hungry) * n / (self.people + n).max(1e-9);
+    }
 }
 
 /// A town's services over one day.
@@ -616,7 +625,9 @@ impl World {
                     let part: Vec<f64> = room.iter().map(|r| r / total).collect();
                     let groups = &mut self.settlements[s].groups;
                     let (n, coin) = take_from(&mut groups[sites + i], -gap);
+                    let hungry = groups[sites + i].hungry;
                     for (group, p) in groups.iter_mut().zip(part) {
+                        group.join(n * p, hungry);
                         group.people += n * p;
                         group.purse += coin * p;
                     }
@@ -643,6 +654,8 @@ impl World {
             let groups = &mut self.settlements[s].groups;
             for w in 0..sites {
                 let (n, coin) = take_from(&mut groups[w], idle[w] * from_idle + poor[w] * from_poor);
+                let hungry = groups[w].hungry;
+                groups[sites + i].join(n, hungry);
                 groups[sites + i].people += n;
                 groups[sites + i].purse += coin;
             }
@@ -700,15 +713,17 @@ impl World {
         // Those turned away stay where they are.
         let part = taken.iter().sum::<f64>() / people;
         let town = &mut self.settlements[s];
-        let (mut moved, mut purse) = (0.0, 0.0);
+        let (mut moved, mut purse, mut hungry) = (0.0, 0.0, 0.0);
         for (group, &l) in town.groups.iter_mut().zip(&leaving) {
             let (n, coin) = (group.people * l * part, group.purse * l * part);
             group.people -= n;
             group.purse -= coin;
             moved += n;
             purse += coin;
+            hungry += n * group.hungry;
         }
         for (group, &n) in town.groups.iter_mut().zip(&taken) {
+            group.join(n, hungry / moved.max(1e-9));
             group.people += n;
             group.purse += purse * n / moved.max(1e-9);
         }

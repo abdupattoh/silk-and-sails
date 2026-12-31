@@ -36,7 +36,7 @@ impl World {
         let target: Vec<f64> = (0..goods).map(|g| listed(g).map_or(1.0, |o| (o.daily * c.market.stock_days).max(1.0))).collect();
         let year = self.year();
         let used: Vec<bool> = (0..goods).map(|g| listed(g).is_some_and(|o| o.open_in(year))).collect();
-        let none = Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, takings: 0.0, kept: (0, 0.0) };
+        let none = Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, hungry: 0.0, takings: 0.0, kept: (0, 0.0) };
         Settlement {
             name: market.name.clone(),
             tile,
