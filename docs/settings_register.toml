@@ -204,6 +204,11 @@ since = "v0.30.396"
 why = "Q-066"
 
 [[setting]]
+key = "people.hunger_curve"
+since = "v0.30.397"
+why = "Q-068"
+
+[[setting]]
 key = "labour.cottage"
 since = "v0.30.391"
 why = "Q-065"

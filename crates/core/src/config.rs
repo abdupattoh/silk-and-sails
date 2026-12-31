@@ -595,6 +595,10 @@ pub struct People {
     pub deaths_per_year: f64,
     /// Added to the death rate in a town with no food at all.
     pub hunger_deaths_per_year: f64,
+    /// How deaths rise with the share of meals missed: in step with it at 1,
+    /// with its square at 2, so that a small want kills few and a great one many.
+    #[serde(default = "one")]
+    pub hunger_curve: f64,
     /// Days over which a town's reputation for food is formed.
     pub memory_days: f64,
     /// Days between households weighing up a move.
@@ -1855,6 +1859,9 @@ impl Config {
             }
         }
         let p = &self.people;
+        if !(p.hunger_curve >= 1.0 && p.hunger_curve.is_finite()) {
+            return Err("people: hunger_curve must be at least 1".into());
+        }
         if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0 && p.diet_dearer >= 1.0) {
             return Err("people: comfort_most and diet_dearer must be at least 1 and comfort_plenty positive".into());
         }

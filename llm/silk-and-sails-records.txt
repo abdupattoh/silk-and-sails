@@ -1,8 +1,8 @@
-Version: v0.30.396
+Version: v0.30.397
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (219):
+Files here (207):
   .gitignore
   .ignore
   assets/README.md
@@ -65,6 +65,7 @@ Files here (219):
   docs/results/R-052-prices-hardly-by-wealth.md
   docs/results/R-053-more-villages.md
   docs/results/R-054-prices-less-by-wealth-1850.md
+  docs/results/R-055-gate-m-prices-by-wealth.md
   docs/results/R-056-gate-m-more-villages.md
   docs/results/R-057-bonds-on-moving.md
   docs/results/R-058-freight-1400.md
@@ -116,7 +117,6 @@ Files here (219):
   trials/benchmarks/g_freight_laytime_and_baking_1850.toml
   trials/bonds/a_loose.toml
   trials/bonds/b_strict.toml
-  trials/bread/a_fresh_shelf.toml
   trials/bread/abc_together.toml
   trials/bread/b_free_places.toml
   trials/bread/c_true_margin.toml
@@ -154,15 +154,10 @@ Files here (219):
   trials/deaths/a_public_works.toml
   trials/deaths/b_with_salt.toml
   trials/deaths/d_no_inoculation.toml
-  trials/deaths/e_plague_as_in_history.toml
   trials/deaths/f_great_towns.toml
-  trials/deaths/g_plague_past_care.toml
   trials/decrees_1618.toml
   trials/farm_tools.toml
-  trials/farming/a_mouths_fed.toml
-  trials/farming/b_own_table.toml
   trials/farming/c_barns.toml
-  trials/fish/a_catch_as_in_history.toml
   trials/fish/b_fish_feeds_less.toml
   trials/forest_limits.toml
   trials/grain/a_tithe_in_sheaves.toml
@@ -188,15 +183,8 @@ Files here (219):
   trials/river_current.toml
   trials/settlement/a_more_villages.toml
   trials/settlement/c_prices_hardly_by_wealth.toml
-  trials/settlement/d_small_towns.toml
   trials/settlement/e_better_wages_only.toml
-  trials/settlement/f_crafts_in_market_towns.toml
-  trials/settlement/g_room_for_villages.toml
   trials/settlement/h_many_small_villages.toml
-  trials/settlement/i_grain_villages.toml
-  trials/settlement/j_drift_as_in_history.toml
-  trials/settlement/k_merchants_in_market_towns.toml
-  trials/settlement/l_part_groups.toml
   trials/settlement/m_parties_from_villages.toml
   trials/smithy_1400.toml
   trials/step3/a_wages_sooner.toml
@@ -24425,6 +24413,154 @@ grain price between towns, p90 over p10        3.45x ±  0.43   with change   -1
 spread of people between maps 0.022, between histories on one map 0.016
 ```
 
+===== FILE: docs/results/R-055-gate-m-prices-by-wealth.md =====
+
+# R-055: Gate M: a town's wealth moves its prices from half to twice, over the 1400 candidate, deaths dated from sources and the salt works, 8 maps, 1400 to 1870
+
+- Build: v0.30.395, commit e265375
+- Command: `target/abl/scorecard trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --maps 8 --at 1430,1600,1750,1850,1870`
+
+```text
+laid under both sides: trials/continuous_1400_1870.toml
+laid under both sides: trials/ablation/textile_machines_only.toml
+laid under both sides: trials/owners/candidate.toml
+laid under both sides: trials/deaths/c_dated_from_sources.toml
+packs/northern_1400.toml: 8 maps, 1 histories each, 30 years (to 1430), last 5 averaged
+people, times day 0                            1.11  ±  0.01   with change   +0.00 ±  0.00, up on 4, down on 4  (noise)
+food needs met                                96.13% ±  0.28   with change   -0.15 ±  0.33, up on 3, down on 5  (noise)
+other needs met                               61.98% ±  1.36   with change   -0.46 ±  1.13, up on 4, down on 4  (noise)
+hungry towns a year                            0.46  ±  0.12   with change   +0.01 ±  0.17, up on 5, down on 3  (noise)
+first towns deserted                           0.46% ±  0.46   with change   -0.46 ±  0.46, up on 0, down on 1  (noise)
+people in the country                         41.86% ±  0.62   with change   +0.43 ±  0.97, up on 4, down on 4  (noise)
+largest town over the median                  12.40x ±  0.43   with change   +1.46 ±  0.93, up on 6, down on 2  (noise)
+grain price, dearest over cheapest month       1.70x ±  0.09   with change   -0.01 ±  0.11, up on 5, down on 3  (noise)
+coin inequality (Gini)                         0.77  ±  0.01   with change   -0.00 ±  0.01, up on 3, down on 5  (noise)
+poorest tenth of towns, food                  90.98% ±  0.60   with change   -0.63 ±  0.51, up on 2, down on 6  (noise)
+cloth wanted that was had                     63.82% ±  1.97   with change   -1.91 ±  2.52, up on 3, down on 5  (noise)
+tools wanted that were had                    66.07% ±  3.90   with change   +1.16 ±  2.21, up on 5, down on 3  (noise)
+hold filled, loaded traders on the way        67.58% ±  0.59   with change   -3.36 ±  0.74, up on 0, down on 8
+other needs by value, food left out           62.46% ±  1.61   with change   -1.31 ±  1.68, up on 4, down on 4  (noise)
+coin Gini among households                     0.69  ±  0.01   with change   +0.01 ±  0.01, up on 4, down on 4  (noise)
+work: farming and fishing                     39.83% ±  0.63   with change   -0.92 ±  0.63, up on 2, down on 6  (noise)
+work: industry, mining, forestry              29.34% ±  0.51   with change   +0.06 ±  0.73, up on 4, down on 4  (noise)
+work: services and carrying                   30.84% ±  0.45   with change   +0.86 ±  0.45, up on 6, down on 2  (noise)
+born a year per 1,000                         33.63  ±  0.08   with change   +0.03 ±  0.13, up on 4, down on 4  (noise)
+died of hunger a year per 1,000                3.81  ±  0.25   with change   -0.03 ±  0.32, up on 4, down on 4  (noise)
+died of sickness and calamity per 1,000        0.82  ±  0.17   with change   -0.07 ±  0.14, up on 3, down on 5  (noise)
+died otherwise a year per 1,000               25.54  ±  0.04   with change   -0.08 ±  0.05, up on 2, down on 6  (noise)
+people in towns of 5,000 and more             55.00% ±  1.05   with change   -0.11 ±  1.01, up on 5, down on 3  (noise)
+largest town, thousands                       75.88  ±  3.39   with change   +3.76 ±  2.91, up on 5, down on 3  (noise)
+grain price between towns, p90 over p10        4.72x ±  0.53   with change   -1.54 ±  0.47, up on 0, down on 8
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 200 years (to 1600), last 5 averaged
+people, times day 0                            1.63  ±  0.03   with change   -0.05 ±  0.07, up on 3, down on 5  (noise)
+food needs met                                95.89% ±  0.24   with change   -0.12 ±  0.24, up on 4, down on 4  (noise)
+other needs met                               62.12% ±  1.09   with change   +3.29 ±  1.53, up on 5, down on 3
+hungry towns a year                            0.62  ±  0.11   with change   +0.10 ±  0.15, up on 5, down on 3  (noise)
+first towns deserted                           5.56% ±  2.21   with change   -0.93 ±  1.36, up on 2, down on 3  (noise)
+people in the country                         37.23% ±  1.01   with change   +0.65 ±  0.60, up on 5, down on 3  (noise)
+largest town over the median                  15.62x ±  1.11   with change   +0.14 ±  1.75, up on 4, down on 4  (noise)
+grain price, dearest over cheapest month       1.65x ±  0.12   with change   -0.22 ±  0.10, up on 1, down on 7
+coin inequality (Gini)                         0.79  ±  0.01   with change   -0.04 ±  0.01, up on 1, down on 7
+poorest tenth of towns, food                  90.54% ±  0.58   with change   -0.25 ±  0.65, up on 4, down on 4  (noise)
+cloth wanted that was had                     57.01% ±  5.42   with change   +9.40 ±  4.81, up on 7, down on 1  (noise)
+tools wanted that were had                    69.88% ±  3.47   with change   +2.05 ±  2.77, up on 5, down on 3  (noise)
+hold filled, loaded traders on the way        66.65% ±  1.95   with change   -1.26 ±  1.74, up on 2, down on 6  (noise)
+other needs by value, food left out           60.21% ±  3.16   with change   +5.84 ±  2.68, up on 7, down on 1
+coin Gini among households                     0.74  ±  0.01   with change   -0.05 ±  0.02, up on 1, down on 7
+work: farming and fishing                     37.32% ±  1.06   with change   +0.22 ±  0.85, up on 4, down on 4  (noise)
+work: industry, mining, forestry              32.25% ±  1.31   with change   -1.13 ±  0.78, up on 4, down on 4  (noise)
+work: services and carrying                   30.42% ±  0.50   with change   +0.91 ±  0.56, up on 5, down on 3  (noise)
+born a year per 1,000                         33.62  ±  0.09   with change   -0.10 ±  0.10, up on 3, down on 5  (noise)
+died of hunger a year per 1,000                3.98  ±  0.20   with change   +0.14 ±  0.20, up on 4, down on 4  (noise)
+died of sickness and calamity per 1,000        0.04  ±  0.01   with change   -0.00 ±  0.02, up on 4, down on 3  (noise)
+died otherwise a year per 1,000               25.51  ±  0.02   with change   -0.02 ±  0.03, up on 3, down on 5  (noise)
+people in towns of 5,000 and more             60.20% ±  0.93   with change   -1.05 ±  0.80, up on 2, down on 6  (noise)
+largest town, thousands                      120.18  ±  5.15   with change   -2.94 ±  5.65, up on 4, down on 4  (noise)
+grain price between towns, p90 over p10        5.23x ±  0.73   with change   -2.04 ±  0.54, up on 0, down on 8
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 350 years (to 1750), last 5 averaged
+people, times day 0                            2.27  ±  0.08   with change   -0.13 ±  0.14, up on 3, down on 5  (noise)
+food needs met                                95.19% ±  0.21   with change   +0.31 ±  0.20, up on 6, down on 2  (noise)
+other needs met                               65.23% ±  1.24   with change   +1.91 ±  1.01, up on 6, down on 2  (noise)
+hungry towns a year                            0.86  ±  0.07   with change   -0.04 ±  0.10, up on 3, down on 5  (noise)
+first towns deserted                           7.87% ±  2.75   with change   -0.00 ±  1.57, up on 3, down on 4  (noise)
+people in the country                         31.52% ±  0.24   with change   +2.66 ±  0.70, up on 7, down on 1
+largest town over the median                  16.98x ±  1.68   with change   +0.10 ±  1.77, up on 3, down on 5  (noise)
+grain price, dearest over cheapest month       1.50x ±  0.03   with change   -0.18 ±  0.06, up on 1, down on 7
+coin inequality (Gini)                         0.74  ±  0.01   with change   -0.00 ±  0.01, up on 3, down on 5  (noise)
+poorest tenth of towns, food                  90.12% ±  0.36   with change   -0.61 ±  0.65, up on 4, down on 4  (noise)
+cloth wanted that was had                     61.85% ±  1.73   with change   +2.85 ±  2.04, up on 6, down on 2  (noise)
+tools wanted that were had                    67.69% ±  1.57   with change   +3.14 ±  2.91, up on 4, down on 4  (noise)
+hold filled, loaded traders on the way        58.88% ±  0.84   with change   +0.89 ±  1.15, up on 4, down on 4  (noise)
+other needs by value, food left out           63.57% ±  1.48   with change   +2.05 ±  1.64, up on 5, down on 3  (noise)
+coin Gini among households                     0.65  ±  0.01   with change   -0.01 ±  0.01, up on 5, down on 3  (noise)
+work: farming and fishing                     35.18% ±  0.39   with change   +1.17 ±  0.58, up on 6, down on 2
+work: industry, mining, forestry              39.71% ±  0.90   with change   -2.84 ±  1.69, up on 2, down on 6  (noise)
+work: services and carrying                   25.10% ±  0.72   with change   +1.67 ±  1.57, up on 6, down on 2  (noise)
+born a year per 1,000                         33.42  ±  0.05   with change   +0.07 ±  0.08, up on 5, down on 3  (noise)
+died of hunger a year per 1,000                4.47  ±  0.15   with change   -0.17 ±  0.15, up on 2, down on 6  (noise)
+died of sickness and calamity per 1,000        0.04  ±  0.01   with change   +0.02 ±  0.01, up on 6, down on 2  (noise)
+died otherwise a year per 1,000               25.47  ±  0.02   with change   +0.03 ±  0.02, up on 5, down on 3  (noise)
+people in towns of 5,000 and more             67.40% ±  0.41   with change   -3.09 ±  0.93, up on 1, down on 7
+largest town, thousands                      192.00  ± 22.85   with change  -21.23 ± 13.45, up on 2, down on 6  (noise)
+grain price between towns, p90 over p10        3.26x ±  0.28   with change   -0.18 ±  0.35, up on 4, down on 4  (noise)
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 450 years (to 1850), last 5 averaged
+people, times day 0                            3.47  ±  0.17   with change   -0.22 ±  0.23, up on 5, down on 3  (noise)
+food needs met                                95.59% ±  0.24   with change   -0.08 ±  0.17, up on 3, down on 5  (noise)
+other needs met                               63.81% ±  0.58   with change   -0.34 ±  0.62, up on 3, down on 5  (noise)
+hungry towns a year                            0.64  ±  0.08   with change   +0.11 ±  0.08, up on 5, down on 3  (noise)
+first towns deserted                          12.96% ±  1.98   with change   -3.70 ±  1.40, up on 0, down on 5
+people in the country                         27.56% ±  0.32   with change   +2.43 ±  0.51, up on 8, down on 0
+largest town over the median                  17.26x ±  1.00   with change   -1.04 ±  1.36, up on 4, down on 4  (noise)
+grain price, dearest over cheapest month       1.44x ±  0.04   with change   -0.16 ±  0.04, up on 0, down on 8
+coin inequality (Gini)                         0.76  ±  0.00   with change   +0.01 ±  0.00, up on 6, down on 2
+poorest tenth of towns, food                  90.47% ±  0.52   with change   -1.29 ±  0.49, up on 0, down on 8
+cloth wanted that was had                     59.38% ±  0.52   with change   +0.16 ±  0.69, up on 5, down on 3  (noise)
+tools wanted that were had                    65.10% ±  0.68   with change   +1.13 ±  1.09, up on 4, down on 4  (noise)
+hold filled, loaded traders on the way        56.70% ±  0.45   with change   -0.05 ±  1.07, up on 5, down on 3  (noise)
+other needs by value, food left out           61.14% ±  0.49   with change   -0.60 ±  0.67, up on 2, down on 6  (noise)
+coin Gini among households                     0.67  ±  0.00   with change   -0.01 ±  0.01, up on 3, down on 5  (noise)
+work: farming and fishing                     32.47% ±  0.31   with change   +1.69 ±  0.29, up on 8, down on 0
+work: industry, mining, forestry              45.15% ±  0.37   with change   -3.81 ±  0.91, up on 0, down on 8
+work: services and carrying                   22.38% ±  0.33   with change   +2.12 ±  0.69, up on 7, down on 1
+born a year per 1,000                         33.55  ±  0.08   with change   -0.07 ±  0.06, up on 4, down on 4  (noise)
+died of hunger a year per 1,000                4.08  ±  0.22   with change   +0.15 ±  0.17, up on 4, down on 4  (noise)
+died of sickness and calamity per 1,000        0.06  ±  0.01   with change   +0.02 ±  0.01, up on 7, down on 1  (noise)
+died otherwise a year per 1,000               22.52  ±  0.01   with change   -0.02 ±  0.02, up on 3, down on 5  (noise)
+people in towns of 5,000 and more             72.03% ±  0.40   with change   -2.80 ±  0.60, up on 0, down on 8
+largest town, thousands                      328.99  ± 37.65   with change  -40.48 ± 20.99, up on 2, down on 6  (noise)
+grain price between towns, p90 over p10        2.69x ±  0.13   with change   +0.07 ±  0.14, up on 4, down on 4  (noise)
+
+packs/northern_1400.toml: 8 maps, 1 histories each, 470 years (to 1870), last 5 averaged
+people, times day 0                            3.97  ±  0.20   with change   -0.25 ±  0.27, up on 5, down on 3  (noise)
+food needs met                                94.61% ±  0.10   with change   +0.37 ±  0.18, up on 6, down on 2
+other needs met                               59.94% ±  0.71   with change   +1.31 ±  0.94, up on 7, down on 1  (noise)
+hungry towns a year                            0.83  ±  0.05   with change   +0.04 ±  0.10, up on 5, down on 3  (noise)
+first towns deserted                          12.96% ±  1.98   with change   -3.70 ±  1.40, up on 0, down on 5
+people in the country                         25.45% ±  0.30   with change   +2.61 ±  0.54, up on 8, down on 0
+largest town over the median                  20.15x ±  1.14   with change   -4.54 ±  1.29, up on 1, down on 7
+grain price, dearest over cheapest month       1.40x ±  0.04   with change   -0.16 ±  0.03, up on 0, down on 8
+coin inequality (Gini)                         0.77  ±  0.00   with change   +0.01 ±  0.00, up on 7, down on 1
+poorest tenth of towns, food                  89.31% ±  0.32   with change   -1.37 ±  0.60, up on 2, down on 6
+cloth wanted that was had                     55.47% ±  0.79   with change   +2.80 ±  0.80, up on 7, down on 1
+tools wanted that were had                    60.70% ±  1.06   with change   +4.68 ±  0.65, up on 8, down on 0
+hold filled, loaded traders on the way        56.31% ±  0.73   with change   -2.28 ±  1.75, up on 3, down on 5  (noise)
+other needs by value, food left out           57.10% ±  0.67   with change   +2.05 ±  0.77, up on 7, down on 1
+coin Gini among households                     0.69  ±  0.00   with change   -0.02 ±  0.00, up on 0, down on 8
+work: farming and fishing                     30.18% ±  0.39   with change   +1.82 ±  0.48, up on 7, down on 1
+work: industry, mining, forestry              48.71% ±  0.27   with change   -6.23 ±  0.75, up on 0, down on 8
+work: services and carrying                   21.11% ±  0.43   with change   +4.41 ±  0.41, up on 8, down on 0
+born a year per 1,000                         33.28  ±  0.03   with change   +0.10 ±  0.04, up on 7, down on 1
+died of hunger a year per 1,000                4.93  ±  0.04   with change   -0.30 ±  0.11, up on 2, down on 6
+died of sickness and calamity per 1,000        0.16  ±  0.07   with change   -0.08 ±  0.07, up on 5, down on 3  (noise)
+died otherwise a year per 1,000               20.95  ±  0.03   with change   +0.02 ±  0.05, up on 3, down on 5  (noise)
+people in towns of 5,000 and more             74.11% ±  0.39   with change   -2.73 ±  0.62, up on 0, down on 8
+largest town, thousands                      412.77  ± 45.17   with change  -74.70 ± 31.08, up on 2, down on 6
+grain price between towns, p90 over p10        3.11x ±  0.20   with change   -0.06 ±  0.16, up on 2, down on 6  (noise)
+```
+
 ===== FILE: docs/results/R-056-gate-m-more-villages.md =====
 
 # R-056: Gate M: more villages and smaller towns, with prices from half to twice by wealth, the candidate and deaths dated from sources under both, 8 maps, 1400 to 1870
@@ -30352,6 +30488,13 @@ stands_for = "Most famine dead were killed by the fevers that travelled with hun
 higher = "Deadlier dearths."
 basis = "broad"
 
+["people.hunger_curve"]
+what = "How deaths rise with the share of meals missed: 1 in step with it, 2 with its square."
+stands_for = "Bodies bear a little want for years; past a point hunger and its fevers kill many at once."
+higher = "Fewer die of a small want, against a great one."
+source = "A threshold between want and famine: Mokyr and O Grada on the Irish famine. The square is the simplest curve with one, and a guess."
+basis = "broad"
+
 ["people.memory_days"]
 what = "Days over which a town's reputation for food is formed."
 stands_for = "How long people went by what they had heard."
@@ -31457,6 +31600,11 @@ why = "Q-066"
 key = "ownership.tithe_in_kind"
 since = "v0.30.396"
 why = "Q-066"
+
+[[setting]]
+key = "people.hunger_curve"
+since = "v0.30.397"
+why = "Q-068"
 
 [[setting]]
 key = "labour.cottage"
@@ -34910,12 +35058,6 @@ until_year = 1867
 bound = 0.0
 turned_away = 0.2
 
-===== FILE: trials/bread/a_fresh_shelf.toml =====
-
-# Markets stock a day of bread and fish, not four or five (Q-048).
-[market]
-shelf_lives = 0.25
-
 ===== FILE: trials/bread/abc_together.toml =====
 
 # a, b and c, and wages paid sooner as in step3/a (Q-047, Q-048).
@@ -35498,20 +35640,6 @@ per_worker = 14.0
 name = "general inoculation"
 base_deaths = 0.0
 
-===== FILE: trials/deaths/e_plague_as_in_history.toml =====
-
-# Plague as often and as deadly as the benchmarks have it (section 2.2: 10 to 25% of a place
-# dead in a crisis, 3 to 6 deaths in 1,000 a year from crises to 1700), and gone from 1715:
-# the last great outbreak around the Baltic was that of 1708 to 1714 (Q-062). In the packs
-# a town sees it about once in 100 years, with 7% dead.
-# Over 40 years on 2 maps, with more villages: once in 36 to 45 years, some 12% dead, and
-# 2.6 to 3.3 deaths in 1,000 a year from plague and other calamities, for 0.6 to 0.8.
-[[event]]
-name = "plague"
-per_year = 0.5
-extra_deaths = 0.6
-until_year = 1715
-
 ===== FILE: trials/deaths/f_great_towns.toml =====
 
 # Great towns that lose more than they bear, as before piped water and sewers: 5 to 15 in
@@ -35527,18 +35655,6 @@ crowding_deaths = 0.006
 [[work]]
 name = "piped water and sewers"
 crowding_deaths = 0.75
-
-===== FILE: trials/deaths/g_plague_past_care.toml =====
-
-# Plague that no physician, well or monastery holds back. In the packs these halve it in the
-# great towns and leave the villages the whole of it, so that it moves people to town
-# (Q-062). As the towns then lose more, it breaks out 0.3 times a year and not 0.5: at 0.5
-# calamities took some 7 in 1,000 a year on 4 maps to 1500, over the 3 to 6 that crises and
-# hunger took together (benchmarks, section 2.2). Lay over e_plague_as_in_history.toml.
-[[event]]
-name = "plague"
-per_year = 0.3
-past_care = true
 
 ===== FILE: trials/decrees_1618.toml =====
 
@@ -35619,34 +35735,6 @@ name = "woodcutter"
 kit = { good = "tools", need = 0.3, life_days = 500.0, bare = 0.9 }
 
 
-===== FILE: trials/farming/a_mouths_fed.toml =====
-
-# Farmers and fishers who feed as many as in history (Q-055, Q-060). About 1400 one person on
-# the land fed 1.5 to 1.7, where ours feeds 2.5 (benchmarks, section 3.1): 0.64 of 7.4 and of
-# 9.9. Set by that figure alone, not by what comes of it (D-060). The upgrades stay as they
-# are: they come to 2.33 times by 1850, and history to 2.2 to 2.5.
-# Foreseen: more hands on the land, fewer people in great towns, slower growth. 30 years on
-# 4 maps gave the first and the last, but more in towns, as poorer villagers left.
-[[recipe]]
-name = "grain farm"
-per_worker = 4.7
-
-[[recipe]]
-name = "fishery"
-per_worker = 6.3
-
-===== FILE: trials/farming/b_own_table.toml =====
-
-# Those who grow food eat of it first and sell what is left (Q-064). In the packs they sell the
-# whole harvest and buy it back, and go hungry beside it when their coin runs out: with
-# farms and waters as in history, 7.5% of meals in 1440 were missed for want of coin and none
-# for want of food. Owners eat at the table of the trades they live from. Three quarters is
-# what is left of a harvest here after rent (0.05) and tithe (0.2), not a figure chosen for
-# what comes of it (D-060). Foreseen: far less hunger in the villages, dearer grain in the
-# towns, fewer bakers.
-[market]
-own_food = 0.75
-
 ===== FILE: trials/farming/c_barns.toml =====
 
 # Farmers with barns (Q-066). In the packs a workshop sells all it makes the day it is made
@@ -35656,18 +35744,6 @@ own_food = 0.75
 # Foreseen: a smaller swing over the year, better fed towns in late winter.
 [labour]
 stockroom_days = 90.0
-
-===== FILE: trials/fish/a_catch_as_in_history.toml =====
-
-# What the waters gave (Q-063). Atlantic Europe ate a steady 10 to 15 kg of sea fish a head a
-# year from 1500 to 1899 (Holm, Hayes and Nicholls 2024). Our waters yield some 85 kg a head as
-# 1400 opens, and 60 are landed. A quarter of that is 21 kg: the top of the range, and more for
-# lakes, rivers and what a coast sells inland and abroad. Set by that figure alone (D-060).
-# Foreseen: fishers from 17% of people toward the 3 to 4% of history, more farmers, dearer
-# food, slower growth.
-[[recipe]]
-name = "fishery"
-land = { sea = 2.0, river = 1.0 }
 
 ===== FILE: trials/fish/b_fish_feeds_less.toml =====
 
@@ -36384,26 +36460,6 @@ population = [40, 70]
 coin_factor_min = 0.7
 coin_factor_max = 1.4
 
-===== FILE: trials/settlement/d_small_towns.toml =====
-
-# As a_more_villages.toml, with market towns of 3,000 to 5,000 within the walls and
-# smaller ports, as that still leaves a third in towns of 5,000 and more (Q-055).
-[map]
-settlements = 58
-
-[[map.rank]]
-name = "great port"
-population = [180, 280]
-
-[[map.rank]]
-name = "market town"
-population = [60, 90]
-
-[[map.rank]]
-name = "village"
-count = 49
-population = [40, 70]
-
 ===== FILE: trials/settlement/e_better_wages_only.toml =====
 
 # People move to a town of their own accord only where a day's work buys about as much
@@ -36411,26 +36467,6 @@ population = [40, 70]
 # gain over 470 (R-063); R-071 judges it.
 [people]
 wage_pull = true
-
-===== FILE: trials/settlement/f_crafts_in_market_towns.toml =====
-
-# Weavers and smiths in towns of 60 heads, not 150 and 120, so that the smaller market
-# towns of d_small_towns.toml still have them (Q-055).
-[[recipe]]
-name = "weaver"
-min_people = 60
-
-[[recipe]]
-name = "smithy"
-min_people = 60
-
-===== FILE: trials/settlement/g_room_for_villages.toml =====
-
-# Room to found villages, and to settle deserted ones again. The packs stop at 40 places,
-# the ruins counted, so that a world opening with 58 (d_small_towns.toml) never founds one
-# and never takes up again one that plague emptied; the others get there by 1700 (Q-055).
-[founding]
-max_towns = 90
 
 ===== FILE: trials/settlement/h_many_small_villages.toml =====
 
@@ -36456,45 +36492,6 @@ min_people = 75
 [[recipe]]
 name = "smithy"
 min_people = 75
-
-===== FILE: trials/settlement/i_grain_villages.toml =====
-
-# Villages founded where there is good soil and no fish (Q-055). The packs ask for land that
-# feeds a party twice over, but count a village's fields at 1.6 meals a head at most, so that
-# only fishing places pass. Half as much again leaves the seed, a quarter to a third of the
-# harvest at the yields of the time, and the tithe.
-[founding]
-food_margin = 1.5
-
-===== FILE: trials/settlement/j_drift_as_in_history.toml =====
-
-# How many left the country for the towns for good (Q-055, Q-059). The packs send 0.2% of every
-# smaller place a month, 24 in 1,000 a year, to one twice its size, one way and whether or not
-# life is better there. London, the greatest drain in Europe, took in some 8,000 a year from
-# 1650 to 1750, of about 5 million: 1.6 in 1,000 (Wrigley 1967). With the lesser towns say 2 in
-# 1,000, which is 0.00017 a month. Many more went for some years' service and came back: they
-# are not in this figure. The hungry still leave as before. Set by that figure alone (D-060).
-# Foreseen: great towns that stay near their opening size, fewer in towns of 5,000 and more.
-[people]
-town_pull = 0.00017
-
-===== FILE: trials/settlement/k_merchants_in_market_towns.toml =====
-
-# Merchants who hold stock in towns of 60 heads, not 200 (Q-066): the same smaller market
-# towns, and the same line, as f_crafts_in_market_towns.toml. With towns the size they were in
-# history only two or three places had any, and nobody else bought cheap at harvest to sell in
-# spring. Foreseen: a smaller swing over the year and between towns.
-[merchants]
-from_people = 60
-
-===== FILE: trials/settlement/l_part_groups.toml =====
-
-# A hungry village loses 5% of its people a month, as a hungry town does (Q-067). The packs
-# send one group of five at least, which is 12% of a village of 40 and a quarter of one of 20,
-# so that a bad spell empties it. No new figure. Foreseen: far fewer places deserted, somewhat
-# smaller towns.
-[people]
-part_groups = true
 
 ===== FILE: trials/settlement/m_parties_from_villages.toml =====
 

@@ -29,7 +29,9 @@ impl World {
             };
             let unhoused = (1.0 - town.houses * p.house_size / people.max(1.0)).clamp(0.0, 1.0);
             let air = (p.crowding_deaths * crowd * cleaned + p.unhoused_deaths * unhoused) * spared;
-            let rates = [p.hunger_deaths_per_year * (1.0 - town.comfort), sick + air, p.deaths_per_year * spared];
+            let missed = 1.0 - town.comfort;
+            let hunger = if p.hunger_curve == 1.0 { missed } else { missed.max(0.0).powf(p.hunger_curve) };
+            let rates = [p.hunger_deaths_per_year * hunger, sick + air, p.deaths_per_year * spared];
             let all: f64 = rates.iter().sum();
             let died = people * all / 365.0;
             town.birth_due += born;

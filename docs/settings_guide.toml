@@ -1158,6 +1158,13 @@ stands_for = "Most famine dead were killed by the fevers that travelled with hun
 higher = "Deadlier dearths."
 basis = "broad"
 
+["people.hunger_curve"]
+what = "How deaths rise with the share of meals missed: 1 in step with it, 2 with its square."
+stands_for = "Bodies bear a little want for years; past a point hunger and its fevers kill many at once."
+higher = "Fewer die of a small want, against a great one."
+source = "A threshold between want and famine: Mokyr and O Grada on the Irish famine. The square is the simplest curve with one, and a guess."
+basis = "broad"
+
 ["people.memory_days"]
 what = "Days over which a town's reputation for food is formed."
 stands_for = "How long people went by what they had heard."

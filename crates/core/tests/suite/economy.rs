@@ -2234,3 +2234,23 @@ fn hunger_does_not_empty_a_village_faster_than_a_town() {
     let (whole, part) = (left(false), left(true));
     assert!(part < whole && part > 0, "{whole} {part}");
 }
+
+#[test]
+fn a_small_want_kills_few_and_a_famine_many() {
+    let dead = |fed: f64, curve: f64| {
+        let mut c = pack(0);
+        c.people.hunger_curve = curve;
+        c.people.hunger_deaths_per_year = 0.2;
+        let mut w = World::new(c);
+        w.settlements.iter_mut().for_each(|t| t.deaths_by = [0.0; 3]);
+        for _ in 0..180 {
+            // Held as hungry as this whatever they eat.
+            w.settlements.iter_mut().for_each(|t| t.comfort = fed);
+            w.step();
+        }
+        w.settlements.iter().map(|t| t.deaths_by[0]).sum::<f64>()
+    };
+    let (want, famine) = (0.95, 0.4);
+    assert!(dead(want, 2.0) < 0.25 * dead(want, 1.0));
+    assert!(dead(famine, 2.0) > 8.0 * dead(want, 2.0));
+}
