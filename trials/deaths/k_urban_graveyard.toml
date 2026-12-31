@@ -13,6 +13,8 @@
 # large towns, and nothing changed before 1650.
 # Found first: 1.38 times the people by 1750 and not 2.58 (history 1.90 to 2.15), as the engine
 # laid the deaths on farmsteads too. Mended in the engine; the figures stand (D-069).
+# Found, mended: 1.71 times the people by 1700, 2.25 by 1750, 3.28 by 1800, 4 to 16% fewer than
+# without. Less than foreseen, and the share in large towns hardly moved.
 [people]
 crowding_from = 50
 crowding_deaths = 0.009
