@@ -520,6 +520,11 @@ what = "Everyone knows every price at once. Off, news travels with traders."
 stands_for = "Off is history: news went at the speed of a rider or a ship until the telegraph."
 basis = "engine"
 
+["market.departures_known"]
+what = "Carriers count the loads that left the same place before them, and are not yet there, as if in the store they are bound for."
+stands_for = "A carter knew who had left his own market that week, with what and for where: it was talked of at the inn. What came from elsewhere he could not know."
+basis = "broad"
+
 ["market.stock_days"]
 what = "Days of use a market aims to hold."
 stands_for = "Working stock of merchants, bakers and town granaries."

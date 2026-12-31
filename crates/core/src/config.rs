@@ -1428,6 +1428,10 @@ pub struct Market {
     /// Share of meals every food is stocked for, eaten or not.
     pub novelty_share: f64,
     pub instant_news: bool,
+    /// Carriers know what loads have left the place they stand in and not yet
+    /// arrived, and reckon with them where they are bound.
+    #[serde(default)]
+    pub departures_known: bool,
     // What the rest mean is told in the packs.
     pub stock_days: f64,
     /// But no more than this many times the days a good takes to spoil.

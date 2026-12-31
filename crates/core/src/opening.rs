@@ -504,6 +504,7 @@ impl World {
             wars: Vec::new(),
             spared: Default::default(),
             quiet: None,
+            sent: Default::default(),
             first_people: 0,
             output: Output::default(),
             shipments: Vec::new(),

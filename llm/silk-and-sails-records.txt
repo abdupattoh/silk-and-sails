@@ -1,4 +1,4 @@
-Version: v0.30.432
+Version: v0.30.433
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
@@ -33832,6 +33832,11 @@ what = "Everyone knows every price at once. Off, news travels with traders."
 stands_for = "Off is history: news went at the speed of a rider or a ship until the telegraph."
 basis = "engine"
 
+["market.departures_known"]
+what = "Carriers count the loads that left the same place before them, and are not yet there, as if in the store they are bound for."
+stands_for = "A carter knew who had left his own market that week, with what and for where: it was talked of at the inn. What came from elsewhere he could not know."
+basis = "broad"
+
 ["market.stock_days"]
 what = "Days of use a market aims to hold."
 stands_for = "Working stock of merchants, bakers and town granaries."
@@ -35686,6 +35691,11 @@ why = "Q-067"
 key = "market.stock_for_buyers"
 since = "v0.30.396"
 why = "Q-066"
+
+[[setting]]
+key = "market.departures_known"
+since = "v0.30.433"
+why = "D-088"
 
 [[setting]]
 key = "ownership.tithe_at_home"

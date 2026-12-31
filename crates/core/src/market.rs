@@ -190,12 +190,23 @@ impl World {
     /// How much less a unit a load of `units` fetches than the price a trader
     /// remembers, going by the stock they saw.
     pub(crate) fn glut(&self, to: usize, g: usize, news: &Report, units: f64) -> f64 {
+        self.glut_behind(to, g, news, units, 0.0)
+    }
+
+    /// The same for a load that sets out from `here`, behind those it is known
+    /// to follow.
+    pub(crate) fn glut_from(&self, here: usize, to: usize, g: usize, news: &Report, units: f64) -> f64 {
+        let ahead = if self.sent.is_empty() { 0.0 } else { self.sent.get(&(here, to, g)).copied().unwrap_or(0.0) };
+        self.glut_behind(to, g, news, units, ahead)
+    }
+
+    fn glut_behind(&self, to: usize, g: usize, news: &Report, units: f64, ahead: f64) -> f64 {
         let stock = news.stocks.get(g).copied().unwrap_or(self.settlements[to].target[g]);
         let spot = self.price_at(to, g, stock);
         if units <= 1e-9 || spot <= 0.0 {
             return 1.0;
         }
         // A trader only needs a rough idea.
-        (self.area(to, g, stock, stock + units, 0.0, ROUGH) / (units * spot)).min(1.0)
+        (self.area(to, g, stock + ahead, stock + ahead + units, 0.0, ROUGH) / (units * spot)).min(1.0)
     }
 }

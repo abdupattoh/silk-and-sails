@@ -590,6 +590,9 @@ pub struct World {
     output: Output,
     /// Set only while the traders act.
     quiet: Option<Quiet>,
+    /// Units on the way from one place to another, by good, where carriers
+    /// reckon with those who left before them.
+    sent: std::collections::HashMap<(usize, usize, usize), f64>,
     /// Food ordered by the large towns and not yet arrived.
     pub shipments: Vec<Shipment>,
     /// What each town's land yields it.
@@ -842,6 +845,7 @@ impl World {
             order.swap(i, self.rng.below(i + 1));
         }
         self.quiet = Some(self.quiet_figures());
+        self.count_sent();
         for &i in &order {
             self.act(i);
         }

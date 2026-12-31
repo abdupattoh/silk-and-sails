@@ -8,6 +8,23 @@ use super::*;
 const FREIGHT: usize = usize::MAX;
 
 impl World {
+    /// Counts what is on the way, or loading to go, before the day's trade.
+    pub(crate) fn count_sent(&mut self) {
+        if !self.config.market.departures_known {
+            return;
+        }
+        self.sent.clear();
+        for t in self.traders.iter().filter(|t| !t.retired) {
+            let (from, to) = match (t.place, t.bound) {
+                (Place::Road { from, to, .. }, _) | (Place::At(from), Some(to)) => (from, to),
+                _ => continue,
+            };
+            for (g, units, _) in t.lots() {
+                *self.sent.entry((from, to, g)).or_default() += units;
+            }
+        }
+    }
+
     pub(crate) fn act(&mut self, i: usize) {
         if self.traders[i].retired {
             return;
@@ -604,7 +621,7 @@ impl World {
                     continue;
                 }
                 // A big load in a small market fetches less.
-                let worth = (fetched * self.glut(to, g, there, units * survive) - toll) * survive * safe;
+                let worth = (fetched * self.glut_from(here, to, g, there, units * survive) - toll) * survive * safe;
                 let lay = self.laytime(mode, here, to, units * good.bulk);
                 let profit = (worth - price) * units - trip_cost - lay * self.resting(mode);
                 if profit > 0.0 {
@@ -813,6 +830,9 @@ impl World {
             }
             self.traders[i].cargo = Some((g, bought));
             self.traders[i].paid = spent / bought;
+            if self.config.market.departures_known {
+                *self.sent.entry((here, to, g)).or_default() += bought;
+            }
             self.traders[i].busy = self.day;
             self.settlements[here].loads += bought * self.config.goods[g].bulk;
             self.note_taken(here, g, bought);
@@ -965,7 +985,7 @@ impl World {
                     continue;
                 }
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let worth = (there.prices[g] * self.bid() * CAUTION * self.glut(to, g, &there, units * survive) - toll) * survive * safe;
+                let worth = (there.prices[g] * self.bid() * CAUTION * self.glut_from(here, to, g, &there, units * survive) - toll) * survive * safe;
                 let gain = (worth - price) * units;
                 if gain > best.map_or(0.0, |b| b.0) {
                     best = Some((gain, g, worth));
@@ -1042,7 +1062,7 @@ impl World {
                 continue;
             }
             let survive = (1.0 - good.spoil).powi(days as i32);
-            let worth = (there.prices[g] * self.bid() * CAUTION * self.glut(to, g, there, units * survive) - toll) * survive * safe;
+            let worth = (there.prices[g] * self.bid() * CAUTION * self.glut_from(here, to, g, there, units * survive) - toll) * survive * safe;
             let gain = (worth - price) * units;
             if gain > best.map_or(0.0, |b| b.0) {
                 best = Some((gain, g, worth));

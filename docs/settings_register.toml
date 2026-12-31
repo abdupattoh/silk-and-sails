@@ -204,6 +204,11 @@ since = "v0.30.396"
 why = "Q-066"
 
 [[setting]]
+key = "market.departures_known"
+since = "v0.30.433"
+why = "D-088"
+
+[[setting]]
 key = "ownership.tithe_at_home"
 since = "v0.30.432"
 why = "D-085"

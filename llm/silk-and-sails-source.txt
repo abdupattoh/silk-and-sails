@@ -1,4 +1,4 @@
-Version: v0.30.432
+Version: v0.30.433
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -3456,6 +3456,10 @@ pub struct Market {
     /// Share of meals every food is stocked for, eaten or not.
     pub novelty_share: f64,
     pub instant_news: bool,
+    /// Carriers know what loads have left the place they stand in and not yet
+    /// arrived, and reckon with them where they are bound.
+    #[serde(default)]
+    pub departures_known: bool,
     // What the rest mean is told in the packs.
     pub stock_days: f64,
     /// But no more than this many times the days a good takes to spoil.
@@ -8959,6 +8963,9 @@ pub struct World {
     output: Output,
     /// Set only while the traders act.
     quiet: Option<Quiet>,
+    /// Units on the way from one place to another, by good, where carriers
+    /// reckon with those who left before them.
+    sent: std::collections::HashMap<(usize, usize, usize), f64>,
     /// Food ordered by the large towns and not yet arrived.
     pub shipments: Vec<Shipment>,
     /// What each town's land yields it.
@@ -9211,6 +9218,7 @@ impl World {
             order.swap(i, self.rng.below(i + 1));
         }
         self.quiet = Some(self.quiet_figures());
+        self.count_sent();
         for &i in &order {
             self.act(i);
         }
@@ -10137,13 +10145,24 @@ impl World {
     /// How much less a unit a load of `units` fetches than the price a trader
     /// remembers, going by the stock they saw.
     pub(crate) fn glut(&self, to: usize, g: usize, news: &Report, units: f64) -> f64 {
+        self.glut_behind(to, g, news, units, 0.0)
+    }
+
+    /// The same for a load that sets out from `here`, behind those it is known
+    /// to follow.
+    pub(crate) fn glut_from(&self, here: usize, to: usize, g: usize, news: &Report, units: f64) -> f64 {
+        let ahead = if self.sent.is_empty() { 0.0 } else { self.sent.get(&(here, to, g)).copied().unwrap_or(0.0) };
+        self.glut_behind(to, g, news, units, ahead)
+    }
+
+    fn glut_behind(&self, to: usize, g: usize, news: &Report, units: f64, ahead: f64) -> f64 {
         let stock = news.stocks.get(g).copied().unwrap_or(self.settlements[to].target[g]);
         let spot = self.price_at(to, g, stock);
         if units <= 1e-9 || spot <= 0.0 {
             return 1.0;
         }
         // A trader only needs a rough idea.
-        (self.area(to, g, stock, stock + units, 0.0, ROUGH) / (units * spot)).min(1.0)
+        (self.area(to, g, stock + ahead, stock + ahead + units, 0.0, ROUGH) / (units * spot)).min(1.0)
     }
 }
 
@@ -10958,6 +10977,7 @@ impl World {
             wars: Vec::new(),
             spared: Default::default(),
             quiet: None,
+            sent: Default::default(),
             first_people: 0,
             output: Output::default(),
             shipments: Vec::new(),
@@ -13442,6 +13462,23 @@ use super::*;
 const FREIGHT: usize = usize::MAX;
 
 impl World {
+    /// Counts what is on the way, or loading to go, before the day's trade.
+    pub(crate) fn count_sent(&mut self) {
+        if !self.config.market.departures_known {
+            return;
+        }
+        self.sent.clear();
+        for t in self.traders.iter().filter(|t| !t.retired) {
+            let (from, to) = match (t.place, t.bound) {
+                (Place::Road { from, to, .. }, _) | (Place::At(from), Some(to)) => (from, to),
+                _ => continue,
+            };
+            for (g, units, _) in t.lots() {
+                *self.sent.entry((from, to, g)).or_default() += units;
+            }
+        }
+    }
+
     pub(crate) fn act(&mut self, i: usize) {
         if self.traders[i].retired {
             return;
@@ -14038,7 +14075,7 @@ impl World {
                     continue;
                 }
                 // A big load in a small market fetches less.
-                let worth = (fetched * self.glut(to, g, there, units * survive) - toll) * survive * safe;
+                let worth = (fetched * self.glut_from(here, to, g, there, units * survive) - toll) * survive * safe;
                 let lay = self.laytime(mode, here, to, units * good.bulk);
                 let profit = (worth - price) * units - trip_cost - lay * self.resting(mode);
                 if profit > 0.0 {
@@ -14247,6 +14284,9 @@ impl World {
             }
             self.traders[i].cargo = Some((g, bought));
             self.traders[i].paid = spent / bought;
+            if self.config.market.departures_known {
+                *self.sent.entry((here, to, g)).or_default() += bought;
+            }
             self.traders[i].busy = self.day;
             self.settlements[here].loads += bought * self.config.goods[g].bulk;
             self.note_taken(here, g, bought);
@@ -14399,7 +14439,7 @@ impl World {
                     continue;
                 }
                 let survive = (1.0 - good.spoil).powi(days as i32);
-                let worth = (there.prices[g] * self.bid() * CAUTION * self.glut(to, g, &there, units * survive) - toll) * survive * safe;
+                let worth = (there.prices[g] * self.bid() * CAUTION * self.glut_from(here, to, g, &there, units * survive) - toll) * survive * safe;
                 let gain = (worth - price) * units;
                 if gain > best.map_or(0.0, |b| b.0) {
                     best = Some((gain, g, worth));
@@ -14476,7 +14516,7 @@ impl World {
                 continue;
             }
             let survive = (1.0 - good.spoil).powi(days as i32);
-            let worth = (there.prices[g] * self.bid() * CAUTION * self.glut(to, g, there, units * survive) - toll) * survive * safe;
+            let worth = (there.prices[g] * self.bid() * CAUTION * self.glut_from(here, to, g, there, units * survive) - toll) * survive * safe;
             let gain = (worth - price) * units;
             if gain > best.map_or(0.0, |b| b.0) {
                 best = Some((gain, g, worth));
