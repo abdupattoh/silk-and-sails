@@ -1,8 +1,8 @@
-Version: v0.30.419
+Version: v0.30.420
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (224):
+Files here (235):
   .gitignore
   .ignore
   assets/README.md
@@ -129,6 +129,7 @@ Files here (224):
   trials/benchmarks/g_freight_laytime_and_baking_1850.toml
   trials/bonds/a_loose.toml
   trials/bonds/b_strict.toml
+  trials/bonds/own_hands.toml
   trials/bread/abc_together.toml
   trials/bread/b_free_places.toml
   trials/bread/c_true_margin.toml
@@ -136,6 +137,8 @@ Files here (224):
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
+  trials/cargoes/b_by_traders.toml
+  trials/cargoes/c_freight_that_pays.toml
   trials/carriers/a_a_carters_living.toml
   trials/checks/a_no_public_works.toml
   trials/checks/b_no_new_farming.toml
@@ -173,16 +176,20 @@ Files here (224):
   trials/farm_tools.toml
   trials/farming/c_barns.toml
   trials/farming/e_gardens_high.toml
+  trials/farming/h_district_fields.toml
   trials/farming/i_methods_from_1600.toml
   trials/farming/j_crowding_by_ground.toml
   trials/fish/b_fish_feeds_less.toml
   trials/forest_limits.toml
   trials/grain/a_tithe_in_sheaves.toml
   trials/grain/b_stock_for_buyers.toml
+  trials/hearth_fuel.toml
   trials/living/a_coin_follows_output.toml
   trials/living/b_coin_to_households.toml
   trials/living/c_both.toml
   trials/living/d_idle_shops_keep_less.toml
+  trials/living/e_household_at_seat.toml
+  trials/living/f_town_crafts.toml
   trials/living/g_comforts.toml
   trials/living/h_raw_fibre.toml
   trials/living/i_raw_fibre_for_cloth.toml
@@ -194,6 +201,8 @@ Files here (224):
   trials/owners/all_services_x2.toml
   trials/owners/all_services_x3.toml
   trials/owners/all_services_x4.toml
+  trials/owners/steam_1850.toml
+  trials/owners/steam_1850_upgrades.toml
   trials/owners/with_step5.toml
   trials/owners/with_steps_4_and_5.toml
   trials/real_1400.toml
@@ -219,8 +228,10 @@ Files here (224):
   trials/step6/0_trade_abroad.toml
   trials/step6/a_far_fisheries.toml
   trials/step6/all_together.toml
+  trials/step6/b_salt.toml
   trials/step6/c_fibre.toml
   trials/textile_sanitary.toml
+  trials/town_air.toml
   trials/uncap_crafts.toml
   trials/wage_smoothing.toml
   trials/winter/a_harvest.toml
@@ -37975,6 +37986,14 @@ until_year = 1867
 bound = 0.0
 turned_away = 0.2
 
+===== FILE: trials/bonds/own_hands.toml =====
+
+# Country people build and keep up their own houses, a tenth of those they lack each
+# month (Q-058). The tenth is a guess.
+[[service]]
+name = "building"
+houses = { own_hands = 0.1 }
+
 ===== FILE: trials/bread/abc_together.toml =====
 
 # a, b and c, and wages paid sooner as in step3/a (Q-047, Q-048).
@@ -38077,6 +38096,30 @@ look = "barge"
 # sickness, as traders' loads do. Off in the packs until measured (R-065, R-066).
 [market]
 cargoes_travel = true
+
+===== FILE: trials/cargoes/b_by_traders.toml =====
+
+# As a_on_the_road.toml, and traders with room carry these cargoes for pay. Those that
+# no trader has taken in five days go with the supplier's people. Five is a guess.
+[market]
+cargoes_travel = true
+freight_waits = 5
+
+===== FILE: trials/cargoes/c_freight_that_pays.toml =====
+
+# As b_by_traders.toml, with freight that pays for the vehicle. The packs pay 0.05 a day
+# for a unit of bulk by road, half of what a full wagon costs its owner (1.0 for 10
+# units); other vehicles in proportion. 0.15 leaves half as much again for loading
+# time and empty ways back, which is a guess.
+[market]
+cargoes_travel = true
+freight_waits = 5
+
+[provision]
+freight = 0.15
+
+[merchants]
+freight = 0.15
 
 ===== FILE: trials/carriers/a_a_carters_living.toml =====
 
@@ -38703,6 +38746,21 @@ stockroom_days = 90.0
 garden_share = 0.2
 garden_heads = 50
 
+===== FILE: trials/farming/h_district_fields.toml =====
+
+# Each place farms its whole market district (Q-077, D-074). Land could lie 3 tiles off: 24 km when
+# a tile was 8 km, and 6 km since tiles are 2 (D-020). So 58 places held a third of the dry land,
+# and the rest lay idle, where Europe had villages nearly everywhere.
+# reach_tiles = 5: 27,940 square km of dry land shared by 58 places is 480 each, a square 22 km
+# wide, which is 11 tiles: 5 each way. The benchmarks reckon districts the same way, land over
+# places [ref: benchmarks-1]. What is carried from farther off loses more on the road, as before.
+# Over g_ground_as_in_history.toml, which cut the yield as if all the land were held.
+# Set before any long run (D-060). Foreseen: grain cheaper than with g alone, more people after 1500,
+# and villages founded into less empty land.
+# Found, 4 maps: 1.31 times the people by 1600 for 1.12 without, still under history (Q-077, Q-078).
+[haulage]
+reach_tiles = 5
+
 ===== FILE: trials/farming/i_methods_from_1600.toml =====
 
 # Better farming from 1600 and not before (Q-076). Over the bundle beans in the fallow start in
@@ -38779,6 +38837,20 @@ tithe_in_kind = true
 [market]
 stock_for_buyers = true
 
+===== FILE: trials/hearth_fuel.toml =====
+
+# Under test: households burn wood, and coal where it is to be had instead.
+# Lay over packs/northern_1400.toml or the continuous trial.
+[[tier]]
+name = "burgher"
+goods = { timber = 0.04 }
+instead = { timber = "coal" }
+
+[[tier]]
+name = "commoner"
+goods = { timber = 0.02 }
+instead = { timber = "coal" }
+
 ===== FILE: trials/living/a_coin_follows_output.toml =====
 
 # Coin struck to keep pace with what is made, not only with people (Q-052).
@@ -38803,6 +38875,28 @@ to_households = 1.0
 # Workshops keep coin for the inputs of what they last made, not of all their room (Q-052).
 [market]
 reserve_output = 1.25
+
+===== FILE: trials/living/e_household_at_seat.toml =====
+
+# Half of what lords pay out goes to the household at their seat, not across their lands.
+[elite]
+at_seat = 0.5
+
+===== FILE: trials/living/f_town_crafts.toml =====
+
+# Weaving, smelting and smithing kept to larger towns, as guild towns had them, so that
+# villages that grow go on buying from towns (review of v0.30.368). 30,000 people is a guess.
+[[recipe]]
+name = "weaver"
+min_people = 300
+
+[[recipe]]
+name = "smithy"
+min_people = 300
+
+[[recipe]]
+name = "bloomery"
+min_people = 200
 
 ===== FILE: trials/living/g_comforts.toml =====
 
@@ -39060,6 +39154,24 @@ losses_spare_days = 7.0
 # benchmarks give 25 to 29 per 1,000 for a normal year before 1700.
 [people]
 deaths_per_year = 0.025
+
+===== FILE: trials/owners/steam_1850.toml =====
+
+# Upgrades by full gain, in any order (step 4, D-036), and owners who keep a week's
+# food (D-039), for the 1850 pack. Lay over packs/steam_1850.toml.
+[investment.workshops]
+full_gain = true
+any_order = true
+
+[ownership]
+losses_spare_days = 7.0
+
+===== FILE: trials/owners/steam_1850_upgrades.toml =====
+
+# The upgrades of steam_1850.toml alone.
+[investment.workshops]
+full_gain = true
+any_order = true
 
 ===== FILE: trials/owners/with_step5.toml =====
 
@@ -39773,6 +39885,26 @@ name = "Amsterdam & Seville"
 [outside.goods]
 wool = { price = 0.75, daily = 180.0 }
 
+===== FILE: trials/step6/b_salt.toml =====
+
+# Iron pans, and rock salt from the hills; figures from the playbook, not checked.
+# Lay over the continuous trial and ablation/textile_machines_only.toml.
+[[recipe]]
+name = "salt pan"
+upgrades = [
+  { name = "iron evaporation pans", from_year = 1580, gain = 0.45, cost_days = 12.0, materials = { iron = 0.15 } },
+]
+
+[[recipe]]
+name = "rock-salt mine"
+from_year = 1670
+look = "mine"
+workers = "salt miners"
+output = "salt"
+land = { hills = 4.0, mountain = 6.0 }
+per_head = 0.4
+per_worker = 14.0
+
 ===== FILE: trials/step6/c_fibre.toml =====
 
 # Better sheep, and cheap wool from over the sea; figures from the playbook, not checked.
@@ -39847,6 +39979,16 @@ days = 720.0
 base_deaths = 0.25
 extra_deaths = 0.40
 materials = { iron = 0.35, tools = 0.10 }
+
+===== FILE: trials/town_air.toml =====
+
+# Under test: crowded towns lose more than they bear. Lay over either pack.
+# Above 150 heads (15,000 people) the death rate rises; wells, paving and
+# physicians hold it down.
+[people]
+crowding_from = 150
+crowding_deaths = 0.006
+unhoused_deaths = 0.015
 
 ===== FILE: trials/uncap_crafts.toml =====
 
