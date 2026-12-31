@@ -8,7 +8,8 @@
 # Set before any run (D-060). Foreseen: 14 to 15% dead a visit in places of every size, 0.5 to 0.8
 # fewer deaths in 1,000 a year, and 5 to 10% more people after a century.
 # Found, 4 maps, 100 years: 14 to 16% dead a visit, as foreseen, but more visits, and 6.6 deaths in
-# 1,000 a year for 5.4. Too few worlds to tell; 8 maps are under way.
+# 1,000 a year for 5.4. On 8 maps and 200 years 5.6 for 5.2, and as many people as before: the 5 to
+# 10% more foreseen did not come. Kept, as the rule is right in itself.
 [[event]]
 name = "plague"
 caught_once = true
