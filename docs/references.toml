@@ -339,7 +339,7 @@ gives = "What a cloth cost to make: at Leuven in 1434 wool was 62.5%, dyes and d
 cite = "John Munro, 'Hanseatic Commerce in Textiles from the Low Countries and England during the Later Middle Ages: Changing Trends in Textiles, Markets, Prices, and Values, 1290-1570', working paper tecipa-303, Department of Economics, University of Toronto (2007)"
 url = "https://www.economics.utoronto.ca/public/workingPapers/tecipa-303.pdf"
 read = "full"
-gives = "A broadcloth took 38.2 kg of wool and two weavers at least 12 days; 26 to 30 people readied and spun its wool; about 210 working days a year and 10 cloths to a weaver. In the 1780s 364 hours at the loom and 888 before it, for 70 pounds of wool (p. 23). English wool cost 5.07 pounds a sack in 1401-05 and 4.97 in 1406-10 (Table 14), and paid 45 and 43% of that in export duty by Englishmen, 54 and 52% by foreigners (same table); English broadcloth bought at Cambridge and Winchester 1.81 to 2.44 pounds in those years (Table 8b). Those tables and pages were read."
+gives = "A broadcloth took 38.2 kg of wool and two weavers at least 12 days; 26 to 30 people readied and spun its wool; about 210 working days a year and 10 cloths to a weaver. In the 1780s 364 hours at the loom and 888 before it, for 70 pounds of wool (p. 23). English wool cost 5.07 pounds a sack in 1401-05 and 4.97 in 1406-10 (Table 14), and paid 45 and 43% of that in export duty by Englishmen, 54 and 52% by foreigners (same table); at Calais 34 English wools stood at 11.02 pounds an English sack in 1475 and 25 at 11.22 in 1499, a plain mean with the duty in it (Table 15), when better wools were 4.97 (1471-75) and 5.27 (1496-1500) at home and the duty 2.06 and 2.00 (Table 14); English broadcloth bought at Cambridge and Winchester 1.81 to 2.44 pounds in those years (Table 8b). Those tables and pages were read."
 
 [munro-tables]
 cite = "John Munro, 'Statistical Tables on Medieval and Early-Modern Textiles for England, the Low Countries, and Italy, ca. 1280 - ca. 1580', University of Toronto (2011)"
@@ -454,3 +454,15 @@ cite = "Gregory Clark, Michael Huberman and Peter Lindert, 'A British food puzzl
 read = "secondhand"
 gives = "For the poorest English families food bought goes by 0.6 with income (p. 224, as Clark's paper on 1381 gives it)."
 wanted = "The same for meat and for its price (Q-091)"
+
+[hanham-1985]
+cite = "Alison Hanham, The Celys and their World: An English Merchant Family of the Fifteenth Century (Cambridge, 1985)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "How wool was bought up from many sellers, how much one ship took and for how many merchants, and freight to Calais (Q-096, Q-091). Searched for on 31 December: no open page gives sacks to a ship. The Cely letters themselves, or Eileen Power's The Wool Trade in English Medieval History, might do"
+
+[oldland-2019]
+cite = "John Oldland, The English Woollen Industry, c.1200-c.1560 (Routledge, 2019)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "What English cloth fetched at Antwerp and Bruges against home, with freight and duty (Q-096)"
