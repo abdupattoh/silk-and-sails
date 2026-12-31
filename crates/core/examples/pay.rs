@@ -6,7 +6,7 @@
 
 use sim_core::{config::Config, World};
 
-const ROWS: [&str; 9] = [
+const ROWS: [&str; 10] = [
     "people, x day 0",
     "towns lived in",
     "a day's pay buys, days of food: land",
@@ -15,13 +15,15 @@ const ROWS: [&str; 9] = [
     "grain, over its usual price",
     "food won a day by a hand on the land, meals",
     "upgrades on a workshop of the land",
-    "land's room in use, %",
+    "farms' room in use, %",
+    "grain made, % of what the ground could bear",
 ];
 
 fn look(w: &World, start: f64) -> [f64; ROWS.len()] {
     let foods: Vec<usize> = (0..w.config.goods.len()).filter(|&g| w.config.goods[g].food > 0.0).collect();
     let grain = w.config.goods.iter().position(|g| g.name == "grain").expect("grain");
     let (mut people, mut towns, mut dear) = (0.0, 0.0, 0.0);
+    let (mut ground, mut tilled) = (0.0, 0.0);
     let mut pay = [[0.0; 2]; 3];
     let (mut won, mut hands, mut ups, mut shops, mut made, mut room) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     for (s, town) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
@@ -38,6 +40,12 @@ fn look(w: &World, start: f64) -> [f64; ROWS.len()] {
                 pay[kind][1] += group.people;
             }
         }
+        // Crops that share the same ground are each counted at the whole of it,
+        // so this is told by the grain farms alone.
+        for (r, _) in w.config.recipes.iter().enumerate().filter(|(_, r)| r.output == "grain" && !r.land.is_empty()) {
+            ground += w.holdings[s].land[r] * w.config.goods[grain].food;
+            tilled += town.sites.iter().filter(|x| x.recipe == r).map(|x| x.made).sum::<f64>() * w.config.goods[grain].food;
+        }
         for (k, site) in town.sites.iter().enumerate() {
             let recipe = &w.config.recipes[site.recipe];
             let food = w.config.goods.iter().find(|g| g.name == recipe.output).map_or(0.0, |g| g.food);
@@ -52,7 +60,7 @@ fn look(w: &World, start: f64) -> [f64; ROWS.len()] {
         }
     }
     let buys = |k: usize| pay[k][0] / f64::max(pay[k][1], 1e-9);
-    [people / start, towns, buys(0), buys(1), buys(2), dear / people, won / f64::max(hands, 1e-9), ups / f64::max(shops, 1.0), 100.0 * made / f64::max(room, 1e-9)]
+    [people / start, towns, buys(0), buys(1), buys(2), dear / people, won / f64::max(hands, 1e-9), ups / f64::max(shops, 1.0), 100.0 * made / f64::max(room, 1e-9), 100.0 * tilled / f64::max(ground, 1e-9)]
 }
 
 fn main() {
