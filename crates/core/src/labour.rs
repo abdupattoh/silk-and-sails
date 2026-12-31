@@ -592,7 +592,7 @@ impl World {
         let (paid, spent) = self.at_the_stall(s, price, cost);
         // Growers of food eat of it before they share or sell, and need not buy that.
         let food = self.config.goods[output].food;
-        let table = if food > 0.0 { (made * self.config.market.own_food).min(1.0 / (food * self.at_work_share())) } else { 0.0 };
+        let table = if food > 0.0 { (made * self.config.market.own_food).min(self.config.goods[output].own_share / (food * self.at_work_share())) } else { 0.0 };
         ((paid - spent).max(0.0) * (made - table) * own + (price - cost).max(0.0) * table) * self.at_work_share()
     }
 
@@ -766,6 +766,30 @@ mod crowded_crafts {
         let (none, some) = (farm(0.0), farm(0.75));
         assert!(none.0 > 0.0 && some.0 > none.0, "{none:?} {some:?}");
         assert_eq!(none.1, some.1);
+    }
+
+    #[test]
+    fn a_grower_lives_on_its_own_food_only_so_far() {
+        let kept = |own_share: f64| {
+            let (mut w, _) = town(|c| {
+                c.market.own_food = 0.75;
+                let fish = c.goods.iter().position(|g| g.name == "fresh fish").unwrap();
+                c.goods[fish].own_share = own_share;
+            });
+            (0..30).for_each(|_| w.step());
+            let waters = w.config.recipes.iter().position(|r| r.name == "fishery").unwrap();
+            let t = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).find_map(|s| {
+                let i = w.settlements[s].sites.iter().position(|x| x.recipe == waters && x.made > 1.0)?;
+                Some((s, i))
+            });
+            let (s, i) = t.expect("a town that fishes");
+            w.work(s);
+            let owners = w.owners(s).map_or(0.0, |k| w.settlements[s].groups[k].kept.1);
+            let g = &w.settlements[s].groups[i];
+            (g.kept.1 * w.config.goods[g.kept.0].food / g.people, owners)
+        };
+        let (all, some) = (kept(1.0), kept(0.17));
+        assert!(all.0 > 0.5 && (some.0 - 0.17).abs() < 1e-6, "{all:?} {some:?}");
     }
 
     /// How many join a workshop with no free place when servants are let go.

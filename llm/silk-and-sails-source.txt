@@ -1,10 +1,10 @@
-Version: v0.30.430
+Version: v0.30.431
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (121):
+Files here (122):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -61,6 +61,7 @@ Files here (121):
   crates/core/tests/suite/region.rs
   crates/core/examples/canary.rs
   crates/core/examples/diagnose.rs
+  crates/core/examples/diet.rs
   crates/core/examples/famine.rs
   crates/core/examples/money.rs
   crates/core/examples/owners.rs
@@ -127,7 +128,7 @@ Files here (121):
   docs/results/R-083-gate-m-diminishing-returns.md
   docs/results/R-082-gate-m-urban-graveyard.md
 
-Not here, but in llm/silk-and-sails-records.txt (271). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (272). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -274,6 +275,7 @@ Not here, but in llm/silk-and-sails-records.txt (271). They exist, and are not m
   trials/britain/b_cotton_by_date.toml
   trials/britain/c_wool_by_date.toml
   trials/britain/d_wheat_by_date.toml
+  trials/britain/e_meat_and_dairy.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -754,7 +756,7 @@ Order from D-032. Each step is done when the line says so.
 
 **Britain (D-077, D-078):** 1. The table in section 8 of the [benchmarks](historical_benchmarks.md): **in force** (D-079). 2. The 1400 candidate read against it, with no run: **done**, in the [check of section 8](reviews/2026-12-31-british-table-424.md). 3. `regions/britain.toml` and its opening of 1400: **built** (D-080). 4. One paired run, R-086: **read**; the opening is gone by 1600 (Q-090). 5. Then, each from its own source: trade over the sea (Q-086), builders (Q-085), what held hands on the land. What a new map must answer is in the [open questions](open_questions.md) (Q-083).
 
-**Land, diet and trade (D-082, D-083),** from the owner's [proposal](reviews/2026-12-31-land-and-diet-429.md), one at a time: goods that say what is in them, **built**; meat and dairy carved out of grain (Q-088), next; ploughland against pasture; raw cotton and dated wheat; then fodder crops, potatoes, coal with the hearth, tea and sugar. Waiting for a source: enclosure and the commons (Q-089). Drawings that follow from them, the proposal's G1 to G4, come after: hedges, herds, crofts and quays.
+**Land, diet and trade (D-082, D-083),** from the owner's [proposal](reviews/2026-12-31-land-and-diet-429.md), one at a time: goods that say what is in them, **built**; meat and dairy carved out of grain, **built, off** (D-084), short of England's amount until it is known why food is dear (Q-091); ploughland against pasture, next; raw cotton and dated wheat; then fodder crops, potatoes, coal with the hearth, tea and sugar. Waiting for a source: enclosure and the commons (Q-089). Drawings that follow from them, the proposal's G1 to G4, come after: hedges, herds, crofts and quays.
 
 **Then (D-031):** one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -1328,9 +1330,11 @@ Nothing at present.
 | Q-085 | **Where are the builders of 1400?** Counted apart for the first time (v0.30.425, 4 maps): some 0.3 in 100 workers in 1430, where some 4 in 100 men were in the building trades about 1600 and 8 about 1750 [ref: campop-industry]. In the 1850 pack there are 4. Crafts and industry as a whole are 11% in 1430, for 15 to 22, so builders may be a good part of what is missing. Likely causes, not looked into: country people put up their own houses, and nobody is paid to build churches, barns, mills, ships or roads. No source found yet for builders about 1400; the poll tax of 1381 would have them **A source is found:** carpenters 2.2% of all at work and masons 0.4% in 1379 to 1381 [ref: clark-1381, Table 6], tilers, thatchers and labourers not in it. So more than two in a hundred are missing in 1430. |
 | Q-086 | **What did England trade over the sea, how much, and when?** The British region keeps the pack's partners, with the pack's London called Antwerp: it buys wool and sells cloth, and Bruges sells cloth and salt and buys grain and timber. England by 1400 sold cloth, and later bought its timber. The owner's draft turns this round, with no source for the amounts. One series seen in summary: 28,290 sacks of wool a year in 1361–70 and 13,936 in 1401–10 [ref: munro-2011]; on our land that is 8 sacks or 27 units of 50 kg a day for the later, where the pack's market takes up to 90 units, some 3 times too many. To do: open the series for wool and cloth, set each offer from it by date (`from_year`, `until_year`), and only then grain and cotton after 1800. A partner has one price for each good for all time **Amounts can now go by date** (D-081), and cotton has them [ref: clark-british-ir, Table 1]: `trials/britain/b_cotton_by_date.toml`, not run. For food we have the two ends only: next to nothing in the 1700s and about two fifths of the food used in the 1860s by value [ref: clark-britannia, Table 2.2]. For between them [ref: irwin-chepeliev-2021] and [ref: sharp-2010] are to be opened. How our people would pay for it is open too: a partner sells only until it holds twice its credit in coin. **Wool and wheat are found:** wool sold abroad to 1500 [ref: munro-2011, Table 4] and wheat brought in from 1828 [ref: sharp-thesis, Table 3], written as `trials/britain/c_wool_by_date.toml` and `d_wheat_by_date.toml`, not run. Still wanted: cloth sold abroad from 1400, wheat from 1790 to 1828 in amounts, and prices abroad, which are guesses. **A slip put right in v0.30.430:** the three trials took a unit of a good for a whole sack or barrel. It is 50 kg, so wool and cotton were 3.3 times too few and wheat 2 times. Put right, the wheat of the 1860s is a quarter of what England's people would eat here, as the owner's audit had it. |
 | Q-087 | **Should relief for the hungry start with the Poor Law?** The pack pays relief in full from the realm's and the lords' chests from 1400 (`tax.relief_share` 1.0) and has alms besides, so England is as kind in 1430 as in 1730. By the owner's audit parish rates took 1 to 2% of income after 1601, and famine ended in England after 1623. To do: a source for what was given before and after, then relief by date |
-| Q-088 | **How is meat carved out of grain?** Animal foods gave 292 of 1,760 calories a head in 1420–29, 17%, and 11 to 13% in 1600 and 1700 [ref: broadberry-2010, Table 19]. A calorie of them was worth some 3 times one of grain in the 1690s and more in the 1450s, by Tables 9 and 19 there; the sum is ours. Known: with animals the farms must feed as many in all as now, so grain has to give less. Not known: how many hands and acres a herd took, which decides whether herding pays. Our sheep give 2.9 times England's wool as it is, 269 units a day by 1430 for 94 in 1400–09 (Table 7 there; 2 maps), so nothing can be laid on top of them |
+| Q-088 | **How is meat carved out of grain?** Animal foods gave 292 of 1,760 calories a head in 1420–29, 17%, and 11 to 13% in 1600 and 1700 [ref: broadberry-2010, Table 19]. A calorie of them was worth some 3 times one of grain in the 1690s and more in the 1450s, by Tables 9 and 19 there; the sum is ours. Known: with animals the farms must feed as many in all as now, so grain has to give less. **Found** (v0.30.431): a day with herds gave 0.31 of the food of a day at the plough about 1500, and grassland 0.12 of the food an acre [ref: allen-2005, Tables 1, 4 and 12]; built as a trial, `britain/e_meat_and_dairy` (D-084). The price of 3 times grain holds for 1400 too: the larger sum for the 1450s leans on one decade's mutton, and meat against crops moved little [ref: clark-agprice, appendix table 4]. Still guessed: how long it keeps, that herds give the same all year, and that rich and poor ate the same share. Our sheep give 2.9 times England's wool as it is, 269 units a day by 1430 for 94 in 1400–09 (Table 7 there; 2 maps), so nothing can be laid on top of them |
 | Q-089 | **How much of England was common, and who could use it?** 35% about 1500 (20 to 50), 27% about 1600, 22% about 1700 and 5% by 1830, most of it open fields and stinted pasture whose use was owned; free to all were under 5% [ref: clark-commons, Tables 6 and 9]. Others have far more: 55% open in 1500 by Wordie, not opened. The two differ on when it was enclosed as well: by Clark little from 1600 to 1750. And how much did the poor lose by it? |
 | Q-090 | **Why does no city pull ahead, though London opens as the one great town?** In R-086 the largest town holds 5.0% of people in 1600 and 3.3% in 1700, where London went from 5 to over 10. Not looked into: the crown spends where it sits, but little; one port is not better placed than the next; and nothing draws the trade of the whole country to one place |
+| Q-091 | **Why do our people eat so little meat?** With the herds of D-084 they get 6% of meals from it in 1420 and in 1450, where England had 17% (2 maps). Grain is 1.4 to 1.8 times its usual price, so in 1420 a day at the plough earns some 58 and a day with herds 34, and few have coin over once they have bread. England after the plague had land to spare and good pay. So the question may be why food is dear in our 1420, and not one of meat. Also: near a third of the meat made is not eaten, so it must spoil or lie in store; and grain between towns differs 18 times, not 6, by the 20th year |
+| Q-092 | **Do our people want too much cloth?** The pack's usual amount, 214 units a day for 4,460 heads, takes 274 of wool. England made 94 for as many people in 1400–09 [ref: broadberry-2010, Table 7] and sold 25 of it abroad [ref: munro-2011, Table 4]. So that much cloth can never be had from England's sheep, and "cloth wanted that was had" is too low by that in every British run. Linen is in our cloth and not in that wool, and how much there was is not known. Wanted: cloth used a head about 1400 |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -2283,6 +2287,10 @@ pub struct Good {
     /// Not eaten in Lent.
     #[serde(default)]
     pub meat: bool,
+    /// The most of their meals its own growers take from it, where they eat of
+    /// their own (`market.own_food`). A herdsman does not live on cheese alone.
+    #[serde(default = "one")]
+    pub own_share: f64,
     pub color: String,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
@@ -3951,6 +3959,9 @@ impl Config {
         }
         if !(0.0..1.0).contains(&p.hunger_from) {
             return Err("people: hunger_from must be from 0 to below 1".into());
+        }
+        if !self.goods.iter().all(|g| (0.0..=1.0).contains(&g.own_share)) {
+            return Err("good: own_share must be from 0 to 1".into());
         }
         if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0 && p.diet_dearer >= 1.0) {
             return Err("people: comfort_most and diet_dearer must be at least 1 and comfort_plenty positive".into());
@@ -7641,7 +7652,7 @@ impl World {
         let (paid, spent) = self.at_the_stall(s, price, cost);
         // Growers of food eat of it before they share or sell, and need not buy that.
         let food = self.config.goods[output].food;
-        let table = if food > 0.0 { (made * self.config.market.own_food).min(1.0 / (food * self.at_work_share())) } else { 0.0 };
+        let table = if food > 0.0 { (made * self.config.market.own_food).min(self.config.goods[output].own_share / (food * self.at_work_share())) } else { 0.0 };
         ((paid - spent).max(0.0) * (made - table) * own + (price - cost).max(0.0) * table) * self.at_work_share()
     }
 
@@ -7815,6 +7826,30 @@ mod crowded_crafts {
         let (none, some) = (farm(0.0), farm(0.75));
         assert!(none.0 > 0.0 && some.0 > none.0, "{none:?} {some:?}");
         assert_eq!(none.1, some.1);
+    }
+
+    #[test]
+    fn a_grower_lives_on_its_own_food_only_so_far() {
+        let kept = |own_share: f64| {
+            let (mut w, _) = town(|c| {
+                c.market.own_food = 0.75;
+                let fish = c.goods.iter().position(|g| g.name == "fresh fish").unwrap();
+                c.goods[fish].own_share = own_share;
+            });
+            (0..30).for_each(|_| w.step());
+            let waters = w.config.recipes.iter().position(|r| r.name == "fishery").unwrap();
+            let t = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).find_map(|s| {
+                let i = w.settlements[s].sites.iter().position(|x| x.recipe == waters && x.made > 1.0)?;
+                Some((s, i))
+            });
+            let (s, i) = t.expect("a town that fishes");
+            w.work(s);
+            let owners = w.owners(s).map_or(0.0, |k| w.settlements[s].groups[k].kept.1);
+            let g = &w.settlements[s].groups[i];
+            (g.kept.1 * w.config.goods[g.kept.0].food / g.people, owners)
+        };
+        let (all, some) = (kept(1.0), kept(0.17));
+        assert!(all.0 > 0.5 && (some.0 - 0.17).abs() < 1e-6, "{all:?} {some:?}");
     }
 
     /// How many join a workshop with no free place when servants are let go.
@@ -11829,12 +11864,13 @@ impl World {
             let food = self.config.goods[output].food;
             let sheaves = if food > 0.0 { self.cart_tithe(s, w, output, units) } else { 0.0 };
             let own = (units * self.config.market.own_food).min(units - sheaves);
-            let kept = if food > 0.0 { own.min(self.settlements[s].groups[w].people / food) } else { 0.0 };
+            let kept = if food > 0.0 { own.min(self.settlements[s].groups[w].people * self.config.goods[output].own_share / food) } else { 0.0 };
             self.settlements[s].groups[w].kept = (output, kept);
             // Counted as earned, or growing your own would look like poor work.
             self.settlements[s].groups[w].takings += kept * price;
             // Masters and yeomen eat at the table of the trades they live from.
-            let theirs = if kept > 0.0 { self.feed_owners(s, w, output, own - kept, price) } else { 0.0 };
+            let whole = self.config.goods[output].own_share >= 1.0;
+            let theirs = if kept > 0.0 && whole { self.feed_owners(s, w, output, own - kept, price) } else { 0.0 };
             let to_sell = units - sheaves - kept - theirs;
             let offered = if poor {
                 (to_sell + unsold - days * capacity).max(0.0)
@@ -11977,7 +12013,8 @@ impl World {
 
             // Meals first, always from whichever food is cheapest right now.
             let wanted = count * meals;
-            let mut eaten = own_store.min(wanted);
+            let mut eaten = own_store.min(wanted * self.config.goods[grown].own_share);
+            let own_part = if self.config.goods[grown].own_share < 1.0 { eaten } else { 0.0 };
             if eaten > 0.0 {
                 own_store -= eaten;
                 at_home += eaten;
@@ -11991,7 +12028,9 @@ impl World {
             at_home += picked;
             for k in 0..self.config.tiers[t].diet_ids.len() {
                 let (g, part) = self.config.tiers[t].diet_ids[k];
-                let (got, spent) = self.buy_liked_food(s, g, wanted * part, wanted - eaten, budget, lent);
+                // Less what they have had of it from their own.
+                let had = if g == grown { own_part } else { 0.0 };
+                let (got, spent) = self.buy_liked_food(s, g, (wanted * part - had).max(0.0), wanted - eaten, budget, lent);
                 budget -= spent;
                 eaten += got * self.config.goods[g].food;
                 meals_of[g] += got * self.config.goods[g].food;
@@ -21099,6 +21138,87 @@ fn main() {
             if x(1) > 0.0 {
                 println!("from over the sea: {:<14} {:>8.1} a day, listed at most {:.1} a day", good.name, x(0), x(1));
             }
+        }
+    }
+}
+
+===== FILE: crates/core/examples/diet.rs =====
+
+//! What people eat, food by food, what is made of each good and how many work at
+//! it. For the plan of land and diet (D-083), to be held against England's figures.
+//!
+//! Usage: diet PACK [OVERLAY...] [--maps N] [--at 1420,1500]
+
+use sim_core::{config::Config, World};
+
+struct Seen {
+    /// Per good: share of all meals eaten, units made a day, and its price at the
+    /// dearest tenth of towns, the middle and the cheapest tenth.
+    goods: Vec<[f64; 5]>,
+    /// Per recipe: share of all working hands.
+    hands: Vec<f64>,
+}
+
+fn main() {
+    let (mut files, mut maps, mut at) = (Vec::new(), 2u64, vec![1420i64]);
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "--maps" => maps = args.next().and_then(|x| x.parse().ok()).expect("a number"),
+            "--at" => at = args.next().expect("years").split(',').map(|x| x.parse().expect("a year")).collect(),
+            "--base-layer" => {}
+            _ => files.push(std::fs::read_to_string(&a).unwrap_or_else(|e| panic!("{a}: {e}"))),
+        }
+    }
+    let layers: Vec<&str> = files[1..].iter().map(String::as_str).collect();
+    let pack = Config::parse_layers(&files[0], &layers).expect("the pack and its layers");
+    let run = &|map: u64| {
+        let mut c = pack.clone();
+        c.seed += map;
+        let mut w = World::new(c);
+        let mut ends = Vec::new();
+        for &year in &at {
+            while w.year() < year - 5 {
+                w.step();
+            }
+            let (eaten, made, first) = (w.totals.eaten.clone(), w.totals.made.clone(), w.day);
+            while w.year() < year {
+                w.step();
+            }
+            let days = (w.day - first).max(1) as f64;
+            let meals: Vec<f64> = (0..eaten.len()).map(|g| (w.totals.eaten[g] - eaten[g]) * w.config.goods[g].food).collect();
+            let all: f64 = meals.iter().sum();
+            let goods = (0..meals.len())
+                .map(|g| {
+                    let [low, mean, high] = w.price_tenths(g);
+                    [100.0 * meals[g] / all.max(1e-9), (w.totals.made[g] - made[g]) / days, low, mean, high]
+                })
+                .collect();
+            let mut hands = vec![0.0; w.config.recipes.len()];
+            for t in w.settlements.iter().filter(|t| t.outside.is_none()) {
+                t.sites.iter().zip(&t.groups).for_each(|(x, g)| hands[x.recipe] += g.people);
+            }
+            let sum: f64 = w.settlements.iter().filter(|t| t.outside.is_none()).flat_map(|t| &t.groups).map(|g| g.people).sum();
+            hands.iter_mut().for_each(|h| *h *= 100.0 / sum.max(1e-9));
+            ends.push(Seen { goods, hands });
+        }
+        ends
+    };
+    let worlds: Vec<Vec<Seen>> = std::thread::scope(|s| {
+        let all: Vec<_> = (0..maps).map(|m| s.spawn(move || run(m))).collect();
+        all.into_iter().map(|h| h.join().expect("a world")).collect()
+    });
+    println!("{maps} maps, mean. Food: the five years before each date, gardens left out");
+    for (k, year) in at.iter().enumerate() {
+        let mean = |f: &dyn Fn(&Seen) -> f64| worlds.iter().map(|w| f(&w[k])).sum::<f64>() / maps as f64;
+        println!("\n{year}{:<18}{:>12}{:>14}{:>10}{:>8}{:>8}", "", "meals, %", "made a day", "cheapest", "mean", "dearest");
+        for (g, good) in pack.goods.iter().enumerate() {
+            let x: Vec<f64> = (0..5).map(|i| mean(&|s| s.goods[g][i])).collect();
+            println!("{:<22}{:>12.1}{:>14.1}{:>10.1}{:>8.1}{:>8.1}", good.name, x[0], x[1], x[2], x[3], x[4]);
+        }
+        println!("people living by, %");
+        for (r, recipe) in pack.recipes.iter().enumerate() {
+            println!("  {:<20}{:>12.1}", recipe.name, mean(&|s| s.hands[r]));
         }
     }
 }
@@ -36013,7 +36133,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
-| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). b to d are not run | several |
+| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). b to e have no long run | several |
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
@@ -36046,6 +36166,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-084 | v0.30.431 | agent, second step of D-083 | Meat, cheese and butter are one good, made by the herds that give the wool, and grain farms give them up: all farms together feed as many as before. Hands and ground are from Allen's tables, how much is eaten and the wool from Broadberry and others, the price from both them and Clark. In `trials/britain/e_meat_and_dairy.toml`, laid over dated wool. One new rule, `good.own_share`, off: herding families eat their own only as far as others do, or they would live on cheese alone. `examples/diet.rs` shows who eats and makes what. People eat a third of the meat they should (Q-091); nothing is moved for that (D-060). Fingerprints unchanged. | [question](open_questions.md) Q-088, Q-091, Q-092 | under test |
 | D-083 | v0.30.430 | owner's proposal of 31 December for land, diet and trade, checked | Taken up in this order, one switch at a time, each off until its run is read: 1. every good says what is counted in it, and goods not yet of their time are not listed: **built**. 2. Meat and dairy as one good, carved out of grain. 3. Ploughland against pasture, by rent. 4. Raw cotton as a good of its own, with dated wheat. 5. Fodder crops, potatoes, coal with the hearth, tea and sugar. The commons do not go in as a third share of the land, and enclosure and the croft allowance wait, as the source opened speaks against them. | [review](reviews/2026-12-31-land-and-diet-429.md), Q-088 to Q-090 | under test |
 | D-082 | v0.30.429 | owner | Meat, gardens and the like are wanted, to be seen as well as for the sums: "Even if it makes sim more difficult to tune, they are valuable to visualize." The owner's proposal is to come, and nothing is built before it. It will take the place of the part of D-081 that gives meat, dairy and beer no goods of their own. | owner's message | in force |
 | D-081 | v0.30.428 | agent, from the owner's audit of what Britain lacks | Trade over the sea can go by date, `outside.goods.daily_by_year`, off in the packs: amounts by year for our land as history had them, which never follow our own people, so that they can be taken from a source as printed. Meat, dairy and beer get no goods of their own; what stands for them is in section 8.5 of the benchmarks. Cotton is written as a trial and not run. Fingerprints unchanged. | [review](reviews/2026-12-31-british-gaps-427.md), Q-086 | under test |

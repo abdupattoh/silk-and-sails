@@ -175,12 +175,13 @@ impl World {
             let food = self.config.goods[output].food;
             let sheaves = if food > 0.0 { self.cart_tithe(s, w, output, units) } else { 0.0 };
             let own = (units * self.config.market.own_food).min(units - sheaves);
-            let kept = if food > 0.0 { own.min(self.settlements[s].groups[w].people / food) } else { 0.0 };
+            let kept = if food > 0.0 { own.min(self.settlements[s].groups[w].people * self.config.goods[output].own_share / food) } else { 0.0 };
             self.settlements[s].groups[w].kept = (output, kept);
             // Counted as earned, or growing your own would look like poor work.
             self.settlements[s].groups[w].takings += kept * price;
             // Masters and yeomen eat at the table of the trades they live from.
-            let theirs = if kept > 0.0 { self.feed_owners(s, w, output, own - kept, price) } else { 0.0 };
+            let whole = self.config.goods[output].own_share >= 1.0;
+            let theirs = if kept > 0.0 && whole { self.feed_owners(s, w, output, own - kept, price) } else { 0.0 };
             let to_sell = units - sheaves - kept - theirs;
             let offered = if poor {
                 (to_sell + unsold - days * capacity).max(0.0)
@@ -323,7 +324,8 @@ impl World {
 
             // Meals first, always from whichever food is cheapest right now.
             let wanted = count * meals;
-            let mut eaten = own_store.min(wanted);
+            let mut eaten = own_store.min(wanted * self.config.goods[grown].own_share);
+            let own_part = if self.config.goods[grown].own_share < 1.0 { eaten } else { 0.0 };
             if eaten > 0.0 {
                 own_store -= eaten;
                 at_home += eaten;
@@ -337,7 +339,9 @@ impl World {
             at_home += picked;
             for k in 0..self.config.tiers[t].diet_ids.len() {
                 let (g, part) = self.config.tiers[t].diet_ids[k];
-                let (got, spent) = self.buy_liked_food(s, g, wanted * part, wanted - eaten, budget, lent);
+                // Less what they have had of it from their own.
+                let had = if g == grown { own_part } else { 0.0 };
+                let (got, spent) = self.buy_liked_food(s, g, (wanted * part - had).max(0.0), wanted - eaten, budget, lent);
                 budget -= spent;
                 eaten += got * self.config.goods[g].food;
                 meals_of[g] += got * self.config.goods[g].food;

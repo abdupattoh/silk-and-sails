@@ -263,6 +263,10 @@ pub struct Good {
     /// Not eaten in Lent.
     #[serde(default)]
     pub meat: bool,
+    /// The most of their meals its own growers take from it, where they eat of
+    /// their own (`market.own_food`). A herdsman does not live on cheese alone.
+    #[serde(default = "one")]
+    pub own_share: f64,
     pub color: String,
     /// Looked up once, when the pack is read.
     #[serde(skip)]
@@ -1931,6 +1935,9 @@ impl Config {
         }
         if !(0.0..1.0).contains(&p.hunger_from) {
             return Err("people: hunger_from must be from 0 to below 1".into());
+        }
+        if !self.goods.iter().all(|g| (0.0..=1.0).contains(&g.own_share)) {
+            return Err("good: own_share must be from 0 to 1".into());
         }
         if !(p.comfort_most >= 1.0 && p.comfort_plenty > 0.0 && p.diet_dearer >= 1.0) {
             return Err("people: comfort_most and diet_dearer must be at least 1 and comfort_plenty positive".into());

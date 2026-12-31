@@ -180,6 +180,12 @@ what = "Not eaten in Lent."
 stands_for = "The church's fasts kept fish in demand and butchers idle for weeks in spring."
 basis = "broad"
 
+["good.own_share"]
+what = "The most of their meals its own growers take from it, where growers eat of their own."
+stands_for = "Farm families ate a mixed diet: those who kept herds sold or bartered most of the cheese and meat and ate bread like others."
+higher = "Herding or fishing families live more on what they make and buy less."
+basis = "engine"
+
 ["good.about"]
 what = "What a good stands for, shown when it is pointed at."
 stands_for = "What else is counted in it, so that nobody takes meat, beer or tin for forgotten. It changes only what is shown."

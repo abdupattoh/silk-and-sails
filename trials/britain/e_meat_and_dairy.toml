@@ -1,0 +1,77 @@
+# Meat, cheese and butter as one good, carved out of grain, with the wool from the same herds
+# (D-083, D-084, Q-088). Lay over a_opening_1400.toml and c_wool_by_date.toml.
+#
+# How much is eaten: 17% of calories, 292 of 1,760 in 1420-29 [ref: broadberry-2010, Table 19],
+# the same for every tier, as no source here tells them apart.
+# Hands: about 1500 herds took 3.9 days of work on each of 25 million acres and gave 664 calories a
+# head a day; ploughland took 10.4 on 12 million and gave 2,733 [ref: allen-2005, Tables 1, 4, 12].
+# So a day with herds gave 0.31 of the food of a day at the plough, and against the mean of all
+# farm days a herdsman makes 0.445 times as many meals and a ploughman 1.43. All the farms
+# together feed as many as before, by 4.7 units a hand (farming/a_mouths_fed.toml): 6.7 units for
+# grain, and 0.445 x 4.7 x 0.65 meals x 0.8, the farm's mean over the year, or 1.09, for herds.
+# Ground: herds had 0.243 of the food of the ploughland beside them (664 to 2,733), so that much on
+# plain and fertile ground; an acre all in grass gives 1.48 times what the 25 in 37 there do.
+# Wool: 17.57 million pounds a year in 1400-09 [ref: broadberry-2010, Table 7] is 94 units a day for
+# our land, and the animal foods of its people 740 meals: 0.125 to a meal. Allen's tables give 0.122.
+# Price: 3 times grain for each meal. 2.75 in 1691-1700 [ref: broadberry-2010, Tables 9 and 19], and
+# meat and dairy against grain stood 1.0 to 1.1 times as high in 1400 [ref: clark-agprice, app. table 4].
+# A unit is a meal for each of 100 people: 3,500 to 3,800 calories a kilo, as hard cheese.
+#
+# Guesses: it keeps as salted fish does; herds give the same all year, though milk came in summer and
+# beasts were killed in autumn; and people hold to it until it costs 3 times grain, its usual price.
+#
+# Set before any run (D-060). A check that set nothing: at these prices a day with herds earns 32 and
+# a day at the plough 32, though labour and prices come from different studies.
+# Foreseen: near half of farm hands with the herds (44% of farm days in Allen); wool down from 2.9
+# times England's to about 1; and so cloth dear and short, as our people buy some 3 times the cloth
+# that so much wool could make.
+# Checked at the start, 2 maps to 1420 and 1450, before any long run: 6% of meals, not 17; a third
+# of farm hands with the herds, not 44%; 45 and then 64 units of wool, under England's 94. Grain
+# stands at 1.4 to 1.8 times its usual price and meat under its own, so the plough pays better and
+# few can buy meat (Q-091). Left as set.
+[people]
+diet_dearer = 3.0
+
+[[good]]
+name = "grain"
+about = "All that is grown to eat: wheat, rye, barley, oats and pulses. The barley for ale and beer is in it too. Boiled as porridge where there is no bread."
+
+[[good]]
+name = "meat and dairy"
+about = "Mutton, beef and pork, cheese, butter and milk, by the food in them. Poultry, eggs and game are not counted. Hides are not in it either."
+icon = "barrel"
+base_price = 28.0
+spoil = 0.005
+bulk = 1.0
+food = 1.0
+own_share = 0.17
+color = "#b83232"
+
+[[good]]
+name = "wool"
+about = "Shorn from the same herds that give meat and cheese, for spinning."
+
+[[store]]
+name = "cellar"
+goods = ["bread", "fresh fish", "salted fish", "meat and dairy"]
+
+[[recipe]]
+name = "grain farm"
+per_worker = 6.7
+
+[[recipe]]
+name = "sheep pasture"
+output = "meat and dairy"
+workers = "herdsmen"
+land = { fertile = 4.55, plain = 1.77, hills = 2.62 }
+byproducts = { wool = 0.125 }
+per_head = 0.37
+per_worker = 1.09
+
+[[tier]]
+name = "burgher"
+diet = { "salted fish" = 0.2, "meat and dairy" = 0.17 }
+
+[[tier]]
+name = "commoner"
+diet = { "salted fish" = 0.1, "meat and dairy" = 0.17 }

@@ -1,8 +1,8 @@
-Version: v0.30.430
+Version: v0.30.431
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (271):
+Files here (272):
   .gitignore
   .ignore
   assets/README.md
@@ -149,6 +149,7 @@ Files here (271):
   trials/britain/b_cotton_by_date.toml
   trials/britain/c_wool_by_date.toml
   trials/britain/d_wheat_by_date.toml
+  trials/britain/e_meat_and_dairy.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -1045,6 +1046,7 @@ rule that is missing has not been checked, so take its shape for a guess (Q-073)
 | What a farm hand wins (`labour.land_weight`), land.rs | `per_worker x (hands on a tile / those of the first year) ^ -weight`, by town; a town founded later is held against the ground of all. With `labour.crowd_by_ground` each kind of field work is told by its own hands on its own ground | Labour and land in England, 1250 to 1870 [ref: bouscasse-2025, page 869]. Measured for a country, used here for each town | sourced |
 | Deaths from hunger (the packs), people.rs | in step with the meals the town misses | None, and sources speak against it: [ref: mokyr-ograda-2002], [ref: lee-1981] | guess |
 | Cottage gardens (`people.garden_share`), production.rs | `share x min(1, garden_heads / heads)` of all meals, after what was set by of one's own harvest | The share: [ref: dyer-1989], [ref: muldrew-2011], [ref: dyer-2006]. That it is the same in every season and year, and how it thins out in towns: none (Q-074) | guess |
+| What growers keep of their own food (`good.own_share`), production.rs | up to that share of their meals, the rest bought | Farm families ate a mixed diet; that they take the same share as everyone is ours, as no source here gives theirs | guess |
 | Trade over the sea by date (`outside.goods.daily_by_year`), config.rs | `a x (b / a) ^ share of the years gone by` between two readings; level outside them | Even growth, as growth rates are printed. The readings are sourced and what lies between them is not | broad |
 | Births (`people.births_per_year`), people.rs | in step with the share of meals had of late | Nearly straight with ln(calories) [ref: kasahara-li-2020, Figure 7]; they fall in dear years [ref: lee-1981], [ref: galloway-1988] | broad |
 | Plague by load (`event.spread_load`), hazard.rs | `1 - exp(-spreads x load / spread_load)` for each arrival | The law of independent chances [ref: wells-riley]. Splitting a load changes nothing, which is why it was chosen | broad |
@@ -1375,8 +1377,9 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 
 | Id | Study | What we take from it | Used by |
 | --- | --- | --- | --- |
+| `allen-2005` | Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005. [Link](https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09) | Table 1: about 1500, 12.0 million acres of ploughland with fallow, and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour. | [open_questions.md](../docs/open_questions.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml) |
 | `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.land_weight` |
-| `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md) |
+| `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml) |
 | `broadberry-2011` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf) | Table 6: England had 4.81 million people in 1348, 2.50 in 1377, 2.08 in 1400, 2.02 in 1430, 1.90 in 1450, 2.35 in 1522 and 2.83 in 1541. 'Full' is for this table; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [trials/britain/a_opening_1400.toml](../trials/britain/a_opening_1400.toml) |
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through. | [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [trials/farming/g_ground_as_in_history.toml](../trials/farming/g_ground_as_in_history.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.crowd_by_ground` |
 | `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | Men on the land: 69.6% in 1381, 67.1% in 1522, 44.1% about 1700, 41.9% about 1759, 34.5% about 1801, 27.2% in 1851 and 19.8% in 1871. All workers: 59.8, 58.1, 37.6, 36.0, 30.8, 23.5 and 16.9% (Tables 1 to 8). 43 in 100 people are at work to 1801 (Table 13). Women are taken to do 30% of all days worked, and their trades before 1800 are carried over from 1381 or from 1813-20. | [crates/core/src/measures.rs](../crates/core/src/measures.rs); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
@@ -1387,6 +1390,7 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 | `campop-towns` | Cambridge Group for the History of Population and Social Structure, 'urban society', Top of the Campops, 31 October 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/10/31/urban-society/) | London had some 180,000 people in 1600, about 5% of England, and 600,000 by 1700, over a tenth, when no other city passed 30,000; 10% in 1801. Norwich, the second, had 12,000 in 1520 and perhaps 30,000 by 1700. Over half of Britain lived in towns by 1851. | [historical_benchmarks.md](../docs/historical_benchmarks.md) |
 | `clark-1381` | Gregory Clark, '1381 and the Malthus delusion', working paper, University of California, Davis. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/England%201381.pdf) | From the poll taxes of 1379 to 1381, of all at work: cloth making 6.3%, clothing 3.2, clergy 5.0, brewers 2.5, carpenters 2.2, shoemakers 1.6, smiths 1.6, butchers 1.2, merchants 1.0, masons 0.4, labourers in towns 0.5; servants are set at 10 (Table 6). Table 6 and the text beside it were read. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md) |
 | `clark-2005` | Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005); his data file 'Wages 2014'. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/data.html) | Real day wages by decade, with 1400-09 as 1: farm workers 1.03 in the 1430s, 0.59 in the 1600s, 0.58 in the 1700s, 0.59 in the 1750s, 0.82 in the 1850s and 0.83 in the 1860s; building labourers 1.05, 0.65, 0.77, 0.78, 1.22 and 1.33. From the data file; the article itself was not opened. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
+| `clark-agprice` | Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf) | Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. 'Full' is for this table and the pages on pasture. | [open_questions.md](../docs/open_questions.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml) |
 | `clark-britannia` | Gregory Clark, 'What made Britannia great? How much of the rise of Britain to world dominance by 1850 does the Industrial Revolution explain?' (2006). [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Britgreat2006.pdf) | Imports as a share of the food, fuel and raw materials England used: 1% in 1700-09 and 53% in 1860-69. In millions of pounds in the 1860s: farms 107.2, net food imports 75.2, net raw materials 62.7, coal 17.5 (Table 2.2). In work on farms or in coal: 55% in the 1730s, 24% in the 1860s (Table 2.1). The tables and the text beside them were read. | [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md) |
 | `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | Raw cotton used in Britain: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 (Table 1); 90 million pounds of wool in 1760. Raw cotton cost 2.0 shillings a pound in 1784, 1.5 in 1812 and 0.6 in 1832 (Table 2). In 1860 65% of cotton goods were sold abroad. Tables 1 and 2 and the text beside them were read. | [open_questions.md](../docs/open_questions.md); [trials/britain/b_cotton_by_date.toml](../trials/britain/b_cotton_by_date.toml) |
 | `clark-commons` | Gregory Clark and Anthony Clark, 'Common rights in land in England, 1475-1839', working paper of January 2001, later in the Journal of Economic History 61 (2001). [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/commons.pdf) | Common land of any kind, by charity plots: 34.8% in 1475-1524 (20.0 to 49.7), 26.6 in 1575-1624, 21.5 in 1675-1724, 19.5 in 1725-74, 7.5 in 1775-1824 and 5.3 in 1825-39 (Table 6). It counts open fields and stinted pasture, whose use was owned. Waste free to all was 3.8% before 1750, at most 5 (Table 9). From 1600 to 1750 at most one acre was enclosed for every four that Parliament enclosed later. Tables 6 to 9 and the conclusions were read. | [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md) |
@@ -1485,7 +1489,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 369 settings, 14 are from sources, 5 have a source they do not fit yet, 73 rest on general knowledge, 240 are guesses, and 37 are devices of the model.
+Of 370 settings, 14 are from sources, 5 have a source they do not fit yet, 73 rest on general knowledge, 240 are guesses, and 38 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -1764,6 +1768,18 @@ cite = "E. A. Wrigley, R. S. Davies, J. E. Oeppen and R. S. Schofield, English P
 read = "unseen"
 gives = "Nothing yet."
 wanted = "People, births and deaths by five years, 1541 to 1871 (Q-080). The Population History of England 1541-1871 (1981), its Table A3.1 or A3.3, would do. Books only so far"
+
+[allen-2005]
+cite = "Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005"
+url = "https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09"
+read = "full"
+gives = "Table 1: about 1500, 12.0 million acres of ploughland with fallow, and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour."
+
+[clark-agprice]
+cite = "Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf"
+read = "full"
+gives = "Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. 'Full' is for this table and the pages on pasture."
 
 [allen-2001]
 cite = "Robert Allen, 'The great divergence in European wages and prices from the Middle Ages to the First World War', Explorations in Economic History 38 (2001)"
@@ -33499,6 +33515,12 @@ what = "Not eaten in Lent."
 stands_for = "The church's fasts kept fish in demand and butchers idle for weeks in spring."
 basis = "broad"
 
+["good.own_share"]
+what = "The most of their meals its own growers take from it, where growers eat of their own."
+stands_for = "Farm families ate a mixed diet: those who kept herds sold or bartered most of the cheese and meat and ate bread like others."
+higher = "Herding or fishing families live more on what they make and buy less."
+basis = "engine"
+
 ["good.about"]
 what = "What a good stands for, shown when it is pointed at."
 stands_for = "What else is counted in it, so that nobody takes meat, beer or tin for forgotten. It changes only what is shown."
@@ -36240,7 +36262,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). b to d are not run"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). b to e have no long run"
 
 [[trial]]
 file = "farming/"
@@ -39404,6 +39426,86 @@ grain = { price = 0.9, daily = 1890.0, daily_by_year = [[1835, 1890.0], [1845, 5
 name = "Bruges"
 [outside.goods]
 grain = { until_year = 1770 }
+
+===== FILE: trials/britain/e_meat_and_dairy.toml =====
+
+# Meat, cheese and butter as one good, carved out of grain, with the wool from the same herds
+# (D-083, D-084, Q-088). Lay over a_opening_1400.toml and c_wool_by_date.toml.
+#
+# How much is eaten: 17% of calories, 292 of 1,760 in 1420-29 [ref: broadberry-2010, Table 19],
+# the same for every tier, as no source here tells them apart.
+# Hands: about 1500 herds took 3.9 days of work on each of 25 million acres and gave 664 calories a
+# head a day; ploughland took 10.4 on 12 million and gave 2,733 [ref: allen-2005, Tables 1, 4, 12].
+# So a day with herds gave 0.31 of the food of a day at the plough, and against the mean of all
+# farm days a herdsman makes 0.445 times as many meals and a ploughman 1.43. All the farms
+# together feed as many as before, by 4.7 units a hand (farming/a_mouths_fed.toml): 6.7 units for
+# grain, and 0.445 x 4.7 x 0.65 meals x 0.8, the farm's mean over the year, or 1.09, for herds.
+# Ground: herds had 0.243 of the food of the ploughland beside them (664 to 2,733), so that much on
+# plain and fertile ground; an acre all in grass gives 1.48 times what the 25 in 37 there do.
+# Wool: 17.57 million pounds a year in 1400-09 [ref: broadberry-2010, Table 7] is 94 units a day for
+# our land, and the animal foods of its people 740 meals: 0.125 to a meal. Allen's tables give 0.122.
+# Price: 3 times grain for each meal. 2.75 in 1691-1700 [ref: broadberry-2010, Tables 9 and 19], and
+# meat and dairy against grain stood 1.0 to 1.1 times as high in 1400 [ref: clark-agprice, app. table 4].
+# A unit is a meal for each of 100 people: 3,500 to 3,800 calories a kilo, as hard cheese.
+#
+# Guesses: it keeps as salted fish does; herds give the same all year, though milk came in summer and
+# beasts were killed in autumn; and people hold to it until it costs 3 times grain, its usual price.
+#
+# Set before any run (D-060). A check that set nothing: at these prices a day with herds earns 32 and
+# a day at the plough 32, though labour and prices come from different studies.
+# Foreseen: near half of farm hands with the herds (44% of farm days in Allen); wool down from 2.9
+# times England's to about 1; and so cloth dear and short, as our people buy some 3 times the cloth
+# that so much wool could make.
+# Checked at the start, 2 maps to 1420 and 1450, before any long run: 6% of meals, not 17; a third
+# of farm hands with the herds, not 44%; 45 and then 64 units of wool, under England's 94. Grain
+# stands at 1.4 to 1.8 times its usual price and meat under its own, so the plough pays better and
+# few can buy meat (Q-091). Left as set.
+[people]
+diet_dearer = 3.0
+
+[[good]]
+name = "grain"
+about = "All that is grown to eat: wheat, rye, barley, oats and pulses. The barley for ale and beer is in it too. Boiled as porridge where there is no bread."
+
+[[good]]
+name = "meat and dairy"
+about = "Mutton, beef and pork, cheese, butter and milk, by the food in them. Poultry, eggs and game are not counted. Hides are not in it either."
+icon = "barrel"
+base_price = 28.0
+spoil = 0.005
+bulk = 1.0
+food = 1.0
+own_share = 0.17
+color = "#b83232"
+
+[[good]]
+name = "wool"
+about = "Shorn from the same herds that give meat and cheese, for spinning."
+
+[[store]]
+name = "cellar"
+goods = ["bread", "fresh fish", "salted fish", "meat and dairy"]
+
+[[recipe]]
+name = "grain farm"
+per_worker = 6.7
+
+[[recipe]]
+name = "sheep pasture"
+output = "meat and dairy"
+workers = "herdsmen"
+land = { fertile = 4.55, plain = 1.77, hills = 2.62 }
+byproducts = { wool = 0.125 }
+per_head = 0.37
+per_worker = 1.09
+
+[[tier]]
+name = "burgher"
+diet = { "salted fish" = 0.2, "meat and dairy" = 0.17 }
+
+[[tier]]
+name = "commoner"
+diet = { "salted fish" = 0.1, "meat and dairy" = 0.17 }
 
 ===== FILE: trials/bulk_ships.toml =====
 

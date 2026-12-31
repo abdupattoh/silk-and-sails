@@ -274,6 +274,18 @@ read = "unseen"
 gives = "Nothing yet."
 wanted = "People, births and deaths by five years, 1541 to 1871 (Q-080). The Population History of England 1541-1871 (1981), its Table A3.1 or A3.3, would do. Books only so far"
 
+[allen-2005]
+cite = "Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005"
+url = "https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09"
+read = "full"
+gives = "Table 1: about 1500, 12.0 million acres of ploughland with fallow, and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour."
+
+[clark-agprice]
+cite = "Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf"
+read = "full"
+gives = "Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. 'Full' is for this table and the pages on pasture."
+
 [allen-2001]
 cite = "Robert Allen, 'The great divergence in European wages and prices from the Middle Ages to the First World War', Explorations in Economic History 38 (2001)"
 read = "unseen"
