@@ -322,3 +322,43 @@ url = "https://conservationhandbooks.com/?p=2161"
 read = "summary"
 gives = "Woodland covered some 15% of England in 1086 and 10% by 1350."
 wanted = "The figure for 1350 in Rackham's Ancient Woodland or Trees and Woodland in the British Landscape, for the terrain of the British region (Q-083)"
+
+[clark-1381]
+cite = "Gregory Clark, '1381 and the Malthus delusion', working paper, University of California, Davis"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/England%201381.pdf"
+read = "full"
+gives = "From the poll taxes of 1379 to 1381, of all at work: cloth making 6.3%, clothing 3.2, clergy 5.0, brewers 2.5, carpenters 2.2, shoemakers 1.6, smiths 1.6, butchers 1.2, merchants 1.0, masons 0.4, labourers in towns 0.5; servants are set at 10 (Table 6). Table 6 and the text beside it were read."
+
+[clark-britannia]
+cite = "Gregory Clark, 'What made Britannia great? How much of the rise of Britain to world dominance by 1850 does the Industrial Revolution explain?' (2006)"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Britgreat2006.pdf"
+read = "full"
+gives = "Imports as a share of the food, fuel and raw materials England used: 1% in 1700-09 and 53% in 1860-69. In millions of pounds in the 1860s: farms 107.2, net food imports 75.2, net raw materials 62.7, coal 17.5 (Table 2.2). In work on farms or in coal: 55% in the 1730s, 24% in the 1860s (Table 2.1). The tables and the text beside them were read."
+
+[clark-british-ir]
+cite = "Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf"
+read = "full"
+gives = "Raw cotton used in Britain: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 (Table 1); 90 million pounds of wool in 1760. Raw cotton cost 2.0 shillings a pound in 1784, 1.5 in 1812 and 0.6 in 1832 (Table 2). In 1860 65% of cotton goods were sold abroad. Tables 1 and 2 and the text beside them were read."
+wanted = "Cotton and wool imports by year in Mitchell, British Historical Statistics, above all for 1780, 1820 and 1870 (Q-086)"
+
+[sharp-2010]
+cite = "Paul Sharp, '1846 and all that: the rise and fall of British wheat protection in the nineteenth century', Agricultural History Review 58 (2010), 76-94"
+url = "https://www.bahs.org.uk/AGHR/ARTICLES/58_1_4_Sharp.pdf"
+read = "unseen"
+gives = "Nothing yet; the address gives page not found."
+wanted = "Wheat brought in, by year, against what was grown at home, 1800 to 1870 (Q-086)"
+
+[irwin-chepeliev-2021]
+cite = "Douglas Irwin and Maksym Chepeliev, 'The economic consequences of Sir Robert Peel: a quantitative assessment of the repeal of the Corn Laws', Economic Journal (2021)"
+url = "https://www.nber.org/system/files/working_papers/w28142/w28142.pdf"
+read = "summary"
+gives = "Imports were about 15% of the wheat used in the 1830s and about 40% after 1849. Another summary has over 80% still grown at home in the 1850s, so the two do not agree."
+wanted = "Its table of wheat and flour by year, 1830 to 1860. The host is not allowed (Q-086)"
+
+[goodman-coal]
+cite = "Coal from Newcastle to London, after Goodman, in an extract of 'Forging Modernity' (Lutterworth)"
+url = "https://www.lutterworth.com/wp-content/uploads/extracts/forging-modernity-ch3.pdf"
+read = "summary"
+gives = "Metric tons a year: 15,000 in the middle of the 1500s, 27,000 in 1581-82, 68,000 in 1591-92, 144,000 in 1605-06 and 288,000 in 1637-38. Another writer has 32,000 in 1563 and 400,000 in the 1630s."
+wanted = "John Hatcher, The History of the British Coal Industry, volume 1 (1993), pages 487 to 495: output and shipments, 1560s to 1700 (Q-007)"

@@ -33,8 +33,8 @@ impl World {
         let market = &c.outside[k];
         let goods = c.goods.len();
         let listed = |g: usize| market.goods.get(&c.goods[g].name);
-        let target: Vec<f64> = (0..goods).map(|g| listed(g).map_or(1.0, |o| (o.daily * c.market.stock_days).max(1.0))).collect();
         let year = self.year();
+        let target: Vec<f64> = (0..goods).map(|g| listed(g).map_or(1.0, |o| (o.a_day(year, 1.0) * c.market.stock_days).max(1.0))).collect();
         let used: Vec<bool> = (0..goods).map(|g| listed(g).is_some_and(|o| o.open_in(year))).collect();
         let none = Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, hungry: 0.0, takings: 0.0, kept: (0, 0.0) };
         Settlement {
@@ -120,13 +120,16 @@ impl World {
             let Some(k) = self.settlements[s].outside else { continue };
             let market = &self.config.outside[k];
             let times = if market.scale_with_people { grown } else { 1.0 };
-            if market.scale_with_people && review {
+            if review {
                 let town = &mut self.settlements[s];
-                // It takes and holds more; no coin is made for it.
-                town.market_float = market.credit * times;
+                if market.scale_with_people {
+                    // It takes and holds more; no coin is made for it.
+                    town.market_float = market.credit * times;
+                }
                 for (g, good) in self.config.goods.iter().enumerate() {
-                    if let Some(offer) = market.goods.get(&good.name) {
-                        town.target[g] = (offer.daily * times * self.config.market.stock_days).max(1.0);
+                    let offer = market.goods.get(&good.name);
+                    if let Some(offer) = offer.filter(|o| market.scale_with_people || !o.daily_by_year.is_empty()) {
+                        town.target[g] = (offer.a_day(year, times) * self.config.market.stock_days).max(1.0);
                     }
                 }
             }
@@ -139,7 +142,7 @@ impl World {
                     self.totals.used[g] += std::mem::take(&mut town.stock[g]);
                     continue;
                 }
-                let mut most = offer.daily * times;
+                let mut most = offer.a_day(year, times);
                 let elastic = self.config.outside[k].elastic_supply;
                 if elastic > 0.0 {
                     let (aim, held) = (town.target[g].max(1.0), town.stock[g].max(1.0));
@@ -220,6 +223,26 @@ mod supply_that_answers {
         assert_eq!(on_sale(&mut w, 1402), (true, true));
         assert_eq!(on_sale(&mut w, 1403), (true, true));
         assert_eq!(on_sale(&mut w, 1404), (false, false));
+    }
+
+    #[test]
+    fn a_dated_trade_keeps_to_its_amounts_however_many_we_are() {
+        let (mut w, s, salt) = abroad(|o| {
+            o.scale_with_people = true;
+            if let Some(offer) = o.goods.get_mut("salt") {
+                offer.daily_by_year = vec![(1410, 10.0), (1430, 40.0)];
+            }
+        });
+        w.first_people /= 3;
+        let days = w.config.market.stock_days;
+        for (year, daily) in [(1405, 10.0), (1410, 10.0), (1420, 20.0), (1430, 40.0), (1500, 40.0)] {
+            w.day = (year - 1400) as u64 * w.config.seasons.year_days;
+            w.day = w.day.next_multiple_of(30);
+            w.settlements[s].stock[salt] = 0.0;
+            w.trade_abroad();
+            assert!((w.settlements[s].stock[salt] - daily).abs() < 1e-6, "{year}");
+            assert!((w.settlements[s].target[salt] - daily * days).abs() < 1e-6, "{year}");
+        }
     }
 
     #[test]

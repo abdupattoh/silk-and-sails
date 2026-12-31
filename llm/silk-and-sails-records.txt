@@ -1,8 +1,8 @@
-Version: v0.30.427
+Version: v0.30.428
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (239):
+Files here (241):
   .gitignore
   .ignore
   assets/README.md
@@ -106,6 +106,7 @@ Files here (239):
   docs/reviews/2026-12-31-britain-plan-419.md
   docs/reviews/2026-12-31-britain-region-425.md
   docs/reviews/2026-12-31-britain-split-409.md
+  docs/reviews/2026-12-31-british-gaps-427.md
   docs/reviews/2026-12-31-british-table-424.md
   docs/reviews/2026-12-31-diminishing-returns-409.md
   docs/reviews/2026-12-31-famine-sources-397.md
@@ -139,6 +140,7 @@ Files here (239):
   trials/bread/b_free_places.toml
   trials/bread/c_true_margin.toml
   trials/bread/with_steps_4_and_5.toml
+  trials/britain/b_cotton_by_date.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -1013,6 +1015,7 @@ rule that is missing has not been checked, so take its shape for a guess (Q-073)
 | What a farm hand wins (`labour.land_weight`), land.rs | `per_worker x (hands on a tile / those of the first year) ^ -weight`, by town; a town founded later is held against the ground of all. With `labour.crowd_by_ground` each kind of field work is told by its own hands on its own ground | Labour and land in England, 1250 to 1870 [ref: bouscasse-2025, page 869]. Measured for a country, used here for each town | sourced |
 | Deaths from hunger (the packs), people.rs | in step with the meals the town misses | None, and sources speak against it: [ref: mokyr-ograda-2002], [ref: lee-1981] | guess |
 | Cottage gardens (`people.garden_share`), production.rs | `share x min(1, garden_heads / heads)` of all meals, after what was set by of one's own harvest | The share: [ref: dyer-1989], [ref: muldrew-2011], [ref: dyer-2006]. That it is the same in every season and year, and how it thins out in towns: none (Q-074) | guess |
+| Trade over the sea by date (`outside.goods.daily_by_year`), config.rs | `a x (b / a) ^ share of the years gone by` between two readings; level outside them | Even growth, as growth rates are printed. The readings are sourced and what lies between them is not | broad |
 | Births (`people.births_per_year`), people.rs | in step with the share of meals had of late | Nearly straight with ln(calories) [ref: kasahara-li-2020, Figure 7]; they fall in dear years [ref: lee-1981], [ref: galloway-1988] | broad |
 | Plague by load (`event.spread_load`), hazard.rs | `1 - exp(-spreads x load / spread_load)` for each arrival | The law of independent chances [ref: wells-riley]. Splitting a load changes nothing, which is why it was chosen | broad |
 | Plague by vehicle (the packs), hazard.rs | the same chance for each vehicle | None. It makes four carts four times as dangerous as one wagon with their load (Q-069) | guess |
@@ -1352,7 +1355,10 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 | `campop-people` | Jim Oeppen, 'What was the size of the English population before the first census in 1801', Top of the Campops, 11 July 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/07/11/size-of-the-english-population/) | More people left England than came, by 1 to 2 in 1,000 a year. From 1541 to 1851 births moved numbers more than deaths did, and epidemics left small and passing marks. The totals are in a figure, not in a table. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
 | `campop-services` | Cambridge Group for the History of Population and Social Structure, 'service sector', Top of the Campops, 16 January 2025. [Link](https://www.campop.geog.cam.ac.uk/blog/2025/01/16/service-sector/) | Men at work in services and transport: about 4% in 1381, 7.5% in 1601, 11.6% in 1701, 14.6% in 1761, 15% in 1801 and 36% in 1901. | [historical_benchmarks.md](../docs/historical_benchmarks.md) |
 | `campop-towns` | Cambridge Group for the History of Population and Social Structure, 'urban society', Top of the Campops, 31 October 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/10/31/urban-society/) | London had some 180,000 people in 1600, about 5% of England, and 600,000 by 1700, over a tenth, when no other city passed 30,000; 10% in 1801. Norwich, the second, had 12,000 in 1520 and perhaps 30,000 by 1700. Over half of Britain lived in towns by 1851. | [historical_benchmarks.md](../docs/historical_benchmarks.md) |
+| `clark-1381` | Gregory Clark, '1381 and the Malthus delusion', working paper, University of California, Davis. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/England%201381.pdf) | From the poll taxes of 1379 to 1381, of all at work: cloth making 6.3%, clothing 3.2, clergy 5.0, brewers 2.5, carpenters 2.2, shoemakers 1.6, smiths 1.6, butchers 1.2, merchants 1.0, masons 0.4, labourers in towns 0.5; servants are set at 10 (Table 6). Table 6 and the text beside it were read. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md) |
 | `clark-2005` | Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005); his data file 'Wages 2014'. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/data.html) | Real day wages by decade, with 1400-09 as 1: farm workers 1.03 in the 1430s, 0.59 in the 1600s, 0.58 in the 1700s, 0.59 in the 1750s, 0.82 in the 1850s and 0.83 in the 1860s; building labourers 1.05, 0.65, 0.77, 0.78, 1.22 and 1.33. From the data file; the article itself was not opened. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
+| `clark-britannia` | Gregory Clark, 'What made Britannia great? How much of the rise of Britain to world dominance by 1850 does the Industrial Revolution explain?' (2006). [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Britgreat2006.pdf) | Imports as a share of the food, fuel and raw materials England used: 1% in 1700-09 and 53% in 1860-69. In millions of pounds in the 1860s: farms 107.2, net food imports 75.2, net raw materials 62.7, coal 17.5 (Table 2.2). In work on farms or in coal: 55% in the 1730s, 24% in the 1860s (Table 2.1). The tables and the text beside them were read. | [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md) |
+| `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | Raw cotton used in Britain: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 (Table 1); 90 million pounds of wool in 1760. Raw cotton cost 2.0 shillings a pound in 1784, 1.5 in 1812 and 0.6 in 1832 (Table 2). In 1860 65% of cotton goods were sold abroad. Tables 1 and 2 and the text beside them were read. | [open_questions.md](../docs/open_questions.md); [trials/britain/b_cotton_by_date.toml](../trials/britain/b_cotton_by_date.toml) |
 | `clark-markets-1999` | Gregory Clark, 'Markets and economic growth: the grain market of medieval England', working paper, University of California, Davis. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/market99.pdf) | Between harvests wheat and rye rose at a rate a year of 12.5% (6.9 to 18.4) before 1350, 9.2% (3.6 to 15.1) from 1350 to 1599 and 6.6% (1.7 to 11.7) from 1600 to 1703; oats 13.7 and 28.0% in the last two (Table 4). He calls the 27 to 43% of McCloskey and Nash too high. Storing costs up to 5% of the price a year. Over 171 manors, 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's, 27 lower and 6 higher; carriage made some 20% of the price in differences (Table 3). Tables 3 and 4 and the text beside them were read. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
 | `davenport-2019` | Romola Davenport, 'Urbanisation and mortality in Britain, c.1800-1850', Economic History Review (2019), open access manuscript. [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportechr2019foropenaccess.pdf) | By c.1800 cities in Britain and parts of north-west Europe could keep up and increase their numbers by themselves. Manchester's inner districts 35 deaths in 1,000 in 1837-44, against 21 in its rural ones. | [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
 | `davenport-2020` | Romola Davenport, 'Mortality, migration and epidemiological change in English cities, 1600-1870', author's manuscript (about 2020). [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportsubmitted.pdf) | More burials than baptisms in towns, above all c.1650-1770 (page 6). Life expectancy at birth 37 to 40 in the early 1600s, worse c.1650-1740, better after, level c.1820-70. By the mid-19th century even the worst cities grew by themselves. | [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
@@ -1379,7 +1385,9 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 | `crafts-mills-2020` | Nicholas Crafts and Terence Mills, 'The race between population and technology: real wages in the first industrial revolution', Warwick Economics Research Papers 1298 (2020). [Link](https://wrap.warwick.ac.uk/id/eprint/140880/1/WRAP-race-between-population-technology-real-wages-first-industrial-revolution-Crafts-2020.pdf) | England: births rose 0.90% for each 1% on real earnings in 1570-1760, and 0.54% in 1761-1850. People could grow by about 0.42 to 0.47% a year to 1800 without real wages falling. From a search summary, its site being blocked here. | [crates/core/examples/pay.rs](../crates/core/examples/pay.rs); [open_questions.md](../docs/open_questions.md) |
 | `dyer-2006` | Christopher Dyer, 'Gardens and Garden Produce in the Later Middle Ages', in Woolgar, Serjeantson and Waldron (eds), Food in Medieval England: Diet and Nutrition (Oxford, 2006), 27-40. [Link](https://www.karelsavry.us/medieval/gardens_and_garden_produce_in_the_later_middle_ages.html) | Gardens were commonplace and not a major component of the diet, though more of it for the poor. Grain was over 80% of food allowances (Dyer, from another summary). | [formulas.md](../docs/formulas.md); [trials/farming/d_cottage_gardens.toml](../trials/farming/d_cottage_gardens.toml); setting `people.garden_share` |
 | `galloway-1988` | Patrick Galloway, 'Basic patterns in annual variations in fertility, nuptiality, mortality, and prices in pre-industrial Europe', Population Studies 42 (1988). | Births fall when grain is dear, by 0.1 to 0.3% for each 1%. The title is from memory. | [formulas.md](../docs/formulas.md) |
+| `goodman-coal` | Coal from Newcastle to London, after Goodman, in an extract of 'Forging Modernity' (Lutterworth). [Link](https://www.lutterworth.com/wp-content/uploads/extracts/forging-modernity-ch3.pdf) | Metric tons a year: 15,000 in the middle of the 1500s, 27,000 in 1581-82, 68,000 in 1591-92, 144,000 in 1605-06 and 288,000 in 1637-38. Another writer has 32,000 in 1563 and 400,000 in the 1630s. | [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md) |
 | `holm-2024` | Poul Holm, Patrick Hayes and John Nicholls on marine catches 1500-1899, Ambio (2024). [Link](https://link.springer.com/article/10.1007/s13280-023-01939-9) | Atlantic Europe ate a steady 10 to 15 kg of sea fish a head a year from 1500 to 1899. | [trials/fish/a_catch_as_in_history.toml](../trials/fish/a_catch_as_in_history.toml) |
+| `irwin-chepeliev-2021` | Douglas Irwin and Maksym Chepeliev, 'The economic consequences of Sir Robert Peel: a quantitative assessment of the repeal of the Corn Laws', Economic Journal (2021). [Link](https://www.nber.org/system/files/working_papers/w28142/w28142.pdf) | Imports were about 15% of the wheat used in the 1830s and about 40% after 1849. Another summary has over 80% still grown at home in the 1850s, so the two do not agree. | [open_questions.md](../docs/open_questions.md) |
 | `lee-1981` | Ronald Lee, 'Short-term variation: vital rates, prices and weather', in Wrigley and Schofield, The Population History of England 1541-1871 (1981). | Deaths followed the price of wheat weakly, but sharply in the dearest years; births fell in dear years. | [formulas.md](../docs/formulas.md) |
 | `mccloskey-nash-1984` | Donald McCloskey and John Nash, 'Corn at interest: the extent and cost of grain storage in medieval England', American Economic Review 74 (1984). [Link](http://deirdremccloskey.org/docs/graham/nash.pdf) | Wheat rose by 27 to 43% from harvest to summer before 1400; 8.4% (standard error 3.7) from November to August in 1618 to 1644. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
 | `mokyr-ograda-2002` | Joel Mokyr and Cormac O Grada, 'What do people die of during famines: the Great Irish Famine in comparative perspective', European Review of Economic History 6 (2002), 339-363. [Link](https://faculty.wcas.northwestern.edu/jmokyr/mogbeag.pdf) | A threshold between want and famine; most famine dead die of its fevers. | [formulas.md](../docs/formulas.md); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml) |
@@ -1421,13 +1429,17 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | read | The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page |
 | `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | read | The printed version, as its figures may differ from the working paper's. The copy at pureadmin.qub.ac.uk answered 503; LSE sends on to researchonline.lse.ac.uk, which is not allowed |
 | `campbell-2000` | Bruce Campbell, English Seigniorial Agriculture 1250-1450 (Cambridge, 2000). | not seen | Yields on rich and poor soil, and hands on pasture against tillage (Q-077, Q-079) |
+| `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | read | Cotton and wool imports by year in Mitchell, British Historical Statistics, above all for 1780, 1820 and 1870 (Q-086) |
 | `dyer-2006` | Christopher Dyer, 'Gardens and Garden Produce in the Later Middle Ages', in Woolgar, Serjeantson and Waldron (eds), Food in Medieval England: Diet and Nutrition (Oxford, 2006), 27-40. [Link](https://www.karelsavry.us/medieval/gardens_and_garden_produce_in_the_later_middle_ages.html) | from a search summary only | Yields of cottage gardens, and how far they failed with the harvest (Q-074). Only a summary was seen |
+| `goodman-coal` | Coal from Newcastle to London, after Goodman, in an extract of 'Forging Modernity' (Lutterworth). [Link](https://www.lutterworth.com/wp-content/uploads/extracts/forging-modernity-ch3.pdf) | from a search summary only | John Hatcher, The History of the British Coal Industry, volume 1 (1993), pages 487 to 495: output and shipments, 1560s to 1700 (Q-007) |
+| `irwin-chepeliev-2021` | Douglas Irwin and Maksym Chepeliev, 'The economic consequences of Sir Robert Peel: a quantitative assessment of the repeal of the Corn Laws', Economic Journal (2021). [Link](https://www.nber.org/system/files/working_papers/w28142/w28142.pdf) | from a search summary only | Its table of wheat and flour by year, 1830 to 1860. The host is not allowed (Q-086) |
 | `jacks-2005` | David Jacks, 'Intra- and international commodity market integration in the Atlantic economy, 1800-1913', Explorations in Economic History 42 (2005). | not seen | How far grain prices differ between English towns after 1800 (Q-066) |
 | `mccloskey-nash-1984` | Donald McCloskey and John Nash, 'Corn at interest: the extent and cost of grain storage in medieval England', American Economic Review 74 (1984). [Link](http://deirdremccloskey.org/docs/graham/nash.pdf) | from a search summary only | The rise by month. Its host does not answer. Of less weight now, as Clark finds its figure for before 1400 too high [ref: clark-markets-1999] |
 | `munro-2011` | John Munro, working paper tecipa-440, Department of Economics, University of Toronto (17 October 2011), from Carus-Wilson and Coleman, England's Export Trade 1275-1547 (Oxford, 1963). [Link](https://www.economics.utoronto.ca/workingPapers/tecipa-440.pdf) | from a search summary only | Wool and cloth sent abroad by decade, to set the trade of the British region (Q-086). Host not allowed |
 | `pfister-2022` | Ulrich Pfister, 'Economic growth in Germany, 1500-1850', Journal of Economic History 82 (2022). | not seen | People, towns and work in Germany by half century, for Central Europe as a check on the engine (D-077) |
 | `poll-tax-1377` | The poll tax of 1377, in Alan Dyer, 'Ranking lists of English medieval towns', The Cambridge Urban History of Britain, volume 1 (2000), 747-770. | from a search summary only | The ranking lists themselves, for how many towns of each size there were about 1400 (Q-083). A free copy was not looked for beyond one search |
 | `rackham-woodland` | Oliver Rackham on the woods of England, as given by a woodland handbook. [Link](https://conservationhandbooks.com/?p=2161) | from a search summary only | The figure for 1350 in Rackham's Ancient Woodland or Trees and Woodland in the British Landscape, for the terrain of the British region (Q-083) |
+| `sharp-2010` | Paul Sharp, '1846 and all that: the rise and fall of British wheat protection in the nineteenth century', Agricultural History Review 58 (2010), 76-94. [Link](https://www.bahs.org.uk/AGHR/ARTICLES/58_1_4_Sharp.pdf) | not seen | Wheat brought in, by year, against what was grown at home, 1800 to 1870 (Q-086) |
 | `slavin-great-famine` | Philip Slavin on the crops of 1315-17, as given in 'Great Famine of 1315-1317', Wikipedia. [Link](https://en.wikipedia.org/wiki/Great_Famine_of_1315%E2%80%931317) | from a search summary only | Slavin's own book or papers, in place of the encyclopedia: crop by crop for 1315 to 1317 |
 | `wrigley-2010` | E. A. Wrigley, Energy and the English Industrial Revolution (Cambridge, 2010), Table 3.2. | from a search summary only | Table 3.2 itself, or Table 2 of Wrigley 1985 ('Urban growth and agricultural change'), for towns and for London, 1520 to 1800. The copy found is on a host we may not reach |
 | `wrigley-counties` | Tony Wrigley, 'English county populations in the later eighteenth century', working paper, Cambridge Group for the History of Population and Social Structure. [Link](https://www.campop.geog.cam.ac.uk/research/occupations/outputs/preliminary/paper9.pdf) | read | The years over the columns are read from the text around the table; the county figures serve if we ever map one region of England |
@@ -1435,7 +1447,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 367 settings, 14 are from sources, 5 have a source they do not fit yet, 73 rest on general knowledge, 240 are guesses, and 35 are devices of the model.
+Of 368 settings, 14 are from sources, 5 have a source they do not fit yet, 73 rest on general knowledge, 240 are guesses, and 36 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -1763,6 +1775,46 @@ url = "https://conservationhandbooks.com/?p=2161"
 read = "summary"
 gives = "Woodland covered some 15% of England in 1086 and 10% by 1350."
 wanted = "The figure for 1350 in Rackham's Ancient Woodland or Trees and Woodland in the British Landscape, for the terrain of the British region (Q-083)"
+
+[clark-1381]
+cite = "Gregory Clark, '1381 and the Malthus delusion', working paper, University of California, Davis"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/England%201381.pdf"
+read = "full"
+gives = "From the poll taxes of 1379 to 1381, of all at work: cloth making 6.3%, clothing 3.2, clergy 5.0, brewers 2.5, carpenters 2.2, shoemakers 1.6, smiths 1.6, butchers 1.2, merchants 1.0, masons 0.4, labourers in towns 0.5; servants are set at 10 (Table 6). Table 6 and the text beside it were read."
+
+[clark-britannia]
+cite = "Gregory Clark, 'What made Britannia great? How much of the rise of Britain to world dominance by 1850 does the Industrial Revolution explain?' (2006)"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Britgreat2006.pdf"
+read = "full"
+gives = "Imports as a share of the food, fuel and raw materials England used: 1% in 1700-09 and 53% in 1860-69. In millions of pounds in the 1860s: farms 107.2, net food imports 75.2, net raw materials 62.7, coal 17.5 (Table 2.2). In work on farms or in coal: 55% in the 1730s, 24% in the 1860s (Table 2.1). The tables and the text beside them were read."
+
+[clark-british-ir]
+cite = "Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf"
+read = "full"
+gives = "Raw cotton used in Britain: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 (Table 1); 90 million pounds of wool in 1760. Raw cotton cost 2.0 shillings a pound in 1784, 1.5 in 1812 and 0.6 in 1832 (Table 2). In 1860 65% of cotton goods were sold abroad. Tables 1 and 2 and the text beside them were read."
+wanted = "Cotton and wool imports by year in Mitchell, British Historical Statistics, above all for 1780, 1820 and 1870 (Q-086)"
+
+[sharp-2010]
+cite = "Paul Sharp, '1846 and all that: the rise and fall of British wheat protection in the nineteenth century', Agricultural History Review 58 (2010), 76-94"
+url = "https://www.bahs.org.uk/AGHR/ARTICLES/58_1_4_Sharp.pdf"
+read = "unseen"
+gives = "Nothing yet; the address gives page not found."
+wanted = "Wheat brought in, by year, against what was grown at home, 1800 to 1870 (Q-086)"
+
+[irwin-chepeliev-2021]
+cite = "Douglas Irwin and Maksym Chepeliev, 'The economic consequences of Sir Robert Peel: a quantitative assessment of the repeal of the Corn Laws', Economic Journal (2021)"
+url = "https://www.nber.org/system/files/working_papers/w28142/w28142.pdf"
+read = "summary"
+gives = "Imports were about 15% of the wheat used in the 1830s and about 40% after 1849. Another summary has over 80% still grown at home in the 1850s, so the two do not agree."
+wanted = "Its table of wheat and flour by year, 1830 to 1860. The host is not allowed (Q-086)"
+
+[goodman-coal]
+cite = "Coal from Newcastle to London, after Goodman, in an extract of 'Forging Modernity' (Lutterworth)"
+url = "https://www.lutterworth.com/wp-content/uploads/extracts/forging-modernity-ch3.pdf"
+read = "summary"
+gives = "Metric tons a year: 15,000 in the middle of the 1500s, 27,000 in 1581-82, 68,000 in 1591-92, 144,000 in 1605-06 and 288,000 in 1637-38. Another writer has 32,000 in 1563 and 400,000 in the 1630s."
+wanted = "John Hatcher, The History of the British Coal Industry, volume 1 (1993), pages 487 to 495: output and shipments, 1560s to 1700 (Q-007)"
 
 ===== FILE: docs/results/R-001-speed-fingerprints.md =====
 
@@ -32581,6 +32633,51 @@ These come before any fine tuning, and the split does not touch them. Figures ar
 - [ref: benchmarks-2] and [ref: benchmarks-3]: our own benchmark tables, sent by the owner. Most of the studies behind them have not been opened here.
 - [R-083](../results/R-083-gate-m-diminishing-returns.md) and [R-063](../results/R-063-better-wages-only.md): our own runs.
 
+===== FILE: docs/reviews/2026-12-31-british-gaps-427.md =====
+
+# Check of "British Simulation: Missing Elements, Embedded Assumptions and Proposals"
+
+The owner sent this audit on 31 December 2026. It was read against v0.30.427 and the British candidate, which is the bundle R-086 runs. **It holds in the main:** few new goods, and dated trade over the sea as the one large thing missing. Parts of it describe an older version.
+
+## Already so
+
+| Proposal | Now |
+| --- | --- |
+| Builders counted with industry | since v0.30.425 |
+| No wool or grain from Danzig in 1400 | never in the region as built (D-080) |
+| `from_year` and `until_year` for goods abroad | since v0.30.383 (D-054) |
+| No serfdom of 1550 to 1807 in Britain | no ties of any kind are in the candidate; `trials/bonds/` is not laid. R-057 found that they matter little |
+| Room for crafts to grow with the town, `free_craft_scale` | built, off. R-008 found no gain in 1850; not tried over centuries |
+| Better farming from 1600 | tried, `trials/farming/i_methods_from_1600.toml`: 1.07 times the people by 1600 for 1.35, and more hunger. The two sources disagree on the 1500s (Q-076) |
+
+## Where the audit is mistaken
+
+- **Gardens are not hidden in other settings.** They are a rule of their own, a tenth of meals, and are in the candidate (D-068). `hunger_curve` and `own_hands`, named as standing for them, are both off in it. The first gave way to deaths by calories (D-067).
+- **The Poor Law does not stand in `relief_share`.** The pack gives relief in full from 1400, so 1601 changes nothing (Q-087).
+- **Turnpikes are only partly in road wear.** Worn roads are faster from the first year, and nothing changes about 1700.
+- **The amounts for trade are far off.** 300 sacks of cotton a day in 1760 is some 70 times what Britain used on our scale (4.2), and by 1850 a third of it (1,000). 350 barrels of grain a day would feed some 230 heads of England's 45,000 by 1870, or half a percent, and 5% if it grew with our people. The 25 to 40% it is meant for needs 17,000 to 28,000.
+- **Imports cannot be why too many of our people farm.** In the 1700s food and raw materials from abroad were 1% of what England used [ref: clark-britannia, Table 2.2], when 38% of its workers were on the land. We have 58% by 1750. That gap opens before 1700, with England feeding itself, so its cause is at home. After 1800 imports do matter: 53% by the 1860s.
+
+## Agreed
+
+- **No goods of their own for meat, dairy and beer.** Meat left more villages empty when tried. What stands for what is now in section 8.5 of the [benchmarks](../historical_benchmarks.md).
+- **Trade over the sea by date.** The engine had one amount for all time. `outside.goods.daily_by_year` takes amounts by year (D-081). Cotton is written from its source as `trials/britain/b_cotton_by_date.toml` and not run. Grain waits for amounts between 1800 and 1860 (Q-086).
+- **Coal before 1710.** England dug and burned it long before: some 15,000 tons a year went from Newcastle to London in the middle of the 1500s and 288,000 in 1637–38, by a search summary only [ref: goodman-coal]. In our packs only coke furnaces burn coal, so an earlier pit would stand idle; it comes with coal on the hearth or not at all (Q-007).
+- **Canals from the 1750s in Britain** and not 1660. No source opened yet (Q-083).
+- **Moving for better pay (`wage_pull`)** after the first British run, by itself. It gave too many people before 1750 in R-063.
+
+## New: builders in 1381
+
+By Clark's count from the poll taxes of 1379 to 1381, carpenters were 2.2% of all at work and masons 0.4% [ref: clark-1381, Table 6]; tilers, thatchers and labourers come on top. We have 0.3% in 1430. So more than two in a hundred workers are missing there, which is part of the gap in industry and on the land (Q-085). His count also has 2.5% brewers, who in our world are nobody.
+
+## Order
+
+1. R-086 as it is queued, with nothing added.
+2. What holds people on the land before 1700, beginning with the builders (Q-085).
+3. Dated trade, one good at a time.
+4. `wage_pull`, and then `free_craft_scale`, each by itself.
+5. Coal on the hearth.
+
 ===== FILE: docs/reviews/2026-12-31-british-table-424.md =====
 
 # Check of the British table, and the candidate read against it
@@ -34906,6 +35003,12 @@ stands_for = "How deep that market was."
 higher = "More trade."
 basis = "guess"
 
+["outside.goods.daily_by_year"]
+what = "Units a day by year, in place of `daily`, for our land as history had it; it does not follow our people."
+stands_for = "A trade whose amounts are known by date: 2.6 million pounds of raw cotton in 1760, 621 million in 1850."
+higher = "More trade in those years."
+basis = "engine"
+
 ["outside.goods.from_year"]
 what = "Year from which it is traded there. 0: from the first."
 stands_for = "New trades opened from without: raw cotton came to European ports in bulk from about 1770."
@@ -34962,6 +35065,11 @@ why = "D-042"
 key = "outside.coin_most"
 since = "v0.30.345"
 why = "D-042"
+
+[[setting]]
+key = "outside.goods.daily_by_year"
+since = "v0.30.428"
+why = "D-081"
 
 [[setting]]
 key = "outside.goods.from_year"
@@ -35676,7 +35784,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086)"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used (D-081, Q-086), not run"
 
 [[trial]]
 file = "farming/"
@@ -38690,6 +38798,24 @@ reserve_output = 1.25
 
 [labour]
 leavers_to_vacancies = true
+
+===== FILE: trials/britain/b_cotton_by_date.toml =====
+
+# Raw cotton from over the sea in the amounts Britain used, by date (D-081, Q-086). The packs
+# have one fibre, so it comes as wool and stands for cotton. Lay over a_opening_1400.toml.
+#
+# Amounts: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 [ref: clark-british-ir, Table 1].
+# Our sack is 165 kg and our land 1 part in 4.67 of England: 4.2, 83 and 1,000 sacks a day. The
+# source is for Britain and nearly all was spun in England. Level from 1850 for want of a reading.
+# price: a guess, the one of trials/living/h_raw_fibre.toml. By the source raw cotton fell from
+# 2.0 shillings a pound in 1784 to 0.6 in 1832 (Table 2), and we have one price for all time.
+#
+# Set before any run (D-060). Foreseen: little before 1800; more spinners and weavers after 1820;
+# not much for those on the land, as fibre alone did little in R-074, where custom ran short.
+[[outside]]
+name = "Bruges"
+[outside.goods]
+wool = { price = 0.75, daily = 4.2, daily_by_year = [[1760, 4.2], [1800, 83.0], [1850, 1000.0]], from_year = 1760 }
 
 ===== FILE: trials/bulk_ships.toml =====
 

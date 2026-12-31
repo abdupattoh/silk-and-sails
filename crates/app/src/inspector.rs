@@ -22,7 +22,7 @@ impl App {
                     ui.small(real::unit(&w.config, g));
                     ui.small(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
                     ui.small(real::goods(&w.config, g, town.stock[g]));
-                    ui.small(real::goods(&w.config, g, offer.daily));
+                    ui.small(real::goods(&w.config, g, offer.a_day(w.year(), 1.0)));
                     ui.end_row();
                 }
             }

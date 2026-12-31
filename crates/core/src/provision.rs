@@ -174,7 +174,7 @@ impl World {
     pub(crate) fn export_cargo(&self, g: usize) -> f64 {
         let Some(rules) = self.config.provision.as_ref().and_then(|p| p.export.as_ref()) else { return 0.0 };
         let name = &self.config.goods[g].name;
-        let daily: f64 = self.config.outside.iter().filter_map(|m| m.goods.get(name)).filter(|o| o.price >= 1.0).map(|o| o.daily).sum();
+        let daily: f64 = self.config.outside.iter().filter_map(|m| m.goods.get(name)).filter(|o| o.price >= 1.0).map(|o| o.a_day(self.year(), 1.0)).sum();
         daily * rules.cargo_days / self.harbours().max(1) as f64
     }
 

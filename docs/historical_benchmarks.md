@@ -290,3 +290,17 @@ One check on them all is opened: how fast people grew. England lost 0.18% a year
 **Grain over the year.** Wheat and rye rose between harvests at 9.2% a year (3.6 to 15.1) from 1350 to 1599 and 6.6% from 1600 to 1703 [ref: clark-markets-1999, Table 4]. An older 27 to 43% before 1400 [ref: mccloskey-nash-1984] is there called too high. Ours is the dearest month over the cheapest in one calendar year, and takes in the step from a bad harvest to a good one.
 
 **Grain between towns.** Of 171 manors from 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's [ref: clark-markets-1999, Table 3]. That is over many years; ours is of single days.
+
+### 8.5 What has no good or rule of its own
+
+So that nobody takes these for forgotten. From the owner's audit, [checked](reviews/2026-12-31-british-gaps-427.md).
+
+| In history | In our world |
+| --- | --- |
+| Meat, milk, cheese, peas and beans | inside "grain" and "bread": a farm feeds as many mouths as a farm of the time did with all it raised. Sheep give wool only |
+| Ale and beer | inside "grain" as well. Barley kept from brewing in a bad year is not in it, nor the brewers, 2.5% of those at work in 1381 [ref: clark-1381, Table 6] |
+| Gardens | a rule of their own: a tenth of meals, `people.garden_share` (D-068). Gleaning and the common are in nothing |
+| The Poor Law | relief and alms, in full from 1400 and not from 1601 (Q-087) |
+| Turnpikes | roads that get faster with traffic, at any time |
+| Late marriage, and those who left for the colonies | nothing; births follow food, and nobody leaves the map |
+| Cotton | wool, in the trials that bring it |

@@ -44,6 +44,11 @@ since = "v0.30.345"
 why = "D-042"
 
 [[setting]]
+key = "outside.goods.daily_by_year"
+since = "v0.30.428"
+why = "D-081"
+
+[[setting]]
 key = "outside.goods.from_year"
 since = "v0.30.383"
 why = "D-054"
@@ -756,7 +761,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086)"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used (D-081, Q-086), not run"
 
 [[trial]]
 file = "farming/"

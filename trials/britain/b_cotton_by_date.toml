@@ -1,0 +1,15 @@
+# Raw cotton from over the sea in the amounts Britain used, by date (D-081, Q-086). The packs
+# have one fibre, so it comes as wool and stands for cotton. Lay over a_opening_1400.toml.
+#
+# Amounts: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 [ref: clark-british-ir, Table 1].
+# Our sack is 165 kg and our land 1 part in 4.67 of England: 4.2, 83 and 1,000 sacks a day. The
+# source is for Britain and nearly all was spun in England. Level from 1850 for want of a reading.
+# price: a guess, the one of trials/living/h_raw_fibre.toml. By the source raw cotton fell from
+# 2.0 shillings a pound in 1784 to 0.6 in 1832 (Table 2), and we have one price for all time.
+#
+# Set before any run (D-060). Foreseen: little before 1800; more spinners and weavers after 1820;
+# not much for those on the land, as fibre alone did little in R-074, where custom ran short.
+[[outside]]
+name = "Bruges"
+[outside.goods]
+wool = { price = 0.75, daily = 4.2, daily_by_year = [[1760, 4.2], [1800, 83.0], [1850, 1000.0]], from_year = 1760 }

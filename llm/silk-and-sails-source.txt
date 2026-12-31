@@ -1,4 +1,4 @@
-Version: v0.30.427
+Version: v0.30.428
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -152,7 +152,7 @@ Files here (146):
   docs/results/R-081-gate-m-great-towns.md
   docs/results/R-080-gate-m-deaths-by-calories.md
 
-Not here, but in llm/silk-and-sails-records.txt (239). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (241). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -256,6 +256,7 @@ Not here, but in llm/silk-and-sails-records.txt (239). They exist, and are not m
   docs/reviews/2026-12-31-britain-plan-419.md
   docs/reviews/2026-12-31-britain-region-425.md
   docs/reviews/2026-12-31-britain-split-409.md
+  docs/reviews/2026-12-31-british-gaps-427.md
   docs/reviews/2026-12-31-british-table-424.md
   docs/reviews/2026-12-31-diminishing-returns-409.md
   docs/reviews/2026-12-31-famine-sources-397.md
@@ -289,6 +290,7 @@ Not here, but in llm/silk-and-sails-records.txt (239). They exist, and are not m
   trials/bread/b_free_places.toml
   trials/bread/c_true_margin.toml
   trials/bread/with_steps_4_and_5.toml
+  trials/britain/b_cotton_by_date.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -1261,7 +1263,7 @@ Nothing at present.
 
 | ID | Gap |
 | --- | --- |
-| Q-007 | `hearth_fuel.toml` has only had a canary run |
+| Q-007 | `hearth_fuel.toml` has only had a canary run For Britain coal should come long before 1710, by sea from Newcastle from about 1550 [ref: goodman-coal]. Only coke furnaces burn it in the packs, so the pit and the hearth go together. |
 | Q-008 | `market.export_demand` has no recorded result |
 | Q-009 | Trials rejected on older builds (before mixed cargoes, v0.30.283) have not been rerun; their verdicts may no longer hold |
 | Q-010 | `real_1400.toml` is not kept in step with pack changes |
@@ -1316,8 +1318,9 @@ Nothing at present.
 | Q-081 | **Is our band for the grain swing over the year the wrong measure?** Section 5.2 of the benchmarks has 1.5 to 2.2 times to 1650, with no page given. Between harvests wheat and rye rose only 9.2% a year from 1350 to 1599 [ref: clark-markets-1999, Table 4], and the 27 to 43% of [ref: mccloskey-nash-1984] is there called too high. Ours takes the dearest over the cheapest month of a calendar year, so a change of harvest is in it. It matters: combinations have been held out of the 1400 pack for swinging too little (R-031, Q-050, D-053), and R-083 swings 2.5 times. To do: add the rise from one harvest to the next to `scorecard`, as Clark measures it, beside the old one. No old judgement is changed before that |
 | Q-082 | **Whose work do we count?** **Closed by D-079:** all workers, women with them, as the source has 43 in 100 people at work and we have 45 [ref: broadberry-2013, Table 13]. Before 1800 the women's part is assumed there |
 | Q-084 | **Pay is measured in food, and its source is over a whole cost of living.** `examples/pay.rs` counts days of the cheapest food a day's pay buys; Clark divides pay by rent, fuel, cloth and food together [ref: clark-2005]. By the rule used for grain, the row shows direction only until ours is alike. To do: a day's pay over what a working household lays out, 1400 = 1, in the scorecard, for hands on the land and for builders. Clark's weights for each good are to be read first |
-| Q-085 | **Where are the builders of 1400?** Counted apart for the first time (v0.30.425, 4 maps): some 0.3 in 100 workers in 1430, where some 4 in 100 men were in the building trades about 1600 and 8 about 1750 [ref: campop-industry]. In the 1850 pack there are 4. Crafts and industry as a whole are 11% in 1430, for 15 to 22, so builders may be a good part of what is missing. Likely causes, not looked into: country people put up their own houses, and nobody is paid to build churches, barns, mills, ships or roads. No source found yet for builders about 1400; the poll tax of 1381 would have them |
-| Q-086 | **What did England trade over the sea, how much, and when?** The British region keeps the pack's partners, with the pack's London called Antwerp: it buys wool and sells cloth, and Bruges sells cloth and salt and buys grain and timber. England by 1400 sold cloth, and later bought its timber. The owner's draft turns this round, with no source for the amounts. One series seen in summary: 28,290 sacks of wool a year in 1361–70 and 13,936 in 1401–10 [ref: munro-2011]; on our land that is 8 sacks a day for the later, where the pack's market takes up to 90, so the pack's trade is far too large for England in wool alone. To do: open the series for wool and cloth, set each offer from it by date (`from_year`, `until_year`), and only then grain and cotton after 1800. A partner has one price for each good for all time |
+| Q-085 | **Where are the builders of 1400?** Counted apart for the first time (v0.30.425, 4 maps): some 0.3 in 100 workers in 1430, where some 4 in 100 men were in the building trades about 1600 and 8 about 1750 [ref: campop-industry]. In the 1850 pack there are 4. Crafts and industry as a whole are 11% in 1430, for 15 to 22, so builders may be a good part of what is missing. Likely causes, not looked into: country people put up their own houses, and nobody is paid to build churches, barns, mills, ships or roads. No source found yet for builders about 1400; the poll tax of 1381 would have them **A source is found:** carpenters 2.2% of all at work and masons 0.4% in 1379 to 1381 [ref: clark-1381, Table 6], tilers, thatchers and labourers not in it. So more than two in a hundred are missing in 1430. |
+| Q-086 | **What did England trade over the sea, how much, and when?** The British region keeps the pack's partners, with the pack's London called Antwerp: it buys wool and sells cloth, and Bruges sells cloth and salt and buys grain and timber. England by 1400 sold cloth, and later bought its timber. The owner's draft turns this round, with no source for the amounts. One series seen in summary: 28,290 sacks of wool a year in 1361–70 and 13,936 in 1401–10 [ref: munro-2011]; on our land that is 8 sacks a day for the later, where the pack's market takes up to 90, so the pack's trade is far too large for England in wool alone. To do: open the series for wool and cloth, set each offer from it by date (`from_year`, `until_year`), and only then grain and cotton after 1800. A partner has one price for each good for all time **Amounts can now go by date** (D-081), and cotton has them [ref: clark-british-ir, Table 1]: `trials/britain/b_cotton_by_date.toml`, not run. For food we have the two ends only: next to nothing in the 1700s and about two fifths of the food used in the 1860s by value [ref: clark-britannia, Table 2.2]. For between them [ref: irwin-chepeliev-2021] and [ref: sharp-2010] are to be opened. How our people would pay for it is open too: a partner sells only until it holds twice its credit in coin. |
+| Q-087 | **Should relief for the hungry start with the Poor Law?** The pack pays relief in full from the realm's and the lords' chests from 1400 (`tax.relief_share` 1.0) and has alms besides, so England is as kind in 1430 as in 1730. By the owner's audit parish rates took 1 to 2% of income after 1601, and famine ended in England after 1623. To do: a source for what was given before and after, then relief by date |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -1342,11 +1345,11 @@ One question number covers the list: **Q-083**. Mark a line settled where it is,
 | **What are the coast and rivers like?** | Put off by the owner's plan: the old terrain is kept, so that the maps stay the same. Woods covered some 10% of England by 1350 [ref: rackham-woodland]; ours are not measured yet |
 | **Who trades with it, in what, and when does that turn round?** | Open. Wool out early and cloth later; grain in from about 1800. Shares by date are wanted. A partner has one price for each good for all time |
 | **Which law and custom bind people?** | In part: ties to the land are off in every pack. When serfdom ended in England is to be read |
-| **Which dates of tools and works are the country's own?** | In part: most dates we use are Britain's, but none has been checked against a study |
+| **Which dates of tools and works are the country's own?** | In part: most dates we use are Britain's, but none has been checked against a study. Canals start in 1660 in the continuous trial; the owner has England's first in 1757 and 1761, source to be opened |
 | **Which plagues, wars and bad harvests are its own?** | In part: plague to 1715 is the Baltic's last, England's was in the 1660s. War is not the country's at all |
 | **How do people move in and out?** | Open. England lost 1 to 2 in 1,000 a year to other lands [ref: campop-people]; nobody leaves our map |
 | **What are its births and deaths?** | Open. Births by date come from the plan only; ours stay level, where England's fell and rose with the age at marriage |
-| **Which targets, from which opened sources?** | Draft in section 8 of the [benchmarks](historical_benchmarks.md), for the owner to approve |
+| **Which targets, from which opened sources?** | **Settled** (D-079): section 8 of the [benchmarks](historical_benchmarks.md) |
 | **Which settings are the engine's, and which the country's?** | Open. A rule should hold everywhere; a figure from one country's source belongs in its region. Now they are mixed in the pack and the trials |
 | **What was it never tuned on?** | Maps 101 to 116, and Finland and Spain |
 | **What must the app know?** | **Settled:** names of towns and people, its look, and a line in three lists. A region is laid over every era, so what holds in one year only goes in a layer of its own |
@@ -1780,6 +1783,20 @@ One check on them all is opened: how fast people grew. England lost 0.18% a year
 
 **Grain between towns.** Of 171 manors from 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's [ref: clark-markets-1999, Table 3]. That is over many years; ours is of single days.
 
+### 8.5 What has no good or rule of its own
+
+So that nobody takes these for forgotten. From the owner's audit, [checked](reviews/2026-12-31-british-gaps-427.md).
+
+| In history | In our world |
+| --- | --- |
+| Meat, milk, cheese, peas and beans | inside "grain" and "bread": a farm feeds as many mouths as a farm of the time did with all it raised. Sheep give wool only |
+| Ale and beer | inside "grain" as well. Barley kept from brewing in a bad year is not in it, nor the brewers, 2.5% of those at work in 1381 [ref: clark-1381, Table 6] |
+| Gardens | a rule of their own: a tenth of meals, `people.garden_share` (D-068). Gleaning and the common are in nothing |
+| The Poor Law | relief and alms, in full from 1400 and not from 1601 (Q-087) |
+| Turnpikes | roads that get faster with traffic, at any time |
+| Late marriage, and those who left for the colonies | nothing; births follow food, and nobody leaves the map |
+| Cotton | wool, in the trials that bring it |
+
 ===== FILE: docs/units.md =====
 
 # What a unit is
@@ -2128,6 +2145,11 @@ pub struct Offer {
     pub price: f64,
     /// Units a day it can make or use.
     pub daily: f64,
+    /// Units a day by year, `[[1760, 4.2], [1800, 83.0]]`, in place of `daily`:
+    /// even growth from one reading to the next, and level outside them.
+    /// These are for our land as history had it, and never follow our people.
+    #[serde(default)]
+    pub daily_by_year: Vec<(i64, f64)>,
     /// Traded there from this year on; 0: from the first.
     #[serde(default)]
     pub from_year: i64,
@@ -2139,6 +2161,22 @@ pub struct Offer {
 impl Offer {
     pub fn open_in(&self, year: i64) -> bool {
         within(self.from_year, self.until_year, year)
+    }
+
+    /// Units a day in a year, where the market deals in `times` its `daily`.
+    pub fn a_day(&self, year: i64, times: f64) -> f64 {
+        let Some(&(first, least)) = self.daily_by_year.first() else { return self.daily * times };
+        if year <= first {
+            return least;
+        }
+        for pair in self.daily_by_year.windows(2) {
+            let ((from, a), (to, b)) = (pair[0], pair[1]);
+            if year < to {
+                // As much a year in proportion, as growth rates are given.
+                return a * (b / a).powf((year - from) as f64 / (to - from) as f64);
+            }
+        }
+        self.daily_by_year.last().map_or(least, |x| x.1)
     }
 }
 
@@ -3827,6 +3865,10 @@ impl Config {
                 if self.good_index(name).is_none() || !(offer.price > 0.0 && offer.price.is_finite() && offer.daily > 0.0 && offer.daily.is_finite()) {
                     return Err(format!("outside {}: {name} needs to be a good, with a price and daily above 0", o.name));
                 }
+                let dated = &offer.daily_by_year;
+                if dated.iter().any(|x| !(x.1 > 0.0 && x.1.is_finite())) || dated.windows(2).any(|x| x[0].0 >= x[1].0) {
+                    return Err(format!("outside {}: {name}: daily_by_year needs its years in order and amounts above 0", o.name));
+                }
             }
         }
         if e.fashion_days == 0 || !share(e.household_share) || !share(e.at_seat) || e.favourite_times < 0.0 {
@@ -4312,7 +4354,7 @@ impl World {
             for market in &self.config.outside {
                 for (name, offer) in market.goods.iter().filter(|(_, o)| o.price >= 1.0) {
                     if let Some(g) = self.config.good_index(name) {
-                        demand[g] += share * offer.daily / harbours;
+                        demand[g] += share * offer.a_day(self.year(), 1.0) / harbours;
                     }
                 }
             }
@@ -10997,8 +11039,8 @@ impl World {
         let market = &c.outside[k];
         let goods = c.goods.len();
         let listed = |g: usize| market.goods.get(&c.goods[g].name);
-        let target: Vec<f64> = (0..goods).map(|g| listed(g).map_or(1.0, |o| (o.daily * c.market.stock_days).max(1.0))).collect();
         let year = self.year();
+        let target: Vec<f64> = (0..goods).map(|g| listed(g).map_or(1.0, |o| (o.a_day(year, 1.0) * c.market.stock_days).max(1.0))).collect();
         let used: Vec<bool> = (0..goods).map(|g| listed(g).is_some_and(|o| o.open_in(year))).collect();
         let none = Group { people: 0.0, purse: 0.0, earns: 0.0, fed: 1.0, hungry: 0.0, takings: 0.0, kept: (0, 0.0) };
         Settlement {
@@ -11084,13 +11126,16 @@ impl World {
             let Some(k) = self.settlements[s].outside else { continue };
             let market = &self.config.outside[k];
             let times = if market.scale_with_people { grown } else { 1.0 };
-            if market.scale_with_people && review {
+            if review {
                 let town = &mut self.settlements[s];
-                // It takes and holds more; no coin is made for it.
-                town.market_float = market.credit * times;
+                if market.scale_with_people {
+                    // It takes and holds more; no coin is made for it.
+                    town.market_float = market.credit * times;
+                }
                 for (g, good) in self.config.goods.iter().enumerate() {
-                    if let Some(offer) = market.goods.get(&good.name) {
-                        town.target[g] = (offer.daily * times * self.config.market.stock_days).max(1.0);
+                    let offer = market.goods.get(&good.name);
+                    if let Some(offer) = offer.filter(|o| market.scale_with_people || !o.daily_by_year.is_empty()) {
+                        town.target[g] = (offer.a_day(year, times) * self.config.market.stock_days).max(1.0);
                     }
                 }
             }
@@ -11103,7 +11148,7 @@ impl World {
                     self.totals.used[g] += std::mem::take(&mut town.stock[g]);
                     continue;
                 }
-                let mut most = offer.daily * times;
+                let mut most = offer.a_day(year, times);
                 let elastic = self.config.outside[k].elastic_supply;
                 if elastic > 0.0 {
                     let (aim, held) = (town.target[g].max(1.0), town.stock[g].max(1.0));
@@ -11184,6 +11229,26 @@ mod supply_that_answers {
         assert_eq!(on_sale(&mut w, 1402), (true, true));
         assert_eq!(on_sale(&mut w, 1403), (true, true));
         assert_eq!(on_sale(&mut w, 1404), (false, false));
+    }
+
+    #[test]
+    fn a_dated_trade_keeps_to_its_amounts_however_many_we_are() {
+        let (mut w, s, salt) = abroad(|o| {
+            o.scale_with_people = true;
+            if let Some(offer) = o.goods.get_mut("salt") {
+                offer.daily_by_year = vec![(1410, 10.0), (1430, 40.0)];
+            }
+        });
+        w.first_people /= 3;
+        let days = w.config.market.stock_days;
+        for (year, daily) in [(1405, 10.0), (1410, 10.0), (1420, 20.0), (1430, 40.0), (1500, 40.0)] {
+            w.day = (year - 1400) as u64 * w.config.seasons.year_days;
+            w.day = w.day.next_multiple_of(30);
+            w.settlements[s].stock[salt] = 0.0;
+            w.trade_abroad();
+            assert!((w.settlements[s].stock[salt] - daily).abs() < 1e-6, "{year}");
+            assert!((w.settlements[s].target[salt] - daily * days).abs() < 1e-6, "{year}");
+        }
     }
 
     #[test]
@@ -12441,7 +12506,7 @@ impl World {
     pub(crate) fn export_cargo(&self, g: usize) -> f64 {
         let Some(rules) = self.config.provision.as_ref().and_then(|p| p.export.as_ref()) else { return 0.0 };
         let name = &self.config.goods[g].name;
-        let daily: f64 = self.config.outside.iter().filter_map(|m| m.goods.get(name)).filter(|o| o.price >= 1.0).map(|o| o.daily).sum();
+        let daily: f64 = self.config.outside.iter().filter_map(|m| m.goods.get(name)).filter(|o| o.price >= 1.0).map(|o| o.a_day(self.year(), 1.0)).sum();
         daily * rules.cargo_days / self.harbours().max(1) as f64
     }
 
@@ -20799,7 +20864,7 @@ fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
         }
         sum.basket = had / f64::max(all, 1e-9);
         for (g, good) in w.config.goods.iter().enumerate() {
-            let cap: f64 = w.config.outside.iter().filter_map(|m| m.goods.get(&good.name)).filter(|o| o.open_in(w.year())).map(|o| o.daily).sum();
+            let cap: f64 = w.config.outside.iter().filter_map(|m| m.goods.get(&good.name)).filter(|o| o.open_in(w.year())).map(|o| o.a_day(w.year(), 1.0)).sum();
             sum.abroad[g] = [(after[4][g] - before[4][g]) / days, cap];
         }
         for k in 0..2 {
@@ -26650,7 +26715,7 @@ impl App {
                     ui.small(real::unit(&w.config, g));
                     ui.small(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
                     ui.small(real::goods(&w.config, g, town.stock[g]));
-                    ui.small(real::goods(&w.config, g, offer.daily));
+                    ui.small(real::goods(&w.config, g, offer.a_day(w.year(), 1.0)));
                     ui.end_row();
                 }
             }
@@ -35738,6 +35803,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
 | `outside.elastic_supply` | 0.0 | 0.0 | 0.0 | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
 | `outside.coin_most` | 2.0 | 2.0 | 2.0 | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
+| `outside.goods.daily_by_year` | [] | [] | [] | v0.30.428 | D-081 | Units a day by year, in place of `daily`, for our land as history had it; it does not follow our people |
 | `outside.goods.from_year` | 0 | 0 | 0 | v0.30.383 | D-054 | Year from which it is traded there. 0: from the first |
 | `outside.goods.until_year` | 0 | 0 | 0 | v0.30.383 | D-054 | Year in which that trade ends there. 0: never |
 | `outside.scale_with_people` | false | false | false | v0.30.293 | D-027 | Overseas markets grow as our people do |
@@ -35885,7 +35951,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
-| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086) | several |
+| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used (D-081, Q-086), not run | several |
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
@@ -35918,6 +35984,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-081 | v0.30.428 | agent, from the owner's audit of what Britain lacks | Trade over the sea can go by date, `outside.goods.daily_by_year`, off in the packs: amounts by year for our land as history had them, which never follow our own people, so that they can be taken from a source as printed. Meat, dairy and beer get no goods of their own; what stands for them is in section 8.5 of the benchmarks. Cotton is written as a trial and not run. Fingerprints unchanged. | [review](reviews/2026-12-31-british-gaps-427.md), Q-086 | under test |
 | D-080 | v0.30.426 | owner's drafts of the British region, look and people, sent on 31 December, fitted to the engine | `regions/britain.toml` holds what is true of Britain in every era, and `trials/britain/a_opening_1400.toml` how it opened in 1400. The opening is set from sources: 446,000 people, one London, 11 market towns, 63 villages, one crown. What the drafts gave without a source for its size waits as a trial of its own: woods, sheep and coal yields, trade, spending at court, grain contracts and founding. One paired run follows, R-086, and nothing is moved to close gaps after it. | [check of the drafts](reviews/2026-12-31-britain-region-425.md), Q-083, Q-086 | current |
 | D-079 | v0.30.425 | owner, in the check of section 8 sent on 31 December | The British table is in force. All workers are counted, and Britain in 1700 has 38% on the land and not 46%. Farm and building pay are the edges of the pay band. Neither grain row is judged until it is measured as its source does. Four bands were widened or moved to hold their own source. A row whose source nobody here has opened shows direction only. The tools count builders with industry, and woodcutters with the land, as the sources do. | [check of section 8](reviews/2026-12-31-british-table-424.md), Q-081, Q-082, Q-084 | current |
 | D-078 | v0.30.423 | owner: "Yes go ahead" | R-085 is let go; R-044, R-045, R-046 and R-048 are dropped, as the parts they test are in the candidate or belong to the 1850 pack alone. The first British run sets the opening people, the towns and one London from sources, and not only names. The British table is drafted beside the old one for the owner to approve. Papers we cannot open are listed as wanted in the references, and a new map has its own list of open questions. | [check of the plan](reviews/2026-12-31-britain-plan-419.md), Q-080 to Q-083 | current |

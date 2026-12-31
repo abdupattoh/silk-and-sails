@@ -2135,6 +2135,12 @@ stands_for = "How deep that market was."
 higher = "More trade."
 basis = "guess"
 
+["outside.goods.daily_by_year"]
+what = "Units a day by year, in place of `daily`, for our land as history had it; it does not follow our people."
+stands_for = "A trade whose amounts are known by date: 2.6 million pounds of raw cotton in 1760, 621 million in 1850."
+higher = "More trade in those years."
+basis = "engine"
+
 ["outside.goods.from_year"]
 what = "Year from which it is traded there. 0: from the first."
 stands_for = "New trades opened from without: raw cotton came to European ports in bulk from about 1770."

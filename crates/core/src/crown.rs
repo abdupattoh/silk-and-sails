@@ -148,7 +148,7 @@ impl World {
             for market in &self.config.outside {
                 for (name, offer) in market.goods.iter().filter(|(_, o)| o.price >= 1.0) {
                     if let Some(g) = self.config.good_index(name) {
-                        demand[g] += share * offer.daily / harbours;
+                        demand[g] += share * offer.a_day(self.year(), 1.0) / harbours;
                     }
                 }
             }
