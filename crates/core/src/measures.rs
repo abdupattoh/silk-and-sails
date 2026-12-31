@@ -63,16 +63,21 @@ pub fn gini(mut held: Vec<(f64, f64)>) -> f64 {
 }
 
 impl World {
-    /// Hands at work in farming, in industry, and in services and carrying.
+    /// Hands at work on the land and at sea, in industry, and in services and carrying,
+    /// parted as our sources part them: felling wood goes with the land, digging and
+    /// building with industry [ref: broadberry-2013, Table 6].
     pub fn hands_by_work(&self) -> [f64; 3] {
         // As many live from a vehicle as it must feed to stay in trade.
         let crew = self.config.traders.grow.as_ref().map_or(1.0, |g| g.living_meals * self.config.labour.workforce);
         let mut work = [0.0, 0.0, crew * self.traders.iter().filter(|t| !t.retired).count() as f64];
         for (s, town) in self.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
-            work[2] += (0..self.config.services.len()).map(|i| self.serving(s, i)).sum::<f64>();
+            for (i, service) in self.config.services.iter().enumerate() {
+                work[if service.houses.is_some() { 1 } else { 2 }] += self.serving(s, i);
+            }
             for (k, site) in town.sites.iter().enumerate() {
-                let farming = branch(&self.config.recipes[site.recipe]) == Branch::Farm;
-                work[usize::from(!farming)] += self.workers(s, k);
+                let recipe = &self.config.recipes[site.recipe];
+                let land = branch(recipe) == Branch::Farm || recipe.output == "timber";
+                work[usize::from(!land)] += self.workers(s, k);
             }
         }
         work

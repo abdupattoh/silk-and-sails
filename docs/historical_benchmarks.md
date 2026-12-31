@@ -98,12 +98,14 @@ At `[map] width = 120, height = 75, km_per_tile = 2.0` and `[scale] people_per_h
 
 | Date & Benchmark Region | **Agriculture, Pastoral & Fishing** | **Industry, Mining & Building** | **Services, Transport, Trade & Civic Posts** | Mouths Fed per Agricultural Worker |
 | :--- | :-: | :-: | :-: | :-: |
-| **c. 1381–1400 (Britain)** | **$57\%$** *(fishing $\le 3\text{--}4\%$)* | **$19\%$** | **$24\%$** | $1.5\text{--}1.7$ |
+| **c. 1381–1400 (Britain, all workers)** | **$60\%$** *(fishing $\le 3\text{--}4\%$)* | **$17\%$** | **$24\%$** | $1.5\text{--}1.7$ |
 | **c. 1400–1500 (Germany / Continent)** | **$70\text{--}75\%$** | **$14\text{--}16\%$** | **$11\text{--}15\%$** | $1.3\text{--}1.5$ |
-| **c. 1700 (Britain)** | **$46\%$** | **$28\%$** | **$26\%$** | $2.0\text{--}2.3$ |
+| **c. 1700 (Britain, all workers)** | **$38\%$** | **$35\%$** | **$27\%$** | $2.5\text{--}2.8$ |
 | **c. 1700–1750 (Germany / Continent)** | **$60\text{--}64\%$** | **$19\text{--}22\%$** | **$16\text{--}19\%$** | $1.5\text{--}1.7$ |
-| **c. 1851 (Britain)** | **$22\text{--}24\%$** | **$45\text{--}47\%$** | **$30\text{--}32\%$** | $3.5\text{--}4.2$ |
+| **c. 1851 (Britain, all workers)** | **$24\%$** | **$46\%$** | **$31\%$** | $3.5\text{--}4.2$ |
 | **c. 1850–1871 (Germany / Continent)** | **$48\text{--}54\%$** | **$25\text{--}30\%$** | **$20\text{--}24\%$** | $1.9\text{--}2.4$ |
+
+*(The British rows were put right in v0.30.425 from [ref: broadberry-2013, Tables 1 to 8]: 1700 had 46% on the land, which was men alone (D-079). Mouths fed is one over the share on the land.)*
 
 ### 3.2 Key Physical Production Ratios (Checking Recipe Inputs & `per_worker`)
 
@@ -208,13 +210,22 @@ Use these bands when evaluating paired multi-seed runs (`--maps 8 --lucks 3` for
 
 ---
 
-## 8. British targets, as England in small (DRAFT, not in force)
+## 8. British targets, as England in small
 
-**Awaiting the owner's approval (D-077, D-078). No run is judged by this until then, and sections 1 to 7 stay as they are.** From the owner's plan of 31 December, checked against what could be opened.
+**In force for runs over `regions/britain.toml` (D-079).** Sections 1 to 7 stay as they are, for the coasts of Northwest and Central Europe.
 
-How sure each figure is: **O** opened at its source here; **S** seen in a search summary only; **P** from the plan, its source not opened; **J** a judgement, no source found.
+How sure each figure is, and what a row may do:
 
-The map holds 1 part in 4.67 of England's land. Take England alone after 1700, not Great Britain.
+| Mark | Meaning | A row resting on it |
+| --- | --- | --- |
+| **O** | opened at its source here | can veto, if we measure the same thing as the source |
+| **S** | seen in a search summary only | shows direction until its source is opened |
+| **P** | from the plan, its source not opened | the same |
+| **J** | a judgement, no source found | is flagged, and never vetoes |
+
+So what can veto now is people to 1750, London in 1600 and 1700, and work but for 1600. The rest wait for the studies wanted at the foot of [references.md](references.md), or for a measure like the source's.
+
+The map holds 1 part in 4.67 of England's land (27,940 of 130,400 square km). Take England alone after 1700, not Great Britain.
 
 ### 8.1 People and towns
 
@@ -222,38 +233,37 @@ The map holds 1 part in 4.67 of England's land. Take England alone after 1700, n
 | --- | --- | --- | --- | --- | --- | --- |
 | **People, against 1400** | 0.88–1.05 | 1.85–2.10 | 2.35–2.60 | 2.70–3.05 | 7.6–8.6 | 9.7–10.8 |
 | what the source has | **O** 0.97 (0.91 in 1450) | **O** 1.98 | **O** 2.50 | **O** 3.03 in 1761, 4.17 in 1801 | **P** 8.05; our sum 8.4 | **P** 10.3; our sum 10.6 |
-| **In towns of 5,000 and more, %** | 5–8 | 7–10 | 15–19 | 19–23 | 45–55 | 56–65 |
+| **In towns of 5,000 and more, %** | 5–8 | 7–10 | 15–19 | 19–23 | 42–55 | 56–65 |
 | what the source has | **S** 5.2 about 1520 | **S** 8.1 | **S** 16.3 | **P** 21 | **S** 43.5; **O** over half, all towns | **P** 61 |
 | **London, % of the people** | not found | 4–5 | 10–12 | 10–12 | 13–15 | 14–16 |
 | what the source has | **O** 2.6 in 1550 | **O** 180,000, about 5 | **O** 600,000, over 10 | **P** 11 | **P** 14 | **P** 15 |
 
-Sources: [ref: broadberry-2011, Table 6], [ref: broadberry-2010, Table 16], [ref: wrigley-counties], [ref: wrigley-2010, Table 3.2], [ref: campop-towns], [ref: wallis-2018]. The sum to 1870 is from [ref: broadberry-2012, Table 10]. The widths of the bands are the plan's. London is given as a share, so that it needs no scaling.
+Sources: [ref: broadberry-2011, Table 6], [ref: broadberry-2010, Table 16], [ref: wrigley-counties], [ref: wrigley-2010, Table 3.2], [ref: campop-towns], [ref: wallis-2018]. The sum to 1870 is from [ref: broadberry-2012, Table 10]. The widths of the bands are the plan's. London is a share, so that it needs no scaling: `largest town, share of all people` in the scorecard.
 
-### 8.2 Work: two counts, and one to choose
+### 8.2 Work: all workers counted
 
-| On the land and at sea, % | 1381 | 1522 | 1600 | 1700 | 1750–60 | 1801 | 1850 | 1870 |
+**All workers, women with them (Q-082).** That source has 43 in 100 people at work in 1381, 1522 and 1700 [ref: broadberry-2013, Table 13]; we have 45, and servants are a trade of their own here. Two weak points. Before 1800 the women's part is assumed, at 30% of all days worked and with trades carried over from another date. And here a farmer's wife works on the farm, where that count has only 22% of women on the land in 1700. So ours may stand some points higher on the land, and no higher than the men's.
+
+| % of workers | 1381 / 1430 | 1522 | 1600 | 1700 | 1750–60 | 1801 | 1850 | 1870 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Men, Cambridge Group | **O** 78 | | **O** 64 | **O** 47 | **O** 43 | | **O** 28 | |
-| Men, Broadberry and others | **O** 69.6 | **O** 67.1 | | **O** 44.1 | **O** 41.9 | **O** 34.5 | **O** 27.2 | **O** 19.8 |
-| All workers, Broadberry and others | **O** 59.8 | **O** 58.1 | | **O** 37.6 | **O** 36.0 | **O** 30.8 | **O** 23.5 | **O** 16.9 |
-| **Band in the plan (all workers)** | 54–62 | | 48–56 | 37–45 | 33–40 | | 20–26 | 16–22 |
+| **On the land and at sea** | **54–62** | | **48–56** | **36–44** | **33–40** | | **20–26** | **15–21** |
+| all workers | **O** 59.8 | **O** 58.1 | none | **O** 37.6 | **O** 36.0 | **O** 30.8 | **O** 23.5 | **O** 16.9 |
+| men | **O** 69.6 | **O** 67.1 | | **O** 44.1 | **O** 41.9 | **O** 34.5 | **O** 27.2 | **O** 19.8 |
+| men, Cambridge Group | **O** 78 | | **O** 64 | **O** 47 | **O** 43 | | **O** 28 | |
+| **Crafts, industry, mining, building** | **15–22** | | **21–28** | **31–38** | **31–38** | | **42–49** | **43–50** |
+| all workers | **O** 16.6 | **O** 22.7 | none | **O** 35.3 | **O** 34.7 | **O** 37.3 | **O** 45.7 | **O** 47.1 |
+| men | **O** 12.6 | **O** 21.3 | | **O** 34.2 | **O** 33.4 | **O** 37.1 | **O** 50.1 | **O** 52.6 |
+| men, Cambridge Group | **O** 17 | | **O** 30 | **O** 43 | | | | |
+| **Services and carrying** | **20–26** | | **19–25** | **24–30** | **26–32** | | **28–34** | **32–38** |
+| all workers | **O** 23.6 | **O** 19.2 | none | **O** 27.2 | **O** 29.3 | **O** 31.9 | **O** 30.9 | **O** 36.0 |
+| men | **O** 17.8 | **O** 11.6 | | **O** 21.7 | **O** 24.7 | **O** 28.4 | **O** 22.7 | **O** 27.6 |
+| men, Cambridge Group | **O** 4 | | **O** 7.5 | **O** 11.6 | **O** 14.6 | **O** 15 | | |
 
-| Other work, % | 1381 | 1522 | 1600 | 1700 | 1750–60 | 1801 | 1850 | 1870 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Crafts, industry, building: men, Cambridge Group | **O** 17 | | **O** 30 | **O** 43 | | | | |
-| men, Broadberry and others | **O** 12.6 | **O** 21.3 | | **O** 34.2 | **O** 33.4 | **O** 37.1 | **O** 50.1 | **O** 52.6 |
-| all workers, the same | **O** 16.6 | **O** 22.7 | | **O** 35.3 | **O** 34.7 | **O** 37.3 | **O** 45.7 | **O** 47.1 |
-| **Band in the plan** | 17–22 | | 21–28 | 30–36 | 31–37 | | 42–49 | 43–50 |
-| Services and carrying: men, Cambridge Group | **O** 4 | | **O** 7.5 | **O** 11.6 | **O** 14.6 | **O** 15 | | |
-| men, Broadberry and others | **O** 17.8 | **O** 11.6 | | **O** 21.7 | **O** 24.7 | **O** 28.4 | **O** 22.7 | **O** 27.6 |
-| all workers, the same | **O** 23.6 | **O** 19.2 | | **O** 27.2 | **O** 29.3 | **O** 31.9 | **O** 30.9 | **O** 36.0 |
-| **Band in the plan** | 20–26 | | 19–25 | 24–30 | 26–32 | | 28–34 | 31–38 |
+All workers, and men: [ref: broadberry-2013, Tables 1 to 8], a working paper. Cambridge Group, for England and Wales: [ref: campop-farming], [ref: campop-industry], [ref: campop-services].
 
-Cambridge Group, for England and Wales: [ref: campop-farming], [ref: campop-industry], [ref: campop-services]. The others: [ref: broadberry-2013, Tables 1 to 8], a working paper; the plan's figures from the book of 2015 differ by 1 to 3 points in 1381, 1522 and 1700. The working paper's figures for all workers lie in the plan's bands, but for industry in 1381 (16.6, for 17 at least). **For 1600 there is no count of all workers:** a straight line from 1522 to 1700 gives some 49%, while another writer has 61% in 1560–79 and 59% in 1652–60 (Clark, as Table 16 there gives him). The band of 48–56 rests on the first.
+**For 1600 there is no count of all workers,** so those bands show direction only. A straight line from 1522 to 1700 gives some 49% on the land; another writer has 61% in 1560–79 and 59% in 1652–60 (Clark, as Table 16 there gives him).
 
-**Which is ours?** Advised: all workers. That source has 43 in 100 people at work in 1381, 1522 and 1700, women with them [ref: broadberry-2013, Table 13]; we have 45. And servants are a trade of their own here. Two weak points. Before 1800 the women's part is assumed, at 30% of all days worked and with trades carried over from another date. And here a farmer's wife works on the farm, where that count has only 22% of women on the land in 1700. So ours may come out some points higher on the land, and no more than the men's count (Q-082).
-
-**Section 3.1 above mixes the two:** 57% about 1381 is all workers, 46% about 1700 is men alone [ref: wallis-2018]. **Proposed correction,** once approved: 60, 38 and 24% for all workers about 1381, 1700 and 1851.
+**Who counts where.** Both sources part work by Wrigley's scheme, which puts forestry with the land and building with industry, and here mining with industry as well. The tools do so from v0.30.425. Results before that have builders under services and woodcutters under industry; in the 1850 pack that is 4 and 1 points.
 
 ### 8.3 Births and deaths
 
@@ -261,7 +271,7 @@ Cambridge Group, for England and Wales: [ref: campop-farming], [ref: campop-indu
 | --- | --- | --- | --- | --- | --- | --- |
 | Births **P** | 32–38 | 32–37 | 28–32 | 32–36 | 33–37 | 34–37 |
 | All deaths **P** | 32–38 | 24–29 | 27–31 | 25–29 | 20–24 | 20–24 |
-| Of hunger **J** | up to 1.5 | up to 1.5 | up to 0.5 | up to 0.5 | up to 0.3 | up to 0.2 |
+| Of hunger **J**, flagged only | up to 1.5 | up to 1.5 | up to 0.5 | up to 0.5 | up to 0.3 | up to 0.2 |
 
 One check on them all is opened: how fast people grew. England lost 0.18% a year from 1400 to 1450, and gained 0.29% to 1490, 0.55% to 1560, 0.60% to 1600 and 0.51% to 1650, and lost 0.04% to 1700 [ref: broadberry-2010, Table 16]. Those are the rates as printed; its own totals give 0.49% from 1490 to 1560 and 0.77% to 1600, so the totals are the safer. Some 1 to 2 in 1,000 a year left for good [ref: campop-people], and nobody leaves our map. Famine: 1 to 2% of the people died in 1597–8, and none in the 1690s [ref: campop-farming].
 
@@ -269,14 +279,14 @@ One check on them all is opened: how fast people grew. England lost 0.18% a year
 
 | Measure | 1430 | 1600 | 1700–50 | 1850 | 1870 | |
 | --- | --- | --- | --- | --- | --- | --- |
-| A day's pay in food, 1400 = 1 | 1.00–1.20 | 0.55–0.75 | 0.75–1.05 | 1.15–1.45 | 1.45–1.85 | **P**; from `examples/pay.rs`. The Allen ratio is left out, as we do not measure it |
+| **A day's pay, 1400–09 = 1** | **0.98–1.10** | **0.55–0.70** | **0.55–0.80** | **0.80–1.25** | **0.80–1.35** | farm and building pay as the edges; shows direction (Q-084) |
 | the source: building labourers | 1.05 | 0.65 | 0.77–0.78 | 1.22 | 1.33 | **O**, 1860s for 1870 |
 | the source: farm workers | 1.03 | 0.59 | 0.58–0.59 | 0.82 | 0.83 | **O**, 1860s for 1870 |
-| Grain, dearest over cheapest month | 1.55–2.25 | 1.50–2.15 | 1.35–1.85 | 1.15–1.50 | 1.15–1.45 | **J, in doubt** |
-| Grain between towns, p90 over p10 | 1.50–2.30 | 1.40–2.00 | 1.25–1.65 | 1.15–1.35 | 1.10–1.30 | **P** |
+| Grain, dearest over cheapest month | not judged | not judged | not judged | not judged | not judged | until measured from harvest to harvest (Q-081) |
+| Grain between towns, p90 over p10 | not judged | not judged | not judged | not judged | not judged | until measured over many years (Q-066) |
 
-Wages are by decade against 1400–09 [ref: clark-2005]. They are over a whole cost of living and not food alone. **The plan's band fits building labourers; farm workers fare worse after 1700, and the last band, 1.45 to 1.85, is above both.** Proposed: the two rows as the edges, so 0.55–0.80 in 1700–50, 0.80–1.25 in 1850 and 0.80–1.35 in 1870. By this source life for a farm worker in 1850 was still poorer than in 1400.
+**Pay** is by decade [ref: clark-2005], over a whole cost of living. `examples/pay.rs` counts days of the cheapest food, which is another thing: by the source a farm worker in 1850 was still poorer than in 1400.
 
-**The band for grain over the year is not a source's.** Wheat and rye rose between harvests at 9.2% a year (3.6 to 15.1) from 1350 to 1599 and 6.6% from 1600 to 1703 [ref: clark-markets-1999, Table 4]. An older 27 to 43% before 1400 [ref: mccloskey-nash-1984] is there called too high. So 1.05 to 1.15 times, for 1.5 to 2.2 in section 5.2. The two are not the same thing: ours is the dearest month over the cheapest in one calendar year, and takes in the step from a bad harvest to a good one, which can be large. No band can be set until ours is measured as Clark does, from one harvest to the next (Q-081).
+**Grain over the year.** Wheat and rye rose between harvests at 9.2% a year (3.6 to 15.1) from 1350 to 1599 and 6.6% from 1600 to 1703 [ref: clark-markets-1999, Table 4]. An older 27 to 43% before 1400 [ref: mccloskey-nash-1984] is there called too high. Ours is the dearest month over the cheapest in one calendar year, and takes in the step from a bad harvest to a good one.
 
-**The band between towns looks high too.** Of 171 manors from 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's [ref: clark-markets-1999, Table 3]. That is over many years; in one year gaps are wider (Q-066).
+**Grain between towns.** Of 171 manors from 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's [ref: clark-markets-1999, Table 3]. That is over many years; ours is of single days.

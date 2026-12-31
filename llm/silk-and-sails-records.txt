@@ -1,8 +1,8 @@
-Version: v0.30.424
+Version: v0.30.425
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (235):
+Files here (236):
   .gitignore
   .ignore
   assets/README.md
@@ -103,6 +103,7 @@ Files here (235):
   docs/reviews/2026-12-30-scorecard-options.md
   docs/reviews/2026-12-31-britain-plan-419.md
   docs/reviews/2026-12-31-britain-split-409.md
+  docs/reviews/2026-12-31-british-table-424.md
   docs/reviews/2026-12-31-diminishing-returns-409.md
   docs/reviews/2026-12-31-famine-sources-397.md
   docs/reviews/2026-12-31-hunger-and-grain-gap-395.md
@@ -1266,13 +1267,13 @@ Made from [references.toml](references.toml) by a test; do not edit. Each study,
 | `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. 'Full' is for this table; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md) |
 | `broadberry-2011` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf) | Table 6: England had 4.81 million people in 1348, 2.50 in 1377, 2.08 in 1400, 2.02 in 1430, 1.90 in 1450, 2.35 in 1522 and 2.83 in 1541. 'Full' is for this table; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md) |
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through. | [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [trials/farming/g_ground_as_in_history.toml](../trials/farming/g_ground_as_in_history.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.crowd_by_ground` |
-| `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | Men on the land: 69.6% in 1381, 67.1% in 1522, 44.1% about 1700, 41.9% about 1759, 34.5% about 1801, 27.2% in 1851 and 19.8% in 1871. All workers: 59.8, 58.1, 37.6, 36.0, 30.8, 23.5 and 16.9% (Tables 1 to 8). 43 in 100 people are at work to 1801 (Table 13). Women are taken to do 30% of all days worked, and their trades before 1800 are carried over from 1381 or from 1813-20. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
-| `campop-farming` | Cambridge Group for the History of Population and Social Structure, 'agriculture', Top of the Campops, 12 December 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/12/12/agriculture/) | Men at work on the land in England and Wales: 78% in 1381, 64% in 1601, 47% in 1701, 43% in 1761 and 28% in 1851. The famine of 1597-8 killed 1 to 2% of the people; that of the 1690s, which killed about 10% in Scotland and France, killed none in England. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
-| `campop-industry` | Cambridge Group for the History of Population and Social Structure, 'When did England industrialise?', Top of the Campops, 2 January 2025. [Link](https://www.campop.geog.cam.ac.uk/blog/2025/01/02/when-did-england-industrialise/) | Men at work in crafts, industry and building: just under 17% in 1381, 30% in 1601 and 43% in 1701. Cloth 8% of men about 1600 and 11% about 1700; metals 2.9% and 4.5% by 1750. | [historical_benchmarks.md](../docs/historical_benchmarks.md) |
+| `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | Men on the land: 69.6% in 1381, 67.1% in 1522, 44.1% about 1700, 41.9% about 1759, 34.5% about 1801, 27.2% in 1851 and 19.8% in 1871. All workers: 59.8, 58.1, 37.6, 36.0, 30.8, 23.5 and 16.9% (Tables 1 to 8). 43 in 100 people are at work to 1801 (Table 13). Women are taken to do 30% of all days worked, and their trades before 1800 are carried over from 1381 or from 1813-20. | [crates/core/src/measures.rs](../crates/core/src/measures.rs); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
+| `campop-farming` | Cambridge Group for the History of Population and Social Structure, 'agriculture', Top of the Campops, 12 December 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/12/12/agriculture/) | Men at work on the land in England and Wales: 78% in 1381, 64% in 1601, 47% in 1701, 43% in 1761 and 28% in 1851. The famine of 1597-8 killed 1 to 2% of the people; that of the 1690s, which killed about 10% in Scotland and France, killed none in England. | [historical_benchmarks.md](../docs/historical_benchmarks.md) |
+| `campop-industry` | Cambridge Group for the History of Population and Social Structure, 'When did England industrialise?', Top of the Campops, 2 January 2025. [Link](https://www.campop.geog.cam.ac.uk/blog/2025/01/02/when-did-england-industrialise/) | Men at work in crafts, industry and building: just under 17% in 1381, 30% in 1601 and 43% in 1701. Cloth 8% of men about 1600 and 11% about 1700; metals 2.9% and 4.5% by 1750; the building trades about 4% about 1600 and 8% about 1750. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
 | `campop-people` | Jim Oeppen, 'What was the size of the English population before the first census in 1801', Top of the Campops, 11 July 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/07/11/size-of-the-english-population/) | More people left England than came, by 1 to 2 in 1,000 a year. From 1541 to 1851 births moved numbers more than deaths did, and epidemics left small and passing marks. The totals are in a figure, not in a table. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
 | `campop-services` | Cambridge Group for the History of Population and Social Structure, 'service sector', Top of the Campops, 16 January 2025. [Link](https://www.campop.geog.cam.ac.uk/blog/2025/01/16/service-sector/) | Men at work in services and transport: about 4% in 1381, 7.5% in 1601, 11.6% in 1701, 14.6% in 1761, 15% in 1801 and 36% in 1901. | [historical_benchmarks.md](../docs/historical_benchmarks.md) |
 | `campop-towns` | Cambridge Group for the History of Population and Social Structure, 'urban society', Top of the Campops, 31 October 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/10/31/urban-society/) | London had some 180,000 people in 1600, about 5% of England, and 600,000 by 1700, over a tenth, when no other city passed 30,000; 10% in 1801. Norwich, the second, had 12,000 in 1520 and perhaps 30,000 by 1700. Over half of Britain lived in towns by 1851. | [historical_benchmarks.md](../docs/historical_benchmarks.md) |
-| `clark-2005` | Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005); his data file 'Wages 2014'. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/data.html) | Real day wages by decade, with 1400-09 as 1: farm workers 1.03 in the 1430s, 0.59 in the 1600s, 0.58 in the 1700s, 0.59 in the 1750s, 0.82 in the 1850s and 0.83 in the 1860s; building labourers 1.05, 0.65, 0.77, 0.78, 1.22 and 1.33. From the data file; the article itself was not opened. | [historical_benchmarks.md](../docs/historical_benchmarks.md) |
+| `clark-2005` | Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005); his data file 'Wages 2014'. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/data.html) | Real day wages by decade, with 1400-09 as 1: farm workers 1.03 in the 1430s, 0.59 in the 1600s, 0.58 in the 1700s, 0.59 in the 1750s, 0.82 in the 1850s and 0.83 in the 1860s; building labourers 1.05, 0.65, 0.77, 0.78, 1.22 and 1.33. From the data file; the article itself was not opened. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
 | `clark-markets-1999` | Gregory Clark, 'Markets and economic growth: the grain market of medieval England', working paper, University of California, Davis. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/market99.pdf) | Between harvests wheat and rye rose at a rate a year of 12.5% (6.9 to 18.4) before 1350, 9.2% (3.6 to 15.1) from 1350 to 1599 and 6.6% (1.7 to 11.7) from 1600 to 1703; oats 13.7 and 28.0% in the last two (Table 4). He calls the 27 to 43% of McCloskey and Nash too high. Storing costs up to 5% of the price a year. Over 171 manors, 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's, 27 lower and 6 higher; carriage made some 20% of the price in differences (Table 3). Tables 3 and 4 and the text beside them were read. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
 | `davenport-2019` | Romola Davenport, 'Urbanisation and mortality in Britain, c.1800-1850', Economic History Review (2019), open access manuscript. [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportechr2019foropenaccess.pdf) | By c.1800 cities in Britain and parts of north-west Europe could keep up and increase their numbers by themselves. Manchester's inner districts 35 deaths in 1,000 in 1837-44, against 21 in its rural ones. | [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
 | `davenport-2020` | Romola Davenport, 'Mortality, migration and epidemiological change in English cities, 1600-1870', author's manuscript (about 2020). [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportsubmitted.pdf) | More burials than baptisms in towns, above all c.1650-1770 (page 6). Life expectancy at birth 37 to 40 in the early 1600s, worse c.1650-1740, better after, level c.1820-70. By the mid-19th century even the worst cities grew by themselves. | [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
@@ -1569,7 +1570,7 @@ gives = "Men at work on the land in England and Wales: 78% in 1381, 64% in 1601,
 cite = "Cambridge Group for the History of Population and Social Structure, 'When did England industrialise?', Top of the Campops, 2 January 2025"
 url = "https://www.campop.geog.cam.ac.uk/blog/2025/01/02/when-did-england-industrialise/"
 read = "full"
-gives = "Men at work in crafts, industry and building: just under 17% in 1381, 30% in 1601 and 43% in 1701. Cloth 8% of men about 1600 and 11% about 1700; metals 2.9% and 4.5% by 1750."
+gives = "Men at work in crafts, industry and building: just under 17% in 1381, 30% in 1601 and 43% in 1701. Cloth 8% of men about 1600 and 11% about 1700; metals 2.9% and 4.5% by 1750; the building trades about 4% about 1600 and 8% about 1750."
 
 [campop-services]
 cite = "Cambridge Group for the History of Population and Social Structure, 'service sector', Top of the Campops, 16 January 2025"
@@ -32260,6 +32261,59 @@ These come before any fine tuning, and the split does not touch them. Figures ar
 - [ref: bouscasse-2025]: the passages cited here.
 - [ref: benchmarks-2] and [ref: benchmarks-3]: our own benchmark tables, sent by the owner. Most of the studies behind them have not been opened here.
 - [R-083](../results/R-083-gate-m-diminishing-returns.md) and [R-063](../results/R-063-better-wages-only.md): our own runs.
+
+===== FILE: docs/reviews/2026-12-31-british-table-424.md =====
+
+# Check of the British table, and the candidate read against it
+
+The owner sent a check of section 8 of the [benchmarks](../historical_benchmarks.md) as it stood at v0.30.424, with its three changes approved and text ready to use. Taken up in v0.30.425 (D-079). This is what it said and what we found.
+
+## What it asked, and what was done
+
+| Point | Found | Done |
+| --- | --- | --- |
+| Count all workers; Britain in 1700 is 38, 35 and 27% | agrees with [ref: broadberry-2013, Tables 4 and 8] | section 3.1 put right |
+| In 1700 a worker on the land feeds 2.0 to 2.3 | that is one over the share on the land, and went with the 46% | now 2.5 to 2.8 |
+| Farm and building pay as the edges, 1430 and 1600 too | agrees with [ref: clark-2005] | done |
+| Neither grain row judged | as proposed | done, and the rubric says so |
+| Industry 15–22 in 1381, 31–38 in 1700; towns 42–55 in 1850 | right: the old bands left out or grazed their own source | done, with the small moves for the land and services |
+| Builders are counted in services, for industry in the source | right. They are 0.3% of workers in 1430 and 4% in the 1850 pack, not 2 to 5% throughout (Q-085) | mended in `measures.rs` |
+| Woodcutters in industry, about 1% | the check took this as right; both sources put forestry with the land | mended too |
+| Rows resting on unopened sources show direction only | sound; written as a rule in section 8 | done |
+| London's share is not printed | right | `largest town, share of all people` added |
+| Pay can veto, its source being opened | not yet: ours is days of food, the source's is a whole cost of living, the same fault as with grain | shows direction (Q-084) |
+
+No sum in the engine changed: both fingerprints are the same. Earlier results keep the old count, and are not edited.
+
+## The candidate against England
+
+From R-082 and R-083, 8 maps, nothing new run. The first figure is with the graveyard and gardens, the second with diminishing returns as well. Work is by the old count, so builders are in services.
+
+| Measure | 1430 | 1600 | 1750 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- |
+| People, times 1400 | 1.07, 1.10 | 1.51, 1.35 | 2.33, 2.04 | 5.65, 3.91 | 7.11, 4.43 |
+| **England** | 0.88–1.05 | 1.85–2.10 | 2.70–3.05 | 7.6–8.6 | 9.7–10.8 |
+| In towns of 5,000 and more, % | 10, 9 | 19, 9 | 33, 15 | 47, 25 | 52, 33 |
+| **England** | 5–8 | 7–10 | 19–23 | 42–55 | 56–65 |
+| Largest town, % of all | 3.1 | 4.0 | 3.7 | 5.2 | 5.8 |
+| **England** | | 4–5 | 10–12 | 13–15 | 14–16 |
+| On the land, % | 64, 63 | 59, 64 | 58, 66 | 51, 69 | 47, 65 |
+| **England** | 54–62 | 48–56 | 33–40 | 20–26 | 15–21 |
+| Industry, % | 12, 12 | 12, 13 | 17, 13 | 24, 18 | 28, 19 |
+| **England** | 15–22 | 21–28 | 31–38 | 42–49 | 43–50 |
+
+The largest town is worked out from thousands over the candidate's 383,500 people at the start.
+
+What it says:
+
+1. **Too few people from 1600 on,** where against the old bands there were too many after 1750. That is a change of target, not of the world. The brakes with a source of their own, the graveyard and plague, stay as they are (D-060).
+2. **The largest gap is work.** England had left the land by 1700, with 38% on it; ours keeps 58% in 1750. No other row is as far off, and this one can veto.
+3. **No city pulls ahead.** The largest town keeps 4 to 6% of the people where London went from 5 to 15.
+4. **Towns are too full early,** as the map opens with three great ports.
+5. **Births and deaths look right in a five-year window and are not enough to go by.** By them people would grow by 5 to 12 in 1,000 a year, and over the centuries they grow far less, as plague and hunger fall between the windows (Q-078).
+6. **Diminishing returns bring towns right to 1750 and make work and people worse.** The check puts the 69% on the land in 1850 down to England having bought its grain and cotton abroad. That may be so; how much it bought, and when, is not sourced yet (Q-076).
+
+Points 3 and 4 are what the British opening is meant to change. Point 2 it may not touch, and is the thing to look into next: what held our hands on the land, when a third fewer fed England in 1700.
 
 ===== FILE: docs/reviews/2026-12-31-diminishing-returns-409.md =====
 

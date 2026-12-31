@@ -28,6 +28,10 @@ ought to have: hunger and poverty happened.
 | Grain price swing and spread between towns | yes (section 5) | can veto, on the guard bands below |
 | Food met, poorest tenth's food, other needs, cloth and tools met, hold fill | **no**: modelling aims (Q-034) | shows direction and is flagged; does not veto alone |
 
+Runs over `regions/britain.toml` are judged by section 8 of the benchmarks, which marks
+row by row what can veto (D-079). There the grain rows are not judged, and the guard bands
+below do not hold, until they are measured as their source does (Q-081, Q-066).
+
 A flagged fall (more than 1.5 points in food met or the poorest tenth's food)
 goes to the owner with the result.
 

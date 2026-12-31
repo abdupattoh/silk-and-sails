@@ -513,7 +513,7 @@ fn main() {
         println!("basket met by value, food left out: {:.1}%", 100.0 * mean(&|w| w.basket));
         let workers: f64 = (0..3).map(|k| mean(&|w| w.sector[k])).sum();
         let share = |k: usize| 100.0 * mean(&|w| w.sector[k]) / workers.max(1e-9);
-        println!("work: farming and fishing {:.0}%, industry mining and forestry {:.0}%, services and carrying {:.0}%", share(0), share(1), share(2));
+        println!("work: the land, woods and sea {:.0}%, industry, mining and building {:.0}%, services and carrying {:.0}%", share(0), share(1), share(2));
         for (k, who) in ["those who work", "owners"].iter().enumerate() {
             let part = |g: usize| 100.0 * mean(&|w| w.spending[k][g]);
             let food: f64 = (0..config.goods.len()).filter(|&g| config.goods[g].food > 0.0).map(part).sum();

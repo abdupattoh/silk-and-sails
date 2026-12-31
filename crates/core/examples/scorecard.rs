@@ -29,7 +29,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 25] = [
+const FIGURES: [(&str, &str); 26] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -45,8 +45,8 @@ const FIGURES: [(&str, &str); 25] = [
     ("hold filled, loaded traders on the way", "%"),
     ("other needs by value, food left out", "%"),
     ("coin Gini among households", ""),
-    ("work: farming and fishing", "%"),
-    ("work: industry, mining, forestry", "%"),
+    ("work: the land, woods and sea", "%"),
+    ("work: industry, mining, building", "%"),
     ("work: services and carrying", "%"),
     ("born a year per 1,000", ""),
     ("died of hunger a year per 1,000", ""),
@@ -54,6 +54,7 @@ const FIGURES: [(&str, &str); 25] = [
     ("died otherwise a year per 1,000", ""),
     ("people in towns of 5,000 and more", "%"),
     ("largest town, thousands", ""),
+    ("largest town, share of all people", "%"),
     ("grain price between towns, p90 over p10", "x"),
 ];
 
@@ -108,7 +109,8 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     };
     let lives_before = lives(w);
     let mut work = [0.0; 3];
-    let mut places = [0.0; 4];
+    let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+    let mut places = [0.0; 5];
     let (mut spread, mut spreads) = (0.0, 0.0);
     for day in from + 1..=until {
         w.step();
@@ -127,7 +129,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
         let p = w.places_of_people(village);
-        let p = [100.0 * p.country, p.largest_to_median, 100.0 * p.urban, p.largest / 1000.0];
+        let p = [100.0 * p.country, p.largest_to_median, 100.0 * p.urban, p.largest / 1000.0, 100.0 * p.largest / (head * snap.world.people).max(1.0)];
         places.iter_mut().zip(p).for_each(|(a, b)| *a += b);
         households += w.household_coin_gini();
         work.iter_mut().zip(w.hands_by_work()).for_each(|(a, b)| *a += b);
@@ -188,6 +190,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         rate(3),
         places[2] / samples,
         places[3] / samples,
+        places[4] / samples,
         spread / f64::max(spreads, 1.0),
     ]
 }
