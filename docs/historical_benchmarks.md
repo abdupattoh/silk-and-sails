@@ -293,7 +293,7 @@ One check on them all is opened: how fast people grew. England lost 0.18% a year
 
 ### 8.5 What has no good or rule of its own
 
-So that nobody takes these for forgotten. From the owner's audit, [checked](reviews/2026-12-31-british-gaps-427.md).
+So that nobody takes these for forgotten. The owner wants meat, gardens and the like as things to be seen, and a proposal is to come (D-082); until then this holds. From the owner's audit, [checked](reviews/2026-12-31-british-gaps-427.md).
 
 | In history | In our world |
 | --- | --- |

@@ -26,6 +26,8 @@ Order from D-032. Each step is done when the line says so.
 
 **Britain (D-077, D-078):** 1. The table in section 8 of the [benchmarks](historical_benchmarks.md): **in force** (D-079). 2. The 1400 candidate read against it, with no run: **done**, in the [check of section 8](reviews/2026-12-31-british-table-424.md). 3. `regions/britain.toml` and its opening of 1400: **built** (D-080). 4. **Under way:** one paired run on maps 1 to 8, R-086, and no tuning to close gaps. 5. Then, each from its own source: trade over the sea (Q-086), builders (Q-085), what held hands on the land. What a new map must answer is in the [open questions](open_questions.md) (Q-083).
 
+**To come from the owner (D-082):** meat, gardens and the like, to be seen as well as reckoned with. What is there: `trials/meat_1400.toml`, off, as it left more villages empty; gardens as a tenth of meals (D-068), with yards drawn behind houses that stand for nothing in the sums.
+
 **Then (D-031):** one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
 ## Beyond coastal Europe: archipelagos, continents and air

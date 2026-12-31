@@ -312,14 +312,14 @@ wanted = "The ranking lists themselves, for how many towns of each size there we
 [munro-2011]
 cite = "John Munro, working paper tecipa-440, Department of Economics, University of Toronto (17 October 2011), from Carus-Wilson and Coleman, England's Export Trade 1275-1547 (Oxford, 1963)"
 url = "https://www.economics.utoronto.ca/workingPapers/tecipa-440.pdf"
-read = "summary"
-gives = "English wool exports averaged 28,290 sacks a year in 1361-70 and 13,936 in 1401-10."
-wanted = "Wool and cloth sent abroad by decade, to set the trade of the British region (Q-086). Host not allowed"
+read = "full"
+gives = "English wool sold abroad in sacks a year, by five years: 12,904 in 1401-05, 13,359 in 1426-30, 5,379 in 1436-40, 9,765 in 1446-50, 6,386 in 1456-60 and 8,937 in 1496-1500; 30,129 in 1361-65 (Table 4). A sack is 165.1 kg. London's cloths sold abroad fell from 127,215 in 1614 to 75,631 in 1622. Table 4 and the pages on the 17th century were read."
+wanted = "Cloth sent abroad by decade from 1400, for the trade of the British region: this paper has it for the 1600s only (Q-086)"
 
 [rackham-woodland]
 cite = "Oliver Rackham on the woods of England, as given by a woodland handbook"
 url = "https://conservationhandbooks.com/?p=2161"
-read = "summary"
+read = "secondhand"
 gives = "Woodland covered some 15% of England in 1086 and 10% by 1350."
 wanted = "The figure for 1350 in Rackham's Ancient Woodland or Trees and Woodland in the British Landscape, for the terrain of the British region (Q-083)"
 
@@ -346,19 +346,31 @@ wanted = "Cotton and wool imports by year in Mitchell, British Historical Statis
 cite = "Paul Sharp, '1846 and all that: the rise and fall of British wheat protection in the nineteenth century', Agricultural History Review 58 (2010), 76-94"
 url = "https://www.bahs.org.uk/AGHR/ARTICLES/58_1_4_Sharp.pdf"
 read = "unseen"
-gives = "Nothing yet; the address gives page not found."
-wanted = "Wheat brought in, by year, against what was grown at home, 1800 to 1870 (Q-086)"
+gives = "Nothing yet; the address gives page not found. An earlier form is a chapter of the thesis [ref: sharp-thesis]."
+wanted = "The printed version, as its figures may differ from the thesis's (Q-086)"
 
 [irwin-chepeliev-2021]
 cite = "Douglas Irwin and Maksym Chepeliev, 'The economic consequences of Sir Robert Peel: a quantitative assessment of the repeal of the Corn Laws', Economic Journal (2021)"
 url = "https://www.nber.org/system/files/working_papers/w28142/w28142.pdf"
 read = "summary"
 gives = "Imports were about 15% of the wheat used in the 1830s and about 40% after 1849. Another summary has over 80% still grown at home in the 1850s, so the two do not agree."
-wanted = "Its table of wheat and flour by year, 1830 to 1860. The host is not allowed (Q-086)"
+wanted = "Its table of wheat and flour by year, 1830 to 1860. The host refuses programs. Of less weight now, as [ref: sharp-thesis] has the amounts by year (Q-086)"
 
 [goodman-coal]
 cite = "Coal from Newcastle to London, after Goodman, in an extract of 'Forging Modernity' (Lutterworth)"
 url = "https://www.lutterworth.com/wp-content/uploads/extracts/forging-modernity-ch3.pdf"
-read = "summary"
-gives = "Metric tons a year: 15,000 in the middle of the 1500s, 27,000 in 1581-82, 68,000 in 1591-92, 144,000 in 1605-06 and 288,000 in 1637-38. Another writer has 32,000 in 1563 and 400,000 in the 1630s."
+read = "secondhand"
+gives = "Metric tons a year: 15,000 in the middle of the 1500s, 27,000 in 1581-82, 68,000 in 1591-92, 144,000 in 1605-06 and 288,000 in 1637-38; 478,000 a year in 1660-64. Another writer has 32,000 in 1563 and 400,000 in the 1630s."
 wanted = "John Hatcher, The History of the British Coal Industry, volume 1 (1993), pages 487 to 495: output and shipments, 1560s to 1700 (Q-007)"
+
+[sharp-thesis]
+cite = "Paul Sharp, 'Wheat, Globalization and Economic History', PhD thesis, University of Copenhagen"
+url = "https://www.economics.ku.dk/research/workingpapers/phdseries/phd-series_2007-/PSharp.pdf"
+read = "full"
+gives = "Wheat brought into the United Kingdom, every year from 1828 to 1869, in quarters of 4.4 hundredweight: a mean of 0.72 million a year in the 1830s, 1.94 in the 1840s, 3.68 in the 1850s and 6.66 in the 1860s (Table 3; the means are ours). Table 3 and the text beside it were read."
+
+[sharp-2008]
+cite = "Paul Sharp, 'The long American grain invasion of Britain', Discussion Paper 08-20, Department of Economics, University of Copenhagen (2008)"
+url = "https://www.economics.ku.dk/research/publications/wp/2008/0820.pdf"
+read = "full"
+gives = "Britain sold more wheat than it bought until the 1760s and 70s. Wheat from abroad, of all eaten: next to none to 1765, mostly 3 to 10% from 1795 to 1830, 6 to 20% in the 1830s and 20 to 40% in the 1850s, read by eye from Figure 2, which takes 0.9 quarters a head for all. Pages 4 to 6 were read."

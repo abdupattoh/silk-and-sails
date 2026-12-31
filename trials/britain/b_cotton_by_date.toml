@@ -1,5 +1,6 @@
 # Raw cotton from over the sea in the amounts Britain used, by date (D-081, Q-086). The packs
-# have one fibre, so it comes as wool and stands for cotton. Lay over a_opening_1400.toml.
+# have one fibre, so it comes as wool and stands for cotton. Lay over a_opening_1400.toml
+# and c_wool_by_date.toml: while Antwerp still buys wool, traders would carry this on to it.
 #
 # Amounts: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 [ref: clark-british-ir, Table 1].
 # Our sack is 165 kg and our land 1 part in 4.67 of England: 4.2, 83 and 1,000 sacks a day. The
