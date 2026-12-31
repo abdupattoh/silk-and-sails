@@ -359,6 +359,7 @@ pub enum Place {
 #[derive(Clone)]
 struct Quiet {
     sites_cash: Vec<f64>,
+    war_peril: Vec<f64>,
     unguarded: Vec<f64>,
     patrols: Vec<f64>,
 }
@@ -591,6 +592,12 @@ pub struct World {
     output: Output,
     /// Set only while the traders act.
     quiet: Option<Quiet>,
+    /// What a town's workshops hold in coin, while its people eat and shop:
+    /// that moves none of it. The town, and the sum.
+    tills: Option<(usize, f64)>,
+    /// Keeps no days and no figures for the charts, for runs that nobody looks
+    /// at. Nothing else goes by them.
+    pub headless: bool,
     /// Food ordered by the large towns and not yet arrived.
     pub shipments: Vec<Shipment>,
     /// What each town's land yields it.
@@ -612,10 +619,14 @@ impl World {
     /// themselves; a dealer's price for the rest is the same in rich and poor
     /// towns, or they would trade it back and forth.
     pub fn wealth(&self, s: usize, g: usize) -> f64 {
+        self.wealth_at(s, g, self.money_level(s))
+    }
+
+    /// The same where the town's `money_level` is known.
+    fn wealth_at(&self, s: usize, g: usize, level: f64) -> f64 {
         if let Some(k) = self.settlements[s].outside {
-            self.abroad_price(k, g) * self.money_level(s)
+            self.abroad_price(k, g) * level
         } else if self.settlements[s].used[g] && !self.settlements[s].abroad_only.get(g).copied().unwrap_or(false) {
-            let level = self.money_level(s);
             let town = &self.settlements[s];
             // A glut beyond what the town and its stores want is priced for
             // the ships, the more so the larger it is.
@@ -681,7 +692,11 @@ impl World {
             + town.household_cash
             + town.treasury
             + town.merchants.cash
-            + self.quiet.as_ref().map_or_else(|| self.sites_cash(s), |q| q.sites_cash[s]);
+            + match (&self.quiet, self.tills) {
+                (Some(q), _) => q.sites_cash[s],
+                (None, Some((town, sum))) if town == s => sum,
+                _ => self.sites_cash(s),
+            };
         // Against what that many people held at the start.
         let people = f64::from(town.population.max(self.config.market.least_people_priced)) / f64::from(town.reference_people);
         (held / (town.opening_money * people)).clamp(self.config.market.coin_factor_min, self.config.market.coin_factor_max)
@@ -776,6 +791,7 @@ impl World {
         let towns = 0..self.settlements.len();
         Quiet {
             sites_cash: towns.clone().map(|s| self.sites_cash(s)).collect(),
+            war_peril: towns.clone().map(|s| self.war_peril(s)).collect(),
             unguarded: towns.clone().map(|s| self.unguarded(s, |p| p.bandits)).collect(),
             patrols: towns.map(|s| self.patrols_of(s)).collect(),
         }
@@ -829,7 +845,9 @@ impl World {
             self.settle(s);
             if self.settlements[s].population > 0 {
                 self.work(s);
+                self.tills = Some((s, self.sites_cash(s)));
                 self.consume(s);
+                self.tills = None;
                 self.build(s);
             }
             self.pay_wages(s);
@@ -863,9 +881,11 @@ impl World {
         for s in 0..self.settlements.len() {
             self.settle(s);
         }
-        self.record();
-        if self.day.is_multiple_of(self.snap_days) {
-            self.keep_snap();
+        if !self.headless {
+            self.record();
+            if self.day.is_multiple_of(self.snap_days) {
+                self.keep_snap();
+            }
         }
         if let Some(mut log) = self.log.take() {
             log.sample(self);

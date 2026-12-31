@@ -30,6 +30,7 @@ fn main() {
         let mut c = pack.clone();
         c.seed += map;
         let mut w = World::new(c);
+        w.headless = true;
         let mut ends = Vec::new();
         for &year in &at {
             while w.year() < year - 5 {

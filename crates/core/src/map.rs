@@ -1,10 +1,11 @@
 //! Generated terrain, where towns arise on it, and routes between them.
 
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
 use crate::config::{Config, Land, Roads, Transport};
 use crate::rng::Rng;
 use serde::Deserialize;
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
 
 /// Tiles a town can work in each direction.
 pub const REACH: i64 = 3;
@@ -321,34 +322,78 @@ impl Map {
             .collect()
     }
 
-    /// Cheapest way from a town to every other, as the tile each is reached from.
-    #[allow(clippy::too_many_arguments)]
-    fn spread(
-        &self,
-        from: usize,
-        quay: bool,
-        km: f64,
-        steps: &[Option<u64>],
+    /// Which stretch of joined-up ground each tile is part of, 0 for none, for a
+    /// transport that takes a step onto any tile it can cross.
+    fn lands(&self, steps: &[Option<u64>], near: &[[u32; 4]]) -> Vec<u32> {
+        let mut land = vec![0; steps.len()];
+        let (mut last, mut open) = (0, Vec::new());
+        for i in 0..steps.len() {
+            if land[i] != 0 || steps[i].is_none() {
+                continue;
+            }
+            last += 1;
+            land[i] = last;
+            open.push(i);
+            while let Some(i) = open.pop() {
+                for j in near[i].iter().filter(|&&j| j != u32::MAX).map(|&j| j as usize) {
+                    if land[j] == 0 && steps[j].is_some() {
+                        land[j] = last;
+                        open.push(j);
+                    }
+                }
+            }
+        }
+        land
+    }
+
+    /// The ways out of each tile, with what each costs in whole metres: worked out
+    /// once for a transport, as every search asks for them.
+    fn ways(&self, transport: &Transport, km: f64, steps: &[Option<u64>], town: &[bool], near: &[[u32; 4]]) -> Vec<[Way; 4]> {
         // Along a river: how far each tile is from the sea, and what a step
         // down or up costs.
-        current: Option<(&[u32], f64, f64)>,
+        let far = (transport.downstream != 1.0 || transport.upstream != 1.0).then(|| self.river_distance());
+        let way = |i: usize, j: u32| {
+            let none = Way { to: u32::MAX, step: 0, ashore: false };
+            let Some(&stand) = steps.get(j as usize) else { return none };
+            let to = j as usize;
+            let (step, ashore) = match stand {
+                Some(step) => (step, false),
+                // The last step, from water onto the quay.
+                None if transport.quay && town[to] => ((km * 1000.0) as u64, true),
+                None => return none,
+            };
+            let step = match &far {
+                Some(far) if self.tiles[i] == Terrain::River && matches!(self.tiles[to], Terrain::River | Terrain::Sea) && far[to] != far[i] => {
+                    (step as f64 * if far[to] < far[i] { transport.downstream } else { transport.upstream }) as u64
+                }
+                _ => step,
+            };
+            Way { to: j, step: u32::try_from(step).expect("a step of less than four million km"), ashore }
+        };
+        near.iter().enumerate().map(|(i, near)| near.map(|j| way(i, j))).collect()
+    }
+
+    /// Cheapest way from a town to every other, as the tile each is reached from.
+    fn spread(
+        from: usize,
+        quay: bool,
+        ways: &[[Way; 4]],
         town: &[bool],
+        // Once this many towns are reached there is nothing more to learn.
+        mut unreached: usize,
         // Kept between searches, so that each need not ask for its own.
-        best: &mut Vec<(u64, usize)>,
+        best: &mut Vec<(u32, u32)>,
         queue: &mut BinaryHeap<Reverse<u64>>,
-        near: &[[u32; 4]],
     ) {
         best.clear();
-        best.resize(self.tiles.len(), (u64::MAX, usize::MAX));
-        best[from] = (0, from);
+        best.resize(ways.len(), (u32::MAX, u32::MAX));
+        best[from] = (0, from as u32);
         queue.clear();
         // Distance above, tile below: one number to compare, in the same order
         // as the pair.
         queue.push(Reverse(from as u64));
-        // Once every town is reached there is nothing more to learn.
-        let mut unreached = town.iter().filter(|&&t| t).count();
         while let Some(Reverse(key)) = queue.pop() {
-            let (so_far, i) = (key >> TILE_BITS, (key & ((1 << TILE_BITS) - 1)) as usize);
+            let (so_far, i) = ((key >> TILE_BITS) as u32, (key & ((1 << TILE_BITS) - 1)) as usize);
             if so_far > best[i].0 {
                 continue;
             }
@@ -361,31 +406,29 @@ impl Map {
                     continue;
                 }
             }
-            for &j in &near[i] {
-                if j == u32::MAX {
+            for way in &ways[i] {
+                if way.to == u32::MAX || way.ashore && i == from {
                     continue;
                 }
-                let j = j as usize;
-                let step = match steps[j] {
-                    Some(step) => step,
-                    // The last step, from water onto the quay.
-                    None if quay && i != from && town[j] => (km * 1000.0) as u64,
-                    None => continue,
-                };
-                let step = match current {
-                    Some((far, down, up)) if self.tiles[i] == Terrain::River && matches!(self.tiles[j], Terrain::River | Terrain::Sea) && far[j] != far[i] => {
-                        (step as f64 * if far[j] < far[i] { down } else { up }) as u64
-                    }
-                    _ => step,
-                };
-                let next = so_far + step;
-                if next < best[j].0 {
-                    best[j] = (next, i);
-                    queue.push(Reverse(next << TILE_BITS | j as u64));
+                let next = so_far + way.step;
+                let there = &mut best[way.to as usize];
+                if next < there.0 {
+                    *there = (next, i as u32);
+                    queue.push(Reverse(u64::from(next) << TILE_BITS | u64::from(way.to)));
                 }
             }
         }
     }
+}
+
+/// A step from a tile to one beside it.
+#[derive(Clone, Copy)]
+struct Way {
+    to: u32,
+    /// In metres of easy going.
+    step: u32,
+    /// From the water onto a quay.
+    ashore: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -425,8 +468,6 @@ impl Routes {
         let mut routes = Vec::with_capacity(towns * towns);
         let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
         let steps = map.steps(transport, roads, km_per_tile);
-        let far = (transport.downstream != 1.0 || transport.upstream != 1.0).then(|| map.river_distance());
-        let current = far.as_deref().map(|far| (far, transport.downstream, transport.upstream));
         assert!(map.tiles.len() < 1 << TILE_BITS, "map too large for the route search");
         let near: Vec<[u32; 4]> = (0..map.tiles.len())
             .map(|i| {
@@ -439,20 +480,30 @@ impl Routes {
             .collect();
         let mut town = vec![false; map.tiles.len()];
         sites.iter().for_each(|&s| town[s] = true);
+        let ways = map.ways(transport, km_per_tile, &steps, &town, &near);
+        let mut way = Vec::new();
+        let land = (!transport.quay).then(|| map.lands(&steps, &near));
         for &from in sites {
-            map.spread(from, transport.quay, km_per_tile, &steps, current, &town, &mut spread, &mut queue, &near);
+            // Towns over the water are not waited for.
+            let reachable = town.iter().enumerate().filter(|&(to, &town)| town && match &land {
+                Some(land) => to == from || near[from].iter().any(|&j| j != u32::MAX && land[j as usize] != 0 && land[j as usize] == land[to]),
+                None => true,
+            });
+            let reachable = reachable.count();
+            Map::spread(from, transport.quay, &ways, &town, reachable, &mut spread, &mut queue);
             for &to in sites {
-                if from == to || spread[to].0 == u64::MAX {
+                if from == to || spread[to].0 == u32::MAX {
                     routes.push(None);
                     continue;
                 }
-                let mut path = vec![to];
+                way.clear();
+                way.push(to);
                 let mut i = to;
                 while i != from {
-                    i = spread[i].1;
-                    path.push(i);
+                    i = spread[i].1 as usize;
+                    way.push(i);
                 }
-                path.reverse();
+                let path: Vec<usize> = way.iter().rev().copied().collect();
                 let km = spread[to].0 as f64 / 1000.0;
                 let days = (km / transport.km_per_day).ceil().max(1.0) as u32;
                 let span = (km / transport.km_per_day).max(0.15);

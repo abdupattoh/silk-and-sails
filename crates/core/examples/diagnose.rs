@@ -197,6 +197,7 @@ fn totals(w: &World) -> [Vec<f64>; 5] {
 
 fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
     let mut w = World::new(config);
+    w.headless = true;
     let year_days = w.config.seasons.year_days;
     let start = w.config.scenery.year;
     let (goods, recipes) = (w.config.goods.len(), w.config.recipes.len());

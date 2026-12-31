@@ -196,6 +196,7 @@ impl World {
             }
             // The vehicle that would repay soonest what it and its load cost.
             let mut best: Option<(f64, usize)> = None;
+            let prices = self.prices(s);
             for mode in 0..self.config.transports.len() {
                 let own = &self.config.transports[mode];
                 if own.from_year > self.year() || self.beats[mode][s].is_empty() {
@@ -203,7 +204,7 @@ impl World {
                 }
                 let cost = own.price + self.stake_of(mode);
                 let news = self.beats[mode][s].iter().map(|&t| (t, &self.gossip[s][t]));
-                let day = self.options(s, mode, self.stake_of(mode), news).iter().map(|o| o.0).fold(0.0, f64::max);
+                let day = self.options(s, &prices, mode, self.stake_of(mode), news).iter().map(|o| o.0).fold(0.0, f64::max);
                 if day * grow.payback_days > cost && spare * grow.payback_days > cost && best.is_none_or(|b| day / cost > b.0) {
                     best = Some((day / cost, mode));
                 }
@@ -272,14 +273,14 @@ impl World {
     /// Sells an old vehicle and buys a better one, if the trade on offer
     /// here justifies it. Money moves to and from the town.
     fn rethink(&mut self, i: usize, here: usize) {
-        self.learn(i, here);
+        let prices = self.learn(i, here).prices;
         let current = self.traders[i].mode;
         let resale = (self.config.transports[current].price * RESALE)
             .min(self.settlements[here].household_cash);
         let cash = self.traders[i].cash + resale;
         let top = |o: Vec<(f64, usize, usize, f64)>| o.iter().map(|o| o.0).fold(0.0, f64::max);
         let known = self.traders[i].known.iter().map(|k| (k.0, &k.1));
-        let now = top(self.options(here, current, self.traders[i].cash, known)).max(top(self.freight_offers(here, current)));
+        let now = top(self.options(here, &prices, current, self.traders[i].cash, known)).max(top(self.freight_offers(here, current)));
         // A quiet day is no reason to sell up; a long quiet spell is.
         if now <= 0.0 && self.day - self.traders[i].busy < PATIENCE {
             return;
@@ -291,7 +292,7 @@ impl World {
                 continue;
             }
             let news = self.beats[mode][here].iter().map(|&t| (t, &self.gossip[here][t]));
-            let other = top(self.options(here, mode, cash - price, news)).max(top(self.freight_offers(here, mode)));
+            let other = top(self.options(here, &prices, mode, cash - price, news)).max(top(self.freight_offers(here, mode)));
             if other > now * SWITCH_GAIN && other > best.map_or(0.0, |b| b.0) {
                 best = Some((other, mode));
             }
@@ -526,16 +527,25 @@ impl World {
     }
 
     pub(crate) fn prices(&self, town: usize) -> Vec<f64> {
-        (0..self.config.goods.len()).map(|g| self.price(town, g)).collect()
+        let level = self.money_level(town);
+        (0..self.config.goods.len()).map(|g| self.price_where(town, g, self.settlements[town].stock[g], level)).collect()
     }
 
-    /// Updates what a trader knows from where they stand.
-    fn learn(&mut self, i: usize, here: usize) {
-        let day = self.day;
+    /// A market as it stands.
+    fn report(&self, town: usize) -> Report {
+        Report { prices: self.prices(town).into(), stocks: self.settlements[town].stock.as_slice().into(), day: self.day }
+    }
+
+    /// Updates what a trader knows from where they stand, and returns how the
+    /// market there stands.
+    fn learn(&mut self, i: usize, here: usize) -> Report {
+        let now = self.report(here);
         for k in 0..self.traders[i].known.len() {
             let town = self.traders[i].known[k].0;
-            let fresh = if town == here || self.config.market.instant_news {
-                Report { prices: self.prices(town).into(), stocks: self.settlements[town].stock.as_slice().into(), day }
+            let fresh = if town == here {
+                now.clone()
+            } else if self.config.market.instant_news {
+                self.report(town)
             } else if self.gossip[here][town].day > self.traders[i].known[k].1.day {
                 self.gossip[here][town].clone()
             } else {
@@ -543,6 +553,7 @@ impl World {
             };
             self.traders[i].known[k].1 = fresh;
         }
+        now
     }
 
     fn depart(&mut self, i: usize, from: usize, to: usize) {
@@ -571,6 +582,8 @@ impl World {
     fn options<'a>(
         &'a self,
         here: usize,
+        // The going prices here.
+        prices: &[f64],
         mode: usize,
         cash: f64,
         news: impl Iterator<Item = (usize, &'a Report)>,
@@ -579,14 +592,19 @@ impl World {
         let toll = self.config.market.toll;
         let mut options = Vec::new();
         // The same whichever way the trader goes.
-        let asking: Vec<f64> = (0..self.config.goods.len()).map(|g| self.asking(here, g)).collect();
+        let asking: Vec<(f64, f64)> = (0..self.config.goods.len()).map(|g| (self.asking_at(here, g, prices[g]), self.for_sale(here, g))).collect();
         for (to, there) in news {
             let Some((days, span)) = self.routes[mode].get(here, to).map(|r| (r.days, self.span(r))) else { continue };
+            // Nor is the way worth a look if nothing is dearer there.
+            let dearer = |g: usize| there.prices[g] * self.bid() * CAUTION - toll > asking[g].0;
+            if !(0..asking.len()).any(dearer) {
+                continue;
+            }
             // The chance of arriving with the load.
             let safe = self.safe_over(self.peril(mode, here, to), days, span);
             let trip_cost = span * transport.cost_per_day;
             for (g, good) in self.config.goods.iter().enumerate() {
-                let price = asking[g];
+                let (price, for_sale) = asking[g];
                 let fetched = there.prices[g] * self.bid() * CAUTION;
                 // Little spoils on the way at best, so a spread that does not
                 // pay even so is not worth a closer look.
@@ -596,7 +614,7 @@ impl World {
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
-                    .min(self.for_sale(here, g))
+                    .min(for_sale)
                     .min(self.to_spare(here, to, g));
                 let survive = (1.0 - good.spoil).powi(days as i32);
                 // Not worth working out if even the price as heard is too low.
@@ -664,9 +682,9 @@ impl World {
         if self.settlements[self.traders[i].home].population == 0 && self.settlements[here].population > 0 {
             self.traders[i].home = here;
         }
-        self.learn(i, here);
+        let here_now = self.learn(i, here);
         let goods = self.config.goods.len();
-        let prices = self.prices(here);
+        let prices = here_now.prices.clone();
         let toll = self.config.market.toll;
         let mode = self.traders[i].mode;
         let capacity = self.config.transports[mode].capacity;
@@ -678,7 +696,7 @@ impl World {
             .iter()
             .filter_map(|k| self.routes[mode].get(here, k.0).map(|r| (k.0, r.days, self.span(r))))
             .collect();
-        let mut options = self.options(here, mode, cash, self.traders[i].known.iter().map(|k| (k.0, &k.1)));
+        let mut options = self.options(here, &prices, mode, cash, self.traders[i].known.iter().map(|k| (k.0, &k.1)));
         options.extend(self.freight_offers(here, mode));
 
         // Traders differ: the better an option, the likelier it is picked.
@@ -696,8 +714,6 @@ impl World {
                 return;
             }
         }
-
-        let here_now = Report { prices: prices.as_slice().into(), stocks: self.settlements[here].stock.as_slice().into(), day: self.day };
 
         // Travel empty if fetching from elsewhere and selling here would pay
         // for both legs.
@@ -721,6 +737,10 @@ impl World {
                 continue;
             }
             let there = self.traders[i].recall(from).unwrap();
+            // Nothing is so much cheaper there.
+            if !worth_it.iter().any(|&(g, sell, least)| sell - toll > there.prices[g].max(least) * ask) {
+                continue;
+            }
             let safe = self.safe_over(self.peril(mode, from, here), days, span);
             for &(g, sell, least) in &worth_it {
                 let buy = there.prices[g].max(least) * ask;

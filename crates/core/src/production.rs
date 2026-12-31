@@ -349,13 +349,12 @@ impl World {
                 self.totals.spent[usize::from(owning)][g] += spent;
             }
             while wanted - eaten > 1e-6 {
+                let level = self.money_level(s);
                 let cheapest = (0..self.config.goods.len())
                     .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6 && !(lent && self.config.goods[g].meat))
-                    .min_by(|&a, &b| {
-                        let per_meal = |g: usize| self.price(s, g) / self.config.goods[g].food;
-                        per_meal(a).total_cmp(&per_meal(b))
-                    });
-                let Some(g) = cheapest else {
+                    .map(|g| (g, self.price_where(s, g, self.settlements[s].stock[g], level) / self.config.goods[g].food))
+                    .min_by(|a, b| a.1.total_cmp(&b.1));
+                let Some((g, _)) = cheapest else {
                     no_food += wanted - eaten;
                     break;
                 };

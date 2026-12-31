@@ -1,5 +1,5 @@
 # Only food is kept back from the ships, no longer wool and cloth (D-097, Q-096). Lay over
-# l_cloth_sold_by_date.toml and all it lies on.
+# k_cloth_as_england_wore.toml and all it lies on, with or without l_cloth_sold_by_date.toml.
 #
 # The packs let nothing leave for abroad but what a town holds beyond 60 days of its own use. That
 # stands for bans on selling grain when it ran short. Our ports hold far less than 60 days of wool,

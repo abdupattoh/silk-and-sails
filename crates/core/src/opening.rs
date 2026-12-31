@@ -208,7 +208,10 @@ impl World {
         let trial = (days > 0).then(|| {
             let mut calm = world.config.clone();
             calm.events.clear();
-            Box::new(World::opening(calm))
+            let mut trial = World::opening(calm);
+            // Nobody sees the rehearsal.
+            trial.headless = true;
+            Box::new(trial)
         });
         // A trade's workshops are taken together, as the copy may have opened
         // more of them. Services follow, counted from the first.
@@ -541,6 +544,8 @@ impl World {
                 lordly: zero,
                 minted: 0.0,
             },
+            tills: None,
+            headless: false,
             history: VecDeque::new(),
 made_by: vec![0.0; config.recipes.len()],
                         snaps: VecDeque::new(),

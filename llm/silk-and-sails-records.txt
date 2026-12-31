@@ -1,8 +1,8 @@
-Version: v0.30.440
+Version: v0.30.441
 Silk and Sails: old results, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (256):
+Files here (258):
   .gitignore
   .ignore
   assets/README.md
@@ -114,6 +114,7 @@ Files here (256):
   docs/reviews/2026-12-31-british-table-424.md
   docs/reviews/2026-12-31-diminishing-returns-409.md
   docs/reviews/2026-12-31-famine-sources-397.md
+  docs/reviews/2026-12-31-faster-runs-438.md
   docs/reviews/2026-12-31-history-on-screen-432.md
   docs/reviews/2026-12-31-hunger-and-grain-gap-395.md
   docs/reviews/2026-12-31-land-and-diet-429.md
@@ -151,6 +152,7 @@ Files here (256):
   trials/britain/f_landlords_at_home.toml
   trials/britain/h_rents_by_date.toml
   trials/britain/i_raw_cotton.toml
+  trials/britain/l_cloth_sold_by_date.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -33577,6 +33579,33 @@ papers named were not, so their wording rests on the reviewer. Runs are 4 maps o
 | The panel shows deaths without the curve | True | Fixed, and a slider added |
 | Gardens gave 10 to 20% of a labourer's food (Muldrew 2011, Dyer 1989); gleaning 5 to 15% of grain (Humphries 1990) | Not read here [ref: muldrew-2011], [ref: dyer-1989], [ref: humphries-1990] | Q-071: a source at last. Next to build |
 
+===== FILE: docs/reviews/2026-12-31-faster-runs-438.md =====
+
+# Faster scorecards: the owner's proposal of 31 December, measured (v0.30.440)
+
+**Asked for:** runs of 90 minutes brought to 25 to 38, and to 13 to 20 where one run repeats a side of the last, with no change to any result. Five phases: timers, a store of finished worlds and build settings, worlds without chart history, faster inner loops, and a quick screening mode.
+
+**How it was measured.** Britain of 1400 with every British trial on (78 towns, 2,771 carriers after 1,500 days), one world, steady to about 1%. Each version had to end with the same coin and stocks to the last bit, and keep both fingerprints. Later centuries, with more carriers, were not timed.
+
+**Where a day goes:** carriers 47%, eating and shopping 20%, finding the roads again 18%, everything else 15%.
+
+| Proposal | Found | Done |
+| --- | --- | --- |
+| Finished worlds kept for the next run (half the time) | True of R-086 to R-088, which shared a side. R-089 to R-091 as queued shared none, and any change to the program makes all worlds new | Built. R-091 now shares a side with R-090 |
+| No chart history or snapshots in runs (15 to 25%) | 1.3% of a day | Built (`World::headless`), as it was cheap |
+| Contagion looks at every carrier on healthy days | True, and too small to see | Built |
+| War's danger, what is for sale: worked out again and again | True, small | Built |
+| A store of market reports, cleared when a town changes | A third of the gain without it: a carrier's own town was priced three times over for one decision. Clearing by hand at every change is easy to get wrong | Priced once and passed on |
+| Workshops' coin summed for each price | True | Kept while a town eats; and the coin level is worked out once for all goods, not for each |
+| Whole-program linking (`lto = "fat"`) | 2 to 5% slower | Not taken |
+| Tuned to the processor | 1% faster, and each machine would run its own program | Not taken |
+| Longest worlds first | Not measured; it needs times kept from earlier runs | Not taken |
+| Reused lists in place of new ones | Not tried; what waits is memory, not the making of lists | Open |
+| Quick screening; carriers who sleep | The first is `--maps 4` and fewer dates, which we have. The second changes results | Not taken |
+| (Not in the proposal) Finding the roads | 18% of a day. Markets over the sea were waited for in vain, and each step was worked out anew | Built: tighter data, and a stop once every town that can be reached is. A cleverer queue was tried and was slower |
+
+**Outcome:** 134 to 151 days a second, 13% faster, so a run of 90 minutes should take about 80. The 1.6 to 2.2 times hoped for from the inner loops is not there to be had in this way: most of a carrier's time goes on waiting for memory, as each looks up what it knows of ten towns. Laying that out differently is the next thing to try, and is a larger piece of work.
+
 ===== FILE: docs/reviews/2026-12-31-history-on-screen-432.md =====
 
 # History on the screen: the owner's proposal of 31 December, checked (v0.30.432)
@@ -36719,7 +36748,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over l (D-097, R-091). b to d, h, i and l have no long run"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over k or l (D-097, R-091). b to d, h, i and l have no long run"
 
 [[trial]]
 file = "farming/"
@@ -39867,6 +39896,27 @@ substitutes = { wool = ["cotton", 1.0] }
 name = "Bruges"
 [outside.goods]
 cotton = { price = 1.0, price_by_year = [[1784, 3.4], [1812, 1.13], [1832, 0.56]], daily = 13.8, daily_by_year = [[1760, 13.8], [1800, 275.0], [1850, 3300.0]], from_year = 1760 }
+
+===== FILE: trials/britain/l_cloth_sold_by_date.toml =====
+
+# English cloth sold abroad in the amounts of the time, by date (D-095, Q-086), where the market that
+# buys cloth takes up to 45 pieces a day at all dates. Lay over k_cloth_as_england_wore.toml.
+#
+# Amounts: broadcloths a year, means of five years: 34,570 in 1401-05, 31,746 in 1406-10, 27,183 in
+# 1411-15, 40,275 in 1421-25, 56,456 in 1441-45, 29,002 in 1461-65, 50,441 in 1476-80, 62,583 in
+# 1496-1500, 84,803 in 1506-10, 90,099 in 1516-20, 109,278 in 1536-40, 135,190 in 1546-50 and 126,595
+# in 1551-55 [ref: munro-tables, Table 1]. A cloth weighed 29.02 kg [ref: munro-2003, tables], a piece
+# is 25, and our land is 1 part in 4.67 of England's.
+# Level after 1553 for want of a reading: London alone sent 127,215 in 1614 [ref: munro-2011].
+# The price there, 1.55 times ours, stays the bundle's, a guess. So does the little cloth we buy.
+#
+# Set before any run (D-060). Foreseen: little change to 1500, as the market there takes less than
+# before but we sell it less still; from 1500 more weaving and more wool wanted, if merchants fill it.
+# Tried on 2 maps to 1420: we sell no cloth at all, with it or without (Q-096). Left as set.
+[[outside]]
+name = "Amsterdam & Seville"
+[outside.goods]
+cloth = { daily_by_year = [[1403, 23.5], [1408, 21.6], [1413, 18.5], [1423, 27.4], [1443, 38.4], [1463, 19.8], [1478, 34.4], [1498, 42.6], [1508, 57.8], [1518, 61.4], [1538, 74.4], [1548, 92.1], [1553, 86.2]] }
 
 ===== FILE: trials/bulk_ships.toml =====
 

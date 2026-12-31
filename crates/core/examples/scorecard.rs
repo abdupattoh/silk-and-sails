@@ -16,8 +16,10 @@
 //! years within one run of each world, and `--base-layer FILE`, which can be
 //! given more than once, lays a trial under both sides.
 //!
-//! Each world's figures are kept in target/partial as it ends. If the run is cut
-//! short, the same command, program and files take up from there.
+//! Each world's figures are kept in target/partial for two weeks. A run cut short
+//! takes up from there, and so does another whose settings, map and years are the
+//! same on one side: where a trial lies on what the last one tried, only its own
+//! side is new. The program must be the same too, to the last byte.
 
 use sim_core::{Config, World};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -66,6 +68,7 @@ fn run(config: Config, checkpoints: &[u64]) -> Vec<Figures> {
     // A town no larger than the pack's smallest rank counts as country.
     let village = config.map.ranks.iter().map(|r| r.population[1]).min().unwrap_or(2000);
     let mut w = World::new(config);
+    w.headless = true;
     let here: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).collect();
     let start: f64 = here.iter().map(|&s| f64::from(w.settlements[s].population)).sum();
     let mut gone = 0;
@@ -212,6 +215,17 @@ fn keep(path: &PathBuf, figures: &[Figures]) {
     }
 }
 
+/// Drops the worlds this program kept over two weeks ago.
+fn forget_old(partial: &PathBuf) {
+    let old = |x: &std::fs::DirEntry| {
+        let age = x.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        x.file_name().to_string_lossy().starts_with("world-") && age.is_some_and(|a| a.as_secs() > 14 * 24 * 3600)
+    };
+    for file in std::fs::read_dir(partial).into_iter().flatten().flatten().filter(old) {
+        let _ = std::fs::remove_file(file.path());
+    }
+}
+
 /// The mean and its standard error.
 fn mean(values: &[f64]) -> (f64, f64) {
     let n = values.len() as f64;
@@ -264,12 +278,21 @@ fn main() {
     let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (first..first + maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
     let next = AtomicUsize::new(0);
     let done = Mutex::new(vec![Vec::new(); jobs.len()]);
-    // Another program, pack, trial or set of years is another run.
-    let mut hash = DefaultHasher::new();
-    std::env::current_exe().and_then(std::fs::read).expect("this program").hash(&mut hash);
-    (&base, &layers, change.as_ref().map(|p| read(p)), other.as_ref().map(|p| read(p)), &checkpoints).hash(&mut hash);
-    let partial = PathBuf::from(format!("target/partial/{:016x}", hash.finish()));
+    // Another program, setting or set of years is another world. Why a value was
+    // chosen makes no difference to it.
+    let program = std::env::current_exe().and_then(std::fs::read).expect("this program");
+    let sides: Vec<u64> = arms
+        .iter()
+        .map(|config| {
+            let plain = Config { notes: Default::default(), ..config.clone() };
+            let mut hash = DefaultHasher::new();
+            (&program, format!("{plain:?}"), &checkpoints).hash(&mut hash);
+            hash.finish()
+        })
+        .collect();
+    let partial = PathBuf::from("target/partial");
     std::fs::create_dir_all(&partial).unwrap_or_else(|e| eprintln!("{}: {e}", partial.display()));
+    forget_old(&partial);
     let resumed = AtomicUsize::new(0);
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
@@ -279,7 +302,7 @@ fn main() {
                 let mut config = arms[arm].clone();
                 config.seed = map;
                 config.luck_seed = (luck > 0).then_some(1000 * map + luck);
-                let path = partial.join(format!("{arm}-{map}-{luck}"));
+                let path = partial.join(format!("world-{:016x}-{map}-{luck}", sides[arm]));
                 let figures = if let Some(figures) = kept(&path, checkpoints.len()) {
                     resumed.fetch_add(1, Ordering::SeqCst);
                     figures
@@ -294,7 +317,7 @@ fn main() {
     });
     let done = done.into_inner().unwrap();
     if resumed.load(Ordering::SeqCst) > 0 {
-        println!("{} of {} worlds are from an earlier attempt that was cut short", resumed.load(Ordering::SeqCst), jobs.len());
+        eprintln!("{} of {} worlds were run before by this program, and are used again", resumed.load(Ordering::SeqCst), jobs.len());
     }
     let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
     if first != 1 {
@@ -335,6 +358,4 @@ fn main() {
             println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
         }
     }
-    // All told, so nothing is left to take up.
-    let _ = std::fs::remove_dir_all(&partial);
 }

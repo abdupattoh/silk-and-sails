@@ -1,10 +1,10 @@
-Version: v0.30.440
+Version: v0.30.441
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (153):
+Files here (152):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -152,14 +152,13 @@ Files here (153):
   trials/britain/k_cloth_as_england_wore.toml
   trials/britain/j_cloth_from_sources.toml
   trials/britain/m_only_food_kept_back.toml
-  trials/britain/l_cloth_sold_by_date.toml
   docs/results/R-087-landlords-at-home.md
   docs/results/R-086-britain-opening.md
   docs/results/R-085-gate-m-district-fields.md
   docs/results/R-084-gate-m-ground-as-in-history.md
   docs/results/R-083-gate-m-diminishing-returns.md
 
-Not here, but in llm/silk-and-sails-records.txt (256). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (258). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -271,6 +270,7 @@ Not here, but in llm/silk-and-sails-records.txt (256). They exist, and are not m
   docs/reviews/2026-12-31-british-table-424.md
   docs/reviews/2026-12-31-diminishing-returns-409.md
   docs/reviews/2026-12-31-famine-sources-397.md
+  docs/reviews/2026-12-31-faster-runs-438.md
   docs/reviews/2026-12-31-history-on-screen-432.md
   docs/reviews/2026-12-31-hunger-and-grain-gap-395.md
   docs/reviews/2026-12-31-land-and-diet-429.md
@@ -308,6 +308,7 @@ Not here, but in llm/silk-and-sails-records.txt (256). They exist, and are not m
   trials/britain/f_landlords_at_home.toml
   trials/britain/h_rents_by_date.toml
   trials/britain/i_raw_cotton.toml
+  trials/britain/l_cloth_sold_by_date.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -6430,7 +6431,7 @@ impl World {
     }
 
     /// How many times as dangerous the ways are at a town.
-    fn war_peril(&self, s: usize) -> f64 {
+    pub(crate) fn war_peril(&self, s: usize) -> f64 {
         self.troubles
             .iter()
             .filter(|t| t.great || self.config.events[t.kind].peril_times > 1.0)
@@ -6615,6 +6616,10 @@ impl World {
     /// for a year after.
     fn contagion(&mut self) {
         let day = self.day;
+        // On most days there is nothing about that spreads.
+        if !self.troubles.iter().any(|t| self.config.events[t.kind].spreads > 0.0 && self.config.events[t.kind].known_in(self.year())) {
+            return;
+        }
         let mut caught: Vec<Trouble> = Vec::new();
         let mut arrivals: std::collections::BTreeMap<(usize, usize), u64> = Default::default();
         // Who comes to a town today and from where. A cargo of less than a full
@@ -6689,7 +6694,11 @@ impl World {
         // Their lords' patrols.
         let patrolled = 1.0 - self.config.elite.patrol_cut * patrols;
         let worn = if boat { 0.0 } else { b.road_safety * route.worn_share };
-        chance * (1.0 - worn) * unwatched * patrolled * self.war_peril(from).max(self.war_peril(to))
+        let war = match &self.quiet {
+            Some(q) => q.war_peril[from].max(q.war_peril[to]),
+            None => self.war_peril(from).max(self.war_peril(to)),
+        };
+        chance * (1.0 - worn) * unwatched * patrolled * war
     }
 
     /// Share of cargoes from one town to another that are not lost on the way.
@@ -9003,6 +9012,7 @@ pub enum Place {
 #[derive(Clone)]
 struct Quiet {
     sites_cash: Vec<f64>,
+    war_peril: Vec<f64>,
     unguarded: Vec<f64>,
     patrols: Vec<f64>,
 }
@@ -9235,6 +9245,12 @@ pub struct World {
     output: Output,
     /// Set only while the traders act.
     quiet: Option<Quiet>,
+    /// What a town's workshops hold in coin, while its people eat and shop:
+    /// that moves none of it. The town, and the sum.
+    tills: Option<(usize, f64)>,
+    /// Keeps no days and no figures for the charts, for runs that nobody looks
+    /// at. Nothing else goes by them.
+    pub headless: bool,
     /// Food ordered by the large towns and not yet arrived.
     pub shipments: Vec<Shipment>,
     /// What each town's land yields it.
@@ -9256,10 +9272,14 @@ impl World {
     /// themselves; a dealer's price for the rest is the same in rich and poor
     /// towns, or they would trade it back and forth.
     pub fn wealth(&self, s: usize, g: usize) -> f64 {
+        self.wealth_at(s, g, self.money_level(s))
+    }
+
+    /// The same where the town's `money_level` is known.
+    fn wealth_at(&self, s: usize, g: usize, level: f64) -> f64 {
         if let Some(k) = self.settlements[s].outside {
-            self.abroad_price(k, g) * self.money_level(s)
+            self.abroad_price(k, g) * level
         } else if self.settlements[s].used[g] && !self.settlements[s].abroad_only.get(g).copied().unwrap_or(false) {
-            let level = self.money_level(s);
             let town = &self.settlements[s];
             // A glut beyond what the town and its stores want is priced for
             // the ships, the more so the larger it is.
@@ -9325,7 +9345,11 @@ impl World {
             + town.household_cash
             + town.treasury
             + town.merchants.cash
-            + self.quiet.as_ref().map_or_else(|| self.sites_cash(s), |q| q.sites_cash[s]);
+            + match (&self.quiet, self.tills) {
+                (Some(q), _) => q.sites_cash[s],
+                (None, Some((town, sum))) if town == s => sum,
+                _ => self.sites_cash(s),
+            };
         // Against what that many people held at the start.
         let people = f64::from(town.population.max(self.config.market.least_people_priced)) / f64::from(town.reference_people);
         (held / (town.opening_money * people)).clamp(self.config.market.coin_factor_min, self.config.market.coin_factor_max)
@@ -9420,6 +9444,7 @@ impl World {
         let towns = 0..self.settlements.len();
         Quiet {
             sites_cash: towns.clone().map(|s| self.sites_cash(s)).collect(),
+            war_peril: towns.clone().map(|s| self.war_peril(s)).collect(),
             unguarded: towns.clone().map(|s| self.unguarded(s, |p| p.bandits)).collect(),
             patrols: towns.map(|s| self.patrols_of(s)).collect(),
         }
@@ -9473,7 +9498,9 @@ impl World {
             self.settle(s);
             if self.settlements[s].population > 0 {
                 self.work(s);
+                self.tills = Some((s, self.sites_cash(s)));
                 self.consume(s);
+                self.tills = None;
                 self.build(s);
             }
             self.pay_wages(s);
@@ -9507,9 +9534,11 @@ impl World {
         for s in 0..self.settlements.len() {
             self.settle(s);
         }
-        self.record();
-        if self.day.is_multiple_of(self.snap_days) {
-            self.keep_snap();
+        if !self.headless {
+            self.record();
+            if self.day.is_multiple_of(self.snap_days) {
+                self.keep_snap();
+            }
         }
         if let Some(mut log) = self.log.take() {
             log.sample(self);
@@ -9729,11 +9758,12 @@ impl Log {
 
 //! Generated terrain, where towns arise on it, and routes between them.
 
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
 use crate::config::{Config, Land, Roads, Transport};
 use crate::rng::Rng;
 use serde::Deserialize;
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
 
 /// Tiles a town can work in each direction.
 pub const REACH: i64 = 3;
@@ -10050,34 +10080,78 @@ impl Map {
             .collect()
     }
 
-    /// Cheapest way from a town to every other, as the tile each is reached from.
-    #[allow(clippy::too_many_arguments)]
-    fn spread(
-        &self,
-        from: usize,
-        quay: bool,
-        km: f64,
-        steps: &[Option<u64>],
+    /// Which stretch of joined-up ground each tile is part of, 0 for none, for a
+    /// transport that takes a step onto any tile it can cross.
+    fn lands(&self, steps: &[Option<u64>], near: &[[u32; 4]]) -> Vec<u32> {
+        let mut land = vec![0; steps.len()];
+        let (mut last, mut open) = (0, Vec::new());
+        for i in 0..steps.len() {
+            if land[i] != 0 || steps[i].is_none() {
+                continue;
+            }
+            last += 1;
+            land[i] = last;
+            open.push(i);
+            while let Some(i) = open.pop() {
+                for j in near[i].iter().filter(|&&j| j != u32::MAX).map(|&j| j as usize) {
+                    if land[j] == 0 && steps[j].is_some() {
+                        land[j] = last;
+                        open.push(j);
+                    }
+                }
+            }
+        }
+        land
+    }
+
+    /// The ways out of each tile, with what each costs in whole metres: worked out
+    /// once for a transport, as every search asks for them.
+    fn ways(&self, transport: &Transport, km: f64, steps: &[Option<u64>], town: &[bool], near: &[[u32; 4]]) -> Vec<[Way; 4]> {
         // Along a river: how far each tile is from the sea, and what a step
         // down or up costs.
-        current: Option<(&[u32], f64, f64)>,
+        let far = (transport.downstream != 1.0 || transport.upstream != 1.0).then(|| self.river_distance());
+        let way = |i: usize, j: u32| {
+            let none = Way { to: u32::MAX, step: 0, ashore: false };
+            let Some(&stand) = steps.get(j as usize) else { return none };
+            let to = j as usize;
+            let (step, ashore) = match stand {
+                Some(step) => (step, false),
+                // The last step, from water onto the quay.
+                None if transport.quay && town[to] => ((km * 1000.0) as u64, true),
+                None => return none,
+            };
+            let step = match &far {
+                Some(far) if self.tiles[i] == Terrain::River && matches!(self.tiles[to], Terrain::River | Terrain::Sea) && far[to] != far[i] => {
+                    (step as f64 * if far[to] < far[i] { transport.downstream } else { transport.upstream }) as u64
+                }
+                _ => step,
+            };
+            Way { to: j, step: u32::try_from(step).expect("a step of less than four million km"), ashore }
+        };
+        near.iter().enumerate().map(|(i, near)| near.map(|j| way(i, j))).collect()
+    }
+
+    /// Cheapest way from a town to every other, as the tile each is reached from.
+    fn spread(
+        from: usize,
+        quay: bool,
+        ways: &[[Way; 4]],
         town: &[bool],
+        // Once this many towns are reached there is nothing more to learn.
+        mut unreached: usize,
         // Kept between searches, so that each need not ask for its own.
-        best: &mut Vec<(u64, usize)>,
+        best: &mut Vec<(u32, u32)>,
         queue: &mut BinaryHeap<Reverse<u64>>,
-        near: &[[u32; 4]],
     ) {
         best.clear();
-        best.resize(self.tiles.len(), (u64::MAX, usize::MAX));
-        best[from] = (0, from);
+        best.resize(ways.len(), (u32::MAX, u32::MAX));
+        best[from] = (0, from as u32);
         queue.clear();
         // Distance above, tile below: one number to compare, in the same order
         // as the pair.
         queue.push(Reverse(from as u64));
-        // Once every town is reached there is nothing more to learn.
-        let mut unreached = town.iter().filter(|&&t| t).count();
         while let Some(Reverse(key)) = queue.pop() {
-            let (so_far, i) = (key >> TILE_BITS, (key & ((1 << TILE_BITS) - 1)) as usize);
+            let (so_far, i) = ((key >> TILE_BITS) as u32, (key & ((1 << TILE_BITS) - 1)) as usize);
             if so_far > best[i].0 {
                 continue;
             }
@@ -10090,31 +10164,29 @@ impl Map {
                     continue;
                 }
             }
-            for &j in &near[i] {
-                if j == u32::MAX {
+            for way in &ways[i] {
+                if way.to == u32::MAX || way.ashore && i == from {
                     continue;
                 }
-                let j = j as usize;
-                let step = match steps[j] {
-                    Some(step) => step,
-                    // The last step, from water onto the quay.
-                    None if quay && i != from && town[j] => (km * 1000.0) as u64,
-                    None => continue,
-                };
-                let step = match current {
-                    Some((far, down, up)) if self.tiles[i] == Terrain::River && matches!(self.tiles[j], Terrain::River | Terrain::Sea) && far[j] != far[i] => {
-                        (step as f64 * if far[j] < far[i] { down } else { up }) as u64
-                    }
-                    _ => step,
-                };
-                let next = so_far + step;
-                if next < best[j].0 {
-                    best[j] = (next, i);
-                    queue.push(Reverse(next << TILE_BITS | j as u64));
+                let next = so_far + way.step;
+                let there = &mut best[way.to as usize];
+                if next < there.0 {
+                    *there = (next, i as u32);
+                    queue.push(Reverse(u64::from(next) << TILE_BITS | u64::from(way.to)));
                 }
             }
         }
     }
+}
+
+/// A step from a tile to one beside it.
+#[derive(Clone, Copy)]
+struct Way {
+    to: u32,
+    /// In metres of easy going.
+    step: u32,
+    /// From the water onto a quay.
+    ashore: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -10154,8 +10226,6 @@ impl Routes {
         let mut routes = Vec::with_capacity(towns * towns);
         let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
         let steps = map.steps(transport, roads, km_per_tile);
-        let far = (transport.downstream != 1.0 || transport.upstream != 1.0).then(|| map.river_distance());
-        let current = far.as_deref().map(|far| (far, transport.downstream, transport.upstream));
         assert!(map.tiles.len() < 1 << TILE_BITS, "map too large for the route search");
         let near: Vec<[u32; 4]> = (0..map.tiles.len())
             .map(|i| {
@@ -10168,20 +10238,30 @@ impl Routes {
             .collect();
         let mut town = vec![false; map.tiles.len()];
         sites.iter().for_each(|&s| town[s] = true);
+        let ways = map.ways(transport, km_per_tile, &steps, &town, &near);
+        let mut way = Vec::new();
+        let land = (!transport.quay).then(|| map.lands(&steps, &near));
         for &from in sites {
-            map.spread(from, transport.quay, km_per_tile, &steps, current, &town, &mut spread, &mut queue, &near);
+            // Towns over the water are not waited for.
+            let reachable = town.iter().enumerate().filter(|&(to, &town)| town && match &land {
+                Some(land) => to == from || near[from].iter().any(|&j| j != u32::MAX && land[j as usize] != 0 && land[j as usize] == land[to]),
+                None => true,
+            });
+            let reachable = reachable.count();
+            Map::spread(from, transport.quay, &ways, &town, reachable, &mut spread, &mut queue);
             for &to in sites {
-                if from == to || spread[to].0 == u64::MAX {
+                if from == to || spread[to].0 == u32::MAX {
                     routes.push(None);
                     continue;
                 }
-                let mut path = vec![to];
+                way.clear();
+                way.push(to);
                 let mut i = to;
                 while i != from {
-                    i = spread[i].1;
-                    path.push(i);
+                    i = spread[i].1 as usize;
+                    way.push(i);
                 }
-                path.reverse();
+                let path: Vec<usize> = way.iter().rev().copied().collect();
                 let km = spread[to].0 as f64 / 1000.0;
                 let days = (km / transport.km_per_day).ceil().max(1.0) as u32;
                 let span = (km / transport.km_per_day).max(0.15);
@@ -10240,7 +10320,13 @@ impl World {
 
     /// What a unit would be priced at if the market held `stock` of it.
     pub(crate) fn price_at(&self, s: usize, g: usize, stock: f64) -> f64 {
-        (self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth(s, g)).min(self.ceiling(s, g))
+        self.price_where(s, g, stock, self.money_level(s))
+    }
+
+    /// The same where the town's `money_level` is known: it is the same for all
+    /// its goods, and takes longer to work out than the rest.
+    pub(crate) fn price_where(&self, s: usize, g: usize, stock: f64, level: f64) -> f64 {
+        (self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth_at(s, g, level)).min(self.ceiling(s, g))
     }
 
     /// The most a good may sell for here, by law.
@@ -10277,18 +10363,24 @@ impl World {
 
     /// What a trader pays a market for a good.
     pub fn asking(&self, s: usize, g: usize) -> f64 {
-        self.price(s, g).max(self.reserve_of(s, g)) * self.ask()
+        self.asking_at(s, g, self.price(s, g))
+    }
+
+    /// The same where the going price is known.
+    pub(crate) fn asking_at(&self, s: usize, g: usize, price: f64) -> f64 {
+        price.max(self.reserve_of(s, g)) * self.ask()
     }
 
     /// The area under the price curve between two levels of stock, never
     /// counting a unit at less than `least`.
-    fn area(&self, s: usize, g: usize, from: f64, to: f64, least: f64, most_steps: u32) -> f64 {
+    #[allow(clippy::too_many_arguments)]
+    fn area(&self, s: usize, g: usize, from: f64, to: f64, least: f64, most_steps: u32, level: f64) -> f64 {
         // Two-point Gauss on short steps: exact enough for any sensitivity.
         let step = self.settlements[s].target[g] * 0.25;
         let steps = if to - from <= step { 1 } else { (((to - from) / step.max(1e-9)).ceil() as u32).min(most_steps) };
         let width = (to - from) / f64::from(steps);
         // What does not change with the stock, worked out once.
-        let factor = self.config.goods[g].base_price * self.wealth(s, g);
+        let factor = self.config.goods[g].base_price * self.wealth_at(s, g, level);
         let ceiling = self.ceiling(s, g);
         let mut sum = 0.0;
         for k in 0..steps {
@@ -10308,7 +10400,7 @@ impl World {
     fn bill(&self, s: usize, g: usize, want: f64) -> f64 {
         let stock = self.settlements[s].stock[g];
         let lot = want.min(stock);
-        if lot <= 1e-9 { 0.0 } else { self.area(s, g, stock - lot, stock, 0.0, FINE) * self.ask() }
+        if lot <= 1e-9 { 0.0 } else { self.area(s, g, stock - lot, stock, 0.0, FINE, self.money_level(s)) * self.ask() }
     }
 
     /// What the inputs of `units` would cost, beyond those in the stockroom,
@@ -10353,16 +10445,22 @@ impl World {
         // A lot trimmed to the budget can leave a little over to spend.
         for _ in 0..4 {
             let stock = self.settlements[s].stock[g];
-            let spot = self.price(s, g).max(least) * ask;
-            let mut lot = (want - got).min(stock).min((budget - cost) / spot);
+            let most = (want - got).min(stock);
+            // Most often all was had at once.
+            if most <= 1e-9 {
+                break;
+            }
+            let level = self.money_level(s);
+            let spot = self.price_where(s, g, stock, level).max(least) * ask;
+            let mut lot = most.min((budget - cost) / spot);
             if lot <= 1e-9 {
                 break;
             }
-            let mut due = self.area(s, g, stock - lot, stock, least, FINE) * ask;
+            let mut due = self.area(s, g, stock - lot, stock, least, FINE, level) * ask;
             if due > budget - cost {
                 lot *= (budget - cost).max(0.0) / due;
                 // The price curve is not straight, so never past the budget.
-                due = (self.area(s, g, stock - lot, stock, least, FINE) * ask).min((budget - cost).max(0.0));
+                due = (self.area(s, g, stock - lot, stock, least, FINE, level) * ask).min((budget - cost).max(0.0));
             }
             self.settlements[s].stock[g] -= lot;
             self.settlements[s].market_cash += due;
@@ -10392,7 +10490,7 @@ impl World {
             return 0.0;
         }
         let stock = self.settlements[s].stock[g];
-        let paid = self.area(s, g, stock, stock + amount, 0.0, FINE) * self.bid() * self.solvency(s);
+        let paid = self.area(s, g, stock, stock + amount, 0.0, FINE, self.money_level(s)) * self.bid() * self.solvency(s);
         self.settlements[s].stock[g] += amount;
         self.settlements[s].market_cash -= paid;
         paid
@@ -10414,12 +10512,13 @@ impl World {
     /// remembers, going by the stock they saw.
     pub(crate) fn glut(&self, to: usize, g: usize, news: &Report, units: f64) -> f64 {
         let stock = news.stocks.get(g).copied().unwrap_or(self.settlements[to].target[g]);
-        let spot = self.price_at(to, g, stock);
+        let level = self.money_level(to);
+        let spot = self.price_where(to, g, stock, level);
         if units <= 1e-9 || spot <= 0.0 {
             return 1.0;
         }
         // A trader only needs a rough idea.
-        (self.area(to, g, stock, stock + units, 0.0, ROUGH) / (units * spot)).min(1.0)
+        (self.area(to, g, stock, stock + units, 0.0, ROUGH, level) / (units * spot)).min(1.0)
     }
 }
 
@@ -10938,7 +11037,10 @@ impl World {
         let trial = (days > 0).then(|| {
             let mut calm = world.config.clone();
             calm.events.clear();
-            Box::new(World::opening(calm))
+            let mut trial = World::opening(calm);
+            // Nobody sees the rehearsal.
+            trial.headless = true;
+            Box::new(trial)
         });
         // A trade's workshops are taken together, as the copy may have opened
         // more of them. Services follow, counted from the first.
@@ -11271,6 +11373,8 @@ impl World {
                 lordly: zero,
                 minted: 0.0,
             },
+            tills: None,
+            headless: false,
             history: VecDeque::new(),
 made_by: vec![0.0; config.recipes.len()],
                         snaps: VecDeque::new(),
@@ -12339,13 +12443,12 @@ impl World {
                 self.totals.spent[usize::from(owning)][g] += spent;
             }
             while wanted - eaten > 1e-6 {
+                let level = self.money_level(s);
                 let cheapest = (0..self.config.goods.len())
                     .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6 && !(lent && self.config.goods[g].meat))
-                    .min_by(|&a, &b| {
-                        let per_meal = |g: usize| self.price(s, g) / self.config.goods[g].food;
-                        per_meal(a).total_cmp(&per_meal(b))
-                    });
-                let Some(g) = cheapest else {
+                    .map(|g| (g, self.price_where(s, g, self.settlements[s].stock[g], level) / self.config.goods[g].food))
+                    .min_by(|a, b| a.1.total_cmp(&b.1));
+                let Some((g, _)) = cheapest else {
                     no_food += wanted - eaten;
                     break;
                 };
@@ -13976,6 +14079,7 @@ impl World {
             }
             // The vehicle that would repay soonest what it and its load cost.
             let mut best: Option<(f64, usize)> = None;
+            let prices = self.prices(s);
             for mode in 0..self.config.transports.len() {
                 let own = &self.config.transports[mode];
                 if own.from_year > self.year() || self.beats[mode][s].is_empty() {
@@ -13983,7 +14087,7 @@ impl World {
                 }
                 let cost = own.price + self.stake_of(mode);
                 let news = self.beats[mode][s].iter().map(|&t| (t, &self.gossip[s][t]));
-                let day = self.options(s, mode, self.stake_of(mode), news).iter().map(|o| o.0).fold(0.0, f64::max);
+                let day = self.options(s, &prices, mode, self.stake_of(mode), news).iter().map(|o| o.0).fold(0.0, f64::max);
                 if day * grow.payback_days > cost && spare * grow.payback_days > cost && best.is_none_or(|b| day / cost > b.0) {
                     best = Some((day / cost, mode));
                 }
@@ -14052,14 +14156,14 @@ impl World {
     /// Sells an old vehicle and buys a better one, if the trade on offer
     /// here justifies it. Money moves to and from the town.
     fn rethink(&mut self, i: usize, here: usize) {
-        self.learn(i, here);
+        let prices = self.learn(i, here).prices;
         let current = self.traders[i].mode;
         let resale = (self.config.transports[current].price * RESALE)
             .min(self.settlements[here].household_cash);
         let cash = self.traders[i].cash + resale;
         let top = |o: Vec<(f64, usize, usize, f64)>| o.iter().map(|o| o.0).fold(0.0, f64::max);
         let known = self.traders[i].known.iter().map(|k| (k.0, &k.1));
-        let now = top(self.options(here, current, self.traders[i].cash, known)).max(top(self.freight_offers(here, current)));
+        let now = top(self.options(here, &prices, current, self.traders[i].cash, known)).max(top(self.freight_offers(here, current)));
         // A quiet day is no reason to sell up; a long quiet spell is.
         if now <= 0.0 && self.day - self.traders[i].busy < PATIENCE {
             return;
@@ -14071,7 +14175,7 @@ impl World {
                 continue;
             }
             let news = self.beats[mode][here].iter().map(|&t| (t, &self.gossip[here][t]));
-            let other = top(self.options(here, mode, cash - price, news)).max(top(self.freight_offers(here, mode)));
+            let other = top(self.options(here, &prices, mode, cash - price, news)).max(top(self.freight_offers(here, mode)));
             if other > now * SWITCH_GAIN && other > best.map_or(0.0, |b| b.0) {
                 best = Some((other, mode));
             }
@@ -14306,16 +14410,25 @@ impl World {
     }
 
     pub(crate) fn prices(&self, town: usize) -> Vec<f64> {
-        (0..self.config.goods.len()).map(|g| self.price(town, g)).collect()
+        let level = self.money_level(town);
+        (0..self.config.goods.len()).map(|g| self.price_where(town, g, self.settlements[town].stock[g], level)).collect()
     }
 
-    /// Updates what a trader knows from where they stand.
-    fn learn(&mut self, i: usize, here: usize) {
-        let day = self.day;
+    /// A market as it stands.
+    fn report(&self, town: usize) -> Report {
+        Report { prices: self.prices(town).into(), stocks: self.settlements[town].stock.as_slice().into(), day: self.day }
+    }
+
+    /// Updates what a trader knows from where they stand, and returns how the
+    /// market there stands.
+    fn learn(&mut self, i: usize, here: usize) -> Report {
+        let now = self.report(here);
         for k in 0..self.traders[i].known.len() {
             let town = self.traders[i].known[k].0;
-            let fresh = if town == here || self.config.market.instant_news {
-                Report { prices: self.prices(town).into(), stocks: self.settlements[town].stock.as_slice().into(), day }
+            let fresh = if town == here {
+                now.clone()
+            } else if self.config.market.instant_news {
+                self.report(town)
             } else if self.gossip[here][town].day > self.traders[i].known[k].1.day {
                 self.gossip[here][town].clone()
             } else {
@@ -14323,6 +14436,7 @@ impl World {
             };
             self.traders[i].known[k].1 = fresh;
         }
+        now
     }
 
     fn depart(&mut self, i: usize, from: usize, to: usize) {
@@ -14351,6 +14465,8 @@ impl World {
     fn options<'a>(
         &'a self,
         here: usize,
+        // The going prices here.
+        prices: &[f64],
         mode: usize,
         cash: f64,
         news: impl Iterator<Item = (usize, &'a Report)>,
@@ -14359,14 +14475,19 @@ impl World {
         let toll = self.config.market.toll;
         let mut options = Vec::new();
         // The same whichever way the trader goes.
-        let asking: Vec<f64> = (0..self.config.goods.len()).map(|g| self.asking(here, g)).collect();
+        let asking: Vec<(f64, f64)> = (0..self.config.goods.len()).map(|g| (self.asking_at(here, g, prices[g]), self.for_sale(here, g))).collect();
         for (to, there) in news {
             let Some((days, span)) = self.routes[mode].get(here, to).map(|r| (r.days, self.span(r))) else { continue };
+            // Nor is the way worth a look if nothing is dearer there.
+            let dearer = |g: usize| there.prices[g] * self.bid() * CAUTION - toll > asking[g].0;
+            if !(0..asking.len()).any(dearer) {
+                continue;
+            }
             // The chance of arriving with the load.
             let safe = self.safe_over(self.peril(mode, here, to), days, span);
             let trip_cost = span * transport.cost_per_day;
             for (g, good) in self.config.goods.iter().enumerate() {
-                let price = asking[g];
+                let (price, for_sale) = asking[g];
                 let fetched = there.prices[g] * self.bid() * CAUTION;
                 // Little spoils on the way at best, so a spread that does not
                 // pay even so is not worth a closer look.
@@ -14376,7 +14497,7 @@ impl World {
                 let affordable = (cash - trip_cost).max(0.0) / price;
                 let units = (transport.capacity / good.bulk)
                     .min(affordable)
-                    .min(self.for_sale(here, g))
+                    .min(for_sale)
                     .min(self.to_spare(here, to, g));
                 let survive = (1.0 - good.spoil).powi(days as i32);
                 // Not worth working out if even the price as heard is too low.
@@ -14444,9 +14565,9 @@ impl World {
         if self.settlements[self.traders[i].home].population == 0 && self.settlements[here].population > 0 {
             self.traders[i].home = here;
         }
-        self.learn(i, here);
+        let here_now = self.learn(i, here);
         let goods = self.config.goods.len();
-        let prices = self.prices(here);
+        let prices = here_now.prices.clone();
         let toll = self.config.market.toll;
         let mode = self.traders[i].mode;
         let capacity = self.config.transports[mode].capacity;
@@ -14458,7 +14579,7 @@ impl World {
             .iter()
             .filter_map(|k| self.routes[mode].get(here, k.0).map(|r| (k.0, r.days, self.span(r))))
             .collect();
-        let mut options = self.options(here, mode, cash, self.traders[i].known.iter().map(|k| (k.0, &k.1)));
+        let mut options = self.options(here, &prices, mode, cash, self.traders[i].known.iter().map(|k| (k.0, &k.1)));
         options.extend(self.freight_offers(here, mode));
 
         // Traders differ: the better an option, the likelier it is picked.
@@ -14476,8 +14597,6 @@ impl World {
                 return;
             }
         }
-
-        let here_now = Report { prices: prices.as_slice().into(), stocks: self.settlements[here].stock.as_slice().into(), day: self.day };
 
         // Travel empty if fetching from elsewhere and selling here would pay
         // for both legs.
@@ -14501,6 +14620,10 @@ impl World {
                 continue;
             }
             let there = self.traders[i].recall(from).unwrap();
+            // Nothing is so much cheaper there.
+            if !worth_it.iter().any(|&(g, sell, least)| sell - toll > there.prices[g].max(least) * ask) {
+                continue;
+            }
             let safe = self.safe_over(self.peril(mode, from, here), days, span);
             for &(g, sell, least) in &worth_it {
                 let buy = there.prices[g].max(least) * ask;
@@ -21206,6 +21329,7 @@ fn totals(w: &World) -> [Vec<f64>; 5] {
 
 fn run(config: Config, at: &[i64], window: u64) -> Vec<Window> {
     let mut w = World::new(config);
+    w.headless = true;
     let year_days = w.config.seasons.year_days;
     let start = w.config.scenery.year;
     let (goods, recipes) = (w.config.goods.len(), w.config.recipes.len());
@@ -21591,6 +21715,7 @@ fn main() {
         let mut c = pack.clone();
         c.seed += map;
         let mut w = World::new(c);
+        w.headless = true;
         let mut ends = Vec::new();
         for &year in &at {
             while w.year() < year - 5 {
@@ -22110,8 +22235,10 @@ fn main() {
 //! years within one run of each world, and `--base-layer FILE`, which can be
 //! given more than once, lays a trial under both sides.
 //!
-//! Each world's figures are kept in target/partial as it ends. If the run is cut
-//! short, the same command, program and files take up from there.
+//! Each world's figures are kept in target/partial for two weeks. A run cut short
+//! takes up from there, and so does another whose settings, map and years are the
+//! same on one side: where a trial lies on what the last one tried, only its own
+//! side is new. The program must be the same too, to the last byte.
 
 use sim_core::{Config, World};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -22160,6 +22287,7 @@ fn run(config: Config, checkpoints: &[u64]) -> Vec<Figures> {
     // A town no larger than the pack's smallest rank counts as country.
     let village = config.map.ranks.iter().map(|r| r.population[1]).min().unwrap_or(2000);
     let mut w = World::new(config);
+    w.headless = true;
     let here: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).collect();
     let start: f64 = here.iter().map(|&s| f64::from(w.settlements[s].population)).sum();
     let mut gone = 0;
@@ -22306,6 +22434,17 @@ fn keep(path: &PathBuf, figures: &[Figures]) {
     }
 }
 
+/// Drops the worlds this program kept over two weeks ago.
+fn forget_old(partial: &PathBuf) {
+    let old = |x: &std::fs::DirEntry| {
+        let age = x.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        x.file_name().to_string_lossy().starts_with("world-") && age.is_some_and(|a| a.as_secs() > 14 * 24 * 3600)
+    };
+    for file in std::fs::read_dir(partial).into_iter().flatten().flatten().filter(old) {
+        let _ = std::fs::remove_file(file.path());
+    }
+}
+
 /// The mean and its standard error.
 fn mean(values: &[f64]) -> (f64, f64) {
     let n = values.len() as f64;
@@ -22358,12 +22497,21 @@ fn main() {
     let jobs: Vec<(usize, u64, u64)> = (0..arms.len()).flat_map(|a| (first..first + maps).flat_map(move |m| (0..lucks).map(move |l| (a, m, l)))).collect();
     let next = AtomicUsize::new(0);
     let done = Mutex::new(vec![Vec::new(); jobs.len()]);
-    // Another program, pack, trial or set of years is another run.
-    let mut hash = DefaultHasher::new();
-    std::env::current_exe().and_then(std::fs::read).expect("this program").hash(&mut hash);
-    (&base, &layers, change.as_ref().map(|p| read(p)), other.as_ref().map(|p| read(p)), &checkpoints).hash(&mut hash);
-    let partial = PathBuf::from(format!("target/partial/{:016x}", hash.finish()));
+    // Another program, setting or set of years is another world. Why a value was
+    // chosen makes no difference to it.
+    let program = std::env::current_exe().and_then(std::fs::read).expect("this program");
+    let sides: Vec<u64> = arms
+        .iter()
+        .map(|config| {
+            let plain = Config { notes: Default::default(), ..config.clone() };
+            let mut hash = DefaultHasher::new();
+            (&program, format!("{plain:?}"), &checkpoints).hash(&mut hash);
+            hash.finish()
+        })
+        .collect();
+    let partial = PathBuf::from("target/partial");
     std::fs::create_dir_all(&partial).unwrap_or_else(|e| eprintln!("{}: {e}", partial.display()));
+    forget_old(&partial);
     let resumed = AtomicUsize::new(0);
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
@@ -22373,7 +22521,7 @@ fn main() {
                 let mut config = arms[arm].clone();
                 config.seed = map;
                 config.luck_seed = (luck > 0).then_some(1000 * map + luck);
-                let path = partial.join(format!("{arm}-{map}-{luck}"));
+                let path = partial.join(format!("world-{:016x}-{map}-{luck}", sides[arm]));
                 let figures = if let Some(figures) = kept(&path, checkpoints.len()) {
                     resumed.fetch_add(1, Ordering::SeqCst);
                     figures
@@ -22388,7 +22536,7 @@ fn main() {
     });
     let done = done.into_inner().unwrap();
     if resumed.load(Ordering::SeqCst) > 0 {
-        println!("{} of {} worlds are from an earlier attempt that was cut short", resumed.load(Ordering::SeqCst), jobs.len());
+        eprintln!("{} of {} worlds were run before by this program, and are used again", resumed.load(Ordering::SeqCst), jobs.len());
     }
     let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
     if first != 1 {
@@ -22429,8 +22577,6 @@ fn main() {
             println!("spread of people between maps {:.3}, between histories on one map {within:.3}", between.1 * (maps as f64).sqrt());
         }
     }
-    // All told, so nothing is left to take up.
-    let _ = std::fs::remove_dir_all(&partial);
 }
 
 ===== FILE: crates/core/examples/speed.rs =====
@@ -36981,7 +37127,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
-| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over l (D-097, R-091). b to d, h, i and l have no long run | several |
+| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over k or l (D-097, R-091). b to d, h, i and l have no long run | several |
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
@@ -37014,7 +37160,8 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
-| D-097 | v0.30.439 | agent, on Q-096 | **Only food is kept back from the ships** (`provision.export.reserve_food_only`, off), tried in `trials/britain/m_only_food_kept_back.toml`. The packs keep 60 days' use of every good at home, a rule whose reason was grain. No port holds 60 days of wool, so none could leave at any price. Wool was not held back so: England sent 13,000 sacks a year about 1405 [ref: munro-tables, Table 1] and paid 43 to 45% of the price in duty [ref: munro-2005, Table 14]. On 4 maps to 1420, over every British trial: needs other than food met +2.8 points and holds filled +5 points, both on 4 of 4; industry -0.6 on 3 of 4; the rest noise. Wool abroad only 0.1 to 2.4 units a day (foreseen 25). Long run: R-091. | Q-096, Q-086 | under test |
+| D-098 | v0.30.441 | owner's proposal of 31 December, measured | **Runs 13% faster with every result the same to the last bit**, and finished worlds are kept for two weeks, so a run that shares a side with the last does only the other. Taken where a measurement bore it out, and left where it did not: whole-program linking was slower, tuning to the processor gave 1%. Trials are to be queued so that each lies on what the last one tried, with no other change between, and the program left alone while they run. | [review](reviews/2026-12-31-faster-runs-438.md) | current |
+| D-097 | v0.30.439 | agent, on Q-096 | **Only food is kept back from the ships** (`provision.export.reserve_food_only`, off), tried in `trials/britain/m_only_food_kept_back.toml`. The packs keep 60 days' use of every good at home, a rule whose reason was grain. No port holds 60 days of wool, so none could leave at any price. Wool was not held back so: England sent 13,000 sacks a year about 1405 [ref: munro-tables, Table 1] and paid 43 to 45% of the price in duty [ref: munro-2005, Table 14]. On 4 maps to 1420, over every British trial: needs other than food met +2.8 points and holds filled +5 points, both on 4 of 4; industry -0.6 on 3 of 4; the rest noise. Wool abroad only 0.1 to 2.4 units a day (foreseen 25). Long run: R-091, over R-090's bundle without the dated cloth of D-095, which does nothing by itself. | Q-096, Q-086 | under test |
 | D-096 | v0.30.439 | agent, on Q-091 | More meat eaten where it is cheap, as less is where it is dear: **tried and taken out again.** 7.7% of meals without it and 7.9 with it (2 maps, 1420), which cannot be told from chance, as even the cheapest town asks nearly 3 times grain for it. It would have added a guess to the engine for nothing. | Q-091 | dropped |
 | D-095 | v0.30.438 | agent, on Q-086 | English cloth sold abroad by date, 1401 to 1555, from Munro's table [ref: munro-tables, Table 1], in `trials/britain/l_cloth_sold_by_date.toml`, off. Tried on 2 maps, 1405 to 1420, over all the British trials: none is sold, with or without it, so it changes nothing that can be told from chance and gets no long run. Why nothing is sold is Q-096; one cause is mended in D-097. | Q-086, Q-096 | under test |
 | D-094 | v0.30.437 | agent, putting right D-084 | The meat and dairy trial took England's ploughland of 1500 for 12.0 million acres. That is 1300; 1500 had 9.0 [ref: allen-2005, Table 1]. So a ploughman makes 7.7 units and not 6.7, a herdsman 0.94 meals and not 1.09, and grass alone gives 1.36 times what the mix does and not 1.48. No long run had used it: R-089 and R-090 were still waiting. The start checks were done again. Meat, 2 maps: 6.3% of meals, and 7.4 with the two cloth trials (5.7 and 7.0 before). The pair of D-092 and D-093 on 4 maps: cloth had 23 to 77% of what is wanted, other needs by value 38 to 69%, work in crafts 11.9 to 13.4%, nothing clearly worse, and the rise in sickness seen under D-093 is not there, so it was chance. Step 3 of D-083, ploughland against pasture by rent, is put off: the sources speak against it for 1400 (Q-093). | Q-091, Q-093, Q-095 | under test |
@@ -37237,8 +37384,8 @@ R-088-carters-and-landlords | Britain: rents at home, carters on a household's l
 R-089-meat-and-dairy | Britain: meat and dairy carved out of grain, over dated wool, rents at home, carters on a household's living and the bundle of R-086, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/e_meat_and_dairy.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
 # R-090: wool, spinning and cloth from cloth accounts, over R-089's bundle; its first column has them alone, and the change is people wanting as much cloth as England used (Q-092, Q-094, D-092, D-093)
 R-090-cloth-as-england-wore | Britain: as much cloth wanted as England used, over wool, spinning and cloth from cloth accounts, meat and dairy, dated wool, rents at home, carters on a household's living and the bundle of R-086, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/k_cloth_as_england_wore.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
-# R-091: wool and cloth may leave as they did in history, over R-090's bundle (Q-096, D-097)
-R-091-only-food-kept-back | Britain: only food kept back from the ships, over cloth sold abroad by date, as much cloth wanted as England used, wool, spinning and cloth from cloth accounts, meat and dairy, dated wool, rents at home, carters on a household's living and the bundle of R-086, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/m_only_food_kept_back.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/l_cloth_sold_by_date.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
+# R-091: wool and cloth may leave as they did in history, over R-090's bundle (Q-096, D-097). Its first column is R-090's change, so half of it need not be run again (D-098)
+R-091-only-food-kept-back | Britain: only food kept back from the ships, over as much cloth wanted as England used, wool, spinning and cloth from cloth accounts, meat and dairy, dated wool, rents at home, carters on a household's living and the bundle of R-086, 8 maps, 1400 to 1870 | target/abl/scorecard trials/britain/m_only_food_kept_back.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --maps 8 --at 1430,1600,1700,1750,1850,1870
 # R-068 to R-070: what if traders carry ordered food for pay, at the packs' rate and at one that pays? (D-052, Q-061)
 # HELD R-068-freight-that-pays | The same, for freight that pays for the vehicle, 1400, 30 years | target/abl/scorecard trials/cargoes/c_freight_that_pays.toml --maps 8 --lucks 3
 # HELD R-069-freight-by-traders-1850 | Traders carry orders and merchants' cargoes for pay, 1850, 30 years | target/abl/scorecard trials/cargoes/b_by_traders.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
@@ -38427,7 +38574,7 @@ per_worker = 0.81
 ===== FILE: trials/britain/m_only_food_kept_back.toml =====
 
 # Only food is kept back from the ships, no longer wool and cloth (D-097, Q-096). Lay over
-# l_cloth_sold_by_date.toml and all it lies on.
+# k_cloth_as_england_wore.toml and all it lies on, with or without l_cloth_sold_by_date.toml.
 #
 # The packs let nothing leave for abroad but what a town holds beyond 60 days of its own use. That
 # stands for bans on selling grain when it ran short. Our ports hold far less than 60 days of wool,
@@ -38442,27 +38589,6 @@ per_worker = 0.81
 # some 20 units in a hold of 1,600 (Q-096). Left as set.
 [provision.export]
 reserve_food_only = true
-
-===== FILE: trials/britain/l_cloth_sold_by_date.toml =====
-
-# English cloth sold abroad in the amounts of the time, by date (D-095, Q-086), where the market that
-# buys cloth takes up to 45 pieces a day at all dates. Lay over k_cloth_as_england_wore.toml.
-#
-# Amounts: broadcloths a year, means of five years: 34,570 in 1401-05, 31,746 in 1406-10, 27,183 in
-# 1411-15, 40,275 in 1421-25, 56,456 in 1441-45, 29,002 in 1461-65, 50,441 in 1476-80, 62,583 in
-# 1496-1500, 84,803 in 1506-10, 90,099 in 1516-20, 109,278 in 1536-40, 135,190 in 1546-50 and 126,595
-# in 1551-55 [ref: munro-tables, Table 1]. A cloth weighed 29.02 kg [ref: munro-2003, tables], a piece
-# is 25, and our land is 1 part in 4.67 of England's.
-# Level after 1553 for want of a reading: London alone sent 127,215 in 1614 [ref: munro-2011].
-# The price there, 1.55 times ours, stays the bundle's, a guess. So does the little cloth we buy.
-#
-# Set before any run (D-060). Foreseen: little change to 1500, as the market there takes less than
-# before but we sell it less still; from 1500 more weaving and more wool wanted, if merchants fill it.
-# Tried on 2 maps to 1420: we sell no cloth at all, with it or without (Q-096). Left as set.
-[[outside]]
-name = "Amsterdam & Seville"
-[outside.goods]
-cloth = { daily_by_year = [[1403, 23.5], [1408, 21.6], [1413, 18.5], [1423, 27.4], [1443, 38.4], [1463, 19.8], [1478, 34.4], [1498, 42.6], [1508, 57.8], [1518, 61.4], [1538, 74.4], [1548, 92.1], [1553, 86.2]] }
 
 ===== FILE: docs/results/R-087-landlords-at-home.md =====
 

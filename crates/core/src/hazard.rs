@@ -103,7 +103,7 @@ impl World {
     }
 
     /// How many times as dangerous the ways are at a town.
-    fn war_peril(&self, s: usize) -> f64 {
+    pub(crate) fn war_peril(&self, s: usize) -> f64 {
         self.troubles
             .iter()
             .filter(|t| t.great || self.config.events[t.kind].peril_times > 1.0)
@@ -288,6 +288,10 @@ impl World {
     /// for a year after.
     fn contagion(&mut self) {
         let day = self.day;
+        // On most days there is nothing about that spreads.
+        if !self.troubles.iter().any(|t| self.config.events[t.kind].spreads > 0.0 && self.config.events[t.kind].known_in(self.year())) {
+            return;
+        }
         let mut caught: Vec<Trouble> = Vec::new();
         let mut arrivals: std::collections::BTreeMap<(usize, usize), u64> = Default::default();
         // Who comes to a town today and from where. A cargo of less than a full
@@ -362,7 +366,11 @@ impl World {
         // Their lords' patrols.
         let patrolled = 1.0 - self.config.elite.patrol_cut * patrols;
         let worn = if boat { 0.0 } else { b.road_safety * route.worn_share };
-        chance * (1.0 - worn) * unwatched * patrolled * self.war_peril(from).max(self.war_peril(to))
+        let war = match &self.quiet {
+            Some(q) => q.war_peril[from].max(q.war_peril[to]),
+            None => self.war_peril(from).max(self.war_peril(to)),
+        };
+        chance * (1.0 - worn) * unwatched * patrolled * war
     }
 
     /// Share of cargoes from one town to another that are not lost on the way.
