@@ -4,7 +4,7 @@
 //! for the road are bought at home, and the rest goes with them.
 
 use crate::books::Holder;
-use crate::config::People;
+use crate::config::{within, People};
 use crate::{Settlement, World};
 
 impl Settlement {
@@ -31,6 +31,7 @@ impl World {
         // A deserted town keeps the name it had; it is not a fed one.
         let sickness: Vec<f64> = (0..self.settlements.len()).map(|s| self.extra_deaths(s)).collect();
         let works = &self.config.works;
+        let deadly_years = within(p.crowding_years[0], p.crowding_years[1], self.year());
         for (town, sick) in self.settlements.iter_mut().zip(sickness).filter(|(t, _)| t.population > 0) {
             // What clean water and the like spare in ordinary years.
             let spared: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.base_deaths).product();
@@ -40,7 +41,7 @@ impl World {
             // What spares ordinary deaths spares the town air's too, and sewers
             // more of them.
             let cleaned: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.crowding_deaths).product();
-            let crowd = if p.crowding_from > 0 {
+            let crowd = if p.crowding_from > 0 && deadly_years {
                 (f64::from(town.population.saturating_sub(p.crowding_from)) / f64::from(p.crowding_from)).min(2.0)
             } else {
                 0.0

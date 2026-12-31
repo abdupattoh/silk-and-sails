@@ -4,6 +4,8 @@
 # and 12 from 54,000. Sewers end three quarters of it; that share is a guess.
 # From 10,000, over plague as in history, people fell to 0.63 times by 1600 on 4 maps, as
 # half of them live in such towns against 10 to 14% in history. Fix that first (Q-055).
+# Set aside for k_urban_graveyard.toml (D-069): the years are wrong, and 6 in 1,000 is less than
+# towns grow by themselves, so they would not lose people at all.
 [people]
 crowding_from = 180
 crowding_deaths = 0.006

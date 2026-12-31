@@ -150,7 +150,7 @@ impl Offer {
 }
 
 /// Whether a year lies from the one up to the other, 0 being no bound.
-fn within(from: i64, until: i64, year: i64) -> bool {
+pub(crate) fn within(from: i64, until: i64, year: i64) -> bool {
     (from == 0 || year >= from) && (until == 0 || year < until)
 }
 
@@ -639,6 +639,10 @@ pub struct People {
     pub crowding_from: u32,
     #[serde(default)]
     pub crowding_deaths: f64,
+    /// Years the deaths of crowding begin and end. 0 for the first is from the
+    /// start, and for the second without end.
+    #[serde(default)]
+    pub crowding_years: [i64; 2],
     /// Added to the death rate of those with no roof at all.
     #[serde(default)]
     pub unhoused_deaths: f64,

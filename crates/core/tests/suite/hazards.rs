@@ -92,3 +92,20 @@ fn sewers_end_the_deaths_of_crowding() {
     let (crowded, sewered) = (dead(0.0), dead(1.0));
     assert!(crowded > 10.0 && sewered < crowded / 10.0, "{crowded} {sewered}");
 }
+
+#[test]
+fn towns_are_graveyards_only_in_the_years_given() {
+    let dead = |years: [i64; 2]| {
+        let mut w = only("fire", 0.0);
+        w.config.people.crowding_from = 50;
+        w.config.people.crowding_deaths = 0.05;
+        w.config.people.crowding_years = years;
+        for _ in 0..365 {
+            w.step();
+        }
+        w.settlements.iter().map(|t| t.deaths_by[1]).sum::<f64>()
+    };
+    assert!(dead([1390, 1500]) > 10.0);
+    assert_eq!(dead([1500, 0]), 0.0);
+    assert_eq!(dead([0, 1390]), 0.0);
+}

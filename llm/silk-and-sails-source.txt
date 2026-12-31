@@ -1,4 +1,4 @@
-Version: v0.30.400
+Version: v0.30.401
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -136,7 +136,7 @@ Files here (148):
   trials/fish/a_catch_as_in_history.toml
   trials/settlement/l_part_groups.toml
   trials/bread/a_fresh_shelf.toml
-  trials/deaths/f_great_towns.toml
+  trials/deaths/k_urban_graveyard.toml
   trials/farming/d_cottage_gardens.toml
   trials/cargoes/c_freight_that_pays.toml
   trials/cargoes/b_by_traders.toml
@@ -154,7 +154,7 @@ Files here (148):
   docs/results/R-076-gate-m-ties-plague-and-villages.md
   docs/results/R-075-gate-m-plague-and-villages.md
 
-Not here, but in llm/silk-and-sails-records.txt (214). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (215). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -312,6 +312,7 @@ Not here, but in llm/silk-and-sails-records.txt (214). They exist, and are not m
   trials/deaths/a_public_works.toml
   trials/deaths/b_with_salt.toml
   trials/deaths/d_no_inoculation.toml
+  trials/deaths/f_great_towns.toml
   trials/deaths/i_plague_by_load.toml
   trials/decrees_1618.toml
   trials/farm_tools.toml
@@ -718,7 +719,7 @@ Order from D-032. Each step is done when the line says so.
 
 **After step 6 (D-041):** deaths that fall by dated public works (Q-049): **built as trials/deaths, and the boom after 1800 appears** (R-039); then gate M: **built** (`scorecard --at`, `--base-layer`), first run R-040. Then why life gets no better after 1700 (Q-052), R-041; and public works with dates from sources, not the playbook's (Q-049), R-042 (**fits 1800, too few people by 1850**). Against Q-052, coin that follows output and reaches households is **built, off** (trials/living, D-044): **does not help** (R-043). **New (D-045):** the 1400 pack opens far too urban (Q-055) and its grain prices differ too much between towns (Q-056); trials/settlement, R-051 to R-056. **Moving only where work pays** (R-063) curbs the great towns; R-071 judges it. Moving to town is no longer a matter of pay alone: bonds and closed towns are **built, off** (D-046, Q-057), R-057. Numbers that miss the benchmarks we already have, freight and machines above all: trials/benchmarks (Q-060), R-058 to R-060. A [code review](reviews/2026-12-30-code-review-368.md) is worked in (D-049); its two guesses at why great towns decline, R-061. A [second](reviews/2026-12-30-code-review-372.md) as well (D-051): R-062, R-063. **Code, from the [architectural review](reviews/2026-12-30-architecture-372.md):** (1) split `lib.rs` and share one set of measures between the screens and the tools: **done**; (2) one way to move coin and stock; (3) orders and merchants' cargoes that wear roads, meet robbers and carry sickness: **built, off** (`market.cargoes_travel`; R-065, R-066); then cargoes that take a berth and pay the traders who have room for them: **built, off** (`market.freight_waits`, D-052; R-067 to R-070), and with them the question whether that freight is too cheap (Q-061). What waits to be run is in [run_queue.txt](run_queue.txt).
 
-**Now (D-056):** more villages did not pass gate M (R-056): six times the people by 1870, and the better spread gone by 1600. First what draws people to town (R-071, R-057), then what held numbers back before 1750 (Q-062), then the villages again: plague as often as in history, **built, off** (D-057), and with it people end inside their band (R-075, D-059). Too many still live in great towns: R-076 adds ties to the land. After that, what the great towns lose (`trials/deaths/f_great_towns.toml`), the 1400 pack. **Farms, waters, the growers' own table and the drift to towns set from their sources (D-061)** bring the towns to size without ties; they do so to 1870 (R-078), and that bundle is the candidate (D-062). Left to find: why too few live before 1750 (Q-068), which deaths from hunger by a measured curve answer (D-067, R-080); **what holds numbers back after 1700** instead (Q-075, R-081: great towns), and what cottage gardens leave out, weather first (Q-074); why grain costs 5 times as much in one town as another (Q-066); and plague that goes by traffic, not by carts (Q-069). **Before the pack changes** (D-060): count its guesses, then one run on maps 101 to 116, Finland, Spain and the worlds of `trials/checks/`. Against Q-052, raw fibre from abroad is **built, off** (R-074).
+**Now (D-056):** more villages did not pass gate M (R-056): six times the people by 1870, and the better spread gone by 1600. First what draws people to town (R-071, R-057), then what held numbers back before 1750 (Q-062), then the villages again: plague as often as in history, **built, off** (D-057), and with it people end inside their band (R-075, D-059). Too many still live in great towns: R-076 adds ties to the land. After that, what the great towns lose (`trials/deaths/f_great_towns.toml`), the 1400 pack. **Farms, waters, the growers' own table and the drift to towns set from their sources (D-061)** bring the towns to size without ties; they do so to 1870 (R-078), and that bundle is the candidate (D-062). Left to find: why too few live before 1750 (Q-068), which deaths from hunger by a measured curve answer (D-067, R-080); **what holds numbers back after 1700** instead (Q-075, R-081: towns that were graveyards from 1650 to 1770, D-069), and what cottage gardens leave out, weather first (Q-074); why grain costs 5 times as much in one town as another (Q-066); and plague that goes by traffic, not by carts (Q-069). **Before the pack changes** (D-060): count its guesses, then one run on maps 101 to 116, Finland, Spain and the worlds of `trials/checks/`. Against Q-052, raw fibre from abroad is **built, off** (R-074).
 
 **Then (D-031):** one world for all eras; delete rejected switches as they fail (`charter_carriers` and `capital_by_value` went in D-035); benchmarks to 2000; falling births, and money that follows output.
 
@@ -1278,9 +1279,9 @@ Nothing at present.
 | Q-070 | From how small a place do people leave to found a village? `founding.min_town` 100 bars every village and market town that opens at 40 to 90, and a party is 2,500 people. Half of each (`trials/settlement/m_parties_from_villages.toml`, two guesses) changes nothing beyond noise by 1500 or 1600 (people -0.06 ± 0.05) |
 | Q-071 | Which gaps in the owner's [note on hunger and settlement](reviews/2026-12-31-hunger-and-grain-gap-395.md) are worth building? In the order proposed: **garden plots and harvest pay** for village craftsmen and servants, who now live by coin alone; **King's law**, a third less grain making it 2.6 times as dear, where ours makes it 1.4; **seed corn**, a fifth of the harvest; **flux and typhus that follow hunger**, now by chance alone; **potatoes** from about 1730. Each needs a source for its figure. **Harvest pay was tried and taken out again:** with three quarters of what growers set by shared by head, as their coin is, farming no longer paid; a third less grain was grown, 2.0 in 1,000 more died of hunger, and there were 0.20 times fewer people (4 maps, 40 years). No source was found for how much a garden fed. The owner's audit names sources: gardens 10 to 20% of a labourer family's food (Muldrew 2011, Dyer 1989), gleaning 5 to 15% of its grain (Humphries 1990). **Gardens built, off, v0.30.400** (`people.garden_share`, D-068): what they leave out is Q-074 |
 | Q-072 | How steeply do deaths rise as food falls short? The square in `people.hunger_curve` is a guess at a shape that sources agree on. Kasahara and Li (2020) estimate the curve itself from Chinese counties; its points would replace the guess. Those are of the 1950s, so the fevers of 1315 may have made it steeper. `examples/famine.rs` plays 1315 to 1317 again: 6.7% die, where about 10% did. **Answered, v0.30.399, for the most part:** the paper was opened and its curve put in (D-067). The famine then kills 8.6%. Left: two bad years in a row are what made a famine [ref: davenport-2024], and the packs' come singly and at random |
-| Q-073 | What do the numbers really rest on? Of 361 settings 11 are sourced, 5 have a source they do not fit, 71 rest on general knowledge and 240 are guesses ([references.md](references.md)). The studies behind the benchmarks have not been opened here, so their figures are taken on trust. In order: open those behind the bands we judge by; then find studies for the guesses that move the outcome most; then look for numbers written straight into the engine, which the test does not see. **First looks, from summaries only:** Europe had 10.9% in towns of 5,000 and more in 1800 and 16.4% in 1850 [ref: bairoch-goertz-1986], where our bands have 15 to 24 and 32 to 52: they fit the most urban north-west. England's people fell from some 2.5 million in 1377 to 1.9 by 1450 [ref: broadberry-population], where our band grows from 1400. The bands may be right for another country; which one do we mean? For the owner to decide, once the studies are opened |
-| Q-074 | **What do cottage gardens leave out?** (`people.garden_share`, D-068; owner: "document open questions like cottage garden production and weather") (1) **Weather:** ours never fail. The rains of 1315 to 1317 must have spoiled peas and beans too; the famine replayed kills 6.2% with gardens and 8.6 without, where about 10% died [ref: davenport-2024]. Did gardens fail with the grain, or less, being mixed? (2) **Seasons:** cabbages and beans came in summer and autumn, and the hungry months were spring and early summer; ours give the same every day. (3) **Work:** none is counted, though it took evenings and mostly women's and children's hours. (4) **How much over time:** 10% throughout, where potatoes should raise it from about 1730 and enclosure of commons lower it (Humphries 1990). (5) **Who:** the same for master, servant and labourer. Did servants who lived in have any? (6) **Towns:** gardens for the first 5,000 people and none for the rest is a guess. (7) **The pig:** its share is inside the 10 to 20% of the sources, but it ate scraps, mast and some grain, and ours eats nothing. Weather first: a study of legume or garden crops in 1315 to 1317 would settle it |
-| Q-075 | **What holds numbers back after 1700?** With hunger that kills only in real want, people are 2.6 times by 1750 and 8.1 by 1870 (R-079), against 1.90 to 2.15 and 4.40 to 5.40. The old rule hid it, by killing 3 to 4 in 1,000 in every year. To test in turn, each from its own source: **great towns that buried more than they bore**, 5 to 15 in 1,000 a year above 15,000 people until piped water and sewers [ref: benchmarks-2, 2.2] (`trials/deaths/f_great_towns.toml`, R-081); **late marriage** when land and work are short, as births stay near 34 at any crowding (Q-062); **typhus, smallpox and dysentery**, as our deaths from sickness are 0.05 to 0.08 in 1,000 once plague is gone, where history has 1.5 to 3 (section 2.2); **people who left** for overseas |
+| Q-073 | What do the numbers really rest on? Of 361 settings 11 are sourced, 5 have a source they do not fit, 71 rest on general knowledge and 240 are guesses ([references.md](references.md)). The studies behind the benchmarks have not been opened here, so their figures are taken on trust. In order: open those behind the bands we judge by; then find studies for the guesses that move the outcome most; then look for numbers written straight into the engine, which the test does not see. **First looks, from summaries only:** Europe had 10.9% in towns of 5,000 and more in 1800 and 16.4% in 1850 [ref: bairoch-goertz-1986], where our bands have 15 to 24 and 32 to 52: they fit the most urban north-west. England's people fell from some 2.5 million in 1377 to 1.9 by 1450 [ref: broadberry-population], where our band grows from 1400. The bands may be right for another country; which one do we mean? For the owner to decide, once the studies are opened. **Opened, and against us:** section 2.2 has towns above 15,000 lose people from 1400 to 1700 and gain only once sewers come. For England it was c.1650 to 1770, with small gains before outside plague years and again by 1800 [ref: davenport-2020], [ref: davenport-2019]. **For the owner:** may the benchmark be corrected? |
+| Q-074 | **What do cottage gardens leave out?** (`people.garden_share`, D-068; owner: "document open questions like cottage garden production and weather") (1) **Weather:** ours never fail. The rains of 1315 to 1317 must have spoiled peas and beans too; the famine replayed kills 6.2% with gardens and 8.6 without, where about 10% died [ref: davenport-2024]. Did gardens fail with the grain, or less, being mixed? (2) **Seasons:** cabbages and beans came in summer and autumn, and the hungry months were spring and early summer; ours give the same every day. (3) **Work:** none is counted, though it took evenings and mostly women's and children's hours. (4) **How much over time:** 10% throughout, where potatoes should raise it from about 1730 and enclosure of commons lower it (Humphries 1990). (5) **Who:** the same for master, servant and labourer. Did servants who lived in have any? (6) **Towns:** gardens for the first 5,000 people and none for the rest is a guess. (7) **The pig:** its share is inside the 10 to 20% of the sources, but it ate scraps, mast and some grain, and ours eats nothing. Weather first: a study of legume or garden crops in 1315 to 1317 would settle it. **Looked for, not found yet:** beans and peas were as dear as wheat in 1315 to 1317, four times their price of 1313, by a chronicle quoted in a search summary, so they failed too; Slavin's and Campbell's yields by crop would give the figure |
+| Q-075 | **What holds numbers back after 1700?** With hunger that kills only in real want, people are 2.6 times by 1750 and 8.1 by 1870 (R-079), against 1.90 to 2.15 and 4.40 to 5.40. The old rule hid it, by killing 3 to 4 in 1,000 in every year. To test in turn, each from its own source: **great towns that buried more than they bore**, 5 to 15 in 1,000 a year above 15,000 people [ref: benchmarks-2, 2.2], from about 1650 to 1770 (`trials/deaths/k_urban_graveyard.toml`, D-069, R-081); **late marriage** when land and work are short, as births stay near 34 at any crowding (Q-062); **typhus, smallpox and dysentery**, as our deaths from sickness are 0.05 to 0.08 in 1,000 once plague is gone, where history has 1.5 to 3 (section 2.2); **people who left** for overseas |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -1989,7 +1990,7 @@ impl Offer {
 }
 
 /// Whether a year lies from the one up to the other, 0 being no bound.
-fn within(from: i64, until: i64, year: i64) -> bool {
+pub(crate) fn within(from: i64, until: i64, year: i64) -> bool {
     (from == 0 || year >= from) && (until == 0 || year < until)
 }
 
@@ -2478,6 +2479,10 @@ pub struct People {
     pub crowding_from: u32,
     #[serde(default)]
     pub crowding_deaths: f64,
+    /// Years the deaths of crowding begin and end. 0 for the first is from the
+    /// start, and for the second without end.
+    #[serde(default)]
+    pub crowding_years: [i64; 2],
     /// Added to the death rate of those with no roof at all.
     #[serde(default)]
     pub unhoused_deaths: f64,
@@ -10944,7 +10949,7 @@ mod supply_that_answers {
 //! for the road are bought at home, and the rest goes with them.
 
 use crate::books::Holder;
-use crate::config::People;
+use crate::config::{within, People};
 use crate::{Settlement, World};
 
 impl Settlement {
@@ -10971,6 +10976,7 @@ impl World {
         // A deserted town keeps the name it had; it is not a fed one.
         let sickness: Vec<f64> = (0..self.settlements.len()).map(|s| self.extra_deaths(s)).collect();
         let works = &self.config.works;
+        let deadly_years = within(p.crowding_years[0], p.crowding_years[1], self.year());
         for (town, sick) in self.settlements.iter_mut().zip(sickness).filter(|(t, _)| t.population > 0) {
             // What clean water and the like spare in ordinary years.
             let spared: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.base_deaths).product();
@@ -10980,7 +10986,7 @@ impl World {
             // What spares ordinary deaths spares the town air's too, and sewers
             // more of them.
             let cleaned: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.crowding_deaths).product();
-            let crowd = if p.crowding_from > 0 {
+            let crowd = if p.crowding_from > 0 && deadly_years {
                 (f64::from(town.population.saturating_sub(p.crowding_from)) / f64::from(p.crowding_from)).min(2.0)
             } else {
                 0.0
@@ -19263,6 +19269,23 @@ fn sewers_end_the_deaths_of_crowding() {
     };
     let (crowded, sewered) = (dead(0.0), dead(1.0));
     assert!(crowded > 10.0 && sewered < crowded / 10.0, "{crowded} {sewered}");
+}
+
+#[test]
+fn towns_are_graveyards_only_in_the_years_given() {
+    let dead = |years: [i64; 2]| {
+        let mut w = only("fire", 0.0);
+        w.config.people.crowding_from = 50;
+        w.config.people.crowding_deaths = 0.05;
+        w.config.people.crowding_years = years;
+        for _ in 0..365 {
+            w.step();
+        }
+        w.settlements.iter().map(|t| t.deaths_by[1]).sum::<f64>()
+    };
+    assert!(dead([1390, 1500]) > 10.0);
+    assert_eq!(dead([1500, 0]), 0.0);
+    assert_eq!(dead([0, 1390]), 0.0);
 }
 
 ===== FILE: crates/core/tests/suite/ledger.rs =====
@@ -34989,6 +35012,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `ownership.tithe_in_kind` | false | false | false | v0.30.396 | Q-066 | The tithe of grain leaves as sheaves, is carted to the lord's town and sold there |
 | `people.garden_share` | 0.0 | 0.0 | 0.0 | v0.30.400 | Q-071 | Share of its meals a household takes from its own garden, after what it set by of its own harvest |
 | `people.garden_heads` | 0.0 | 0.0 | 0.0 | v0.30.400 | Q-071 | Heads in one place who have a garden; in a larger place the rest go without |
+| `people.crowding_years` | 0, 0 | 0, 0 | 0, 0 | v0.30.401 | Q-075 | The years the deaths of crowding begin and end; 0 for no beginning or no end |
 | `people.hunger_from` | 0.0 | 0.0 | 0.0 | v0.30.399 | Q-072 | Share of meals missed up to which nobody dies of it. Beyond it, deaths rise with the logarithm of what is still eaten. 0: they rise in step with the meals a town misses |
 | `labour.cottage` | 0.0 | 0.0 | 0.0 | v0.30.391 | Q-065 | Share of their resting winter days that farm people give to home crafts (0 = off) |
 | `labour.stockroom_days` | 0.0 | 0.0 | 0.0 | v0.30.71 | Q-003 | Days of stock a workshop holds back (0 = off) |
@@ -35130,6 +35154,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-069 | v0.30.401 | agent, under D-064 | The deaths of crowded towns get dates, `people.crowding_years`, off: 1650 to 1770, from three papers by Davenport opened here [ref: davenport-2020], [ref: davenport-2019], [ref: davenport-manchester]. This is a dated disease, as plague's end in 1715 is, and not a clamp on numbers. The size of it, 18 in 1,000 above some 15,000 people, is worked out from the benchmark and our own births and deaths before any run. It takes the place of `trials/deaths/f_great_towns.toml`, which ran from 1400 until sewers and was too weak to give what the benchmark says. The benchmark's own dates are left alone, for the owner to decide (Q-073). Fingerprints unchanged. | [question](open_questions.md) Q-075 | under test |
 | D-068 | v0.30.400 | agent; gardens at the owner's word ("cottage gardens next") | Gardens are **built, off**: a tenth of meals, after one's own harvest, for the first 5,000 people of a place. The low end of the range (10 to 20%), chosen before any run because grain was over 80% of the food and potatoes came later; 20% was run once to see how much the choice matters, and is no candidate. What it leaves out is in Q-074. They join the candidate, as households had them, though by 1600 they change little. The guessed square of D-063 is taken out, setting and trial, as D-067 said. R-081 tests deaths in great towns over it all. Fingerprints unchanged. | [questions](open_questions.md) Q-071, Q-074, Q-075 | under test |
 | D-067 | v0.30.399 | agent, under D-064 | Deaths from hunger take a measured curve in place of a guessed square: `people.hunger_from`, off, from 805 Chinese counties in 1960 [ref: kasahara-li-2020, Table A.10, column 4]. Column 4 and not 2, as it corrects for errors in what people ate and its line is level above 1,500 calories, which column 3 found without being told. Both figures set before any run. `people.hunger_curve` goes once R-079 is in. R-080 tests it to 1870. Fingerprints unchanged. | [question](open_questions.md) Q-072 | under test |
 | D-066 | v0.30.399 | owner | "Please reference studies clearly and in an organized way. Numbers used in engine and in toml should be able to get back to references please." Studies are listed once, in [references.toml](references.toml), with how far each has really been read. Settings, trials, formulas and the engine cite them by id; [references.md](references.md) is made from that and shows what rests on each; the app shows the study under a setting. Tests fail on a citation that leads nowhere, a setting called sourced without a study, or an engine number not listed in [formulas.md](formulas.md). | owner's message | current |
@@ -35309,8 +35334,8 @@ Baselines from R-005 and R-006 against the 30-year bands of the
 #
 # R-080: the same with deaths by calories, as measured, and by trade (D-065, D-067). Replaces R-079 as the test.
 R-080-gate-m-deaths-by-calories | Gate M: deaths from hunger by calories, as measured in China in 1960, counted by trade, over the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/deaths/j_deaths_by_calories.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --maps 8 --at 1430,1600,1750,1850,1870
-# R-081: do great towns that lose more than they bear hold numbers back after 1700? (Q-075). Its other side is R-080 with gardens.
-R-081-gate-m-great-towns | Gate M: deaths in great towns until sewers, over deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/deaths/f_great_towns.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
+# R-081: do towns that bury more than they bear from 1650 to 1770 hold numbers back? (Q-075, D-069). Its other side is R-080 with gardens.
+R-081-gate-m-urban-graveyard | Gate M: towns that bury more than they bear, 1650 to 1770, over deaths by calories, cottage gardens and the bundle of R-078, 8 maps, 1400 to 1870 | target/abl/scorecard trials/deaths/k_urban_graveyard.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/farming/d_cottage_gardens.toml --maps 8 --at 1430,1600,1750,1850,1870
 # R-068 to R-070: what if traders carry ordered food for pay, at the packs' rate and at one that pays? (D-052, Q-061)
 R-068-freight-that-pays | The same, for freight that pays for the vehicle, 1400, 30 years | target/abl/scorecard trials/cargoes/c_freight_that_pays.toml --maps 8 --lucks 3
 R-069-freight-by-traders-1850 | Traders carry orders and merchants' cargoes for pay, 1850, 30 years | target/abl/scorecard trials/cargoes/b_by_traders.toml --pack packs/steam_1850.toml --maps 8 --lucks 3
@@ -36206,21 +36231,25 @@ part_groups = true
 [market]
 shelf_lives = 0.25
 
-===== FILE: trials/deaths/f_great_towns.toml =====
+===== FILE: trials/deaths/k_urban_graveyard.toml =====
 
-# Great towns that lose more than they bear, as before piped water and sewers: 5 to 15 in
-# 1,000 a year above 15,000 people [ref: benchmarks-2, 2.2] (Q-062). Counted from 18,000 in
-# a town and its farmsteads, some 14,000 to 16,000 within: 6 more deaths in 1,000 at 36,000
-# and 12 from 54,000. Sewers end three quarters of it; that share is a guess.
-# From 10,000, over plague as in history, people fell to 0.63 times by 1600 on 4 maps, as
-# half of them live in such towns against 10 to 14% in history. Fix that first (Q-055).
+# Towns that buried more people than they bore, in the years they did (Q-075).
+# crowding_years = 1650 to 1770: the excess of burials was "especially pronounced during the
+# period c.1650-1770" [ref: davenport-2020]; before 1650 towns outside plague years grew a
+# little by themselves [ref: davenport-manchester], and by about 1800 again, long before sewers
+# [ref: davenport-2019]. Smallpox grown deadlier is thought to be part of it. This is why
+# f_great_towns.toml, which runs from 1400 until sewers, is not used.
+# crowding_deaths = 0.009 from 60 heads, so 18 in 1,000 from 180 on: above 15,000 people deaths
+# outran births by 5 to 15 in 1,000 [ref: benchmarks-2, 2.2]. Ours grow by 8.5 without it
+# (34 born, 25.5 dead), so 8.5 and the middle of 5 to 15 make 18.5. 180 heads are some 15,000
+# people within the walls and the rest on farmsteads. The rise from 60 heads is a guess, set
+# as small towns, Banbury and York, had more burials too [ref: davenport-manchester].
+# Set before any run (D-060). Foreseen: 20 to 30% fewer people by 1770 than without, fewer in
+# large towns, and nothing changed before 1650.
 [people]
-crowding_from = 180
-crowding_deaths = 0.006
-
-[[work]]
-name = "piped water and sewers"
-crowding_deaths = 0.75
+crowding_from = 60
+crowding_deaths = 0.009
+crowding_years = [1650, 1770]
 
 ===== FILE: trials/farming/d_cottage_gardens.toml =====
 

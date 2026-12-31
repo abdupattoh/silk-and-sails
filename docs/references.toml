@@ -29,6 +29,24 @@ url = "https://www.campop.geog.cam.ac.uk/blog/2024/08/29/hansel-and-gretel/"
 read = "full"
 gives = "About 10% of the English died in 1315-22; about 1% in 1597; perhaps 10% in France and Scotland in the 1690s. At least two failed harvests in a row for a famine."
 
+[davenport-2020]
+cite = "Romola Davenport, 'Mortality, migration and epidemiological change in English cities, 1600-1870', author's manuscript (about 2020)"
+url = "https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportsubmitted.pdf"
+read = "full"
+gives = "More burials than baptisms in towns, above all c.1650-1770 (page 6). Life expectancy at birth 37 to 40 in the early 1600s, worse c.1650-1740, better after, level c.1820-70. By the mid-19th century even the worst cities grew by themselves."
+
+[davenport-2019]
+cite = "Romola Davenport, 'Urbanisation and mortality in Britain, c.1800-1850', Economic History Review (2019), open access manuscript"
+url = "https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/publications/davenportechr2019foropenaccess.pdf"
+read = "full"
+gives = "By c.1800 cities in Britain and parts of north-west Europe could keep up and increase their numbers by themselves. Manchester's inner districts 35 deaths in 1,000 in 1837-44, against 21 in its rural ones."
+
+[davenport-manchester]
+cite = "Romola Davenport, 'The first stage of the epidemiological transition in British cities: a comparison of infant mortality in Manchester and London, 1750-1820', working paper"
+url = "https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/pdf3.pdf"
+read = "full"
+gives = "Before c.1650 towns outside plague years mostly grew a little by themselves; c.1650-1750 burials exceeded baptisms, in small towns such as Banbury and York too; town mortality fell from about 1750."
+
 [slavin-great-famine]
 cite = "Philip Slavin on the crops of 1315-17, as given in 'Great Famine of 1315-1317', Wikipedia"
 url = "https://en.wikipedia.org/wiki/Great_Famine_of_1315%E2%80%931317"

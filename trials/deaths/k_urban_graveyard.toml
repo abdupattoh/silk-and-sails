@@ -1,0 +1,17 @@
+# Towns that buried more people than they bore, in the years they did (Q-075).
+# crowding_years = 1650 to 1770: the excess of burials was "especially pronounced during the
+# period c.1650-1770" [ref: davenport-2020]; before 1650 towns outside plague years grew a
+# little by themselves [ref: davenport-manchester], and by about 1800 again, long before sewers
+# [ref: davenport-2019]. Smallpox grown deadlier is thought to be part of it. This is why
+# f_great_towns.toml, which runs from 1400 until sewers, is not used.
+# crowding_deaths = 0.009 from 60 heads, so 18 in 1,000 from 180 on: above 15,000 people deaths
+# outran births by 5 to 15 in 1,000 [ref: benchmarks-2, 2.2]. Ours grow by 8.5 without it
+# (34 born, 25.5 dead), so 8.5 and the middle of 5 to 15 make 18.5. 180 heads are some 15,000
+# people within the walls and the rest on farmsteads. The rise from 60 heads is a guess, set
+# as small towns, Banbury and York, had more burials too [ref: davenport-manchester].
+# Set before any run (D-060). Foreseen: 20 to 30% fewer people by 1770 than without, fewer in
+# large towns, and nothing changed before 1650.
+[people]
+crowding_from = 60
+crowding_deaths = 0.009
+crowding_years = [1650, 1770]

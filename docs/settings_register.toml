@@ -214,6 +214,11 @@ since = "v0.30.400"
 why = "Q-071"
 
 [[setting]]
+key = "people.crowding_years"
+since = "v0.30.401"
+why = "Q-075"
+
+[[setting]]
 key = "people.hunger_from"
 since = "v0.30.399"
 why = "Q-072"

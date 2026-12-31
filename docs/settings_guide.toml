@@ -1332,6 +1332,14 @@ stands_for = "Filth, bad wells and close quarters: large towns before clean wate
 higher = "Only the largest towns are deadly."
 basis = "broad"
 
+["people.crowding_years"]
+what = "The years the deaths of crowding begin and end; 0 for no beginning or no end."
+stands_for = "Towns were not always graveyards: in England it was worst from about 1650 to 1770, while smallpox was at its deadliest, and over before sewers came."
+source = "c.1650 to 1770. Used in a trial only."
+refs = ["davenport-2020, page 6", "davenport-manchester", "davenport-2019"]
+higher = "Later."
+basis = "sourced"
+
 ["people.crowding_deaths"]
 what = "Deaths added in crowded towns."
 stands_for = "See people.crowding_from."
