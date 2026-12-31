@@ -204,6 +204,11 @@ since = "v0.30.396"
 why = "Q-066"
 
 [[setting]]
+key = "ownership.tithe_by_year"
+since = "v0.30.433"
+why = "D-088"
+
+[[setting]]
 key = "ownership.tithe_at_home"
 since = "v0.30.432"
 why = "D-085"
@@ -766,7 +771,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. b to d have no long run"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). b to d have no long run"
 
 [[trial]]
 file = "farming/"
@@ -790,7 +795,7 @@ note = "Farm people spin in winter; spinners as slow as by hand. Little by thems
 file = "carriers/"
 status = "under test"
 why = "Q-069"
-note = "a: a carter's living in the model's own scale. Five times the carriers, and carriage by land at its price of about 1300. b: plague by load for that traffic, set by how often plague came (D-086)"
+note = "a: a carter's living in the model's own scale. Five times the carriers, and carriage by land at its price of about 1300. b: plague by load for that traffic, set by how often plague came (D-086). c: loads sold at any price; tried and dropped"
 
 [[trial]]
 file = "grain/"

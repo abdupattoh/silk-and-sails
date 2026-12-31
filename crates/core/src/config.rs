@@ -170,6 +170,24 @@ impl Offer {
     }
 }
 
+impl Ownership {
+    /// The share of what land earns that goes as tithe and great owners' rent.
+    pub fn tithe_in(&self, year: i64) -> f64 {
+        let dated = &self.tithe_by_year;
+        let Some(&(first, share)) = dated.first() else { return self.tithe };
+        if year <= first {
+            return share;
+        }
+        for pair in dated.windows(2) {
+            let ((from, a), (to, b)) = (pair[0], pair[1]);
+            if year < to {
+                return a + (b - a) * (year - from) as f64 / (to - from) as f64;
+            }
+        }
+        dated.last().map_or(share, |x| x.1)
+    }
+}
+
 /// Whether a year lies from the one up to the other, 0 being no bound.
 pub(crate) fn within(from: i64, until: i64, year: i64) -> bool {
     (from == 0 || year >= from) && (until == 0 || year < until)
@@ -1092,6 +1110,10 @@ pub struct Ownership {
     /// its parson, squire or abbey, and never sees the lord's seat.
     #[serde(default)]
     pub tithe_at_home: f64,
+    /// `tithe` by year, `[[1500, 0.14], [1700, 0.45]]`, in its place: a straight
+    /// line from one reading to the next, and level outside them.
+    #[serde(default)]
+    pub tithe_by_year: Vec<(i64, f64)>,
     /// The tithe of what keeps, grain above all, is taken as sheaves and carted
     /// to the seat to be sold there. Without it the farm sells all, and coin goes.
     #[serde(default)]
@@ -1993,6 +2015,10 @@ impl Config {
             };
             if self.tiers.len() < 2 || !(tier.share > 0.0 && tier.share < 1.0) {
                 return Err("ownership: the owners need a share between 0 and 1, and others to work".into());
+            }
+            let dated = &o.tithe_by_year;
+            if dated.windows(2).any(|p| p[0].0 >= p[1].0) || dated.iter().any(|x| !(0.0..=1.0 - o.land_rent).contains(&x.1)) {
+                return Err("ownership: tithe_by_year needs its years in order, and shares from 0 to what land_rent leaves".into());
             }
             if !([o.capital_share, o.land_rent, o.tithe, o.tithe_at_home].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
                 return Err("ownership: capital_share, land_rent, tithe and tithe_at_home must be from 0 to 1, rent and tithe together no more".into());

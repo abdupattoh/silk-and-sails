@@ -3,7 +3,7 @@
 //! `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::` to
 //! rewrite docs/settings.md.
 
-use sim_core::{guide, Config};
+use sim_core::{guide, history, Config};
 use std::path::PathBuf;
 
 const PACKS: [&str; 2] = ["northern_1400", "steam_1850"];
@@ -322,6 +322,11 @@ fn uses() -> std::collections::BTreeMap<String, std::collections::BTreeSet<Strin
             found.entry(guide::cited(citation).into()).or_default().insert(format!("setting `{key}`"));
         }
     }
+    for set in history::benchmarks().iter().flat_map(|b| b.sets.values()) {
+        for citation in &set.refs {
+            found.entry(guide::cited(citation).into()).or_default().insert("[historical_benchmarks.toml](historical_benchmarks.toml)".into());
+        }
+    }
     for (name, text) in citing() {
         for part in text.split("[ref: ").skip(1) {
             let citation = part.split(']').next().expect("the citation");
@@ -365,6 +370,26 @@ fn references_page() -> String {
         count(guide::Basis::Engine)
     );
     out
+}
+
+#[test]
+fn historys_figures_are_in_order_and_say_what_they_rest_on() {
+    use history::Mark;
+    let mut ids = std::collections::BTreeSet::new();
+    for b in history::benchmarks() {
+        assert!(ids.insert(&b.id), "twice: {}", b.id);
+        for (region, set) in &b.sets {
+            let at = format!("{} for {region}", b.id);
+            assert!(set.bands.windows(2).all(|x| x[0].0 < x[1].0) && set.readings.windows(2).all(|x| x[0].0 < x[1].0), "{at}: years out of order");
+            assert!(set.bands.iter().all(|x| x.1 <= x.2), "{at}: a band upside down");
+            assert!(set.silent.is_empty() == !set.bands.is_empty(), "{at}: has bands, or says why not");
+            assert!(!set.refs.is_empty() || matches!(set.sure, Mark::P | Mark::J), "{at}: called sourced with no `refs`");
+            for citation in &set.refs {
+                let study = guide::references().get(guide::cited(citation)).unwrap_or_else(|| panic!("{at}: no study {citation}"));
+                assert!(study.read != guide::Seen::Unseen, "{at}: rests on {citation}, which nobody has seen");
+            }
+        }
+    }
 }
 
 #[test]

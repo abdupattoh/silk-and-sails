@@ -2438,3 +2438,18 @@ fn rents_kept_in_the_country_stay_out_of_the_capital() {
     let (away, home) = (share(0.0), share(1.0));
     assert!(home < 0.7 * away, "at the seat: {away} {home}");
 }
+
+#[test]
+fn rents_can_go_by_date() {
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+    let o = c.ownership.as_mut().unwrap();
+    assert_eq!(o.tithe_in(1700), o.tithe);
+    o.tithe_by_year = vec![(1500, 0.1), (1700, 0.5)];
+    for (year, share) in [(1400, 0.1), (1500, 0.1), (1600, 0.3), (1700, 0.5), (1900, 0.5)] {
+        assert!((o.tithe_in(year) - share).abs() < 1e-9, "{year}");
+    }
+    let lay = |x: &str| Config::parse_layers(include_str!("../../../../packs/northern_1400.toml"), &[x]).is_ok();
+    assert!(lay("[ownership]\ntithe_by_year = [[1500, 0.1], [1700, 0.5]]"));
+    assert!(!lay("[ownership]\ntithe_by_year = [[1700, 0.1], [1500, 0.5]]"));
+    assert!(!lay("[ownership]\ntithe_by_year = [[1500, 0.99]]"));
+}

@@ -25,6 +25,7 @@ mod country;
 mod ground;
 mod graphs;
 mod layout;
+mod past;
 mod plan;
 mod real;
 mod icons;

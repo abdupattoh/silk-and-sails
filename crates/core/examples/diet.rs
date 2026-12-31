@@ -7,8 +7,8 @@ use sim_core::{config::Config, World};
 
 struct Seen {
     /// Per good: share of all meals eaten, units made a day, and its price at the
-    /// dearest tenth of towns, the middle and the cheapest tenth.
-    goods: Vec<[f64; 5]>,
+    /// dearest tenth of towns, the middle and the cheapest tenth, and % spoiled.
+    goods: Vec<[f64; 6]>,
     /// Per recipe: share of all working hands.
     hands: Vec<f64>,
 }
@@ -35,7 +35,7 @@ fn main() {
             while w.year() < year - 5 {
                 w.step();
             }
-            let (eaten, made, first) = (w.totals.eaten.clone(), w.totals.made.clone(), w.day);
+            let (eaten, made, spoiled, first) = (w.totals.eaten.clone(), w.totals.made.clone(), w.totals.spoiled.clone(), w.day);
             while w.year() < year {
                 w.step();
             }
@@ -45,7 +45,8 @@ fn main() {
             let goods = (0..meals.len())
                 .map(|g| {
                     let [low, mean, high] = w.price_tenths(g);
-                    [100.0 * meals[g] / all.max(1e-9), (w.totals.made[g] - made[g]) / days, low, mean, high]
+                    let new = w.totals.made[g] - made[g];
+                    [100.0 * meals[g] / all.max(1e-9), new / days, low, mean, high, 100.0 * (w.totals.spoiled[g] - spoiled[g]) / new.max(1e-9)]
                 })
                 .collect();
             let mut hands = vec![0.0; w.config.recipes.len()];
@@ -65,10 +66,10 @@ fn main() {
     println!("{maps} maps, mean. Food: the five years before each date, gardens left out");
     for (k, year) in at.iter().enumerate() {
         let mean = |f: &dyn Fn(&Seen) -> f64| worlds.iter().map(|w| f(&w[k])).sum::<f64>() / maps as f64;
-        println!("\n{year}{:<18}{:>12}{:>14}{:>10}{:>8}{:>8}", "", "meals, %", "made a day", "cheapest", "mean", "dearest");
+        println!("\n{year}{:<18}{:>12}{:>14}{:>10}{:>8}{:>8}{:>12}", "", "meals, %", "made a day", "cheapest", "mean", "dearest", "spoiled, %");
         for (g, good) in pack.goods.iter().enumerate() {
-            let x: Vec<f64> = (0..5).map(|i| mean(&|s| s.goods[g][i])).collect();
-            println!("{:<22}{:>12.1}{:>14.1}{:>10.1}{:>8.1}{:>8.1}", good.name, x[0], x[1], x[2], x[3], x[4]);
+            let x: Vec<f64> = (0..6).map(|i| mean(&|s| s.goods[g][i])).collect();
+            println!("{:<22}{:>12.1}{:>14.1}{:>10.1}{:>8.1}{:>8.1}{:>12.1}", good.name, x[0], x[1], x[2], x[3], x[4], x[5]);
         }
         println!("people living by, %");
         for (r, recipe) in pack.recipes.iter().enumerate() {

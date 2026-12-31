@@ -133,7 +133,7 @@ impl World {
         // Only what is tithed is short of the tithe: not crafts, nor the seat.
         let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         // What of the tithe stays with the parson and squire of the place.
-        let home = if land && !self.lords.is_empty() { o.tithe * o.tithe_at_home } else { 0.0 };
+        let home = if land && !self.lords.is_empty() { o.tithe_in(self.year()) * o.tithe_at_home } else { 0.0 };
         (rent, (1.0 - rent - tithe - home).max(0.0) * o.capital_share + home)
     }
 
@@ -141,7 +141,7 @@ impl World {
     /// earns is tithed, and at the seat itself it never leaves.
     fn tithe_from(&self, s: usize, w: usize) -> Option<(usize, f64)> {
         let o = self.config.ownership.as_ref()?;
-        let share = o.tithe * (1.0 - o.tithe_at_home);
+        let share = o.tithe_in(self.year()) * (1.0 - o.tithe_at_home);
         if share <= 0.0 || self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty() {
             return None;
         }

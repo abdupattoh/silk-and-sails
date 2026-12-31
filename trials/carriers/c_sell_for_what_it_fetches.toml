@@ -1,0 +1,8 @@
+# Carriers sell a load for what it fetches, even at a loss (Q-091). Tried and dropped.
+#
+# The packs' rule, that nobody sells below cost for 20 days, is a guess. About 40 in 100 carriers
+# stand waiting with a load under it, and 15 without it. But over ../britain/g_carters_and_landlords.toml
+# (4 maps, 20 years) grain is 4.4 times as dear in dear towns for 3.7, cloth had falls by 1.1 points
+# and tools by 2.6, and food by 0.2, a little on all 4 maps. So the waiting is no harm in itself.
+[traders]
+sell_floor = 0.0

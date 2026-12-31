@@ -126,6 +126,33 @@ impl Tally {
     }
 }
 
+/// What is known only of the whole world, to be held against history.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Wide {
+    /// Shares of all hands, as `World::hands_by_work` parts them.
+    pub work: [f64; 3],
+    /// Share of people in towns of `measures::TOWN` and more, and in the largest.
+    pub towns: f64,
+    pub capital: f64,
+    /// Among households only.
+    pub coin_gini: f64,
+}
+
+impl Wide {
+    fn of(w: &World, people: f64) -> Wide {
+        let work = w.hands_by_work();
+        let hands = work.iter().sum::<f64>().max(1.0);
+        let places = w.places_of_people(0);
+        let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+        Wide { work: work.map(|n| n / hands), towns: places.urban, capital: places.largest / head / people.max(1.0), coin_gini: w.household_coin_gini() }
+    }
+
+    fn between(self, later: Wide) -> Wide {
+        let half = |a: f64, b: f64| (a + b) / 2.0;
+        Wide { work: std::array::from_fn(|i| half(self.work[i], later.work[i])), towns: half(self.towns, later.towns), capital: half(self.capital, later.capital), coin_gini: half(self.coin_gini, later.coin_gini) }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Snap {
     pub day: u64,
@@ -137,6 +164,7 @@ pub struct Snap {
     pub price: Vec<[f64; 3]>,
     /// Units made since the start, by kind of workshop.
     pub made_by: Vec<f64>,
+    pub wide: Wide,
 }
 
 impl Snap {
@@ -164,6 +192,7 @@ impl Snap {
         }
         // Running totals are not averaged.
         self.made_by = later.made_by;
+        self.wide = self.wide.between(later.wide);
         self.day = later.day;
         self
     }
@@ -217,7 +246,8 @@ impl World {
         // What was delivered and neither went abroad nor came from there.
         world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
         let price = (0..self.config.goods.len()).map(|g| self.price_tenths(g)).collect();
-        Snap { day: self.day, world, towns, price, made_by: self.made_by.clone() }
+        let wide = Wide::of(self, world.people);
+        Snap { day: self.day, world, towns, price, made_by: self.made_by.clone(), wide }
     }
 
     /// One town's figures as they stand.

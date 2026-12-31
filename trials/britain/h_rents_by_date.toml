@@ -1,0 +1,12 @@
+# Tithes and landlords' rents by date (D-088, Q-093). Lay over f_landlords_at_home.toml.
+#
+# Rents and tithes took 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46.5% in 1750, 46% in
+# 1800 and 45% in 1850 [ref: allen-2005, Table 9]. The packs' land_rent takes 5% of that, so the rest
+# is what stands here. Straight lines between: 1400 is then 28%, though rents fell mostly after the
+# plague of 1348, so that is likely too high. Level after 1850.
+# What his table counts as rent includes what owner-farmers would have paid; ours is all paid.
+#
+# Set before any run (D-060). Foreseen: little before 1550; then farm families poorer and owners
+# richer, so more hunger among the poorest from 1650, and more custom for crafts where owners live.
+[ownership]
+tithe_by_year = [[1300, 0.324], [1500, 0.14], [1700, 0.452], [1750, 0.415], [1800, 0.412], [1850, 0.401]]

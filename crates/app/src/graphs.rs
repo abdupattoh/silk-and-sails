@@ -65,6 +65,13 @@ pub struct Graphs {
     pub built_line: bool,
     /// The Flows page has been asked for.
     pub go_flows: bool,
+    /// History is shown beside our own figures.
+    pub history: bool,
+    /// The charts against history are open, and run to history's end.
+    against: bool,
+    whole: bool,
+    /// History's figures and their sources have been asked for.
+    pub go_sources: bool,
     /// The charts of why things changed are open.
     pub stories: bool,
     /// A moment has been kept to come back to.
@@ -78,7 +85,7 @@ pub struct Graphs {
 
 impl Default for Graphs {
     fn default() -> Graphs {
-        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, stories: false, pinned: false, asked: None, other: None, seen: None }
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, history: true, against: true, whole: true, go_sources: false, stories: false, pinned: false, asked: None, other: None, seen: None }
     }
 }
 
@@ -102,6 +109,8 @@ struct Seen {
     traded: Vec<crate::goods::Traded>,
     /// Tonnes a day into and out of the picked town, by spell of thirty days.
     balance: Vec<(f64, f64)>,
+    /// Our figures against history's. Empty for a single town.
+    past: Vec<crate::past::Past>,
     /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
@@ -254,12 +263,13 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         cards: Vec::new(),
         traded: crate::goods::gather(w, ledger, town),
         balance: Vec::new(),
+        past: if town.is_none() { crate::past::gather(w) } else { Vec::new() },
         now,
         then,
         young: w.day < year,
         hungry_towns: latest.towns.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.hungry_towns).sum(),
         living_towns: w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.population > 0).count(),
-        gini: w.coin_gini(),
+        gini: w.household_coin_gini(),
         stalls: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_stalls).sum(),
         berths: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_berths).sum(),
         road_km: tiles as f64 * w.config.map.km_per_tile,
@@ -479,6 +489,8 @@ impl Graphs {
                 self.no_cards = !self.no_cards;
             }
             ui.separator();
+            ui.add_enabled(!self.town_only, egui::Checkbox::new(&mut self.history, "History")).on_hover_text("Show what history had beside this world's own figures. Studies speak of whole countries, so there is none for one town.");
+            ui.separator();
             if ui.button("Pin here").on_hover_text("Keep this moment. Change a decree or a setting, run on, then rewind to see what it did.").clicked() {
                 self.asked = Some(Pin::Keep);
             }
@@ -509,7 +521,12 @@ impl Graphs {
         let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             if !self.no_cards {
-                self.go_flows |= penned(ui, |ui| cards(ui, &seen.cards, &mut self.open));
+                let past = self.history.then_some(&seen.past[..]).filter(|p| !p.is_empty());
+                let grain = w.config.goods.get(good).is_some_and(|g| g.name == "grain");
+                self.go_flows |= penned(ui, |ui| cards(ui, &seen.cards, &mut self.open, past, grain));
+            }
+            if self.history && !seen.past.is_empty() {
+                self.go_sources |= penned(ui, |ui| crate::past::charts(ui, &seen.past, &mut self.against, &mut self.whole));
             }
             if let Some((from, other)) = &self.other {
                 penned(ui, |ui| compare(ui, w, *from, other));
@@ -625,7 +642,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         Card {
             title: "Where coin sits",
             headline: compact(coin),
-            status: if town.is_none() { format!("owners {:.0}%, Gini {:.2}", share(1), seen.gini) } else { format!("owners {:.0}%", share(1)) },
+            status: if town.is_none() { format!("owners {:.0}%, households' Gini {:.2}", share(1), seen.gini) } else { format!("owners {:.0}%", share(1)) },
             rows: [row("Workers", percent(share(0))), row("Lords and traders", percent(share(2) + share(3))), row("Markets and shops", percent(share(4)))],
             line: kept(&|t| t.coin.iter().sum()),
         },
@@ -657,7 +674,7 @@ fn spark(ui: &mut egui::Ui, line: &[f64], colour: Color32) {
 }
 
 /// Returns true when the flows of goods are asked for.
-fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
+fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS], past: Option<&[crate::past::Past]>, grain: bool) -> bool {
     let mut flows = false;
     let style = crate::theme::style(ui.ctx());
     let across = if ui.available_width() < 700.0 { 2 } else { 4 };
@@ -665,6 +682,7 @@ fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
         ui.columns(across, |cols| {
             for (i, (col, card)) in cols.iter_mut().zip(row).enumerate() {
                 let k = r * across + i;
+                let mut link = egui::Rect::NOTHING;
                 let response = egui::Frame::group(col.style())
                     .show(col, |ui| {
                         ui.set_width(ui.available_width());
@@ -681,21 +699,29 @@ fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
                         let line = |ui: &mut egui::Ui, text: RichText| ui.add(egui::Label::new(text).truncate());
                         line(ui, RichText::new(&card.headline).size(25.0).strong().color(style.ink));
                         line(ui, RichText::new(&card.status).size(13.5).color(style.ink));
+                        let beside = past.and_then(|p| p.iter().find(|p| crate::past::beside(card.title, grain) == Some(p.what.id.as_str())));
+                        if past.is_some() {
+                            crate::past::line(ui, beside);
+                        }
                         if open[k] {
                             ui.separator();
                             spark(ui, &card.line, hex(SERIES[0]));
-                            for (name, value) in &card.rows {
+                            for (name, value) in card.rows.iter().cloned().chain(beside.and_then(crate::past::row)) {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(name).size(13.5));
                                     line(ui, RichText::new(value).size(13.5).strong().color(style.ink));
                                 });
                             }
+                            if card.title == CARGO {
+                                link = ui.link("See where goods go").rect;
+                            }
                         }
                     })
                     .response;
                 let response = response.interact(egui::Sense::click());
-                if card.title == CARGO {
-                    flows |= response.on_hover_text("Click to see where goods go.").clicked();
+                // The card lies over the link in it, and takes its clicks.
+                if response.interact_pointer_pos().is_some_and(|p| link.contains(p)) {
+                    flows |= response.clicked();
                 } else if response.clicked() {
                     open[k] = !open[k];
                 }
@@ -769,7 +795,7 @@ pub(crate) fn steady_top(ui: &egui::Ui, id: &str, max: f64) -> f64 {
     shown
 }
 
-fn plot(id: &'static str, height: f32) -> Plot<'static> {
+pub(crate) fn plot(id: &'static str, height: f32) -> Plot<'static> {
     // Charts stay put; a drag on one is passed on to scroll the page.
     Plot::new(id)
         .height(height)

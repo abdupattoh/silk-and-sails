@@ -553,6 +553,9 @@ impl App {
                 if self.graphs.pin(&mut self.world, &mut self.ledger, &mut self.pinned) {
                     self.rewound();
                 }
+                if std::mem::take(&mut self.graphs.go_sources) {
+                    self.rules = Some(crate::rules::Topic::History);
+                }
                 if std::mem::take(&mut self.graphs.go_flows) {
                     self.view = View::Flows;
                 }

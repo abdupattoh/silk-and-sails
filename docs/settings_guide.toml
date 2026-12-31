@@ -1521,6 +1521,13 @@ stands_for = "The parson, the squire and the abbey nearby. Tithe was the parish'
 higher = "More coin in the villages, and a smaller seat."
 basis = "broad"
 
+["ownership.tithe_by_year"]
+what = "The tithe and landlords' share of what land earns, by date, in place of one share for all time."
+stands_for = "Rents fell when people were few after the Black Death and rose as they pressed on the land again."
+source = "Rents and tithes in England took 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46% in 1800 and 45% in 1850 (Table 9)."
+refs = ["allen-2005"]
+basis = "sourced"
+
 ["ownership.losses_from_owners_only"]
 what = "Market losses fall on owners alone."
 stands_for = "Merchants bore their own failures; the poor were not called on."

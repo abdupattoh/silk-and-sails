@@ -24,10 +24,11 @@ pub enum Topic {
     Stores,
     Decrees,
     Settings,
+    History,
 }
 
 impl Topic {
-    const ALL: [Topic; 15] = [
+    const ALL: [Topic; 16] = [
         Topic::Prices,
         Topic::Goods,
         Topic::Industries,
@@ -43,6 +44,7 @@ impl Topic {
         Topic::Stores,
         Topic::Decrees,
         Topic::Settings,
+        Topic::History,
     ];
 
     fn title(self) -> &'static str {
@@ -62,6 +64,7 @@ impl Topic {
             Topic::Stores => "Granaries and warehouses",
             Topic::Decrees => "Decrees and crises",
             Topic::Settings => "Every setting, explained",
+            Topic::History => "History's figures and sources",
         }
     }
 
@@ -82,6 +85,7 @@ impl Topic {
             Topic::Stores => "A market holds only what there is room for.",
             Topic::Decrees => "Laws, customs and wars that override the market.",
             Topic::Settings => "What each number does, and the history it stands for.",
+            Topic::History => "What studies found, and how this world is held against it.",
         }
     }
 }
@@ -642,6 +646,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("None of these comes of buying and selling. In Lent no meat is eaten, and households turn to fish. Guild privilege bars crafts from small places. Serfdom holds people on a lord's land. A price ceiling keeps food cheap here and sends the grain ships elsewhere. An embargo shuts a port over the sea. War takes men from their work, an army takes what it finds in the town's chest, and the roads grow dangerous; in a great war, wars and camp sickness come four times as often.");
         }
         Topic::Settings => every_setting(ui, &w.config),
+        Topic::History => crate::past::page(ui, w),
         Topic::Stores => {
             ui.label("Each market has a few kinds of store with limited room. It buys only what fits: workshops stop, and a trader keeps the rest and takes it elsewhere. Some stores keep goods better. Makers go on filling a granary for winter even when the price is poor.");
             now(ui, &format!("{name} now"));

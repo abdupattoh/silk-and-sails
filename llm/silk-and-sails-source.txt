@@ -1,10 +1,10 @@
-Version: v0.30.432
+Version: v0.30.433
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (148):
+Files here (150):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -22,6 +22,7 @@ Files here (148):
   crates/core/src/founding.rs
   crates/core/src/guide.rs
   crates/core/src/hazard.rs
+  crates/core/src/history.rs
   crates/core/src/invest.rs
   crates/core/src/kit.rs
   crates/core/src/labour.rs
@@ -92,6 +93,7 @@ Files here (148):
   crates/app/src/layout.rs
   crates/app/src/lens.rs
   crates/app/src/main.rs
+  crates/app/src/past.rs
   crates/app/src/plan.rs
   crates/app/src/real.rs
   crates/app/src/report.rs
@@ -154,7 +156,7 @@ Files here (148):
   docs/results/R-083-gate-m-diminishing-returns.md
   docs/results/R-082-gate-m-urban-graveyard.md
 
-Not here, but in llm/silk-and-sails-records.txt (249). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (253). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -167,6 +169,7 @@ Not here, but in llm/silk-and-sails-records.txt (249). They exist, and are not m
   crates/app/fonts/OFL-imfellenglish.txt
   docs/families.md
   docs/formulas.md
+  docs/historical_benchmarks.toml
   docs/jobs-design.md
   docs/merchants.md
   docs/ownership.md
@@ -264,6 +267,7 @@ Not here, but in llm/silk-and-sails-records.txt (249). They exist, and are not m
   docs/reviews/2026-12-31-british-table-424.md
   docs/reviews/2026-12-31-diminishing-returns-409.md
   docs/reviews/2026-12-31-famine-sources-397.md
+  docs/reviews/2026-12-31-history-on-screen-432.md
   docs/reviews/2026-12-31-hunger-and-grain-gap-395.md
   docs/reviews/2026-12-31-land-and-diet-429.md
   docs/reviews/2026-12-31-why-towns-were-too-big.md
@@ -297,6 +301,7 @@ Not here, but in llm/silk-and-sails-records.txt (249). They exist, and are not m
   trials/bread/with_steps_4_and_5.toml
   trials/britain/b_cotton_by_date.toml
   trials/britain/d_wheat_by_date.toml
+  trials/britain/h_rents_by_date.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -304,6 +309,7 @@ Not here, but in llm/silk-and-sails-records.txt (249). They exist, and are not m
   trials/cargoes/c_freight_that_pays.toml
   trials/carriers/a_a_carters_living.toml
   trials/carriers/b_plague_for_carters.toml
+  trials/carriers/c_sell_for_what_it_fetches.toml
   trials/checks/a_no_public_works.toml
   trials/checks/b_no_new_farming.toml
   trials/checks/c_no_coal.toml
@@ -709,7 +715,7 @@ disagree, the one higher in this table wins, and the disagreement is noted in
 | What was measured | [results/](results/README.md) | new file per experiment, never edited |
 | What waits to be measured | [run_queue.txt](run_queue.txt) | worked through by `tools/run-queue.sh`; add lines, drop them once indexed |
 | How a change is judged | [tuning_rubric.md](tuning_rubric.md) | only with the owner's approval |
-| What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md) | only with the owner's approval |
+| What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md), and the part the app draws in [historical_benchmarks.toml](historical_benchmarks.toml) | only with the owner's approval; both together |
 | What is unknown, unmeasured or unexplained | [open_questions.md](open_questions.md) | as found and as closed |
 | What reviewers have claimed | [reviews/](reviews/) | claims to check, never decisions |
 | What is planned | [roadmap.md](roadmap.md) | plans only |
@@ -1336,9 +1342,9 @@ Nothing at present.
 | Q-088 | **How is meat carved out of grain?** Animal foods gave 292 of 1,760 calories a head in 1420–29, 17%, and 11 to 13% in 1600 and 1700 [ref: broadberry-2010, Table 19]. A calorie of them was worth some 3 times one of grain in the 1690s and more in the 1450s, by Tables 9 and 19 there; the sum is ours. Known: with animals the farms must feed as many in all as now, so grain has to give less. **Found** (v0.30.431): a day with herds gave 0.31 of the food of a day at the plough about 1500, and grassland 0.12 of the food an acre [ref: allen-2005, Tables 1, 4 and 12]; built as a trial, `britain/e_meat_and_dairy` (D-084). The price of 3 times grain holds for 1400 too: the larger sum for the 1450s leans on one decade's mutton, and meat against crops moved little [ref: clark-agprice, appendix table 4]. Still guessed: how long it keeps, that herds give the same all year, and that rich and poor ate the same share. Our sheep give 2.9 times England's wool as it is, 269 units a day by 1430 for 94 in 1400–09 (Table 7 there; 2 maps), so nothing can be laid on top of them |
 | Q-089 | **How much of England was common, and who could use it?** 35% about 1500 (20 to 50), 27% about 1600, 22% about 1700 and 5% by 1830, most of it open fields and stinted pasture whose use was owned; free to all were under 5% [ref: clark-commons, Tables 6 and 9]. Others have far more: 55% open in 1500 by Wordie, not opened. The two differ on when it was enclosed as well: by Clark little from 1600 to 1750. And how much did the poor lose by it? |
 | Q-090 | **Why does no city pull ahead, though London opens as the one great town?** In R-086 the largest town holds 5.0% of people in 1600 and 3.3% in 1700, where London went from 5 to over 10. Not looked into: the crown spends where it sits, but little; one port is not better placed than the next; and nothing draws the trade of the whole country to one place **Found since (v0.30.432):** London opened as a great town on rents that were never the crown's (D-085). Without them it has 1.5% of people by 1420, not 2.4. What truly fed it is still wanted: rents and tithes went from 19% of farm incomes in 1500 to 50% in 1700 [ref: allen-2005, Table 9], where ours stay at 25% for ever, and gentry came to spend them in London. What share they spent there no source here says |
-| Q-091 | **Why do our people eat so little meat?** With the herds of D-084 they get 6% of meals from it, where England had 17% (2 maps, to 1450). My first answer, that grain is dear and people poor, was wrong (v0.30.432). Asked at every purchase, to 1420: only 8% is not bought for want of coin, and 75% because meat costs 6 times the cheapest meal and not 3. In the villages grain lies unsold at half its usual price, while towns pay several times more. So grain does not get out of the villages. Three causes found, each a fault of scale: **a fifth of all farm earnings went to London** (D-085); **a carter had to earn the food of 200 people** (Q-069, D-086); and carriers chase the same news, so that 9 in 10 with iron and 7 in 10 with cloth or wool find the price below what they paid, and a third stand waiting. The third is open. Also open: near a third of the meat made is not eaten |
+| Q-091 | **Why do our people eat so little meat?** With the herds of D-084 they get 6% of meals from it, where England had 17% (2 maps, to 1450). My first answer, that grain is dear and people poor, was wrong (v0.30.432). Asked at every purchase, to 1420: only 8% is not bought for want of coin, and 75% because meat costs 6 times the cheapest meal and not 3. In the villages grain lies unsold at half its usual price, while towns pay several times more. So grain does not get out of the villages. Three causes found, each a fault of scale: **a fifth of all farm earnings went to London** (D-085); **a carter had to earn the food of 200 people** (Q-069, D-086); and carriers chase the same news, so that 9 in 10 with iron and 7 in 10 with cloth or wool find the price below what they paid, and a third stand waiting. The third is open. **The waiting is a sign and not the harm (v0.30.433):** let carriers sell at any price and those standing fall from 40 to 15%, but grain is 0.7 times further apart between towns, and cloth and tools fall by 1.1 and 2.6 points (4 maps, 20 years), so the rule stays. A quarter of the waiting goes if carriers count loads that left their own market before them (one world, one year); that has no source, so it is kept apart on a branch. Wanted: how carriers and merchants shared news, as in Hanham, The Celys and their World. **The third of the meat not eaten spoils (30%, 2 maps, 1420)**, unsold in the villages it is made in. Its loss of half a percent a day in a market is a guess, taken from salted fish |
 | Q-092 | **Do our people want too much cloth?** The pack's usual amount, 214 units a day for 4,460 heads, takes 274 of wool. England made 94 for as many people in 1400–09 [ref: broadberry-2010, Table 7] and sold 25 of it abroad [ref: munro-2011, Table 4]. So that much cloth can never be had from England's sheep, and "cloth wanted that was had" is too low by that in every British run. Linen is in our cloth and not in that wool, and how much there was is not known. Wanted: cloth used a head about 1400 |
-| Q-093 | **Should rents go by date?** Rents and tithes were 37% of farm incomes in England in 1300, 19% in 1500, 50% in 1700, 46% in 1750 and 1800 and 45% in 1850 [ref: allen-2005, Table 9]; ours are 25% throughout. They rise as people press on the land, so a rule might give them of itself. It bears on who has coin for town goods, and on London (Q-090). Wanted: where landlords lived and spent, by date |
+| Q-093 | **Should rents go by date?** Rents and tithes were 37% of farm incomes in England in 1300, 19% in 1500, 50% in 1700, 46% in 1750 and 1800 and 45% in 1850 [ref: allen-2005, Table 9]; ours are 25% throughout. They rise as people press on the land, so a rule might give them of itself. It bears on who has coin for town goods, and on London (Q-090). Wanted: where landlords lived and spent, by date **Built, off (v0.30.433):** `ownership.tithe_by_year`, `trials/britain/h_rents_by_date.toml` (D-088). Between 1300 and 1500 it is a straight line, though rents fell mostly after 1348 |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -2195,6 +2201,24 @@ impl Offer {
             }
         }
         self.daily_by_year.last().map_or(least, |x| x.1)
+    }
+}
+
+impl Ownership {
+    /// The share of what land earns that goes as tithe and great owners' rent.
+    pub fn tithe_in(&self, year: i64) -> f64 {
+        let dated = &self.tithe_by_year;
+        let Some(&(first, share)) = dated.first() else { return self.tithe };
+        if year <= first {
+            return share;
+        }
+        for pair in dated.windows(2) {
+            let ((from, a), (to, b)) = (pair[0], pair[1]);
+            if year < to {
+                return a + (b - a) * (year - from) as f64 / (to - from) as f64;
+            }
+        }
+        dated.last().map_or(share, |x| x.1)
     }
 }
 
@@ -3120,6 +3144,10 @@ pub struct Ownership {
     /// its parson, squire or abbey, and never sees the lord's seat.
     #[serde(default)]
     pub tithe_at_home: f64,
+    /// `tithe` by year, `[[1500, 0.14], [1700, 0.45]]`, in its place: a straight
+    /// line from one reading to the next, and level outside them.
+    #[serde(default)]
+    pub tithe_by_year: Vec<(i64, f64)>,
     /// The tithe of what keeps, grain above all, is taken as sheaves and carted
     /// to the seat to be sold there. Without it the farm sells all, and coin goes.
     #[serde(default)]
@@ -4021,6 +4049,10 @@ impl Config {
             };
             if self.tiers.len() < 2 || !(tier.share > 0.0 && tier.share < 1.0) {
                 return Err("ownership: the owners need a share between 0 and 1, and others to work".into());
+            }
+            let dated = &o.tithe_by_year;
+            if dated.windows(2).any(|p| p[0].0 >= p[1].0) || dated.iter().any(|x| !(0.0..=1.0 - o.land_rent).contains(&x.1)) {
+                return Err("ownership: tithe_by_year needs its years in order, and shares from 0 to what land_rent leaves".into());
             }
             if !([o.capital_share, o.land_rent, o.tithe, o.tithe_at_home].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
                 return Err("ownership: capital_share, land_rent, tithe and tithe_at_home must be from 0 to 1, rent and tithe together no more".into());
@@ -6672,6 +6704,214 @@ impl World {
     }
 }
 
+===== FILE: crates/core/src/history.rs =====
+
+//! History's own figures, from docs/historical_benchmarks.toml, and the same
+//! figures of a world, to be shown side by side. Reading them changes nothing.
+
+use crate::snap::{Kept, Snap};
+use crate::World;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+/// Years a figure of ours is averaged over, as in `examples/scorecard.rs`.
+pub const WINDOW: u64 = 5;
+
+/// How sure a figure of history is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Mark {
+    O,
+    S,
+    P,
+    J,
+}
+
+impl Mark {
+    pub fn text(self) -> &'static str {
+        match self {
+            Mark::O => "read at its source",
+            Mark::S => "from a search summary only",
+            Mark::P => "from our notes; the study itself not opened",
+            Mark::J => "a judgement; no source found",
+        }
+    }
+}
+
+/// A figure as history had it in one part of the world.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Set {
+    pub label: String,
+    /// How sure the weakest of the bands is.
+    pub sure: Mark,
+    #[serde(default)]
+    pub refs: Vec<String>,
+    #[serde(default)]
+    pub note: String,
+    /// Why nothing is compared, where nothing is.
+    #[serde(default)]
+    pub silent: String,
+    /// Year, low and high.
+    #[serde(default)]
+    pub bands: Vec<(i64, f64, f64)>,
+    /// Year and value, as studies have it.
+    #[serde(default)]
+    pub readings: Vec<(i64, f64, Mark)>,
+}
+
+impl Set {
+    /// The bands, and between them what studies found that lies outside: a
+    /// reading we opened stretches the band, as it cannot be out of history.
+    pub fn joined(&self) -> Vec<(i64, f64, f64)> {
+        let mut all = self.bands.clone();
+        for &(year, value, _) in self.readings.iter().filter(|r| r.2 == Mark::O && self.bands.iter().all(|b| b.0 != r.0)) {
+            if let Some((low, high)) = along(&self.bands, year as f64) {
+                all.push((year, low.min(value), high.max(value)));
+            }
+        }
+        all.sort_by_key(|b| b.0);
+        all
+    }
+
+    /// The band in a year, straight between two dates; none outside them.
+    pub fn at(&self, year: f64) -> Option<(f64, f64)> {
+        along(&self.joined(), year)
+    }
+}
+
+fn along(bands: &[(i64, f64, f64)], year: f64) -> Option<(f64, f64)> {
+    let (first, last) = (bands.first()?, bands.last()?);
+    if year < first.0 as f64 || year > last.0 as f64 {
+        return None;
+    }
+    let after = bands.iter().position(|b| b.0 as f64 >= year)?;
+    let (a, b) = (bands[after.saturating_sub(1)], bands[after]);
+    let part = if a.0 == b.0 { 0.0 } else { (year - a.0 as f64) / (b.0 - a.0) as f64 };
+    Some((a.1 + (b.1 - a.1) * part, a.2 + (b.2 - a.2) * part))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Benchmark {
+    pub id: String,
+    pub title: String,
+    pub unit: String,
+    pub about: String,
+    /// A multiple of what there was on the first day, in history as in ours.
+    #[serde(default)]
+    pub against_start: bool,
+    /// By the look a region gives.
+    pub sets: BTreeMap<String, Set>,
+}
+
+impl Benchmark {
+    /// History for this world's part of the world, if we have any.
+    pub fn set(&self, w: &World) -> Option<&Set> {
+        self.sets.get(&w.config.scenery.assets)
+    }
+
+    /// What history's figures are divided by to be set beside this world's.
+    pub fn base(&self, w: &World) -> f64 {
+        let start = self.set(w).filter(|_| self.against_start).and_then(|s| s.at(w.config.scenery.year as f64));
+        start.map_or(1.0, |(low, high)| (low + high) / 2.0)
+    }
+}
+
+pub fn benchmarks() -> &'static [Benchmark] {
+    #[derive(Deserialize)]
+    struct File {
+        benchmark: Vec<Benchmark>,
+    }
+    static LIST: LazyLock<Vec<Benchmark>> = LazyLock::new(|| toml::from_str::<File>(include_str!("../../../docs/historical_benchmarks.toml")).expect("docs/historical_benchmarks.toml").benchmark);
+    &LIST
+}
+
+impl World {
+    /// A year of the calendar with its part gone by.
+    pub fn date(&self, day: u64) -> f64 {
+        self.config.scenery.year as f64 + day as f64 / self.config.seasons.year_days.max(360) as f64
+    }
+
+    /// A benchmark's figure in our world, by date: each the mean of the years
+    /// before it, `WINDOW` of them or as many as there are. Empty if unknown.
+    pub fn past_of(&self, id: &str) -> Vec<[f64; 2]> {
+        let percent = |x: f64| 100.0 * x;
+        let grain = self.config.good_index("grain");
+        let start = f64::from(self.first_people.max(1));
+        let value: Box<dyn Fn(&Snap) -> f64> = match id {
+            "people" => Box::new(move |s| s.world.people / start),
+            "towns" => Box::new(move |s| percent(s.wide.towns)),
+            "capital" => Box::new(move |s| percent(s.wide.capital)),
+            "land" => Box::new(move |s| percent(s.wide.work[0])),
+            "industry" => Box::new(move |s| percent(s.wide.work[1])),
+            "services" => Box::new(move |s| percent(s.wide.work[2])),
+            "coin_gini" => Box::new(|s| s.wide.coin_gini),
+            "grain_gap" if grain.is_some() => Box::new(move |s| grain.and_then(|g| s.price.get(g)).map_or(0.0, |p| p[2] / p[0].max(1e-9))),
+            // Running totals for now, made into rates below.
+            "births" => Box::new(|s| s.world.seen.get(Kept::Born as usize).copied().unwrap_or(0.0)),
+            "deaths" => Box::new(|s| s.world.seen.get(Kept::Died as usize).copied().unwrap_or(0.0)),
+            _ => return Vec::new(),
+        };
+        let rate = matches!(id, "births" | "deaths");
+        let year = self.config.seasons.year_days.max(360);
+        let (mut out, mut from) = (Vec::new(), 0);
+        let (mut sum, mut people) = (0.0, 0.0);
+        let seen: Vec<(u64, f64, f64)> = self.snaps.iter().map(|s| (s.day, value(s), s.world.people)).collect();
+        for (k, x) in seen.iter().enumerate() {
+            sum += x.1;
+            people += x.2;
+            while seen[from].0 + WINDOW * year < x.0 {
+                sum -= seen[from].1;
+                people -= seen[from].2;
+                from += 1;
+            }
+            let n = (k + 1 - from) as f64;
+            let days = x.0 - seen[from].0;
+            if !rate {
+                out.push([self.date(x.0), sum / n]);
+            } else if days >= year {
+                // A year at the least, as births and deaths follow the seasons.
+                out.push([self.date(x.0), 1000.0 * (x.1 - seen[from].1) / (people / n).max(1.0) * year as f64 / days as f64]);
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Config;
+
+    #[test]
+    fn bands_run_straight_between_their_years_and_end_with_them() {
+        let set = Set { label: String::new(), sure: Mark::O, refs: vec![], note: String::new(), silent: String::new(), bands: vec![(1400, 1.0, 2.0), (1500, 3.0, 6.0)], readings: vec![] };
+        assert_eq!(set.at(1400.0), Some((1.0, 2.0)));
+        assert_eq!(set.at(1450.0), Some((2.0, 4.0)));
+        assert_eq!(set.at(1500.0), Some((3.0, 6.0)));
+        assert_eq!((set.at(1399.0), set.at(1501.0)), (None, None));
+        // What a study we opened found is never out of history; the rest is.
+        let set = Set { readings: vec![(1420, 9.0, Mark::P), (1450, 1.0, Mark::O)], ..set };
+        assert_eq!((set.at(1450.0), set.at(1420.0)), (Some((1.0, 4.0)), Some((1.0, 2.8))));
+    }
+
+    #[test]
+    fn our_figures_are_those_the_tools_measure() {
+        let mut w = World::new(Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap());
+        (0..800).for_each(|_| w.step());
+        for b in benchmarks() {
+            let past = w.past_of(&b.id);
+            assert!(past.len() > 30 && past.iter().all(|p| p[1].is_finite() && p[1] >= 0.0), "{}: {past:?}", b.id);
+        }
+        let last = |id: &str| w.past_of(id).last().unwrap()[1];
+        assert!((last("land") + last("industry") + last("services") - 100.0).abs() < 1e-6);
+        assert!((0.8..1.3).contains(&last("people")));
+        assert!((10.0..80.0).contains(&last("births")) && (5.0..120.0).contains(&last("deaths")));
+        assert!(w.past_of("no such thing").is_empty());
+    }
+}
+
 ===== FILE: crates/core/src/invest.rs =====
 
 //! Owners put spare coin into what their town is short of: room at the market
@@ -7201,7 +7441,7 @@ impl World {
         // Only what is tithed is short of the tithe: not crafts, nor the seat.
         let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
         // What of the tithe stays with the parson and squire of the place.
-        let home = if land && !self.lords.is_empty() { o.tithe * o.tithe_at_home } else { 0.0 };
+        let home = if land && !self.lords.is_empty() { o.tithe_in(self.year()) * o.tithe_at_home } else { 0.0 };
         (rent, (1.0 - rent - tithe - home).max(0.0) * o.capital_share + home)
     }
 
@@ -7209,7 +7449,7 @@ impl World {
     /// earns is tithed, and at the seat itself it never leaves.
     fn tithe_from(&self, s: usize, w: usize) -> Option<(usize, f64)> {
         let o = self.config.ownership.as_ref()?;
-        let share = o.tithe * (1.0 - o.tithe_at_home);
+        let share = o.tithe_in(self.year()) * (1.0 - o.tithe_at_home);
         if share <= 0.0 || self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty() {
             return None;
         }
@@ -8385,6 +8625,7 @@ impl Ledger {
 pub mod config;
 pub mod folk;
 pub mod guide;
+pub mod history;
 pub mod ledger;
 mod books;
 mod crown;
@@ -13185,6 +13426,33 @@ impl Tally {
     }
 }
 
+/// What is known only of the whole world, to be held against history.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Wide {
+    /// Shares of all hands, as `World::hands_by_work` parts them.
+    pub work: [f64; 3],
+    /// Share of people in towns of `measures::TOWN` and more, and in the largest.
+    pub towns: f64,
+    pub capital: f64,
+    /// Among households only.
+    pub coin_gini: f64,
+}
+
+impl Wide {
+    fn of(w: &World, people: f64) -> Wide {
+        let work = w.hands_by_work();
+        let hands = work.iter().sum::<f64>().max(1.0);
+        let places = w.places_of_people(0);
+        let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+        Wide { work: work.map(|n| n / hands), towns: places.urban, capital: places.largest / head / people.max(1.0), coin_gini: w.household_coin_gini() }
+    }
+
+    fn between(self, later: Wide) -> Wide {
+        let half = |a: f64, b: f64| (a + b) / 2.0;
+        Wide { work: std::array::from_fn(|i| half(self.work[i], later.work[i])), towns: half(self.towns, later.towns), capital: half(self.capital, later.capital), coin_gini: half(self.coin_gini, later.coin_gini) }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Snap {
     pub day: u64,
@@ -13196,6 +13464,7 @@ pub struct Snap {
     pub price: Vec<[f64; 3]>,
     /// Units made since the start, by kind of workshop.
     pub made_by: Vec<f64>,
+    pub wide: Wide,
 }
 
 impl Snap {
@@ -13223,6 +13492,7 @@ impl Snap {
         }
         // Running totals are not averaged.
         self.made_by = later.made_by;
+        self.wide = self.wide.between(later.wide);
         self.day = later.day;
         self
     }
@@ -13276,7 +13546,8 @@ impl World {
         // What was delivered and neither went abroad nor came from there.
         world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
         let price = (0..self.config.goods.len()).map(|g| self.price_tenths(g)).collect();
-        Snap { day: self.day, world, towns, price, made_by: self.made_by.clone() }
+        let wide = Wide::of(self, world.people);
+        Snap { day: self.day, world, towns, price, made_by: self.made_by.clone(), wide }
     }
 
     /// One town's figures as they stand.
@@ -19396,6 +19667,21 @@ fn rents_kept_in_the_country_stay_out_of_the_capital() {
     assert!(home < 0.7 * away, "at the seat: {away} {home}");
 }
 
+#[test]
+fn rents_can_go_by_date() {
+    let mut c = Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap();
+    let o = c.ownership.as_mut().unwrap();
+    assert_eq!(o.tithe_in(1700), o.tithe);
+    o.tithe_by_year = vec![(1500, 0.1), (1700, 0.5)];
+    for (year, share) in [(1400, 0.1), (1500, 0.1), (1600, 0.3), (1700, 0.5), (1900, 0.5)] {
+        assert!((o.tithe_in(year) - share).abs() < 1e-9, "{year}");
+    }
+    let lay = |x: &str| Config::parse_layers(include_str!("../../../../packs/northern_1400.toml"), &[x]).is_ok();
+    assert!(lay("[ownership]\ntithe_by_year = [[1500, 0.1], [1700, 0.5]]"));
+    assert!(!lay("[ownership]\ntithe_by_year = [[1700, 0.1], [1500, 0.5]]"));
+    assert!(!lay("[ownership]\ntithe_by_year = [[1500, 0.99]]"));
+}
+
 ===== FILE: crates/core/tests/suite/folk.rs =====
 
 //! The register of people keeps step with the economy's head counts.
@@ -19999,7 +20285,7 @@ mod region;
 //! `UPDATE_RECORDS=1 cargo test -p sim-core --test suite records::` to
 //! rewrite docs/settings.md.
 
-use sim_core::{guide, Config};
+use sim_core::{guide, history, Config};
 use std::path::PathBuf;
 
 const PACKS: [&str; 2] = ["northern_1400", "steam_1850"];
@@ -20318,6 +20604,11 @@ fn uses() -> std::collections::BTreeMap<String, std::collections::BTreeSet<Strin
             found.entry(guide::cited(citation).into()).or_default().insert(format!("setting `{key}`"));
         }
     }
+    for set in history::benchmarks().iter().flat_map(|b| b.sets.values()) {
+        for citation in &set.refs {
+            found.entry(guide::cited(citation).into()).or_default().insert("[historical_benchmarks.toml](historical_benchmarks.toml)".into());
+        }
+    }
     for (name, text) in citing() {
         for part in text.split("[ref: ").skip(1) {
             let citation = part.split(']').next().expect("the citation");
@@ -20361,6 +20652,26 @@ fn references_page() -> String {
         count(guide::Basis::Engine)
     );
     out
+}
+
+#[test]
+fn historys_figures_are_in_order_and_say_what_they_rest_on() {
+    use history::Mark;
+    let mut ids = std::collections::BTreeSet::new();
+    for b in history::benchmarks() {
+        assert!(ids.insert(&b.id), "twice: {}", b.id);
+        for (region, set) in &b.sets {
+            let at = format!("{} for {region}", b.id);
+            assert!(set.bands.windows(2).all(|x| x[0].0 < x[1].0) && set.readings.windows(2).all(|x| x[0].0 < x[1].0), "{at}: years out of order");
+            assert!(set.bands.iter().all(|x| x.1 <= x.2), "{at}: a band upside down");
+            assert!(set.silent.is_empty() == !set.bands.is_empty(), "{at}: has bands, or says why not");
+            assert!(!set.refs.is_empty() || matches!(set.sure, Mark::P | Mark::J), "{at}: called sourced with no `refs`");
+            for citation in &set.refs {
+                let study = guide::references().get(guide::cited(citation)).unwrap_or_else(|| panic!("{at}: no study {citation}"));
+                assert!(study.read != guide::Seen::Unseen, "{at}: rests on {citation}, which nobody has seen");
+            }
+        }
+    }
 }
 
 #[test]
@@ -21182,8 +21493,8 @@ use sim_core::{config::Config, World};
 
 struct Seen {
     /// Per good: share of all meals eaten, units made a day, and its price at the
-    /// dearest tenth of towns, the middle and the cheapest tenth.
-    goods: Vec<[f64; 5]>,
+    /// dearest tenth of towns, the middle and the cheapest tenth, and % spoiled.
+    goods: Vec<[f64; 6]>,
     /// Per recipe: share of all working hands.
     hands: Vec<f64>,
 }
@@ -21210,7 +21521,7 @@ fn main() {
             while w.year() < year - 5 {
                 w.step();
             }
-            let (eaten, made, first) = (w.totals.eaten.clone(), w.totals.made.clone(), w.day);
+            let (eaten, made, spoiled, first) = (w.totals.eaten.clone(), w.totals.made.clone(), w.totals.spoiled.clone(), w.day);
             while w.year() < year {
                 w.step();
             }
@@ -21220,7 +21531,8 @@ fn main() {
             let goods = (0..meals.len())
                 .map(|g| {
                     let [low, mean, high] = w.price_tenths(g);
-                    [100.0 * meals[g] / all.max(1e-9), (w.totals.made[g] - made[g]) / days, low, mean, high]
+                    let new = w.totals.made[g] - made[g];
+                    [100.0 * meals[g] / all.max(1e-9), new / days, low, mean, high, 100.0 * (w.totals.spoiled[g] - spoiled[g]) / new.max(1e-9)]
                 })
                 .collect();
             let mut hands = vec![0.0; w.config.recipes.len()];
@@ -21240,10 +21552,10 @@ fn main() {
     println!("{maps} maps, mean. Food: the five years before each date, gardens left out");
     for (k, year) in at.iter().enumerate() {
         let mean = |f: &dyn Fn(&Seen) -> f64| worlds.iter().map(|w| f(&w[k])).sum::<f64>() / maps as f64;
-        println!("\n{year}{:<18}{:>12}{:>14}{:>10}{:>8}{:>8}", "", "meals, %", "made a day", "cheapest", "mean", "dearest");
+        println!("\n{year}{:<18}{:>12}{:>14}{:>10}{:>8}{:>8}{:>12}", "", "meals, %", "made a day", "cheapest", "mean", "dearest", "spoiled, %");
         for (g, good) in pack.goods.iter().enumerate() {
-            let x: Vec<f64> = (0..5).map(|i| mean(&|s| s.goods[g][i])).collect();
-            println!("{:<22}{:>12.1}{:>14.1}{:>10.1}{:>8.1}{:>8.1}", good.name, x[0], x[1], x[2], x[3], x[4]);
+            let x: Vec<f64> = (0..6).map(|i| mean(&|s| s.goods[g][i])).collect();
+            println!("{:<22}{:>12.1}{:>14.1}{:>10.1}{:>8.1}{:>8.1}{:>12.1}", good.name, x[0], x[1], x[2], x[3], x[4], x[5]);
         }
         println!("people living by, %");
         for (r, recipe) in pack.recipes.iter().enumerate() {
@@ -25129,6 +25441,13 @@ pub struct Graphs {
     pub built_line: bool,
     /// The Flows page has been asked for.
     pub go_flows: bool,
+    /// History is shown beside our own figures.
+    pub history: bool,
+    /// The charts against history are open, and run to history's end.
+    against: bool,
+    whole: bool,
+    /// History's figures and their sources have been asked for.
+    pub go_sources: bool,
     /// The charts of why things changed are open.
     pub stories: bool,
     /// A moment has been kept to come back to.
@@ -25142,7 +25461,7 @@ pub struct Graphs {
 
 impl Default for Graphs {
     fn default() -> Graphs {
-        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, stories: false, pinned: false, asked: None, other: None, seen: None }
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, history: true, against: true, whole: true, go_sources: false, stories: false, pinned: false, asked: None, other: None, seen: None }
     }
 }
 
@@ -25166,6 +25485,8 @@ struct Seen {
     traded: Vec<crate::goods::Traded>,
     /// Tonnes a day into and out of the picked town, by spell of thirty days.
     balance: Vec<(f64, f64)>,
+    /// Our figures against history's. Empty for a single town.
+    past: Vec<crate::past::Past>,
     /// Years one bar stands for, and each bar: its middle and its average.
     wide: f64,
     bars: Vec<(f64, Tally)>,
@@ -25318,12 +25639,13 @@ fn gather(w: &World, ledger: &Ledger, window: Window, town: Option<usize>, good:
         cards: Vec::new(),
         traded: crate::goods::gather(w, ledger, town),
         balance: Vec::new(),
+        past: if town.is_none() { crate::past::gather(w) } else { Vec::new() },
         now,
         then,
         young: w.day < year,
         hungry_towns: latest.towns.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.hungry_towns).sum(),
         living_towns: w.settlements.iter().enumerate().filter(|(s, t)| inside(*s) && t.population > 0).count(),
-        gini: w.coin_gini(),
+        gini: w.household_coin_gini(),
         stalls: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_stalls).sum(),
         berths: w.settlements.iter().enumerate().filter(|(s, _)| inside(*s)).map(|(_, t)| t.added_berths).sum(),
         road_km: tiles as f64 * w.config.map.km_per_tile,
@@ -25543,6 +25865,8 @@ impl Graphs {
                 self.no_cards = !self.no_cards;
             }
             ui.separator();
+            ui.add_enabled(!self.town_only, egui::Checkbox::new(&mut self.history, "History")).on_hover_text("Show what history had beside this world's own figures. Studies speak of whole countries, so there is none for one town.");
+            ui.separator();
             if ui.button("Pin here").on_hover_text("Keep this moment. Change a decree or a setting, run on, then rewind to see what it did.").clicked() {
                 self.asked = Some(Pin::Keep);
             }
@@ -25573,7 +25897,12 @@ impl Graphs {
         let Some((_, seen)) = &self.seen else { return None };
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             if !self.no_cards {
-                self.go_flows |= penned(ui, |ui| cards(ui, &seen.cards, &mut self.open));
+                let past = self.history.then_some(&seen.past[..]).filter(|p| !p.is_empty());
+                let grain = w.config.goods.get(good).is_some_and(|g| g.name == "grain");
+                self.go_flows |= penned(ui, |ui| cards(ui, &seen.cards, &mut self.open, past, grain));
+            }
+            if self.history && !seen.past.is_empty() {
+                self.go_sources |= penned(ui, |ui| crate::past::charts(ui, &seen.past, &mut self.against, &mut self.whole));
             }
             if let Some((from, other)) = &self.other {
                 penned(ui, |ui| compare(ui, w, *from, other));
@@ -25689,7 +26018,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         Card {
             title: "Where coin sits",
             headline: compact(coin),
-            status: if town.is_none() { format!("owners {:.0}%, Gini {:.2}", share(1), seen.gini) } else { format!("owners {:.0}%", share(1)) },
+            status: if town.is_none() { format!("owners {:.0}%, households' Gini {:.2}", share(1), seen.gini) } else { format!("owners {:.0}%", share(1)) },
             rows: [row("Workers", percent(share(0))), row("Lords and traders", percent(share(2) + share(3))), row("Markets and shops", percent(share(4)))],
             line: kept(&|t| t.coin.iter().sum()),
         },
@@ -25721,7 +26050,7 @@ fn spark(ui: &mut egui::Ui, line: &[f64], colour: Color32) {
 }
 
 /// Returns true when the flows of goods are asked for.
-fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
+fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS], past: Option<&[crate::past::Past]>, grain: bool) -> bool {
     let mut flows = false;
     let style = crate::theme::style(ui.ctx());
     let across = if ui.available_width() < 700.0 { 2 } else { 4 };
@@ -25729,6 +26058,7 @@ fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
         ui.columns(across, |cols| {
             for (i, (col, card)) in cols.iter_mut().zip(row).enumerate() {
                 let k = r * across + i;
+                let mut link = egui::Rect::NOTHING;
                 let response = egui::Frame::group(col.style())
                     .show(col, |ui| {
                         ui.set_width(ui.available_width());
@@ -25745,21 +26075,29 @@ fn cards(ui: &mut egui::Ui, cards: &[Card], open: &mut [bool; CARDS]) -> bool {
                         let line = |ui: &mut egui::Ui, text: RichText| ui.add(egui::Label::new(text).truncate());
                         line(ui, RichText::new(&card.headline).size(25.0).strong().color(style.ink));
                         line(ui, RichText::new(&card.status).size(13.5).color(style.ink));
+                        let beside = past.and_then(|p| p.iter().find(|p| crate::past::beside(card.title, grain) == Some(p.what.id.as_str())));
+                        if past.is_some() {
+                            crate::past::line(ui, beside);
+                        }
                         if open[k] {
                             ui.separator();
                             spark(ui, &card.line, hex(SERIES[0]));
-                            for (name, value) in &card.rows {
+                            for (name, value) in card.rows.iter().cloned().chain(beside.and_then(crate::past::row)) {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(name).size(13.5));
                                     line(ui, RichText::new(value).size(13.5).strong().color(style.ink));
                                 });
                             }
+                            if card.title == CARGO {
+                                link = ui.link("See where goods go").rect;
+                            }
                         }
                     })
                     .response;
                 let response = response.interact(egui::Sense::click());
-                if card.title == CARGO {
-                    flows |= response.on_hover_text("Click to see where goods go.").clicked();
+                // The card lies over the link in it, and takes its clicks.
+                if response.interact_pointer_pos().is_some_and(|p| link.contains(p)) {
+                    flows |= response.clicked();
                 } else if response.clicked() {
                     open[k] = !open[k];
                 }
@@ -25833,7 +26171,7 @@ pub(crate) fn steady_top(ui: &egui::Ui, id: &str, max: f64) -> f64 {
     shown
 }
 
-fn plot(id: &'static str, height: f32) -> Plot<'static> {
+pub(crate) fn plot(id: &'static str, height: f32) -> Plot<'static> {
     // Charts stay put; a drag on one is passed on to scroll the page.
     Plot::new(id)
         .height(height)
@@ -27900,6 +28238,9 @@ impl App {
                 if self.graphs.pin(&mut self.world, &mut self.ledger, &mut self.pinned) {
                     self.rewound();
                 }
+                if std::mem::take(&mut self.graphs.go_sources) {
+                    self.rules = Some(crate::rules::Topic::History);
+                }
                 if std::mem::take(&mut self.graphs.go_flows) {
                     self.view = View::Flows;
                 }
@@ -28089,6 +28430,7 @@ mod country;
 mod ground;
 mod graphs;
 mod layout;
+mod past;
 mod plan;
 mod real;
 mod icons;
@@ -29601,6 +29943,388 @@ mod tests {
             bent = bent.max((winding(&w.map, a, b, 0.25) - straight).length());
         }
         assert!(bent > 0.2, "{bent}");
+    }
+}
+
+===== FILE: crates/app/src/past.rs =====
+
+//! History beside our own figures: what studies found, drawn with what this
+//! world does. The figures are told in docs/historical_benchmarks.toml.
+
+use crate::hex;
+use crate::real::compact;
+use eframe::egui::{self, Color32, RichText, Ui};
+use egui_plot::{Line, PlotPoints, Points, Polygon};
+use sim_core::history::{Benchmark, Mark, Set, benchmarks};
+use sim_core::{World, guide};
+
+/// The charts, each with the figures it draws together.
+const CHARTS: [(&str, &[&str]); 6] = [
+    ("People, against the start", &["people"]),
+    ("Life in towns (% of people)", &["towns", "capital"]),
+    ("What people work at (% of workers)", &["land", "industry", "services"]),
+    ("Births and deaths, a year in 1,000", &["births", "deaths"]),
+    ("Grain, dear towns over cheap ones", &["grain_gap"]),
+    ("How unevenly households hold coin (Gini)", &["coin_gini"]),
+];
+const COLOURS: [&str; 3] = ["#257de0", "#d9601f", "#008a6c"];
+
+/// The benchmark set beside a headline card, by the card's title.
+pub fn beside(card: &str, grain: bool) -> Option<&'static str> {
+    match card {
+        "Population" => Some("people"),
+        "Food and health" => Some("deaths"),
+        "Market swings" if grain => Some("grain_gap"),
+        "Where coin sits" => Some("coin_gini"),
+        _ => None,
+    }
+}
+
+/// One figure, ours and history's.
+pub struct Past {
+    pub what: &'static Benchmark,
+    /// By date, each the mean of five years up to it.
+    ours: Vec<[f64; 2]>,
+    /// What history's figures are divided by to be against our own start.
+    base: f64,
+    /// The look of the region, by which history's part of the world is known.
+    region: String,
+    date: f64,
+}
+
+/// Where ours stands against history's band.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stand {
+    Below,
+    Within,
+    Above,
+}
+
+pub fn gather(w: &World) -> Vec<Past> {
+    let one = |what: &'static Benchmark| Past { what, ours: w.past_of(&what.id), base: what.base(w), region: w.config.scenery.assets.clone(), date: w.date(w.day) };
+    benchmarks().iter().map(one).collect()
+}
+
+/// A figure with as many places as it needs, and its unit.
+fn told(x: f64, unit: &str) -> String {
+    match unit {
+        "x" => format!("{x:.2}x"),
+        "%" => format!("{x:.0}%"),
+        _ if x.abs() < 1.5 => format!("{x:.2}"),
+        _ => format!("{x:.0}"),
+    }
+}
+
+impl Past {
+    fn set(&self) -> Option<&'static Set> {
+        self.what.sets.get(&self.region)
+    }
+
+    fn band(&self) -> Option<(f64, f64)> {
+        let (low, high) = self.set()?.at(self.date)?;
+        Some((low / self.base, high / self.base))
+    }
+
+    fn stand(&self) -> Option<Stand> {
+        let (low, high) = self.band()?;
+        let ours = self.ours.last()?[1];
+        // What reads the same is the same.
+        let same = |x: f64| told(x, &self.what.unit) == told(ours, &self.what.unit);
+        if same(low) || same(high) {
+            return Some(Stand::Within);
+        }
+        Some(if ours < low { Stand::Below } else if ours > high { Stand::Above } else { Stand::Within })
+    }
+
+    /// History's figure for now, such as "England 1612: 1.85x to 2.10x".
+    fn history(&self) -> String {
+        let Some(set) = self.set() else { return "no figures from history for this region yet".into() };
+        let Some((low, high)) = self.band() else {
+            return if set.silent.is_empty() { format!("{}: no figure for {:.0}", set.label, self.date) } else { format!("{}: not compared yet", set.label) };
+        };
+        format!("{} {:.0}: {}", set.label, self.date.floor(), self.range(low, high))
+    }
+
+    fn range(&self, low: f64, high: f64) -> String {
+        let (low, high) = (told(low, &self.what.unit), told(high, &self.what.unit));
+        if low == high { low } else { format!("{low} to {high}") }
+    }
+
+    /// The same for a card, where there is little room.
+    fn brief(&self) -> String {
+        let ours = self.ours.last().map_or("not known yet".into(), |x| told(x[1], &self.what.unit));
+        let silent = self.set().is_some_and(|s| !s.silent.is_empty());
+        let theirs = self.band().map_or(if silent { "not compared yet".into() } else { "not known".into() }, |(low, high)| self.range(low, high));
+        format!("{}{ours}, history {theirs}", short(&self.what.id))
+    }
+
+    fn sources(&self, ui: &mut Ui) {
+        ui.set_max_width(340.0);
+        about(ui, self.what, self.set());
+    }
+}
+
+/// Filled where ours is within history's band, hollow where it is not, and
+/// nothing where there is no telling.
+fn mark(ui: &mut Ui, stand: Option<Stand>) {
+    let (space, _) = ui.allocate_exact_size(egui::Vec2::new(10.0, 14.0), egui::Sense::hover());
+    let at = space.center();
+    match stand {
+        Some(Stand::Within) => _ = ui.painter().circle_filled(at, 4.0, hex("#4f6d4a")),
+        Some(_) => _ = ui.painter().circle_stroke(at, 3.5, egui::Stroke::new(2.0, hex("#b3541e"))),
+        None => {}
+    }
+}
+
+fn words(stand: Option<Stand>) -> &'static str {
+    match stand {
+        Some(Stand::Within) => ", as in history",
+        Some(Stand::Below) => ", lower than in history",
+        Some(Stand::Above) => ", higher than in history",
+        None => "",
+    }
+}
+
+/// What a card's line starts with, where its own headline is another figure.
+fn short(id: &str) -> &'static str {
+    match id {
+        "deaths" => "Deaths ",
+        "coin_gini" => "Gini ",
+        "grain_gap" => "Gap ",
+        _ => "",
+    }
+}
+
+/// The line under a headline card. Keeps its room where there is none, so
+/// that cards in a row stay level.
+pub fn line(ui: &mut Ui, past: Option<&Past>) {
+    // Room for the line even where there is none.
+    let Some(p) = past.filter(|p| p.set().is_some()) else {
+        ui.horizontal(|ui| ui.label(RichText::new(" ").size(12.5)));
+        return;
+    };
+    let text = |ui: &mut Ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        mark(ui, p.stand());
+        ui.add(egui::Label::new(RichText::new(p.brief()).size(12.5)).truncate());
+    };
+    ui.horizontal(text).response.on_hover_ui(|ui| {
+        ui.strong(&p.what.title);
+        ui.label(p.history());
+        if let Some(ours) = p.ours.last() {
+            ui.label(format!("Ours, mean of five years: {}{}", told(ours[1], &p.what.unit), words(p.stand())));
+        }
+        p.sources(ui);
+    });
+}
+
+/// What the open drawer of a card adds: ours over five years.
+pub fn row(p: &Past) -> Option<(String, String)> {
+    p.ours.last().map(|x| (format!("{}, five years", p.what.title), told(x[1], &p.what.unit)))
+}
+
+/// The charts of ours against history. True when the sources are asked for.
+pub fn charts(ui: &mut Ui, past: &[Past], open: &mut bool, whole: &mut bool) -> bool {
+    let style = crate::theme::style(ui.ctx());
+    let sign = if *open { "\u{25bc}" } else { "\u{25b6}" };
+    if ui.add(egui::Button::new(crate::theme::title(&style, &format!("{sign}  This world and history"), 18.0)).frame(false)).clicked() {
+        *open = !*open;
+    }
+    if !*open {
+        return false;
+    }
+    let mut asked = false;
+    ui.horizontal_wrapped(|ui| {
+        ui.weak("Line: this world, mean of five years. Shaded: what history allows. Dots: what studies found, filled where we read the study itself.");
+    });
+    ui.horizontal_wrapped(|ui| {
+        ui.checkbox(whole, "show history to its end");
+        asked = ui.link("Figures and sources").clicked();
+    });
+    let bare = past.iter().all(|p| p.set().is_none());
+    if bare {
+        ui.label("We have no figures from history for this region yet, so only this world is drawn.");
+    }
+    let across = if ui.available_width() < 900.0 { 1 } else { 2 };
+    // Where a region has figures, a chart without any has nothing to say.
+    let told_of = |ids: &[&str]| past.iter().any(|p| ids.contains(&p.what.id.as_str()) && p.set().is_some_and(|s| !s.bands.is_empty()));
+    let shown: Vec<(&'static str, &[&str])> = CHARTS.iter().copied().filter(|c| bare || told_of(c.1)).collect();
+    for two in shown.chunks(across) {
+        ui.columns(across, |cols| {
+            for (ui, (title, ids)) in cols.iter_mut().zip(two) {
+                ui.label(crate::theme::title(&style, title, 17.0));
+                let drawn: Vec<&Past> = ids.iter().filter_map(|id| past.iter().find(|p| p.what.id == *id)).collect();
+                chart(ui, title, &drawn, *whole);
+            }
+        });
+    }
+    asked
+}
+
+fn chart(ui: &mut Ui, title: &'static str, drawn: &[&Past], whole: bool) {
+    let Some(first) = drawn.first() else { return };
+    let start = first.ours.first().map_or(first.date, |x| x[0].floor());
+    let last = drawn.iter().filter_map(|p| p.set()?.bands.last().map(|b| b.0 as f64)).fold(first.date, f64::max);
+    let end = if whole { last } else { first.date }.max(start + 10.0);
+    let in_view = |year: f64| year >= start && year <= end;
+    // As high as anything in view.
+    let mut top = 0.0f64;
+    for p in drawn {
+        p.ours.iter().filter(|x| in_view(x[0])).for_each(|x| top = top.max(x[1]));
+        if let Some(set) = p.set() {
+            let years = set.joined().into_iter().map(|b| b.0 as f64).chain([start, end]);
+            years.filter(|&y| in_view(y)).filter_map(|y| set.at(y)).for_each(|b| top = top.max(b.1 / p.base));
+            set.readings.iter().filter(|r| in_view(r.0 as f64)).for_each(|r| top = top.max(r.1 / p.base));
+        }
+    }
+    let top = top.max(1e-3) * 1.08;
+    let shown = crate::graphs::plot(title, 190.0).y_axis_formatter(|m, _| compact(m.value)).x_axis_formatter(|m, _| format!("{:.0}", m.value)).show(ui, |plot| {
+        plot.set_plot_bounds_x(start..=end);
+        plot.set_plot_bounds_y(0.0..=top);
+        for (p, colour) in drawn.iter().zip(COLOURS) {
+            let colour = hex(colour);
+            let Some(set) = p.set() else { continue };
+            // A piece from each year of the bands to the next, as a filled
+            // shape may have no dents.
+            let mut years: Vec<f64> = set.joined().into_iter().map(|b| b.0 as f64).filter(|&y| in_view(y)).chain([start, end]).filter(|&y| set.at(y).is_some()).collect();
+            years.sort_by(f64::total_cmp);
+            years.dedup();
+            for two in years.windows(2) {
+                let (Some(a), Some(b)) = (set.at(two[0]), set.at(two[1])) else { continue };
+                let corners = vec![[two[0], a.0 / p.base], [two[1], b.0 / p.base], [two[1], b.1 / p.base], [two[0], a.1 / p.base]];
+                let [r, g, b, _] = colour.to_array();
+                plot.polygon(Polygon::new("history", PlotPoints::from(corners)).fill_color(Color32::from_rgba_unmultiplied(r, g, b, 46)).stroke(egui::Stroke::NONE));
+            }
+            for filled in [true, false] {
+                let dots: Vec<[f64; 2]> = set.readings.iter().filter(|r| (r.2 == Mark::O) == filled && in_view(r.0 as f64)).map(|r| [r.0 as f64, r.1 / p.base]).collect();
+                plot.points(Points::new("a study", PlotPoints::from(dots)).color(colour).radius(4.0).filled(filled));
+            }
+        }
+        for (p, colour) in drawn.iter().zip(COLOURS) {
+            plot.line(Line::new(p.what.title.clone(), PlotPoints::from(p.ours.clone())).color(hex(colour)).width(2.5));
+        }
+    });
+    if shown.response.dragged() {
+        ui.scroll_with_delta(egui::Vec2::new(0.0, shown.response.drag_delta().y));
+    }
+    for (p, colour) in drawn.iter().zip(COLOURS) {
+        let line = |ui: &mut Ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            let (space, _) = ui.allocate_exact_size(egui::Vec2::new(14.0, 14.0), egui::Sense::hover());
+            ui.painter().hline(space.x_range(), space.center().y, egui::Stroke::new(2.5, hex(colour)));
+            mark(ui, p.stand());
+            let ours = p.ours.last().map_or("not known before a year is out".into(), |x| told(x[1], &p.what.unit));
+            ui.label(RichText::new(format!("{}: {ours}{}; {}", p.what.title, words(p.stand()), p.history())).size(13.0));
+        };
+        ui.horizontal_wrapped(line).response.on_hover_ui(|ui| p.sources(ui));
+    }
+    ui.add_space(12.0);
+}
+
+/// What a figure is, how sure history's is, and the studies behind it.
+fn about(ui: &mut Ui, what: &Benchmark, set: Option<&Set>) {
+    ui.label(&what.about);
+    let Some(set) = set else {
+        ui.weak("No figures from history for this region yet.");
+        return;
+    };
+    for said in [&set.silent, &set.note].into_iter().filter(|s| !s.is_empty()) {
+        ui.label(said);
+    }
+    if !set.bands.is_empty() {
+        ui.weak(format!("The ranges: {}.", set.sure.text()));
+    }
+    for citation in &set.refs {
+        if let Some(study) = guide::references().get(guide::cited(citation)) {
+            let place = citation.split_once(',').map_or(String::new(), |(_, at)| format!(",{at}"));
+            ui.weak(format!("{}{place} ({})", study.cite, study.read.text()));
+        }
+    }
+}
+
+/// The page of all of history's figures and where they come from.
+pub fn page(ui: &mut Ui, w: &World) {
+    ui.label("What studies found, and the ranges we hold this world against. The ranges are wider than the studies' own figures, and a straight line joins one date to the next. Where a study we read found something outside that line, the range takes it in.");
+    ui.hyperlink_to("Change these figures on GitHub", "https://github.com/abdupattoh/silk-and-sails/blob/main/docs/historical_benchmarks.toml");
+    for what in benchmarks() {
+        let set = what.set(w);
+        ui.add_space(8.0);
+        ui.strong(&what.title);
+        if let Some(set) = set {
+            ui.label(format!("{}:", set.label));
+            egui::Grid::new(&what.id).striped(true).show(ui, |ui| {
+                let mut years: Vec<i64> = set.bands.iter().map(|b| b.0).chain(set.readings.iter().map(|r| r.0)).collect();
+                years.sort_unstable();
+                years.dedup();
+                if !years.is_empty() {
+                    ["year", "range", "a study has"].into_iter().for_each(|h| _ = ui.weak(h));
+                    ui.end_row();
+                }
+                for year in years {
+                    ui.label(year.to_string());
+                    ui.label(set.bands.iter().find(|b| b.0 == year).map_or(String::new(), |b| if b.1 == b.2 { told(b.1, &what.unit) } else { format!("{} to {}", told(b.1, &what.unit), told(b.2, &what.unit)) }));
+                    ui.label(set.readings.iter().find(|r| r.0 == year).map_or(String::new(), |r| format!("{} ({})", if what.unit == "%" { format!("{}%", r.1) } else { told(r.1, &what.unit) }, r.2.text())));
+                    ui.end_row();
+                }
+            });
+        }
+        about(ui, what, set);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn world(region: &str) -> World {
+        let c = sim_core::Config::parse_layers(include_str!("../../../packs/northern_1400.toml"), &[region]).unwrap();
+        World::new(c)
+    }
+
+    #[test]
+    fn a_figure_is_held_against_its_own_region_and_year() {
+        let w = world(include_str!("../../../regions/britain.toml"));
+        let past = gather(&w);
+        let people = past.iter().find(|p| p.what.id == "people").unwrap();
+        assert_eq!(people.stand(), Some(Stand::Within));
+        assert_eq!(people.history(), "England 1400: 1.00x");
+        let gap = past.iter().find(|p| p.what.id == "grain_gap").unwrap();
+        assert_eq!((gap.stand(), gap.history()), (None, "England: not compared yet".into()));
+        let far = gather(&world(include_str!("../../../regions/finland.toml")));
+        assert!(far.iter().all(|p| p.stand().is_none()));
+    }
+
+    #[test]
+    fn a_later_start_is_set_against_its_own_year() {
+        let w = world("[scenery]\nassets = \"central_europe\"\nyear = 1700");
+        let past = gather(&w);
+        let (low, high) = past.iter().find(|p| p.what.id == "people").unwrap().band().unwrap();
+        assert!(low < 1.0 && high > 1.0 && (low + high - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn every_chart_and_card_names_a_figure_there_is() {
+        let ids = CHARTS.iter().flat_map(|c| c.1).copied().chain(["Population", "Food and health", "Market swings", "Where coin sits"].iter().filter_map(|c| beside(c, true)));
+        for id in ids {
+            assert!(benchmarks().iter().any(|b| b.id == id), "{id}");
+        }
+    }
+
+    #[test]
+    fn the_charts_draw_with_and_without_history() {
+        for region in [include_str!("../../../regions/britain.toml"), include_str!("../../../regions/finland.toml")] {
+            let mut w = world(region);
+            (0..400).for_each(|_| w.step());
+            let past = gather(&w);
+            let ctx = egui::Context::default();
+            for whole in [true, false] {
+                let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    assert!(!charts(ui, &past, &mut true, &mut { whole }));
+                    past.iter().for_each(|p| line(ui, Some(p)));
+                    page(ui, &w);
+                });
+            }
+        }
     }
 }
 
@@ -31671,10 +32395,11 @@ pub enum Topic {
     Stores,
     Decrees,
     Settings,
+    History,
 }
 
 impl Topic {
-    const ALL: [Topic; 15] = [
+    const ALL: [Topic; 16] = [
         Topic::Prices,
         Topic::Goods,
         Topic::Industries,
@@ -31690,6 +32415,7 @@ impl Topic {
         Topic::Stores,
         Topic::Decrees,
         Topic::Settings,
+        Topic::History,
     ];
 
     fn title(self) -> &'static str {
@@ -31709,6 +32435,7 @@ impl Topic {
             Topic::Stores => "Granaries and warehouses",
             Topic::Decrees => "Decrees and crises",
             Topic::Settings => "Every setting, explained",
+            Topic::History => "History's figures and sources",
         }
     }
 
@@ -31729,6 +32456,7 @@ impl Topic {
             Topic::Stores => "A market holds only what there is room for.",
             Topic::Decrees => "Laws, customs and wars that override the market.",
             Topic::Settings => "What each number does, and the history it stands for.",
+            Topic::History => "What studies found, and how this world is held against it.",
         }
     }
 }
@@ -32289,6 +33017,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             ui.label("None of these comes of buying and selling. In Lent no meat is eaten, and households turn to fish. Guild privilege bars crafts from small places. Serfdom holds people on a lord's land. A price ceiling keeps food cheap here and sends the grain ships elsewhere. An embargo shuts a port over the sea. War takes men from their work, an army takes what it finds in the town's chest, and the roads grow dangerous; in a great war, wars and camp sickness come four times as often.");
         }
         Topic::Settings => every_setting(ui, &w.config),
+        Topic::History => crate::past::page(ui, w),
         Topic::Stores => {
             ui.label("Each market has a few kinds of store with limited room. It buys only what fits: workshops stop, and a trader keeps the rest and takes it elsewhere. Some stores keep goods better. Makers go on filling a granary for winter even when the price is poor.");
             now(ui, &format!("{name} now"));
@@ -36046,6 +36775,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
 | `people.part_groups` | false | false | false | v0.30.393 | Q-067 | A hungry village loses the same share of its people as a hungry town, not one whole group at least |
 | `market.stock_for_buyers` | false | false | false | v0.30.396 | Q-066 | Markets stock food only for the meals bought there, not for those growers eat of their own |
+| `ownership.tithe_by_year` | [] | [] | [] | v0.30.433 | D-088 | The tithe and landlords' share of what land earns, by date, in place of one share for all time |
 | `ownership.tithe_at_home` | 0.0 | 0.0 | 0.0 | v0.30.432 | D-085 | The part of the tithe and landlords' rents that goes to the owning households of the place itself, not to the lord's town |
 | `ownership.tithe_in_kind` | false | false | false | v0.30.396 | Q-066 | The tithe of grain leaves as sheaves, is carted to the lord's town and sold there |
 | `people.garden_share` | 0.0 | 0.0 | 0.0 | v0.30.400 | Q-071 | Share of its meals a household takes from its own garden, after what it set by of its own harvest |
@@ -36163,11 +36893,11 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
-| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. b to d have no long run | several |
+| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). b to d have no long run | several |
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
-| `carriers/` | under test | Q-069 | a: a carter's living in the model's own scale. Five times the carriers, and carriage by land at its price of about 1300. b: plague by load for that traffic, set by how often plague came (D-086) | several |
+| `carriers/` | under test | Q-069 | a: a carter's living in the model's own scale. Five times the carriers, and carriage by land at its price of about 1300. b: plague by load for that traffic, set by how often plague came (D-086). c: loads sold at any price; tried and dropped | several |
 | `grain/` | under test | Q-066 | a: tithe in sheaves, which did harm; b: stalls that stock for buyers only, little either way | several |
 | `checks/` | checks only | D-060 | Worlds without what should drive history: no public works, no new farming, no coal. Never for a pack; run before one changes, to see whether causes or dates drive the model | several |
 | `living/` | under test | D-044 | Why life gets no better after 1700 (Q-052): coin that follows output, new coin to households, and workshops that keep less coin. Coin that follows output changes nothing while output only keeps pace with people (R-041). None of them helps (R-043). Still to run: spending at the seat and crafts kept to towns (R-061) | several |
@@ -36196,6 +36926,8 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-089 | v0.30.433 | owner's proposal of 31 December, checked | "A display of actually historical trends next to KPI in UI." **Built** on the Graphs page: a History switch, history's range on four headline cards, six charts of this world against history to 1870, and a page of all figures with their sources. The figures stand in [historical_benchmarks.toml](historical_benchmarks.toml), which a test holds to the list of studies. Added to the proposal: what studies found is drawn as dots, filled where we read the study; a reading we opened stretches the range, as England's people of 1801 lay under the straight line; a world that starts later is held against its own first year. Left out for now: the filter for gaps only, model aims (they are ours and not history), and the grain swing over the year. The coin card now gives the Gini of households. | [review](reviews/2026-12-31-history-on-screen-432.md) | current |
+| D-088 | v0.30.433 | agent, under D-064 | Rents and tithes can go by date, `ownership.tithe_by_year`, off: 37% of farm incomes in 1300, 19% in 1500, 50% in 1700 and 45% in 1850 [ref: allen-2005, Table 9], where ours are 25% for ever. No run over centuries yet. | [question](open_questions.md) Q-093 | under test |
 | D-087 | v0.30.432 | owner | "Continue as far as you can. Use the 845 if needed". R-087 to R-089 go on the queue, one for each step: rents at home; carters and plague with it; meat and dairy over both. This ends the pause on long runs of 31 December. | owner's message, [queue](run_queue.txt) | current |
 | D-086 | v0.30.432 | agent, under D-064 | The carter's living of Q-069 is taken up again, as both things that barred it are mended: plague can go by load, and carriers count as those who live from them. 0.05 meals a day is a household in the model's scale, where the packs' 2 feed 200 people. A source not used to set it agrees: carriage by land comes to 1.6 to 5% of the price of grain for 10 miles, for 3.3% in England [ref: clark-markets-1999] and 21 to 113% by the packs. Plague's load is then set by how often plague came to a place, its own source, in two tries that are both on record. Off in the packs. | [question](open_questions.md) Q-069, Q-091 | under test |
 | D-085 | v0.30.432 | agent, correcting D-080 | Tithes and landlords' rents can stay with the owners of the place they are raised in, `ownership.tithe_at_home`, off. The packs send a fifth of farm earnings to the nearest lord's seat, which three princes share out. England's opening made the crown the only lord, so London held three quarters of all households' coin within a year. That was my fault in D-080, and **R-086 ran with it**: what it says of towns, London and industry holds only until R-087 is read. The fifth itself stands, near the 19% of 1500 [ref: allen-2005, Table 9]. Half the crown's household spending at its seat was thought of too; all of it there made no difference on 4 maps, so it is left out. Fingerprints unchanged. | [question](open_questions.md) Q-090, Q-091, Q-093 | under test |

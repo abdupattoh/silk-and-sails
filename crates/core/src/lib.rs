@@ -16,6 +16,7 @@
 pub mod config;
 pub mod folk;
 pub mod guide;
+pub mod history;
 pub mod ledger;
 mod books;
 mod crown;

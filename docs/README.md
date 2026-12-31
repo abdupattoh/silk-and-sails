@@ -16,7 +16,7 @@ disagree, the one higher in this table wins, and the disagreement is noted in
 | What was measured | [results/](results/README.md) | new file per experiment, never edited |
 | What waits to be measured | [run_queue.txt](run_queue.txt) | worked through by `tools/run-queue.sh`; add lines, drop them once indexed |
 | How a change is judged | [tuning_rubric.md](tuning_rubric.md) | only with the owner's approval |
-| What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md) | only with the owner's approval |
+| What history says the numbers should be | [historical_benchmarks.md](historical_benchmarks.md), and the part the app draws in [historical_benchmarks.toml](historical_benchmarks.toml) | only with the owner's approval; both together |
 | What is unknown, unmeasured or unexplained | [open_questions.md](open_questions.md) | as found and as closed |
 | What reviewers have claimed | [reviews/](reviews/) | claims to check, never decisions |
 | What is planned | [roadmap.md](roadmap.md) | plans only |
