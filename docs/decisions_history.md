@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-144 (Shops keep what they use)
+
+v0.30.506. From Q-110 (Where the coin goes): all who go hungry lack coin, and the most coin lies in workshops. What is foreseen for R-144 stands in the trial file. On map 1 the richest 15% have 50 to 51% of income with London's rents, for 46 to 48 before them, and this does not change it.
+
 ### D-143 (Rents spent in London)
 
 v0.30.499. First piece of part 5 of D-128 (The plan for 1700 to 1913), from Q-090 (Why London does not grow). Brought forward, as R-138 (Moving counted alike) left London alone out of line, and as D-142 (Each kind of vehicle) took away the pay by which London had been ahead: 9.17 coins a day to hope for there, for 9.20 elsewhere. No study was found that says what share of rents was spent there. The trial file shows how 0.19 comes from two sources and one guess, and that it may be from 0.1 to 0.38. **Came, map 1, tenth year, with each kind of vehicle:** London pays 1.4 to 1.5 times what the rest does, for 1.76 by a labourer's pay [ref: boe-millennium, sheet A47]; with moving it has 1,226 heads, for 1,121 without these rents. The richest 15% have 47.6% of income, for 44.4 in 1688.

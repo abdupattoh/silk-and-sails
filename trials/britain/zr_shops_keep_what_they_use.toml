@@ -1,0 +1,13 @@
+# A workshop keeps coin for the work it has in hand, and not for all it has room for (D-144, Q-110). Lay over zq_rents_in_london.toml.
+#
+# The packs have 1000, so each shop keeps coin for the inputs of its whole room, whatever it makes. In 1710 workshops so held
+# 121 coins a head of all people, and those who work 88 (examples/diagnose.rs, maps 1 and 2). Overseas merchants of about
+# 1700 had 3.8% of what they owned in cash [ref: earle-1989, Table 4.6]; no such count of craftsmen was found.
+# 1: as much as it last made. It is the plainest reading and not a measured number. Tried at 1.25 in the world of 1400 (R-034),
+# where nothing came of it.
+#
+# Set before any run of 4 maps, map 1 seen (workshops 13% of coin for 28, income a head up 4%, London 1,293 heads for 1,234).
+# Foreseen: other needs up by 1 to 3 points; hunger level or less; London level or up by half a point; shares of
+# income as before. To fear: shops that cannot start again after a bad season, and crafts more often idle.
+[market]
+reserve_output = 1.0

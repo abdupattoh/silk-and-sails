@@ -1,8 +1,8 @@
-Version: v0.30.505
+Version: v0.30.506
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (360):
+Files here (361):
   .gitignore
   .ignore
   assets/README.md
@@ -255,6 +255,7 @@ Files here (360):
   trials/britain/zo_moving_counted_alike.toml
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zq_rents_in_london.toml
+  trials/britain/zr_shops_keep_what_they_use.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -985,6 +986,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-144 (Shops keep what they use)
+
+v0.30.506. From Q-110 (Where the coin goes): all who go hungry lack coin, and the most coin lies in workshops. What is foreseen for R-144 stands in the trial file. On map 1 the richest 15% have 50 to 51% of income with London's rents, for 46 to 48 before them, and this does not change it.
 
 ### D-143 (Rents spent in London)
 
@@ -3641,7 +3646,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `davenport-2024` | Romola Davenport, 'Why were Hansel and Gretel not English?', Cambridge Group for the History of Population and Social Structure, 29 August 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/08/29/hansel-and-gretel/) | About 10% of the English died in 1315-22; about 1% in 1597; perhaps 10% in France and Scotland in the 1690s. At least two failed harvests in a row for a famine. | [crates/core/examples/famine.rs](../crates/core/examples/famine.rs); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-famine-sources-397.md](../docs/reviews/2026-12-31-famine-sources-397.md); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml) |
 | `davenport-manchester` | Romola Davenport, 'The first stage of the epidemiological transition in British cities: a comparison of infant mortality in Manchester and London, 1750-1820', working paper. [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/pdf3.pdf) | Before c.1650 towns outside plague years mostly grew a little by themselves; c.1650-1750 burials exceeded baptisms, in small towns such as Banbury and York too; town mortality fell from about 1750. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
 | `dyer-1978` | Alan Dyer, 'The influence of bubonic plague in England 1500-1667', Medical History 22 (1978), 308-326. [Link](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/S0025727300032932) | Pages 308 to 311 read, not the rest. Great outbreaks from 1500 to 1667: nine in London, some six in the main provincial cities, two on average in smaller towns. Most places lost about a tenth of their people each time, London 10 to 20%, a few towns 30 to 50%. Between them commonly 10 or 20 years, and sometimes over 40. A disease of towns, as rats do not cross open country; carried by carts, packhorses and ships. Not one of the forces that set the numbers of the whole country. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/o_plague_in_waves.toml](../trials/britain/o_plague_in_waves.toml) |
-| `earle-1989` | Peter Earle, The Making of the English Middle Class: Business, Society and Family Life in London, 1660-1730 (1989). [Link](https://publishing.cdlib.org/ucpressebooks/public/book/the-making-of-the-english-middle-class-business-society-and-family-life-in-london-1660-1730.html) | Some 600 to 1,000 full-time overseas merchants in London (pages 34-35). The median of 42 left 9,050 pounds. Their gross assets, 17,667 pounds each, were 3.80% cash, 23.04 stocks, 35.72 trade credits (Table 4.6). Credit overseas ran six months to a year or longer (pages 117-118); profit on turnover 10 to 25% (pages 138-139). Houses with servants in two rich parishes had 1.9 (Table 8.4), at 6 to 8 pounds a year (page 220). Gregory King's shares of spending by class, from 67% on food for the poorest shown to 31 for the richest (Table 10.1); tradesmen spent about two thirds of income (page 271). | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [trials/britain/zi_merchants_on_credit.toml](../trials/britain/zi_merchants_on_credit.toml); [trials/britain/zk_servants_by_income.toml](../trials/britain/zk_servants_by_income.toml); [trials/britain/zp_each_kind_of_vehicle.toml](../trials/britain/zp_each_kind_of_vehicle.toml); [trials/britain/zq_rents_in_london.toml](../trials/britain/zq_rents_in_london.toml); setting `merchants.trade_credit`; setting `ownership.rent_in_capital`; setting `service.of_income`; setting `traders.ships_keep_a_load` |
+| `earle-1989` | Peter Earle, The Making of the English Middle Class: Business, Society and Family Life in London, 1660-1730 (1989). [Link](https://publishing.cdlib.org/ucpressebooks/public/book/the-making-of-the-english-middle-class-business-society-and-family-life-in-london-1660-1730.html) | Some 600 to 1,000 full-time overseas merchants in London (pages 34-35). The median of 42 left 9,050 pounds. Their gross assets, 17,667 pounds each, were 3.80% cash, 23.04 stocks, 35.72 trade credits (Table 4.6). Credit overseas ran six months to a year or longer (pages 117-118); profit on turnover 10 to 25% (pages 138-139). Houses with servants in two rich parishes had 1.9 (Table 8.4), at 6 to 8 pounds a year (page 220). Gregory King's shares of spending by class, from 67% on food for the poorest shown to 31 for the richest (Table 10.1); tradesmen spent about two thirds of income (page 271). | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [trials/britain/zi_merchants_on_credit.toml](../trials/britain/zi_merchants_on_credit.toml); [trials/britain/zk_servants_by_income.toml](../trials/britain/zk_servants_by_income.toml); [trials/britain/zp_each_kind_of_vehicle.toml](../trials/britain/zp_each_kind_of_vehicle.toml); [trials/britain/zq_rents_in_london.toml](../trials/britain/zq_rents_in_london.toml); [trials/britain/zr_shops_keep_what_they_use.toml](../trials/britain/zr_shops_keep_what_they_use.toml); setting `merchants.trade_credit`; setting `ownership.rent_in_capital`; setting `service.of_income`; setting `traders.ships_keep_a_load` |
 | `england-1688` | 'England and Wales, 1688', from the social tables of Branko Milanovic, Peter Lindert and Jeffrey Williamson (Global Price and Income History Group): the revision by Lindert and Williamson (1982) of Gregory King's table, by head. [Link](https://gpih.ucdavis.edu/files/BLW/England_and_Wales_1688.doc) | People and income a head of 31 social groups in 1688; 9.57 pounds a head on the whole. Cottagers and paupers, 18% of people, had 2 pounds; labourers, as many, 4.3; temporal lords 151.5. | [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/zl_dealers.toml](../trials/britain/zl_dealers.toml); [trials/britain/zq_rents_in_london.toml](../trials/britain/zq_rents_in_london.toml); setting `ownership.rent_in_capital`; setting `service.dealers.pay`; setting `service.dealers.share` |
 | `greif-iyigun-2013` | Avner Greif and Murat Iyigun, 'What Did the Old Poor Law Really Accomplish? A Redux', IZA Discussion Paper 7398 (May 2013). [Link](https://repec.iza.org/dp7398.pdf) | Page 6: relief from the poor rate about 0.7% of output in 1750 and 1.7% in 1803; 10% of the income of the poorer half of households in 1685-88. Also £1,530,000 a year from local authorities, and over £250,000 from private givers, about 1788. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [trials/britain/zc_relief_as_england_gave.toml](../trials/britain/zc_relief_as_england_gave.toml) |
 | `hatcher-1986` | John Hatcher, 'Mortality in the fifteenth century: some new evidence', Economic History Review 39 (1986), pages 19 to 38. | Read whole, from a copy of the owner's. The monks of Christ Church, Canterbury, 1395 to 1505, 75 to 95 at a time. Deaths 33.12 in 1,000 a year; above 40 in 27 years; under 20 in the 1420s, 20 to 30 to 1450, mostly above 30 after. Worst years 1457 (189), 1471 (139) and 1485, the sweat (116). Plague 16% of deaths at the least, over 20% in all likelihood, all epidemics near a third (page 29). Years of plague in the house, by Figure 2: 1413, 1419-21, 1431, 1447, 1457, 1465, 1467, 1470-71, 1487, 1501, 1505, and an unnamed epidemic in 1435. Life left at 20: 32.2 years for those who came 1405 to 1430, 23.8 for 1445 to 1470. Canterbury had some 4,000 to 5,000 people. His warning: exact, but not typical. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2027-01-01-plague-and-exports-461.md](../docs/reviews/2027-01-01-plague-and-exports-461.md); [trials/britain/q_plague_before_1480.toml](../trials/britain/q_plague_before_1480.toml); [trials/britain/r_plague_by_district.toml](../trials/britain/r_plague_by_district.toml) |
@@ -51157,6 +51162,22 @@ each_kind = true
 # 1750. Without it London grows little more than now. Villages poorer: services there down.
 [ownership]
 rent_in_capital = 0.19
+
+===== FILE: trials/britain/zr_shops_keep_what_they_use.toml =====
+
+# A workshop keeps coin for the work it has in hand, and not for all it has room for (D-144, Q-110). Lay over zq_rents_in_london.toml.
+#
+# The packs have 1000, so each shop keeps coin for the inputs of its whole room, whatever it makes. In 1710 workshops so held
+# 121 coins a head of all people, and those who work 88 (examples/diagnose.rs, maps 1 and 2). Overseas merchants of about
+# 1700 had 3.8% of what they owned in cash [ref: earle-1989, Table 4.6]; no such count of craftsmen was found.
+# 1: as much as it last made. It is the plainest reading and not a measured number. Tried at 1.25 in the world of 1400 (R-034),
+# where nothing came of it.
+#
+# Set before any run of 4 maps, map 1 seen (workshops 13% of coin for 28, income a head up 4%, London 1,293 heads for 1,234).
+# Foreseen: other needs up by 1 to 3 points; hunger level or less; London level or up by half a point; shares of
+# income as before. To fear: shops that cannot start again after a bad season, and crafts more often idle.
+[market]
+reserve_output = 1.0
 
 ===== FILE: trials/bulk_ships.toml =====
 
