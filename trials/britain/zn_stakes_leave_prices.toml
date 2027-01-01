@@ -1,0 +1,10 @@
+# Coin staked in carriers as a world opens no longer counts as missing from its towns (D-140, Q-110). Lay over zl_dealers.toml.
+#
+# A town's prices go by the coin it holds against what it opened with. The carriers of the rehearsal are staked out of
+# households' coin on the first day, and the opening sum still counted that coin, so places with many carriers opened
+# poor and cheap. Found by the review at v0.30.494. No number is set: a yes or no.
+#
+# Set before any run (D-060). Foreseen: prices in the first years up by about as much as the stakes were of a town's coin,
+# most in London; little left of it after ten years.
+[traders]
+stakes_leave_prices = true

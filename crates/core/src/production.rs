@@ -529,7 +529,8 @@ impl World {
             got[k] += amount;
         }
         for (k, &(g, wanted)) in basket.iter().enumerate() {
-            if *budget > 1e-6 && got[k] < wanted {
+            let dear = self.config.people.dear_goods_wait && self.price(s, g) > self.config.goods[g].base_price * self.money_level(s);
+            if *budget > 1e-6 && got[k] < wanted && !dear {
                 let (amount, spent) = self.take(s, g, wanted - got[k], *budget);
                 *budget -= spent;
                 self.totals.spent[usize::from(owning)][g] += spent;

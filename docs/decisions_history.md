@@ -6,9 +6,19 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-140 (Stakes leave prices)
+
+v0.30.496. Found by the [review at v0.30.494](reviews/2027-01-01-incomes-and-imports-494.md). `take_fleet` staked the rehearsal's carriers out of households' coin and left `opening_money` as it was. It is a switch and not a plain repair, as the packs of 1400 and 1850 have it too and would change. On map 1 London opens at 1.01 of usual for 0.88.
+
+### D-139 (Dear goods wait)
+
+v0.30.496. From the same review. The first round, each good its share, is as before. On map 1 the poorest 37% have 11.7% of income for 11.3, and wine costs 4.9 times usual all the same.
+
 ### D-138 (Dealers live from trade)
 
 v0.30.495. From Q-110 (Where the coin goes): the richest 15% had 52 to 57% of income for England's 44. `examples/owners.rs` now parts owners' takings by source: in the fifth year 31,600 coin a day from land, **35,500 from carriers,** 3,300 interest, 1,200 markets, 800 merchants, 700 workshops. The carriers, some 6,000 mules, wagons and ships, are nobody's living: their crews were a count on paper. Trade takes 23% of all income here and took 20% in 1688, so it is not too much, but it went to the wrong people. How many live from dealing in a town follows from what trade brings there, as anyone may open a shop. **On map 1** the richest 15% then have 45 to 49% and the poorest 37% have 11, for 44 and 12, neither of which was set. Left out: crews' wages, which still go round the town by head; shops that made what they sold; and what it cost to set up.
+
+**Came (R-135, 4 maps):** services up by 3.1 to 3.9 points, land down by 1.9 to 2.8, other needs up by 2.9 to 3.6, hunger level: as foreseen. London level: foreseen to rise, and did not.
 
 ### D-137 (Servants by income)
 
@@ -49,6 +59,8 @@ v0.30.483. Found while asking why needs went unmet once the crown paid London's 
 v0.30.482. Part 4 of D-128 (The plan for 1700 to 1913), from Q-106 (Who moves, and why) and the critique's third trap. The old rule compared the mean pay of workshops, left servants and porters out, and spread newcomers over every trade, owners and farms too. Now they leave one trade and enter another. Since newcomers are no owners, the owners of a place are counted where they were supposed to be 15%. `answer` is set by two sources and not by what comes of it. **Put right after R-124 (v0.30.484):** each trade's own pay was set against the mean pay elsewhere, so London's servants left for villages where servants earn no more. The figure behind `answer` is a labourer's pay in one place against a labourer's in another, so how many go is now by place against place, and own pay says only who goes first. Left out: who marries where; who goes home, as the 8,000 are net; age, as our people have none.
 
 **Foreseen before the run to 1750 (R-127, 4 maps):** with the rule London ends below 11% of people but no lower than without it, as from about the fifth year it pays better; hunger deaths stay lower. Without or with it: coin abroad levels off near half of all coin, where the markets' purses are full, and bought goods then grow scarce; towns of 5,000 rise little above 16%, for 21 in history, as cloth is too cheap to draw hands. **Came:** London fell to 5.1% for 8.2, so that failed; towns of 5,000 held 17.1% without the rule, as foreseen; coin abroad was not looked at.
+
+**Tried again with dealers (R-136). Foreseen before the run:** it failed in R-127 because London paid too little. On map 1, with D-138 (Dealers live from trade), what one can hope to earn in London is 1.3 times the rest's in the tenth year. So London should now end higher than without the rule, at 10% of people or more by 1750, and the land lower; hunger no worse.
 
 ### D-130 (Villages told from their town)
 

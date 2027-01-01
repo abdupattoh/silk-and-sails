@@ -1,0 +1,11 @@
+# Households keep spare coin sooner than spend it on goods above their usual price (D-139, Q-110). Lay over zl_dealers.toml.
+#
+# Each good first has its share of what a household lays out. What one leaves over then went to whatever was still
+# short, at any price: clothes at 0.4 of usual left coin over, and wine at 4 to 5 times usual took it. Found by the
+# review at v0.30.494. Now the second round buys a good only while it costs no more than usual there. No number is set:
+# a yes or no. What share goes to each good is as before.
+#
+# Set before any run (D-060). Foreseen: goods from abroad at 3 times usual or less; less coin abroad; workers hold more
+# days of income; hunger less; other needs, counted by number, down a little as less wine is had, and clothes no dearer.
+[people]
+dear_goods_wait = true

@@ -234,6 +234,16 @@ since = "v0.30.486"
 why = "D-133"
 
 [[setting]]
+key = "traders.stakes_leave_prices"
+since = "v0.30.496"
+why = "D-140"
+
+[[setting]]
+key = "people.dear_goods_wait"
+since = "v0.30.496"
+why = "D-139"
+
+[[setting]]
 key = "traders.ships_keep_a_load"
 since = "v0.30.493"
 why = "D-136"

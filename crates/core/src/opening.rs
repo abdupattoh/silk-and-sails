@@ -631,6 +631,9 @@ made_by: vec![0.0; config.recipes.len()],
             let town = &mut self.settlements[t.home];
             let stake = self.config.traders.starting_cash.max(self.config.transports[t.mode].capacity * self.config.traders.capital_per_load).min(town.household_cash);
             town.household_cash -= stake;
+            if self.config.traders.stakes_leave_prices {
+                town.opening_money -= stake.min(0.9 * town.opening_money);
+            }
             self.set_up(t.home, t.mode, stake);
         }
     }

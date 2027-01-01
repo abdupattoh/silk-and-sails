@@ -30,6 +30,8 @@ fn main() {
             ];
             println!("{year:<6}{}", held.map(|(name, x): (&str, f64)| format!("{name} {:.1}%", 100.0 * x / all)).join("  "));
             let first = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
+            let rest: Vec<f64> = (0..w.settlements.len()).filter(|&s| s != first && w.settlements[s].outside.is_none() && w.settlements[s].population > 0).map(|s| w.money_level(s)).collect();
+            println!("{year:<6}prices for want or plenty of coin: {:.2} of usual in the largest town, {:.2} elsewhere", w.money_level(first), rest.iter().sum::<f64>() / rest.len().max(1) as f64);
             // What draws people, pay over all who work times the chance of a place, and what is found there.
             let mut draw = [[0.0f64; 4]; 2];
             for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {

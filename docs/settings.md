@@ -58,6 +58,8 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `moving.abroad` | section absent | section absent | - | v0.30.482 | D-131 | Share of people who leave the country for good each year, by year |
 | `merchants.for_coin` | false | false | false | v0.30.483 | D-132 | Merchants sell to their town's market only for the coin it has |
 | `merchants.from_abroad` | false | false | false | v0.30.486 | D-133 | Merchants in the ports order cargoes from markets abroad when they will sell at a gain |
+| `traders.stakes_leave_prices` | false | false | false | v0.30.496 | D-140 | Whether coin staked in carriers on the opening day is taken off what a town's prices are measured against |
+| `people.dear_goods_wait` | false | false | false | v0.30.496 | D-139 | Whether a household keeps its spare coin sooner than spend it on a good above its usual price |
 | `traders.ships_keep_a_load` | false | false | false | v0.30.493 | D-136 | Whether a ship's master keeps enough coin to fill the hold again with what they last carried, before the rest goes to owners ashore |
 | `merchants.trade_credit` | 0.0 | 0.0 | 0.0 | v0.30.489 | D-134 | How many times their own stake merchants can order abroad for before the coin comes home |
 | `countryside.trades` | section absent | section absent | - | v0.30.481 | D-130 | Trades carried on in the villages |

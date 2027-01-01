@@ -1128,6 +1128,11 @@ stands_for = "Working capital was needed in step with the vessel."
 higher = "Fuller loads."
 basis = "guess"
 
+["traders.stakes_leave_prices"]
+what = "Whether coin staked in carriers on the opening day is taken off what a town's prices are measured against."
+stands_for = "None: it mends a fault in how a world opens, which made places with many carriers poor and cheap at first."
+basis = "engine"
+
 ["traders.ships_keep_a_load"]
 what = "Whether a ship's master keeps enough coin to fill the hold again with what they last carried, before the rest goes to owners ashore."
 stands_for = "Overseas traders kept nearly all they had at work in goods, debts and ships."
@@ -1381,6 +1386,12 @@ basis = "guess"
 what = "Saving for households that build their own house."
 stands_for = "Peasants raised their own frames with neighbours' help."
 higher = "More of the poor can settle."
+basis = "guess"
+
+["people.dear_goods_wait"]
+what = "Whether a household keeps its spare coin sooner than spend it on a good above its usual price."
+stands_for = "Wine, sugar and silk were treats: a dear year was lived through without them."
+higher = "More coin kept at home, less bought from abroad."
 basis = "guess"
 
 ["people.comfort_most"]

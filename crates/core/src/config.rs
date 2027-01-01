@@ -655,6 +655,10 @@ pub struct Traders {
     /// owners of the town they lie in.
     #[serde(default)]
     pub ships_keep_a_load: bool,
+    /// Coin that leaves a town's purses for its carriers as the world opens is
+    /// taken off what its prices are measured against.
+    #[serde(default)]
+    pub stakes_leave_prices: bool,
     /// Carriers set up where there is a trade to be had and give up where
     /// there is none. Absent, their number stays `count`.
     pub grow: Option<Grow>,
@@ -768,6 +772,10 @@ pub struct People {
     pub destitute_share: f64,
     /// The most a well-off household buys, against a tier's usual goods.
     pub comfort_most: f64,
+    /// Coin left over once every good has had its share goes to those still
+    /// short only while they cost no more than usual there; the rest is kept.
+    #[serde(default)]
+    pub dear_goods_wait: bool,
     /// How many times the cost of the usual goods a budget must be before it
     /// buys more, and how much more again takes it halfway to the most.
     pub comfort_plenty: f64,
