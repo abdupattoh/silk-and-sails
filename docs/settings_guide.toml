@@ -81,6 +81,12 @@ stands_for = "People settled where they could feed themselves; barren sites were
 higher = "Fewer towns on poor ground."
 basis = "guess"
 
+["map.opens_with"]
+what = "Improvements every workshop has from the first day, by name. Left out: none."
+stands_for = "A world that begins in 1700 begins with the farming, mills and wheels of 1700, not of 1400."
+higher = "A later, abler start."
+basis = "broad"
+
 ["map.winter_food"]
 what = "Judge a site's food by the whole year, not by midsummer."
 stands_for = "Settlers judged land by whether it carried them through the winter."
@@ -1194,6 +1200,28 @@ higher = "Faster growth."
 source = "33 to 38 in 1,000 from 1400 to 1700, 33 to 36 by 1870 (section 2.2). Ours: 35 where all are fed."
 refs = ["benchmarks-2"]
 basis = "sourced"
+
+["people.births_by_pay"]
+what = "Births a year for what a day's pay buys: pairs of pay, in meals a head a day, and births. Level past both ends. Left out: births do not ask pay."
+stands_for = "Couples in north-west Europe married when they could keep a house. On poor pay they married late or never."
+higher = "More births at that pay."
+source = "England, 1541 to 1750: 29.7 births in 1,000 where pay was 0.53 of that of 1400 to 1409, 37.4 where it was 0.92. Used in a trial only."
+refs = ["wrigley-schofield-1981", "clark-2005"]
+basis = "sourced"
+
+["people.births_by_pay_years"]
+what = "The years births go by pay; 0 for no beginning or no end."
+stands_for = "From about 1750 births in England rose though pay did not, as factory and day work let people marry without waiting for a farm or a shop."
+source = "1750. Used in a trial only."
+refs = ["wrigley-schofield-1981"]
+higher = "Later."
+basis = "sourced"
+
+["people.births_by_pay_memory"]
+what = "Years over which a town's pay is remembered when people marry."
+stands_for = "Nobody weds on one good harvest."
+higher = "Births follow pay more slowly."
+basis = "guess"
 
 ["people.deaths_per_year"]
 what = "Ordinary deaths a year, as a share of the people."

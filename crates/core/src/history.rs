@@ -119,8 +119,13 @@ impl Benchmark {
 
     /// What history's figures are divided by to be set beside this world's.
     pub fn base(&self, w: &World) -> f64 {
-        let start = self.set(w).filter(|_| self.against_start).and_then(|s| {
-            let year = w.config.scenery.year as f64;
+        self.base_for(&w.config.scenery)
+    }
+
+    /// The same for a world of this region and opening year.
+    pub fn base_for(&self, scenery: &crate::config::Scenery) -> f64 {
+        let start = self.sets.get(&scenery.assets).filter(|_| self.against_start).and_then(|s| {
+            let year = scenery.year as f64;
             // Where nothing is judged, by what the study found.
             let read: Vec<(i64, f64, f64)> = s.readings.iter().map(|r| (r.0, r.1, r.1)).collect();
             let run: Vec<(i64, f64, f64)> = s.series.iter().map(|x| (x.0, x.1, x.1)).collect();

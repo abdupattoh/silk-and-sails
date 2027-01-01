@@ -859,3 +859,23 @@ file = "step5/"
 status = "under test"
 why = "D-037"
 note = "Step 5 in three parts, each alone and all together"
+
+[[setting]]
+key = "map.opens_with"
+since = "v0.30.467"
+why = "D-116"
+
+[[setting]]
+key = "people.births_by_pay"
+since = "v0.30.467"
+why = "D-115"
+
+[[setting]]
+key = "people.births_by_pay_years"
+since = "v0.30.467"
+why = "D-115"
+
+[[setting]]
+key = "people.births_by_pay_memory"
+since = "v0.30.467"
+why = "D-115"

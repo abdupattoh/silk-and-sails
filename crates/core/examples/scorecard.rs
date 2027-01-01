@@ -389,6 +389,9 @@ fn main() {
         let history = sim_core::history::benchmarks().iter().filter_map(|b| {
             let name = AS_IN_HISTORY.iter().find(|x| x.0 == b.id)?.1;
             let band = sim_core::history::along(&b.sets.get(&arms[0].scenery.assets)?.bands, (opens + *years as i64) as f64)?;
+            // What is told against the start is against that of this world.
+            let base = b.base_for(&arms[0].scenery);
+            let band = (band.0 / base, band.1 / base);
             let f = FIGURES.iter().position(|x| x.0 == name)?;
             let value = |arm: usize| mean(&done[arm * runs..(arm + 1) * runs].iter().map(|r| r[date][f]).collect::<Vec<_>>()).0;
             Some((b.id.as_str(), (0..arms.len()).map(|arm| off(value(arm), band)).collect::<Vec<_>>()))

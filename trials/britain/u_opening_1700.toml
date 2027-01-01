@@ -1,0 +1,46 @@
+# England in small as it stood in 1700: a first draft (Q-104, D-116). Lay over the British bundle;
+# it takes the place of a_opening_1400.toml.
+#
+# People: 5.20 million in 1700 [ref: broadberry-2010, Table 16]. Ours is 1 part in 4.67: 1,113,000, or
+# 11,130 heads.
+# London: over a tenth of England, or 1,110 heads and a little more [ref: campop-towns].
+# Towns of 5,000 and more: 16.3% of people [ref: wrigley-2010, Table 3.2], so some 6% beside London:
+# 670 heads. Norwich, the second, had perhaps 30,000, or 64 heads in ours [ref: campop-towns]. So 11
+# towns of 50 to 64 heads in the place itself. A town's number here takes in the farmsteads round it, some two
+# fifths, as in the opening of 1400: 85 to 110.
+# Villages: what is left, 8,870 heads, over 95 places: 93 each, 75 to 111. We have more of them than
+# in 1400, a guess, as larger ones would pass for towns (Q-101).
+# Founding: room for 32 more places, as in the opening of 1400.
+#
+# opens_with: what its own date puts before 1700 is built everywhere at the start. That is too much
+# for the newest, and a guess for all: how many farms had each is not known to us.
+#
+# NOT from 1700 yet, and wanted: stocks, tools and coin; houses; how many carriers and ships; prices.
+# All of these are the 1400 pack's. So this draft is for finding faults, and no run of it is judged.
+[scenery]
+year = 1700
+
+[map]
+settlements = 107
+opens_with = [
+    "fulling stock", "treadle spinning wheel", "convertible husbandry", "water-powered bellows",
+    "iron evaporation pans",
+]
+
+[[map.rank]]
+name = "great port"
+count = 1
+population = [1110, 1250]
+
+[[map.rank]]
+name = "market town"
+count = 11
+population = [85, 110]
+
+[[map.rank]]
+name = "village"
+count = 95
+population = [75, 111]
+
+[founding]
+max_towns = 139

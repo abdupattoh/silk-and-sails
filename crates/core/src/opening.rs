@@ -138,6 +138,14 @@ pub(crate) fn industries(config: &Config, land: &[f64], population: u32, year: i
         .collect()
 }
 
+/// The improvements a workshop opens with.
+fn gear_at_start(config: &Config, recipe: usize) -> Vec<f64> {
+    let all = &config.recipes[recipe].upgrades;
+    let built = |name: &String| config.map.opens_with.contains(name);
+    let last = all.iter().rposition(|u| built(&u.name)).map_or(0, |u| u + 1);
+    all[..last].iter().map(|u| f64::from(u8::from(built(&u.name)))).collect()
+}
+
 /// The coin a workshop just opened needs to buy inputs at half its room.
 pub(crate) fn opening_stake(config: &Config, recipe: usize, capacity: f64) -> f64 {
     reserve(config, recipe, capacity * 0.5)
@@ -362,6 +370,7 @@ impl World {
                     reference_people: population,
                     founded: 0,
                     comfort: 1.0,
+                    living: 0.0,
                     houses: (f64::from(population) / config.people.house_size).ceil(),
                     tax_paid: 0.0,
                     relief_got: 0.0,
@@ -409,7 +418,7 @@ impl World {
                             kit: 0.0,
                             natural: capacity,
                             added: 0.0,
-                            gear: Vec::new(),
+                            gear: gear_at_start(&config, recipe),
                             larder: Vec::new(),
                             unsold: 0.0,
                             owed: 0.0,

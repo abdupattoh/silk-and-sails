@@ -127,6 +127,10 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `investment.workshops.any_order` | false | false | false | v0.30.319 | D-036 | Upgrades may be taken in any order |
 | `people.growers_eat_alike` | false | false | false | v0.30.448 | D-100 | Those who grow food leave room at their own table for the foods all people like (`tier.diet`) and for the garden, and keep what they do not eat for the next day |
 | `people.diet_dearer` | 2.0 | 2.0 | 2.0 | v0.30.325 | D-037 | Times the cheapest meal a tier's `diet` food may cost before less is eaten (no pack has a `diet` yet) |
+| `map.opens_with` | [] | [] | [] | v0.30.467 | D-116 | Improvements every workshop has from the first day, by name. Left out: none |
+| `people.births_by_pay` | [] | [] | [] | v0.30.467 | D-115 | Births a year for what a day's pay buys: pairs of pay, in meals a head a day, and births. Level past both ends. Left out: births do not ask pay |
+| `people.births_by_pay_years` | 0, 0 | 0, 0 | 0, 0 | v0.30.467 | D-115 | The years births go by pay; 0 for no beginning or no end |
+| `people.births_by_pay_memory` | 0.0 | 0.0 | 0.0 | v0.30.467 | D-115 | Years over which a town's pay is remembered when people marry |
 
 ## Parts of the model a pack may leave out
 

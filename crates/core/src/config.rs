@@ -225,6 +225,10 @@ pub struct MapConfig {
     /// over `population`; with them, their counts add to `settlements`.
     #[serde(default, rename = "rank")]
     pub ranks: Vec<Rank>,
+    /// Improvements, by name, that every workshop opens with: what had long been
+    /// known by the year the world begins.
+    #[serde(default)]
+    pub opens_with: Vec<String>,
     /// What the towns are called, in the order they are founded.
     #[serde(default)]
     pub names: Vec<String>,
@@ -652,6 +656,17 @@ pub struct Roads {
 #[serde(deny_unknown_fields)]
 pub struct People {
     pub births_per_year: f64,
+    /// Births a year for what a day's pay buys: pairs of pay, in meals a head a
+    /// day, and births, joined by straight lines and level past both ends. It
+    /// takes the place of `births_per_year`. Left out: births do not ask pay.
+    #[serde(default)]
+    pub births_by_pay: Vec<[f64; 2]>,
+    /// The years births go by pay. 0 for no beginning or no end.
+    #[serde(default)]
+    pub births_by_pay_years: [i64; 2],
+    /// Years over which a town's pay is remembered when people marry.
+    #[serde(default)]
+    pub births_by_pay_memory: f64,
     pub deaths_per_year: f64,
     /// Added to the death rate in a town with no food at all.
     pub hunger_deaths_per_year: f64,
@@ -1831,6 +1846,10 @@ impl Config {
         if self.traders.markets_known < 2 {
             return Err("traders: markets_known must be at least 2".into());
         }
+        let known = |name: &String| self.recipes.iter().flat_map(|r| &r.upgrades).any(|u| u.name == *name && u.from_year <= self.scenery.year);
+        if let Some(name) = self.map.opens_with.iter().find(|n| !known(n)) {
+            return Err(format!("map: opens_with has \"{name}\", which is no improvement known by the year the world begins"));
+        }
         let p = &self.people;
         let rates = [
             p.births_per_year,
@@ -1842,6 +1861,13 @@ impl Config {
         ];
         if rates.iter().any(|&x| !(x >= 0.0 && x.is_finite())) {
             return Err("people: rates and costs cannot be negative".into());
+        }
+        let by_pay = &p.births_by_pay;
+        if by_pay.iter().flatten().any(|&x| !(x >= 0.0 && x.is_finite())) || by_pay.windows(2).any(|w| w[0][0] >= w[1][0]) {
+            return Err("people: births_by_pay must rise in pay, with no rate below 0".into());
+        }
+        if !by_pay.is_empty() && !(p.births_by_pay_memory > 0.0) {
+            return Err("people: births_by_pay needs births_by_pay_memory above 0".into());
         }
         let shares = [p.move_share, p.content, p.destitute_share, p.house_decay_per_day];
         if shares.iter().any(|x| !(0.0..=1.0).contains(x)) {

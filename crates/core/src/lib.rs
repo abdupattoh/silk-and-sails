@@ -188,6 +188,9 @@ pub struct Settlement {
     pub founded: u64,
     /// Recent share of meals eaten: what a town is known for.
     pub comfort: f64,
+    /// What a day's pay buys here, in meals a head a day, over some years.
+    /// Kept only where births go by it; 0 before the first reading.
+    pub living: f64,
     /// Roofs standing, lived in or not.
     pub houses: f64,
     /// Coin paid in tax and received as relief since the start.
@@ -289,6 +292,7 @@ impl Settlement {
             reference_people: 0,
             founded: 0,
             comfort: 0.0,
+            living: 0.0,
             houses: 0.0,
             tax_paid: 0.0,
             relief_got: 0.0,

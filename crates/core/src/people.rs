@@ -32,20 +32,45 @@ impl Settlement {
     }
 }
 
+impl People {
+    /// Births a year for each person in a town that is fed, by what a day's pay
+    /// has bought there.
+    fn births(&self, living: f64, year: i64) -> f64 {
+        let line = &self.births_by_pay;
+        let (Some(first), Some(last)) = (line.first(), line.last()) else { return self.births_per_year };
+        if living <= 0.0 || !within(self.births_by_pay_years[0], self.births_by_pay_years[1], year) {
+            return self.births_per_year;
+        }
+        let between = line.windows(2).find(|w| living >= w[0][0] && living < w[1][0]);
+        let step = |w: &[[f64; 2]]| w[0][1] + (w[1][1] - w[0][1]) * (living - w[0][0]) / (w[1][0] - w[0][0]);
+        between.map_or(if living < first[0] { first[1] } else { last[1] }, step)
+    }
+}
+
 impl World {
+    /// What a day's pay buys, in meals of the cheapest food, for each of those
+    /// who work for their living in a town.
+    fn pay_here(&self, s: usize) -> Option<f64> {
+        let meal = self.cheapest_meal(s);
+        let workers = self.settlements[s].groups.iter().enumerate().filter(|(k, _)| self.owners(s) != Some(*k));
+        let (pay, people) = workers.fold((0.0, 0.0), |sum, (_, g)| (sum.0 + g.people * g.earns, sum.1 + g.people));
+        (meal > 0.0 && people > 0.0).then(|| pay / people / meal)
+    }
+
     /// One day of growth, decline and decay. Every few weeks, moves too.
     pub(crate) fn live(&mut self) {
         let p = self.config.people.clone();
         // A deserted town keeps the name it had; it is not a fed one.
         let sickness: Vec<f64> = (0..self.settlements.len()).map(|s| self.extra_deaths(s)).collect();
         let works = &self.config.works;
+        let year = self.year();
         let deadly_years = within(p.crowding_years[0], p.crowding_years[1], self.year());
         for (town, sick) in self.settlements.iter_mut().zip(sickness).filter(|(t, _)| t.population > 0) {
             // What clean water and the like spare in ordinary years.
             let spared: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.base_deaths).product();
             town.comfort += (town.fed - town.comfort) / p.memory_days;
             let people = f64::from(town.population);
-            let born = people * p.births_per_year * town.comfort / 365.0;
+            let born = people * p.births(town.living, year) * town.comfort / 365.0;
             // What spares ordinary deaths spares the town air's too, and sewers
             // more of them.
             let cleaned: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.crowding_deaths).product();
@@ -87,6 +112,14 @@ impl World {
         self.pass_on_coin();
         self.move_lords();
         if self.day.is_multiple_of(p.review_days) {
+            if !p.births_by_pay.is_empty() {
+                let share = (p.review_days as f64 / (365.0 * p.births_by_pay_memory)).min(1.0);
+                for s in 0..self.settlements.len() {
+                    let Some(pay) = self.pay_here(s) else { continue };
+                    let town = &mut self.settlements[s];
+                    town.living += (pay - town.living) * if town.living > 0.0 { share } else { 1.0 };
+                }
+            }
             for s in 0..self.settlements.len() {
                 self.settle(s);
                 self.change_trades(s);
@@ -359,4 +392,20 @@ impl World {
 /// that a city takes no more reckoning than a small one.
 fn cohort(group: u32, population: u32) -> u32 {
     group.max(population / 500)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Config;
+
+    #[test]
+    fn births_go_by_pay_within_what_was_seen() {
+        let mut p = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap().people;
+        assert_eq!(p.births(2.0, 1500), p.births_per_year);
+        p.births_by_pay = vec![[1.0, 0.03], [2.0, 0.04]];
+        p.births_by_pay_years = [0, 1750];
+        assert_eq!([0.5, 1.0, 2.0, 9.0].map(|x| p.births(x, 1500)), [0.03, 0.03, 0.04, 0.04]);
+        assert!((p.births(1.5, 1500) - 0.035).abs() < 1e-12);
+        assert_eq!([p.births(0.0, 1500), p.births(1.0, 1800)], [p.births_per_year; 2]);
+    }
 }

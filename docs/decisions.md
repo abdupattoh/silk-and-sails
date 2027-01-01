@@ -11,6 +11,8 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-116 | A world can open later | v0.30.467 | agent | in force | `map.opens_with` names the improvements every workshop has from the first day, so a world of 1700 does not begin with the farming of 1400. A draft of England in 1700 uses it; no pack does |
+| D-115 | Births that follow pay | v0.30.467 | owner | trial, off | The owner: "great keep working", on being asked. `people.births_by_pay`: births go by what a day's pay has bought in a town, along England's own line of 1541 to 1750, and no further than was seen. Stays off unless it earns its place where it matters, after 1550 |
 | D-114 | Births and deaths from registers | v0.30.466 | owner | in force | England's ranges for births and deaths from 1550 on are the lowest and highest figure within 25 years of each date [ref: wrigley-schofield-1981]. 1400 to 1450 stays as it was, without a source |
 | D-113 | History as lines through time | v0.30.465 | owner | in force | History is drawn through the years where a run of figures exists, and a chart without any is left out. A violet line at 1 on every ratio. Three new charts: price of grain, cloth made, iron and coal made |
 | D-112 | A history for each map | v0.30.463 | agent | in force | Programs that compare maps give each its own history of misfortune (`Config::on_map`). Until now all maps of a run met plague, war and fire within two weeks of the same dates, so the spreads printed before R-099 are too small. The engine and the packs are untouched |

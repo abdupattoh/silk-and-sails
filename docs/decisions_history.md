@@ -6,6 +6,14 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-116 (A world can open later)
+
+Asked by the owner's question whether later eras should come first ([answer](reviews/2027-01-01-which-era-first.md)). A world that began in 1700 had every farm, mill and wheel of 1400 and would spend decades putting in what England had long had. **Built:** a list of improvements by name that every workshop opens with; one not known by the opening year is refused. No rule for how far each had spread, as no source we hold says. **Used by** `trials/britain/u_opening_1700.toml` only, a draft (Q-104 (What England was in 1700)).
+
+### D-115 (Births that follow pay)
+
+From Q-103 (Births that follow pay). **The line** is births [ref: wrigley-schofield-1981] on a day's pay in goods, mean of farm and building labourers [ref: clark-2005], at 42 dates from 1541 to 1750: 19.6 births more for a pay of 1 (1400 to 1409), standard error 3.4. Between the lowest pay seen, 0.53, and the highest, 0.92, births go from 29.7 to 37.4; past both they are level. **One change of units:** pay of 1 is 1.36 meals a head a day here, as the middle town earned in the first ten years. **Guessed:** five years of memory. Towns go by their own pay, where England's line is the whole country's through time, so that it also holds between places is taken on trust. Judged by R-102.
+
 ### D-114 (Births and deaths from registers)
 
 Asked whether to set the ranges anew from the run of Wrigley and Schofield, the owner: "yes, since we have a ref." **The rule,** so that no number is ours: the lowest and highest of the five-yearly figures within 25 years of each date. Births at 1800 go from about 32 to 36 up to 36 to 42; births at 1650 come down to 27 to 32; deaths at 1700 and 1750 widen to 26 to 35, as both hold a bad year. **Not changed:** 1400 and 1450, before registers, and the mainland. Scores of British runs of before v0.30.466 were counted by the old ranges at 1600 and later; those at 1450 and before do not change.

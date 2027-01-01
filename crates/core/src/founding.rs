@@ -96,6 +96,7 @@ impl World {
             reference_people: party,
             founded: self.day,
             comfort,
+            living: 0.0,
             houses: (movers / p.house_size).ceil(),
             tax_paid: 0.0,
             relief_got: 0.0,

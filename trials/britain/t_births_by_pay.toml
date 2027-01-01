@@ -1,0 +1,18 @@
+# Births go by what a day's pay buys, as they did in England from 1541 to 1750 (Q-103, D-115).
+#
+# The line: births in 1,000 [ref: wrigley-schofield-1981] against a day's pay in goods, the mean of farm
+# and building labourers, 1 being 1400 to 1409 [ref: clark-2005], 42 dates five years apart. Slope 19.6
+# births for a pay of 1, standard error 3.4; points lie 2.0 from it. Pay was seen from 0.53, with 29.7
+# births, to 0.92, with 37.4; past those ends it is level, as nobody saw more.
+# What pay of 1 is here: 1.36 meals a head a day, the middle town's over the first ten years of 4 maps,
+# before this rule was on. So 0.53 is 0.72 meals and 0.92 is 1.25. This is a change of units, not a fit.
+# births_by_pay_years: to 1750, for after it births rose where pay did not.
+# births_by_pay_memory: 5 years, as each of the figures is a mean of five. A guess for how long people
+# wait to marry: lags of 0 to 40 years fit about as well.
+#
+# Set before its run (D-060). Foreseen: more births in 1400 to 1440, not fewer, as pay was good; people
+# further above England's. It is meant for the crowded years after 1550, which a short run from 1400 cannot show.
+[people]
+births_by_pay = [[0.72, 0.0297], [1.25, 0.0374]]
+births_by_pay_years = [0, 1750]
+births_by_pay_memory = 5.0
