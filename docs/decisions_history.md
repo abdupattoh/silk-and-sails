@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-145 (The app's England renewed)
+
+v0.30.507. Thirteen layers went from `world_1700_next.txt` to `world_1700.txt`: pay of each trade's own, rents by date, relief, fish as caught, the crown in London, town and country, merchants for coin, servants by income, dealers, thrift, moving, and London's rents. They passed on 8 maps, 4 of them not looked at before (R-143). Known faults that go with it: other needs 72% met, home goods at half their usual price, 11 to 13% too many on the land. The packs of 1400 and 1850 are as they were.
+
 ### D-144 (Shops keep what they use)
 
 v0.30.506. From Q-110 (Where the coin goes): all who go hungry lack coin, and the most coin lies in workshops. What is foreseen for R-144 stands in the trial file. On map 1 the richest 15% have 50 to 51% of income with London's rents, for 46 to 48 before them, and this does not change it.
@@ -16,7 +20,7 @@ v0.30.499. First piece of part 5 of D-128 (The plan for 1700 to 1913), from Q-09
 
 **Foreseen before R-140 (4 maps, to 1750, over D-141 (Moving counted alike), and without D-142 after R-139):** London 9 to 11% of people in 1750; towns of 5,000 at 20% or more; population nearer history, as some go abroad; hunger no worse. **Came (R-140):** all four as foreseen: London 9.3%, towns 22.0%, people inside their band, hunger level. Not foreseen: other needs down by 3.5 to 4.4 points at every date, as coin leaves the villages. Kept, with moving.
 
-**Foreseen before R-143 (the same as R-140 on 8 maps, 4 of them new):** the miss from history 4 to 6% at every date, London 9 to 10.5%, people and towns inside their bands, hunger 0.4 or less; other needs down by about 4 points.
+**Foreseen before R-143 (the same as R-140 on 8 maps, 4 of them new):** the miss from history 4 to 6% at every date, London 9 to 10.5%, people and towns inside their bands, hunger 0.4 or less; other needs down by about 4 points. **Came (R-143):** every one as foreseen.
 
 ### D-142 (Each kind of vehicle)
 

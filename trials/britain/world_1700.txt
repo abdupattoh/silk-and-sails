@@ -36,3 +36,16 @@ trials/britain/v_farming_of_1700.toml
 trials/britain/w_mouths_fed_again.toml
 trials/britain/x_trades_of_1700.toml
 trials/britain/z_trade_of_1700.toml
+trials/britain/za_wages_of_their_own.toml
+trials/britain/h_rents_by_date.toml
+trials/britain/zb_relief_to_the_hungry.toml
+trials/britain/zc_relief_as_england_gave.toml
+trials/britain/zd_fish_as_caught.toml
+trials/britain/zd2_crown_in_london.toml
+trials/britain/ze_town_and_country.toml
+trials/britain/zg_merchants_for_coin.toml
+trials/britain/zk_servants_by_income.toml
+trials/britain/zl_dealers.toml
+trials/britain/zm_dear_goods_wait.toml
+trials/britain/zo_moving_counted_alike.toml
+trials/britain/zq_rents_in_london.toml
