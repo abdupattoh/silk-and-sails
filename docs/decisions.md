@@ -11,8 +11,9 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-141 | Moving counted alike | v0.30.497 | agent | trial, off | `moving.answer` is 0.0113 and not 0.0046: its sum took London as 0.61 of all that is heard, where the engine has it as 0.25. And the penniless are no longer turned back, which counted one obstacle twice. `zo_moving_counted_alike.toml` |
 | D-140 | Stakes leave prices | v0.30.496 | agent | trial, off | `traders.stakes_leave_prices`: coin staked in carriers on the first day no longer counts as missing from a town, which opened London 12% too cheap. `zn_stakes_leave_prices.toml` |
-| D-139 | Dear goods wait | v0.30.496 | agent | trial, off | `people.dear_goods_wait`: spare coin is kept sooner than spent on goods above their usual price. `zm_dear_goods_wait.toml` |
+| D-139 | Dear goods wait | v0.30.496 | agent | trial, off | In the next layers. `people.dear_goods_wait`: spare coin is kept sooner than spent on goods above their usual price. `zm_dear_goods_wait.toml` |
 | D-138 | Dealers live from trade | v0.30.495 | agent | trial, off | `service.dealers`: shopkeepers and small traders are a trade of their own and get 42% of what carriers, markets and merchants gain, all of which went to owners. Both numbers are from the table of 1688 [ref: england-1688]. `zl_dealers.toml` |
 | D-137 | Servants by income | v0.30.493 | agent | trial, off | `of_income` on a service: the better-off lay out 9% of income on servants, from 1.9 servants a house and what middling families spent [ref: earle-1989, Tables 8.4, 10.1 and 10.2]. It sets a source where a fixed number of servings stood, so it is no tuning as D-043 (No more tuning of services) forbids. `zk_servants_by_income.toml` |
 | D-136 | Ships keep a load | v0.30.493 | agent | trial, off | `traders.ships_keep_a_load`: a ship's master keeps enough coin to fill the hold again. Nine ships in ten were at the limit of 3 coins a unit of hold, and owners took 7,000 to 11,000 a day out of them (Q-110 (Where the coin goes)). `zj_ships_keep_a_load.toml` |

@@ -42,6 +42,8 @@ fn main() {
                 *x = [x[0] + w.hope(s) * n, x[1] + n, x[2] + pay, x[3] + heads];
             }
             let show = |x: [f64; 4]| format!("hope {:.2}, services pay {:.2}", x[0] / x[1].max(1e-9), x[2] / x[3].max(1e-9));
+            let t = &w.settlements[first];
+            println!("{year:<6}the largest town: {} people of {}; so far born {}, died {}, came {}, went {}", t.population, w.settlements.iter().map(|t| t.population).sum::<u32>(), t.born, t.died, t.moved_in, t.moved_out);
             println!("{year:<6}first: {}; rest: {}", show(draw[0]), show(draw[1]));
             for (name, here) in [("first", true), ("rest", false)] {
                 let mut sums = [[0.0f64; 3]; 2];

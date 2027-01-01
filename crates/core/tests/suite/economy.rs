@@ -1142,7 +1142,7 @@ fn houses_without_upkeep_decay() {
 #[test]
 fn a_service_must_say_what_calls_for_it() {
     let text = PACKS[1].replace("per_load = 1.0", "");
-    assert!(Config::parse(&text).is_err_and(|e| e.contains("one of demand, per_load, houses or post")));
+    assert!(Config::parse(&text).is_err_and(|e| e.contains("one of demand, per_load, houses, post or dealers")));
 }
 
 #[test]

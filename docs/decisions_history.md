@@ -6,6 +6,12 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-141 (Moving counted alike)
+
+v0.30.497. Part 4 of D-128 (The plan for 1700 to 1913), after R-136 (Moving with dealers) failed. London's pay was then better by a logarithm of 0.4 to 0.55, near the 0.565 of history, and still only 37 heads came in ten years on map 1, for 145 by the old rule. Counted one by one: (1) the sum behind `answer` used London's share of towns of 5,000 and more, and the engine hears of every small town; (2) of 162 who would have gone to London with that put right, 57 were sent back as their trade's purse was empty, and about 24 were drawn from trades with less than one head. `answer` is from the number who came, so neither should be taken off again. With all three put right 130 of 145 get there.
+
+**Foreseen before R-140 (4 maps, to 1750):** London gains some 11 to 15 heads a year and loses 10 by deaths over births, so it about keeps its share, 8 to 9% of people, and does not reach the 10 to 11 of history; the land 1 to 2 points lower; hunger no worse.
+
 ### D-140 (Stakes leave prices)
 
 v0.30.496. Found by the [review at v0.30.494](reviews/2027-01-01-incomes-and-imports-494.md). `take_fleet` staked the rehearsal's carriers out of households' coin and left `opening_money` as it was. It is a switch and not a plain repair, as the packs of 1400 and 1850 have it too and would change. On map 1 London opens at 1.01 of usual for 0.88.
@@ -13,6 +19,10 @@ v0.30.496. Found by the [review at v0.30.494](reviews/2027-01-01-incomes-and-imp
 ### D-139 (Dear goods wait)
 
 v0.30.496. From the same review. The first round, each good its share, is as before. On map 1 the poorest 37% have 11.7% of income for 11.3, and wine costs 4.9 times usual all the same.
+
+**Foreseen before R-137 and R-138 (4 maps, to 1730):** on its own it does little. But people want all the wine there is at any price, so when ships or credit brought more, more was spent on it and less at home (R-132, R-133). With this rule what goes on it is held to its share, so D-136 (Ships keep a load) laid over it should now make goods from abroad cheaper, 3.5 times usual or less, with other needs level or up and London no lower.
+
+**Came (R-137):** better than foreseen: other needs up by 2 points, London from 8.6 to 9.3% of people in 1730, fewer dead of hunger in 1710. Goods from abroad no cheaper, as foreseen. Kept.
 
 ### D-138 (Dealers live from trade)
 
@@ -60,7 +70,7 @@ v0.30.482. Part 4 of D-128 (The plan for 1700 to 1913), from Q-106 (Who moves, a
 
 **Foreseen before the run to 1750 (R-127, 4 maps):** with the rule London ends below 11% of people but no lower than without it, as from about the fifth year it pays better; hunger deaths stay lower. Without or with it: coin abroad levels off near half of all coin, where the markets' purses are full, and bought goods then grow scarce; towns of 5,000 rise little above 16%, for 21 in history, as cloth is too cheap to draw hands. **Came:** London fell to 5.1% for 8.2, so that failed; towns of 5,000 held 17.1% without the rule, as foreseen; coin abroad was not looked at.
 
-**Tried again with dealers (R-136). Foreseen before the run:** it failed in R-127 because London paid too little. On map 1, with D-138 (Dealers live from trade), what one can hope to earn in London is 1.3 times the rest's in the tenth year. So London should now end higher than without the rule, at 10% of people or more by 1750, and the land lower; hunger no worse.
+**Tried again with dealers (R-136). Foreseen before the run:** it failed in R-127 because London paid too little. On map 1, with D-138 (Dealers live from trade), what one can hope to earn in London is 1.3 times the rest's in the tenth year. So London should now end higher than without the rule, at 10% of people or more by 1750, and the land lower; hunger no worse. **Came:** London 5.4% for 8.6 in 1750 and the land level, so it failed again; hunger no worse. The fault was in our own sum and rule: D-141 (Moving counted alike).
 
 ### D-130 (Villages told from their town)
 

@@ -371,10 +371,11 @@ impl World {
                 // Next to no pay at home counts as a tenth of what is hoped for.
                 let gap = |own: f64| (hope[to] / own.max(hope[to] / 10.0)).ln().max(0.0);
                 let going = people * m.answer * review * gap(hope[from]) * weight / all.max(1e-9);
-                // Who goes is by how much each stands to gain.
-                let gain: f64 = groups.iter().map(|g| g.people * gap(g.earns)).sum();
+                // Who goes is by how much each stands to gain, of trades with a head to send.
+                let gains = || groups.iter().enumerate().filter(|(_, g)| g.people >= 1.0).map(|(k, g)| (k, g.people * gap(g.earns)));
+                let gain: f64 = gains().map(|x| x.1).sum();
                 if gain > 0.0 {
-                    ways.extend(groups.iter().enumerate().map(|(k, g)| (going * g.people * gap(g.earns) / gain, k, Some((to, days)))));
+                    ways.extend(gains().map(|(k, x)| (going * x / gain, k, Some((to, days)))));
                 }
             }
             let total: f64 = ways.iter().map(|x| x.0).sum();
@@ -406,10 +407,11 @@ impl World {
             town.moved_out += 1;
             return;
         };
-        let journey = f64::from(days) * p.travel_cost_per_day;
+        // Who has not the cost of the way walks it with what they have: how many go is
+        // counted from those who came, so they are not held back again here.
+        let journey = (f64::from(days) * p.travel_cost_per_day).min(purse);
         let (size, empty, own) = (p.house_size, p.empty_house_cost, p.own_labour);
-        // Who cannot pay the way stays.
-        if purse < journey || self.turned_away(to) {
+        if self.turned_away(to) {
             return;
         }
         let starts = self.starts(to);
@@ -610,6 +612,15 @@ mod tests {
         assert!(w.settlements[0].population > here && people(&w) == all);
         assert!((w.total_money() - coin).abs() < 1e-6);
         assert_eq!((of(&w, farm), of(&w, owners)), before);
+        // The penniless walk there all the same.
+        let here = w.settlements[0].population;
+        for s in 1..w.settlements.len() {
+            w.settlements[s].groups.iter_mut().for_each(|g| g.purse = 0.0);
+            let left = std::mem::take(&mut w.settlements[s].household_cash);
+            w.settlements[s].treasury += left;
+        }
+        w.seek_pay();
+        assert!(w.settlements[0].population > here && (w.total_money() - coin).abs() < 1e-6);
         // Abroad they go from everywhere, and leave their coin behind.
         w.config.moving = Some(crate::config::Moving { answer: 0.0, abroad: vec![(1400, 1.0)] });
         w.seek_pay();

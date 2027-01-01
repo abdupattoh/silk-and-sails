@@ -1,0 +1,16 @@
+# Moving for hope of pay, with its one figure put right (D-141, part 4 of the roadmap). Lay over zm_dear_goods_wait.toml, in place
+# of zf_moving_for_pay.toml.
+#
+# answer: as in zf, London took in 1.6 in 1,000 of all people a year for good [ref: wrigley-1967], for a gap in pay whose
+# logarithm was 0.565 [ref: boe-millennium, sheet A47]. What was wrong is the third number, London's share of all that is
+# heard. There it was 0.61, London among towns of 5,000 and more. But the engine hears of every small town too, and
+# London is then 0.25 of it: read on map 1 in years 2 to 10, each place by its people (0.247 to 0.256).
+# 0.0016 / 0.565 / 0.25 = 0.0113 a year. It is a measure of the engine's own weights, and not of how London fares.
+# abroad: as in zf [ref: boe-millennium, sheet A19c].
+#
+# Set before any run (D-060). Foreseen: London's pay is better by a logarithm of about 0.5, so some 15 heads a year come, for
+# 4 with zf and 15 by the old rule. It loses 10 a year by deaths over births. So it keeps its share of people, 8 to
+# 9%, and does not rise to the 10 to 11 of history (a point more of each where zm has been laid first); the land 1 to 2 points lower; hunger no worse.
+[moving]
+answer = 0.0113
+abroad = [[1700, 0.00089], [1750, 0.00098], [1800, 0.00057], [1850, 0.0015], [1870, 0.00123]]
