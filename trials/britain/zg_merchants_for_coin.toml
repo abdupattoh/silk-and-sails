@@ -1,0 +1,12 @@
+# Merchants sell to their town's market for coin and not on credit (D-132, Q-110). Lay over ze_town_and_country.toml.
+#
+# A town's market may owe makers and carriers without end, and merchants too. So they sold it dear what it could
+# not pay for, bought it back cheap once the price had fallen, and every household of the town was made to clear the
+# debt: in London's seventh year its market owed 479,000 and its merchants held 491,000, a tenth of all coin
+# (map 1). Households' part of all coin fell from 33% to 15% in eight years. Nobody goes on selling dear to a house
+# that cannot pay. No number is set: a yes or no.
+#
+# Set before any run (D-060). Foreseen: households hold a quarter of all coin or more after ten years; other needs
+# met up by 3 points or more; London up; prices swing more from month to month, as less is brought out when dear.
+[merchants]
+for_coin = true

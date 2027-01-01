@@ -895,6 +895,11 @@ stands_for = "Carriers' hire, tolls on the way and loss in transit."
 higher = "More expensive long trade."
 basis = "guess"
 
+["merchants.for_coin"]
+what = "Merchants sell to their town's market only for the coin it has."
+stands_for = "Corn factors and cloth merchants knew who was good for the money, and kept their goods from those who were not."
+basis = "engine"
+
 ["merchants.payout_days"]
 what = "How often merchants pay out."
 stands_for = "Merchants' households spent, built and married on the profits."

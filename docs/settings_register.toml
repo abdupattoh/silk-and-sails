@@ -224,6 +224,11 @@ since = "v0.30.482"
 why = "D-131"
 
 [[setting]]
+key = "merchants.for_coin"
+since = "v0.30.483"
+why = "D-132"
+
+[[setting]]
 key = "countryside.trades"
 since = "v0.30.481"
 why = "D-130"

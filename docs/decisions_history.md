@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-132 (Merchants sell for coin)
+
+v0.30.483. Found while asking why needs went unmet once the crown paid London's owners (Q-110). `examples/owners.rs` shows who holds all coin: households 33% in the second year and 15 in the tenth, warehouses 0 and then 24, town markets 4 and then 9 in debt. The warehouses' coin and the markets' debt are the same coin: merchants sold to a market that borrowed to buy, prices fell, they bought back. Losses of a market are made good by its households. So they now sell only for coin the market holds.
+
 ### D-131 (Moving for hope of pay)
 
 v0.30.482. Part 4 of D-128 (The plan for 1700 to 1913), from Q-106 (Who moves, and why) and the critique's third trap. The old rule compared the mean pay of workshops, left servants and porters out, and spread newcomers over every trade, owners and farms too. Now they leave one trade and enter another. Since newcomers are no owners, the owners of a place are counted where they were supposed to be 15%. `answer` is set by two sources and not by what comes of it. Left out: who marries where; who goes home, as the 8,000 are net; age, as our people have none.

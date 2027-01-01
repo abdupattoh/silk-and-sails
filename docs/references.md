@@ -172,4 +172,4 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 388 settings, 21 are from sources, 5 have a source they do not fit yet, 81 rest on general knowledge, 242 are guesses, and 39 are devices of the model.
+Of 389 settings, 21 are from sources, 5 have a source they do not fit yet, 81 rest on general knowledge, 242 are guesses, and 40 are devices of the model.

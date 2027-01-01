@@ -1044,6 +1044,10 @@ pub struct Dealing {
     /// need.
     #[serde(default = "a_month")]
     pub payout_days: u64,
+    /// They sell to their town's market only for the coin it has, and not on
+    /// credit as makers and carriers do.
+    #[serde(default)]
+    pub for_coin: bool,
 }
 
 impl Export {

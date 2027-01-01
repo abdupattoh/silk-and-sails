@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-132 | Merchants sell for coin | v0.30.483 | agent | trial, off | `merchants.for_coin`: they no longer sell on credit to their own town's market, which drew a tenth of all coin out of households (Q-110 (Where the coin goes)). `zg_merchants_for_coin.toml` |
 | D-131 | Moving for hope of pay | v0.30.482 | owner | trial, off | New rule `[moving]`: each trade weighs its pay against what is hoped for elsewhere; newcomers start as servants, labourers or where hands are wanted, never as owners or on the land; some leave the country. How strongly is from London's 8,000 a year. `zf_moving_for_pay.toml` |
 | D-130 | Villages told from their town | v0.30.481 | owner | trial, off | New rule `[countryside]`: in a district spinners, weavers, smiths, shoemakers and miners live in villages, bakers, tailors and porters in town, and who serves, builds or owns is shared in step. Mills bring trades to town. Towns of 1700 are then counted by what they are, without a list. `ze_town_and_country.toml` |
 | D-129 | The crown spends in London | v0.30.481 | owner | trial, off | New rule `[crown]`: of all the realm takes, interest goes to owners in the capital and pay for court and offices to its people, by date [ref: boe-millennium, sheet A27] [ref: brewer-1989]. The rest, for army and navy, goes over the land as before. `zd2_crown_in_london.toml` |
