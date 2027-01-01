@@ -67,6 +67,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `crown.interest` | section absent | section absent | - | v0.30.481 | D-129 | Share of the realm's takings paid as interest to owners in the capital, by year |
 | `crown.offices` | section absent | section absent | - | v0.30.481 | D-129 | Share of the realm's takings paid to the capital's people for court and offices, by year |
 | `ownership.tithe_by_year` | [] | [] | [] | v0.30.433 | D-088 | The tithe and landlords' share of what land earns, by date, in place of one share for all time |
+| `ownership.rent_in_capital` | 0.0 | 0.0 | 0.0 | v0.30.499 | D-143 | The part of the coin owners have from the land that is spent in the realm's capital |
 | `ownership.tithe_at_home` | 0.0 | 0.0 | 0.0 | v0.30.432 | D-085 | The part of the tithe and landlords' rents that goes to the owning households of the place itself, not to the lord's town |
 | `ownership.tithe_in_kind` | false | false | false | v0.30.396 | Q-066 | The tithe of grain leaves as sheaves, is carted to the lord's town and sold there |
 | `people.garden_share` | 0.0 | 0.0 | 0.0 | v0.30.400 | Q-071 | Share of its meals a household takes from its own garden, after what it set by of its own harvest |

@@ -1603,6 +1603,14 @@ stands_for = "The parson, the squire and the abbey nearby. Tithe was the parish'
 higher = "More coin in the villages, and a smaller seat."
 basis = "broad"
 
+["ownership.rent_in_capital"]
+what = "The part of the coin owners have from the land that is spent in the realm's capital."
+stands_for = "Lords, baronets, knights and esquires took houses in London's West End for the sittings of parliament and the courts, and spent their rents there."
+higher = "A richer and larger capital, and less coin in the villages."
+source = "The 4,626 families from lords to esquires had £4.6 million a year in 1688. That half of it was spent in London is a guess."
+refs = ["england-1688", "earle-1989"]
+basis = "broad"
+
 ["ownership.tithe_by_year"]
 what = "The tithe and landlords' share of what land earns, by date, in place of one share for all time."
 stands_for = "Rents fell when people were few after the Black Death and rose as they pressed on the land again."

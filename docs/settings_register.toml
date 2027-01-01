@@ -279,6 +279,11 @@ since = "v0.30.433"
 why = "D-088"
 
 [[setting]]
+key = "ownership.rent_in_capital"
+since = "v0.30.499"
+why = "D-143"
+
+[[setting]]
 key = "ownership.tithe_at_home"
 since = "v0.30.432"
 why = "D-085"

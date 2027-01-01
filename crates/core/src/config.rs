@@ -1259,6 +1259,10 @@ pub struct Ownership {
     /// line from one reading to the next, and level outside them.
     #[serde(default)]
     pub tithe_by_year: Vec<(i64, f64)>,
+    /// What part of the coin owners have from the land is spent in the realm's
+    /// capital, by the great families who live there for part of the year.
+    #[serde(default)]
+    pub rent_in_capital: f64,
     /// The tithe of what keeps, grain above all, is taken as sheaves and carted
     /// to the seat to be sold there. Without it the farm sells all, and coin goes.
     #[serde(default)]
@@ -2225,6 +2229,9 @@ impl Config {
             let dated = &o.tithe_by_year;
             if dated.windows(2).any(|p| p[0].0 >= p[1].0) || dated.iter().any(|x| !(0.0..=1.0 - o.land_rent).contains(&x.1)) {
                 return Err("ownership: tithe_by_year needs its years in order, and shares from 0 to what land_rent leaves".into());
+            }
+            if !(0.0..=1.0).contains(&o.rent_in_capital) {
+                return Err("ownership: rent_in_capital must be from 0 to 1".into());
             }
             if !([o.capital_share, o.land_rent, o.tithe, o.tithe_at_home].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
                 return Err("ownership: capital_share, land_rent, tithe and tithe_at_home must be from 0 to 1, rent and tithe together no more".into());

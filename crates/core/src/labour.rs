@@ -135,6 +135,17 @@ impl World {
         }
     }
 
+    /// The part of rents, in coin the households of a place hold, that its great
+    /// families spend in the capital. Returns what was sent.
+    fn rent_to_capital(&mut self, s: usize, rent: f64) -> f64 {
+        let share = self.config.ownership.as_ref().map_or(0.0, |o| o.rent_in_capital);
+        let Some(seat) = self.lords.first().map(|l| l.seat).filter(|&c| share > 0.0 && c != s && self.settlements[c].population > 0) else { return 0.0 };
+        let sent = (rent * share).clamp(0.0, self.settlements[s].household_cash.max(0.0));
+        self.hand(Holder::Households(s), Holder::Households(seat), sent);
+        self.to_owners(seat, sent, crate::From::Land);
+        sent
+    }
+
     /// The lord whose land a town stands on: the one seated nearest.
     pub(crate) fn landlord(&self, s: usize) -> Option<usize> {
         if self.settlements[s].outside.is_some() {
@@ -554,6 +565,7 @@ impl World {
         group.purse += own;
         group.takings += own;
         let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
+        let owned = if land { owned - self.rent_to_capital(s, owned) } else { owned };
         self.to_owners(s, owned, if land { crate::From::Land } else { crate::From::Works });
     }
 
@@ -900,5 +912,21 @@ mod crowded_crafts {
         w.settlements[s].groups.iter_mut().for_each(|g| g.earns = 1.0);
         w.reckon(s);
         assert!(w.settlements[s].service_wanted[i] > wanted);
+    }
+
+    #[test]
+    fn part_of_the_rents_is_spent_in_the_capital_and_no_coin_is_made() {
+        let layer = include_str!("../../../trials/britain/zq_rents_in_london.toml");
+        let mut c = Config::parse_layers(include_str!("../../../packs/northern_1400.toml"), &[layer]).unwrap();
+        c.labour.settle_days = 0;
+        let mut w = World::new(c);
+        let seat = w.lords[0].seat;
+        let s = (0..w.settlements.len()).find(|&s| s != seat && w.settlements[s].outside.is_none() && w.settlements[s].household_cash > 100.0).unwrap();
+        let o = w.owners(seat).unwrap();
+        let (all, purse) = (w.total_money(), w.settlements[seat].groups[o].purse);
+        assert!((w.rent_to_capital(s, 100.0) - 19.0).abs() < 1e-9);
+        assert!((w.settlements[seat].groups[o].purse - purse - 19.0).abs() < 1e-9 && (w.total_money() - all).abs() < 1e-6);
+        // What is earned there stays there.
+        assert_eq!(w.rent_to_capital(seat, 100.0), 0.0);
     }
 }
