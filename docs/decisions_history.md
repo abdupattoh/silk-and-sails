@@ -18,6 +18,8 @@ v0.30.498. Part 2 of D-128 (The plan for 1700 to 1913), from Q-110 (Where the co
 
 **Foreseen before R-139 (4 maps, to 1750):** as the trial file has it, and, from map 1, other needs up by 3 points or more and London by a point. **Came (R-139):** goods from abroad cheaper by a third, as foreseen. The rest failed: hunger up at every date and about double or more in 1710 and 1750, other needs down by 3 points and London by half a point in 1750, holds emptier. Map 1 had been looked at for incomes and prices and not for hunger. Not kept. To look at: whether ships carry food away from the poor, and what services lose as carriers' profits, which feed dealers, fall.
 
+**Tried again with moving and London's rents (R-142).** `examples/diagnose.rs` on maps 1 and 2 in 1710: no meal is missed for want of food on sale, all for want of coin, by spinners, tailors, servants and weavers most. With more ships 2.6% of meals are missed for 3.0, and hunger deaths are 0.2 for 0.3. In R-139 whoever lost work by cheaper imports had nowhere to go. **Foreseen before the run (4 maps, to 1750):** goods from abroad 2.5 times usual or less; hunger level; other needs up by 2 points or more; London a little smaller, but 9% or more; the miss from history 5% or less. If hunger is up at two dates or more, it stays off.
+
 ### D-141 (Moving counted alike)
 
 v0.30.497. Part 4 of D-128 (The plan for 1700 to 1913), after R-136 (Moving with dealers) failed. London's pay was then better by a logarithm of 0.4 to 0.55, near the 0.565 of history, and still only 37 heads came in ten years on map 1, for 145 by the old rule. Counted one by one: (1) the sum behind `answer` used London's share of towns of 5,000 and more, and the engine hears of every small town; (2) of 162 who would have gone to London with that put right, 57 were sent back as their trade's purse was empty, and about 24 were drawn from trades with less than one head. `answer` is from the number who came, so neither should be taken off again. With all three put right 130 of 145 get there.
@@ -28,7 +30,7 @@ v0.30.497. Part 4 of D-128 (The plan for 1700 to 1913), after R-136 (Moving with
 
 v0.30.496. Found by the [review at v0.30.494](reviews/2027-01-01-incomes-and-imports-494.md). `take_fleet` staked the rehearsal's carriers out of households' coin and left `opening_money` as it was. It is a switch and not a plain repair, as the packs of 1400 and 1850 have it too and would change. On map 1 London opens at 1.01 of usual for 0.88.
 
-**Foreseen before R-141 (4 maps, to 1730, over the world with moving and London's rents):** home goods a little dearer in 1710, little left by 1730; London no lower; the miss from history within a point either way.
+**Foreseen before R-141 (4 maps, to 1730, over the world with moving and London's rents):** home goods a little dearer in 1710, little left by 1730; London no lower; the miss from history within a point either way. **Came (R-141):** home goods no dearer, so that failed; London level and the miss within a point. It wears off within ten years. Left off.
 
 ### D-139 (Dear goods wait)
 
