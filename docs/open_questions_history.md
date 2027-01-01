@@ -91,6 +91,8 @@ Raised at v0.30.481 by R-122. First asked as why owners' coin lies idle. **It do
 
 **What keeps home goods cheap (v0.30.486).** `examples/prices.rs`, map 1, year 7. Of what was wanted, had: clothes 85%, tools 88, shoes 77, salt 74, and all the rest was short for want of coin; wine and groceries 44%, linen and silk 54, short by half for want of goods. Households spent some 110,000 coin a day, 32,000 of it on those two; some 9,000 reached the sellers abroad. All merchants of the ports open with about 85,000 coin (15 a head, and no more than 1.25 times that is kept), which over 40 days out and home pays for some 2,000 a day, home trade included. So letting them order (D-133 (Merchants order cargoes from abroad)) could not fill the gap, and made needs worse. Next: the merchants' capital of 1700 from a source, before the rule is judged again.
 
+**Incomes set against 1688 (v0.30.494, map 1).** Lindert and Williamson's revision of Gregory King's table, by head [ref: england-1688]: reckoned by us, the poorest 18% of people had 3.8% of income, the poorest 37% 12.1, the richest 15% 44.4, Gini 0.45. Ours, by trade and place, in years 2, 5, 7 and 10: 2.9 to 2.5%, 9.3 to 8.7, 53 to 57, Gini 0.55 to 0.57. Ours splits trades by place, which alone raises it a little. Income a head falls from 16.3 coin a day to 11.5 in those years. The table is a check and not a thing to fit: owners' takings are to be set by their own sources.
+
 ### Q-109 (Who kept the poor)
 
 Raised at v0.30.477 by R-116 and R-118: hunger returns as soon as people live on their own pay. Wanted: poor relief by amount and date, from parish returns. See also Q-087 (Relief before the Poor Law).

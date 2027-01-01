@@ -165,6 +165,12 @@ read = "memory"
 gives = "The tobacco trade passed from many small traders to few large houses with capital and credit."
 wanted = "The paper, for how large a house's cargoes were and what share of trade went on commission"
 
+[england-1688]
+cite = "'England and Wales, 1688', from the social tables of Branko Milanovic, Peter Lindert and Jeffrey Williamson (Global Price and Income History Group): the revision by Lindert and Williamson (1982) of Gregory King's table, by head"
+url = "https://gpih.ucdavis.edu/files/BLW/England_and_Wales_1688.doc"
+read = "full"
+gives = "People and income a head of 31 social groups in 1688; 9.57 pounds a head on the whole. Cottagers and paupers, 18% of people, had 2 pounds; labourers, as many, 4.3; temporal lords 151.5."
+
 [earle-1989]
 cite = "Peter Earle, The Making of the English Middle Class: Business, Society and Family Life in London, 1660-1730 (1989)"
 url = "https://publishing.cdlib.org/ucpressebooks/public/book/the-making-of-the-english-middle-class-business-society-and-family-life-in-london-1660-1730.html"

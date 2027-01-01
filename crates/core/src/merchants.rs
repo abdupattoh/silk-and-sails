@@ -206,6 +206,8 @@ mod tests {
         let more = w.coming(s, g);
         w.order_abroad(s, g, 1e9);
         assert!(w.coming(s, g) > more && w.settlements[s].merchants.cash >= -2000.0 - 1e-6);
+        // Nobody lives abroad to spend what the freight cost.
+        assert!(w.settlements.iter().filter(|t| t.outside.is_some()).all(|t| t.household_cash == 0.0));
         assert!((w.total_money() - coin).abs() < 1e-6);
     }
 }

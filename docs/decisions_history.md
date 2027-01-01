@@ -10,9 +10,13 @@ D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and
 
 v0.30.493. From the third claim of the [review at v0.30.488](reviews/2027-01-01-convergence-488.md): the rich stop spending, so services and wages starve. **Measured** (map 1, `examples/owners.rs`): owners do not hoard. They hold about ten days of income, as workers do. Of 58,000 to 79,000 coin a day they spend some 60% on food, goods and services, and London's tradesmen spent about two thirds [ref: earle-1989, p. 271]. But services get only 5% of their income, as they ask for a fixed number of servings. `comfort_most` is not what binds: buying more starts at 30 days' worth of usual goods in hand (`comfort_plenty`, a guess), and they hold 13 to 20. Left out: the gentry, who kept more servants, and the country, for want of a source; a servant's keep is paid in the fee.
 
+**Came (R-134):** services 3 points up, for 1 to 2 foreseen; other needs level; London level where half a point or more was foreseen; hunger a little up in 1730, 0.23 in 1,000 for 0.14. Nearer history at both dates, so it stays in the layers to come. The source is London's middling sort, and the rule is used for the whole land.
+
 ### D-136 (Ships keep a load)
 
 v0.30.493. From the same review. Its claim about merchants' and ships' coin **holds**: see the row. Left out: cargoes paid for by several partners, and hire of part of a hold.
+
+**Came (R-133):** goods from abroad a fifth cheaper by 1730, but other needs 2.8 points down and London 0.8. Off. As with credit: what is spent abroad is not spent at home.
 
 ### D-135 (Root mean square and test dates)
 
@@ -23,6 +27,8 @@ v0.30.493. We asked the owner whether to add the root mean square and keep 1800 
 v0.30.489. From Earle's book, which the owner opened the way to. Merchants' coin may fall below nothing by what they owe abroad; the market there holds it, so no coin is made. What they owe does not count against their town's coin when it sets prices. Left out: interest, bad debts, and that a few great houses held most of it.
 
 **After R-130:** the forecast failed for the first ten years. Coin abroad went from 26% at the opening to 34 in two years, for 21 without it, and then fell to 30 while it rose to 37 without. **Foreseen before the run to 1730 (R-131, 4 maps):** with the shock past, London no lower than without it, other needs up 2 points or more, hunger the same or less. If not, it stays off. **Came:** London 1.6 points lower and other needs 2.1 lower, so it stays off. **A fault found after (v0.30.493):** the freight of every cargo ordered abroad was paid to the market abroad, where nobody lives, and never came back. The review the owner sent found it in the code. R-128, R-130 and R-131 all had it. Run again as R-132. R-130 and R-131 ran, on both sides, with merchants' debts left out of prices everywhere, which changed the older worlds a little; since v0.30.491 only where credit is on.
+
+**Came (R-132), the fault mended:** still worse, so it stays off for its own sake.
 
 ### D-133 (Merchants order cargoes from abroad)
 

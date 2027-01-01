@@ -78,6 +78,19 @@ fn main() {
                 }
             }
         }
+        // Income by trade and place at the year's end, set out as Gregory King's table of 1688 is.
+        let mut all: Vec<(f64, f64)> = w.settlements.iter().filter(|t| t.outside.is_none()).flat_map(|t| &t.groups).filter(|g| g.people > 0.0).map(|g| (g.earns, g.people)).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (heads_all, coin_all) = all.iter().fold((0.0, 0.0), |a, x| (a.0 + x.1, a.1 + x.0 * x.1));
+        // The share of all income that goes to this part of the people, from the poorest up.
+        let part = |upto: f64| {
+            let mut left = upto * heads_all;
+            all.iter().map(|&(pay, n)| { let k = n.min(left.max(0.0)); left -= k; pay * k }).sum::<f64>() / coin_all
+        };
+        let gini = 1.0 - (0..1000).map(|k| (part(k as f64 / 1000.0) + part((k + 1) as f64 / 1000.0)) / 1000.0).sum::<f64>();
+        if [1, 4, 6, 9].contains(&year) {
+            println!("{:<6}income, {:.2} coin a head a day: poorest 18% of people get {:.1}% of it, poorest 37% {:.1}%, richest 15% {:.1}%; Gini {gini:.2}", year + 1, coin_all / heads_all, 100.0 * part(0.18), 100.0 * part(0.37), 100.0 * (1.0 - part(0.85)));
+        }
         let food = |g: usize| w.config.goods[g].food > 0.0;
         let now: f64 = (0..w.config.goods.len()).filter(|&g| food(g)).map(|g| w.totals.spent[1][g]).sum();
         let all: f64 = w.totals.spent[1].iter().sum();
