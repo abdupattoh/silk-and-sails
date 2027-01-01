@@ -157,7 +157,7 @@ v0.30.466, from the runs behind the charts: births [ref: wrigley-schofield-1981]
 
 Our fed towns have 35 births and 25.5 ordinary deaths always, 9.5 apart before plague and hunger. England was 4.9 apart on the mean of 1541 to 1750, all deaths counted. So numbers were held by fewer births as much as by more deaths, as people who earned little married late or never, and ours have no such brake. The tie is not two slow drifts alone: changes over ten years go together too (r 0.53 on the land, 0.57 in crafts). Pay at half its level of 1400 to 1409 went with 29 to 30 births, and the slope is 15 to 20 births for pay doubled from that level; from 1600 on alone it is weaker, 6 to 15. After 1750 the tie is gone or turned round. **It does not explain 1400 to 1450** (Q-098 (Plague and trade)): pay was then at its best and England still shrank.
 
-**Foreseen before the run from 1700 to 1750 with births that follow pay (R-129, 4 maps):** 29 to 32 born in 1,000 for 34, as pay buys less than in 1400, and people 1.15 to 1.28 times for 1.34, where England had 1.13. London and towns as before.
+**Foreseen before the run from 1700 to 1750 with births that follow pay (R-129, 4 maps):** 29 to 32 born in 1,000 for 34, as pay buys less than in 1400, and people 1.15 to 1.28 times for 1.34, where England had 1.13. London and towns as before. **Came (R-129):** the forecast failed: 35.9 born in 1,000 and people 1.46 times. The likely cause, not yet measured, is that a day's pay buys many meals here, as grain stands at 0.56 of its usual price by the seventh year (map 1).
 
 ### Q-102 (Births before the registers)
 
