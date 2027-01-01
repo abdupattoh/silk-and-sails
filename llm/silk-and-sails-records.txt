@@ -1,4 +1,4 @@
-Version: v0.30.504
+Version: v0.30.505
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
