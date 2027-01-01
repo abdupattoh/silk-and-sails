@@ -6,6 +6,14 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-127 (Tables ask for the fish there is)
+
+v0.30.479. Asked by the critique's trap on fishers' pay. The catch was cut to a quarter by its source (D-061), while burghers still wished for a fifth of their meals as salted fish and commoners for a tenth, so fresh fish cost 23 to 85 for a usual 7. `trials/britain/zd_fish_as_caught.toml` asks for 5%, a guess taken from `w_mouths_fed_again.toml`. **Found (R-121):** other needs met 76.3% for 72.5, as less coin goes to fishers. Their pay falls by some four tenths and not by half, as foreseen: 42 a day for 74, where a farm household has 8. What is left comes from there being few places on the water, which nobody else can take.
+
+### D-126 (Relief to the hungry, by what was given)
+
+v0.30.478. The critique of the plan for 1700 to 1913 found that relief is aimed at whole places, so that weavers starve where farmers are full. `zb_relief_to_the_hungry.toml` turns on `tax.relief_by_group`, built long ago and never used in Britain: deaths from hunger fall from 0.78 to 0.11 in 1,000 a year for the same money (R-119). **But that money is 6.0% of all income** (map 1, seventh year), where the poor rate gave 0.7% of output in 1750 and 1.7 in 1803. `zc_relief_as_england_gave.toml` gives a sixth: 0.34 in 1,000 die of hunger, as foreseen (toward 0.5). **Not foreseen:** London falls from 7.7 to 6.2% of people (R-120). It had lived on the realm's coin, which now goes to lords seated elsewhere. In England that coin was spent on navy, court, army and debt, much of it in and near London.
+
 ### D-125 (Each lives on their own pay)
 
 v0.30.477. Asked by the architecture review for 1700 to 1915, which would cut the shared purse from 0.75 to between 0.15 and 0.25. No source was given for that, and none was ever found for 0.75 (Q-002). **The rule,** so that no number is ours: 0, as what the purse stood for (inns, servants, porters, builders) are trades of their own here now. `trials/britain/za_wages_of_their_own.toml`. **Found (R-116):** as foreseen, hands leave the land, by 4.6 points, and the poorest are fed 2.3 points less; 0.7 in 1,000 a year die of hunger, which was not foreseen in so many words. Moving for better pay over it (R-117) still makes London smaller, 6.7% for 8.0. Rents by date (D-088) over it (R-118) take 3.3 points more off the land. **Not in the app** until the owner agrees and relief of the poor is set from a source (Q-109).
