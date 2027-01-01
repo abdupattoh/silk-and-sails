@@ -1,2 +1,3 @@
 # What is being tried over world_1700.txt, in order. Not in the app yet. What was here went into the app in v0.30.507 (R-143).
 #   $(grep -hv '#' trials/britain/world_1700.txt trials/britain/world_1700_next.txt)
+trials/britain/zr_shops_keep_what_they_use.toml
