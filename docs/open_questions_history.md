@@ -60,7 +60,24 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 **About right for 1601, likely too many for 1400.** Transport, seamen and boatmen with it, had 2% of men at work in 1601 [ref: campop-services]. If three in ten of 450,000 people are men at work, which is a round guess, that is 2,700, where we have 2,450 to 3,700 carriers. In 1381 all services together had 4% of men, so transport had less than that. No count for 1400 was found.
 
-### Q-102 (Births above our range)
+### Q-103 (Births that follow pay)
+
+v0.30.466, from the runs behind the charts: births [ref: wrigley-schofield-1981] against a day's pay in goods [ref: clark-2005], 1541 to 1750, five years at a time.
+
+| Years | Births | Deaths | Births over deaths, in 1,000 |
+| --- | --- | --- | --- |
+| 1541–1600 | 34.8 | 26.9 | 7.9 |
+| 1600–50 | 32.3 | 25.5 | 6.8 |
+| 1650–1700 | 29.8 | 29.2 | 0.7 |
+| 1700–50 | 32.7 | 29.2 | 3.5 |
+| 1750–1800 | 35.8 | 27.1 | 8.7 |
+| 1800–70 | 37.5 | 23.6 | 13.9 |
+
+Our fed towns have 35 births and 25.5 ordinary deaths always, 9.5 apart before plague and hunger. England was 4.9 apart on the mean of 1541 to 1750, all deaths counted. So numbers were held by fewer births as much as by more deaths, as people who earned little married late or never, and ours have no such brake. The tie is not two slow drifts alone: changes over ten years go together too (r 0.53 on the land, 0.57 in crafts). Pay at half its level of 1400 to 1409 went with 29 to 30 births, and the slope is 15 to 20 births for pay doubled from that level; from 1600 on alone it is weaker, 6 to 15. After 1750 the tie is gone or turned round. **It does not explain 1400 to 1450** (Q-098 (Plague and trade)): pay was then at its best and England still shrank.
+
+### Q-102 (Births before the registers)
+
+First named Births above our range; answered for 1550 on by D-114 (Births and deaths from registers).
 
 v0.30.465. Seen when the run of births was laid over our range on the chart (D-113 (History as lines through time)). Deaths fit their range well from 1600 on, but for 1681 and 1731, which were bad years. Births fit to 1780, then pass over it until about 1830. It matters for the growth after 1750, which our worlds are to match.
 

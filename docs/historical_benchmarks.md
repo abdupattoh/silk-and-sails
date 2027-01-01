@@ -271,11 +271,13 @@ All workers, and men: [ref: broadberry-2013, Tables 1 to 8], a working paper. Ca
 
 ### 8.3 Births and deaths
 
-| In 1,000 a year | 1400–50 | 1600 | 1700 | 1750 | 1850 | 1870 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Births **P** | 32–38 | 32–37 | 28–32 | 32–36 | 33–37 | 34–37 |
-| All deaths **P** | 32–38 | 24–29 | 27–31 | 25–29 | 20–24 | 20–24 |
-| Of hunger **J**, flagged only | up to 1.5 | up to 1.5 | up to 0.5 | up to 0.5 | up to 0.3 | up to 0.2 |
+| In 1,000 a year | 1400–50 | 1550 | 1600 | 1650 | 1700 | 1750 | 1800 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Births | **P** 32–38 | 32–40 | 31–34 | 27–32 | 29–33 | 33–36 | 36–42 | 35–39 | 35–36 |
+| All deaths | **P** 32–38 | 24–33 | 22–27 | 24–31 | 26–35 | 26–35 | 24–29 | 22–23 | 22–23 |
+| Of hunger **J**, flagged only | up to 1.5 | | up to 1.5 | | up to 0.5 | up to 0.5 | | up to 0.3 | up to 0.2 |
+
+Births and deaths from 1550 on were set anew in v0.30.466 by the owner's word, "since we have a ref": the lowest and highest figure within 25 years of each date [ref: wrigley-schofield-1981] (D-114). Those for 1400–50 still have no study behind them.
 
 **How often plague came to a place, 1543 to 1667 (D-104).** In England it went by size. This takes the place of the "every 15–30 years" of section 2.2 for England only. On the mainland it stays, for villages too: in central Europe plague was as active in rural parishes as in cities, and in the Low Countries it came to 83% of villages (Eckert and Curtis, as given in [ref: udale-2023, page 59]).
 

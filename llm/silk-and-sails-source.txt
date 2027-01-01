@@ -1,4 +1,4 @@
-Version: v0.30.465
+Version: v0.30.466
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -799,7 +799,7 @@ The [plan in full](reviews/2027-01-01-tuning-plan-449.md). No run of 470 years b
 | 1 | A score for every British run; kept worlds that survive document edits | every run has a score | **done**, v0.30.455 |
 | 2 | Carriers that run faster | about twice as fast, same world | **closed short of its aim:** 22% less time, same world (D-108 (Faster builds, same world)); [what runs cost and teach](results/run_times.md) |
 | 3 | Plague in waves, by size and water | share of places struck is near the source's | **built, off** (D-104 (Plague in waves by size)); judged with step 4 |
-| 4 | Checks before a run: store room, carriers' coin. Then the faults of 1400: cellar, carters' opening coin, wool and cloth abroad (Q-096 (Why so little is exported)) | 8 maps, 40 years: 1430 no worse on any row, better on trade and meat | check **built** (`examples/before_run.rs`); room for meat **joins the bundle** (R-093); carriage for pay does nothing by itself (R-097). Plague before 1480 is measured and not enough (R-100). Next: births and ordinary deaths of 1400 to 1450 from sources; coin by the worth of a cargo, markets abroad that buy our cloth, the crown's duty; then when a district is a town (Q-101 (When is a district a town)) |
+| 4 | Checks before a run: store room, carriers' coin. Then the faults of 1400: cellar, carters' opening coin, wool and cloth abroad (Q-096 (Why so little is exported)) | 8 maps, 40 years: 1430 no worse on any row, better on trade and meat | check **built** (`examples/before_run.rs`); room for meat **joins the bundle** (R-093); carriage for pay does nothing by itself (R-097). Plague before 1480 is measured and not enough (R-100). Nobody counted births before 1538; after, they followed pay (Q-103 (Births that follow pay)). Next: coin by the worth of a cargo, markets abroad that buy our cloth, the crown's duty; then when a district is a town (Q-101 (When is a district a town)) |
 | 5 | Worlds that open in 1700, with wheat, cotton, larger workshops and moving for wages | the stop rule below | needs sources for stocks, tools and coin in 1700 |
 | 6 | Which guesses matter most | a ranked list: find a source, or remove | |
 | 7 | Servants, clergy and London's rents, from sources (Q-097 (Who serves in England), Q-090 (Why London does not grow)) | services and London nearer | sources wanted |
@@ -809,7 +809,7 @@ The [plan in full](reviews/2027-01-01-tuning-plan-449.md). No run of 470 years b
 changes together cannot do that, tuning is over and the way people choose between farm and town
 work is rebuilt.
 
-**Waiting on the owner:** nothing. **Held runs:** [run_queue.txt](run_queue.txt).
+**Waiting on the owner:** whether births shall follow pay (Q-103). **Held runs:** [run_queue.txt](run_queue.txt).
 
 ## Next: one world for all eras
 
@@ -857,7 +857,8 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
 | Q-101 | When is a district a town | A village of our map is a district of some 15 villages. All who do not farm there count as one town, so a growing district turns into a town of 5,000 in one step, and the urban share with it | What share of a district's craftsmen lived in its market town, from the poll taxes; then mend the measure, and run again what was judged by it |
-| Q-102 | Births above our range | Births in England were 38 to 42 in 1,000 from 1790 to 1826 [ref: wrigley-schofield-1981], where our range runs from 32–36 in 1750 to 33–37 in 1850. The range has no source | Whether to set the births and deaths ranges anew from this run, which is the owner's to say; and whether the revised rates of 1997 differ |
+| Q-103 | Births that follow pay | In England births rose and fell with what a day's pay bought from 1541 to 1750 (r 0.71 on the land, 0.56 in crafts), from 27 in 1,000 to 40. Ours stay near 35 wherever people are fed | Whether to build it. It would slow growth in crowded times, but by the same rule the good pay of 1400 to 1450 should have brought more births, not fewer. |
+| Q-102 | Births before the registers | Births and deaths from 1550 on have a source (D-114 (Births and deaths from registers)). Before 1538 nobody counted; the range for 1400 to 1450 has none | Whether any range should stand for 1400 to 1450, or only the count of people; and whether the revised rates of 1997 differ |
 | Q-100 | What else to chart | Six of England's charts now have a line through the years (D-113 (History as lines through time)). Towns, work, food, hunger and trade still have dots or a range only | The Bank of England's workbook has farming, services, trade and prices by year [ref: boe-millennium]. Towns and work by decade; food by decade; famine deaths; wool and cloth abroad after 1553; plague deaths before 1540; everything for the mainland; meat, ale and gardens, once they are goods |
 | Q-098 | Plague and trade | Plague set our numbers, and trade set how much plague. Now waves by size and by date are built, off (D-104 (Plague in waves by size), D-110 (Plague before 1480, sourced)). Births outrun ordinary deaths by 9 in 1,000 a year here; plague takes 1 to 3 of it, villages or not (R-099, R-100), where England shrank to 1450 | What held people down from 1400 to 1450? Hatcher finds deaths worst after 1450, not before [ref: hatcher-2003, page 97]. Fewer births is the other answer [ref: poos-1991]. River landings count as ports in the plague rule and should not |
 | Q-099 | How many carters | The speed side is settled: 22% faster, no more to be had this way (D-108 (Faster builds, same world)). Our England has 2,450 to 3,700 carriers for 450,000 people; 2% of working men in 1601 [ref: campop-services] would be some 2,700 | A count for about 1400, which was likely lower |
@@ -1361,11 +1362,13 @@ All workers, and men: [ref: broadberry-2013, Tables 1 to 8], a working paper. Ca
 
 ### 8.3 Births and deaths
 
-| In 1,000 a year | 1400–50 | 1600 | 1700 | 1750 | 1850 | 1870 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Births **P** | 32–38 | 32–37 | 28–32 | 32–36 | 33–37 | 34–37 |
-| All deaths **P** | 32–38 | 24–29 | 27–31 | 25–29 | 20–24 | 20–24 |
-| Of hunger **J**, flagged only | up to 1.5 | up to 1.5 | up to 0.5 | up to 0.5 | up to 0.3 | up to 0.2 |
+| In 1,000 a year | 1400–50 | 1550 | 1600 | 1650 | 1700 | 1750 | 1800 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Births | **P** 32–38 | 32–40 | 31–34 | 27–32 | 29–33 | 33–36 | 36–42 | 35–39 | 35–36 |
+| All deaths | **P** 32–38 | 24–33 | 22–27 | 24–31 | 26–35 | 26–35 | 24–29 | 22–23 | 22–23 |
+| Of hunger **J**, flagged only | up to 1.5 | | up to 1.5 | | up to 0.5 | up to 0.5 | | up to 0.3 | up to 0.2 |
+
+Births and deaths from 1550 on were set anew in v0.30.466 by the owner's word, "since we have a ref": the lowest and highest figure within 25 years of each date [ref: wrigley-schofield-1981] (D-114). Those for 1400–50 still have no study behind them.
 
 **How often plague came to a place, 1543 to 1667 (D-104).** In England it went by size. This takes the place of the "every 15–30 years" of section 2.2 for England only. On the mainland it stays, for villages too: in central Europe plague was as active in rural parishes as in cities, and in the Low Countries it came to 83% of villages (Eckert and Curtis, as given in [ref: udale-2023, page 59]).
 
@@ -23226,6 +23229,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-114 | Births and deaths from registers | v0.30.466 | owner | in force | England's ranges for births and deaths from 1550 on are the lowest and highest figure within 25 years of each date [ref: wrigley-schofield-1981]. 1400 to 1450 stays as it was, without a source |
 | D-113 | History as lines through time | v0.30.465 | owner | in force | History is drawn through the years where a run of figures exists, and a chart without any is left out. A violet line at 1 on every ratio. Three new charts: price of grain, cloth made, iron and coal made |
 | D-112 | A history for each map | v0.30.463 | agent | in force | Programs that compare maps give each its own history of misfortune (`Config::on_map`). Until now all maps of a run met plague, war and fire within two weeks of the same dates, so the spreads printed before R-099 are too small. The engine and the packs are untouched |
 | D-111 | More charts against history | v0.30.463 | owner | in force | Eleven charts in place of six: growth, food had, a day's pay, deaths in bad times and goods sold abroad are new. All are shown, and one with nothing to judge it by says why |

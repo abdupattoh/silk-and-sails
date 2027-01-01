@@ -14,7 +14,7 @@ The [plan in full](reviews/2027-01-01-tuning-plan-449.md). No run of 470 years b
 | 1 | A score for every British run; kept worlds that survive document edits | every run has a score | **done**, v0.30.455 |
 | 2 | Carriers that run faster | about twice as fast, same world | **closed short of its aim:** 22% less time, same world (D-108 (Faster builds, same world)); [what runs cost and teach](results/run_times.md) |
 | 3 | Plague in waves, by size and water | share of places struck is near the source's | **built, off** (D-104 (Plague in waves by size)); judged with step 4 |
-| 4 | Checks before a run: store room, carriers' coin. Then the faults of 1400: cellar, carters' opening coin, wool and cloth abroad (Q-096 (Why so little is exported)) | 8 maps, 40 years: 1430 no worse on any row, better on trade and meat | check **built** (`examples/before_run.rs`); room for meat **joins the bundle** (R-093); carriage for pay does nothing by itself (R-097). Plague before 1480 is measured and not enough (R-100). Next: births and ordinary deaths of 1400 to 1450 from sources; coin by the worth of a cargo, markets abroad that buy our cloth, the crown's duty; then when a district is a town (Q-101 (When is a district a town)) |
+| 4 | Checks before a run: store room, carriers' coin. Then the faults of 1400: cellar, carters' opening coin, wool and cloth abroad (Q-096 (Why so little is exported)) | 8 maps, 40 years: 1430 no worse on any row, better on trade and meat | check **built** (`examples/before_run.rs`); room for meat **joins the bundle** (R-093); carriage for pay does nothing by itself (R-097). Plague before 1480 is measured and not enough (R-100). Nobody counted births before 1538; after, they followed pay (Q-103 (Births that follow pay)). Next: coin by the worth of a cargo, markets abroad that buy our cloth, the crown's duty; then when a district is a town (Q-101 (When is a district a town)) |
 | 5 | Worlds that open in 1700, with wheat, cotton, larger workshops and moving for wages | the stop rule below | needs sources for stocks, tools and coin in 1700 |
 | 6 | Which guesses matter most | a ranked list: find a source, or remove | |
 | 7 | Servants, clergy and London's rents, from sources (Q-097 (Who serves in England), Q-090 (Why London does not grow)) | services and London nearer | sources wanted |
@@ -24,7 +24,7 @@ The [plan in full](reviews/2027-01-01-tuning-plan-449.md). No run of 470 years b
 changes together cannot do that, tuning is over and the way people choose between farm and town
 work is rebuilt.
 
-**Waiting on the owner:** nothing. **Held runs:** [run_queue.txt](run_queue.txt).
+**Waiting on the owner:** whether births shall follow pay (Q-103). **Held runs:** [run_queue.txt](run_queue.txt).
 
 ## Next: one world for all eras
 

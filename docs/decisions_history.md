@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-114 (Births and deaths from registers)
+
+Asked whether to set the ranges anew from the run of Wrigley and Schofield, the owner: "yes, since we have a ref." **The rule,** so that no number is ours: the lowest and highest of the five-yearly figures within 25 years of each date. Births at 1800 go from about 32 to 36 up to 36 to 42; births at 1650 come down to 27 to 32; deaths at 1700 and 1750 widen to 26 to 35, as both hold a bad year. **Not changed:** 1400 and 1450, before registers, and the mainland. Scores of British runs of before v0.30.466 were counted by the old ranges at 1600 and later; those at 1450 and before do not change.
+
 ### D-113 (History as lines through time)
 
 The owner: "Change "People, against the start" to "ratio of population from beginning" and make sure there is a colored line at 1 - that is what is being compared against. And sadly, my request for more historical graphs was a little frustrating because I guess there is not more historical info? Did we choose the wrong graphs? Or create an issue to get more history for them... does it exist?!"
@@ -14,7 +18,7 @@ The owner: "Change "People, against the start" to "ratio of population from begi
 
 **Built:** `series` in `historical_benchmarks.toml`, drawn as a broken line; means of five years, as ours are. A violet line at 1 on every chart against the start. Where figures grow over twentyfold each step up is a multiple, or all before 1750 would lie flat. Charts for which history has nothing (grain between towns, who holds coin, for England) are left out of that region.
 
-**No range was changed.** But the run of births stands near 40 from 1780 to 1830, above our range of 32 to 37, which has no source (mark P). That is put to the owner: Q-102 (Births above our range).
+**No range was changed.** But the run of births stands near 40 from 1780 to 1830, above our range of 32 to 37, which has no source (mark P). That is put to the owner: Q-102 (Births before the registers).
 
 **Still wanted:** issue on GitHub and Q-100 (What else to chart).
 
