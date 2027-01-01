@@ -1,4 +1,4 @@
-Version: v0.30.490
+Version: v0.30.491
 Silk and Sails: the app, drawn with egui, for the desktop and the web page.
 The engine is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 

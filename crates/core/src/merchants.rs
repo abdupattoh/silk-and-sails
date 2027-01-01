@@ -59,7 +59,8 @@ impl World {
                 }
                 if price < usual * rules.buy_below && (rules.buy_above_target <= 0.0 || on_sale > aim * rules.buy_above_target) {
                     let room = (daily * (rules.hold_days + self.built(s, |w| w.stock_days)) - held).max(0.0);
-                    let cash = self.settlements[s].merchants.cash.max(0.0);
+                    let cash = self.settlements[s].merchants.cash;
+                    let cash = if rules.trade_credit > 0.0 { cash.max(0.0) } else { cash };
                     let (got, cost) = self.draw(s, g, lot.min(room), cash, true);
                     let m = &mut self.settlements[s].merchants;
                     m.cash -= cost;

@@ -735,7 +735,7 @@ impl World {
             + town.household_cash
             + town.treasury
             // What they owe abroad takes no coin out of the town.
-            + town.merchants.cash.max(0.0)
+            + if self.config.merchants.as_ref().is_some_and(|m| m.trade_credit > 0.0) { town.merchants.cash.max(0.0) } else { town.merchants.cash }
             + match (&self.quiet, self.tills) {
                 (Some(q), _) => q.sites_cash[s],
                 (None, Some((town, sum))) if town == s => sum,
