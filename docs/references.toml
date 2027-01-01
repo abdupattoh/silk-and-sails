@@ -478,3 +478,27 @@ cite = "P. J. P. Goldberg, Women, Work, and Life Cycle in a Medieval Economy: Wo
 read = "unseen"
 gives = "Nothing yet."
 wanted = "How many households kept servants in 1377 to 1381, in town and country (Q-097)"
+
+[udale-2023]
+cite = "Charles Udale, The plague and the state in early modern England 1538-1667 (PhD thesis, London School of Economics, 2023)"
+url = "https://researchonline.lse.ac.uk/id/eprint/135506"
+read = "full"
+gives = "Pages 16 to 66 read in part, not the rest. Burials of 3,731 places in central and southern England, in seven national outbreaks of 1543 to 1667. In one outbreak plague came to 5.5% of large villages, some 13% of inland market towns and 20% of market towns with a port, 22% of inland towns of 2,500 to 10,000 and 63% of those with a port; towns over 10,000 were near 5 times as likely to have it as market towns (pages 57 to 63). 2 to 4% of all places, 5 to 8% at the most (pages 61 and 65). It went best by water: a mile or less from a navigable river about twice the danger of a place on a road alone. Burials were 2.3 times the usual or so in towns and villages alike, and 4 in London. No change from the 1560s to the 1660s. A great outbreak could at most double England's death rate. After Slack: of the same parishes from 1565 to 1666, 24% had no major outbreak and 53% one (page 20); in Devon in the 1540s 80% had plague."
+
+[dyer-1978]
+cite = "Alan Dyer, 'The influence of bubonic plague in England 1500-1667', Medical History 22 (1978), 308-326"
+url = "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/S0025727300032932"
+read = "full"
+gives = "Pages 308 to 311 read, not the rest. Great outbreaks from 1500 to 1667: nine in London, some six in the main provincial cities, two on average in smaller towns. Most places lost about a tenth of their people each time, London 10 to 20%, a few towns 30 to 50%. Between them commonly 10 or 20 years, and sometimes over 40. A disease of towns, as rats do not cross open country; carried by carts, packhorses and ships. Not one of the forces that set the numbers of the whole country."
+
+[slack-1985]
+cite = "Paul Slack, The Impact of Plague in Tudor and Stuart England (London, 1985)"
+read = "secondhand"
+gives = "The same parishes of Devon and Essex from 1565 to 1666: 24% had no major outbreak of plague and 53% one; in Devon in the 1540s 28 of 35 had plague. As Udale gives him."
+wanted = "How often villages and towns were struck in Devon and Essex, by size (pages 84 to 110), for Q-098"
+
+[hatcher-1977]
+cite = "John Hatcher, Plague, Population and the English Economy 1348-1530 (London, 1977)"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "How often and how widely plague struck from 1400 to 1530, before parish registers, for Q-098"
