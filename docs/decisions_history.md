@@ -10,7 +10,9 @@ D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and
 
 v0.30.509. Part 5 of D-128 (The plan for 1700 to 1913). More ships (D-142 (Each kind of vehicle)) cured the want of goods from abroad and took from London its people, as every harbour dealt with Lisbon as well as London did. What is foreseen for R-145, and for more ships on top of it, stands in the trial file. It rests on search summaries, and no source has been opened yet.
 
-**Seen on map 1 before the runs:** after three years other needs outside London 75% met for 72, and 79% with more ships; London then pays 1.36 times the rest. **Foreseen before R-146 (4 maps, to 1750, D-142 over this):** other needs up by 3 points or more, London 9.5% or more, hunger level, the miss from history 5% or less. If not, more ships stay off.
+**Seen on map 1 before the runs:** after three years other needs outside London 75% met for 72, and 79% with more ships; London then pays 1.36 times the rest. **Foreseen before R-146 (4 maps, to 1750, D-142 over this):** other needs up by 3 points or more, London 9.5% or more, hunger level, the miss from history 5% or less. If not, more ships stay off. **Came (R-145, R-146):** quays by themselves did nothing that holds, so the rule stays off. More ships over them failed on every count but the home price falling further, which was not wished for. What map 1 showed after three years did not hold on four maps. D-142 (Each kind of vehicle) is rejected. Not followed up: with it carriers of every kind multiply, and prices, services and pay fall together.
+
+**Foreseen before R-147 (4 maps, to 1800, D-144 (Shops keep what they use)), the first look at the whole century:** the miss from history 4% in 1750 and above 8% in 1800: too few people and too few in industry, as part 6 is not built; London 9 to 11%. 1800 is a date for testing (D-135 (Root mean square and test dates)), so nothing is set by it.
 
 ### D-145 (The app's England renewed)
 
