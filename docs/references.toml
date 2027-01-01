@@ -621,12 +621,25 @@ read = "unseen"
 gives = "From its abstract in a search: in 69 country parishes of eight counties more people came to marry within the parish as time went on, by the size of the place, the cost of the poor and dislike of outsiders."
 wanted = "What share of marriages were with someone from outside, for people who move to marry (Q-106)"
 
+[hudson-2007]
+cite = "Pat Hudson, 'The Limits of Wool', Cardiff Historical Papers 2007/7 (Cardiff University, 2007)"
+url = "https://orca.cardiff.ac.uk/3957/1/CHP7_Hudson.pdf"
+read = "summary"
+gives = "By the 1770s around two thirds of woollens and four fifths of worsteds went abroad, by estimates of Thomas Wolrich in Bischoff (page 20). Worsteds were then some 40% of output and mixed cloths 30%. Cotton sent abroad did not pass wool until the Napoleonic wars. Wool from England was barred from leaving until the 1820s, and smuggled. No figure for 1700. Searched, and the parts on trade read; the owner sent it."
+
+[davis-1954]
+cite = "Ralph Davis, 'English Foreign Trade, 1660-1700', Economic History Review 7 (1954), 150-166"
+url = "https://ehs.org.uk/article/english-foreign-trade-1660-1700/"
+read = "unseen"
+gives = "From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
+wanted = "What England bought and sold abroad in 1699-1701, by goods and value, so that markets abroad can pay for our cloth (Q-105)"
+
 [deane-1957]
 cite = "Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223"
 url = "https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6"
 read = "unseen"
 gives = "From search summaries only: woollens sent abroad came to 3.045 million pounds a year in 1699-1701, by R. Davis, perhaps overstated, and some 2 million in 1688, by Gregory King."
-wanted = "How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105). Or Pat Hudson's chapter, https://orca.cardiff.ac.uk/3957/1/CHP7_Hudson.pdf, whose site lets in people and not programs"
+wanted = "How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105)."
 
 [poos-1991]
 cite = "L. R. Poos, A Rural Society after the Black Death: Essex 1350-1525 (Cambridge, 1991)"

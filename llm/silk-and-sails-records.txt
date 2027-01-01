@@ -1,4 +1,4 @@
-Version: v0.30.472
+Version: v0.30.473
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
@@ -2355,6 +2355,10 @@ v0.30.468, from `examples/trades.rs` on map 1 in 1706, over R-105's change. Farm
 
 **Is wool too dear beside meat?** Ours costs 146 a unit for 28 of meat and milk, 5.2 times by weight. By the shares of farm output of 1450-59, wool was 1.4 times mutton by weight [ref: broadberry-2010, Tables 7 and 9]. The 146 is from wool as merchants bought it [ref: munro-2005], and our meat is reckoned dense, as hard cheese, so the two are not quite alike; but the gap is wide. To be looked into before cloth is set for 1700.
 
+**How much cloth could go abroad (v0.30.473).** The chapter the owner sent has the 1770s only: two thirds of woollens, four fifths of worsteds [ref: hudson-2007]. For 1700 a limit: wool of 38.15 million pounds a year in 1691-1700 [ref: broadberry-2010, Table 7] makes 310 pieces a day for our land, as 17.57 made 102 (`k_cloth_as_england_wore.toml`). If nobody wore less than about 1400, 0.0177 pieces a head, home took 197 and at most 113, or 36%, went abroad. With 54.8 million pounds of wool [ref: allen-2005, Tables 2 and 6] it is 445 pieces and at most 56%. Three quarters abroad would leave people less cloth than in 1400.
+
+**In our world** (R-106's changed world, map 1) some 268 pieces a day are made and tailors use 239: about a tenth goes abroad. Amsterdam & Seville, the one market abroad that pays over our usual price for cloth, has no coin left within two years and stays at nought, while Bruges and Antwerp are full of cloth of their own, which they offer below our usual price. So no more can be sold until the market abroad earns more from us: England of 1700 bought linens and sugar above all [ref: davis-1954], and our world has neither. Next to find: what England bought abroad about 1700, by value [ref: davis-1954].
+
 ### Q-104 (What England was in 1700)
 
 v0.30.467, from R-103. The share on the land is the same 70% whether a world opens in 1400 or in 1700, with better farming built in from the start. So it is not three hundred years of small errors: something holds it there. To look at first: how much food a farm family makes beyond its own need with the gear of 1700, and how trades share out hands at the opening (`per_head`). London is fed from afar, and opens with the carriers of 1400. Wanted: [ref: overton-2004] for what people owned, and [ref: king-1688] for incomes and trades.
@@ -3417,6 +3421,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `galloway-1988` | Patrick Galloway, 'Basic patterns in annual variations in fertility, nuptiality, mortality, and prices in pre-industrial Europe', Population Studies 42 (1988). | Births fall when grain is dear, by 0.1 to 0.3% for each 1%. The title is from memory. | [formulas.md](../docs/formulas.md) |
 | `gazeley-newell-iza` | Ian Gazeley and Andrew Newell, on food in British workers' households about 1900, IZA Discussion Paper 7275 (title to be checked). [Link](https://repec.iza.org/dp7275.pdf) | Meat answers strongly to income (from a search summary, no figure). | [open_questions_history.md](../docs/open_questions_history.md) |
 | `holm-2024` | Poul Holm, Patrick Hayes and John Nicholls on marine catches 1500-1899, Ambio (2024). [Link](https://link.springer.com/article/10.1007/s13280-023-01939-9) | Atlantic Europe ate a steady 10 to 15 kg of sea fish a head a year from 1500 to 1899. | [trials/fish/a_catch_as_in_history.toml](../trials/fish/a_catch_as_in_history.toml) |
+| `hudson-2007` | Pat Hudson, 'The Limits of Wool', Cardiff Historical Papers 2007/7 (Cardiff University, 2007). [Link](https://orca.cardiff.ac.uk/3957/1/CHP7_Hudson.pdf) | By the 1770s around two thirds of woollens and four fifths of worsteds went abroad, by estimates of Thomas Wolrich in Bischoff (page 20). Worsteds were then some 40% of output and mixed cloths 30%. Cotton sent abroad did not pass wool until the Napoleonic wars. Wool from England was barred from leaving until the 1820s, and smuggled. No figure for 1700. Searched, and the parts on trade read; the owner sent it. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `humphries-2023` | Jane Humphries, 'Respectable Standards of Living: the Alternative Lens of Maintenance Costs, Britain 1270-1860', LSE Economic History Working Papers 353 (2023). [Link](https://www.lse.ac.uk/asset-library/information/wp353.pdf) | Adam Smith held a linen shirt and leather shoes to be needed for the self-respect of an English artisan. Searched for shoes and clothing only. | [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml) |
 | `humphries-leunig-2007` | Jane Humphries and Tim Leunig, 'Was Dick Whittington Taller Than Those He Left Behind? Anthropometric Measures, Migration and the Quality of Life in Early Nineteenth Century London', LSE Economic History Working Papers 101/07 (2007). [Link](https://www.lse.ac.uk/asset-library/information/wp101.pdf) | Of seamen born outside London in the middle of the 19th century 37.5% had moved there, and 42.9% of the tall for 36.4% of the rest; those who could write or knew their birthday went oftener too. So those with more choices chose London, in spite of its deaths. Seamen only, and 150 years after 1700. Abstract and results read. | [open_questions_history.md](../docs/open_questions_history.md) |
 | `irwin-chepeliev-2021` | Douglas Irwin and Maksym Chepeliev, 'The economic consequences of Sir Robert Peel: a quantitative assessment of the repeal of the Corn Laws', Economic Journal (2021). [Link](https://www.nber.org/system/files/working_papers/w28142/w28142.pdf) | Imports were about 15% of the wheat used in the 1830s and about 40% after 1849. Another summary has over 80% still grown at home in the 1850s, so the two do not agree. | [open_questions_history.md](../docs/open_questions_history.md) |
@@ -3466,7 +3471,8 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `campbell-2000` | Bruce Campbell, English Seigniorial Agriculture 1250-1450 (Cambridge, 2000). | not seen | Yields on rich and poor soil, and hands on pasture against tillage (Q-077, Q-079) |
 | `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | read | Cotton and wool imports by year in Mitchell, British Historical Statistics, above all for 1780, 1820 and 1870 (Q-086) |
 | `clark-huberman-lindert-1995` | Gregory Clark, Michael Huberman and Peter Lindert, 'A British food puzzle, 1770-1850', Economic History Review 48 (1995), 215-237. | as another study gives it | The same for meat and for its price (Q-091) |
-| `deane-1957` | Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223. [Link](https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6) | not seen | How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105). Or Pat Hudson's chapter, https://orca.cardiff.ac.uk/3957/1/CHP7_Hudson.pdf, whose site lets in people and not programs |
+| `davis-1954` | Ralph Davis, 'English Foreign Trade, 1660-1700', Economic History Review 7 (1954), 150-166. [Link](https://ehs.org.uk/article/english-foreign-trade-1660-1700/) | not seen | What England bought and sold abroad in 1699-1701, by goods and value, so that markets abroad can pay for our cloth (Q-105) |
+| `deane-1957` | Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223. [Link](https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6) | not seen | How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105). |
 | `dyer-2006` | Christopher Dyer, 'Gardens and Garden Produce in the Later Middle Ages', in Woolgar, Serjeantson and Waldron (eds), Food in Medieval England: Diet and Nutrition (Oxford, 2006), 27-40. [Link](https://www.karelsavry.us/medieval/gardens_and_garden_produce_in_the_later_middle_ages.html) | from a search summary only | Yields of cottage gardens, and how far they failed with the harvest (Q-074). Only a summary was seen |
 | `gazeley-newell-iza` | Ian Gazeley and Andrew Newell, on food in British workers' households about 1900, IZA Discussion Paper 7275 (title to be checked). [Link](https://repec.iza.org/dp7275.pdf) | from a search summary only | How much less meat a family bought as it grew dearer or they grew poorer (Q-091). The site refuses us (403, 31 December); a copy by hand would do |
 | `goldberg-1992` | P. J. P. Goldberg, Women, Work, and Life Cycle in a Medieval Economy: Women in York and Yorkshire, c.1300-1520 (Oxford, 1992). | not seen | How many households kept servants in 1377 to 1381, in town and country (Q-097) |
@@ -4129,12 +4135,25 @@ read = "unseen"
 gives = "From its abstract in a search: in 69 country parishes of eight counties more people came to marry within the parish as time went on, by the size of the place, the cost of the poor and dislike of outsiders."
 wanted = "What share of marriages were with someone from outside, for people who move to marry (Q-106)"
 
+[hudson-2007]
+cite = "Pat Hudson, 'The Limits of Wool', Cardiff Historical Papers 2007/7 (Cardiff University, 2007)"
+url = "https://orca.cardiff.ac.uk/3957/1/CHP7_Hudson.pdf"
+read = "summary"
+gives = "By the 1770s around two thirds of woollens and four fifths of worsteds went abroad, by estimates of Thomas Wolrich in Bischoff (page 20). Worsteds were then some 40% of output and mixed cloths 30%. Cotton sent abroad did not pass wool until the Napoleonic wars. Wool from England was barred from leaving until the 1820s, and smuggled. No figure for 1700. Searched, and the parts on trade read; the owner sent it."
+
+[davis-1954]
+cite = "Ralph Davis, 'English Foreign Trade, 1660-1700', Economic History Review 7 (1954), 150-166"
+url = "https://ehs.org.uk/article/english-foreign-trade-1660-1700/"
+read = "unseen"
+gives = "From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
+wanted = "What England bought and sold abroad in 1699-1701, by goods and value, so that markets abroad can pay for our cloth (Q-105)"
+
 [deane-1957]
 cite = "Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223"
 url = "https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6"
 read = "unseen"
 gives = "From search summaries only: woollens sent abroad came to 3.045 million pounds a year in 1699-1701, by R. Davis, perhaps overstated, and some 2 million in 1688, by Gregory King."
-wanted = "How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105). Or Pat Hudson's chapter, https://orca.cardiff.ac.uk/3957/1/CHP7_Hudson.pdf, whose site lets in people and not programs"
+wanted = "How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105)."
 
 [poos-1991]
 cite = "L. R. Poos, A Rural Society after the Black Death: Essex 1350-1525 (Cambridge, 1991)"
