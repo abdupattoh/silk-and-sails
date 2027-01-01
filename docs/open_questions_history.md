@@ -78,6 +78,10 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 **The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
 
+### Q-109 (Who kept the poor)
+
+Raised at v0.30.477 by R-116 and R-118: hunger returns as soon as people live on their own pay. Wanted: poor relief by amount and date, from parish returns. See also Q-087 (Relief before the Poor Law).
+
 ### Q-108 (Why farms pay best)
 
 v0.30.475. Three things aimed at the land and at London moved neither: trades of 1700 took the land from 62 to 55% and stopped there (R-106), England's true trade did nothing (R-113), and moving only for pay made London smaller (R-115). Under all three lies one fact seen in `examples/trades.rs`: the farm pays better than any craft. As long as that holds, no rule that lets people follow pay can fill the towns. Farm pay may count food grown and eaten at home; to be checked first.

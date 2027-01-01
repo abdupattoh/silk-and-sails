@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-125 | Each lives on their own pay | v0.30.477 | agent | trial, off | `labour.shared_income` 0 for the England of 1700: no purse shared by the whole place. Land 51% for 56 in ten years, 48 with rents by date; some hunger comes back (R-116, R-118). First part of the [plan for 1700 to 1913](reviews/2027-01-01-model-for-1700-1913.md), which waits for the owner |
 | D-124 | The app opens on England, 1700 | v0.30.476 | owner | in force | The web page starts in Britain in 1700, with every layer now on trial for it (`trials/britain/world_1700.txt`), as that is where it is best to use. The era 1690 is now 1700 in every region. The packs do not change |
 | D-123 | Fifteen minutes to a source | v0.30.475 | owner | in force | From the owner's guide: the era to get right is 1700 to 1913. A number comes from the Bank of England's workbook or a study we have; if not found in 15 minutes, no digging in archives. Dates and directions of trade may be general knowledge, marked `broad`; amounts may not |
 | D-122 | England's trade of 1700 | v0.30.475 | agent | trial, off | What England sold and bought by region from 1700 to 1773 [ref: boe-millennium, sheet A38], with wine and groceries, linen and silk as new goods, and purses of 400,000 that fill as we buy. Coin grows under 1% a year; work and London do not move (R-113, R-114) |

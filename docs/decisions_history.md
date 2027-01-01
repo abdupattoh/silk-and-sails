@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-125 (Each lives on their own pay)
+
+v0.30.477. Asked by the architecture review for 1700 to 1915, which would cut the shared purse from 0.75 to between 0.15 and 0.25. No source was given for that, and none was ever found for 0.75 (Q-002). **The rule,** so that no number is ours: 0, as what the purse stood for (inns, servants, porters, builders) are trades of their own here now. `trials/britain/za_wages_of_their_own.toml`. **Found (R-116):** as foreseen, hands leave the land, by 4.6 points, and the poorest are fed 2.3 points less; 0.7 in 1,000 a year die of hunger, which was not foreseen in so many words. Moving for better pay over it (R-117) still makes London smaller, 6.7% for 8.0. Rents by date (D-088) over it (R-118) take 3.3 points more off the land. **Not in the app** until the owner agrees and relief of the poor is set from a source (Q-109).
+
 ### D-124 (The app opens on England, 1700)
 
 The owner: "when you get around to it set the default in the app to 1690 and england, since that is where it is best to use it rn", then "change to 1700 is fine if best action". **1700 and not 1690,** as people, towns, trades and trade abroad are all figures of 1700. The app is built from the same list of files the trials use, so what is shown is what is measured; the layers stay trials, none goes into a pack. It runs some 100 days a second on one core here, for 860 of the world of 1400 without them, so it is slower to speed through. It is a draft: 14% outside history's ranges by 1710 (R-113), with too many on the land and London too small.

@@ -1,0 +1,14 @@
+# People live on what their own trade earns (Q-002, Q-108). Lay over the files in world_1700.txt.
+#
+# The packs put three quarters of every trade's cash pay into one purse shared by heads. Nothing measured chose
+# that. It stood for lodging, odd jobs and local services, which are trades of their own here now: inns, servants,
+# porters, builders. And it is lopsided: food a farm keeps for its table counts whole as its
+# earnings, cash pay by a quarter. So farms look best paid to anyone who chooses a trade or a town.
+# 0 by a rule, not by what comes of it: pay belongs to who earned it. The review of v0.30.476
+# would have 0.15 to 0.25, with no source for that.
+#
+# Set before any run (D-060). Foreseen: hands leave the land, by 3 to 8 points in ten years; crafts and services up; people
+# without work worse off, so the poorest places fed 1 to 4 points less and more move; London less certain,
+# up if pay there is as high as in England.
+[labour]
+shared_income = 0.0
