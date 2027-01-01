@@ -1,4 +1,4 @@
-# What lies over packs/northern_1400.toml to make the British world now under trial, in order: R-091's.
+# What lies over packs/northern_1400.toml to make the British world now under trial, in order: R-091's and room for meat (R-093).
 # For tools that take a list of files: $(grep -v '#' trials/britain/bundle.txt)
 regions/britain.toml
 trials/continuous_1400_1870.toml
@@ -29,3 +29,4 @@ trials/britain/e_meat_and_dairy.toml
 trials/britain/j_cloth_from_sources.toml
 trials/britain/k_cloth_as_england_wore.toml
 trials/britain/m_only_food_kept_back.toml
+trials/britain/p_room_for_meat.toml

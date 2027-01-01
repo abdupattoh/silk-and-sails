@@ -27,7 +27,9 @@
 #   tools/run-queue.sh --go WORD        lets it go again; "--go all" lifts every stop
 # A machine sees it within a minute. Worlds already finished are kept, so a run let
 # go again on the same machine goes on from them. A machine told to stop stays
-# switched on, waiting. Each takes up changes to this file on main by itself.
+# switched on, waiting. A run that takes over an hour (QUEUE_LIMIT, in minutes) is
+# stopped in this way, unless what is asked ends in "(long)"; --go gives it another.
+# Each takes up changes to this file on main by itself.
 cd "${QUEUE_HOME:-$(dirname "$0")/..}" || exit 1
 branch=refs/heads/runs
 seen=refs/remotes/origin/runs
@@ -172,10 +174,15 @@ while :; do
       # In a group of its own, so that all of it can be stopped at once.
       (cd "$tree" && exec setsid tools/record-run.sh "$name" "$title" -- "$@") &
       child=$!
-      since=0
+      since=0; began=$(date +%s)
       while kill -0 "$child" 2>/dev/null; do
         sleep 2; since=$((since + 2))
         [ $since -ge "${QUEUE_LOOK:-60}" ] && { since=0; look; stopped "$name" && { halt_child; told=yes; break; }; }
+        # Long runs only where their line says so (D-109).
+        case $title in *"(long)"*) continue ;; esac
+        [ $(($(date +%s) - began)) -lt $((${QUEUE_LIMIT:-60} * 60)) ] && continue
+        echo "$(date -u +%H:%M) $name has gone on for ${QUEUE_LIMIT:-60} minutes and is stopped on every machine"
+        QUEUE_HOME=$home sh "$0" --stop "$name"; halt_child; told=yes; break
       done
       wait "$child"; code=$?; child=""
     }

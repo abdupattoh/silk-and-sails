@@ -6,6 +6,14 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-109 (Only short runs on the 845)
+
+v0.30.460. By: owner
+
+"use the 845, but careful about those big long runs!" and "I might kill runs if I need the 845 - careful". So the queue has a limit of an hour (`QUEUE_LIMIT`), past which a run is stopped as by `--stop`, with the worlds it has finished kept; a line whose question ends in "(long)" is let go on, and none is written so without the owner's word. Runs of 40 years are cut up by world, so a kill loses a few minutes at most, and the run goes on when the queue is started again. Work that others wait for is done in the cloud.
+
+Evidence: tried on a list of three, one over the limit, one short and one marked long.
+
 ### D-108 (Faster builds, same world)
 
 v0.30.458. By: agent, step 2 of D-102, and the owner: "Include summary of time runs and consider how much we are learning per run"
