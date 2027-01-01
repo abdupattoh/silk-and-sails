@@ -11,9 +11,9 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
-| D-143 | Rents spent in London | v0.30.499 | agent | trial, off | `ownership.rent_in_capital` 0.19: the great families of 1688 had £4.6 million a year, and half of it spent in London is a guess. `zq_rents_in_london.toml` |
+| D-143 | Rents spent in London | v0.30.499 | agent | trial, off | In the next layers. `ownership.rent_in_capital` 0.19: the great families of 1688 had £4.6 million a year, and half of it spent in London is a guess. `zq_rents_in_london.toml` |
 | D-142 | Each kind of vehicle | v0.30.498 | agent | trial, off | `traders.grow.each_kind`: owners judge ships, barges, wagons and mules each by itself. A town added one carrier a month, the one soonest repaid, and a mule always was. `zp_each_kind_of_vehicle.toml` |
-| D-141 | Moving counted alike | v0.30.497 | agent | trial, off | `moving.answer` is 0.0113 and not 0.0046: its sum took London as 0.61 of all that is heard, where the engine has it as 0.25. And the penniless are no longer turned back, which counted one obstacle twice. `zo_moving_counted_alike.toml` |
+| D-141 | Moving counted alike | v0.30.497 | agent | trial, off | In the next layers. `moving.answer` is 0.0113 and not 0.0046: its sum took London as 0.61 of all that is heard, where the engine has it as 0.25. And the penniless are no longer turned back, which counted one obstacle twice. `zo_moving_counted_alike.toml` |
 | D-140 | Stakes leave prices | v0.30.496 | agent | trial, off | `traders.stakes_leave_prices`: coin staked in carriers on the first day no longer counts as missing from a town, which opened London 12% too cheap. `zn_stakes_leave_prices.toml` |
 | D-139 | Dear goods wait | v0.30.496 | agent | trial, off | In the next layers. `people.dear_goods_wait`: spare coin is kept sooner than spent on goods above their usual price. `zm_dear_goods_wait.toml` |
 | D-138 | Dealers live from trade | v0.30.495 | agent | trial, off | `service.dealers`: shopkeepers and small traders are a trade of their own and get 42% of what carriers, markets and merchants gain, all of which went to owners. Both numbers are from the table of 1688 [ref: england-1688]. `zl_dealers.toml` |

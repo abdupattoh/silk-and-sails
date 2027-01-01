@@ -10,7 +10,7 @@ D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and
 
 v0.30.499. First piece of part 5 of D-128 (The plan for 1700 to 1913), from Q-090 (Why London does not grow). Brought forward, as R-138 (Moving counted alike) left London alone out of line, and as D-142 (Each kind of vehicle) took away the pay by which London had been ahead: 9.17 coins a day to hope for there, for 9.20 elsewhere. No study was found that says what share of rents was spent there. The trial file shows how 0.19 comes from two sources and one guess, and that it may be from 0.1 to 0.38. **Came, map 1, tenth year, with each kind of vehicle:** London pays 1.4 to 1.5 times what the rest does, for 1.76 by a labourer's pay [ref: boe-millennium, sheet A47]; with moving it has 1,226 heads, for 1,121 without these rents. The richest 15% have 47.6% of income, for 44.4 in 1688.
 
-**Foreseen before R-140 (4 maps, to 1750, over D-141 (Moving counted alike), and without D-142 after R-139):** London 9 to 11% of people in 1750; towns of 5,000 at 20% or more; population nearer history, as some go abroad; hunger no worse.
+**Foreseen before R-140 (4 maps, to 1750, over D-141 (Moving counted alike), and without D-142 after R-139):** London 9 to 11% of people in 1750; towns of 5,000 at 20% or more; population nearer history, as some go abroad; hunger no worse. **Came (R-140):** all four as foreseen: London 9.3%, towns 22.0%, people inside their band, hunger level. Not foreseen: other needs down by 3.5 to 4.4 points at every date, as coin leaves the villages. Kept, with moving.
 
 ### D-142 (Each kind of vehicle)
 
@@ -27,6 +27,8 @@ v0.30.497. Part 4 of D-128 (The plan for 1700 to 1913), after R-136 (Moving with
 ### D-140 (Stakes leave prices)
 
 v0.30.496. Found by the [review at v0.30.494](reviews/2027-01-01-incomes-and-imports-494.md). `take_fleet` staked the rehearsal's carriers out of households' coin and left `opening_money` as it was. It is a switch and not a plain repair, as the packs of 1400 and 1850 have it too and would change. On map 1 London opens at 1.01 of usual for 0.88.
+
+**Foreseen before R-141 (4 maps, to 1730, over the world with moving and London's rents):** home goods a little dearer in 1710, little left by 1730; London no lower; the miss from history within a point either way.
 
 ### D-139 (Dear goods wait)
 
