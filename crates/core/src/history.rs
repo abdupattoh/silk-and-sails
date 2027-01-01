@@ -72,7 +72,8 @@ impl Set {
     }
 }
 
-fn along(bands: &[(i64, f64, f64)], year: f64) -> Option<(f64, f64)> {
+/// The band in a year, straight between two dates; none outside them.
+pub fn along(bands: &[(i64, f64, f64)], year: f64) -> Option<(f64, f64)> {
     let (first, last) = (bands.first()?, bands.last()?);
     if year < first.0 as f64 || year > last.0 as f64 {
         return None;

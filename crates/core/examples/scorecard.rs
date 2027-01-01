@@ -19,7 +19,11 @@
 //! Each world's figures are kept in target/partial for two weeks. A run cut short
 //! takes up from there, and so does another whose settings, map and years are the
 //! same on one side: where a trial lies on what the last one tried, only its own
-//! side is new. The program must be the same too, to the last byte.
+//! side is new. The engine, this program and how they were compiled must be the
+//! same too, by the mark of `crates/core/build.rs`; the documents may differ.
+//!
+//! Where a region has history's own figures for its part of the world, each date
+//! ends with how far ours lie outside them (D-102).
 
 use sim_core::{Config, World};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -252,6 +256,22 @@ fn mean(values: &[f64]) -> (f64, f64) {
     (mean, (spread / n).sqrt())
 }
 
+/// The figures here that are measured as history's own are, by their name there.
+const AS_IN_HISTORY: [(&str, &str); 7] = [
+    ("people", "people, times day 0"),
+    ("towns", "people in towns of 5,000 and more"),
+    ("capital", "largest town, share of all people"),
+    ("land", "work: the land, woods and sea"),
+    ("industry", "work: industry, mining, building"),
+    ("services", "work: services and carrying"),
+    ("births", "born a year per 1,000"),
+];
+
+/// How far a figure lies outside its band, in percent of the band's middle.
+fn off(value: f64, (low, high): (f64, f64)) -> f64 {
+    200.0 * (low - value).max(value - high).max(0.0) / (low + high)
+}
+
 fn main() {
     let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30u64);
     let mut first = 1u64;
@@ -298,13 +318,12 @@ fn main() {
     let done = Mutex::new(vec![Vec::new(); jobs.len()]);
     // Another program, setting or set of years is another world. Why a value was
     // chosen makes no difference to it.
-    let program = std::env::current_exe().and_then(std::fs::read).expect("this program");
     let sides: Vec<u64> = arms
         .iter()
         .map(|config| {
             let plain = Config { notes: Default::default(), ..config.clone() };
             let mut hash = DefaultHasher::new();
-            (&program, format!("{plain:?}"), &checkpoints).hash(&mut hash);
+            (env!("ENGINE_MARK"), format!("{plain:?}"), &checkpoints).hash(&mut hash);
             hash.finish()
         })
         .collect();
@@ -335,7 +354,7 @@ fn main() {
     });
     let done = done.into_inner().unwrap();
     if resumed.load(Ordering::SeqCst) > 0 {
-        eprintln!("{} of {} worlds were run before by this program, and are used again", resumed.load(Ordering::SeqCst), jobs.len());
+        eprintln!("{} of {} worlds were run before by this engine, and are used again", resumed.load(Ordering::SeqCst), jobs.len());
     }
     let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
     if first != 1 {
@@ -367,6 +386,24 @@ fn main() {
                 print!("   with change {:+7.2} ± {se:5.2}, up on {up}, down on {down}{verdict}", d);
             }
             println!();
+        }
+        let history = sim_core::history::benchmarks().iter().filter_map(|b| {
+            let name = AS_IN_HISTORY.iter().find(|x| x.0 == b.id)?.1;
+            let band = sim_core::history::along(&b.sets.get(&arms[0].scenery.assets)?.bands, (opens + *years as i64) as f64)?;
+            let f = FIGURES.iter().position(|x| x.0 == name)?;
+            let value = |arm: usize| mean(&done[arm * runs..(arm + 1) * runs].iter().map(|r| r[date][f]).collect::<Vec<_>>()).0;
+            Some((b.id.as_str(), (0..arms.len()).map(|arm| off(value(arm), band)).collect::<Vec<_>>()))
+        });
+        let history: Vec<_> = history.collect();
+        if !history.is_empty() {
+            let side = |arm: usize| {
+                let each: Vec<String> = history.iter().map(|(id, x)| format!("{id} {:.0}", x[arm])).collect();
+                format!("{:.0}% ({})", mean(&history.iter().map(|(_, x)| x[arm]).collect::<Vec<_>>()).0, each.join(", "))
+            };
+            println!("outside history's bands by {}", side(0));
+            if arms.len() > 1 {
+                println!("           with change by {}", side(1));
+            }
         }
         if lucks > 1 {
             // Which moves people more: the land, or what befalls it.

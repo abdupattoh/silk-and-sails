@@ -1,10 +1,10 @@
-Version: v0.30.454
+Version: v0.30.455
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of both files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (124):
+Files here (125):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -15,6 +15,7 @@ Files here (124):
   docs/historical_benchmarks.md
   docs/units.md
   crates/core/Cargo.toml
+  crates/core/build.rs
   crates/core/src/books.rs
   crates/core/src/config.rs
   crates/core/src/crown.rs
@@ -1365,7 +1366,7 @@ Nothing at present.
 | Q-096 | **Why does our England sell almost no wool or cloth abroad?** On 2 maps, 1405 to 1420, with every British trial laid on, 0 to 1.4 units of wool a day go abroad and under 0.1 pieces of cloth, where England sent 27 and 23 on our land [ref: munro-tables, Table 1]. **My first answer, that a ship gains little by it, was wrong for wool (v0.30.439):** Antwerp pays 290 to 430 for a unit that costs 90 to 160 in our cheaper towns, and has the coin. Causes found: **(1) every town kept 60 days of wool and cloth from the ships**, a rule meant for grain (D-097); without it 0.1 to 2.4 go. **(2) Too few ships, nearly empty:** some 9, with 20 units of wool in a hold of 1,600, a third of their days at sea with nothing aboard (one map, 1404 to 1408), as each port has 30 to 70 units and a ship loads one port's. London gathers 300 to 400 for the ships, but asks 170 to 260 for it, so near to what Antwerp pays that little is left. To do: how exporters bought and lent on wool, and what a wool ship held ([ref: hanham-1985], wanted), before any rule. **(3) Cloth** costs as much here as there: two of the three markets abroad sell it at 0.7 and 0.8 of the usual price, a guess of the first pack. What English cloth fetched abroad against home is not in what we have ([ref: oldland-2019], wanted); Munro gives what it was worth as it left. **(4) The duty is not in the world:** Antwerp's 1.8 times the usual price is what is left after it. **That 1.8, a guess till now, holds:** with the duty off, wool at Calais fetched 1.80 times better wool's price at home in 1475 and 1.75 in 1499 [ref: munro-2005, Tables 14 and 15] (D-099). What the crown took is still missing: 2 pounds a sack. It bears on ports, on London and on the coin in the country |
 | Q-097 | **Who serves in our England?** With carters who live on a household's food only 9% work in services and carrying in 1430, for 23.6 in 1381 [ref: broadberry-2013, Tables 1 to 8]. Domestic servants are 3 in 100 of our people (`examples/diagnose.rs`, 4 maps, 1426–30), where a tenth of all at work is supposed for 1381, and clergy, who were 5%, have no work of that name here [ref: clark-1381, Table 6]. **Sources differ by far:** for men alone the Cambridge Group has 4% in services and carrying in 1381 and 7.5 in 1601 [ref: campop-services], so much hangs on women and on servants who in truth worked on the farm. Seen in the same run: those who work spend 70% of their coin on food and 1.6 on services, and owners, who are 15 in 100 people, 9.7 on services. To do: what households laid out on servants, by rank, and how many were kept for the farm; what tithe paid the clergy, as it now stays at home (D-085); then servants and clergy from those, never from the share of work they should give Searched on 1 January: no open page has servants or clergy counted for England as a whole. Wanted: [ref: kussmaul-1981], [ref: goldberg-1992] |
 | Q-098 | **Plague decides how many live in our England, and trade decides how much plague.** First asked as: why do fewer people live when they want less cloth? In R-090 wool, spinning and cloth from cloth accounts bring people to 2.25 times 1400 by 1600, near England's 1.98 [ref: broadberry-2011, Table 6]; with the cloth wanted cut to what England used (D-093) it is 1.57. **Found** (`examples/diagnose.rs`, 2 maps): to 1500 the two are alike, 7,088 and 7,251 heads. From 1500 to 1600 births (34.5 and 34.6 in 1,000), hunger (0.2 and 0.0) and other deaths (25.5) are too, but sickness and calamity take 4.0 and 8.4, and people end that century at 8,890 and 7,347 on its mean. So it is not pay. The [benchmarks](historical_benchmarks.md) have 3 to 6 for all crises together over the long run. Plague goes by load (D-086), at a strength set for the traffic of 1400 to 1460, so any change that moves more goods brings more of it. Holds fuller by a quarter and grain hauled further with less cloth wanted point that way, but loads were not counted. **So the people in R-087 to R-090 are not safe to read:** a change may have moved them through plague alone. To do: how often plague came to a place, by century, in each of these worlds; and a rule for its spread that does not grow with every sack of grain, as [ref: benchmarks-2, 2.2] has a visit every 15 to 30 years however trade grew. **Sources found (1 January):** plague was a disease of towns. In each of seven national outbreaks from 1543 to 1667 it came to 5.5% of large villages, 13% of inland market towns and 22 to 63% of larger towns, most where there was a port or a river [ref: udale-2023, pages 57 to 65]; from 1500 to 1667 London had nine great ones, main cities six and smaller towns two, with about a tenth dead each time [ref: dyer-1978, pages 310 and 311]. **Ours strikes places under 4,000 people every 21 years, of 4,000 to 15,000 every 34 and larger ones every 17** (D-086), with 15 to 17% dead: far too often in villages and hardly more in towns. And plague did not set the numbers of the whole country after 1500 by Dyer, where in ours it does. So the visit every 15 to 30 years in our benchmarks, which both tries of D-086 were set by, holds for cities and not for villages. **Built, off (v0.30.454):** waves by size of place, free of how much is traded (D-104). **Only England spared its villages:** in central Europe they had plague as often as cities [ref: udale-2023, page 59], so the old figure stands for the mainland. Still ours to ask: why do most of our English places hold over 2,500 people in the place itself, where few of England's did? **Not known:** 1400 to 1540, before parish registers, when it may have gone wider, as in Devon in the 1540s with 80% of parishes: wanted [ref: hatcher-1977], [ref: slack-1985]. And if plague takes less, what held England's numbers down to 1500 |
-| Q-099 | **How can thousands of carters run faster, with no change to what they do?** With each living on a household's food there are some 3,700 for 364 before, and ten years of a world take 28 seconds for 13 (D-102). Trains of ten change the trade itself (D-105). Where the time goes for each carrier is not timed since they became so many: looking for the best trade among ten markets, loading in steps of 1%, or asking prices. To do: time these, then the reviewer's search in ten steps for the last unit worth buying, and goods nobody knows yet left out; each must end with the same world to the last bit, or be shown to change nothing that matters. Whether 2,450 to 3,700 carters is a true number for a land of 450,000 is not checked against a source either |
+| Q-099 | **How can thousands of carters run faster, with no change to what they do?** With each living on a household's food there are some 3,700 for 364 before, and ten years of a world take 28 seconds for 13 (D-102). Trains of ten change the trade itself (D-105). **Timed roughly (110 looks at a running world, 2,500 carriers):** carriers take 41% of the time, most of it choosing where to go; eating and shopping 22; finding the roads again 16. So carriers made free would save two fifths at most. Not yet timed within that: looking for the best trade among ten markets, loading in steps of 1%, or asking prices. To do: time these, then the reviewer's search in ten steps for the last unit worth buying, and goods nobody knows yet left out; each must end with the same world to the last bit, or be shown to change nothing that matters. Whether 2,450 to 3,700 carters is a true number for a land of 450,000 is not checked against a source either |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -1961,6 +1962,37 @@ toml = "1"
 [features]
 # Runs the long tests too: whole eras, many maps, settings pushed hard.
 slow-tests = []
+
+===== FILE: crates/core/build.rs =====
+
+//! Works out a mark of everything that can change how a world turns out: the
+//! engine's source, the scorecard that measures it, and how they are compiled.
+//! `examples/scorecard.rs` knows by it which finished worlds it may use again.
+//! The documents built into the program are no part of it, as no world reads them.
+
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::PathBuf;
+
+fn main() {
+    let mut files = vec![PathBuf::from("examples/scorecard.rs"), PathBuf::from("../../Cargo.toml"), PathBuf::from("../../Cargo.lock")];
+    files.extend(std::fs::read_dir("src").expect("src").map(|x| x.expect("a file").path()));
+    files.sort();
+    let mut mark = DefaultHasher::new();
+    for file in &files {
+        (file, std::fs::read(file).ok()).hash(&mut mark);
+    }
+    println!("cargo:rerun-if-changed=src");
+    for file in &files {
+        println!("cargo:rerun-if-changed={}", file.display());
+    }
+    for name in ["TARGET", "PROFILE", "OPT_LEVEL", "CARGO_ENCODED_RUSTFLAGS"] {
+        println!("cargo:rerun-if-env-changed={name}");
+        std::env::var(name).ok().hash(&mut mark);
+    }
+    let compiler = std::env::var("RUSTC").ok().and_then(|rustc| std::process::Command::new(rustc).arg("-vV").output().ok());
+    compiler.map(|x| x.stdout).hash(&mut mark);
+    println!("cargo:rustc-env=ENGINE_MARK={:016x}", mark.finish());
+}
 
 ===== FILE: crates/core/src/books.rs =====
 
@@ -6901,7 +6933,8 @@ impl Set {
     }
 }
 
-fn along(bands: &[(i64, f64, f64)], year: f64) -> Option<(f64, f64)> {
+/// The band in a year, straight between two dates; none outside them.
+pub fn along(bands: &[(i64, f64, f64)], year: f64) -> Option<(f64, f64)> {
     let (first, last) = (bands.first()?, bands.last()?);
     if year < first.0 as f64 || year > last.0 as f64 {
         return None;
@@ -22437,7 +22470,11 @@ fn main() {
 //! Each world's figures are kept in target/partial for two weeks. A run cut short
 //! takes up from there, and so does another whose settings, map and years are the
 //! same on one side: where a trial lies on what the last one tried, only its own
-//! side is new. The program must be the same too, to the last byte.
+//! side is new. The engine, this program and how they were compiled must be the
+//! same too, by the mark of `crates/core/build.rs`; the documents may differ.
+//!
+//! Where a region has history's own figures for its part of the world, each date
+//! ends with how far ours lie outside them (D-102).
 
 use sim_core::{Config, World};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -22670,6 +22707,22 @@ fn mean(values: &[f64]) -> (f64, f64) {
     (mean, (spread / n).sqrt())
 }
 
+/// The figures here that are measured as history's own are, by their name there.
+const AS_IN_HISTORY: [(&str, &str); 7] = [
+    ("people", "people, times day 0"),
+    ("towns", "people in towns of 5,000 and more"),
+    ("capital", "largest town, share of all people"),
+    ("land", "work: the land, woods and sea"),
+    ("industry", "work: industry, mining, building"),
+    ("services", "work: services and carrying"),
+    ("births", "born a year per 1,000"),
+];
+
+/// How far a figure lies outside its band, in percent of the band's middle.
+fn off(value: f64, (low, high): (f64, f64)) -> f64 {
+    200.0 * (low - value).max(value - high).max(0.0) / (low + high)
+}
+
 fn main() {
     let (mut pack, mut change, mut maps, mut lucks, mut years) = (String::from("packs/northern_1400.toml"), None, 8, 1, 30u64);
     let mut first = 1u64;
@@ -22716,13 +22769,12 @@ fn main() {
     let done = Mutex::new(vec![Vec::new(); jobs.len()]);
     // Another program, setting or set of years is another world. Why a value was
     // chosen makes no difference to it.
-    let program = std::env::current_exe().and_then(std::fs::read).expect("this program");
     let sides: Vec<u64> = arms
         .iter()
         .map(|config| {
             let plain = Config { notes: Default::default(), ..config.clone() };
             let mut hash = DefaultHasher::new();
-            (&program, format!("{plain:?}"), &checkpoints).hash(&mut hash);
+            (env!("ENGINE_MARK"), format!("{plain:?}"), &checkpoints).hash(&mut hash);
             hash.finish()
         })
         .collect();
@@ -22753,7 +22805,7 @@ fn main() {
     });
     let done = done.into_inner().unwrap();
     if resumed.load(Ordering::SeqCst) > 0 {
-        eprintln!("{} of {} worlds were run before by this program, and are used again", resumed.load(Ordering::SeqCst), jobs.len());
+        eprintln!("{} of {} worlds were run before by this engine, and are used again", resumed.load(Ordering::SeqCst), jobs.len());
     }
     let (runs, per_map) = ((maps * lucks) as usize, lucks as usize);
     if first != 1 {
@@ -22785,6 +22837,24 @@ fn main() {
                 print!("   with change {:+7.2} ± {se:5.2}, up on {up}, down on {down}{verdict}", d);
             }
             println!();
+        }
+        let history = sim_core::history::benchmarks().iter().filter_map(|b| {
+            let name = AS_IN_HISTORY.iter().find(|x| x.0 == b.id)?.1;
+            let band = sim_core::history::along(&b.sets.get(&arms[0].scenery.assets)?.bands, (opens + *years as i64) as f64)?;
+            let f = FIGURES.iter().position(|x| x.0 == name)?;
+            let value = |arm: usize| mean(&done[arm * runs..(arm + 1) * runs].iter().map(|r| r[date][f]).collect::<Vec<_>>()).0;
+            Some((b.id.as_str(), (0..arms.len()).map(|arm| off(value(arm), band)).collect::<Vec<_>>()))
+        });
+        let history: Vec<_> = history.collect();
+        if !history.is_empty() {
+            let side = |arm: usize| {
+                let each: Vec<String> = history.iter().map(|(id, x)| format!("{id} {:.0}", x[arm])).collect();
+                format!("{:.0}% ({})", mean(&history.iter().map(|(_, x)| x[arm]).collect::<Vec<_>>()).0, each.join(", "))
+            };
+            println!("outside history's bands by {}", side(0));
+            if arms.len() > 1 {
+                println!("           with change by {}", side(1));
+            }
         }
         if lucks > 1 {
             // Which moves people more: the land, or what befalls it.
@@ -37378,6 +37448,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-106 | v0.30.455 | agent, step 1 of D-102 | **Kept worlds survive changes to documents, and every run on Britain prints its score.** A finished world is known by a mark of the engine's source, the scorecard, the locked libraries and the compiler (`crates/core/build.rs`), worked out at each build, and not by the program's bytes, which held the book list and the guide. Not a version number raised by hand, as the reviewer had it: forgotten once, old worlds would pass for new. Checked: with a line added to the references the program differs and all 4 worlds are used again. At each date the scorecard says how far the figures lie outside history's bands; it steers our time and decides nothing (D-060) | `examples/scorecard.rs`, `tools/fit_score.py` | current |
 | D-105 | v0.30.454 | agent, step 2 of D-102 | **Ten carters as one is not taken up.** Trains of 5, 10 and 20 carts, with load, pay, price, coin, stalls and living all so many times as large, had to give the same world and do not: over ten years on 4 maps tools had fall 4, 7 and 8 points and cloth 4, 4 and 2, loads are 6, 15 and 21 points emptier, and services and carrying gain 3 to 5, so there are more places for carriers than the trade needs. Letting trains mix loads as boats do helps little (tools -6, cloth -4 at ten), and was taken out again. Grain between towns comes out nearer history, for a wrong reason. The gain in speed is at most twice, for what 3,700 carriers cost now. Instead: make one carrier cheaper to run (Q-099) | measured here, scorecard, 4 maps, to 1410 | current |
 | D-104 | v0.30.454 | owner, on the plague benchmark, passing on the reviewer's approval; agent on the rule | **Plague in waves, by size of place,** `event.waves`, off, `trials/britain/o_plague_in_waves.toml`. A wave begins in the largest town, one in 18 years, and every other place draws once: 5.5% for villages to 63% for large ports. How much is traded no longer changes how many die, which had blurred every comparison since R-087. **The benchmark is parted by size for England only** (section 8.3). The owner had said yes to cities against villages everywhere, but the source, read again, has villages in central Europe struck as often as cities, so section 2.2 stands for the mainland. The reviewer's 25 to 50 years for market towns and 60 to 120 for villages have no page given and are not used. **Measured** (`examples/plague.rs`, 3 maps, 90 years): places under 1,000 people struck once in 313 years, to 2,500 in 152, to 10,000 in 42, larger in 21, with 9% dead each time and 1.7 deaths in 1,000 a year. With the old rule on the bundle of R-091 (3 maps, 30 years): 56, 41, 42 and 15 years, 13 to 15% dead, 3.6 in 1,000. More than the 1 foreseen, as most of our places have 2,500 people or more in the place itself | [ref: udale-2023], [ref: dyer-1978], Q-098 | under test |
 | D-103 | v0.30.453 | owner: "I'd suggest creating a tool option to stop runs (all or part) to manage easier", "on remote machines" | `tools/run-queue.sh --stop all`, `--stop MACHINE` or `--stop RUN`, and `--go` to let it go again, from any machine. The word is kept in the file `stop` on the branch `runs`; every machine looks once a minute, ends the run with all it started, gives back its claim and keeps the worlds it had finished. Machines also take up a newer version of the tool from main by themselves, so nothing has to be pulled by hand after this once. Tried against a made-up server: a run, a machine, all, a newer version, and killed by hand | `tools/run-queue.sh` | current |
@@ -37671,7 +37742,7 @@ add() {
 add CLAUDE.md README.md Cargo.toml docs/README.md docs/roadmap.md docs/open_questions.md \
   docs/tuning_rubric.md docs/historical_benchmarks.md docs/units.md
 # 2. The engine.
-add crates/core/Cargo.toml 'crates/core/src/*.rs'
+add crates/core/Cargo.toml crates/core/build.rs 'crates/core/src/*.rs'
 # 3. The worlds.
 add 'packs/*.toml' 'regions/*.toml'
 # 4. Tests and measuring programs.

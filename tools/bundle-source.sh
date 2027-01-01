@@ -49,7 +49,7 @@ add() {
 add CLAUDE.md README.md Cargo.toml docs/README.md docs/roadmap.md docs/open_questions.md \
   docs/tuning_rubric.md docs/historical_benchmarks.md docs/units.md
 # 2. The engine.
-add crates/core/Cargo.toml 'crates/core/src/*.rs'
+add crates/core/Cargo.toml crates/core/build.rs 'crates/core/src/*.rs'
 # 3. The worlds.
 add 'packs/*.toml' 'regions/*.toml'
 # 4. Tests and measuring programs.
