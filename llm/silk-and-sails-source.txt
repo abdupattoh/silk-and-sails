@@ -1,4 +1,4 @@
-Version: v0.30.452
+Version: v0.30.453
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -37262,6 +37262,7 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-103 | v0.30.453 | owner: "I'd suggest creating a tool option to stop runs (all or part) to manage easier", "on remote machines" | `tools/run-queue.sh --stop all`, `--stop MACHINE` or `--stop RUN`, and `--go` to let it go again, from any machine. The word is kept in the file `stop` on the branch `runs`; every machine looks once a minute, ends the run with all it started, gives back its claim and keeps the worlds it had finished. Machines also take up a newer version of the tool from main by themselves, so nothing has to be pulled by hand after this once. Tried against a made-up server: a run, a machine, all, a newer version, and killed by hand | `tools/run-queue.sh` | current |
 | D-102 | v0.30.451 | owner: "I feel like we are not making progress for the CPU and time investment" | **No more full runs until a plan is agreed.** R-092, already going, is the last. Scored against the British table, the runs from R-086 to R-091 moved away from history: 24 to 32% off to 1750, 40 to 52% after. The [answer to the tuning proposal](reviews/2027-01-01-tuning-plan-449.md) has the plan: score every run, carters in trains, plague once an outbreak, short runs on eight maps that can only reject, worlds from 1700, statistics to find which guesses matter and not to choose them, and a stop rule. `tools/fit_score.py` gives the score; it steers our time and decides nothing by itself (D-060). | the review named | agreed by the owner on 1 January, who passed on the reviewer's "Approved on both decisions": steps 1 to 8 in that order with the stop rule, and the benchmark for plague visits parted by size of place. R-092 is stopped |
 | D-101 | v0.30.449 | agent, on Q-098 | The scorecard has one row more: deaths of sickness and calamity in 1,000 a year over all the years since the date before, where the row it had takes only the last five and so misses most plagues. It is to be held against the crisis deaths of section 2.2 of the benchmarks, 3 to 6 to about 1650. Older results keep the rows they had. No people of R-087 to R-090 are to be read without it. | Q-098 | current |
 | D-100 | v0.30.448 | agent, on Q-091 | Growers can leave room at their own table for the foods all people like, `people.growers_eat_alike`, off. They ate their own grain first and were full, so a third of the meat and dairy people would have had was passed over. What is left in the barn is kept for the next day. In `trials/britain/n_growers_eat_alike.toml`, over all before it; R-092 is queued. In a short test on 2 maps it mends about half of the gap in meat and in wool. The limit of 3 times the cheapest meal, which does the rest, is a guess and is not moved (D-060). Fingerprints unchanged. | Q-091 | under test |
@@ -37692,7 +37693,16 @@ echo "wrote $out"
 #   tools/run-queue.sh --release NAME
 # To see who does what, and bring the results of every machine into docs/results:
 #   tools/run-queue.sh --collect
-cd "$(dirname "$0")/.." || exit 1
+#
+# To stop runs on every machine, from any of them:
+#   tools/run-queue.sh --stop all       everything, everywhere
+#   tools/run-queue.sh --stop hp845     what this machine does, and it takes no more
+#   tools/run-queue.sh --stop R-092     this run, whoever has it (or its full name)
+#   tools/run-queue.sh --go WORD        lets it go again; "--go all" lifts every stop
+# A machine sees it within a minute. Worlds already finished are kept, so a run let
+# go again on the same machine goes on from them. A machine told to stop stays
+# switched on, waiting. Each takes up changes to this file on main by itself.
+cd "${QUEUE_HOME:-$(dirname "$0")/..}" || exit 1
 branch=refs/heads/runs
 seen=refs/remotes/origin/runs
 
@@ -37718,8 +37728,31 @@ put() {
   made=$(git commit-tree $parent -m "$3" "$files") && git push -q origin "$made:$branch" 2>/dev/null
 }
 
+# Whether this run, or this machine, has been told to stop.
+stopped() {
+  for word in $(git show "$seen:stop" 2>/dev/null); do
+    case $word in all | "$me" | "$1") return 0 ;; esac
+    case $1 in "$word"-*) return 0 ;; esac
+  done
+  return 1
+}
+
 if [ "$1" = --release ]; then
   look; put "$2.claim" "" "Release $2"; exit
+fi
+if [ "$1" = --stop ] || [ "$1" = --go ]; then
+  word=${2:?a run, a machine, or all}
+  case $word in *[!A-Za-z0-9_./-]*) echo "A name has letters, figures and . / - _ only." >&2; exit 2 ;; esac
+  list=$(mktemp)
+  for try in 1 2 3 4 5; do
+    look
+    git show "$seen:stop" 2>/dev/null | grep -vxF -e "$word" > "$list"
+    [ "$1" = --stop ] && echo "$word" >> "$list"
+    [ "$1 $word" = "--go all" ] && : > "$list"
+    put stop "$list" "${1#--} $word" && { look; echo "told to stop: $(git show "$seen:stop" | tr '\n' ' ')"; rm -f "$list"; exit 0; }
+    sleep "$try"
+  done
+  echo "could not reach the branch runs" >&2; exit 1
 fi
 if [ "$1" = --collect ]; then
   look
@@ -37730,6 +37763,8 @@ if [ "$1" = --collect ]; then
       *.md) [ -e "docs/results/$f" ] || { git show "$seen:$f" > "docs/results/$f"; echo "new: $name"; } ;;
     esac
   done
+  halt=$(git show "$seen:stop" 2>/dev/null | tr '\n' ' ')
+  [ -n "$halt" ] && echo "told to stop: $halt"
   exit
 fi
 me=${1:?a name for this machine}
@@ -37738,9 +37773,14 @@ home=$PWD
 tree=$home/target/queue/tree
 export CARGO_TARGET_DIR="$home/target/queue/build"
 mkdir -p target/queue target/runs
+child=""
+halt_child() { [ -n "$child" ] && kill -TERM "-$child" 2>/dev/null; }
+trap 'halt_child; exit 130' INT TERM HUP
+trap halt_child EXIT
 
 # Whether the run is done, under way on another machine, or failed on this commit.
 taken() {
+  stopped "$1" && return 0
   git cat-file -e "$main:docs/results/$1.md" 2>/dev/null && return 0
   on_branch "$1.md" && return 0
   [ "$(cat "target/queue/$1.failed" 2>/dev/null)" = "$main" ] && return 0
@@ -37763,12 +37803,18 @@ while :; do
   git fetch -q origin +refs/heads/main:refs/remotes/origin/main 2>/dev/null
   main=$(git rev-parse -q --verify refs/remotes/origin/main) && git show "$main:docs/run_queue.txt" > target/queue/list ||
     { echo "$(date -u +%H:%M) cannot reach main; trying again in a minute"; sleep 60; continue; }
+  # A newer version of this file on main takes over, from a copy of its own.
+  if git show "$main:tools/run-queue.sh" > target/queue/newer.sh 2>/dev/null && sh -n target/queue/newer.sh && ! cmp -s target/queue/newer.sh "$0"; then
+    mv target/queue/newer.sh target/queue/run-queue.sh
+    echo "$(date -u +%H:%M) taking up a newer tools/run-queue.sh"
+    QUEUE_HOME=$home exec sh "$home/target/queue/run-queue.sh" "$me"
+  fi
   while IFS= read -r l; do
     case $l in "#"* | "") continue ;; esac
     name=$(echo "$l" | cut -d'|' -f1 | tr -d ' ')
     taken "$name" || { line=$l; break; }
   done < target/queue/list
-  [ -n "$line" ] || { [ "$idle" ] || echo "$(date -u +%H:%M) nothing left to take; looking again every five minutes"; idle=yes; sleep 300; continue; }
+  [ -n "$line" ] || { [ "$idle" ] || echo "$(date -u +%H:%M) nothing to take, or told to stop; looking again every five minutes"; idle=yes; sleep "${QUEUE_IDLE:-300}"; continue; }
   idle=""
   if ! on_branch "$name.claim"; then
     echo "$me" > target/queue/claim
@@ -37791,9 +37837,24 @@ while :; do
     # Left there if it was cut short before the result was sent off.
     git -C "$tree" ls-files --error-unmatch "docs/results/$name.md" >/dev/null 2>&1 || rm -f "$tree/docs/results/$name.md"
     # The command comes from our own list, and is split and unquoted here once.
-    [ $code = 0 ] && { eval "set -- $run"; (cd "$tree" && exec tools/record-run.sh "$name" "$title" -- "$@"); code=$?; }
+    [ $code = 0 ] && {
+      eval "set -- $run"
+      # In a group of its own, so that all of it can be stopped at once.
+      (cd "$tree" && exec setsid tools/record-run.sh "$name" "$title" -- "$@") &
+      child=$!
+      since=0
+      while kill -0 "$child" 2>/dev/null; do
+        sleep 2; since=$((since + 2))
+        [ $since -ge "${QUEUE_LOOK:-60}" ] && { since=0; look; stopped "$name" && { halt_child; told=yes; break; }; }
+      done
+      wait "$child"; code=$?; child=""
+    }
   fi
-  if [ $code -gt 128 ]; then
+  if [ "$told" ]; then
+    told=""
+    echo "$(date -u +%H:%M) $name was told to stop; what it had finished is kept"
+    until look; ! on_branch "$name.claim" || put "$name.claim" "" "$me stops $name"; do sleep 5; done
+  elif [ $code -gt 128 ]; then
     # Stopped from outside, which says nothing against the run.
     echo "$(date -u +%H:%M) $name was stopped; start the queue again to go on"
     exit $code
