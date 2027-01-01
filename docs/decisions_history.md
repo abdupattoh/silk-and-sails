@@ -10,6 +10,8 @@ D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and
 
 v0.30.489. From Earle's book, which the owner opened the way to. Merchants' coin may fall below nothing by what they owe abroad; the market there holds it, so no coin is made. What they owe does not count against their town's coin when it sets prices. Left out: interest, bad debts, and that a few great houses held most of it.
 
+**After R-130:** the forecast failed for the first ten years. Coin abroad went from 26% at the opening to 34 in two years, for 21 without it, and then fell to 30 while it rose to 37 without. **Foreseen before the run to 1730 (R-131, 4 maps):** with the shock past, London no lower than without it, other needs up 2 points or more, hunger the same or less. If not, it stays off.
+
 ### D-133 (Merchants order cargoes from abroad)
 
 v0.30.486. From asking why cloth is cheap (Q-110). `examples/prices.rs` splits each price into usual price, scarcity and a place's coin. **More coin does not help:** with 200 or 400 coin a head at the opening for 80, cloth stayed at 38 of 147 and as much coin left. Our coin is some 24 days of income where England's in 1700 was 57, 10.75 of 68.8 million pounds [ref: boe-millennium, sheets A22 and A9]; that gap is left open. What is wrong is that home goods lie at three times what markets aim for, and goods from abroad at a fifth, with full stores overseas.
