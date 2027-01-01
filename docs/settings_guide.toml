@@ -2130,6 +2130,20 @@ stands_for = "Rats and fleas travel in the goods, so the same grain is as danger
 higher = "Fewer epidemics."
 basis = "guess"
 
+["event.waves"]
+what = "Sickness in waves over the whole country: [people in the place itself, chance, chance with a harbour], by rising size. Empty: it starts anywhere and goes by the chance above."
+stands_for = "English plague after 1540 was a disease of towns and ports: a wave came to most large ports and to one village in eighteen. On the mainland villages had it as often as cities."
+higher = "More places struck in each wave."
+basis = "sourced"
+refs = ["udale-2023"]
+
+["event.wave_days"]
+what = "How long a wave lasts. The places it strikes fall sick on days spread evenly over it."
+stands_for = "National outbreaks went on for two to five years, as plague lay low in winter and moved on."
+higher = "The blows fall further apart."
+basis = "sourced"
+refs = ["udale-2023"]
+
 # ---- Markets beyond the map ----
 
 ["outside.credit"]

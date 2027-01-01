@@ -587,6 +587,9 @@ pub struct World {
     pub wars: Vec<[u64; 2]>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
+    /// Where a wave of sickness has yet to strike: the day, which kind, the
+    /// place, and the town it began in.
+    due: Vec<(u64, usize, usize, usize)>,
     /// People at the start, against which more coin is struck.
     first_people: u32,
     output: Output,

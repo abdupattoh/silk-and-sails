@@ -1436,6 +1436,16 @@ pub struct Event {
     /// A place in reach of several outbreaks at once dies of one, not of each.
     #[serde(default)]
     pub caught_once: bool,
+    /// It comes in waves over the whole country. Each begins in the largest
+    /// town, and every other place draws once whether it is struck:
+    /// [real people in the place itself, chance, chance with a harbour], from
+    /// the smallest size up. Empty: it starts anywhere, and goes by `spreads`.
+    #[serde(default)]
+    pub waves: Vec<[f64; 3]>,
+    /// A wave lasts so long. The places it strikes fall sick on days spread
+    /// evenly over it.
+    #[serde(default)]
+    pub wave_days: u64,
 }
 
 impl Event {
@@ -1947,6 +1957,9 @@ impl Config {
             if !(v.per_year >= 0.0 && v.spread_load >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0) && share(v.killed) && share(v.houses_lost) && share(v.spreads)) {
                 return Err(format!("event '{}': numbers cannot be negative", v.name));
             }
+        }
+        if let Some(v) = self.events.iter().find(|v| !v.waves.iter().all(|w| w[0] >= 0.0 && share(w[1]) && share(w[2])) || !v.waves.is_sorted_by(|a, b| a[0] < b[0]) || (!v.waves.is_empty() && v.spreads > 0.0)) {
+            return Err(format!("event '{}': waves go by rising size with chances from 0 to 1, and not together with spreads", v.name));
         }
         let above = |x: f64| x > 0.0 && x.is_finite();
         let least = |x: f64| x >= 0.0 && x.is_finite();

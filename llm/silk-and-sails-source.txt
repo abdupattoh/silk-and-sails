@@ -1,4 +1,4 @@
-Version: v0.30.453
+Version: v0.30.454
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -130,7 +130,7 @@ Files here (124):
   docs/results/R-088-carters-and-landlords.md
   docs/results/R-087-landlords-at-home.md
 
-Not here, but in llm/silk-and-sails-records.txt (293). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (294). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -297,6 +297,7 @@ Not here, but in llm/silk-and-sails-records.txt (293). They exist, and are not m
   trials/britain/l_cloth_sold_by_date.toml
   trials/britain/m_only_food_kept_back.toml
   trials/britain/n_growers_eat_alike.toml
+  trials/britain/o_plague_in_waves.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -1363,7 +1364,8 @@ Nothing at present.
 | Q-095 | **Why did all prices double when wool and cloth grew dearer?** Answered (v0.30.436), and not as I first wrote: the rule that a market with more coin asks more is not the cause. It moved prices from 0.74 to 0.84 of usual, while grain went from 0.86 to 2.72. Grain was scarcer. People wanted over twice the cloth England used (Q-092), so wool stood at 3.5 times its usual price, and hands left the plough for the herds until grain paid as well. With cloth wanted as England used it (D-093) grain is at 1.15. A part stays: a day with the herds earns 43 at usual prices and one at the plough 37 (47 and 32 before D-094 put a figure right). I took the gap for rent that our herdsman keeps, and that was wrong too: about 1500 grass paid 0.72 times as much rent for a day's work as ploughland [ref: allen-2005, Tables 1, 4, 10]. The figures come from different studies, and a gap of a sixth is within what they can tell |
 | Q-096 | **Why does our England sell almost no wool or cloth abroad?** On 2 maps, 1405 to 1420, with every British trial laid on, 0 to 1.4 units of wool a day go abroad and under 0.1 pieces of cloth, where England sent 27 and 23 on our land [ref: munro-tables, Table 1]. **My first answer, that a ship gains little by it, was wrong for wool (v0.30.439):** Antwerp pays 290 to 430 for a unit that costs 90 to 160 in our cheaper towns, and has the coin. Causes found: **(1) every town kept 60 days of wool and cloth from the ships**, a rule meant for grain (D-097); without it 0.1 to 2.4 go. **(2) Too few ships, nearly empty:** some 9, with 20 units of wool in a hold of 1,600, a third of their days at sea with nothing aboard (one map, 1404 to 1408), as each port has 30 to 70 units and a ship loads one port's. London gathers 300 to 400 for the ships, but asks 170 to 260 for it, so near to what Antwerp pays that little is left. To do: how exporters bought and lent on wool, and what a wool ship held ([ref: hanham-1985], wanted), before any rule. **(3) Cloth** costs as much here as there: two of the three markets abroad sell it at 0.7 and 0.8 of the usual price, a guess of the first pack. What English cloth fetched abroad against home is not in what we have ([ref: oldland-2019], wanted); Munro gives what it was worth as it left. **(4) The duty is not in the world:** Antwerp's 1.8 times the usual price is what is left after it. **That 1.8, a guess till now, holds:** with the duty off, wool at Calais fetched 1.80 times better wool's price at home in 1475 and 1.75 in 1499 [ref: munro-2005, Tables 14 and 15] (D-099). What the crown took is still missing: 2 pounds a sack. It bears on ports, on London and on the coin in the country |
 | Q-097 | **Who serves in our England?** With carters who live on a household's food only 9% work in services and carrying in 1430, for 23.6 in 1381 [ref: broadberry-2013, Tables 1 to 8]. Domestic servants are 3 in 100 of our people (`examples/diagnose.rs`, 4 maps, 1426–30), where a tenth of all at work is supposed for 1381, and clergy, who were 5%, have no work of that name here [ref: clark-1381, Table 6]. **Sources differ by far:** for men alone the Cambridge Group has 4% in services and carrying in 1381 and 7.5 in 1601 [ref: campop-services], so much hangs on women and on servants who in truth worked on the farm. Seen in the same run: those who work spend 70% of their coin on food and 1.6 on services, and owners, who are 15 in 100 people, 9.7 on services. To do: what households laid out on servants, by rank, and how many were kept for the farm; what tithe paid the clergy, as it now stays at home (D-085); then servants and clergy from those, never from the share of work they should give Searched on 1 January: no open page has servants or clergy counted for England as a whole. Wanted: [ref: kussmaul-1981], [ref: goldberg-1992] |
-| Q-098 | **Plague decides how many live in our England, and trade decides how much plague.** First asked as: why do fewer people live when they want less cloth? In R-090 wool, spinning and cloth from cloth accounts bring people to 2.25 times 1400 by 1600, near England's 1.98 [ref: broadberry-2011, Table 6]; with the cloth wanted cut to what England used (D-093) it is 1.57. **Found** (`examples/diagnose.rs`, 2 maps): to 1500 the two are alike, 7,088 and 7,251 heads. From 1500 to 1600 births (34.5 and 34.6 in 1,000), hunger (0.2 and 0.0) and other deaths (25.5) are too, but sickness and calamity take 4.0 and 8.4, and people end that century at 8,890 and 7,347 on its mean. So it is not pay. The [benchmarks](historical_benchmarks.md) have 3 to 6 for all crises together over the long run. Plague goes by load (D-086), at a strength set for the traffic of 1400 to 1460, so any change that moves more goods brings more of it. Holds fuller by a quarter and grain hauled further with less cloth wanted point that way, but loads were not counted. **So the people in R-087 to R-090 are not safe to read:** a change may have moved them through plague alone. To do: how often plague came to a place, by century, in each of these worlds; and a rule for its spread that does not grow with every sack of grain, as [ref: benchmarks-2, 2.2] has a visit every 15 to 30 years however trade grew. **Sources found (1 January):** plague was a disease of towns. In each of seven national outbreaks from 1543 to 1667 it came to 5.5% of large villages, 13% of inland market towns and 22 to 63% of larger towns, most where there was a port or a river [ref: udale-2023, pages 57 to 65]; from 1500 to 1667 London had nine great ones, main cities six and smaller towns two, with about a tenth dead each time [ref: dyer-1978, pages 310 and 311]. **Ours strikes places under 4,000 people every 21 years, of 4,000 to 15,000 every 34 and larger ones every 17** (D-086), with 15 to 17% dead: far too often in villages and hardly more in towns. And plague did not set the numbers of the whole country after 1500 by Dyer, where in ours it does. So the visit every 15 to 30 years in our benchmarks, which both tries of D-086 were set by, holds for cities and not for villages. **Proposed rule:** an outbreak starts in the largest town or a port, and each place that trades with a sick one draws once in that outbreak, by its size and whether it lies on water, however many loads come. **Not known:** 1400 to 1540, before parish registers, when it may have gone wider, as in Devon in the 1540s with 80% of parishes: wanted [ref: hatcher-1977], [ref: slack-1985]. And if plague takes less, what held England's numbers down to 1500 |
+| Q-098 | **Plague decides how many live in our England, and trade decides how much plague.** First asked as: why do fewer people live when they want less cloth? In R-090 wool, spinning and cloth from cloth accounts bring people to 2.25 times 1400 by 1600, near England's 1.98 [ref: broadberry-2011, Table 6]; with the cloth wanted cut to what England used (D-093) it is 1.57. **Found** (`examples/diagnose.rs`, 2 maps): to 1500 the two are alike, 7,088 and 7,251 heads. From 1500 to 1600 births (34.5 and 34.6 in 1,000), hunger (0.2 and 0.0) and other deaths (25.5) are too, but sickness and calamity take 4.0 and 8.4, and people end that century at 8,890 and 7,347 on its mean. So it is not pay. The [benchmarks](historical_benchmarks.md) have 3 to 6 for all crises together over the long run. Plague goes by load (D-086), at a strength set for the traffic of 1400 to 1460, so any change that moves more goods brings more of it. Holds fuller by a quarter and grain hauled further with less cloth wanted point that way, but loads were not counted. **So the people in R-087 to R-090 are not safe to read:** a change may have moved them through plague alone. To do: how often plague came to a place, by century, in each of these worlds; and a rule for its spread that does not grow with every sack of grain, as [ref: benchmarks-2, 2.2] has a visit every 15 to 30 years however trade grew. **Sources found (1 January):** plague was a disease of towns. In each of seven national outbreaks from 1543 to 1667 it came to 5.5% of large villages, 13% of inland market towns and 22 to 63% of larger towns, most where there was a port or a river [ref: udale-2023, pages 57 to 65]; from 1500 to 1667 London had nine great ones, main cities six and smaller towns two, with about a tenth dead each time [ref: dyer-1978, pages 310 and 311]. **Ours strikes places under 4,000 people every 21 years, of 4,000 to 15,000 every 34 and larger ones every 17** (D-086), with 15 to 17% dead: far too often in villages and hardly more in towns. And plague did not set the numbers of the whole country after 1500 by Dyer, where in ours it does. So the visit every 15 to 30 years in our benchmarks, which both tries of D-086 were set by, holds for cities and not for villages. **Built, off (v0.30.454):** waves by size of place, free of how much is traded (D-104). **Only England spared its villages:** in central Europe they had plague as often as cities [ref: udale-2023, page 59], so the old figure stands for the mainland. Still ours to ask: why do most of our English places hold over 2,500 people in the place itself, where few of England's did? **Not known:** 1400 to 1540, before parish registers, when it may have gone wider, as in Devon in the 1540s with 80% of parishes: wanted [ref: hatcher-1977], [ref: slack-1985]. And if plague takes less, what held England's numbers down to 1500 |
+| Q-099 | **How can thousands of carters run faster, with no change to what they do?** With each living on a household's food there are some 3,700 for 364 before, and ten years of a world take 28 seconds for 13 (D-102). Trains of ten change the trade itself (D-105). Where the time goes for each carrier is not timed since they became so many: looking for the best trade among ten markets, loading in steps of 1%, or asking prices. To do: time these, then the reviewer's search in ten steps for the last unit worth buying, and goods nobody knows yet left out; each must end with the same world to the last bit, or be shown to change nothing that matters. Whether 2,450 to 3,700 carters is a true number for a land of 450,000 is not checked against a source either |
 | Q-047 | Why are craft households the worst fed in every version (88–91% against 98–99% on the land, R-025, R-029), and is it so in history? Bakers alone miss a sixth to a fifth of all missed meals Suspects in the code, each with a trial in `trials/bread/` (D-041): people let go by services crowd into full workshops, and workshops go by middle prices Neither suspect is the cause (R-034) |
 | Q-048 | Why are town markets below their float on 80–90% of town-days, even as things are (R-027)? Where does their coin go? Suspect: bread and fish that rot on the market's shelves after it has paid for them, about 27% of the food it buys. Trial `bread/a_fresh_shelf` (D-041) Confirmed in part: with it markets are short on 52% of town-days, not 81% (R-033). But people are then worse fed (R-034), perhaps because bakers and farmers lose the custom that the rot gave them. The rest of the shortage is unexplained. People were worse fed with it (R-034) while growers sold their whole harvest; now that they eat first (Q-064) they are not |
 | Q-049 | The normal death rate is the same in every year, 25.5 per 1,000 before what public works spare. The benchmarks have it fall to 24–27 by 1750–1820 and 20–23 by 1850–1870. Is this why no version has the boom after 1800 (3.0 times by 1870 against 4.4–5.4)? Proposed: dated public works that lower deaths, as in the 1850 pack (playbook) **Yes, for the most part:** with them people reach 4.15–4.26 times by 1870 (R-039). Still open: nearly every town has them within 25 years, and other needs fall as people multiply. **The playbook's dates look wrong** (web search, December 2026; summaries only, the papers could not be opened from here): England's crude death rate is given as 28.3 in 1761, 27.8 in 1781, 24.1 in 1801, 23.7 in 1821 and 21.6 in 1841, credited to Wrigley and others (1997), so most of the fall came before sewers, and [sewers told mainly after 1870](https://eprints.soton.ac.uk/426778). Dispensaries date [from about 1770](https://www.rcpe.ac.uk/heritage/eighteenth-century-dispensary-movement), not 1735. [Smallpox](https://pmc.ncbi.nlm.nih.gov/articles/PMC4373148) was 6–20% of town burials and minor by 1850, after vaccination from 1798; whether inoculation before that helped is disputed. `trials/deaths/c_dated_from_sources.toml` follows these dates; R-042 tries it. **R-042:** with dates from sources people reach 2.65 times by 1800 (in band), 3.43 by 1850 and 3.91 by 1870 (both below). What is still missing after 1800 may be the 4 to 5 in 1,000 a year who die of hunger, where little should be left by then |
@@ -1807,6 +1809,18 @@ All workers, and men: [ref: broadberry-2013, Tables 1 to 8], a working paper. Ca
 | Births **P** | 32–38 | 32–37 | 28–32 | 32–36 | 33–37 | 34–37 |
 | All deaths **P** | 32–38 | 24–29 | 27–31 | 25–29 | 20–24 | 20–24 |
 | Of hunger **J**, flagged only | up to 1.5 | up to 1.5 | up to 0.5 | up to 0.5 | up to 0.3 | up to 0.2 |
+
+**How often plague came to a place, 1543 to 1667 (D-104).** In England it went by size. This takes the place of the "every 15–30 years" of section 2.2 for England only. On the mainland it stays, for villages too: in central Europe plague was as active in rural parishes as in cities, and in the Low Countries it came to 83% of villages (Eckert and Curtis, as given in [ref: udale-2023, page 59]).
+
+| Place | Struck in one national outbreak | So once in |
+| --- | --- | --- |
+| London | **O** always | **O** 19 years (nine times, 1500–1667) |
+| Towns over 10,000 | **O** near 5 times a market town, so some 68% | 26 years |
+| 2,500 to 10,000, with a port / inland | **O** 63% / 22% | 28 / 81 years |
+| Market towns, with a port / inland | **O** 20% / 13% | 89 / 137 years |
+| Large villages | **O** 5.5% | 325 years |
+
+The first column is the source's [ref: udale-2023, pages 57 to 63], London's from [ref: dyer-1978, page 310]. The second is our sum: seven outbreaks in 125 years. It counts the national ones only, so the truth is somewhat oftener: Dyer has smaller towns struck twice in 167 years and main cities six times, and of parishes in Devon and Essex a quarter had no major outbreak in a hundred years and half had one [ref: slack-1985]. About a tenth of a place died each time, 10 to 20% in London. **Before 1540 nothing is counted,** so no run is judged on this before then.
 
 One check on them all is opened: how fast people grew. England lost 0.18% a year from 1400 to 1450, and gained 0.29% to 1490, 0.55% to 1560, 0.60% to 1600 and 0.51% to 1650, and lost 0.04% to 1700 [ref: broadberry-2010, Table 16]. Those are the rates as printed; its own totals give 0.49% from 1490 to 1560 and 0.77% to 1600, so the totals are the safer. Some 1 to 2 in 1,000 a year left for good [ref: campop-people], and nobody leaves our map. Famine: 1 to 2% of the people died in 1597–8, and none in the 1690s [ref: campop-farming].
 
@@ -3489,6 +3503,16 @@ pub struct Event {
     /// A place in reach of several outbreaks at once dies of one, not of each.
     #[serde(default)]
     pub caught_once: bool,
+    /// It comes in waves over the whole country. Each begins in the largest
+    /// town, and every other place draws once whether it is struck:
+    /// [real people in the place itself, chance, chance with a harbour], from
+    /// the smallest size up. Empty: it starts anywhere, and goes by `spreads`.
+    #[serde(default)]
+    pub waves: Vec<[f64; 3]>,
+    /// A wave lasts so long. The places it strikes fall sick on days spread
+    /// evenly over it.
+    #[serde(default)]
+    pub wave_days: u64,
 }
 
 impl Event {
@@ -4000,6 +4024,9 @@ impl Config {
             if !(v.per_year >= 0.0 && v.spread_load >= 0.0 && share(v.stores_lost) && v.extra_deaths >= 0.0 && v.output.values().all(|&x| x >= 0.0) && share(v.killed) && share(v.houses_lost) && share(v.spreads)) {
                 return Err(format!("event '{}': numbers cannot be negative", v.name));
             }
+        }
+        if let Some(v) = self.events.iter().find(|v| !v.waves.iter().all(|w| w[0] >= 0.0 && share(w[1]) && share(w[2])) || !v.waves.is_sorted_by(|a, b| a[0] < b[0]) || (!v.waves.is_empty() && v.spreads > 0.0)) {
+            return Err(format!("event '{}': waves go by rising size with chances from 0 to 1, and not together with spreads", v.name));
         }
         let above = |x: f64| x > 0.0 && x.is_finite();
         let least = |x: f64| x >= 0.0 && x.is_finite();
@@ -6380,6 +6407,7 @@ const WHERE: u64 = 2 << 60;
 const CARRIED: u64 = 3 << 60;
 const WAYLAID: u64 = 4 << 60;
 const CARGO_LOST: u64 = 5 << 60;
+const STRUCK: u64 = 6 << 60;
 
 impl World {
     pub fn tell(&mut self, text: String) {
@@ -6540,6 +6568,7 @@ impl World {
             self.unleash(kind, great, day);
         }
         self.contagion();
+        self.next_in_wave();
     }
 
     /// The terms a trouble is on.
@@ -6578,7 +6607,13 @@ impl World {
         // Each place draws its own lot, so that a town founded elsewhere
         // does not move the blow.
         let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
-        let Some(town) = open.iter().copied().min_by_key(lot) else { return };
+        let town = if event.waves.is_empty() {
+            open.iter().copied().min_by_key(lot)
+        } else {
+            open.iter().copied().max_by_key(|&s| (self.settlements[s].population, std::cmp::Reverse(s)))
+        };
+        let Some(town) = town else { return };
+        self.send_wave(kind, town, &open);
         self.tell(format!("{} at {}", event.name, self.settlements[town].name));
         let trouble = Trouble { kind, town, until: day + event.days, great, carried_from: None };
         if event.spreads > 0.0 {
@@ -6622,6 +6657,35 @@ impl World {
             town.died += dead;
             town.deaths_by[1] += f64::from(dead.min(town.population + dead));
             town.houses -= town.houses * houses * left;
+        }
+    }
+
+    /// Draws where else a wave that begins at a town will strike, and when.
+    fn send_wave(&mut self, kind: usize, first: usize, open: &[usize]) {
+        let event = &self.config.events[kind];
+        for &s in open.iter().filter(|&&s| s != first) {
+            let place = &self.settlements[s];
+            let people = place.townsfolk(&self.config.recipes) * self.head();
+            let Some(terms) = event.waves.iter().rev().find(|w| people >= w[0]) else { continue };
+            let mut lot = Rng::keyed(self.luck, &[self.day, kind as u64, STRUCK, s as u64]);
+            if place.population > 0 && lot.unit() < terms[if place.harbour { 2 } else { 1 }] {
+                let after = 1 + (lot.unit() * event.wave_days as f64) as u64;
+                self.due.push((self.day + after, kind, s, first));
+            }
+        }
+    }
+
+    /// Strikes the places whose day in a wave has come.
+    fn next_in_wave(&mut self) {
+        let day = self.day;
+        let (now, later) = std::mem::take(&mut self.due).into_iter().partition(|x| x.0 <= day);
+        self.due = later;
+        let now: Vec<_> = now;
+        for (_, kind, town, from) in now {
+            let event = &self.config.events[kind];
+            let (text, until) = (format!("{} reaches {}", event.name, self.settlements[town].name), day + event.days);
+            self.tell(text);
+            self.troubles.push(Trouble { kind, town, until, great: false, carried_from: Some(from) });
         }
     }
 
@@ -9253,6 +9317,9 @@ pub struct World {
     pub wars: Vec<[u64; 2]>,
     /// Until when a town that has had a catching sickness is spared it.
     spared: std::collections::BTreeMap<(usize, usize), u64>,
+    /// Where a wave of sickness has yet to strike: the day, which kind, the
+    /// place, and the town it began in.
+    due: Vec<(u64, usize, usize, usize)>,
     /// People at the start, against which more coin is struck.
     first_people: u32,
     output: Output,
@@ -10622,6 +10689,11 @@ impl World {
         work
     }
 
+    /// Real people one head stands for.
+    pub fn head(&self) -> f64 {
+        self.config.scale.as_ref().map_or(100.0, |x| x.people_per_head)
+    }
+
     /// Places of up to so many heads count as villages.
     pub fn places_of_people(&self, village: u32) -> Places {
         let mut sizes: Vec<f64> = self.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).map(|t| f64::from(t.population)).collect();
@@ -10635,7 +10707,7 @@ impl World {
         for f in &farmsteads {
             within[f.town] -= f.people;
         }
-        let head = self.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+        let head = self.head();
         Places {
             country: (villagers + afield) / now.max(1.0),
             largest_to_median: sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),
@@ -11348,6 +11420,7 @@ impl World {
             troubles: Vec::new(),
             wars: Vec::new(),
             spared: Default::default(),
+            due: Vec::new(),
             quiet: None,
             first_people: 0,
             output: Output::default(),
@@ -17910,6 +17983,8 @@ fn winter_and_harvest_failure_cut_the_crop() {
         houses_lost: 0.0,
         spread_load: 0.0,
         spreads: 0.0,
+        waves: Vec::new(),
+        wave_days: 0,
     }];
     let mut sick = World::new(blight);
     assert!(crop(&mut sick) < crop(&mut healthy) * 0.5);
@@ -20377,6 +20452,45 @@ fn plague_travels_with_traders() {
     assert!(w.news.iter().any(|n| n.text.starts_with("plague reaches")), "{:?}", w.news.iter().map(|n| &n.text).collect::<Vec<_>>());
 }
 
+/// Waves that strike places under 1,000 people with one chance and the rest with another.
+fn waves(small: f64, large: f64) -> World {
+    let mut w = only("plague", 1000.0);
+    let e = &mut w.config.events[0];
+    (e.spreads, e.radius_tiles, e.wave_days) = (0.0, 0.0, 300);
+    e.waves = vec![[0.0, small, small], [1000.0, large, large]];
+    // One wave, and no more.
+    w.step();
+    w.config.events[0].per_year = 0.0;
+    w
+}
+
+#[test]
+fn a_wave_begins_in_the_largest_town_and_strikes_each_place_once() {
+    let mut w = waves(1.0, 1.0);
+    let largest = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.population).max().unwrap();
+    assert_eq!(w.settlements[w.troubles[0].town].population, largest);
+    let places = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).count();
+    let mut outbreaks = std::collections::BTreeSet::new();
+    for _ in 0..320 {
+        outbreaks.extend(w.troubles.iter().map(|t| (t.town, t.until)));
+        w.step();
+    }
+    let struck: Vec<usize> = outbreaks.iter().map(|x| x.0).collect();
+    assert!(struck.windows(2).all(|p| p[0] != p[1]), "{struck:?}");
+    assert!(struck.len() >= places, "{} of {places}", struck.len());
+}
+
+#[test]
+fn a_wave_goes_by_the_size_of_a_place() {
+    let mut w = waves(0.0, 1.0);
+    let of_size: Vec<bool> = w.settlements.iter().map(|t| t.townsfolk(&w.config.recipes) * 100.0 >= 950.0).collect();
+    for _ in 0..320 {
+        w.step();
+        assert!(w.troubles.iter().all(|t| of_size[t.town]), "a village was struck");
+    }
+    assert!(w.news.iter().any(|n| n.text.starts_with("plague reaches")));
+}
+
 #[test]
 fn care_holds_back_a_sickness_but_not_one_past_care() {
     let dead = |past_care: bool, cared_for: bool| {
@@ -22221,8 +22335,9 @@ fn main() {
 ===== FILE: crates/core/examples/plague.rs =====
 
 //! How often does plague come to a place, and what share of it dies? Each is
-//! to be held against its own source, and not the total (Q-078): every 15 to
-//! 30 years, and 10 to 25% of a place [ref: benchmarks-2, 2.2].
+//! to be held against its own source, and not the total (Q-078). On the mainland
+//! every 15 to 30 years, and 10 to 25% of a place [ref: benchmarks-2, 2.2]; for
+//! England see section 8.3 of the benchmarks.
 //!
 //! Usage: plague PACK [OVERLAY...] [--maps N] [--years N]
 
@@ -22233,11 +22348,11 @@ use sim_core::{config::Config, World};
 /// and calamity, and person-years.
 type Sums = [f64; 7];
 
-fn run(mut c: Config, map: u64, years: u64) -> [Sums; 3] {
+fn run(mut c: Config, map: u64, years: u64) -> [Sums; 4] {
     c.seed += map;
     let mut w = World::new(c);
     let kind = w.config.events.iter().position(|e| e.name == "plague").expect("plague");
-    let mut sums = [[0.0; 7]; 3];
+    let mut sums = [[0.0; 7]; 4];
     // For each place: whether it is sick, its people and its dead when that began.
     let mut sick: Vec<Option<(f64, f64, usize)>> = Vec::new();
     for _ in 0..years * 365 {
@@ -22245,7 +22360,8 @@ fn run(mut c: Config, map: u64, years: u64) -> [Sums; 3] {
         sick.resize(w.settlements.len(), None);
         for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()) {
             let people = f64::from(t.population);
-            let size = [40.0, 150.0].iter().filter(|&&n| people >= n).count();
+            let within = t.townsfolk(&w.config.recipes) * w.head();
+            let size = [1000.0, 2500.0, 10_000.0].iter().filter(|&&n| within >= n).count();
             if people > 0.0 {
                 sums[size][0] += 1.0 / 365.0;
                 sums[size][6] += people / 365.0;
@@ -22283,18 +22399,18 @@ fn main() {
     }
     let layers: Vec<&str> = files[1..].iter().map(String::as_str).collect();
     let config = Config::parse_layers(&files[0], &layers).expect("the pack and its layers");
-    let ends: Vec<[Sums; 3]> = std::thread::scope(|s| {
+    let ends: Vec<[Sums; 4]> = std::thread::scope(|s| {
         let all: Vec<_> = (0..maps).map(|m| { let c = config.clone(); s.spawn(move || run(c, m, years)) }).collect();
         all.into_iter().map(|h| h.join().expect("a world")).collect()
     });
     let sum = |k: usize, i: usize| ends.iter().map(|e| e[k][i]).sum::<f64>();
-    println!("{maps} maps, {years} years; heads: a visit every so many years, share dead in one, weeks with two at once per visit");
-    for (k, name) in ["under 40", "40 to 150", "150 and more"].iter().enumerate() {
+    println!("{maps} maps, {years} years; real people in the place itself: a visit every so many years, share dead in one, weeks with two at once per visit");
+    for (k, name) in ["under 1,000", "to 2,500", "to 10,000", "10,000 on"].iter().enumerate() {
         let visits = sum(k, 1).max(1e-9);
         println!("{name:<13} {:6.1} years {:6.1}% dead {:6.1} weeks   ({:.0} visits)", sum(k, 0) / visits, 100.0 * sum(k, 2) / visits, 90.0 / 7.0 * sum(k, 3) / visits, sum(k, 1));
     }
-    let lived: f64 = (0..3).map(|k| sum(k, 6)).sum();
-    let plague: f64 = (0..3).map(|k| sum(k, 4)).sum();
+    let lived: f64 = (0..4).map(|k| sum(k, 6)).sum();
+    let plague: f64 = (0..4).map(|k| sum(k, 4)).sum();
     println!("dead a year per 1,000: in plague {:.1}, of all sickness and calamity {:.1}", 1000.0 * plague / lived, 1000.0 * sum(0, 5) / lived);
 }
 
@@ -37229,7 +37345,7 @@ Laid over a pack; none is part of one. `adopted` means its settings are now in t
 | `bonds/` | under test | D-046 | Villeinage, manorial bonds and closed towns with their dates, loosely and strictly (Q-057); and country people building their own houses (Q-058) | several |
 | `benchmarks/` | under test | Q-060 | Freight costs, baking and spinning and weaving machines as strong as the benchmarks say | several |
 | `settlement/` | under test | D-045 | As many people in more villages and smaller towns (Q-055), and prices that follow a town's wealth less (Q-056) | several |
-| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over k or l (D-097, R-091). n: growers leave room for meat and dairy, over m (D-100, R-092). b to d, h, i and l have no long run | several |
+| `britain/` | under test | D-080 | Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over k or l (D-097, R-091). n: growers leave room for meat and dairy, over m (D-100). o: plague in waves by size of place, in place of plague by load (D-104). b to d, h, i and l have no long run | several |
 | `farming/` | under test | Q-055 | One person on the land feeds 2.5 in 1400, against 1.5 to 1.7 in history. a: 0.64 of what farmers and fishers bring in, set by that figure alone; b: growers eat before they sell (Q-064); c: barns, which did harm (Q-066) | several |
 | `fish/` | under test | Q-063 | Waters four times richer than history's, and fish worth four times its food. a: a quarter of the catch; b: fish as food by its calories, at some cost in people | several |
 | `cottage/` | under test | Q-065 | Farm people spin in winter; spinners as slow as by hand. Little by themselves while wool runs short | several |
@@ -37262,6 +37378,8 @@ Newest first.
 
 | ID | When | Who | Decision | Evidence | Status |
 | --- | --- | --- | --- | --- | --- |
+| D-105 | v0.30.454 | agent, step 2 of D-102 | **Ten carters as one is not taken up.** Trains of 5, 10 and 20 carts, with load, pay, price, coin, stalls and living all so many times as large, had to give the same world and do not: over ten years on 4 maps tools had fall 4, 7 and 8 points and cloth 4, 4 and 2, loads are 6, 15 and 21 points emptier, and services and carrying gain 3 to 5, so there are more places for carriers than the trade needs. Letting trains mix loads as boats do helps little (tools -6, cloth -4 at ten), and was taken out again. Grain between towns comes out nearer history, for a wrong reason. The gain in speed is at most twice, for what 3,700 carriers cost now. Instead: make one carrier cheaper to run (Q-099) | measured here, scorecard, 4 maps, to 1410 | current |
+| D-104 | v0.30.454 | owner, on the plague benchmark, passing on the reviewer's approval; agent on the rule | **Plague in waves, by size of place,** `event.waves`, off, `trials/britain/o_plague_in_waves.toml`. A wave begins in the largest town, one in 18 years, and every other place draws once: 5.5% for villages to 63% for large ports. How much is traded no longer changes how many die, which had blurred every comparison since R-087. **The benchmark is parted by size for England only** (section 8.3). The owner had said yes to cities against villages everywhere, but the source, read again, has villages in central Europe struck as often as cities, so section 2.2 stands for the mainland. The reviewer's 25 to 50 years for market towns and 60 to 120 for villages have no page given and are not used. **Measured** (`examples/plague.rs`, 3 maps, 90 years): places under 1,000 people struck once in 313 years, to 2,500 in 152, to 10,000 in 42, larger in 21, with 9% dead each time and 1.7 deaths in 1,000 a year. With the old rule on the bundle of R-091 (3 maps, 30 years): 56, 41, 42 and 15 years, 13 to 15% dead, 3.6 in 1,000. More than the 1 foreseen, as most of our places have 2,500 people or more in the place itself | [ref: udale-2023], [ref: dyer-1978], Q-098 | under test |
 | D-103 | v0.30.453 | owner: "I'd suggest creating a tool option to stop runs (all or part) to manage easier", "on remote machines" | `tools/run-queue.sh --stop all`, `--stop MACHINE` or `--stop RUN`, and `--go` to let it go again, from any machine. The word is kept in the file `stop` on the branch `runs`; every machine looks once a minute, ends the run with all it started, gives back its claim and keeps the worlds it had finished. Machines also take up a newer version of the tool from main by themselves, so nothing has to be pulled by hand after this once. Tried against a made-up server: a run, a machine, all, a newer version, and killed by hand | `tools/run-queue.sh` | current |
 | D-102 | v0.30.451 | owner: "I feel like we are not making progress for the CPU and time investment" | **No more full runs until a plan is agreed.** R-092, already going, is the last. Scored against the British table, the runs from R-086 to R-091 moved away from history: 24 to 32% off to 1750, 40 to 52% after. The [answer to the tuning proposal](reviews/2027-01-01-tuning-plan-449.md) has the plan: score every run, carters in trains, plague once an outbreak, short runs on eight maps that can only reject, worlds from 1700, statistics to find which guesses matter and not to choose them, and a stop rule. `tools/fit_score.py` gives the score; it steers our time and decides nothing by itself (D-060). | the review named | agreed by the owner on 1 January, who passed on the reviewer's "Approved on both decisions": steps 1 to 8 in that order with the stop rule, and the benchmark for plague visits parted by size of place. R-092 is stopped |
 | D-101 | v0.30.449 | agent, on Q-098 | The scorecard has one row more: deaths of sickness and calamity in 1,000 a year over all the years since the date before, where the row it had takes only the last five and so misses most plagues. It is to be held against the crisis deaths of section 2.2 of the benchmarks, 3 to 6 to about 1650. Older results keep the rows they had. No people of R-087 to R-090 are to be read without it. | Q-098 | current |

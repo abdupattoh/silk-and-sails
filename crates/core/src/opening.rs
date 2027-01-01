@@ -506,6 +506,7 @@ impl World {
             troubles: Vec::new(),
             wars: Vec::new(),
             spared: Default::default(),
+            due: Vec::new(),
             quiet: None,
             first_people: 0,
             output: Output::default(),

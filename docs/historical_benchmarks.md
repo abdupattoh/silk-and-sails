@@ -273,6 +273,18 @@ All workers, and men: [ref: broadberry-2013, Tables 1 to 8], a working paper. Ca
 | All deaths **P** | 32–38 | 24–29 | 27–31 | 25–29 | 20–24 | 20–24 |
 | Of hunger **J**, flagged only | up to 1.5 | up to 1.5 | up to 0.5 | up to 0.5 | up to 0.3 | up to 0.2 |
 
+**How often plague came to a place, 1543 to 1667 (D-104).** In England it went by size. This takes the place of the "every 15–30 years" of section 2.2 for England only. On the mainland it stays, for villages too: in central Europe plague was as active in rural parishes as in cities, and in the Low Countries it came to 83% of villages (Eckert and Curtis, as given in [ref: udale-2023, page 59]).
+
+| Place | Struck in one national outbreak | So once in |
+| --- | --- | --- |
+| London | **O** always | **O** 19 years (nine times, 1500–1667) |
+| Towns over 10,000 | **O** near 5 times a market town, so some 68% | 26 years |
+| 2,500 to 10,000, with a port / inland | **O** 63% / 22% | 28 / 81 years |
+| Market towns, with a port / inland | **O** 20% / 13% | 89 / 137 years |
+| Large villages | **O** 5.5% | 325 years |
+
+The first column is the source's [ref: udale-2023, pages 57 to 63], London's from [ref: dyer-1978, page 310]. The second is our sum: seven outbreaks in 125 years. It counts the national ones only, so the truth is somewhat oftener: Dyer has smaller towns struck twice in 167 years and main cities six times, and of parishes in Devon and Essex a quarter had no major outbreak in a hundred years and half had one [ref: slack-1985]. About a tenth of a place died each time, 10 to 20% in London. **Before 1540 nothing is counted,** so no run is judged on this before then.
+
 One check on them all is opened: how fast people grew. England lost 0.18% a year from 1400 to 1450, and gained 0.29% to 1490, 0.55% to 1560, 0.60% to 1600 and 0.51% to 1650, and lost 0.04% to 1700 [ref: broadberry-2010, Table 16]. Those are the rates as printed; its own totals give 0.49% from 1490 to 1560 and 0.77% to 1600, so the totals are the safer. Some 1 to 2 in 1,000 a year left for good [ref: campop-people], and nobody leaves our map. Famine: 1 to 2% of the people died in 1597–8, and none in the 1690s [ref: campop-farming].
 
 ### 8.4 Pay and grain prices

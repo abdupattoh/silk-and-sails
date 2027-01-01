@@ -1,0 +1,35 @@
+# Plague as it came to England, in waves over the country (D-104, Q-098). Lay over any of the
+# British bundles; it takes the place of the plague by load in g_carters_and_landlords.toml.
+#
+# waves: in the seven national outbreaks from 1543 to 1667 plague came to 5.5% of large villages,
+# 13% of inland market towns and 20% of those with a port, 22 and 63% for towns of 2,500 to 10,000
+# [ref: udale-2023, pages 57 to 63]. Towns over 10,000 had it near five times as often as market
+# towns: five times 13.5% is 68%. The largest town always has it, as London did.
+# per_year: seven such outbreaks in the 125 years from 1543 to 1667 [ref: udale-2023, Table 1.4],
+# one in 18. London had nine great ones from 1500 to 1667, one in 19 [ref: dyer-1978, page 310].
+# wave_days: those seven lasted 3.6 years on average [ref: udale-2023, Table 1.4].
+# extra_deaths: about a tenth of a place dead each time [ref: dyer-1978, page 311]: 0.4 a year for
+# 90 days is 9.4%. London lost 10 to 20%, which is left out.
+# until_year: the last wave ended in 1667.
+#
+# Guesses: a market town starts at 1,000 people in the place itself, those on its farms left out;
+# a river harbour counts as a port, where the source has rivers at 1.7 times the danger of roads.
+# Five smaller outbreaks between those seven are left out.
+# Before 1540 nothing is known to us: the rule is carried back from after 1543, though plague
+# likely came oftener and went wider then.
+#
+# Set before any run (D-060). Foreseen: some 1 death in 1,000 a year or less, for 3 to 8 now, and
+# no more in a world with more trade; so more people by 1500 than England had, which is then a
+# question of its own and no reason to move these numbers.
+[[event]]
+name = "plague"
+spreads = 0.0
+spread_load = 0.0
+radius_tiles = 0.0
+per_year = 0.056
+waves = [[0.0, 0.055, 0.055], [1000.0, 0.13, 0.20], [2500.0, 0.22, 0.63], [10000.0, 0.68, 0.68]]
+wave_days = 1300
+days = 90
+extra_deaths = 0.4
+past_care = true
+until_year = 1668

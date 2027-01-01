@@ -83,6 +83,11 @@ impl World {
         work
     }
 
+    /// Real people one head stands for.
+    pub fn head(&self) -> f64 {
+        self.config.scale.as_ref().map_or(100.0, |x| x.people_per_head)
+    }
+
     /// Places of up to so many heads count as villages.
     pub fn places_of_people(&self, village: u32) -> Places {
         let mut sizes: Vec<f64> = self.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).map(|t| f64::from(t.population)).collect();
@@ -96,7 +101,7 @@ impl World {
         for f in &farmsteads {
             within[f.town] -= f.people;
         }
-        let head = self.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
+        let head = self.head();
         Places {
             country: (villagers + afield) / now.max(1.0),
             largest_to_median: sizes.last().copied().unwrap_or(0.0) / sizes.get(sizes.len() / 2).copied().unwrap_or(1.0),

@@ -39,6 +39,7 @@ const WHERE: u64 = 2 << 60;
 const CARRIED: u64 = 3 << 60;
 const WAYLAID: u64 = 4 << 60;
 const CARGO_LOST: u64 = 5 << 60;
+const STRUCK: u64 = 6 << 60;
 
 impl World {
     pub fn tell(&mut self, text: String) {
@@ -199,6 +200,7 @@ impl World {
             self.unleash(kind, great, day);
         }
         self.contagion();
+        self.next_in_wave();
     }
 
     /// The terms a trouble is on.
@@ -237,7 +239,13 @@ impl World {
         // Each place draws its own lot, so that a town founded elsewhere
         // does not move the blow.
         let lot = |s: &usize| Rng::keyed(self.luck, &[day, kind as u64, WHERE, *s as u64]).next_u64();
-        let Some(town) = open.iter().copied().min_by_key(lot) else { return };
+        let town = if event.waves.is_empty() {
+            open.iter().copied().min_by_key(lot)
+        } else {
+            open.iter().copied().max_by_key(|&s| (self.settlements[s].population, std::cmp::Reverse(s)))
+        };
+        let Some(town) = town else { return };
+        self.send_wave(kind, town, &open);
         self.tell(format!("{} at {}", event.name, self.settlements[town].name));
         let trouble = Trouble { kind, town, until: day + event.days, great, carried_from: None };
         if event.spreads > 0.0 {
@@ -281,6 +289,35 @@ impl World {
             town.died += dead;
             town.deaths_by[1] += f64::from(dead.min(town.population + dead));
             town.houses -= town.houses * houses * left;
+        }
+    }
+
+    /// Draws where else a wave that begins at a town will strike, and when.
+    fn send_wave(&mut self, kind: usize, first: usize, open: &[usize]) {
+        let event = &self.config.events[kind];
+        for &s in open.iter().filter(|&&s| s != first) {
+            let place = &self.settlements[s];
+            let people = place.townsfolk(&self.config.recipes) * self.head();
+            let Some(terms) = event.waves.iter().rev().find(|w| people >= w[0]) else { continue };
+            let mut lot = Rng::keyed(self.luck, &[self.day, kind as u64, STRUCK, s as u64]);
+            if place.population > 0 && lot.unit() < terms[if place.harbour { 2 } else { 1 }] {
+                let after = 1 + (lot.unit() * event.wave_days as f64) as u64;
+                self.due.push((self.day + after, kind, s, first));
+            }
+        }
+    }
+
+    /// Strikes the places whose day in a wave has come.
+    fn next_in_wave(&mut self) {
+        let day = self.day;
+        let (now, later) = std::mem::take(&mut self.due).into_iter().partition(|x| x.0 <= day);
+        self.due = later;
+        let now: Vec<_> = now;
+        for (_, kind, town, from) in now {
+            let event = &self.config.events[kind];
+            let (text, until) = (format!("{} reaches {}", event.name, self.settlements[town].name), day + event.days);
+            self.tell(text);
+            self.troubles.push(Trouble { kind, town, until, great: false, carried_from: Some(from) });
         }
     }
 

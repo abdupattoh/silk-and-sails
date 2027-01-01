@@ -57,6 +57,45 @@ fn plague_travels_with_traders() {
     assert!(w.news.iter().any(|n| n.text.starts_with("plague reaches")), "{:?}", w.news.iter().map(|n| &n.text).collect::<Vec<_>>());
 }
 
+/// Waves that strike places under 1,000 people with one chance and the rest with another.
+fn waves(small: f64, large: f64) -> World {
+    let mut w = only("plague", 1000.0);
+    let e = &mut w.config.events[0];
+    (e.spreads, e.radius_tiles, e.wave_days) = (0.0, 0.0, 300);
+    e.waves = vec![[0.0, small, small], [1000.0, large, large]];
+    // One wave, and no more.
+    w.step();
+    w.config.events[0].per_year = 0.0;
+    w
+}
+
+#[test]
+fn a_wave_begins_in_the_largest_town_and_strikes_each_place_once() {
+    let mut w = waves(1.0, 1.0);
+    let largest = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.population).max().unwrap();
+    assert_eq!(w.settlements[w.troubles[0].town].population, largest);
+    let places = w.settlements.iter().filter(|t| t.outside.is_none() && t.population > 0).count();
+    let mut outbreaks = std::collections::BTreeSet::new();
+    for _ in 0..320 {
+        outbreaks.extend(w.troubles.iter().map(|t| (t.town, t.until)));
+        w.step();
+    }
+    let struck: Vec<usize> = outbreaks.iter().map(|x| x.0).collect();
+    assert!(struck.windows(2).all(|p| p[0] != p[1]), "{struck:?}");
+    assert!(struck.len() >= places, "{} of {places}", struck.len());
+}
+
+#[test]
+fn a_wave_goes_by_the_size_of_a_place() {
+    let mut w = waves(0.0, 1.0);
+    let of_size: Vec<bool> = w.settlements.iter().map(|t| t.townsfolk(&w.config.recipes) * 100.0 >= 950.0).collect();
+    for _ in 0..320 {
+        w.step();
+        assert!(w.troubles.iter().all(|t| of_size[t.town]), "a village was struck");
+    }
+    assert!(w.news.iter().any(|n| n.text.starts_with("plague reaches")));
+}
+
 #[test]
 fn care_holds_back_a_sickness_but_not_one_past_care() {
     let dead = |past_care: bool, cared_for: bool| {
