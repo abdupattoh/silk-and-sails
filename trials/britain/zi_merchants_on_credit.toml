@@ -1,0 +1,19 @@
+# Merchants order from abroad on credit, as London's did (D-134, Q-110). Lay over zg_merchants_for_coin.toml.
+#
+# from_abroad is zh_merchants_order_abroad.toml, which failed alone as our merchants can spend only the coin they hold (R-128).
+#
+# trade_credit: of 42 London overseas merchants who died between 1660 and 1730, gross assets were 17,667 pounds each, of it
+# 3.80% in cash, 23.04 in stocks and 35.72 in trade credits [ref: earle-1989, Table 4.6]. So their trade was 62.56 / 3.80 = 16.5
+# times their coin. Six months to a year or longer was the usual credit overseas [ref: earle-1989, pages 117-118].
+#
+# Guesses: that the stake of 15 coin a head is the cash and the rest follows from it as in the table; that merchants of
+# every port stood as London's did; no interest. The men were taken at death, when they were richest.
+# A check that set nothing: 600 to 1,000 such merchants in London [ref: earle-1989, pages 34-35], so some 5 to 11 million pounds
+# in trade, or about one to two years of all England bought and sold, 6.4 million.
+#
+# Set before any run (D-060). Foreseen: goods from abroad at 1 to 2 times their usual price for 4; twice as much wine and
+# groceries brought in; households spend less on them in all, so that clothes, shoes and tools sell better and cost
+# more; other needs up by 5 points or more; London up. What may go wrong: more coin abroad.
+[merchants]
+from_abroad = true
+trade_credit = 16.5

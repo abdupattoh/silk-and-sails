@@ -1052,6 +1052,10 @@ pub struct Dealing {
     /// here than it costs there with the freight, and sell it on for that gain.
     #[serde(default)]
     pub from_abroad: bool,
+    /// How many times their own stake they can order abroad for, goods at sea
+    /// and debts owed counted, before coin comes home. 0, or left out, is coin in hand only.
+    #[serde(default)]
+    pub trade_credit: f64,
 }
 
 impl Export {
@@ -2090,7 +2094,7 @@ impl Config {
         if self.traders.grow.as_ref().is_some_and(|g| !(g.review_days > 0 && g.judged_days > 0 && above(g.payback_days) && least(g.living_meals))) {
             return Err("traders.grow: days must be positive and living_meals not negative".into());
         }
-        if self.merchants.as_ref().is_some_and(|m| !(m.payout_days > 0 && above(m.lot_days) && least(m.hold_days) && above(m.cargo_days) && least(m.freight) && least(m.buy_above_target))) {
+        if self.merchants.as_ref().is_some_and(|m| !(m.payout_days > 0 && above(m.lot_days) && least(m.hold_days) && above(m.cargo_days) && least(m.freight) && least(m.buy_above_target) && least(m.trade_credit))) {
             return Err("merchants: payout_days, lot_days and cargo_days must be positive, and nothing negative".into());
         }
         if self.transports.iter().any(|t| !share(t.at_rest)) {

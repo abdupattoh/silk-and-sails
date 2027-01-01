@@ -234,6 +234,11 @@ since = "v0.30.486"
 why = "D-133"
 
 [[setting]]
+key = "merchants.trade_credit"
+since = "v0.30.489"
+why = "D-134"
+
+[[setting]]
 key = "countryside.trades"
 since = "v0.30.481"
 why = "D-130"

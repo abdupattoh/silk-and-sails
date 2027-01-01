@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-134 | Merchants trade on credit | v0.30.489 | agent | trial, off | `merchants.trade_credit`: orders from abroad may run to 16.5 times a merchant's own stake, as London's had 3.8% of their assets in cash and 62.6 in trade [ref: earle-1989, Table 4.6]. `zi_merchants_on_credit.toml`, with D-133 (Merchants order cargoes from abroad) |
 | D-133 | Merchants order cargoes from abroad | v0.30.486 | agent | trial, off | `merchants.from_abroad`: merchants in ports order from markets abroad for the same 15% gain as in all their trade. Small carriers with their own few coins brought half of what England bought, and it cost 4 to 5 times the usual (Q-110 (Where the coin goes)). `zh_merchants_order_abroad.toml` |
 | D-132 | Merchants sell for coin | v0.30.483 | agent | trial, off | `merchants.for_coin`: they no longer sell on credit to their own town's market, which drew a tenth of all coin out of households (Q-110 (Where the coin goes)). `zg_merchants_for_coin.toml` |
 | D-131 | Moving for hope of pay | v0.30.482 | owner | trial, off | New rule `[moving]`: each trade weighs its pay against what is hoped for elsewhere; newcomers start as servants, labourers or where hands are wanted, never as owners or on the land; some leave the country. How strongly is from London's 8,000 a year. `zf_moving_for_pay.toml` |

@@ -59,7 +59,7 @@ impl World {
                 }
                 if price < usual * rules.buy_below && (rules.buy_above_target <= 0.0 || on_sale > aim * rules.buy_above_target) {
                     let room = (daily * (rules.hold_days + self.built(s, |w| w.stock_days)) - held).max(0.0);
-                    let cash = self.settlements[s].merchants.cash;
+                    let cash = self.settlements[s].merchants.cash.max(0.0);
                     let (got, cost) = self.draw(s, g, lot.min(room), cash, true);
                     let m = &mut self.settlements[s].merchants;
                     m.cash -= cost;
@@ -102,12 +102,14 @@ impl World {
             .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
     }
 
-    /// Has an agent abroad buy a cargo and send it, for coin in hand.
+    /// Has an agent abroad buy a cargo and send it, for coin in hand or on what
+    /// credit the merchants have.
     fn order_abroad(&mut self, to: usize, g: usize, wanted: f64) {
-        let Some(rate) = self.config.merchants.as_ref().map(|m| m.freight) else { return };
+        let Some((rate, credit)) = self.config.merchants.as_ref().map(|m| (m.freight, m.trade_credit)) else { return };
         let Some((_, from, carry, days)) = self.cheapest_abroad(to, g, rate) else { return };
         let wanted = (wanted - self.coming(to, g)).min(self.for_sale(from, g));
-        let (cash, freight) = (self.settlements[to].merchants.cash.max(0.0), carry * self.config.goods[g].bulk);
+        let m = &self.settlements[to].merchants;
+        let (cash, freight) = ((m.cash + credit * m.stake).max(0.0), carry * self.config.goods[g].bulk);
         // So much that the freight can be paid as well.
         let price = self.price(from, g) * self.ask();
         let wanted = wanted.min(cash / (price + freight).max(1e-9));
@@ -197,6 +199,12 @@ mod tests {
         let coin = w.total_money();
         w.order_abroad(s, g, 5.0);
         assert!(w.coming(s, g) > 0.0 && w.settlements[s].merchants.cash >= 0.0);
+        assert!((w.total_money() - coin).abs() < 1e-6);
+        // With no coin left they order on credit, and no further than it goes.
+        w.config.merchants.as_mut().unwrap().trade_credit = 2.0;
+        let more = w.coming(s, g);
+        w.order_abroad(s, g, 1e9);
+        assert!(w.coming(s, g) > more && w.settlements[s].merchants.cash >= -2000.0 - 1e-6);
         assert!((w.total_money() - coin).abs() < 1e-6);
     }
 }

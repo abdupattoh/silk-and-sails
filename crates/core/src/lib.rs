@@ -734,7 +734,8 @@ impl World {
         let held = town.market_cash
             + town.household_cash
             + town.treasury
-            + town.merchants.cash
+            // What they owe abroad takes no coin out of the town.
+            + town.merchants.cash.max(0.0)
             + match (&self.quiet, self.tills) {
                 (Some(q), _) => q.sites_cash[s],
                 (None, Some((town, sum))) if town == s => sum,

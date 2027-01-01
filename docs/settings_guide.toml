@@ -906,6 +906,13 @@ stands_for = "London houses with capital, and agents in Lisbon, Hamburg and the 
 refs = ["price-clemens-1987"]
 basis = "broad"
 
+["merchants.trade_credit"]
+what = "How many times their own stake merchants can order abroad for before the coin comes home."
+stands_for = "Bills of exchange, accounts that ran for a year, and the trust a good name brought on the Royal Exchange."
+higher = "More goods from abroad, and cheaper."
+refs = ["earle-1989, Table 4.6"]
+basis = "broad"
+
 ["merchants.payout_days"]
 what = "How often merchants pay out."
 stands_for = "Merchants' households spent, built and married on the profits."

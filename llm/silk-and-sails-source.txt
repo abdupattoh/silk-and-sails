@@ -1,4 +1,4 @@
-Version: v0.30.488
+Version: v0.30.489
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -168,7 +168,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (336). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (337). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -397,6 +397,7 @@ Not here, but in llm/silk-and-sails-records.txt (336). They exist, and are not m
   trials/britain/zf_moving_for_pay.toml
   trials/britain/zg_merchants_for_coin.toml
   trials/britain/zh_merchants_order_abroad.toml
+  trials/britain/zi_merchants_on_credit.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -2812,6 +2813,10 @@ pub struct Dealing {
     /// here than it costs there with the freight, and sell it on for that gain.
     #[serde(default)]
     pub from_abroad: bool,
+    /// How many times their own stake they can order abroad for, goods at sea
+    /// and debts owed counted, before coin comes home. 0, or left out, is coin in hand only.
+    #[serde(default)]
+    pub trade_credit: f64,
 }
 
 impl Export {
@@ -3850,7 +3855,7 @@ impl Config {
         if self.traders.grow.as_ref().is_some_and(|g| !(g.review_days > 0 && g.judged_days > 0 && above(g.payback_days) && least(g.living_meals))) {
             return Err("traders.grow: days must be positive and living_meals not negative".into());
         }
-        if self.merchants.as_ref().is_some_and(|m| !(m.payout_days > 0 && above(m.lot_days) && least(m.hold_days) && above(m.cargo_days) && least(m.freight) && least(m.buy_above_target))) {
+        if self.merchants.as_ref().is_some_and(|m| !(m.payout_days > 0 && above(m.lot_days) && least(m.hold_days) && above(m.cargo_days) && least(m.freight) && least(m.buy_above_target) && least(m.trade_credit))) {
             return Err("merchants: payout_days, lot_days and cargo_days must be positive, and nothing negative".into());
         }
         if self.transports.iter().any(|t| !share(t.at_rest)) {
@@ -9426,7 +9431,8 @@ impl World {
         let held = town.market_cash
             + town.household_cash
             + town.treasury
-            + town.merchants.cash
+            // What they owe abroad takes no coin out of the town.
+            + town.merchants.cash.max(0.0)
             + match (&self.quiet, self.tills) {
                 (Some(q), _) => q.sites_cash[s],
                 (None, Some((town, sum))) if town == s => sum,
@@ -10922,7 +10928,7 @@ impl World {
                 }
                 if price < usual * rules.buy_below && (rules.buy_above_target <= 0.0 || on_sale > aim * rules.buy_above_target) {
                     let room = (daily * (rules.hold_days + self.built(s, |w| w.stock_days)) - held).max(0.0);
-                    let cash = self.settlements[s].merchants.cash;
+                    let cash = self.settlements[s].merchants.cash.max(0.0);
                     let (got, cost) = self.draw(s, g, lot.min(room), cash, true);
                     let m = &mut self.settlements[s].merchants;
                     m.cash -= cost;
@@ -10965,12 +10971,14 @@ impl World {
             .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
     }
 
-    /// Has an agent abroad buy a cargo and send it, for coin in hand.
+    /// Has an agent abroad buy a cargo and send it, for coin in hand or on what
+    /// credit the merchants have.
     fn order_abroad(&mut self, to: usize, g: usize, wanted: f64) {
-        let Some(rate) = self.config.merchants.as_ref().map(|m| m.freight) else { return };
+        let Some((rate, credit)) = self.config.merchants.as_ref().map(|m| (m.freight, m.trade_credit)) else { return };
         let Some((_, from, carry, days)) = self.cheapest_abroad(to, g, rate) else { return };
         let wanted = (wanted - self.coming(to, g)).min(self.for_sale(from, g));
-        let (cash, freight) = (self.settlements[to].merchants.cash.max(0.0), carry * self.config.goods[g].bulk);
+        let m = &self.settlements[to].merchants;
+        let (cash, freight) = ((m.cash + credit * m.stake).max(0.0), carry * self.config.goods[g].bulk);
         // So much that the freight can be paid as well.
         let price = self.price(from, g) * self.ask();
         let wanted = wanted.min(cash / (price + freight).max(1e-9));
@@ -11060,6 +11068,12 @@ mod tests {
         let coin = w.total_money();
         w.order_abroad(s, g, 5.0);
         assert!(w.coming(s, g) > 0.0 && w.settlements[s].merchants.cash >= 0.0);
+        assert!((w.total_money() - coin).abs() < 1e-6);
+        // With no coin left they order on credit, and no further than it goes.
+        w.config.merchants.as_mut().unwrap().trade_credit = 2.0;
+        let more = w.coming(s, g);
+        w.order_abroad(s, g, 1e9);
+        assert!(w.coming(s, g) > more && w.settlements[s].merchants.cash >= -2000.0 - 1e-6);
         assert!((w.total_money() - coin).abs() < 1e-6);
     }
 }
@@ -23940,6 +23954,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `moving.abroad` | section absent | section absent | - | v0.30.482 | D-131 | Share of people who leave the country for good each year, by year |
 | `merchants.for_coin` | false | false | false | v0.30.483 | D-132 | Merchants sell to their town's market only for the coin it has |
 | `merchants.from_abroad` | false | false | false | v0.30.486 | D-133 | Merchants in the ports order cargoes from markets abroad when they will sell at a gain |
+| `merchants.trade_credit` | 0.0 | 0.0 | 0.0 | v0.30.489 | D-134 | How many times their own stake merchants can order abroad for before the coin comes home |
 | `countryside.trades` | section absent | section absent | - | v0.30.481 | D-130 | Trades carried on in the villages |
 | `countryside.mills` | section absent | section absent | - | v0.30.481 | D-130 | Machines that bring a village trade into mills, whose hands live in town |
 | `crown.interest` | section absent | section absent | - | v0.30.481 | D-129 | Share of the realm's takings paid as interest to owners in the capital, by year |
@@ -24097,6 +24112,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-134 | Merchants trade on credit | v0.30.489 | agent | trial, off | `merchants.trade_credit`: orders from abroad may run to 16.5 times a merchant's own stake, as London's had 3.8% of their assets in cash and 62.6 in trade [ref: earle-1989, Table 4.6]. `zi_merchants_on_credit.toml`, with D-133 (Merchants order cargoes from abroad) |
 | D-133 | Merchants order cargoes from abroad | v0.30.486 | agent | trial, off | `merchants.from_abroad`: merchants in ports order from markets abroad for the same 15% gain as in all their trade. Small carriers with their own few coins brought half of what England bought, and it cost 4 to 5 times the usual (Q-110 (Where the coin goes)). `zh_merchants_order_abroad.toml` |
 | D-132 | Merchants sell for coin | v0.30.483 | agent | trial, off | `merchants.for_coin`: they no longer sell on credit to their own town's market, which drew a tenth of all coin out of households (Q-110 (Where the coin goes)). `zg_merchants_for_coin.toml` |
 | D-131 | Moving for hope of pay | v0.30.482 | owner | trial, off | New rule `[moving]`: each trade weighs its pay against what is hoped for elsewhere; newcomers start as servants, labourers or where hands are wanted, never as owners or on the land; some leave the country. How strongly is from London's 8,000 a year. `zf_moving_for_pay.toml` |
