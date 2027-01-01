@@ -612,6 +612,25 @@ read = "unseen"
 gives = "Nothing yet."
 wanted = "Families by calling, with their incomes, and the coin and stock of the kingdom, for a world that opens in 1700 (Q-104)"
 
+[ellison-1886]
+cite = "Thomas Ellison, The Cotton Trade of Great Britain (London, 1886)"
+url = "https://archive.org/details/cu31924030128239"
+read = "full"
+gives = "Its chapters 5 and 6, pages 58 to 72, were read. Means of three years, for 1819-21, 1829-31, 1844-46, 1859-61 and 1880-82: yarn spun, 106.5, 216.5, 523.3, 910.0 and 1,321.9 million pounds; hands, 445, 515, 540, 646 and 686 thousand; worth of goods, 29.4, 32.1, 46.7, 80.2 and 106.1 million pounds sterling, of it raw cotton 21 to 36% and wages 27 to 36%; sent abroad, 66, 67, 71, 80 and over 80% by weight. A spinning mill of 1850 had 114 hands, a weaving mill 108. A spindle cost 24s and a loom 24 pounds with its building. The scan is rough in places, and the figures of 1860 were checked against his text."
+
+[munro-cotton]
+cite = "John Munro, graphs of the cotton trade, lecture handout, University of Toronto (2002), with C. Knick Harley, 'Cotton Textile Prices and the Industrial Revolution', Economic History Review 51 (1998), Table 4 and figures"
+url = "https://www.economics.utoronto.ca/munro5/10cottongraphs.doc"
+read = "secondhand"
+gives = "Harley's table: a piece of calico at steady prices, 52 shillings in 1780-84, 29 in 1795-99, 15 in 1820-24 and 10 in 1835-39. A graph of cotton and woollen exports by value, 1796 to 1860."
+
+[ward-1974]
+cite = "J. R. Ward, The Finance of Canal Building in Eighteenth-Century England (Oxford, 1974)"
+url = "https://www.cambridge.org/core/product/identifier/CBO9780511665219A013/type/BOOK_PART"
+read = "summary"
+gives = "By a later book, as a search summary told it: 17.2 million pounds raised for canals by shares from 1755 to 1815."
+wanted = "Who held the shares, and how far from the canal they lived"
+
 [legal-quays]
 cite = "'Legal Quays', Wikipedia, on the Act of Frauds of 1559 (1 Eliz. c. 11)"
 url = "https://en.wikipedia.org/wiki/Legal_Quays"

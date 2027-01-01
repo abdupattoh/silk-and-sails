@@ -19,7 +19,7 @@ until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md),
 | 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | **built** (D-130 (Villages told from their town)): 16% in 1710, with no list (R-123); 1750 to do |
 | 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | **done:** towns and people as in history with D-141 (Moving counted alike) and London's rents (R-140) |
 | 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | **begun:** rents in London (D-143 (Rents spent in London)): 9.3 to 9.9% (R-140). Stores on the first day would not help, as what runs out is not brought again (`examples/first_days.rs`). More ships and named ports were tried and failed (R-145, R-146) |
-| 6 Capital and factories | owners build elsewhere; mills grow large; canals and railways | the stop rule below | |
+| 6 Capital and factories | **begun:** owners build elsewhere (D-148), on the 845 tonight; then cotton as a good of its own, with trade to 1870; canals and railways | the stop rule below | |
 | 7 After 1870 | small families, grain from America, steel, electric motors, clerks | ranges to 1911 from the Bank's workbook ([guide](reviews/2027-01-01-sourcing-1700-1913.md)) | |
 
 **In the app** once parts 1 and 2 hold together. **No new goods** until part 4 is done.

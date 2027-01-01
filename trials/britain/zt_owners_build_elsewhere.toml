@@ -1,0 +1,17 @@
+# Owners may build in other places, for a share of what it earns (D-148, part 6 of D-128). Lay over zr_shops_keep_what_they_use.toml.
+#
+# Until now owners built only at home. Counted first (`examples/idle_coin.rs`, map 1, 1700 to 1720): London's owners had 93,000 to
+# 128,000 coin to spare and nothing left at home worth building, while 71 to 81% of the towns had something that would repay, and
+# lacked 99% of its cost. Most of it was better sheep pasture, then grain farms.
+#
+# What owners have left after home goes to the places they have news of, soonest repaid first. They get the part of what
+# its owners earn that they paid of all it is worth. No bank, no interest, and no coin is made.
+# Canals were paid for so, by shares: 17.2 million pounds from 1755 to 1815 [ref: ward-1974]. That owners of 1700 put coin in farms and
+# workshops elsewhere as readily as at home is a guess, and too willing if anything: nothing is taken off for distance or trust.
+# Tried first, map 1, 10 years, with only the nearest markets their carriers serve: the pastures lay beyond, and London's coin lay idle still.
+#
+# Set before any run (D-060). Foreseen: in 1750 the land down by 1 to 2 points, as each farm hand feeds more; wool and cloth cheaper;
+# London no smaller, as the profits come home; the rich a little richer. By 1800 hunger down and people up.
+# What would change our minds: London under 9.5% in 1750, or the miss from history above 5%.
+[investment]
+elsewhere = true

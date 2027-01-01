@@ -806,6 +806,11 @@ why = "D-033"
 note = "Step 3 in three parts, each alone and all together"
 
 [[setting]]
+key = "investment.elsewhere"
+since = "v0.30.512"
+why = "D-148"
+
+[[setting]]
 key = "investment.workshops.full_gain"
 since = "v0.30.319"
 why = "D-036"

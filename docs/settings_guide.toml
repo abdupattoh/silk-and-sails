@@ -1648,6 +1648,14 @@ stands_for = "Dowries, bad years and standing came before profit."
 higher = "Less building."
 basis = "guess"
 
+["investment.elsewhere"]
+what = "Whether owners put what they have left after building at home into workshops of other places, for a share of what those earn."
+stands_for = "Shares in mines, canals and mills, and landlords who lived in London and improved estates far off."
+higher = "On: idle coin of rich towns builds in poor ones, and the gains go back to the rich."
+source = "Canals were paid for by shares. How readily coin went elsewhere is a guess, and nothing is taken off for distance or trust."
+refs = ["ward-1974"]
+basis = "guess"
+
 ["investment.most_spent"]
 what = "Share of the rest put in at one review."
 stands_for = "Caution: few staked a fortune on one mill."

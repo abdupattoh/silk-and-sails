@@ -146,6 +146,24 @@ impl World {
         sent
     }
 
+    /// Owners elsewhere who paid for part of a workshop have their share of what
+    /// its owners earn. Returns what was sent.
+    fn pay_backers(&mut self, s: usize, w: usize, owned: f64) -> f64 {
+        let from = if self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty() { crate::From::Works } else { crate::From::Land };
+        let mut sent = 0.0;
+        for i in 0..self.settlements[s].sites[w].backers.len() {
+            let (to, share) = self.settlements[s].sites[w].backers[i];
+            if self.settlements[to].population == 0 {
+                continue;
+            }
+            let coin = (owned * share).clamp(0.0, self.settlements[s].household_cash.max(0.0));
+            self.hand(Holder::Households(s), Holder::Households(to), coin);
+            self.to_owners(to, coin, from);
+            sent += coin;
+        }
+        sent
+    }
+
     /// The lord whose land a town stands on: the one seated nearest.
     pub(crate) fn landlord(&self, s: usize) -> Option<usize> {
         if self.settlements[s].outside.is_some() {
@@ -566,6 +584,7 @@ impl World {
         group.takings += own;
         let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
         let owned = if land { owned - self.rent_to_capital(s, owned) } else { owned };
+        let owned = owned - self.pay_backers(s, w, owned);
         self.to_owners(s, owned, if land { crate::From::Land } else { crate::From::Works });
     }
 

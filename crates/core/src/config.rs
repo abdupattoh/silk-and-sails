@@ -1291,6 +1291,10 @@ pub struct Investment {
     /// Coin an owner keeps, and the share of the rest put in at one review.
     pub reserve_per_head: f64,
     pub most_spent: f64,
+    /// What owners have left over after building at home may go into a workshop
+    /// in a place they have news of, for a share of what its owners earn.
+    #[serde(default)]
+    pub elsewhere: bool,
     pub workshops: WorkshopWorks,
     pub stores: StoreWorks,
     pub room: RoomWorks,

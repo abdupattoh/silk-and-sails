@@ -6,6 +6,14 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-148 (Owners build elsewhere)
+
+v0.30.512. Part 6 of D-128 (The plan for 1700 to 1913) asked for a count first. **Counted** (`examples/idle_coin.rs`, map 1, 1700 to 1710): London's owners have 128,000 coin to spare and nothing at home to build with it; 71% of towns have something that would repay, and their owners lack 99% of its cost, mostly better sheep pasture. So the rule is wanted. A workshop keeps a list of who elsewhere paid for it and of what share; they have that share of what its owners earn, and no coin is made. With it, map 1: 29% of towns have a paying work unbuilt, for 71. London's coin still lies idle, as the gains come home. R-150 is to judge it.
+
+**Mills need no rule of their own.** A workshop splits above 30 heads, which are 3,000 people; a cotton mill of 1850 had some 110 hands [ref: ellison-1886]. So "machines that need a large works" is struck from part 6.
+
+**Cotton must be a good of its own.** Our cloth is heavy woollen; calico fell to a fifth of its price from the 1780s to the 1830s, by Harley's table as shown in [ref: munro-cotton]. True amounts of exports laid on our cloth would give false answers. Ellison has hands, output, prices, wages and exports at five dates from 1820 to 1881, and the Bank's sheet A39 all trade from 1784 [ref: boe-millennium].
+
 ### D-147 (Long runs for a night)
 
 v0.30.511. "845 is available", "Long runs ok until 8am", "8am Finland". For R-149 (To 1870) and what follows it on the [queue](run_queue.txt); what is not done by then is stopped, and its finished worlds are kept.

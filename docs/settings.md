@@ -137,6 +137,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.leavers_to_vacancies` | false | false | false | v0.30.341 | D-041 | Those let go by services take free places only |
 | `market.crafts_stop_on_cost` | false | false | false | v0.30.309 | D-033 | Work that buys inputs has no price floor; it stops when it no longer pays for them |
 | `market.stake_new_shops` | false | false | false | v0.30.309 | D-033 | Owners put up a new workshop's first coin for inputs |
+| `investment.elsewhere` | false | false | false | v0.30.512 | D-148 | Whether owners put what they have left after building at home into workshops of other places, for a share of what those earn |
 | `investment.workshops.full_gain` | false | false | false | v0.30.319 | D-036 | An upgrade is judged on all it adds, less rent and tithe, not on the owners' share alone |
 | `investment.workshops.any_order` | false | false | false | v0.30.319 | D-036 | Upgrades may be taken in any order |
 | `people.growers_eat_alike` | false | false | false | v0.30.448 | D-100 | Those who grow food leave room at their own table for the foods all people like (`tier.diet`) and for the garden, and keep what they do not eat for the next day |

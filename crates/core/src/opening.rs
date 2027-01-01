@@ -427,6 +427,7 @@ impl World {
                             made: 0.0,
                             kit: 0.0,
                             natural: capacity,
+                            backers: Vec::new(),
                             added: 0.0,
                             gear: gear_at_start(&config, recipe),
                             larder: Vec::new(),

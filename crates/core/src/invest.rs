@@ -3,6 +3,7 @@
 //! households that do the building, and to the market for materials. What is
 //! built in stores and workshops wears away unless more is put in.
 
+use crate::books::Holder;
 use crate::World;
 
 /// What a town is short of, and what it would take to add to it.
@@ -36,6 +37,8 @@ impl World {
         if !self.day.is_multiple_of(plan.review_days) {
             return;
         }
+        // What would pay, and where, soonest first: seen by all alike.
+        let offers = if plan.elsewhere { self.offers() } else { Vec::new() };
         for s in 0..self.settlements.len() {
             let Some(k) = self.owners(s) else { continue };
             if self.settlements[s].population == 0 {
@@ -98,31 +101,135 @@ impl World {
                         town.space[i] += built;
                         town.added_space[i] += built;
                     }
-                    Want::Workshop(w, _) => {
-                        town.sites[w].capacity += built;
-                        town.sites[w].added += built;
-                        self.retarget(s);
-                    }
-                    Want::Upgrade(w, u, _) => {
-                        let site = &mut town.sites[w];
-                        if site.gear.len() <= u {
-                            site.gear.resize(u + 1, 0.0);
-                        }
-                        site.gear[u] += built;
-                        if site.gear[u] >= 1.0 - 1e-6 {
-                            site.gear[u] = 1.0;
-                            let done = &self.config.recipes[site.recipe].upgrades[u];
-                            let text = format!("{}: {} at the {}", town.name, done.name, self.config.recipes[site.recipe].name);
-                            self.tell(text);
-                            self.retarget(s);
-                        }
-                    }
+                    Want::Workshop(w, _) => self.enlarge(s, w, built),
+                    Want::Upgrade(w, u, _) => self.fit_gear(s, w, u, built),
                 }
             }
             let town = &mut self.settlements[s];
             town.turned_from_stalls = 0;
             town.turned_from_berths = 0;
+            if plan.elsewhere {
+                self.build_elsewhere(s, budget, &offers);
+            }
         }
+    }
+
+    /// Places with a workshop that would repay being made larger or better, the
+    /// soonest repaid first.
+    fn offers(&self) -> Vec<usize> {
+        let mut all: Vec<(f64, usize)> = (0..self.settlements.len())
+            .filter(|&t| self.settlements[t].outside.is_none() && self.settlements[t].population > 0)
+            .filter_map(|t| self.could_build(t).1.map(|b| (b.0, t)))
+            .collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        all.into_iter().map(|x| x.1).collect()
+    }
+
+    /// Puts what the owners of a place have left into workshops of the places
+    /// they have news of, soonest repaid first, one in each at a review. They have
+    /// that part of what its owners earn which they paid of all it is worth.
+    fn build_elsewhere(&mut self, s: usize, mut budget: f64, offers: &[usize]) {
+        let Some(k) = self.owners(s) else { return };
+        for &t in offers.iter().filter(|&&t| t != s) {
+            if budget <= 1.0 {
+                break;
+            }
+            let Some(there) = self.owners(t).filter(|_| self.gossip[s][t].day > 0) else { continue };
+            // It goes there as coin, is spent there by its owners, and what is over comes home.
+            let sent = budget.min(self.settlements[s].household_cash).min(self.settlements[s].groups[k].purse).max(0.0);
+            self.hand(Holder::Households(s), Holder::Households(t), sent);
+            self.settlements[s].groups[k].purse -= sent;
+            self.settlements[t].groups[there].purse += sent;
+            let mut left = sent;
+            let site = self.build_best(t, there, &mut left);
+            self.hand(Holder::Households(t), Holder::Households(s), left);
+            self.settlements[t].groups[there].purse -= left;
+            self.settlements[s].groups[k].purse += left;
+            let spent = sent - left;
+            budget -= spent;
+            if let Some(w) = site.filter(|_| spent > 0.0) {
+                let worth = self.worth_of(t, w).max(spent);
+                self.settlements[t].sites[w].back(s, spent / worth);
+            }
+        }
+    }
+
+    /// The best larger or better workshop a place could have, paid for from
+    /// this purse. Returns which workshop, if anything was built.
+    fn build_best(&mut self, s: usize, k: usize, budget: &mut f64) -> Option<usize> {
+        let plan = self.config.investment.clone()?;
+        let larger = self.best_workshop(s);
+        let better = self.best_upgrade(s);
+        match (better, larger) {
+            (Some(b), l) if l.is_none_or(|l| b.payback < l.0) => {
+                let built = self.build_for_owners(s, k, b.left, b.coin, &b.materials, false, budget);
+                self.fit_gear(s, b.workshop, b.upgrade, built);
+                (built > 0.0).then_some(b.workshop)
+            }
+            (_, Some((_, w, more, cost))) => {
+                let built = self.build_for_owners(s, k, more, cost, &plan.workshops.material_ids, false, budget);
+                self.enlarge(s, w, built);
+                (built > 0.0).then_some(w)
+            }
+            _ => None,
+        }
+    }
+
+    /// What it would cost to build a workshop as it stands, with its gear.
+    fn worth_of(&self, s: usize, w: usize) -> f64 {
+        let Some(plan) = self.config.investment.as_ref().map(|p| &p.workshops) else { return 0.0 };
+        let site = &self.settlements[s].sites[w];
+        let recipe = &self.config.recipes[site.recipe];
+        let each = |days: f64, materials: &[(usize, f64)]| days * self.config.goods[recipe.output_id].base_price + materials.iter().map(|&(g, n)| n * self.price(s, g)).sum::<f64>();
+        let gear: f64 = recipe.upgrades.iter().zip(&site.gear).map(|(u, done)| done * each(u.cost_days, &u.material_ids)).sum();
+        site.capacity * (each(plan.cost_days, &plan.material_ids) + gear)
+    }
+
+    fn enlarge(&mut self, s: usize, w: usize, built: f64) {
+        if built > 0.0 {
+            self.settlements[s].sites[w].capacity += built;
+            self.settlements[s].sites[w].added += built;
+            self.retarget(s);
+        }
+    }
+
+    fn fit_gear(&mut self, s: usize, w: usize, u: usize, built: f64) {
+        if built <= 0.0 {
+            return;
+        }
+        let town = &mut self.settlements[s];
+        let site = &mut town.sites[w];
+        if site.gear.len() <= u {
+            site.gear.resize(u + 1, 0.0);
+        }
+        site.gear[u] += built;
+        if site.gear[u] >= 1.0 - 1e-6 {
+            site.gear[u] = 1.0;
+            let recipe = &self.config.recipes[site.recipe];
+            let text = format!("{}: {} at the {}", town.name, recipe.upgrades[u].name, recipe.name);
+            self.tell(text);
+            self.retarget(s);
+        }
+    }
+
+    /// What the owners of a town could put into building today, and in how many
+    /// days the best workshop they might enlarge or better would repay them,
+    /// with what it is and what all of that would cost. For telling whether coin
+    /// lies idle in one place while another lacks it.
+    pub fn could_build(&self, s: usize) -> (f64, Option<(f64, String, f64)>) {
+        let (Some(plan), Some(k)) = (&self.config.investment, self.owners(s)) else { return (0.0, None) };
+        let owners = &self.settlements[s].groups[k];
+        let spare = (owners.purse - plan.reserve_per_head * owners.people).max(0.0);
+        let name = |w: usize| self.config.recipes[self.settlements[s].sites[w].recipe].name.clone();
+        let larger = self.best_workshop(s).map(|(days, w, more, each)| {
+            let materials: f64 = plan.workshops.material_ids.iter().map(|&(g, n)| n * self.price(s, g)).sum();
+            (days, format!("larger {}", name(w)), more * (each + materials))
+        });
+        let better = self.best_upgrade(s).map(|b| {
+            let materials: f64 = b.materials.iter().map(|&(g, n)| n * self.price(s, g)).sum();
+            (b.payback, format!("better {}", name(b.workshop)), b.left * (b.coin + materials))
+        });
+        (spare, larger.into_iter().chain(better).min_by(|a, b| a.0.total_cmp(&b.0)))
     }
 
     /// The calendar year the world has reached.
@@ -295,5 +402,54 @@ impl World {
                 *space -= lost;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Config, World};
+
+    fn world(change: &str) -> World {
+        let mut c = Config::parse_layers(include_str!("../../../packs/northern_1400.toml"), &[change]).unwrap();
+        c.labour.settle_days = 0;
+        World::new(c)
+    }
+
+    #[test]
+    fn idle_coin_builds_elsewhere_and_has_its_share() {
+        let mut w = world("[investment]\nelsewhere = true");
+        (0..90).for_each(|_| w.step());
+        // One place is given far more than it can use at home.
+        let s = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
+        let k = w.owners(s).unwrap();
+        w.settlements[s].household_cash += 1e6;
+        w.settlements[s].groups[k].purse += 1e6;
+        let (all, purse) = (w.total_money(), w.settlements[s].groups[k].purse);
+        let offers = w.offers();
+        w.build_elsewhere(s, 2e5, &offers);
+        assert!((w.total_money() - all).abs() < 1e-3, "coin was made or lost");
+        assert!(w.settlements[s].groups[k].purse < purse - 100.0);
+        let backed: Vec<f64> = w.settlements.iter().flat_map(|t| &t.sites).flat_map(|x| &x.backers).filter(|b| b.0 == s).map(|b| b.1).collect();
+        assert!(!backed.is_empty() && backed.iter().all(|&b| b > 0.0 && b <= 1.0));
+        // And what such a workshop earns comes back.
+        let (t, at) = (0..w.settlements.len()).flat_map(|t| (0..w.settlements[t].sites.len()).map(move |x| (t, x))).find(|&(t, x)| !w.settlements[t].sites[x].backers.is_empty()).unwrap();
+        let (all, purse) = (w.total_money(), w.settlements[s].groups[k].purse);
+        w.earn(t, at, 1000.0);
+        assert!(w.settlements[s].groups[k].purse > purse);
+        assert!(w.total_money() <= all + 1000.0 + 1e-6);
+    }
+
+    #[test]
+    fn shares_are_of_the_whole_when_workshops_split_or_join() {
+        let w = world("");
+        let mut a = w.settlements[0].sites[0].clone();
+        a.back(3, 0.5);
+        a.back(4, 0.5);
+        assert_eq!(a.backers, [(3, 0.25), (4, 0.5)]);
+        let mut b = a.clone();
+        (a.capacity, b.capacity) = (30.0, 10.0);
+        b.backers = vec![(3, 1.0)];
+        a.absorb(b);
+        assert_eq!(a.backers, [(3, 0.4375), (4, 0.375)]);
     }
 }

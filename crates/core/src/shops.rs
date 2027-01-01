@@ -72,6 +72,7 @@ impl World {
                 made: 0.0,
                 kit: 0.0,
                 natural: capacity,
+                backers: Vec::new(),
                 added: 0.0,
                 gear: Vec::new(),
                 larder: Vec::new(),

@@ -127,6 +127,9 @@ pub struct Site {
     pub owed: f64,
     /// Share of its hands who are farm people working at home in winter.
     pub(crate) lent: f64,
+    /// Owners of other places who paid for part of it: where, and their share
+    /// of what its owners earn.
+    pub(crate) backers: Vec<(usize, f64)>,
 }
 
 impl Site {
@@ -153,7 +156,25 @@ impl Site {
         self.larder.iter_mut().for_each(|x| *x /= 2.0);
     }
 
+    /// Notes that owners in another place put this part into all it is worth.
+    pub(crate) fn back(&mut self, from: usize, part: f64) {
+        self.backers.iter_mut().for_each(|b| b.1 *= 1.0 - part);
+        match self.backers.iter_mut().find(|b| b.0 == from) {
+            Some(b) => b.1 += part,
+            None => self.backers.push((from, part)),
+        }
+    }
+
     pub(crate) fn absorb(&mut self, other: Site) {
+        // Each has its backers still, for its part of the whole.
+        let part = other.capacity / (self.capacity + other.capacity).max(1e-9);
+        self.backers.iter_mut().for_each(|b| b.1 *= 1.0 - part);
+        for (from, share) in other.backers {
+            match self.backers.iter_mut().find(|b| b.0 == from) {
+                Some(b) => b.1 += share * part,
+                None => self.backers.push((from, share * part)),
+            }
+        }
         self.capacity += other.capacity;
         self.natural += other.natural;
         self.added += other.added;
