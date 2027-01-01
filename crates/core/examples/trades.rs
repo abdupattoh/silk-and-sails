@@ -30,6 +30,6 @@ fn main() {
         let name = if r < n { w.config.recipes[r].name.clone() } else { w.config.services.get(r - n).map_or("owners".into(), |s| s.name.clone()) };
         println!("{:<18}{:>8.1}{:>8.2}{:>7.2}{:>9.0}{:>9.0}{:>9.0}{:>7.2}{:>9.2}", name, 100.0 * x[0] / tot, x[1] / x[0], x[2] / x[0], x[3], x[4], x[5], x[6] / x[5].max(1e-9), x[3] / x[5].max(1e-9));
     }
-    for g in ["grain", "bread", "meat and dairy", "wool", "yarn", "cloth", "tools", "iron", "timber"] { let g = w.config.good_index(g).unwrap(); let p: Vec<f64> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).map(|s| w.price(s, g)).collect(); print!("{} {:.1}/{:.0}  ", w.config.goods[g].name, p.iter().sum::<f64>() / p.len() as f64, w.config.goods[g].base_price); }
+    for g in ["grain", "bread", "meat and dairy", "hides", "shoes", "clothes", "wool", "yarn", "cloth", "tools", "iron", "timber"] { let Some(g) = w.config.good_index(g) else { continue }; let p: Vec<f64> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).map(|s| w.price(s, g)).collect(); print!("{} {:.1}/{:.0}  ", w.config.goods[g].name, p.iter().sum::<f64>() / p.len() as f64, w.config.goods[g].base_price); }
     println!();
 }

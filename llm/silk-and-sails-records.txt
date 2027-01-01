@@ -1,8 +1,8 @@
-Version: v0.30.469
+Version: v0.30.470
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (294):
+Files here (296):
   .gitignore
   .ignore
   assets/README.md
@@ -114,6 +114,7 @@ Files here (294):
   docs/results/R-100-plague-in-villages-too.md
   docs/results/R-102-births-by-pay.md
   docs/results/R-103-opening-in-1700.md
+  docs/results/R-104-farming-of-1700.md
   docs/results/readings.md
   docs/results/run_times.md
   docs/reviews/2026-12-30-architecture-372.md
@@ -189,6 +190,7 @@ Files here (294):
   trials/britain/u_opening_1700.toml
   trials/britain/v_farming_of_1700.toml
   trials/britain/w_mouths_fed_again.toml
+  trials/britain/x_trades_of_1700.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -906,6 +908,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-119 (Shoes, clothes, building, ale)
+
+Asked which trades to add, with shoes and leather, clothes and more building put first and ale after, the owner: "Agreed on adding trades you suggested". **Why by men at work:** we found no count of shoes or clothes bought about 1700 that we could read, and a table of men by trade at nine dates from 1601 to 1851. So industry's share is partly put in by hand; the land's, the towns' and London's are still tests. The table gives the wants of later dates too. Built as `trials/britain/x_trades_of_1700.toml`; tanning is inside shoemaking, as no source here parts them. Ale is not yet built: its barley is now eaten as porridge (Q-105 (Crafts we lack)).
 
 ### D-118 (How many a farm hand feeds)
 
@@ -2328,6 +2334,14 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 **Hope and payout are two things.** Of London's apprentices in the 1690s 54% served their term, 35% became freemen and about a tenth died in it [ref: minns-wallis-2009]. Day rates in the books may be more than men were paid [ref: stephenson-2018]. Yet those with most choices went there oftener [ref: humphries-leunig-2007]. So the draw may be set by the best paid whom people heard of, and by company, marriage and freedom, and not by the mean. **A rule to weigh:** the draw goes by what the better paid earn there; what a newcomer gets is what our towns really pay, from the bottom; some go home after a few years; and the sum for London stays held to 8,000 a year.
 
+**Strangers, skills and marriage (v0.30.470).** The owner: "generally i woudl guess cities have an easier time absorbing strangers than rural communities. Farming skills or heavy labor would be harder to pick up, while trade skills might easier. Of couse people also marry into and out of communities."
+
+- *Strangers.* Fits what was found, though nothing read tests it. London's trades were open: 60% of apprentices from outside had no link to their master [ref: leunig-2011]. From 1662 a parish could send away those likely to need relief, and historians dispute how far it was used to keep out the poor [ref: landau-1990]. But farms took in young strangers every year as servants [ref: campop-migration]. So: a village takes the young and single, and is wary of families.
+- *Skills.* The other way about, on what was found. A trade took years to learn and a fee that could pass a year's farm wages; 36% of country boys who came to learn one had fathers on the land, and 2% had labourers for fathers [ref: leunig-2011]. Farm work was learnt in service from boyhood. So the land sent people to the trades freely; whether grown townsmen ever went to the plough was not found. Ours lets them, in a day.
+- *Marriage.* Not in our world. No share of marriages from outside the parish found that we could read [ref: snell-2002]. Such moves go both ways and short distances, so they would mix places more than they fill towns: a guess.
+
+**The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
+
 ### Q-105 (Crafts we lack)
 
 v0.30.468, from `examples/trades.rs` on map 1 in 1706, over R-105's change. Farm households earn 4.3 a head a day, herdsmen 2.9, weavers 1.8, spinners 1.2, ironmasters 0.9 and smiths 0.2. Weavers work at 0.34 of their powers and smiths at 0.35. Cloth stands at a third of its usual price and nine tenths of what is wanted is had. So it is not that hands cannot leave the land, nor that farms need them: nothing more is asked of anyone else. The wants of each tier are amounts set for 1400, and go up only so far with plenty (`comfort_most`).
@@ -2335,6 +2349,10 @@ v0.30.468, from `examples/trades.rs` on map 1 in 1706, over R-105's change. Farm
 **Cloth, a first sum.** England and Wales sheared some 55 million pounds of wool about 1700, 16.6 million sheep at 3.3 [ref: allen-2005, Tables 2 and 6], near 10 pounds a head, where 1400 had 8.4 [ref: broadberry-2010, Table 7] and sent near half of it abroad as wool or cloth. So people wore more, and cloth sold abroad was more again; how much of each is wanted from a source before any number is set.
 
 **Shoes, clothes, drink and building** are trades our world has not, or hardly. To add them is the owner's to say, as it was for meat.
+
+**With the trades of 1700 (v0.30.470, R-106).** On map 1 in 1706 shoemakers are 3.3% of people, tailors 5.4 and builders 3.0, who were to be 6.7: house-owners will not spend more. Shoemakers and tailors work at full power and weavers at 0.50 for 0.34. **Cloth abroad:** searched for and not found; Gregory King's 2 million pounds in 1688 and Davis's 3 million in 1699-1701 are known only from search summaries, and no total of cloth made beside them [ref: deane-1957].
+
+**Is wool too dear beside meat?** Ours costs 146 a unit for 28 of meat and milk, 5.2 times by weight. By the shares of farm output of 1450-59, wool was 1.4 times mutton by weight [ref: broadberry-2010, Tables 7 and 9]. The 146 is from wool as merchants bought it [ref: munro-2005], and our meat is reckoned dense, as hard cheese, so the two are not quite alike; but the gap is wide. To be looked into before cloth is set for 1700.
 
 ### Q-104 (What England was in 1700)
 
@@ -3328,14 +3346,14 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | --- | --- | --- | --- |
 | `allen-2005` | Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005. [Link](https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09) | Table 1: about 1500, 9.0 million acres of ploughland with fallow (12.0 in 1300), and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Table 9: rents and tithes were 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46% in 1800 and 45% in 1850. Table 10: rent an acre in shillings, ploughland, pasture and meadow: 0.77, 0.77 and 3.80 in 1300; 0.52, 0.52 and 1.42 in 1500; 8, 15 and 15 in 1700 and 1750; 20, 25 and 25 in 1800; 30.6 for all in 1850. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [results/README.md](../docs/results/README.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/f_landlords_at_home.toml](../trials/britain/f_landlords_at_home.toml); [trials/britain/h_rents_by_date.toml](../trials/britain/h_rents_by_date.toml); [trials/britain/v_farming_of_1700.toml](../trials/britain/v_farming_of_1700.toml); [trials/britain/w_mouths_fed_again.toml](../trials/britain/w_mouths_fed_again.toml); setting `ownership.tithe_by_year` |
 | `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.land_weight` |
-| `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/n_growers_eat_alike.toml](../trials/britain/n_growers_eat_alike.toml); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml) |
+| `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/n_growers_eat_alike.toml](../trials/britain/n_growers_eat_alike.toml); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml); [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml) |
 | `broadberry-2011` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf) | Table 6: England had 4.81 million people in 1348, 2.50 in 1377, 2.08 in 1400, 2.02 in 1430, 1.90 in 1450, 2.35 in 1522 and 2.83 in 1541. 'Full' is for this table; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [trials/britain/a_opening_1400.toml](../trials/britain/a_opening_1400.toml) |
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [trials/farming/g_ground_as_in_history.toml](../trials/farming/g_ground_as_in_history.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.crowd_by_ground` |
 | `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | Men on the land: 69.6% in 1381, 67.1% in 1522, 44.1% about 1700, 41.9% about 1759, 34.5% about 1801, 27.2% in 1851 and 19.8% in 1871. All workers: 59.8, 58.1, 37.6, 36.0, 30.8, 23.5 and 16.9% (Tables 1 to 8). 43 in 100 people are at work to 1801 (Table 13). Women are taken to do 30% of all days worked, and their trades before 1800 are carried over from 1381 or from 1813-20. | [crates/core/src/measures.rs](../crates/core/src/measures.rs); [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md); [trials/britain/v_farming_of_1700.toml](../trials/britain/v_farming_of_1700.toml); [trials/britain/w_mouths_fed_again.toml](../trials/britain/w_mouths_fed_again.toml) |
 | `campop-farming` | Cambridge Group for the History of Population and Social Structure, 'agriculture', Top of the Campops, 12 December 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/12/12/agriculture/) | Men at work on the land in England and Wales: 78% in 1381, 64% in 1601, 47% in 1701, 43% in 1761 and 28% in 1851. The famine of 1597-8 killed 1 to 2% of the people; that of the 1690s, which killed about 10% in Scotland and France, killed none in England. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml) |
-| `campop-industry` | Cambridge Group for the History of Population and Social Structure, 'When did England industrialise?', Top of the Campops, 2 January 2025. [Link](https://www.campop.geog.cam.ac.uk/blog/2025/01/02/when-did-england-industrialise/) | Men at work in crafts, industry and building: just under 17% in 1381, 30% in 1601 and 43% in 1701. Cloth 8% of men about 1600 and 11% about 1700; metals 2.9% and 4.5% by 1750; the building trades about 4% about 1600 and 8% about 1750. Shoemakers just under 2% in 1600, and 3.1% at the beginning of the 18th century, where France had 1.6; cloth 11.3% for 1.8 in France. Tailors were more by 1700; its table of trades was not read, being a picture. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
+| `campop-industry` | Cambridge Group for the History of Population and Social Structure, 'When did England industrialise?', Top of the Campops, 2 January 2025. [Link](https://www.campop.geog.cam.ac.uk/blog/2025/01/02/when-did-england-industrialise/) | Men at work in crafts, industry and building: just under 17% in 1381. Table 1, in % of men in 1601, 1641, 1661, 1701, 1741, 1761, 1801, 1841 and 1851: all 29.5, 35.4, 38.8, 43.1, 44.7, 43.8, 42.1, 44.1, 44.7; clothing 4.2, 5.5, 5.4, 5.3, 4.8, 4.8, 3.7, 3.6, 3.4; footwear 1.9, 2.3, 2.6, 3.1, 3.8, 3.8, 3.7, 4.2, 3.9; textiles 8.4, 9.9, 10.5, 11.3, 9.6, 8.9, 8.2, 7.0, 6.8; metal trades and tools 2.9, 3.3, 3.6, 4.1, 4.4, 4.5, 4.6, 5.5, 6.3; building 4.3, 5.0, 5.8, 6.7, 8.3, 8.5, 9.1, 9.7, 9.0; other 7.9, 9.3, 10.9, 12.6, 13.8, 13.4, 12.8, 14.0, 15.3. In France 1.6% made shoes and 1.8% cloth. | [decisions.md](../docs/decisions.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml) |
 | `campop-marriage` | Chris Briggs, 'Marriage in the Middle Ages', Top of the Campops, Cambridge Group for the History of Population and Social Structure, 25 July 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/07/25/marriage-in-the-middle-ages/) | Read to the end of its findings. By the poll tax of 1377 some 60% of females were married, near the share of the seventeenth century, when 15 to 20% of women never married and others married late. In Rutland 20% of households had servants. Says that medieval figures have wide margins, and ages at marriage may never be known. | [open_questions_history.md](../docs/open_questions_history.md) |
-| `campop-migration` | Kevin Schurer, 'Stuck in the mud!', Top of the Campops, Cambridge Group for the History of Population and Social Structure, 22 August 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/08/22/stuck-in-the-mud/) | Country people moved often and not far, in the 14th century as in the 17th. Most were young and unmarried, hired by the year as farm servants and seldom staying a second. Of households in Binfield, Berkshire, in 1790 just under half were in the same house in 1801; 15% had left the parish, 16% moved within it and 18% ended by death. About half of those in Elmdon, Essex, in 1851 were there in 1861. | [open_questions.md](../docs/open_questions.md) |
+| `campop-migration` | Kevin Schurer, 'Stuck in the mud!', Top of the Campops, Cambridge Group for the History of Population and Social Structure, 22 August 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/08/22/stuck-in-the-mud/) | Country people moved often and not far, in the 14th century as in the 17th. Most were young and unmarried, hired by the year as farm servants and seldom staying a second. Of households in Binfield, Berkshire, in 1790 just under half were in the same house in 1801; 15% had left the parish, 16% moved within it and 18% ended by death. About half of those in Elmdon, Essex, in 1851 were there in 1861. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `campop-people` | Jim Oeppen, 'What was the size of the English population before the first census in 1801', Top of the Campops, 11 July 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/07/11/size-of-the-english-population/) | More people left England than came, by 1 to 2 in 1,000 a year. From 1541 to 1851 births moved numbers more than deaths did, and epidemics left small and passing marks. The totals are in a figure, not in a table. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md) |
 | `campop-services` | Cambridge Group for the History of Population and Social Structure, 'service sector', Top of the Campops, 16 January 2025. [Link](https://www.campop.geog.cam.ac.uk/blog/2025/01/16/service-sector/) | Men at work in services and transport: about 4% in 1381, 7.5% in 1601, 11.6% in 1701, 14.6% in 1761, 15% in 1801 and 36% in 1901. Transport alone, with seamen and boatmen: 2% in 1601, 7.2% in 1851 and 13.4% in 1911. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `campop-towns` | Cambridge Group for the History of Population and Social Structure, 'urban society', Top of the Campops, 31 October 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/10/31/urban-society/) | London had some 180,000 people in 1600, about 5% of England, and 600,000 by 1700, over a tenth, when no other city passed 30,000; 10% in 1801. Norwich, the second, had 12,000 in 1520 and perhaps 30,000 by 1700. Over half of Britain lived in towns by 1851. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml) |
@@ -3395,9 +3413,11 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `galloway-1988` | Patrick Galloway, 'Basic patterns in annual variations in fertility, nuptiality, mortality, and prices in pre-industrial Europe', Population Studies 42 (1988). | Births fall when grain is dear, by 0.1 to 0.3% for each 1%. The title is from memory. | [formulas.md](../docs/formulas.md) |
 | `gazeley-newell-iza` | Ian Gazeley and Andrew Newell, on food in British workers' households about 1900, IZA Discussion Paper 7275 (title to be checked). [Link](https://repec.iza.org/dp7275.pdf) | Meat answers strongly to income (from a search summary, no figure). | [open_questions_history.md](../docs/open_questions_history.md) |
 | `holm-2024` | Poul Holm, Patrick Hayes and John Nicholls on marine catches 1500-1899, Ambio (2024). [Link](https://link.springer.com/article/10.1007/s13280-023-01939-9) | Atlantic Europe ate a steady 10 to 15 kg of sea fish a head a year from 1500 to 1899. | [trials/fish/a_catch_as_in_history.toml](../trials/fish/a_catch_as_in_history.toml) |
+| `humphries-2023` | Jane Humphries, 'Respectable Standards of Living: the Alternative Lens of Maintenance Costs, Britain 1270-1860', LSE Economic History Working Papers 353 (2023). [Link](https://www.lse.ac.uk/asset-library/information/wp353.pdf) | Adam Smith held a linen shirt and leather shoes to be needed for the self-respect of an English artisan. Searched for shoes and clothing only. | [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml) |
 | `humphries-leunig-2007` | Jane Humphries and Tim Leunig, 'Was Dick Whittington Taller Than Those He Left Behind? Anthropometric Measures, Migration and the Quality of Life in Early Nineteenth Century London', LSE Economic History Working Papers 101/07 (2007). [Link](https://www.lse.ac.uk/asset-library/information/wp101.pdf) | Of seamen born outside London in the middle of the 19th century 37.5% had moved there, and 42.9% of the tall for 36.4% of the rest; those who could write or knew their birthday went oftener too. So those with more choices chose London, in spite of its deaths. Seamen only, and 150 years after 1700. Abstract and results read. | [open_questions_history.md](../docs/open_questions_history.md) |
 | `irwin-chepeliev-2021` | Douglas Irwin and Maksym Chepeliev, 'The economic consequences of Sir Robert Peel: a quantitative assessment of the repeal of the Corn Laws', Economic Journal (2021). [Link](https://www.nber.org/system/files/working_papers/w28142/w28142.pdf) | Imports were about 15% of the wheat used in the 1830s and about 40% after 1849. Another summary has over 80% still grown at home in the 1850s, so the two do not agree. | [open_questions_history.md](../docs/open_questions_history.md) |
 | `lee-1981` | Ronald Lee, 'Short-term variation: vital rates, prices and weather', in Wrigley and Schofield, The Population History of England 1541-1871 (1981). | Deaths followed the price of wheat weakly, but sharply in the dearest years; births fell in dear years. | [formulas.md](../docs/formulas.md) |
+| `leunig-2011` | Tim Leunig, Chris Minns and Patrick Wallis, 'Networks in the Premodern Economy: the Market for London Apprenticeships, 1600-1749', CEP Discussion Paper 956 (2009), later in Journal of Economic History 71 (2011), 413-443. [Link](https://researchonline.lse.ac.uk/id/eprint/28686/1/dp0956.pdf) | Of 82,684 apprentices who came to London from the provinces 36% had fathers on the land, 29% in making things, 16% gentlemen and 2% labourers (Table 2). Under 5% trained in their father's trade, and 60% of those who came had no link to their master to be found. A master's fee could pass a year's farm wages, so the poor were kept out. 37% of migrant women had kin in London, by another study. Parts read. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `mccloskey-nash-1984` | Donald McCloskey and John Nash, 'Corn at interest: the extent and cost of grain storage in medieval England', American Economic Review 74 (1984). [Link](http://deirdremccloskey.org/docs/graham/nash.pdf) | Wheat rose by 27 to 43% from harvest to summer before 1400; 8.4% (standard error 3.7) from November to August in 1618 to 1644. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `minns-wallis-2009` | Chris Minns and Patrick Wallis, 'Rules and Reality: Quantifying the Practice of Apprenticeship in Early Modern Europe', LSE Economic History Working Papers 118/09 (2009). [Link](https://www.lse.ac.uk/asset-library/information/wp118.pdf) | Of London's apprentices of the 1690s 35% became freemen, and some 54% served out their term. About a tenth died in it. In Bristol those born there became freemen oftener than those who came from outside. Searched for these figures, not read whole. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `mokyr-ograda-2002` | Joel Mokyr and Cormac O Grada, 'What do people die of during famines: the Great Irish Famine in comparative perspective', European Review of Economic History 6 (2002), 339-363. [Link](https://faculty.wcas.northwestern.edu/jmokyr/mogbeag.pdf) | A threshold between want and famine; most famine dead die of its fevers. | [formulas.md](../docs/formulas.md); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml) |
@@ -3442,6 +3462,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `campbell-2000` | Bruce Campbell, English Seigniorial Agriculture 1250-1450 (Cambridge, 2000). | not seen | Yields on rich and poor soil, and hands on pasture against tillage (Q-077, Q-079) |
 | `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | read | Cotton and wool imports by year in Mitchell, British Historical Statistics, above all for 1780, 1820 and 1870 (Q-086) |
 | `clark-huberman-lindert-1995` | Gregory Clark, Michael Huberman and Peter Lindert, 'A British food puzzle, 1770-1850', Economic History Review 48 (1995), 215-237. | as another study gives it | The same for meat and for its price (Q-091) |
+| `deane-1957` | Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223. [Link](https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6) | not seen | How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105). Or Pat Hudson's chapter at orca.cardiff.ac.uk, a host not allowed |
 | `dyer-2006` | Christopher Dyer, 'Gardens and Garden Produce in the Later Middle Ages', in Woolgar, Serjeantson and Waldron (eds), Food in Medieval England: Diet and Nutrition (Oxford, 2006), 27-40. [Link](https://www.karelsavry.us/medieval/gardens_and_garden_produce_in_the_later_middle_ages.html) | from a search summary only | Yields of cottage gardens, and how far they failed with the harvest (Q-074). Only a summary was seen |
 | `gazeley-newell-iza` | Ian Gazeley and Andrew Newell, on food in British workers' households about 1900, IZA Discussion Paper 7275 (title to be checked). [Link](https://repec.iza.org/dp7275.pdf) | from a search summary only | How much less meat a family bought as it grew dearer or they grew poorer (Q-091). The site refuses us (403, 31 December); a copy by hand would do |
 | `goldberg-1992` | P. J. P. Goldberg, Women, Work, and Life Cycle in a Medieval Economy: Women in York and Yorkshire, c.1300-1520 (Oxford, 1992). | not seen | How many households kept servants in 1377 to 1381, in town and country (Q-097) |
@@ -3453,6 +3474,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `jacks-2005` | David Jacks, 'Intra- and international commodity market integration in the Atlantic economy, 1800-1913', Explorations in Economic History 42 (2005). | not seen | How far grain prices differ between English towns after 1800 (Q-066) |
 | `king-1688` | Gregory King, 'A Scheme of the Income and Expense of the several Families of England calculated for the Year 1688'. | not seen | Families by calling, with their incomes, and the coin and stock of the kingdom, for a world that opens in 1700 (Q-104) |
 | `kussmaul-1981` | Ann Kussmaul, Servants in Husbandry in Early Modern England (Cambridge, 1981). | not seen | How many servants lived on farms, and what part of all at work they were, chapters 1 and 2 (Q-097). The owner's note has 13.4% of all people |
+| `landau-1990` | Norma Landau, 'The regulation of immigration, economic structures and definitions of the poor in eighteenth-century England', Historical Journal 33 (1990). [Link](https://resolve.cambridge.org/core/journals/historical-journal/article/regulation-of-immigration-economic-structures-and-definitions-of-the-poor-in-eighteenthcentury-england/A345BDA85E120567FC615315B135B461) | not seen | Which places turned strangers away, towns or villages, and how many (Q-106) |
 | `mccloskey-nash-1984` | Donald McCloskey and John Nash, 'Corn at interest: the extent and cost of grain storage in medieval England', American Economic Review 74 (1984). [Link](http://deirdremccloskey.org/docs/graham/nash.pdf) | from a search summary only | The rise by month. Its host does not answer. Of less weight now, as Clark finds its figure for before 1400 too high [ref: clark-markets-1999] |
 | `munro-2011` | John Munro, working paper tecipa-440, Department of Economics, University of Toronto (17 October 2011), from Carus-Wilson and Coleman, England's Export Trade 1275-1547 (Oxford, 1963). [Link](https://www.economics.utoronto.ca/workingPapers/tecipa-440.pdf) | read | Cloth sent abroad by decade from 1400, for the trade of the British region: this paper has it for the 1600s only (Q-086) |
 | `oldland-2019` | John Oldland, The English Woollen Industry, c.1200-c.1560 (Routledge, 2019). | not seen | What English cloth fetched at Antwerp and Bruges against home, with freight and duty (Q-096) |
@@ -3466,6 +3488,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `sharp-2010` | Paul Sharp, '1846 and all that: the rise and fall of British wheat protection in the nineteenth century', Agricultural History Review 58 (2010), 76-94. [Link](https://www.bahs.org.uk/AGHR/ARTICLES/58_1_4_Sharp.pdf) | not seen | The printed version, as its figures may differ from the thesis's (Q-086) |
 | `slack-1985` | Paul Slack, The Impact of Plague in Tudor and Stuart England (London, 1985). | as another study gives it | How often villages and towns were struck in Devon and Essex, by size (pages 84 to 110), for Q-098 |
 | `slavin-great-famine` | Philip Slavin on the crops of 1315-17, as given in 'Great Famine of 1315-1317', Wikipedia. [Link](https://en.wikipedia.org/wiki/Great_Famine_of_1315%E2%80%931317) | from a search summary only | Slavin's own book or papers, in place of the encyclopedia: crop by crop for 1315 to 1317 |
+| `snell-2002` | K. D. M. Snell, 'English rural societies and geographical marital endogamy, 1700-1837', Economic History Review 55 (2002), 262-298. [Link](https://ehs.org.uk/article/english-rural-societies-and-geographical-marital-endogamy-1700-1837) | not seen | What share of marriages were with someone from outside, for people who move to marry (Q-106) |
 | `stephenson-2018` | Judy Stephenson, 'Real wages? Contractors, workers, and pay in London building trades, 1650-1800', Economic History Review 71 (2018), 106-132. [Link](https://ideas.repec.org/a/bla/ehsrev/v71y2018i1p106-132.html) | not seen | By how much pay was less than the rate, for what a migrant to London hoped for and what came (Q-106) |
 | `wordie-1983` | J. R. Wordie, 'The chronology of English enclosure, 1500-1914', Past & Present 101 (1983), 55-85. | as the owner's notes give it | Its table of enclosure by date, as [ref: clark-commons] finds far less common land and later enclosure (Q-089) |
 | `wrigley-2010` | E. A. Wrigley, Energy and the English Industrial Revolution (Cambridge, 2010), Table 3.2. | from a search summary only | Table 3.2 itself, or Table 2 of Wrigley 1985 ('Urban growth and agricultural change'), for towns and for London, 1520 to 1800. The copy found is on a host we may not reach |
@@ -3710,7 +3733,7 @@ gives = "Men at work on the land in England and Wales: 78% in 1381, 64% in 1601,
 cite = "Cambridge Group for the History of Population and Social Structure, 'When did England industrialise?', Top of the Campops, 2 January 2025"
 url = "https://www.campop.geog.cam.ac.uk/blog/2025/01/02/when-did-england-industrialise/"
 read = "full"
-gives = "Men at work in crafts, industry and building: just under 17% in 1381, 30% in 1601 and 43% in 1701. Cloth 8% of men about 1600 and 11% about 1700; metals 2.9% and 4.5% by 1750; the building trades about 4% about 1600 and 8% about 1750. Shoemakers just under 2% in 1600, and 3.1% at the beginning of the 18th century, where France had 1.6; cloth 11.3% for 1.8 in France. Tailors were more by 1700; its table of trades was not read, being a picture."
+gives = "Men at work in crafts, industry and building: just under 17% in 1381. Table 1, in % of men in 1601, 1641, 1661, 1701, 1741, 1761, 1801, 1841 and 1851: all 29.5, 35.4, 38.8, 43.1, 44.7, 43.8, 42.1, 44.1, 44.7; clothing 4.2, 5.5, 5.4, 5.3, 4.8, 4.8, 3.7, 3.6, 3.4; footwear 1.9, 2.3, 2.6, 3.1, 3.8, 3.8, 3.7, 4.2, 3.9; textiles 8.4, 9.9, 10.5, 11.3, 9.6, 8.9, 8.2, 7.0, 6.8; metal trades and tools 2.9, 3.3, 3.6, 4.1, 4.4, 4.5, 4.6, 5.5, 6.3; building 4.3, 5.0, 5.8, 6.7, 8.3, 8.5, 9.1, 9.7, 9.0; other 7.9, 9.3, 10.9, 12.6, 13.8, 13.4, 12.8, 14.0, 15.3. In France 1.6% made shoes and 1.8% cloth."
 
 [campop-services]
 cite = "Cambridge Group for the History of Population and Social Structure, 'service sector', Top of the Campops, 16 January 2025"
@@ -4075,6 +4098,39 @@ url = "https://ideas.repec.org/a/bla/ehsrev/v71y2018i1p106-132.html"
 read = "unseen"
 gives = "From a search summary only: what London builders' men were paid was less than the day rates in the books. Robert Allen disputes what follows from it."
 wanted = "By how much pay was less than the rate, for what a migrant to London hoped for and what came (Q-106)"
+
+[leunig-2011]
+cite = "Tim Leunig, Chris Minns and Patrick Wallis, 'Networks in the Premodern Economy: the Market for London Apprenticeships, 1600-1749', CEP Discussion Paper 956 (2009), later in Journal of Economic History 71 (2011), 413-443"
+url = "https://researchonline.lse.ac.uk/id/eprint/28686/1/dp0956.pdf"
+read = "summary"
+gives = "Of 82,684 apprentices who came to London from the provinces 36% had fathers on the land, 29% in making things, 16% gentlemen and 2% labourers (Table 2). Under 5% trained in their father's trade, and 60% of those who came had no link to their master to be found. A master's fee could pass a year's farm wages, so the poor were kept out. 37% of migrant women had kin in London, by another study. Parts read."
+
+[humphries-2023]
+cite = "Jane Humphries, 'Respectable Standards of Living: the Alternative Lens of Maintenance Costs, Britain 1270-1860', LSE Economic History Working Papers 353 (2023)"
+url = "https://www.lse.ac.uk/asset-library/information/wp353.pdf"
+read = "summary"
+gives = "Adam Smith held a linen shirt and leather shoes to be needed for the self-respect of an English artisan. Searched for shoes and clothing only."
+
+[landau-1990]
+cite = "Norma Landau, 'The regulation of immigration, economic structures and definitions of the poor in eighteenth-century England', Historical Journal 33 (1990)"
+url = "https://resolve.cambridge.org/core/journals/historical-journal/article/regulation-of-immigration-economic-structures-and-definitions-of-the-poor-in-eighteenthcentury-england/A345BDA85E120567FC615315B135B461"
+read = "unseen"
+gives = "From a search summary only: parish officers used the laws of settlement, from 1662, to watch and limit poor newcomers, families above all. K. D. M. Snell disputes it: only those near to needing relief were examined."
+wanted = "Which places turned strangers away, towns or villages, and how many (Q-106)"
+
+[snell-2002]
+cite = "K. D. M. Snell, 'English rural societies and geographical marital endogamy, 1700-1837', Economic History Review 55 (2002), 262-298"
+url = "https://ehs.org.uk/article/english-rural-societies-and-geographical-marital-endogamy-1700-1837"
+read = "unseen"
+gives = "From its abstract in a search: in 69 country parishes of eight counties more people came to marry within the parish as time went on, by the size of the place, the cost of the poor and dislike of outsiders."
+wanted = "What share of marriages were with someone from outside, for people who move to marry (Q-106)"
+
+[deane-1957]
+cite = "Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223"
+url = "https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6"
+read = "unseen"
+gives = "From search summaries only: woollens sent abroad came to 3.045 million pounds a year in 1699-1701, by R. Davis, perhaps overstated, and some 2 million in 1688, by Gregory King."
+wanted = "How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105). Or Pat Hudson's chapter at orca.cardiff.ac.uk, a host not allowed"
 
 [poos-1991]
 cite = "L. R. Poos, A Rural Society after the Black Death: Essex 1350-1525 (Cambridge, 1991)"
@@ -37260,6 +37316,112 @@ outside history's bands by 36% (people 54, towns 7, capital 43, land 67, industr
 
 - Time: 2 min on 4 cores, two of the eight worlds having been run before
 
+===== FILE: docs/results/R-104-farming-of-1700.md =====
+
+# R-104: Farming by what a day gave in 1700 and 1750, in a world opened in 1700, 4 maps
+
+- Build: v0.30.467, commit aafb87a plus uncommitted changes
+- Command: `target/fast-test/examples/scorecard trials/britain/v_farming_of_1700.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --maps 4 --at 1705,1710`
+
+```text
+4 of 8 worlds were run before by this engine, and are used again
+laid under both sides: regions/britain.toml
+laid under both sides: trials/continuous_1400_1870.toml
+laid under both sides: trials/ablation/textile_machines_only.toml
+laid under both sides: trials/owners/candidate.toml
+laid under both sides: trials/deaths/c_dated_from_sources.toml
+laid under both sides: trials/settlement/b_prices_less_by_wealth.toml
+laid under both sides: trials/settlement/d_small_towns.toml
+laid under both sides: trials/settlement/f_crafts_in_market_towns.toml
+laid under both sides: trials/deaths/e_plague_as_in_history.toml
+laid under both sides: trials/deaths/g_plague_past_care.toml
+laid under both sides: trials/settlement/g_room_for_villages.toml
+laid under both sides: trials/settlement/i_grain_villages.toml
+laid under both sides: trials/farming/a_mouths_fed.toml
+laid under both sides: trials/fish/a_catch_as_in_history.toml
+laid under both sides: trials/farming/b_own_table.toml
+laid under both sides: trials/settlement/j_drift_as_in_history.toml
+laid under both sides: trials/settlement/k_merchants_in_market_towns.toml
+laid under both sides: trials/settlement/l_part_groups.toml
+laid under both sides: trials/bread/a_fresh_shelf.toml
+laid under both sides: trials/deaths/j_deaths_by_calories.toml
+laid under both sides: trials/deaths/k_urban_graveyard.toml
+laid under both sides: trials/farming/d_cottage_gardens.toml
+laid under both sides: trials/britain/a_opening_1400.toml
+laid under both sides: trials/britain/g_carters_and_landlords.toml
+laid under both sides: trials/britain/c_wool_by_date.toml
+laid under both sides: trials/britain/e_meat_and_dairy.toml
+laid under both sides: trials/britain/j_cloth_from_sources.toml
+laid under both sides: trials/britain/k_cloth_as_england_wore.toml
+laid under both sides: trials/britain/m_only_food_kept_back.toml
+laid under both sides: trials/britain/p_room_for_meat.toml
+laid under both sides: trials/britain/o_plague_in_waves.toml
+laid under both sides: trials/britain/u_opening_1700.toml
+packs/northern_1400.toml: 4 maps, 1 histories each, 5 years (to 1705), last 5 averaged
+people, times day 0                            1.01  ±  0.00   with change   +0.00 ±  0.00, up on 3, down on 1
+food needs met                                96.16% ±  0.26   with change   +0.32 ±  0.03, up on 4, down on 0
+other needs met                               79.97% ±  0.29   with change   +0.62 ±  0.43, up on 2, down on 2  (noise)
+hungry towns a year                           12.69  ±  1.24   with change   -2.43 ±  0.69, up on 0, down on 4
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         75.43% ±  1.01   with change   +2.83 ±  0.85, up on 4, down on 0
+largest town over the median                   7.52x ±  0.59   with change   +1.60 ±  0.38, up on 4, down on 0
+grain price, dearest over cheapest month       1.59x ±  0.03   with change   -0.13 ±  0.01, up on 0, down on 4
+coin inequality (Gini)                         0.60  ±  0.00   with change   +0.02 ±  0.00, up on 4, down on 0
+poorest tenth of towns, food                  78.62% ±  1.82   with change   +3.33 ±  0.58, up on 4, down on 0
+cloth wanted that was had                     85.33% ±  0.22   with change   +2.01 ±  0.25, up on 4, down on 0
+tools wanted that were had                    88.11% ±  0.12   with change   +0.17 ±  0.20, up on 2, down on 2  (noise)
+hold filled, loaded traders on the way        66.32% ±  0.62   with change   +2.08 ±  0.77, up on 3, down on 1
+other needs by value, food left out           84.46% ±  0.15   with change   +1.59 ±  0.30, up on 4, down on 0
+coin Gini among households                     0.58  ±  0.00   with change   +0.02 ±  0.01, up on 4, down on 0
+work: the land, woods and sea                 70.84% ±  0.59   with change   -0.84 ±  0.25, up on 0, down on 4
+work: industry, mining, building              17.00% ±  0.41   with change   -0.27 ±  0.16, up on 1, down on 3  (noise)
+work: services and carrying                   12.16% ±  0.18   with change   +1.11 ±  0.09, up on 4, down on 0
+born a year per 1,000                         32.81  ±  0.09   with change   +0.16 ±  0.06, up on 4, down on 0
+died of hunger a year per 1,000                1.55  ±  0.39   with change   -0.68 ±  0.23, up on 0, down on 4
+died of sickness and calamity per 1,000        1.30  ±  0.04   with change   +0.22 ±  0.06, up on 4, down on 0
+died otherwise a year per 1,000               24.58  ±  0.01   with change   -0.05 ±  0.01, up on 0, down on 4
+people in towns of 5,000 and more             17.95% ±  0.53   with change   +2.23 ±  0.84, up on 4, down on 0
+largest town, thousands                       56.47  ±  3.29   with change  +13.94 ±  3.11, up on 4, down on 0
+largest town, share of all people              5.07% ±  0.28   with change   +1.23 ±  0.28, up on 4, down on 0
+grain price between towns, p90 over p10       14.18x ±  2.72   with change   +2.99 ±  0.46, up on 4, down on 0
+sickness, calamity, all years since last       1.30  ±  0.04   with change   +0.22 ±  0.06, up on 4, down on 0
+outside history's bands by 28% (people 0, towns 0, capital 45, land 69, industry 41, services 44, births 0)
+           with change by 27% (people 0, towns 5, capital 34, land 67, industry 41, services 40, births 0)
+
+packs/northern_1400.toml: 4 maps, 1 histories each, 10 years (to 1710), last 5 averaged
+people, times day 0                            1.05  ±  0.00   with change   +0.00 ±  0.00, up on 3, down on 1  (noise)
+food needs met                                98.40% ±  0.18   with change   +0.14 ±  0.14, up on 3, down on 1  (noise)
+other needs met                               85.45% ±  0.80   with change   +0.84 ±  0.85, up on 3, down on 1  (noise)
+hungry towns a year                            0.06  ±  0.06   with change   -0.06 ±  0.06, up on 0, down on 1  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         71.19% ±  1.48   with change   +2.56 ±  1.09, up on 4, down on 0
+largest town over the median                   7.46x ±  0.68   with change   +1.63 ±  0.31, up on 4, down on 0
+grain price, dearest over cheapest month       1.47x ±  0.01   with change   -0.10 ±  0.02, up on 0, down on 4
+coin inequality (Gini)                         0.60  ±  0.00   with change   +0.02 ±  0.01, up on 4, down on 0
+poorest tenth of towns, food                  90.58% ±  0.24   with change   +0.60 ±  0.44, up on 3, down on 1  (noise)
+cloth wanted that was had                     89.13% ±  0.74   with change   +1.19 ±  0.59, up on 3, down on 1
+tools wanted that were had                    92.42% ±  0.52   with change   -0.54 ±  0.54, up on 2, down on 2  (noise)
+hold filled, loaded traders on the way        67.00% ±  0.47   with change   +1.59 ±  0.30, up on 4, down on 0
+other needs by value, food left out           88.76% ±  0.71   with change   +0.92 ±  0.63, up on 3, down on 1  (noise)
+coin Gini among households                     0.57  ±  0.01   with change   +0.02 ±  0.01, up on 4, down on 0  (noise)
+work: the land, woods and sea                 69.70% ±  0.44   with change   -0.18 ±  0.16, up on 1, down on 3  (noise)
+work: industry, mining, building              17.57% ±  0.22   with change   -0.90 ±  0.19, up on 0, down on 4
+work: services and carrying                   12.73% ±  0.22   with change   +1.08 ±  0.21, up on 4, down on 0
+born a year per 1,000                         34.50  ±  0.06   with change   +0.06 ±  0.07, up on 2, down on 2  (noise)
+died of hunger a year per 1,000                0.01  ±  0.00   with change   -0.01 ±  0.00, up on 0, down on 4
+died of sickness and calamity per 1,000        1.55  ±  0.05   with change   +0.16 ±  0.07, up on 3, down on 1
+died otherwise a year per 1,000               25.49  ±  0.03   with change   +0.00 ±  0.04, up on 2, down on 2  (noise)
+people in towns of 5,000 and more             21.08% ±  0.83   with change   +0.98 ±  0.81, up on 2, down on 2  (noise)
+largest town, thousands                       61.05  ±  4.00   with change  +15.02 ±  2.66, up on 4, down on 0
+largest town, share of all people              5.28% ±  0.33   with change   +1.28 ±  0.23, up on 4, down on 0
+grain price between towns, p90 over p10        5.67x ±  0.31   with change   +0.19 ±  0.44, up on 2, down on 2  (noise)
+sickness, calamity, all years since last       1.55  ±  0.05   with change   +0.16 ±  0.07, up on 3, down on 1
+outside history's bands by 29% (people 0, towns 7, capital 43, land 67, industry 39, services 43, births 3)
+           with change by 28% (people 0, towns 13, capital 31, land 67, industry 42, services 39, births 3)
+```
+
+- Time: 1 min on 4 cores
+
 ===== FILE: docs/results/readings.md =====
 
 # What the runs showed, in full
@@ -45524,6 +45686,110 @@ per_worker = 10.2
 [[recipe]]
 name = "sheep pasture"
 per_worker = 1.8
+
+===== FILE: trials/britain/x_trades_of_1700.toml =====
+
+# Shoes, clothes and more building, as the owner agreed (D-119, Q-105). Lay over w_mouths_fed_again.toml
+# in a world that opens in 1700.
+#
+# How much is wanted is reckoned from how many men lived by each trade in 1701: clothing 5.3%, footwear
+# 3.1%, building 6.7% [ref: campop-industry, Table 1]. So the share in these trades is put in, and is no
+# longer a test of the engine; what it does to the land, the towns and London is. Women are taken to
+# have the same shares as men. A head has 45 workers.
+#
+# Shoes: 0.031 x 0.45 = 0.01395 of a hundred workers for each head. A unit is what a hundred shoemakers make in a
+# day, slack days and tanners' work counted in, as nothing we have read says how many pairs that is.
+# The same for every tier: Adam Smith counted leather shoes among the needs of an artisan
+# [ref: humphries-2023].
+# Hides: 15.04 million pounds in 1691-1700 and 38.15 of wool [ref: broadberry-2010, Table 7], 0.394 to
+# one, so 0.060 to a meal beside 0.153 of wool. All of them for 5.20 million people is 0.0072 units a
+# head a day, or 0.515 to a unit of shoes: none is left for harness, which is too little.
+# Hide price: hides were worth 1.0 where all meat and milk was 26.8 [ref: broadberry-2010, Table 9]. A unit
+# of ours at 28 comes with 0.060 of hides, so they are 17 a unit.
+# Shoes price: a hundred craftsmen's day at 45, as the weavers' (j_cloth_from_sources.toml), and hides 9: 54.
+#
+# Clothes: 0.053 x 0.45 = 0.02385 of a hundred workers a head. The cloth wanted stays as in
+# k_cloth_as_england_wore.toml, 0.0177 pieces a head, but goes to tailors first: 0.742 pieces a day for a
+# hundred. Clothes cost the cloth, 147, and the work, 61: 208. What England wore in 1700 was more, but how
+# much cloth went abroad then we have not found.
+#
+# Building: 0.067 x 0.45 = 0.0302 of a hundred workers a head, and a house holds 5 heads: 0.151 days' work a day
+# for each, where the pack has 0.025. Churches, shops, mills and bridges are in it, though here only houses call
+# for it.
+#
+# Guesses: a tailor's or shoemaker's shop needs as large a place as a weaver's; each place can make some
+# four times what it wears; the coin set by for cloth goes to clothes.
+#
+# Set before any run (D-060). Foreseen: some 9 to 12 in 100 people in the three trades and not 15, as
+# the poor will buy less than is wanted; the land down from 62 to 54-57%; more people in towns still, 30% and over; London
+# little changed; the poorest no better fed.
+[merchants]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes"]
+
+[[good]]
+name = "hides"
+about = "Skins of the cattle and sheep that give meat and milk, for the tanner."
+icon = "pelt"
+base_price = 17.0
+spoil = 0.001
+bulk = 1.0
+color = "#8b5a2b"
+
+[[good]]
+name = "shoes"
+about = "Shoes and boots, with the tanning of the leather. One unit is a hundred shoemakers' day."
+icon = "pelt"
+base_price = 54.0
+spoil = 0.0005
+bulk = 1.0
+color = "#5c4033"
+
+[[good]]
+name = "clothes"
+about = "Coats, gowns, breeches and shirts, cut and sewn from cloth."
+icon = "bolt"
+base_price = 208.0
+spoil = 0.0005
+bulk = 0.5
+color = "#7b68a6"
+
+[[recipe]]
+name = "sheep pasture"
+byproducts = { wool = 0.153, hides = 0.060 }
+
+[[recipe]]
+name = "shoemaker"
+look = "workshop"
+workers = "shoemakers"
+min_people = 60
+output = "shoes"
+inputs = { hides = 0.515 }
+per_head = 0.055
+per_worker = 1.0
+
+[[recipe]]
+name = "tailor"
+look = "workshop"
+workers = "tailors"
+min_people = 60
+output = "clothes"
+inputs = { cloth = 1.0 }
+per_head = 0.07
+per_worker = 0.742
+
+[[service]]
+name = "building"
+houses = { upkeep = 0.151 }
+
+[[tier]]
+name = "burgher"
+goods = { cloth = 0.0, clothes = 0.055, shoes = 0.01395 }
+spend = { cloth = 0.0, clothes = 15.0 }
+
+[[tier]]
+name = "commoner"
+goods = { cloth = 0.0, clothes = 0.011, shoes = 0.01395 }
+spend = { cloth = 0.0, clothes = 9.5 }
 
 ===== FILE: trials/bulk_ships.toml =====
 

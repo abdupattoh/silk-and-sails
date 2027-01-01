@@ -1,0 +1,101 @@
+# Shoes, clothes and more building, as the owner agreed (D-119, Q-105). Lay over w_mouths_fed_again.toml
+# in a world that opens in 1700.
+#
+# How much is wanted is reckoned from how many men lived by each trade in 1701: clothing 5.3%, footwear
+# 3.1%, building 6.7% [ref: campop-industry, Table 1]. So the share in these trades is put in, and is no
+# longer a test of the engine; what it does to the land, the towns and London is. Women are taken to
+# have the same shares as men. A head has 45 workers.
+#
+# Shoes: 0.031 x 0.45 = 0.01395 of a hundred workers for each head. A unit is what a hundred shoemakers make in a
+# day, slack days and tanners' work counted in, as nothing we have read says how many pairs that is.
+# The same for every tier: Adam Smith counted leather shoes among the needs of an artisan
+# [ref: humphries-2023].
+# Hides: 15.04 million pounds in 1691-1700 and 38.15 of wool [ref: broadberry-2010, Table 7], 0.394 to
+# one, so 0.060 to a meal beside 0.153 of wool. All of them for 5.20 million people is 0.0072 units a
+# head a day, or 0.515 to a unit of shoes: none is left for harness, which is too little.
+# Hide price: hides were worth 1.0 where all meat and milk was 26.8 [ref: broadberry-2010, Table 9]. A unit
+# of ours at 28 comes with 0.060 of hides, so they are 17 a unit.
+# Shoes price: a hundred craftsmen's day at 45, as the weavers' (j_cloth_from_sources.toml), and hides 9: 54.
+#
+# Clothes: 0.053 x 0.45 = 0.02385 of a hundred workers a head. The cloth wanted stays as in
+# k_cloth_as_england_wore.toml, 0.0177 pieces a head, but goes to tailors first: 0.742 pieces a day for a
+# hundred. Clothes cost the cloth, 147, and the work, 61: 208. What England wore in 1700 was more, but how
+# much cloth went abroad then we have not found.
+#
+# Building: 0.067 x 0.45 = 0.0302 of a hundred workers a head, and a house holds 5 heads: 0.151 days' work a day
+# for each, where the pack has 0.025. Churches, shops, mills and bridges are in it, though here only houses call
+# for it.
+#
+# Guesses: a tailor's or shoemaker's shop needs as large a place as a weaver's; each place can make some
+# four times what it wears; the coin set by for cloth goes to clothes.
+#
+# Set before any run (D-060). Foreseen: some 9 to 12 in 100 people in the three trades and not 15, as
+# the poor will buy less than is wanted; the land down from 62 to 54-57%; more people in towns still, 30% and over; London
+# little changed; the poorest no better fed.
+[merchants]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes"]
+
+[[good]]
+name = "hides"
+about = "Skins of the cattle and sheep that give meat and milk, for the tanner."
+icon = "pelt"
+base_price = 17.0
+spoil = 0.001
+bulk = 1.0
+color = "#8b5a2b"
+
+[[good]]
+name = "shoes"
+about = "Shoes and boots, with the tanning of the leather. One unit is a hundred shoemakers' day."
+icon = "pelt"
+base_price = 54.0
+spoil = 0.0005
+bulk = 1.0
+color = "#5c4033"
+
+[[good]]
+name = "clothes"
+about = "Coats, gowns, breeches and shirts, cut and sewn from cloth."
+icon = "bolt"
+base_price = 208.0
+spoil = 0.0005
+bulk = 0.5
+color = "#7b68a6"
+
+[[recipe]]
+name = "sheep pasture"
+byproducts = { wool = 0.153, hides = 0.060 }
+
+[[recipe]]
+name = "shoemaker"
+look = "workshop"
+workers = "shoemakers"
+min_people = 60
+output = "shoes"
+inputs = { hides = 0.515 }
+per_head = 0.055
+per_worker = 1.0
+
+[[recipe]]
+name = "tailor"
+look = "workshop"
+workers = "tailors"
+min_people = 60
+output = "clothes"
+inputs = { cloth = 1.0 }
+per_head = 0.07
+per_worker = 0.742
+
+[[service]]
+name = "building"
+houses = { upkeep = 0.151 }
+
+[[tier]]
+name = "burgher"
+goods = { cloth = 0.0, clothes = 0.055, shoes = 0.01395 }
+spend = { cloth = 0.0, clothes = 15.0 }
+
+[[tier]]
+name = "commoner"
+goods = { cloth = 0.0, clothes = 0.011, shoes = 0.01395 }
+spend = { cloth = 0.0, clothes = 9.5 }

@@ -70,6 +70,14 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 **Hope and payout are two things.** Of London's apprentices in the 1690s 54% served their term, 35% became freemen and about a tenth died in it [ref: minns-wallis-2009]. Day rates in the books may be more than men were paid [ref: stephenson-2018]. Yet those with most choices went there oftener [ref: humphries-leunig-2007]. So the draw may be set by the best paid whom people heard of, and by company, marriage and freedom, and not by the mean. **A rule to weigh:** the draw goes by what the better paid earn there; what a newcomer gets is what our towns really pay, from the bottom; some go home after a few years; and the sum for London stays held to 8,000 a year.
 
+**Strangers, skills and marriage (v0.30.470).** The owner: "generally i woudl guess cities have an easier time absorbing strangers than rural communities. Farming skills or heavy labor would be harder to pick up, while trade skills might easier. Of couse people also marry into and out of communities."
+
+- *Strangers.* Fits what was found, though nothing read tests it. London's trades were open: 60% of apprentices from outside had no link to their master [ref: leunig-2011]. From 1662 a parish could send away those likely to need relief, and historians dispute how far it was used to keep out the poor [ref: landau-1990]. But farms took in young strangers every year as servants [ref: campop-migration]. So: a village takes the young and single, and is wary of families.
+- *Skills.* The other way about, on what was found. A trade took years to learn and a fee that could pass a year's farm wages; 36% of country boys who came to learn one had fathers on the land, and 2% had labourers for fathers [ref: leunig-2011]. Farm work was learnt in service from boyhood. So the land sent people to the trades freely; whether grown townsmen ever went to the plough was not found. Ours lets them, in a day.
+- *Marriage.* Not in our world. No share of marriages from outside the parish found that we could read [ref: snell-2002]. Such moves go both ways and short distances, so they would mix places more than they fill towns: a guess.
+
+**The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
+
 ### Q-105 (Crafts we lack)
 
 v0.30.468, from `examples/trades.rs` on map 1 in 1706, over R-105's change. Farm households earn 4.3 a head a day, herdsmen 2.9, weavers 1.8, spinners 1.2, ironmasters 0.9 and smiths 0.2. Weavers work at 0.34 of their powers and smiths at 0.35. Cloth stands at a third of its usual price and nine tenths of what is wanted is had. So it is not that hands cannot leave the land, nor that farms need them: nothing more is asked of anyone else. The wants of each tier are amounts set for 1400, and go up only so far with plenty (`comfort_most`).
@@ -77,6 +85,10 @@ v0.30.468, from `examples/trades.rs` on map 1 in 1706, over R-105's change. Farm
 **Cloth, a first sum.** England and Wales sheared some 55 million pounds of wool about 1700, 16.6 million sheep at 3.3 [ref: allen-2005, Tables 2 and 6], near 10 pounds a head, where 1400 had 8.4 [ref: broadberry-2010, Table 7] and sent near half of it abroad as wool or cloth. So people wore more, and cloth sold abroad was more again; how much of each is wanted from a source before any number is set.
 
 **Shoes, clothes, drink and building** are trades our world has not, or hardly. To add them is the owner's to say, as it was for meat.
+
+**With the trades of 1700 (v0.30.470, R-106).** On map 1 in 1706 shoemakers are 3.3% of people, tailors 5.4 and builders 3.0, who were to be 6.7: house-owners will not spend more. Shoemakers and tailors work at full power and weavers at 0.50 for 0.34. **Cloth abroad:** searched for and not found; Gregory King's 2 million pounds in 1688 and Davis's 3 million in 1699-1701 are known only from search summaries, and no total of cloth made beside them [ref: deane-1957].
+
+**Is wool too dear beside meat?** Ours costs 146 a unit for 28 of meat and milk, 5.2 times by weight. By the shares of farm output of 1450-59, wool was 1.4 times mutton by weight [ref: broadberry-2010, Tables 7 and 9]. The 146 is from wool as merchants bought it [ref: munro-2005], and our meat is reckoned dense, as hard cheese, so the two are not quite alike; but the gap is wide. To be looked into before cloth is set for 1700.
 
 ### Q-104 (What England was in 1700)
 

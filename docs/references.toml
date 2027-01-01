@@ -229,7 +229,7 @@ gives = "Men at work on the land in England and Wales: 78% in 1381, 64% in 1601,
 cite = "Cambridge Group for the History of Population and Social Structure, 'When did England industrialise?', Top of the Campops, 2 January 2025"
 url = "https://www.campop.geog.cam.ac.uk/blog/2025/01/02/when-did-england-industrialise/"
 read = "full"
-gives = "Men at work in crafts, industry and building: just under 17% in 1381, 30% in 1601 and 43% in 1701. Cloth 8% of men about 1600 and 11% about 1700; metals 2.9% and 4.5% by 1750; the building trades about 4% about 1600 and 8% about 1750. Shoemakers just under 2% in 1600, and 3.1% at the beginning of the 18th century, where France had 1.6; cloth 11.3% for 1.8 in France. Tailors were more by 1700; its table of trades was not read, being a picture."
+gives = "Men at work in crafts, industry and building: just under 17% in 1381. Table 1, in % of men in 1601, 1641, 1661, 1701, 1741, 1761, 1801, 1841 and 1851: all 29.5, 35.4, 38.8, 43.1, 44.7, 43.8, 42.1, 44.1, 44.7; clothing 4.2, 5.5, 5.4, 5.3, 4.8, 4.8, 3.7, 3.6, 3.4; footwear 1.9, 2.3, 2.6, 3.1, 3.8, 3.8, 3.7, 4.2, 3.9; textiles 8.4, 9.9, 10.5, 11.3, 9.6, 8.9, 8.2, 7.0, 6.8; metal trades and tools 2.9, 3.3, 3.6, 4.1, 4.4, 4.5, 4.6, 5.5, 6.3; building 4.3, 5.0, 5.8, 6.7, 8.3, 8.5, 9.1, 9.7, 9.0; other 7.9, 9.3, 10.9, 12.6, 13.8, 13.4, 12.8, 14.0, 15.3. In France 1.6% made shoes and 1.8% cloth."
 
 [campop-services]
 cite = "Cambridge Group for the History of Population and Social Structure, 'service sector', Top of the Campops, 16 January 2025"
@@ -594,6 +594,39 @@ url = "https://ideas.repec.org/a/bla/ehsrev/v71y2018i1p106-132.html"
 read = "unseen"
 gives = "From a search summary only: what London builders' men were paid was less than the day rates in the books. Robert Allen disputes what follows from it."
 wanted = "By how much pay was less than the rate, for what a migrant to London hoped for and what came (Q-106)"
+
+[leunig-2011]
+cite = "Tim Leunig, Chris Minns and Patrick Wallis, 'Networks in the Premodern Economy: the Market for London Apprenticeships, 1600-1749', CEP Discussion Paper 956 (2009), later in Journal of Economic History 71 (2011), 413-443"
+url = "https://researchonline.lse.ac.uk/id/eprint/28686/1/dp0956.pdf"
+read = "summary"
+gives = "Of 82,684 apprentices who came to London from the provinces 36% had fathers on the land, 29% in making things, 16% gentlemen and 2% labourers (Table 2). Under 5% trained in their father's trade, and 60% of those who came had no link to their master to be found. A master's fee could pass a year's farm wages, so the poor were kept out. 37% of migrant women had kin in London, by another study. Parts read."
+
+[humphries-2023]
+cite = "Jane Humphries, 'Respectable Standards of Living: the Alternative Lens of Maintenance Costs, Britain 1270-1860', LSE Economic History Working Papers 353 (2023)"
+url = "https://www.lse.ac.uk/asset-library/information/wp353.pdf"
+read = "summary"
+gives = "Adam Smith held a linen shirt and leather shoes to be needed for the self-respect of an English artisan. Searched for shoes and clothing only."
+
+[landau-1990]
+cite = "Norma Landau, 'The regulation of immigration, economic structures and definitions of the poor in eighteenth-century England', Historical Journal 33 (1990)"
+url = "https://resolve.cambridge.org/core/journals/historical-journal/article/regulation-of-immigration-economic-structures-and-definitions-of-the-poor-in-eighteenthcentury-england/A345BDA85E120567FC615315B135B461"
+read = "unseen"
+gives = "From a search summary only: parish officers used the laws of settlement, from 1662, to watch and limit poor newcomers, families above all. K. D. M. Snell disputes it: only those near to needing relief were examined."
+wanted = "Which places turned strangers away, towns or villages, and how many (Q-106)"
+
+[snell-2002]
+cite = "K. D. M. Snell, 'English rural societies and geographical marital endogamy, 1700-1837', Economic History Review 55 (2002), 262-298"
+url = "https://ehs.org.uk/article/english-rural-societies-and-geographical-marital-endogamy-1700-1837"
+read = "unseen"
+gives = "From its abstract in a search: in 69 country parishes of eight counties more people came to marry within the parish as time went on, by the size of the place, the cost of the poor and dislike of outsiders."
+wanted = "What share of marriages were with someone from outside, for people who move to marry (Q-106)"
+
+[deane-1957]
+cite = "Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223"
+url = "https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6"
+read = "unseen"
+gives = "From search summaries only: woollens sent abroad came to 3.045 million pounds a year in 1699-1701, by R. Davis, perhaps overstated, and some 2 million in 1688, by Gregory King."
+wanted = "How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105). Or Pat Hudson's chapter at orca.cardiff.ac.uk, a host not allowed"
 
 [poos-1991]
 cite = "L. R. Poos, A Rural Society after the Black Death: Essex 1350-1525 (Cambridge, 1991)"

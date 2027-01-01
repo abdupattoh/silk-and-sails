@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-119 | Shoes, clothes, building, ale | v0.30.470 | owner | in force | The worlds of 1700 get shoemakers, tailors and more builders, then brewers. What is wanted comes from the men at work in each trade in 1701 [ref: campop-industry], so those shares are put in and no longer test the engine |
 | D-118 | How many a farm hand feeds | v0.30.468 | agent | in force | In worlds opened in 1700 one hand on the land feeds 3.8 people before later gains, as England's 58% on the land in 1522 tells [ref: broadberry-2013], and plough, herds and wool gain by 1700 and 1750 what a study gives [ref: allen-2005]. Worlds of 1400 keep the old figures until roadmap step 5 |
 | D-117 | 1700 to 1870 first | v0.30.468 | owner | in force | "yes, put 1700-1870 first and keep working." Tune on the England that was measured; then open in 1600 and in 1400 untuned, as tests; then go on to 1914 and 2000. Takes the place of the order of D-102 (Eight-step tuning plan), whose rules on runs and the stop rule stand |
 | D-116 | A world can open later | v0.30.467 | agent | in force | `map.opens_with` names the improvements every workshop has from the first day, so a world of 1700 does not begin with the farming of 1400. A draft of England in 1700 uses it; no pack does |

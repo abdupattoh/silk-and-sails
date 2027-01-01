@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-119 (Shoes, clothes, building, ale)
+
+Asked which trades to add, with shoes and leather, clothes and more building put first and ale after, the owner: "Agreed on adding trades you suggested". **Why by men at work:** we found no count of shoes or clothes bought about 1700 that we could read, and a table of men by trade at nine dates from 1601 to 1851. So industry's share is partly put in by hand; the land's, the towns' and London's are still tests. The table gives the wants of later dates too. Built as `trials/britain/x_trades_of_1700.toml`; tanning is inside shoemaking, as no source here parts them. Ale is not yet built: its barley is now eaten as porridge (Q-105 (Crafts we lack)).
+
 ### D-118 (How many a farm hand feeds)
 
 **Found** in worlds opened in 1700 (R-103): each person on the land fed 1.7, where England's 37.6% of workers there means 2.7. Two faults. Better farming stood at 1.25 and nothing for herds, where a day's work gave 1.48 and 1.39 times what it had in 1500, and wool 1.70 [ref: allen-2005, Tables 1, 2, 4, 6, 8 and 12]. And when herds were carved out of grain (D-084), a unit of grain was counted as porridge at 0.65 meals, though half is baked; eaten, a unit gives 0.77. **Put right** by one figure, the 58.1% of 1522, not by what comes of it: `trials/britain/w_mouths_fed_again.toml`. Foreseen 60% on the land; found 62.5 (R-105). **Not done:** the worlds of 1400 have the same fault, and wait for their step (D-117 (1700 to 1870 first)).
