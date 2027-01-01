@@ -10,13 +10,13 @@ D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and
 
 v0.30.499. First piece of part 5 of D-128 (The plan for 1700 to 1913), from Q-090 (Why London does not grow). Brought forward, as R-138 (Moving counted alike) left London alone out of line, and as D-142 (Each kind of vehicle) took away the pay by which London had been ahead: 9.17 coins a day to hope for there, for 9.20 elsewhere. No study was found that says what share of rents was spent there. The trial file shows how 0.19 comes from two sources and one guess, and that it may be from 0.1 to 0.38. **Came, map 1, tenth year, with each kind of vehicle:** London pays 1.4 to 1.5 times what the rest does, for 1.76 by a labourer's pay [ref: boe-millennium, sheet A47]; with moving it has 1,226 heads, for 1,121 without these rents. The richest 15% have 47.6% of income, for 44.4 in 1688.
 
-**Foreseen before R-140 (4 maps, to 1750, this and D-141 (Moving counted alike) together over D-142):** London 9 to 11% of people in 1750; towns of 5,000 at 20% or more; population nearer history, as some go abroad; hunger no worse.
+**Foreseen before R-140 (4 maps, to 1750, over D-141 (Moving counted alike), and without D-142 after R-139):** London 9 to 11% of people in 1750; towns of 5,000 at 20% or more; population nearer history, as some go abroad; hunger no worse.
 
 ### D-142 (Each kind of vehicle)
 
 v0.30.498. Part 2 of D-128 (The plan for 1700 to 1913), from Q-110 (Where the coin goes). Looked for after thrift (D-139 (Dear goods wait)) left wine at 4.9 times usual. In ten years on map 1 London's owners had 332 openings where a ship would have repaid itself within the year, and staked 3; they staked 131 mules. Merchants with credit and ships with more coin could not help while there were 50 to 68 ships for all England. **Came, map 1:** 243 to 268 ships; wine 2.8 times usual for 4.9 and linen 2.0 for 3.7 in the seventh year; owners' takings from carriers 9,000 coins a day for 15,000; the poorest 37% have 12.3 to 12.6% of income, for 12.1 in 1688.
 
-**Foreseen before R-139 (4 maps, to 1750):** as the trial file has it, and, from map 1, other needs up by 3 points or more and London by a point.
+**Foreseen before R-139 (4 maps, to 1750):** as the trial file has it, and, from map 1, other needs up by 3 points or more and London by a point. **Came (R-139):** goods from abroad cheaper by a third, as foreseen. The rest failed: hunger up at every date and about double or more in 1710 and 1750, other needs down by 3 points and London by half a point in 1750, holds emptier. Map 1 had been looked at for incomes and prices and not for hunger. Not kept. To look at: whether ships carry food away from the poor, and what services lose as carriers' profits, which feed dealers, fall.
 
 ### D-141 (Moving counted alike)
 

@@ -1,4 +1,4 @@
-Version: v0.30.499
+Version: v0.30.500
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -123,8 +123,8 @@ Files here (120):
   trials/britain/m_only_food_kept_back.toml
   trials/britain/p_room_for_meat.toml
   trials/britain/o_plague_in_waves.toml
+  docs/results/R-139-each-kind-of-vehicle.md
   docs/results/R-138-moving-counted-alike.md
-  docs/results/R-137-dear-goods-wait.md
 
 Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are not missing:
   crates/app/Cargo.toml
@@ -168,7 +168,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (356). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (357). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -313,6 +313,7 @@ Not here, but in llm/silk-and-sails-records.txt (356). They exist, and are not m
   docs/results/R-134-servants-by-income.md
   docs/results/R-135-dealers.md
   docs/results/R-136-moving-with-dealers.md
+  docs/results/R-137-dear-goods-wait.md
   docs/results/readings.md
   docs/results/run_times.md
   docs/reviews/2026-12-30-architecture-372.md
@@ -876,7 +877,7 @@ until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md),
 | Part | What is rebuilt | Right when | State |
 | --- | --- | --- | --- |
 | 1 Pay | each lives on their own pay; rents by date; relief as parishes gave | work nears history, hunger kills almost nobody | rules built (D-125 (Each lives on their own pay), D-126 (Relief to the hungry, as given)); 50 years on 8 maps to do |
-| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **built:** London 9.2% of people for 6.2 (R-122); merchants on credit did not help (R-131), nor ships with more coin (R-133); servants by income did, 10% from history for 13 in 1730 (R-134). and dealers more still, 6 to 7% for 10 (R-135). Thrift: 3 to 6% (R-137). Dear goods from abroad were for want of ships (D-142 (Each kind of vehicle)), being run |
+| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **built:** London 9.2% of people for 6.2 (R-122); merchants on credit did not help (R-131), nor ships with more coin (R-133); servants by income did, 10% from history for 13 in 1730 (R-134). and dealers more still, 6 to 7% for 10 (R-135). Thrift: 3 to 6% (R-137). Dear goods from abroad are for want of ships, but more ships raised hunger (R-139, D-142 (Each kind of vehicle)). **Next:** why |
 | 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | **built** (D-130 (Villages told from their town)): 16% in 1710, with no list (R-123); 1750 to do |
 | 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | **built,** off: with its sum put right (D-141 (Moving counted alike)) towns are as in history, and London alone shrinks (R-138) |
 | 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | **begun:** rents in London (D-143 (Rents spent in London)), to be run with moving |
@@ -948,7 +949,7 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
 | Q-101 | When is a district a town | When its town trades and the people who serve them come to 5,000 (D-130 (Villages told from their town)). Towns then hold 16.0% in 1710, for England's 16.3 in 1700 (R-123), with no list | Which trades sat in villages is a guess but for textiles [ref: wrigley-1985]. Whether Manchester and its like grow out of districts by 1750 and 1800. Worlds of 1400 are still counted the old way, and so is the app's chart |
-| Q-110 | Where the coin goes | All that trade gained went to the richest 15%, who had 55% of income for England's 44 in 1688 [ref: england-1688]; with dealers they have 45 to 49 (D-138 (Dealers live from trade), map 1). Goods from abroad cost 4 to 5 times usual for want of ships, as a town always bought a mule first (D-142 (Each kind of vehicle)); 2 to 2.8 times with that put right (map 1). Our test of more coin at the opening showed nothing, as prices go by coin against the opening | Whether what owners eat of the farm's store comes on top of a full rent. Why our coin is 24 days of income, for 57 in England [ref: boe-millennium, sheets A9 and A22] |
+| Q-110 | Where the coin goes | All that trade gained went to the richest 15%, who had 55% of income for England's 44 in 1688 [ref: england-1688]; with dealers they have 45 to 49 (D-138 (Dealers live from trade), map 1). Goods from abroad cost 4 to 5 times usual for want of ships, as a town always bought a mule first (D-142 (Each kind of vehicle)); 3 to 3.3 times with that put right, but then hunger doubles (R-139). Our test of more coin at the opening showed nothing, as prices go by coin against the opening | Why the poor eat worse with more ships. Whether what owners eat of the farm's store comes on top of a full rent. Why our coin is 24 days of income, for 57 in England [ref: boe-millennium, sheets A9 and A22] |
 | Q-109 | Who kept the poor | With each on their own pay hunger returned (D-125 (Each lives on their own pay)). Relief to the hungry of each trade cures it, but ours is 6.0% of all income (R-119), for 0.7% of output in 1750 and 1.7 in 1803 from the poor rate [ref: greif-iyigun-2013, page 6] | How much kin, masters and charity gave beside the rate; the rate about 1700, from Boyer or Lindert; whether village and town gave alike |
 | Q-108 | Why farms pay best | Mostly the shared purse: food a farm kept counted whole as its pay, a weaver's coin by a quarter. With each on their own pay (D-125 (Each lives on their own pay)) a farm household earns 12 a day, a weaver's 16, a servant's 5, and 51% are on the land for 56 (R-116) | Fishers still earn 5 times a farmer with fish wanted as it is caught (D-127 (Tables ask for fish caught)), as the waters are full. Owners earn 36: whether they spend it. Servants' pay. Whether London pays more than elsewhere, as England's paid 22 pence for 12 to 13 [ref: boe-millennium, sheet A47] |
 | Q-107 | How trade abroad was paid | By goods: about 1700 imports of £5.8 million stood against £6.4 million of exports and re-exports [ref: boe-millennium, sheet A38]. With that trade in place ours balances, and sells 96 pieces of cloth a day for 11 (D-122 (England's trade of 1700)). The gain seen in R-110 was mostly coin flooding in, and is gone (R-113) | Little iron and timber come in, 1 and 13 units a day for 31 and 151: why ours are so cheap at home. Silver sent to the East. Fish and metalwares England sold. Prices abroad are guesses. Trade after 1774 from sheet A39 |
@@ -24664,6 +24665,7 @@ Longer readings are in [readings.md](readings.md), under the same code.
 
 | ID | Build | Question | Outcome | Decision |
 | --- | --- | --- | --- | --- |
+| [R-139](R-139-each-kind-of-vehicle.md) | v0.30.498 | Owners judge ships, barges, wagons and mules each by itself, over the world of 1700 with dealers and thrift, 4 maps, 1700 to 1750 | Goods from abroad 3.0 to 3.3 times usual for 4.3 to 4.5, in all 4 maps. **But more die of hunger at every date, 0.37 to 0.61 for 0.20 to 0.27;** land up by 1 to 3 points, services down by 1 to 2; root mean square 7, 8 and 10% for 6, 4 and 6 | D-142 (Each kind of vehicle) stays off until it is known why the poor eat worse |
 | [R-138](R-138-moving-counted-alike.md) | v0.30.497 | Moving for hope of pay with its figure put right, over the world of 1700 with dealers and thrift, 4 maps, 1700 to 1750 | In 1750 **towns of 5,000 at 20.8% of people for 18.1, as in history; London 7.3% for 9.2.** People miss their band by 3% for 9; goods from abroad 3.1 times usual for 4.5; root mean square 10% for 6, all of it London | Part 5 first: D-143 (Rents spent in London) |
 | [R-137](R-137-dear-goods-wait.md) | v0.30.496 | Spare coin is kept sooner than spent on dear goods, over the world of 1700 with dealers, 4 maps, 1700 to 1730 | **Root mean square in 1730 4% for 6.** Other needs 74.8 for 72.8, London 9.3% of people for 8.6, in all 4 maps; hunger in 1710 0.27 for 0.34. Goods from abroad as dear as before | D-139 (Dear goods wait): kept in the next layers |
 | [R-136](R-136-moving-with-dealers.md) | v0.30.494 and the change | Moving for hope of pay, over the world of 1700 with servants by income and dealers, 4 maps, 1700 to 1750 | **London falls to 5.4% of people for 8.6**, land and hunger level; goods from abroad 3.4 times usual for 3.9 | Far fewer went than the source has: D-141 (Moving counted alike) |
@@ -26226,6 +26228,172 @@ extra_deaths = 0.4
 past_care = true
 until_year = 1668
 
+===== FILE: docs/results/R-139-each-kind-of-vehicle.md =====
+
+# R-139: Owners judge ships, barges, wagons and mules each by itself, over the world of 1700 with dealers and thrift, 4 maps, 1700 to 1750
+
+- Build: v0.30.498, commit 8cb3732
+- Command: `target/fast-test/examples/scorecard trials/britain/zp_each_kind_of_vehicle.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --base-layer trials/britain/ze_town_and_country.toml --base-layer trials/britain/zg_merchants_for_coin.toml --base-layer trials/britain/zk_servants_by_income.toml --base-layer trials/britain/zl_dealers.toml --base-layer trials/britain/zm_dear_goods_wait.toml --maps 4 --at 1710,1730,1750`
+
+```text
+laid under both sides: regions/britain.toml
+laid under both sides: trials/continuous_1400_1870.toml
+laid under both sides: trials/ablation/textile_machines_only.toml
+laid under both sides: trials/owners/candidate.toml
+laid under both sides: trials/deaths/c_dated_from_sources.toml
+laid under both sides: trials/settlement/b_prices_less_by_wealth.toml
+laid under both sides: trials/settlement/d_small_towns.toml
+laid under both sides: trials/settlement/f_crafts_in_market_towns.toml
+laid under both sides: trials/deaths/e_plague_as_in_history.toml
+laid under both sides: trials/deaths/g_plague_past_care.toml
+laid under both sides: trials/settlement/g_room_for_villages.toml
+laid under both sides: trials/settlement/i_grain_villages.toml
+laid under both sides: trials/farming/a_mouths_fed.toml
+laid under both sides: trials/fish/a_catch_as_in_history.toml
+laid under both sides: trials/farming/b_own_table.toml
+laid under both sides: trials/settlement/j_drift_as_in_history.toml
+laid under both sides: trials/settlement/k_merchants_in_market_towns.toml
+laid under both sides: trials/settlement/l_part_groups.toml
+laid under both sides: trials/bread/a_fresh_shelf.toml
+laid under both sides: trials/deaths/j_deaths_by_calories.toml
+laid under both sides: trials/deaths/k_urban_graveyard.toml
+laid under both sides: trials/farming/d_cottage_gardens.toml
+laid under both sides: trials/britain/a_opening_1400.toml
+laid under both sides: trials/britain/g_carters_and_landlords.toml
+laid under both sides: trials/britain/c_wool_by_date.toml
+laid under both sides: trials/britain/e_meat_and_dairy.toml
+laid under both sides: trials/britain/j_cloth_from_sources.toml
+laid under both sides: trials/britain/k_cloth_as_england_wore.toml
+laid under both sides: trials/britain/m_only_food_kept_back.toml
+laid under both sides: trials/britain/p_room_for_meat.toml
+laid under both sides: trials/britain/o_plague_in_waves.toml
+laid under both sides: trials/britain/u_opening_1700.toml
+laid under both sides: trials/britain/v_farming_of_1700.toml
+laid under both sides: trials/britain/w_mouths_fed_again.toml
+laid under both sides: trials/britain/x_trades_of_1700.toml
+laid under both sides: trials/britain/z_trade_of_1700.toml
+laid under both sides: trials/britain/za_wages_of_their_own.toml
+laid under both sides: trials/britain/h_rents_by_date.toml
+laid under both sides: trials/britain/zb_relief_to_the_hungry.toml
+laid under both sides: trials/britain/zc_relief_as_england_gave.toml
+laid under both sides: trials/britain/zd_fish_as_caught.toml
+laid under both sides: trials/britain/zd2_crown_in_london.toml
+laid under both sides: trials/britain/ze_town_and_country.toml
+laid under both sides: trials/britain/zg_merchants_for_coin.toml
+laid under both sides: trials/britain/zk_servants_by_income.toml
+laid under both sides: trials/britain/zl_dealers.toml
+laid under both sides: trials/britain/zm_dear_goods_wait.toml
+packs/northern_1400.toml: 4 maps, 1 histories each, 10 years (to 1710), last 5 averaged
+people, times day 0                            1.04  ±  0.00   with change   -0.00 ±  0.00, up on 0, down on 4
+food needs met                                97.56% ±  0.01   with change   -0.78 ±  0.07, up on 0, down on 4
+other needs met                               77.33% ±  0.69   with change   -1.11 ±  0.35, up on 0, down on 4
+hungry towns a year                            7.79  ±  3.06   with change   +0.98 ±  1.22, up on 3, down on 1  (noise)
+first towns deserted                           2.57% ±  1.96   with change   -1.17 ±  1.23, up on 1, down on 2  (noise)
+people in the country                         59.67% ±  3.31   with change   +0.63 ±  1.88, up on 2, down on 2  (noise)
+largest town over the median                  10.80x ±  0.85   with change   -0.01 ±  0.16, up on 2, down on 2  (noise)
+grain price, dearest over cheapest month       1.46x ±  0.00   with change   +0.01 ±  0.01, up on 3, down on 1  (noise)
+coin inequality (Gini)                         0.79  ±  0.01   with change   +0.01 ±  0.01, up on 3, down on 1  (noise)
+poorest tenth of towns, food                  86.23% ±  2.07   with change   +0.13 ±  1.27, up on 2, down on 2  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    90.53% ±  0.32   with change   -1.30 ±  0.15, up on 0, down on 4
+hold filled, loaded traders on the way        46.74% ±  0.60   with change   -4.68 ±  0.47, up on 0, down on 4
+other needs by value, food left out           78.87% ±  0.64   with change   -0.14 ±  0.51, up on 2, down on 2  (noise)
+coin Gini among households                     0.77  ±  0.01   with change   -0.02 ±  0.01, up on 0, down on 4
+work: the land, woods and sea                 47.10% ±  0.10   with change   +1.19 ±  0.31, up on 4, down on 0
+work: industry, mining, building              28.42% ±  0.10   with change   +0.20 ±  0.15, up on 3, down on 1  (noise)
+work: services and carrying                   24.47% ±  0.10   with change   -1.39 ±  0.32, up on 0, down on 4
+born a year per 1,000                         34.17  ±  0.04   with change   -0.28 ±  0.06, up on 0, down on 4
+died of hunger a year per 1,000                0.27  ±  0.02   with change   +0.33 ±  0.04, up on 4, down on 0
+died of sickness and calamity per 1,000        2.19  ±  0.08   with change   +0.17 ±  0.04, up on 4, down on 0
+died otherwise a year per 1,000               25.53  ±  0.02   with change   +0.01 ±  0.04, up on 3, down on 1  (noise)
+people in towns of 5,000 and more             16.67% ±  0.47   with change   +0.76 ±  0.10, up on 4, down on 0
+largest town, thousands                      103.97  ±  4.57   with change   -0.66 ±  0.86, up on 1, down on 3  (noise)
+largest town, share of all people              9.06% ±  0.39   with change   -0.03 ±  0.08, up on 2, down on 2  (noise)
+grain price between towns, p90 over p10        6.31x ±  0.62   with change   -0.96 ±  0.36, up on 0, down on 4
+in towns of 5,000, villages told apart        16.67% ±  0.47   with change   +0.76 ±  0.10, up on 4, down on 0
+price over usual, goods only from abroad       4.53x ±  0.13   with change   -1.30 ±  0.20, up on 0, down on 4
+price over usual, what homes buy made here     0.50x ±  0.03   with change   -0.03 ±  0.01, up on 0, down on 4
+sickness, calamity, all years since last       2.10  ±  0.08   with change   +0.16 ±  0.02, up on 4, down on 0
+outside history's bands by 4%, root mean square 6% (people 0, towns 0, capital 9, land 10, industry 7, services 0, births 2)
+           with change by 5%, root mean square 7% (people 0, towns 0, capital 9, land 13, industry 7, services 5, births 1)
+not in that score: coin Gini 0.77, goods from abroad at 4.53x, goods made here at 0.50x, dead of hunger 0.27
+      with change: coin Gini 0.75, goods from abroad at 3.22x, goods made here at 0.47x, dead of hunger 0.61
+
+packs/northern_1400.toml: 4 maps, 1 histories each, 30 years (to 1730), last 5 averaged
+people, times day 0                            1.18  ±  0.00   with change   -0.01 ±  0.00, up on 0, down on 4
+food needs met                                97.43% ±  0.10   with change   -0.39 ±  0.15, up on 0, down on 4
+other needs met                               74.78% ±  0.57   with change   -0.49 ±  1.20, up on 2, down on 2  (noise)
+hungry towns a year                            4.69  ±  0.87   with change   +1.03 ±  1.16, up on 2, down on 2  (noise)
+first towns deserted                           6.07% ±  1.89   with change   -1.87 ±  0.93, up on 0, down on 4
+people in the country                         51.13% ±  2.61   with change   +2.09 ±  0.47, up on 4, down on 0
+largest town over the median                  11.13x ±  0.91   with change   -0.50 ±  0.34, up on 1, down on 3  (noise)
+grain price, dearest over cheapest month       1.42x ±  0.03   with change   -0.01 ±  0.04, up on 1, down on 3  (noise)
+coin inequality (Gini)                         0.81  ±  0.01   with change   +0.01 ±  0.01, up on 3, down on 1  (noise)
+poorest tenth of towns, food                  87.71% ±  0.72   with change   -0.66 ±  0.91, up on 1, down on 3  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    90.53% ±  0.20   with change   -1.03 ±  0.47, up on 1, down on 3
+hold filled, loaded traders on the way        44.70% ±  0.51   with change   -3.45 ±  0.40, up on 0, down on 4
+other needs by value, food left out           76.59% ±  0.74   with change   +0.36 ±  0.98, up on 1, down on 3  (noise)
+coin Gini among households                     0.79  ±  0.01   with change   -0.02 ±  0.01, up on 1, down on 3  (noise)
+work: the land, woods and sea                 45.15% ±  0.44   with change   +2.23 ±  0.43, up on 4, down on 0
+work: industry, mining, building              30.15% ±  0.23   with change   -0.47 ±  0.10, up on 0, down on 4
+work: services and carrying                   24.70% ±  0.37   with change   -1.77 ±  0.43, up on 0, down on 4
+born a year per 1,000                         34.17  ±  0.05   with change   -0.14 ±  0.05, up on 0, down on 4
+died of hunger a year per 1,000                0.21  ±  0.04   with change   +0.15 ±  0.06, up on 4, down on 0
+died of sickness and calamity per 1,000        2.22  ±  0.07   with change   -0.01 ±  0.04, up on 1, down on 3  (noise)
+died otherwise a year per 1,000               25.44  ±  0.02   with change   +0.02 ±  0.03, up on 3, down on 1  (noise)
+people in towns of 5,000 and more             17.32% ±  0.30   with change   -0.50 ±  0.26, up on 1, down on 3  (noise)
+largest town, thousands                      120.78  ±  4.65   with change   -7.78 ±  1.84, up on 0, down on 4
+largest town, share of all people              9.29% ±  0.35   with change   -0.52 ±  0.14, up on 0, down on 4
+grain price between towns, p90 over p10        6.31x ±  0.35   with change   -0.21 ±  0.46, up on 2, down on 2  (noise)
+in towns of 5,000, villages told apart        17.32% ±  0.30   with change   -0.50 ±  0.26, up on 1, down on 3  (noise)
+price over usual, goods only from abroad       4.34x ±  0.50   with change   -1.38 ±  0.46, up on 0, down on 4
+price over usual, what homes buy made here     0.50x ±  0.01   with change   -0.04 ±  0.01, up on 0, down on 4
+sickness, calamity, all years since last       2.23  ±  0.06   with change   +0.02 ±  0.04, up on 3, down on 1  (noise)
+outside history's bands by 3%, root mean square 4% (people 2, towns 0, capital 6, land 9, industry 2, services 2, births 0)
+           with change by 6%, root mean square 8% (people 1, towns 3, capital 11, land 15, industry 4, services 8, births 0)
+not in that score: coin Gini 0.79, goods from abroad at 4.34x, goods made here at 0.50x, dead of hunger 0.21
+      with change: coin Gini 0.77, goods from abroad at 2.96x, goods made here at 0.46x, dead of hunger 0.37
+
+packs/northern_1400.toml: 4 maps, 1 histories each, 50 years (to 1750), last 5 averaged
+people, times day 0                            1.34  ±  0.00   with change   -0.02 ±  0.01, up on 0, down on 4
+food needs met                                97.40% ±  0.18   with change   -0.95 ±  0.26, up on 0, down on 4
+other needs met                               75.50% ±  0.78   with change   -3.47 ±  1.44, up on 1, down on 3
+hungry towns a year                            2.01  ±  0.63   with change   +4.37 ±  2.28, up on 3, down on 1  (noise)
+first towns deserted                           7.48% ±  2.02   with change   -0.93 ±  1.48, up on 2, down on 2  (noise)
+people in the country                         47.16% ±  1.65   with change   +1.49 ±  0.79, up on 3, down on 1  (noise)
+largest town over the median                  10.92x ±  0.80   with change   -0.62 ±  0.41, up on 1, down on 3  (noise)
+grain price, dearest over cheapest month       1.43x ±  0.01   with change   +0.04 ±  0.04, up on 2, down on 2  (noise)
+coin inequality (Gini)                         0.81  ±  0.01   with change   +0.03 ±  0.01, up on 3, down on 1  (noise)
+poorest tenth of towns, food                  89.82% ±  0.24   with change   -3.94 ±  1.61, up on 1, down on 3
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    91.10% ±  0.59   with change   -2.83 ±  0.91, up on 0, down on 4
+hold filled, loaded traders on the way        45.52% ±  0.85   with change   -4.24 ±  0.89, up on 0, down on 4
+other needs by value, food left out           77.10% ±  0.88   with change   -2.37 ±  1.41, up on 1, down on 3  (noise)
+coin Gini among households                     0.78  ±  0.01   with change   +0.01 ±  0.02, up on 2, down on 2  (noise)
+work: the land, woods and sea                 43.17% ±  0.40   with change   +2.71 ±  0.46, up on 4, down on 0
+work: industry, mining, building              31.37% ±  0.17   with change   -0.35 ±  0.08, up on 0, down on 4
+work: services and carrying                   25.45% ±  0.31   with change   -2.37 ±  0.48, up on 0, down on 4
+born a year per 1,000                         34.16  ±  0.05   with change   -0.29 ±  0.10, up on 0, down on 4
+died of hunger a year per 1,000                0.20  ±  0.04   with change   +0.35 ±  0.11, up on 4, down on 0
+died of sickness and calamity per 1,000        2.28  ±  0.07   with change   -0.01 ±  0.04, up on 2, down on 2  (noise)
+died otherwise a year per 1,000               25.49  ±  0.04   with change   -0.03 ±  0.06, up on 1, down on 3  (noise)
+people in towns of 5,000 and more             18.12% ±  0.47   with change   -0.83 ±  0.34, up on 0, down on 4
+largest town, thousands                      135.38  ±  3.19   with change  -11.46 ±  4.83, up on 1, down on 3
+largest town, share of all people              9.19% ±  0.22   with change   -0.64 ±  0.30, up on 1, down on 3
+grain price between towns, p90 over p10        6.12x ±  0.23   with change   +0.19 ±  0.68, up on 3, down on 1  (noise)
+in towns of 5,000, villages told apart        18.12% ±  0.47   with change   -0.83 ±  0.34, up on 0, down on 4
+price over usual, goods only from abroad       4.50x ±  0.49   with change   -1.16 ±  0.43, up on 0, down on 4
+price over usual, what homes buy made here     0.49x ±  0.01   with change   -0.00 ±  0.02, up on 3, down on 1  (noise)
+sickness, calamity, all years since last       2.26  ±  0.04   with change   -0.02 ±  0.02, up on 1, down on 3  (noise)
+outside history's bands by 4%, root mean square 6% (people 9, towns 4, capital 7, land 9, industry 0, services 2, births 0)
+           with change by 8%, root mean square 10% (people 7, towns 8, capital 13, land 16, industry 0, services 10, births 0)
+not in that score: coin Gini 0.78, goods from abroad at 4.50x, goods made here at 0.49x, dead of hunger 0.20
+      with change: coin Gini 0.79, goods from abroad at 3.34x, goods made here at 0.49x, dead of hunger 0.55
+```
+
+- Time: 18 min on 4 cores
+
 ===== FILE: docs/results/R-138-moving-counted-alike.md =====
 
 # R-138: Moving for hope of pay with its figure put right, over the world of 1700 with dealers and thrift, 4 maps, 1700 to 1750
@@ -26391,132 +26559,3 @@ not in that score: coin Gini 0.78, goods from abroad at 4.50x, goods made here a
 ```
 
 - Time: 15 min on 4 cores
-
-===== FILE: docs/results/R-137-dear-goods-wait.md =====
-
-# R-137: Spare coin is kept sooner than spent on dear goods, over the world of 1700 with dealers, 4 maps, 1700 to 1730
-
-- Build: v0.30.496, commit 8aa413a plus uncommitted changes
-- Command: `target/fast-test/examples/scorecard trials/britain/zm_dear_goods_wait.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --base-layer trials/britain/ze_town_and_country.toml --base-layer trials/britain/zg_merchants_for_coin.toml --base-layer trials/britain/zk_servants_by_income.toml --base-layer trials/britain/zl_dealers.toml --maps 4 --at 1710,1730`
-
-```text
-laid under both sides: regions/britain.toml
-laid under both sides: trials/continuous_1400_1870.toml
-laid under both sides: trials/ablation/textile_machines_only.toml
-laid under both sides: trials/owners/candidate.toml
-laid under both sides: trials/deaths/c_dated_from_sources.toml
-laid under both sides: trials/settlement/b_prices_less_by_wealth.toml
-laid under both sides: trials/settlement/d_small_towns.toml
-laid under both sides: trials/settlement/f_crafts_in_market_towns.toml
-laid under both sides: trials/deaths/e_plague_as_in_history.toml
-laid under both sides: trials/deaths/g_plague_past_care.toml
-laid under both sides: trials/settlement/g_room_for_villages.toml
-laid under both sides: trials/settlement/i_grain_villages.toml
-laid under both sides: trials/farming/a_mouths_fed.toml
-laid under both sides: trials/fish/a_catch_as_in_history.toml
-laid under both sides: trials/farming/b_own_table.toml
-laid under both sides: trials/settlement/j_drift_as_in_history.toml
-laid under both sides: trials/settlement/k_merchants_in_market_towns.toml
-laid under both sides: trials/settlement/l_part_groups.toml
-laid under both sides: trials/bread/a_fresh_shelf.toml
-laid under both sides: trials/deaths/j_deaths_by_calories.toml
-laid under both sides: trials/deaths/k_urban_graveyard.toml
-laid under both sides: trials/farming/d_cottage_gardens.toml
-laid under both sides: trials/britain/a_opening_1400.toml
-laid under both sides: trials/britain/g_carters_and_landlords.toml
-laid under both sides: trials/britain/c_wool_by_date.toml
-laid under both sides: trials/britain/e_meat_and_dairy.toml
-laid under both sides: trials/britain/j_cloth_from_sources.toml
-laid under both sides: trials/britain/k_cloth_as_england_wore.toml
-laid under both sides: trials/britain/m_only_food_kept_back.toml
-laid under both sides: trials/britain/p_room_for_meat.toml
-laid under both sides: trials/britain/o_plague_in_waves.toml
-laid under both sides: trials/britain/u_opening_1700.toml
-laid under both sides: trials/britain/v_farming_of_1700.toml
-laid under both sides: trials/britain/w_mouths_fed_again.toml
-laid under both sides: trials/britain/x_trades_of_1700.toml
-laid under both sides: trials/britain/z_trade_of_1700.toml
-laid under both sides: trials/britain/za_wages_of_their_own.toml
-laid under both sides: trials/britain/h_rents_by_date.toml
-laid under both sides: trials/britain/zb_relief_to_the_hungry.toml
-laid under both sides: trials/britain/zc_relief_as_england_gave.toml
-laid under both sides: trials/britain/zd_fish_as_caught.toml
-laid under both sides: trials/britain/zd2_crown_in_london.toml
-laid under both sides: trials/britain/ze_town_and_country.toml
-laid under both sides: trials/britain/zg_merchants_for_coin.toml
-laid under both sides: trials/britain/zk_servants_by_income.toml
-laid under both sides: trials/britain/zl_dealers.toml
-packs/northern_1400.toml: 4 maps, 1 histories each, 10 years (to 1710), last 5 averaged
-people, times day 0                            1.04  ±  0.00   with change   -0.00 ±  0.00, up on 1, down on 3  (noise)
-food needs met                                97.37% ±  0.10   with change   +0.19 ±  0.10, up on 4, down on 0  (noise)
-other needs met                               75.06% ±  0.88   with change   +2.27 ±  0.32, up on 4, down on 0
-hungry towns a year                           10.81  ±  2.56   with change   -3.02 ±  0.75, up on 0, down on 4
-first towns deserted                           2.80% ±  1.38   with change   -0.23 ±  1.40, up on 2, down on 2  (noise)
-people in the country                         59.84% ±  3.68   with change   -0.17 ±  1.70, up on 1, down on 3  (noise)
-largest town over the median                  10.41x ±  0.73   with change   +0.39 ±  0.39, up on 3, down on 1  (noise)
-grain price, dearest over cheapest month       1.45x ±  0.01   with change   +0.01 ±  0.01, up on 3, down on 1  (noise)
-coin inequality (Gini)                         0.79  ±  0.01   with change   -0.00 ±  0.01, up on 1, down on 3  (noise)
-poorest tenth of towns, food                  83.95% ±  2.05   with change   +2.29 ±  0.37, up on 4, down on 0
-cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
-tools wanted that were had                    89.90% ±  0.43   with change   +0.64 ±  0.17, up on 4, down on 0
-hold filled, loaded traders on the way        47.52% ±  1.46   with change   -0.78 ±  1.07, up on 1, down on 3  (noise)
-other needs by value, food left out           77.93% ±  1.01   with change   +0.94 ±  0.51, up on 3, down on 1  (noise)
-coin Gini among households                     0.78  ±  0.01   with change   -0.01 ±  0.01, up on 1, down on 3  (noise)
-work: the land, woods and sea                 47.03% ±  0.15   with change   +0.07 ±  0.18, up on 2, down on 2  (noise)
-work: industry, mining, building              28.47% ±  0.12   with change   -0.05 ±  0.09, up on 2, down on 2  (noise)
-work: services and carrying                   24.50% ±  0.19   with change   -0.02 ±  0.13, up on 1, down on 3  (noise)
-born a year per 1,000                         34.10  ±  0.04   with change   +0.07 ±  0.06, up on 3, down on 1  (noise)
-died of hunger a year per 1,000                0.34  ±  0.02   with change   -0.07 ±  0.02, up on 0, down on 4
-died of sickness and calamity per 1,000        2.17  ±  0.06   with change   +0.02 ±  0.09, up on 2, down on 2  (noise)
-died otherwise a year per 1,000               25.44  ±  0.03   with change   +0.08 ±  0.06, up on 3, down on 1  (noise)
-people in towns of 5,000 and more             16.55% ±  0.12   with change   +0.11 ±  0.40, up on 2, down on 2  (noise)
-largest town, thousands                      100.60  ±  3.31   with change   +3.37 ±  3.13, up on 3, down on 1  (noise)
-largest town, share of all people              8.76% ±  0.26   with change   +0.30 ±  0.28, up on 3, down on 1  (noise)
-grain price between towns, p90 over p10        6.86x ±  0.60   with change   -0.55 ±  0.22, up on 1, down on 3
-in towns of 5,000, villages told apart        16.55% ±  0.12   with change   +0.11 ±  0.40, up on 2, down on 2  (noise)
-price over usual, goods only from abroad       4.73x ±  0.32   with change   -0.20 ±  0.25, up on 1, down on 3  (noise)
-price over usual, what homes buy made here     0.53x ±  0.03   with change   -0.03 ±  0.01, up on 0, down on 4
-sickness, calamity, all years since last       2.07  ±  0.05   with change   +0.03 ±  0.07, up on 2, down on 2  (noise)
-outside history's bands by 4%, root mean square 6% (people 0, towns 0, capital 11, land 10, industry 7, services 0, births 1)
-           with change by 4%, root mean square 6% (people 0, towns 0, capital 9, land 10, industry 7, services 0, births 2)
-not in that score: coin Gini 0.78, goods from abroad at 4.73x, goods made here at 0.53x, dead of hunger 0.34
-      with change: coin Gini 0.77, goods from abroad at 4.53x, goods made here at 0.50x, dead of hunger 0.27
-
-packs/northern_1400.toml: 4 maps, 1 histories each, 30 years (to 1730), last 5 averaged
-people, times day 0                            1.18  ±  0.00   with change   -0.00 ±  0.00, up on 1, down on 3  (noise)
-food needs met                                97.30% ±  0.09   with change   +0.12 ±  0.15, up on 3, down on 1  (noise)
-other needs met                               72.84% ±  0.82   with change   +1.94 ±  0.58, up on 4, down on 0
-hungry towns a year                            5.26  ±  1.75   with change   -0.57 ±  0.90, up on 2, down on 2  (noise)
-first towns deserted                           6.07% ±  2.31   with change   +0.00 ±  0.76, up on 1, down on 1  (noise)
-people in the country                         51.36% ±  2.11   with change   -0.23 ±  0.86, up on 1, down on 3  (noise)
-largest town over the median                  10.25x ±  0.75   with change   +0.88 ±  0.28, up on 4, down on 0
-grain price, dearest over cheapest month       1.41x ±  0.03   with change   +0.01 ±  0.04, up on 2, down on 2  (noise)
-coin inequality (Gini)                         0.82  ±  0.01   with change   -0.01 ±  0.01, up on 1, down on 3  (noise)
-poorest tenth of towns, food                  87.59% ±  0.98   with change   +0.12 ±  0.44, up on 2, down on 2  (noise)
-cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
-tools wanted that were had                    90.15% ±  0.47   with change   +0.39 ±  0.32, up on 3, down on 1  (noise)
-hold filled, loaded traders on the way        43.75% ±  0.33   with change   +0.94 ±  0.77, up on 2, down on 2  (noise)
-other needs by value, food left out           76.31% ±  0.72   with change   +0.28 ±  0.27, up on 3, down on 1  (noise)
-coin Gini among households                     0.80  ±  0.00   with change   -0.01 ±  0.01, up on 1, down on 3  (noise)
-work: the land, woods and sea                 45.24% ±  0.41   with change   -0.09 ±  0.37, up on 2, down on 2  (noise)
-work: industry, mining, building              29.91% ±  0.08   with change   +0.24 ±  0.16, up on 3, down on 1  (noise)
-work: services and carrying                   24.86% ±  0.34   with change   -0.16 ±  0.44, up on 2, down on 2  (noise)
-born a year per 1,000                         34.12  ±  0.08   with change   +0.05 ±  0.10, up on 2, down on 2  (noise)
-died of hunger a year per 1,000                0.24  ±  0.04   with change   -0.03 ±  0.05, up on 1, down on 3  (noise)
-died of sickness and calamity per 1,000        2.08  ±  0.04   with change   +0.14 ±  0.06, up on 3, down on 1
-died otherwise a year per 1,000               25.47  ±  0.05   with change   -0.03 ±  0.06, up on 2, down on 2  (noise)
-people in towns of 5,000 and more             16.65% ±  0.42   with change   +0.68 ±  0.37, up on 3, down on 1  (noise)
-largest town, thousands                      111.53  ±  3.35   with change   +9.25 ±  1.68, up on 4, down on 0
-largest town, share of all people              8.58% ±  0.24   with change   +0.71 ±  0.15, up on 4, down on 0
-grain price between towns, p90 over p10        7.12x ±  0.93   with change   -0.81 ±  0.62, up on 2, down on 2  (noise)
-in towns of 5,000, villages told apart        16.65% ±  0.42   with change   +0.68 ±  0.37, up on 3, down on 1  (noise)
-price over usual, goods only from abroad       4.34x ±  0.30   with change   -0.00 ±  0.39, up on 1, down on 3  (noise)
-price over usual, what homes buy made here     0.52x ±  0.03   with change   -0.02 ±  0.02, up on 2, down on 2  (noise)
-sickness, calamity, all years since last       2.14  ±  0.04   with change   +0.09 ±  0.06, up on 3, down on 1  (noise)
-outside history's bands by 5%, root mean square 6% (people 2, towns 4, capital 13, land 10, industry 3, services 1, births 0)
-           with change by 3%, root mean square 4% (people 2, towns 0, capital 6, land 9, industry 2, services 2, births 0)
-not in that score: coin Gini 0.80, goods from abroad at 4.34x, goods made here at 0.52x, dead of hunger 0.24
-      with change: coin Gini 0.79, goods from abroad at 4.34x, goods made here at 0.50x, dead of hunger 0.21
-```
-
-- Time: 10 min on 4 cores
