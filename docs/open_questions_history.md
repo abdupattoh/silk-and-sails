@@ -80,6 +80,8 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 **Whose coin bought the load: mostly not the carter's.** Carts stood for hire from the twelfth century, and at Southampton from 1430 carters waited in line for merchants' loads [ref: sharpe-carriers]. So poor carriers are no fault, and giving them more coin would be the wrong mend. The fault is that ours must own nearly all they carry. The rule for carriage at a price is built and off (D-052): R-095 tries it here.
 
+**R-097: carriage for pay changes next to nothing** once plague no longer follows the load. What goes abroad was not measured in it. So neither the carters' poverty nor their having to buy explains the trade of 1400 by itself; what is left is ships, how exporters paid, and the price of cloth abroad.
+
 ### Q-095 (Why all prices doubled)
 
 **Why did all prices double when wool and cloth grew dearer?** Answered (v0.30.436), and not as I first wrote: the rule that a market with more coin asks more is not the cause. It moved prices from 0.74 to 0.84 of usual, while grain went from 0.86 to 2.72. Grain was scarcer. People wanted over twice the cloth England used (Q-092), so wool stood at 3.5 times its usual price, and hands left the plough for the herds until grain paid as well. With cloth wanted as England used it (D-093) grain is at 1.15. A part stays: a day with the herds earns 43 at usual prices and one at the plough 37 (47 and 32 before D-094 put a figure right). I took the gap for rent that our herdsman keeps, and that was wrong too: about 1500 grass paid 0.72 times as much rent for a day's work as ploughland [ref: allen-2005, Tables 1, 4, 10]. The figures come from different studies, and a gap of a sixth is within what they can tell
