@@ -214,6 +214,16 @@ since = "v0.30.396"
 why = "Q-066"
 
 [[setting]]
+key = "moving.answer"
+since = "v0.30.482"
+why = "D-131"
+
+[[setting]]
+key = "moving.abroad"
+since = "v0.30.482"
+why = "D-131"
+
+[[setting]]
 key = "countryside.trades"
 since = "v0.30.481"
 why = "D-130"

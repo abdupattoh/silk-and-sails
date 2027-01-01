@@ -54,6 +54,8 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
 | `people.part_groups` | false | false | false | v0.30.393 | Q-067 | A hungry village loses the same share of its people as a hungry town, not one whole group at least |
 | `market.stock_for_buyers` | false | false | false | v0.30.396 | Q-066 | Markets stock food only for the meals bought there, not for those growers eat of their own |
+| `moving.answer` | section absent | section absent | - | v0.30.482 | D-131 | How strongly people answer to better pay elsewhere, a year |
+| `moving.abroad` | section absent | section absent | - | v0.30.482 | D-131 | Share of people who leave the country for good each year, by year |
 | `countryside.trades` | section absent | section absent | - | v0.30.481 | D-130 | Trades carried on in the villages |
 | `countryside.mills` | section absent | section absent | - | v0.30.481 | D-130 | Machines that bring a village trade into mills, whose hands live in town |
 | `crown.interest` | section absent | section absent | - | v0.30.481 | D-129 | Share of the realm's takings paid as interest to owners in the capital, by year |

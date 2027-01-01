@@ -1,4 +1,4 @@
-Version: v0.30.481
+Version: v0.30.482
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -122,8 +122,8 @@ Files here (119):
   trials/britain/m_only_food_kept_back.toml
   trials/britain/p_room_for_meat.toml
   trials/britain/o_plague_in_waves.toml
+  docs/results/R-123-town-and-country.md
   docs/results/R-122-crown-in-london.md
-  docs/results/R-121-fish-as-caught.md
 
 Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are not missing:
   crates/app/Cargo.toml
@@ -167,7 +167,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (326). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (328). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -296,6 +296,7 @@ Not here, but in llm/silk-and-sails-records.txt (326). They exist, and are not m
   docs/results/R-118-rents-of-1700.md
   docs/results/R-119-relief-to-the-hungry.md
   docs/results/R-120-relief-as-england-gave.md
+  docs/results/R-121-fish-as-caught.md
   docs/results/readings.md
   docs/results/run_times.md
   docs/reviews/2026-12-30-architecture-372.md
@@ -386,6 +387,7 @@ Not here, but in llm/silk-and-sails-records.txt (326). They exist, and are not m
   trials/britain/zd2_crown_in_london.toml
   trials/britain/zd_fish_as_caught.toml
   trials/britain/ze_town_and_country.toml
+  trials/britain/zf_moving_for_pay.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -845,9 +847,9 @@ until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md),
 | Part | What is rebuilt | Right when | State |
 | --- | --- | --- | --- |
 | 1 Pay | each lives on their own pay; rents by date; relief as parishes gave | work nears history, hunger kills almost nobody | rules built (D-125 (Each lives on their own pay), D-126 (Relief to the hungry, as given)); 50 years on 8 maps to do |
-| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **now** |
-| 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | next |
-| 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | |
+| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **built:** London 9.2% of people for 6.2 (R-122); owners' coin lies idle (Q-110 (Why owners' coin lies idle)) |
+| 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | **built** (D-130 (Villages told from their town)): 16% in 1710, with no list (R-123); 1750 to do |
+| 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | **now** (D-131 (Moving for hope of pay)) |
 | 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | |
 | 6 Capital and factories | owners build elsewhere; mills grow large; canals and railways | the stop rule below | |
 | 7 After 1870 | small families, grain from America, steel, electric motors, clerks | ranges to 1911 from the Bank's workbook ([guide](reviews/2027-01-01-sourcing-1700-1913.md)) | |
@@ -916,7 +918,7 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
-| Q-101 | When is a district a town | A village of our map is a district of some 15 villages, and all who do not farm there count as one town. In 1700 this doubled our town people. Worlds of 1700 now go by the places that opened as towns (D-120 (Towns of 1700 by rank)): 14 to 16% with London, for England's 16.3 (R-108) | **Look again** by 1750, as Manchester and its like grew out of villages and would be missed; when worlds of 1400 are judged; and if a source tells what share of a district's craftsmen lived in its market town. The app's chart still uses the old count |
+| Q-101 | When is a district a town | When its town trades and the people who serve them come to 5,000 (D-130 (Villages told from their town)). Towns then hold 16.0% in 1710, for England's 16.3 in 1700 (R-123), with no list | Which trades sat in villages is a guess but for textiles [ref: wrigley-1985]. Whether Manchester and its like grow out of districts by 1750 and 1800. Worlds of 1400 are still counted the old way, and so is the app's chart |
 | Q-110 | Why owners' coin lies idle | Once interest is paid to London's owners, 15% of people hold more of the coin, the rest meet 6 points fewer of their needs (R-122). In England lenders spent it, built, or lent it on | How much owners hold and for how long; what gentry and merchants spent of their income, and on what; whether the answer is part 6 (Capital and factories) |
 | Q-109 | Who kept the poor | With each on their own pay hunger returned (D-125 (Each lives on their own pay)). Relief to the hungry of each trade cures it, but ours is 6.0% of all income (R-119), for 0.7% of output in 1750 and 1.7 in 1803 from the poor rate [ref: greif-iyigun-2013, page 6] | How much kin, masters and charity gave beside the rate; the rate about 1700, from Boyer or Lindert; whether village and town gave alike |
 | Q-108 | Why farms pay best | Mostly the shared purse: food a farm kept counted whole as its pay, a weaver's coin by a quarter. With each on their own pay (D-125 (Each lives on their own pay)) a farm household earns 12 a day, a weaver's 16, a servant's 5, and 51% are on the land for 56 (R-116) | Fishers still earn 5 times a farmer with fish wanted as it is caught (D-127 (Tables ask for fish caught)), as the waters are full. Owners earn 36: whether they spend it. Servants' pay. Whether London pays more than elsewhere, as England's paid 22 pence for 12 to 13 [ref: boe-millennium, sheet A47] |
@@ -1834,6 +1836,9 @@ pub struct Config {
     /// What owners build with spare coin. Without it, they build nothing.
     #[serde(default)]
     pub investment: Option<Investment>,
+    /// Going where work pays better. It takes the place of `people.town_pull`.
+    #[serde(default)]
+    pub moving: Option<Moving>,
     /// What is done in the villages about a place and not in a town. Without it,
     /// all who do not work the land live in the town itself.
     #[serde(default)]
@@ -2586,6 +2591,20 @@ pub struct Tax {
     /// Coin a head a day the realm takes from those who have it, rich or not.
     #[serde(default)]
     pub poll: f64,
+}
+
+/// Going where work pays better, trade by trade. What draws is hope: pay there by
+/// report, times the chance of a place. What is found is a start among the
+/// labourers and servants, or a place that stands open.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Moving {
+    /// Share of a trade's people who leave in a year for each unit of the
+    /// logarithm of hope over their own pay.
+    pub answer: f64,
+    /// Share of all who leave the country in a year, by year.
+    #[serde(default)]
+    pub abroad: Vec<(i64, f64)>,
 }
 
 /// Who lives in the villages of a district and who in its town, by trade. Those on
@@ -3904,6 +3923,12 @@ impl Config {
             }
             if !([o.capital_share, o.land_rent, o.tithe, o.tithe_at_home].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
                 return Err("ownership: capital_share, land_rent, tithe and tithe_at_home must be from 0 to 1, rent and tithe together no more".into());
+            }
+        }
+        if let Some(m) = &self.moving {
+            let dated = &m.abroad;
+            if !(0.0..=1.0).contains(&m.answer) || dated.windows(2).any(|p| p[0].0 >= p[1].0) || dated.iter().any(|x| !(0.0..=1.0).contains(&x.1)) {
+                return Err("moving: answer and the shares abroad must be from 0 to 1, the years in order".into());
             }
         }
         if let Some(c) = &self.countryside {
@@ -8020,7 +8045,12 @@ impl World {
         let groups = &self.settlements[s].groups;
         let value: Vec<f64> = groups.iter().map(|g| g.earns).collect();
         let workers = self.owners(s).unwrap_or(groups.len());
-        let mean: f64 = groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (population * (1.0 - self.owner_share()));
+        let mean: f64 = groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (if self.config.moving.is_some() {
+            // Newcomers are no owners, so those are counted and not supposed.
+            groups[..workers].iter().map(|g| g.people).sum::<f64>().max(1e-9)
+        } else {
+            population * (1.0 - self.owner_share())
+        });
         let drawn = |over: f64| -> Vec<f64> {
             (0..trades)
                 .map(|w| (self.prospect(s, w) - over).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))
@@ -11885,7 +11915,7 @@ mod supply_that_answers {
 //! for the road are bought at home, and the rest goes with them.
 
 use crate::books::Holder;
-use crate::config::{within, People, Recipe};
+use crate::config::{by_line, within, People, Recipe};
 use crate::{Settlement, Terrain, World};
 
 impl Settlement {
@@ -12022,8 +12052,11 @@ impl World {
             }
             for from in 0..self.settlements.len() {
                 self.consider_moving(from);
-                self.seek_town(from);
+                if self.config.moving.is_none() {
+                    self.seek_town(from);
+                }
             }
+            self.seek_pay();
             self.consider_founding();
             self.resize();
         }
@@ -12185,6 +12218,140 @@ impl World {
         }
     }
 
+    /// What a newcomer is told of a place: a day's pay there, in coin a head over
+    /// all who work, times the chance of a place.
+    pub fn hope(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let workers = self.owners(s).unwrap_or(town.groups.len());
+        let people: f64 = town.groups[..workers].iter().map(|g| g.people).sum();
+        if people <= 0.0 {
+            return 0.0;
+        }
+        let pay = town.groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / people;
+        let idle: f64 = (0..town.sites.len()).map(|w| (town.groups[w].people - self.places(s, w) / self.config.labour.workforce).max(0.0)).sum();
+        pay * (1.0 - idle / people).clamp(0.0, 1.0)
+    }
+
+    /// Where a newcomer with no trade starts, and how much room each has: work
+    /// that is asked for and wants hands, never the land. Where nothing is open
+    /// they live as the town's labourers and servants do.
+    fn starts(&self, s: usize) -> Vec<(usize, f64)> {
+        let town = &self.settlements[s];
+        let workforce = self.config.labour.workforce;
+        let crafts = (0..town.sites.len()).filter(|&w| self.config.recipes[town.sites[w].recipe].land.is_empty() && town.sites[w].level > 0.0);
+        let mut open: Vec<(usize, f64)> = crafts.map(|w| (w, self.places(s, w) * town.sites[w].level - self.workers(s, w))).collect();
+        let first = town.sites.len();
+        let services = || self.config.services.iter().enumerate().filter(|(_, x)| x.post.is_none());
+        open.extend(services().map(|(i, x)| (first + i, town.service_wanted[i] / x.per_worker - self.serving(s, i))));
+        open.retain(|x| x.1 > 0.0);
+        for x in &mut open {
+            x.1 /= workforce;
+        }
+        if open.is_empty() {
+            open = services().map(|(i, _)| (first + i, town.groups[first + i].people.max(1e-3))).collect();
+        }
+        open
+    }
+
+    /// Some of each trade go where they hope to earn more, and some go abroad.
+    /// The worst paid go first, as the gap is widest for them. Owners stay.
+    fn seek_pay(&mut self) {
+        let Some(m) = self.config.moving.clone() else { return };
+        let (review, hear) = (self.config.people.review_days as f64 / 365.0, self.config.people.hear_days);
+        let home: Vec<usize> = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_none() && self.settlements[s].population > 0).collect();
+        let hope: Vec<f64> = (0..self.settlements.len()).map(|s| self.hope(s)).collect();
+        let size: Vec<f64> = (0..self.settlements.len()).map(|s| if home.contains(&s) { self.townsfolk(s) } else { 0.0 }).collect();
+        let abroad = by_line(&m.abroad, self.year()).unwrap_or(0.0) * review;
+        for &from in &home {
+            let workers = self.owners(from).unwrap_or(self.settlements[from].groups.len());
+            // News of a place goes by how many live there and how near it is.
+            let heard: Vec<(usize, u32, f64)> = home
+                .iter()
+                .filter_map(|&to| {
+                    let days = if to == from { 0 } else { self.routes[0].get(from, to)?.days };
+                    (days <= hear).then(|| (to, days, size[to] / (1.0 + f64::from(days) / f64::from(hear))))
+                })
+                .collect();
+            let all: f64 = heard.iter().map(|x| x.2).sum();
+            let mut ways: Vec<(f64, usize, Option<(usize, u32)>)> = Vec::new();
+            for (k, g) in self.settlements[from].groups[..workers].iter().enumerate().filter(|(_, g)| g.people > 0.0) {
+                ways.push((g.people * abroad, k, None));
+                // Who earns next to nothing answers no more than tenfold pay would.
+                for &(to, days, weight) in heard.iter().filter(|x| x.0 != from && hope[x.0] > g.earns) {
+                    let gap = (hope[to] / g.earns.max(hope[to] / 10.0)).ln();
+                    ways.push((g.people * m.answer * review * gap * weight / all.max(1e-9), k, Some((to, days))));
+                }
+            }
+            let total: f64 = ways.iter().map(|x| x.0).sum();
+            let heads = total as u32 + u32::from(self.rng.unit() < total.fract());
+            for _ in 0..heads {
+                let mut mark = self.rng.unit() * total;
+                let way = ways.iter().find(|x| {
+                    mark -= x.0;
+                    mark < 0.0
+                });
+                let &(_, k, to) = way.unwrap_or(&ways[0]);
+                self.leave_trade(from, k, to);
+            }
+        }
+    }
+
+    /// One head leaves a trade, for another place or abroad. Going abroad, they
+    /// leave their coin with their kin.
+    fn leave_trade(&mut self, from: usize, k: usize, to: Option<(usize, u32)>) {
+        let town = &mut self.settlements[from];
+        if town.groups[k].people < 1.0 || town.population < 2 {
+            return;
+        }
+        let (purse, hungry) = (town.groups[k].purse.max(0.0) / town.groups[k].people, town.groups[k].hungry);
+        let p = &self.config.people;
+        let Some((to, days)) = to else {
+            town.groups[k].people -= 1.0;
+            town.population -= 1;
+            town.moved_out += 1;
+            return;
+        };
+        let journey = f64::from(days) * p.travel_cost_per_day;
+        let (size, empty, own) = (p.house_size, p.empty_house_cost, p.own_labour);
+        // Who cannot pay the way stays.
+        if purse < journey || self.turned_away(to) {
+            return;
+        }
+        let starts = self.starts(to);
+        let room: f64 = starts.iter().map(|x| x.1).sum();
+        let mut mark = self.rng.unit() * room;
+        let Some(&(start, _)) = starts
+            .iter()
+            .find(|x| {
+                mark -= x.1;
+                mark < 0.0
+            })
+            .or(starts.first())
+        else {
+            return;
+        };
+        let town = &mut self.settlements[from];
+        town.groups[k].people -= 1.0;
+        town.groups[k].purse -= purse;
+        town.population -= 1;
+        town.moved_out += 1;
+        let mut carried = purse - journey;
+        self.hand(Holder::Households(from), Holder::Households(to), carried);
+        let there = &mut self.settlements[to];
+        // They take a room that stands empty, or lodge with those they work for.
+        let free = there.houses * size - f64::from(there.population) >= 1.0;
+        there.population += 1;
+        there.moved_in += 1;
+        let rent = if free { (empty / size * (1.0 - own)).min(carried) } else { 0.0 };
+        carried -= rent;
+        there.groups[start].join(1.0, hungry);
+        there.groups[start].people += 1.0;
+        there.groups[start].purse += carried;
+        if rent > 0.0 {
+            self.pay_builders(to, rent);
+        }
+    }
+
     /// The strictest of the bonds in force this year.
     fn bond(&self, of: impl Fn(&crate::config::Bond) -> f64) -> f64 {
         let year = self.year();
@@ -12326,6 +12493,32 @@ mod tests {
         // Machines bring the spinners together, and servants with them.
         w.settlements[s].sites[k].gear = vec![1.0];
         assert!(w.townsfolk(s) > scattered + half, "{} {scattered}", w.townsfolk(s));
+    }
+
+    #[test]
+    fn they_go_where_pay_is_hoped_for_and_start_at_the_bottom() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.moving = Some(crate::config::Moving { answer: 1.0, abroad: Vec::new() });
+        let mut w = crate::World::new(c);
+        for s in 0..w.settlements.len() {
+            let pay = if s == 0 { 10.0 } else { 1.0 };
+            w.settlements[s].groups.iter_mut().for_each(|g| (g.earns, g.purse) = (pay, 50.0 * g.people));
+            w.settlements[s].household_cash = w.settlements[s].groups.iter().map(|g| g.purse).sum();
+        }
+        let people = |w: &crate::World| w.settlements.iter().map(|t| t.population).sum::<u32>();
+        let of = |w: &crate::World, k: usize| w.settlements[0].groups[k].people;
+        let (farm, owners) = (w.settlements[0].sites.iter().position(|x| !w.config.recipes[x.recipe].land.is_empty()).unwrap(), w.owners(0).unwrap());
+        let (all, coin, here) = (people(&w), w.total_money(), w.settlements[0].population);
+        let before = (of(&w, farm), of(&w, owners));
+        w.seek_pay();
+        assert!(w.settlements[0].population > here && people(&w) == all);
+        assert!((w.total_money() - coin).abs() < 1e-6);
+        assert_eq!((of(&w, farm), of(&w, owners)), before);
+        // Abroad they go from everywhere, and leave their coin behind.
+        w.config.moving = Some(crate::config::Moving { answer: 0.0, abroad: vec![(1400, 1.0)] });
+        w.seek_pay();
+        assert!(people(&w) < all && (w.total_money() - coin).abs() < 1e-6);
     }
 }
 
@@ -21212,7 +21405,7 @@ const PLACES: [(&str, &str); 42] = [
     ("StoreWorks", "investment.stores"), ("RoomWorks", "investment.room"), ("Houses", "service.houses"), ("Service", "service"),
     ("Post", "service.post"), ("Store", "store"), ("Policies", "policies"), ("Market", "market"),
 ];
-const MORE_PLACES: [(&str, &str); 4] = [("Bond", "policies.bonds"), ("Event", "event"), ("Crown", "crown"), ("Countryside", "countryside")];
+const MORE_PLACES: [(&str, &str); 5] = [("Moving", "moving"), ("Bond", "policies.bonds"), ("Event", "event"), ("Crown", "crown"), ("Countryside", "countryside")];
 
 /// Every setting there is, as a pack writes it. Names, pictures and parts that
 /// only hold others are left out.
@@ -23633,6 +23826,8 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
 | `people.part_groups` | false | false | false | v0.30.393 | Q-067 | A hungry village loses the same share of its people as a hungry town, not one whole group at least |
 | `market.stock_for_buyers` | false | false | false | v0.30.396 | Q-066 | Markets stock food only for the meals bought there, not for those growers eat of their own |
+| `moving.answer` | section absent | section absent | - | v0.30.482 | D-131 | How strongly people answer to better pay elsewhere, a year |
+| `moving.abroad` | section absent | section absent | - | v0.30.482 | D-131 | Share of people who leave the country for good each year, by year |
 | `countryside.trades` | section absent | section absent | - | v0.30.481 | D-130 | Trades carried on in the villages |
 | `countryside.mills` | section absent | section absent | - | v0.30.481 | D-130 | Machines that bring a village trade into mills, whose hands live in town |
 | `crown.interest` | section absent | section absent | - | v0.30.481 | D-129 | Share of the realm's takings paid as interest to owners in the capital, by year |
@@ -23790,6 +23985,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-131 | Moving for hope of pay | v0.30.482 | owner | trial, off | New rule `[moving]`: each trade weighs its pay against what is hoped for elsewhere; newcomers start as servants, labourers or where hands are wanted, never as owners or on the land; some leave the country. How strongly is from London's 8,000 a year. `zf_moving_for_pay.toml` |
 | D-130 | Villages told from their town | v0.30.481 | owner | trial, off | New rule `[countryside]`: in a district spinners, weavers, smiths, shoemakers and miners live in villages, bakers, tailors and porters in town, and who serves, builds or owns is shared in step. Mills bring trades to town. Towns of 1700 are then counted by what they are, without a list. `ze_town_and_country.toml` |
 | D-129 | The crown spends in London | v0.30.481 | owner | trial, off | New rule `[crown]`: of all the realm takes, interest goes to owners in the capital and pay for court and offices to its people, by date [ref: boe-millennium, sheet A27] [ref: brewer-1989]. The rest, for army and navy, goes over the land as before. `zd2_crown_in_london.toml` |
 | D-128 | The plan for 1700 to 1913 | v0.30.481 | owner | in force | "yes, approved": seven parts rebuilt in order before more tuning: pay, the crown, town and country, moving, the rest of London, capital and factories, after 1870. No shared purse in England from 1700, in the app once relief and the crown work. Town and country told apart by trade first ([plan](reviews/2027-01-01-model-for-1700-1913.md)) |
@@ -23965,6 +24161,7 @@ Longer readings are in [readings.md](readings.md), under the same code.
 
 | ID | Build | Question | Outcome | Decision |
 | --- | --- | --- | --- | --- |
+| [R-123](R-123-town-and-country.md) | v0.30.480 and the change | Villages told from their town, over R-122's world, 4 maps, 1700 to 1710 | **Towns of 5,000 hold 16.0% of people with no list of them,** for England's 16.3; the old count gave 45.9. Sickness kills 2.1 in 1,000 a year for 2.9, people up 1%; work and London as before | D-130 (Villages told from their town): kept. To be seen at 1750, when new towns should grow |
 | [R-122](R-122-crown-in-london.md) | v0.30.480 and the change | The crown pays its debt and offices in London, over R-121's world, 4 maps, 1700 to 1710 | **London 9.2% for 6.2**, outside history's ranges by 7% for 12. But other needs met 69.9% for 76.3, food 96.5 for 97.7, land 50.9 for 49.7, and coin more unequal | D-129 (The crown spends in London): kept. Next ask why coin paid to owners does not come back (Q-110 (Why owners' coin lies idle)) |
 | [R-121](R-121-fish-as-caught.md) | v0.30.478 | No more fish asked for than is caught, over R-120's world, 4 maps, 1700 to 1710 | Other needs met 76.3% for 72.5, food 97.7 for 97.3; land 49.7 for 48.9. Fishers earn 42 a day for 74 (map 1, not the same base), still 5 times a farmer | Worth keeping. The rest is the few places on the water (Q-108 (Why farms pay best)) |
 | [R-120](R-120-relief-as-england-gave.md) | v0.30.477 | Relief a sixth as large, as English parishes gave, over R-119's world, 4 maps, 1700 to 1710 | Hunger kills 0.34 in 1,000 a year for 0.11; **London 6.2% for 7.7**; land 48.9 for 47.7 | The realm's coin was feeding London as relief. Spread over the land by heads instead, London shrinks: part 4, the crown spending there, cannot wait for last |
@@ -25511,6 +25708,123 @@ extra_deaths = 0.4
 past_care = true
 until_year = 1668
 
+===== FILE: docs/results/R-123-town-and-country.md =====
+
+# R-123: Villages told from their town, over R-122's changed world, 4 maps, 1700 to 1710
+
+- Build: v0.30.480, commit fbb9eae plus uncommitted changes
+- Command: `target/fast-test/examples/scorecard trials/britain/ze_town_and_country.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --maps 4 --at 1705,1710`
+
+```text
+laid under both sides: regions/britain.toml
+laid under both sides: trials/continuous_1400_1870.toml
+laid under both sides: trials/ablation/textile_machines_only.toml
+laid under both sides: trials/owners/candidate.toml
+laid under both sides: trials/deaths/c_dated_from_sources.toml
+laid under both sides: trials/settlement/b_prices_less_by_wealth.toml
+laid under both sides: trials/settlement/d_small_towns.toml
+laid under both sides: trials/settlement/f_crafts_in_market_towns.toml
+laid under both sides: trials/deaths/e_plague_as_in_history.toml
+laid under both sides: trials/deaths/g_plague_past_care.toml
+laid under both sides: trials/settlement/g_room_for_villages.toml
+laid under both sides: trials/settlement/i_grain_villages.toml
+laid under both sides: trials/farming/a_mouths_fed.toml
+laid under both sides: trials/fish/a_catch_as_in_history.toml
+laid under both sides: trials/farming/b_own_table.toml
+laid under both sides: trials/settlement/j_drift_as_in_history.toml
+laid under both sides: trials/settlement/k_merchants_in_market_towns.toml
+laid under both sides: trials/settlement/l_part_groups.toml
+laid under both sides: trials/bread/a_fresh_shelf.toml
+laid under both sides: trials/deaths/j_deaths_by_calories.toml
+laid under both sides: trials/deaths/k_urban_graveyard.toml
+laid under both sides: trials/farming/d_cottage_gardens.toml
+laid under both sides: trials/britain/a_opening_1400.toml
+laid under both sides: trials/britain/g_carters_and_landlords.toml
+laid under both sides: trials/britain/c_wool_by_date.toml
+laid under both sides: trials/britain/e_meat_and_dairy.toml
+laid under both sides: trials/britain/j_cloth_from_sources.toml
+laid under both sides: trials/britain/k_cloth_as_england_wore.toml
+laid under both sides: trials/britain/m_only_food_kept_back.toml
+laid under both sides: trials/britain/p_room_for_meat.toml
+laid under both sides: trials/britain/o_plague_in_waves.toml
+laid under both sides: trials/britain/u_opening_1700.toml
+laid under both sides: trials/britain/v_farming_of_1700.toml
+laid under both sides: trials/britain/w_mouths_fed_again.toml
+laid under both sides: trials/britain/x_trades_of_1700.toml
+laid under both sides: trials/britain/z_trade_of_1700.toml
+laid under both sides: trials/britain/za_wages_of_their_own.toml
+laid under both sides: trials/britain/h_rents_by_date.toml
+laid under both sides: trials/britain/zb_relief_to_the_hungry.toml
+laid under both sides: trials/britain/zc_relief_as_england_gave.toml
+laid under both sides: trials/britain/zd_fish_as_caught.toml
+laid under both sides: trials/britain/zd2_crown_in_london.toml
+packs/northern_1400.toml: 4 maps, 1 histories each, 5 years (to 1705), last 5 averaged
+people, times day 0                            1.01  ±  0.00   with change   +0.00 ±  0.00, up on 4, down on 0
+food needs met                                96.12% ±  0.24   with change   -0.06 ±  0.12, up on 2, down on 2  (noise)
+other needs met                               72.22% ±  0.79   with change   +0.04 ±  0.33, up on 3, down on 1  (noise)
+hungry towns a year                           16.98  ±  2.83   with change   +0.02 ±  0.88, up on 2, down on 2  (noise)
+first towns deserted                           0.23% ±  0.23   with change   +0.23 ±  0.23, up on 1, down on 0  (noise)
+people in the country                         71.83% ±  3.22   with change   -1.07 ±  0.83, up on 1, down on 3  (noise)
+largest town over the median                  11.51x ±  0.66   with change   -0.19 ±  0.26, up on 2, down on 2  (noise)
+grain price, dearest over cheapest month       1.53x ±  0.02   with change   +0.02 ±  0.05, up on 3, down on 1  (noise)
+coin inequality (Gini)                         0.78  ±  0.01   with change   +0.00 ±  0.00, up on 2, down on 2  (noise)
+poorest tenth of towns, food                  78.17% ±  1.78   with change   -0.36 ±  0.54, up on 2, down on 2  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    88.19% ±  0.47   with change   -0.03 ±  0.20, up on 2, down on 2  (noise)
+hold filled, loaded traders on the way        54.55% ±  0.35   with change   -0.75 ±  0.62, up on 1, down on 3  (noise)
+other needs by value, food left out           75.85% ±  0.50   with change   +0.35 ±  0.25, up on 2, down on 2  (noise)
+coin Gini among households                     0.76  ±  0.01   with change   -0.00 ±  0.00, up on 2, down on 2  (noise)
+work: the land, woods and sea                 50.51% ±  0.17   with change   +0.08 ±  0.12, up on 2, down on 2  (noise)
+work: industry, mining, building              32.25% ±  0.12   with change   -0.13 ±  0.14, up on 1, down on 3  (noise)
+work: services and carrying                   17.24% ±  0.06   with change   +0.05 ±  0.08, up on 3, down on 1  (noise)
+born a year per 1,000                         32.80  ±  0.09   with change   +0.02 ±  0.04, up on 3, down on 1  (noise)
+died of hunger a year per 1,000                1.31  ±  0.23   with change   -0.01 ±  0.03, up on 2, down on 2  (noise)
+died of sickness and calamity per 1,000        2.52  ±  0.08   with change   -0.61 ±  0.10, up on 0, down on 4
+died otherwise a year per 1,000               24.53  ±  0.03   with change   +0.02 ±  0.06, up on 2, down on 2  (noise)
+people in towns of 5,000 and more             43.17% ±  1.00   with change  -27.60 ±  1.08, up on 0, down on 4
+largest town, thousands                      102.79  ±  3.39   with change   -2.65 ±  2.15, up on 1, down on 3  (noise)
+largest town, share of all people              9.23% ±  0.31   with change   -0.25 ±  0.20, up on 1, down on 3  (noise)
+grain price between towns, p90 over p10       11.37x ±  1.19   with change   +0.25 ±  0.46, up on 2, down on 2  (noise)
+in towns of 5,000, villages told apart        15.66% ±  0.31   with change   -0.08 ±  0.16, up on 3, down on 1  (noise)
+sickness, calamity, all years since last       2.52  ±  0.08   with change   -0.61 ±  0.10, up on 0, down on 4
+outside history's bands by 7% (people 0, towns 0, capital 7, land 17, industry 0, services 26, births 0)
+           with change by 7% (people 0, towns 0, capital 9, land 18, industry 0, services 25, births 0)
+
+packs/northern_1400.toml: 4 maps, 1 histories each, 10 years (to 1710), last 5 averaged
+people, times day 0                            1.04  ±  0.00   with change   +0.01 ±  0.00, up on 4, down on 0
+food needs met                                96.46% ±  0.17   with change   -0.15 ±  0.04, up on 0, down on 4
+other needs met                               69.93% ±  0.73   with change   -0.56 ±  0.34, up on 0, down on 4  (noise)
+hungry towns a year                           12.12  ±  2.24   with change   +1.76 ±  0.85, up on 3, down on 1
+first towns deserted                           3.27% ±  1.73   with change   -0.70 ±  1.34, up on 2, down on 1  (noise)
+people in the country                         63.55% ±  3.25   with change   -0.79 ±  0.90, up on 1, down on 3  (noise)
+largest town over the median                  11.09x ±  0.68   with change   -0.37 ±  0.41, up on 1, down on 3  (noise)
+grain price, dearest over cheapest month       1.33x ±  0.02   with change   +0.04 ±  0.01, up on 4, down on 0
+coin inequality (Gini)                         0.84  ±  0.00   with change   -0.01 ±  0.00, up on 0, down on 4
+poorest tenth of towns, food                  81.55% ±  1.71   with change   -1.36 ±  0.04, up on 0, down on 4
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    87.67% ±  0.53   with change   -0.45 ±  0.07, up on 0, down on 4
+hold filled, loaded traders on the way        46.71% ±  1.03   with change   -0.07 ±  0.51, up on 2, down on 2  (noise)
+other needs by value, food left out           74.45% ±  0.75   with change   -0.56 ±  0.36, up on 1, down on 3  (noise)
+coin Gini among households                     0.85  ±  0.00   with change   -0.01 ±  0.00, up on 0, down on 4
+work: the land, woods and sea                 50.87% ±  0.18   with change   +0.05 ±  0.34, up on 3, down on 1  (noise)
+work: industry, mining, building              31.31% ±  0.14   with change   -0.02 ±  0.29, up on 2, down on 2  (noise)
+work: services and carrying                   17.82% ±  0.14   with change   -0.03 ±  0.10, up on 2, down on 2  (noise)
+born a year per 1,000                         33.89  ±  0.07   with change   -0.06 ±  0.04, up on 1, down on 3  (noise)
+died of hunger a year per 1,000                0.47  ±  0.04   with change   +0.08 ±  0.02, up on 4, down on 0
+died of sickness and calamity per 1,000        2.88  ±  0.16   with change   -0.81 ±  0.14, up on 0, down on 4
+died otherwise a year per 1,000               25.52  ±  0.03   with change   -0.03 ±  0.08, up on 3, down on 1  (noise)
+people in towns of 5,000 and more             45.92% ±  1.42   with change  -29.95 ±  1.38, up on 0, down on 4
+largest town, thousands                      105.38  ±  3.70   with change   -4.38 ±  3.22, up on 1, down on 3  (noise)
+largest town, share of all people              9.22% ±  0.34   with change   -0.43 ±  0.29, up on 1, down on 3  (noise)
+grain price between towns, p90 over p10        6.77x ±  0.65   with change   -0.13 ±  0.25, up on 2, down on 2  (noise)
+in towns of 5,000, villages told apart        15.88% ±  0.36   with change   +0.09 ±  0.27, up on 3, down on 1  (noise)
+sickness, calamity, all years since last       2.88  ±  0.16   with change   -0.81 ±  0.14, up on 0, down on 4
+outside history's bands by 7% (people 0, towns 0, capital 7, land 20, industry 0, services 24, births 1)
+           with change by 8% (people 0, towns 0, capital 11, land 20, industry 0, services 24, births 1)
+```
+
+- Time: 2 min on 4 cores
+
 ===== FILE: docs/results/R-122-crown-in-london.md =====
 
 # R-122: The crown pays its debt and offices in London, over R-121's changed world, 4 maps, 1700 to 1710
@@ -25626,119 +25940,3 @@ outside history's bands by 12% (people 0, towns 12, capital 34, land 17, industr
 ```
 
 - Time: 2 min on 4 cores
-
-===== FILE: docs/results/R-121-fish-as-caught.md =====
-
-# R-121: No more fish asked for than is caught, over R-120's changed world, 4 maps, 1700 to 1710
-
-- Build: v0.30.478, commit 6e593e2
-- Command: `target/fast-test/examples/scorecard trials/britain/zd_fish_as_caught.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --maps 4 --at 1705,1710`
-
-```text
-4 of 8 worlds were run before by this engine, and are used again
-laid under both sides: regions/britain.toml
-laid under both sides: trials/continuous_1400_1870.toml
-laid under both sides: trials/ablation/textile_machines_only.toml
-laid under both sides: trials/owners/candidate.toml
-laid under both sides: trials/deaths/c_dated_from_sources.toml
-laid under both sides: trials/settlement/b_prices_less_by_wealth.toml
-laid under both sides: trials/settlement/d_small_towns.toml
-laid under both sides: trials/settlement/f_crafts_in_market_towns.toml
-laid under both sides: trials/deaths/e_plague_as_in_history.toml
-laid under both sides: trials/deaths/g_plague_past_care.toml
-laid under both sides: trials/settlement/g_room_for_villages.toml
-laid under both sides: trials/settlement/i_grain_villages.toml
-laid under both sides: trials/farming/a_mouths_fed.toml
-laid under both sides: trials/fish/a_catch_as_in_history.toml
-laid under both sides: trials/farming/b_own_table.toml
-laid under both sides: trials/settlement/j_drift_as_in_history.toml
-laid under both sides: trials/settlement/k_merchants_in_market_towns.toml
-laid under both sides: trials/settlement/l_part_groups.toml
-laid under both sides: trials/bread/a_fresh_shelf.toml
-laid under both sides: trials/deaths/j_deaths_by_calories.toml
-laid under both sides: trials/deaths/k_urban_graveyard.toml
-laid under both sides: trials/farming/d_cottage_gardens.toml
-laid under both sides: trials/britain/a_opening_1400.toml
-laid under both sides: trials/britain/g_carters_and_landlords.toml
-laid under both sides: trials/britain/c_wool_by_date.toml
-laid under both sides: trials/britain/e_meat_and_dairy.toml
-laid under both sides: trials/britain/j_cloth_from_sources.toml
-laid under both sides: trials/britain/k_cloth_as_england_wore.toml
-laid under both sides: trials/britain/m_only_food_kept_back.toml
-laid under both sides: trials/britain/p_room_for_meat.toml
-laid under both sides: trials/britain/o_plague_in_waves.toml
-laid under both sides: trials/britain/u_opening_1700.toml
-laid under both sides: trials/britain/v_farming_of_1700.toml
-laid under both sides: trials/britain/w_mouths_fed_again.toml
-laid under both sides: trials/britain/x_trades_of_1700.toml
-laid under both sides: trials/britain/z_trade_of_1700.toml
-laid under both sides: trials/britain/za_wages_of_their_own.toml
-laid under both sides: trials/britain/h_rents_by_date.toml
-laid under both sides: trials/britain/zb_relief_to_the_hungry.toml
-laid under both sides: trials/britain/zc_relief_as_england_gave.toml
-packs/northern_1400.toml: 4 maps, 1 histories each, 5 years (to 1705), last 5 averaged
-people, times day 0                            1.01  ±  0.00   with change   +0.00 ±  0.00, up on 4, down on 0
-food needs met                                96.48% ±  0.35   with change   +0.33 ±  0.05, up on 4, down on 0
-other needs met                               73.39% ±  1.05   with change   +2.56 ±  0.17, up on 4, down on 0
-hungry towns a year                           16.05  ±  4.04   with change   -1.00 ±  0.66, up on 1, down on 3  (noise)
-first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
-people in the country                         69.63% ±  2.74   with change   +1.34 ±  0.92, up on 2, down on 2  (noise)
-largest town over the median                   8.08x ±  0.61   with change   +0.02 ±  0.36, up on 1, down on 3  (noise)
-grain price, dearest over cheapest month       1.55x ±  0.02   with change   -0.02 ±  0.02, up on 2, down on 2  (noise)
-coin inequality (Gini)                         0.77  ±  0.01   with change   -0.02 ±  0.00, up on 0, down on 4
-poorest tenth of towns, food                  79.62% ±  2.40   with change   +0.92 ±  0.17, up on 4, down on 0
-cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
-tools wanted that were had                    89.03% ±  0.64   with change   +1.68 ±  0.12, up on 4, down on 0
-hold filled, loaded traders on the way        56.02% ±  0.83   with change   +1.88 ±  0.26, up on 4, down on 0
-other needs by value, food left out           76.49% ±  0.55   with change   +1.62 ±  0.14, up on 4, down on 0
-coin Gini among households                     0.73  ±  0.01   with change   -0.02 ±  0.00, up on 0, down on 4
-work: the land, woods and sea                 49.65% ±  0.25   with change   +0.95 ±  0.14, up on 4, down on 0
-work: industry, mining, building              32.95% ±  0.13   with change   -1.01 ±  0.09, up on 0, down on 4
-work: services and carrying                   17.39% ±  0.14   with change   +0.07 ±  0.09, up on 3, down on 1  (noise)
-born a year per 1,000                         32.89  ±  0.14   with change   +0.14 ±  0.04, up on 4, down on 0
-died of hunger a year per 1,000                1.33  ±  0.28   with change   -0.11 ±  0.05, up on 1, down on 3
-died of sickness and calamity per 1,000        2.45  ±  0.07   with change   -0.20 ±  0.03, up on 0, down on 4
-died otherwise a year per 1,000               24.50  ±  0.02   with change   -0.04 ±  0.04, up on 2, down on 2  (noise)
-people in towns of 5,000 and more             46.75% ±  0.71   with change   -1.77 ±  0.73, up on 0, down on 4
-largest town, thousands                       69.25  ±  3.96   with change   +0.04 ±  2.61, up on 1, down on 3  (noise)
-largest town, share of all people              6.22% ±  0.34   with change   -0.01 ±  0.23, up on 1, down on 3  (noise)
-grain price between towns, p90 over p10        9.99x ±  1.09   with change   +1.52 ±  0.31, up on 4, down on 0
-in those of 5,000 that opened as towns        13.99% ±  0.33   with change   -0.65 ±  0.20, up on 0, down on 4
-sickness, calamity, all years since last       2.45  ±  0.07   with change   -0.20 ±  0.03, up on 0, down on 4
-outside history's bands by 12% (people 0, towns 8, capital 34, land 15, industry 0, services 25, births 0)
-           with change by 13% (people 0, towns 12, capital 34, land 18, industry 0, services 25, births 0)
-
-packs/northern_1400.toml: 4 maps, 1 histories each, 10 years (to 1710), last 5 averaged
-people, times day 0                            1.04  ±  0.00   with change   +0.00 ±  0.00, up on 4, down on 0
-food needs met                                97.28% ±  0.21   with change   +0.43 ±  0.21, up on 3, down on 1
-other needs met                               72.46% ±  0.80   with change   +3.84 ±  1.16, up on 4, down on 0
-hungry towns a year                           12.69  ±  3.09   with change   -2.51 ±  1.32, up on 1, down on 3  (noise)
-first towns deserted                           1.64% ±  1.10   with change   -0.23 ±  0.23, up on 0, down on 1  (noise)
-people in the country                         61.18% ±  3.24   with change   +2.29 ±  0.97, up on 4, down on 0
-largest town over the median                   7.71x ±  0.63   with change   +0.20 ±  0.43, up on 2, down on 2  (noise)
-grain price, dearest over cheapest month       1.46x ±  0.02   with change   -0.08 ±  0.01, up on 0, down on 4
-coin inequality (Gini)                         0.83  ±  0.00   with change   -0.02 ±  0.00, up on 0, down on 4
-poorest tenth of towns, food                  81.95% ±  2.09   with change   +1.74 ±  0.87, up on 4, down on 0  (noise)
-cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
-tools wanted that were had                    88.59% ±  0.53   with change   +2.66 ±  0.61, up on 4, down on 0
-hold filled, loaded traders on the way        47.60% ±  0.87   with change   +1.09 ±  0.42, up on 4, down on 0
-other needs by value, food left out           77.11% ±  0.88   with change   +2.58 ±  0.96, up on 4, down on 0
-coin Gini among households                     0.82  ±  0.01   with change   -0.03 ±  0.01, up on 0, down on 4
-work: the land, woods and sea                 48.93% ±  0.25   with change   +0.78 ±  0.26, up on 4, down on 0
-work: industry, mining, building              32.40% ±  0.10   with change   -0.72 ±  0.15, up on 0, down on 4
-work: services and carrying                   18.67% ±  0.22   with change   -0.06 ±  0.12, up on 1, down on 3  (noise)
-born a year per 1,000                         34.16  ±  0.09   with change   +0.16 ±  0.08, up on 4, down on 0
-died of hunger a year per 1,000                0.34  ±  0.05   with change   -0.07 ±  0.04, up on 1, down on 3  (noise)
-died of sickness and calamity per 1,000        3.01  ±  0.22   with change   -0.25 ±  0.07, up on 0, down on 4
-died otherwise a year per 1,000               25.51  ±  0.04   with change   +0.04 ±  0.06, up on 3, down on 1  (noise)
-people in towns of 5,000 and more             50.29% ±  1.54   with change   -1.55 ±  0.49, up on 0, down on 4
-largest town, thousands                       70.85  ±  3.49   with change   +0.72 ±  4.07, up on 2, down on 2  (noise)
-largest town, share of all people              6.19% ±  0.29   with change   +0.04 ±  0.35, up on 2, down on 2  (noise)
-grain price between towns, p90 over p10        6.48x ±  0.62   with change   +0.21 ±  0.06, up on 4, down on 0
-in those of 5,000 that opened as towns        14.24% ±  0.24   with change   -0.65 ±  0.35, up on 1, down on 3  (noise)
-sickness, calamity, all years since last       3.01  ±  0.22   with change   -0.25 ±  0.07, up on 0, down on 4
-outside history's bands by 11% (people 0, towns 9, capital 35, land 15, industry 0, services 21, births 2)
-           with change by 12% (people 0, towns 12, capital 34, land 17, industry 0, services 21, births 2)
-```
-
-- Time: 1 min on 4 cores

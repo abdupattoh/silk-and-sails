@@ -1,4 +1,4 @@
-# What is being tried over world_1700.txt, in order: parts 1 and 2 of the roadmap. Not in the app yet.
+# What is being tried over world_1700.txt, in order: parts 1 to 3 of the roadmap. Not in the app yet.
 #   $(grep -hv '#' trials/britain/world_1700.txt trials/britain/world_1700_next.txt)
 trials/britain/za_wages_of_their_own.toml
 trials/britain/h_rents_by_date.toml
@@ -6,3 +6,4 @@ trials/britain/zb_relief_to_the_hungry.toml
 trials/britain/zc_relief_as_england_gave.toml
 trials/britain/zd_fish_as_caught.toml
 trials/britain/zd2_crown_in_london.toml
+trials/britain/ze_town_and_country.toml

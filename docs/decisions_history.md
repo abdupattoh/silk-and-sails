@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-131 (Moving for hope of pay)
+
+v0.30.482. Part 4 of D-128 (The plan for 1700 to 1913), from Q-106 (Who moves, and why) and the critique's third trap. The old rule compared the mean pay of workshops, left servants and porters out, and spread newcomers over every trade, owners and farms too. Now they leave one trade and enter another. Since newcomers are no owners, the owners of a place are counted where they were supposed to be 15%. `answer` is set by two sources and not by what comes of it. Left out: who marries where; who goes home, as the 8,000 are net; age, as our people have none.
+
 ### D-130 (Villages told from their town)
 
 v0.30.481. Part 3 of D-128 (The plan for 1700 to 1913), by trade first, as the owner approved. **Looked at first** (map 1, fifth year): our villages and our lesser towns hold the same trades in nearly the same parts, 42% on the land in the one and 33 in the other, and 97 districts of about 100 heads have 40 to 85 who do not farm. So nothing about trades tells an opening town from a district: only its charter does. So places that opened as towns keep the old rule, and the new one is for the rest. What it changes: who dies of crowding, how plague takes a place, and how towns are counted. Services and owners are shared by proportion, as the critique asked.

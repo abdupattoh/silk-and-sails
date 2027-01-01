@@ -1732,6 +1732,21 @@ stands_for = "Princes' granaries and remitted taxes. Usually far less than all o
 higher = "Milder famines."
 basis = "guess"
 
+["moving.answer"]
+what = "How strongly people answer to better pay elsewhere, a year."
+stands_for = "Farm lads and maids who heard of wages in London or the next market town, weighed the road, the strangers and the fevers, and mostly stayed."
+higher = "More leave poor trades for places that pay well."
+source = "London's 8,000 newcomers a year, over the gap between its pay and the country's."
+refs = ["wrigley-1967", "boe-millennium, sheet A47"]
+basis = "broad"
+
+["moving.abroad"]
+what = "Share of people who leave the country for good each year, by year."
+stands_for = "To the colonies, to Ireland, to sea and the wars; later to America and Australia."
+higher = "Fewer people at home."
+refs = ["boe-millennium, sheet A19c"]
+basis = "sourced"
+
 ["countryside.trades"]
 what = "Trades carried on in the villages."
 stands_for = "Spinning and weaving at home, the village smith and shoemaker, mines and bloomeries out in the country."

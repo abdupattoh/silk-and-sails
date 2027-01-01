@@ -153,6 +153,12 @@ url = "https://link.springer.com/article/10.1007/s13280-023-01939-9"
 read = "summary"
 gives = "Atlantic Europe ate a steady 10 to 15 kg of sea fish a head a year from 1500 to 1899."
 
+[harris-todaro-1970]
+cite = "John R. Harris and Michael P. Todaro, 'Migration, Unemployment and Development: A Two-Sector Analysis', American Economic Review 60 (1970), 126-142"
+read = "memory"
+gives = "People leave the land for the pay they expect in town, which is the wage times the chance of work, so that they go on coming while many there have none."
+wanted = "The paper; and Boyer and Hatton, 'Migration and labour market integration in late nineteenth-century England and Wales', Economic History Review 50 (1997), for how strongly the English answered to pay (ecommons.cornell.edu, which we may not reach)"
+
 [wrigley-1967]
 cite = "E. A. Wrigley, 'A simple model of London's importance in changing English society and economy 1650-1750', Past and Present 37 (1967)"
 url = "https://uhra.herts.ac.uk/id/eprint/6234/1/Accepted_Manuscript.pdf"

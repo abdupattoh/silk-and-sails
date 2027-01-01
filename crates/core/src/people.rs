@@ -4,7 +4,7 @@
 //! for the road are bought at home, and the rest goes with them.
 
 use crate::books::Holder;
-use crate::config::{within, People, Recipe};
+use crate::config::{by_line, within, People, Recipe};
 use crate::{Settlement, Terrain, World};
 
 impl Settlement {
@@ -141,8 +141,11 @@ impl World {
             }
             for from in 0..self.settlements.len() {
                 self.consider_moving(from);
-                self.seek_town(from);
+                if self.config.moving.is_none() {
+                    self.seek_town(from);
+                }
             }
+            self.seek_pay();
             self.consider_founding();
             self.resize();
         }
@@ -304,6 +307,140 @@ impl World {
         }
     }
 
+    /// What a newcomer is told of a place: a day's pay there, in coin a head over
+    /// all who work, times the chance of a place.
+    pub fn hope(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let workers = self.owners(s).unwrap_or(town.groups.len());
+        let people: f64 = town.groups[..workers].iter().map(|g| g.people).sum();
+        if people <= 0.0 {
+            return 0.0;
+        }
+        let pay = town.groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / people;
+        let idle: f64 = (0..town.sites.len()).map(|w| (town.groups[w].people - self.places(s, w) / self.config.labour.workforce).max(0.0)).sum();
+        pay * (1.0 - idle / people).clamp(0.0, 1.0)
+    }
+
+    /// Where a newcomer with no trade starts, and how much room each has: work
+    /// that is asked for and wants hands, never the land. Where nothing is open
+    /// they live as the town's labourers and servants do.
+    fn starts(&self, s: usize) -> Vec<(usize, f64)> {
+        let town = &self.settlements[s];
+        let workforce = self.config.labour.workforce;
+        let crafts = (0..town.sites.len()).filter(|&w| self.config.recipes[town.sites[w].recipe].land.is_empty() && town.sites[w].level > 0.0);
+        let mut open: Vec<(usize, f64)> = crafts.map(|w| (w, self.places(s, w) * town.sites[w].level - self.workers(s, w))).collect();
+        let first = town.sites.len();
+        let services = || self.config.services.iter().enumerate().filter(|(_, x)| x.post.is_none());
+        open.extend(services().map(|(i, x)| (first + i, town.service_wanted[i] / x.per_worker - self.serving(s, i))));
+        open.retain(|x| x.1 > 0.0);
+        for x in &mut open {
+            x.1 /= workforce;
+        }
+        if open.is_empty() {
+            open = services().map(|(i, _)| (first + i, town.groups[first + i].people.max(1e-3))).collect();
+        }
+        open
+    }
+
+    /// Some of each trade go where they hope to earn more, and some go abroad.
+    /// The worst paid go first, as the gap is widest for them. Owners stay.
+    fn seek_pay(&mut self) {
+        let Some(m) = self.config.moving.clone() else { return };
+        let (review, hear) = (self.config.people.review_days as f64 / 365.0, self.config.people.hear_days);
+        let home: Vec<usize> = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_none() && self.settlements[s].population > 0).collect();
+        let hope: Vec<f64> = (0..self.settlements.len()).map(|s| self.hope(s)).collect();
+        let size: Vec<f64> = (0..self.settlements.len()).map(|s| if home.contains(&s) { self.townsfolk(s) } else { 0.0 }).collect();
+        let abroad = by_line(&m.abroad, self.year()).unwrap_or(0.0) * review;
+        for &from in &home {
+            let workers = self.owners(from).unwrap_or(self.settlements[from].groups.len());
+            // News of a place goes by how many live there and how near it is.
+            let heard: Vec<(usize, u32, f64)> = home
+                .iter()
+                .filter_map(|&to| {
+                    let days = if to == from { 0 } else { self.routes[0].get(from, to)?.days };
+                    (days <= hear).then(|| (to, days, size[to] / (1.0 + f64::from(days) / f64::from(hear))))
+                })
+                .collect();
+            let all: f64 = heard.iter().map(|x| x.2).sum();
+            let mut ways: Vec<(f64, usize, Option<(usize, u32)>)> = Vec::new();
+            for (k, g) in self.settlements[from].groups[..workers].iter().enumerate().filter(|(_, g)| g.people > 0.0) {
+                ways.push((g.people * abroad, k, None));
+                // Who earns next to nothing answers no more than tenfold pay would.
+                for &(to, days, weight) in heard.iter().filter(|x| x.0 != from && hope[x.0] > g.earns) {
+                    let gap = (hope[to] / g.earns.max(hope[to] / 10.0)).ln();
+                    ways.push((g.people * m.answer * review * gap * weight / all.max(1e-9), k, Some((to, days))));
+                }
+            }
+            let total: f64 = ways.iter().map(|x| x.0).sum();
+            let heads = total as u32 + u32::from(self.rng.unit() < total.fract());
+            for _ in 0..heads {
+                let mut mark = self.rng.unit() * total;
+                let way = ways.iter().find(|x| {
+                    mark -= x.0;
+                    mark < 0.0
+                });
+                let &(_, k, to) = way.unwrap_or(&ways[0]);
+                self.leave_trade(from, k, to);
+            }
+        }
+    }
+
+    /// One head leaves a trade, for another place or abroad. Going abroad, they
+    /// leave their coin with their kin.
+    fn leave_trade(&mut self, from: usize, k: usize, to: Option<(usize, u32)>) {
+        let town = &mut self.settlements[from];
+        if town.groups[k].people < 1.0 || town.population < 2 {
+            return;
+        }
+        let (purse, hungry) = (town.groups[k].purse.max(0.0) / town.groups[k].people, town.groups[k].hungry);
+        let p = &self.config.people;
+        let Some((to, days)) = to else {
+            town.groups[k].people -= 1.0;
+            town.population -= 1;
+            town.moved_out += 1;
+            return;
+        };
+        let journey = f64::from(days) * p.travel_cost_per_day;
+        let (size, empty, own) = (p.house_size, p.empty_house_cost, p.own_labour);
+        // Who cannot pay the way stays.
+        if purse < journey || self.turned_away(to) {
+            return;
+        }
+        let starts = self.starts(to);
+        let room: f64 = starts.iter().map(|x| x.1).sum();
+        let mut mark = self.rng.unit() * room;
+        let Some(&(start, _)) = starts
+            .iter()
+            .find(|x| {
+                mark -= x.1;
+                mark < 0.0
+            })
+            .or(starts.first())
+        else {
+            return;
+        };
+        let town = &mut self.settlements[from];
+        town.groups[k].people -= 1.0;
+        town.groups[k].purse -= purse;
+        town.population -= 1;
+        town.moved_out += 1;
+        let mut carried = purse - journey;
+        self.hand(Holder::Households(from), Holder::Households(to), carried);
+        let there = &mut self.settlements[to];
+        // They take a room that stands empty, or lodge with those they work for.
+        let free = there.houses * size - f64::from(there.population) >= 1.0;
+        there.population += 1;
+        there.moved_in += 1;
+        let rent = if free { (empty / size * (1.0 - own)).min(carried) } else { 0.0 };
+        carried -= rent;
+        there.groups[start].join(1.0, hungry);
+        there.groups[start].people += 1.0;
+        there.groups[start].purse += carried;
+        if rent > 0.0 {
+            self.pay_builders(to, rent);
+        }
+    }
+
     /// The strictest of the bonds in force this year.
     fn bond(&self, of: impl Fn(&crate::config::Bond) -> f64) -> f64 {
         let year = self.year();
@@ -445,5 +582,31 @@ mod tests {
         // Machines bring the spinners together, and servants with them.
         w.settlements[s].sites[k].gear = vec![1.0];
         assert!(w.townsfolk(s) > scattered + half, "{} {scattered}", w.townsfolk(s));
+    }
+
+    #[test]
+    fn they_go_where_pay_is_hoped_for_and_start_at_the_bottom() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.moving = Some(crate::config::Moving { answer: 1.0, abroad: Vec::new() });
+        let mut w = crate::World::new(c);
+        for s in 0..w.settlements.len() {
+            let pay = if s == 0 { 10.0 } else { 1.0 };
+            w.settlements[s].groups.iter_mut().for_each(|g| (g.earns, g.purse) = (pay, 50.0 * g.people));
+            w.settlements[s].household_cash = w.settlements[s].groups.iter().map(|g| g.purse).sum();
+        }
+        let people = |w: &crate::World| w.settlements.iter().map(|t| t.population).sum::<u32>();
+        let of = |w: &crate::World, k: usize| w.settlements[0].groups[k].people;
+        let (farm, owners) = (w.settlements[0].sites.iter().position(|x| !w.config.recipes[x.recipe].land.is_empty()).unwrap(), w.owners(0).unwrap());
+        let (all, coin, here) = (people(&w), w.total_money(), w.settlements[0].population);
+        let before = (of(&w, farm), of(&w, owners));
+        w.seek_pay();
+        assert!(w.settlements[0].population > here && people(&w) == all);
+        assert!((w.total_money() - coin).abs() < 1e-6);
+        assert_eq!((of(&w, farm), of(&w, owners)), before);
+        // Abroad they go from everywhere, and leave their coin behind.
+        w.config.moving = Some(crate::config::Moving { answer: 0.0, abroad: vec![(1400, 1.0)] });
+        w.seek_pay();
+        assert!(people(&w) < all && (w.total_money() - coin).abs() < 1e-6);
     }
 }

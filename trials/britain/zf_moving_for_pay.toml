@@ -1,0 +1,20 @@
+# People go where they hope to earn more (D-131, part 4 of the roadmap). Lay over ze_town_and_country.toml.
+#
+# Each trade weighs its own pay against what is said of other places: pay there times the chance of a place. The worst
+# paid leave first. They arrive as servants, porters, builders and labourers, or where a craft wants hands, never on
+# the land and never as owners. So what draws them (hope) and what they get (a start) are two things, as the
+# owner asked (Q-106). It takes the place of town_pull. The hungry still leave as before.
+#
+# answer: London took in some 8,000 a year for good, of 5 million [ref: wrigley-1967], 1.6 in 1,000. A London labourer had
+# 22 pence a day for 12 to 13 elsewhere [ref: boe-millennium, sheet A47], a gap whose logarithm is 0.565. London had
+# 10 of the 16.3 in 100 who lived in towns, so it gets 0.61 of what is heard. 0.0016 / 0.565 / 0.61 = 0.0046 a year. Both
+# sources are of before and after the move, so it holds net moves only: those who came back are not in it.
+# abroad: people leaving England for good, in 1,000 a year: 0.89 in 1700, 0.98 in 1750, 0.57 in 1800, 1.5 in 1850 and
+# 1.23 in 1870 [ref: boe-millennium, sheet A19c].
+# Guesses: that answer goes by the logarithm of pay; that a place is heard of by its townspeople and its nearness.
+#
+# Set before any run (D-060). Foreseen: London holds or grows if its pay is the better, and shrinks if it is not;
+# land 1 to 2 points down in ten years; some 9 in 1,000 fewer people by 1710 from leaving the country.
+[moving]
+answer = 0.0046
+abroad = [[1700, 0.00089], [1750, 0.00098], [1800, 0.00057], [1850, 0.0015], [1870, 0.00123]]

@@ -678,7 +678,12 @@ impl World {
         let groups = &self.settlements[s].groups;
         let value: Vec<f64> = groups.iter().map(|g| g.earns).collect();
         let workers = self.owners(s).unwrap_or(groups.len());
-        let mean: f64 = groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (population * (1.0 - self.owner_share()));
+        let mean: f64 = groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (if self.config.moving.is_some() {
+            // Newcomers are no owners, so those are counted and not supposed.
+            groups[..workers].iter().map(|g| g.people).sum::<f64>().max(1e-9)
+        } else {
+            population * (1.0 - self.owner_share())
+        });
         let drawn = |over: f64| -> Vec<f64> {
             (0..trades)
                 .map(|w| (self.prospect(s, w) - over).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))

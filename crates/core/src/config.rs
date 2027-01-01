@@ -86,6 +86,9 @@ pub struct Config {
     /// What owners build with spare coin. Without it, they build nothing.
     #[serde(default)]
     pub investment: Option<Investment>,
+    /// Going where work pays better. It takes the place of `people.town_pull`.
+    #[serde(default)]
+    pub moving: Option<Moving>,
     /// What is done in the villages about a place and not in a town. Without it,
     /// all who do not work the land live in the town itself.
     #[serde(default)]
@@ -838,6 +841,20 @@ pub struct Tax {
     /// Coin a head a day the realm takes from those who have it, rich or not.
     #[serde(default)]
     pub poll: f64,
+}
+
+/// Going where work pays better, trade by trade. What draws is hope: pay there by
+/// report, times the chance of a place. What is found is a start among the
+/// labourers and servants, or a place that stands open.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Moving {
+    /// Share of a trade's people who leave in a year for each unit of the
+    /// logarithm of hope over their own pay.
+    pub answer: f64,
+    /// Share of all who leave the country in a year, by year.
+    #[serde(default)]
+    pub abroad: Vec<(i64, f64)>,
 }
 
 /// Who lives in the villages of a district and who in its town, by trade. Those on
@@ -2156,6 +2173,12 @@ impl Config {
             }
             if !([o.capital_share, o.land_rent, o.tithe, o.tithe_at_home].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
                 return Err("ownership: capital_share, land_rent, tithe and tithe_at_home must be from 0 to 1, rent and tithe together no more".into());
+            }
+        }
+        if let Some(m) = &self.moving {
+            let dated = &m.abroad;
+            if !(0.0..=1.0).contains(&m.answer) || dated.windows(2).any(|p| p[0].0 >= p[1].0) || dated.iter().any(|x| !(0.0..=1.0).contains(&x.1)) {
+                return Err("moving: answer and the shares abroad must be from 0 to 1, the years in order".into());
             }
         }
         if let Some(c) = &self.countryside {
