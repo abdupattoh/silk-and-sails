@@ -1128,6 +1128,13 @@ stands_for = "Working capital was needed in step with the vessel."
 higher = "Fuller loads."
 basis = "guess"
 
+["traders.ships_keep_a_load"]
+what = "Whether a ship's master keeps enough coin to fill the hold again with what they last carried, before the rest goes to owners ashore."
+stands_for = "Overseas traders kept nearly all they had at work in goods, debts and ships."
+higher = "Fuller holds, cheaper goods from abroad, less for owners to spend."
+refs = ["earle-1989, Table 4.6"]
+basis = "broad"
+
 ["traders.grow.review_days"]
 what = "Days between reviews."
 stands_for = "None."
@@ -1976,6 +1983,13 @@ what = "Servings a head wants in a day, by class."
 stands_for = "Inns, schooling, washing, healing and prayer."
 higher = "More people in services."
 basis = "guess"
+
+["service.of_income"]
+what = "Share of a day's income a class lays out on a service, where that buys more than its usual servings."
+stands_for = "Maids, footmen and coachmen: the richer the house, the more of them."
+higher = "More people in services, above all where the rich live."
+refs = ["earle-1989, Tables 8.4, 10.1 and 10.2"]
+basis = "broad"
 
 ["service.per_load"]
 what = "Servings for each unit loaded or unloaded."

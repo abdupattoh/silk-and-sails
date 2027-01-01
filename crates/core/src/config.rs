@@ -650,6 +650,11 @@ pub struct Traders {
     /// that is more than `starting_cash`.
     #[serde(default = "ten")]
     pub capital_per_load: f64,
+    /// A ship's master keeps, of what they earn, enough to fill the hold again
+    /// with what they last bought, at what it cost, before the rest goes to the
+    /// owners of the town they lie in.
+    #[serde(default)]
+    pub ships_keep_a_load: bool,
     /// Carriers set up where there is a trade to be had and give up where
     /// there is none. Absent, their number stays `count`.
     pub grow: Option<Grow>,
@@ -1369,6 +1374,10 @@ pub struct Service {
     /// Servings a head wants in a day, by tier.
     #[serde(default)]
     pub demand: BTreeMap<String, f64>,
+    /// Share of a day's income that a tier lays out on it, where that buys more
+    /// than `demand` asks for.
+    #[serde(default)]
+    pub of_income: BTreeMap<String, f64>,
     /// Servings called for by each unit of load taken in or out of a town.
     #[serde(default)]
     pub per_load: f64,
@@ -1387,6 +1396,9 @@ pub struct Service {
     /// `demand` in the order of the tiers.
     #[serde(skip)]
     pub(crate) by_tier: Vec<f64>,
+    /// `of_income` in the order of the tiers.
+    #[serde(skip)]
+    pub(crate) income_by_tier: Vec<f64>,
 }
 
 /// A public post: how many a town keeps, and what a full establishment takes
@@ -1844,6 +1856,7 @@ impl Config {
         }
         for service in &mut self.services {
             service.by_tier = self.tiers.iter().map(|t| service.demand.get(&t.name).copied().unwrap_or(0.0)).collect();
+            service.income_by_tier = self.tiers.iter().map(|t| service.of_income.get(&t.name).copied().unwrap_or(0.0)).collect();
             if let Some(houses) = &mut service.houses {
                 houses.material_ids = by_good(&houses.materials);
             }

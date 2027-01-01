@@ -100,6 +100,9 @@ A model with enough free numbers can be bent to any curve and still be wrong (D-
   bundle is run **once** on maps it has never seen (`scorecard --first-map 101 --maps 16`), and
   must keep to its bands there. Maps that have been looked at are no longer unseen: after a
   failure the next try takes the next sixteen (201 to 216).
+- **Keep dates back.** In worlds that open from 1700 on, 1800 and 1850 are a test (D-135): they are
+  looked at, and no number is set by them. Neither the mean nor the root mean square of the distance
+  from history is ever a thing to tune for; they say whether a rule brought the world nearer.
 - **Try to break it.** Before a pack changes, the bundle is also run
   - over `regions/finland.toml` and `regions/spain.toml`, with nothing in them changed: Finland
     should come out sparser, less urban and woodier, Spain with wider grain gaps overland;

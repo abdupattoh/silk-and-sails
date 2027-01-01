@@ -220,7 +220,15 @@ impl World {
     /// returned.
     pub(crate) fn buy_services(&mut self, s: usize, w: usize, t: usize, count: f64, more: f64, coin: f64, day: &mut ServiceDay) -> f64 {
         let services = &self.config.services;
-        let cost: f64 = (0..services.len()).map(|i| count * services[i].by_tier[t] * more * day.fee[i]).sum();
+        let income = self.settlements[s].groups[w].earns.max(0.0) * count;
+        let wants: Vec<f64> = (0..services.len())
+            .map(|i| {
+                let usual = count * services[i].by_tier[t] * more;
+                let share = services[i].income_by_tier[t];
+                if share > 0.0 { usual.max(income * share / day.fee[i].max(1e-9)) } else { usual }
+            })
+            .collect();
+        let cost: f64 = wants.iter().zip(&day.fee).map(|(n, fee)| n * fee).sum();
         if cost <= 0.0 {
             return 0.0;
         }
@@ -228,7 +236,7 @@ impl World {
         let mut all = 0.0;
         let first = self.settlements[s].sites.len();
         for i in 0..day.fee.len() {
-            let wanted = count * self.config.services[i].by_tier[t] * more * share;
+            let wanted = wants[i] * share;
             day.wanted[i] += wanted;
             let got = wanted.min(day.left[i]);
             let paid = got * day.fee[i];

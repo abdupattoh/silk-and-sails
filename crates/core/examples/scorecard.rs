@@ -35,7 +35,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 28] = [
+const FIGURES: [(&str, &str); 30] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -63,6 +63,8 @@ const FIGURES: [(&str, &str); 28] = [
     ("largest town, share of all people", "%"),
     ("grain price between towns, p90 over p10", "x"),
     ("in towns of 5,000, villages told apart", "%"),
+    ("price over usual, goods only from abroad", "x"),
+    ("price over usual, what homes buy made here", "x"),
     // Plague comes in waves, which the last years alone mostly miss.
     ("sickness, calamity, all years since last", ""),
 ];
@@ -136,6 +138,12 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
     let mut places = [0.0; 6];
     let (mut spread, mut spreads) = (0.0, 0.0);
+    // What households buy: what can only be had from abroad, and what is made here.
+    let bought = |g: usize| w.config.goods[g].food > 0.0 || w.config.tiers.iter().any(|t| t.goods.contains_key(&w.config.goods[g].name));
+    let made = |g: usize| w.config.recipes.iter().any(|r| r.output == w.config.goods[g].name);
+    let sold_abroad = |g: usize| w.config.outside.iter().any(|o| o.goods.contains_key(&w.config.goods[g].name));
+    let (here_made, from_abroad): (Vec<usize>, Vec<usize>) = (0..w.config.goods.len()).filter(|&g| bought(g) && (made(g) || sold_abroad(g))).partition(|&g| made(g));
+    let mut dear = [0.0; 2];
     for day in from + 1..=until {
         live_a_day(w, alive);
         if day % 30 != 0 {
@@ -162,6 +170,20 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
             if held > 0.0 {
                 filled += held / w.config.transports[t.mode].capacity;
                 loaded += 1.0;
+            }
+        }
+        // The middle one of the goods, each at its mean over the towns.
+        for (sum, list) in dear.iter_mut().zip([&from_abroad, &here_made]) {
+            let mut times: Vec<f64> = list
+                .iter()
+                .map(|&g| {
+                    let prices: Vec<f64> = here.iter().filter(|&&s| w.settlements[s].population > 0).map(|&s| w.price(s, g)).collect();
+                    prices.iter().sum::<f64>() / prices.len().max(1) as f64 / w.config.goods[g].base_price
+                })
+                .collect();
+            times.sort_by(f64::total_cmp);
+            if !times.is_empty() {
+                *sum += (times[(times.len() - 1) / 2] + times[times.len() / 2]) / 2.0;
             }
         }
         if let Some(g) = grain {
@@ -217,6 +239,8 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         places[4] / samples,
         spread / f64::max(spreads, 1.0),
         places[5] / samples,
+        dear[0] / samples,
+        dear[1] / samples,
         // The caller's, over more years than these.
         0.0,
     ]
@@ -273,6 +297,18 @@ const AS_IN_HISTORY: [(&str, &str); 7] = [
 /// places that opened as towns (D-120). To be looked at again once new towns
 /// should have grown out of villages (Q-101).
 const TOWNS_BY_RANK: i64 = 1700;
+
+/// Dates kept as a test of worlds that open in 1700 or later: looked at, and
+/// never a reason to set a number (D-135).
+const TEST_DATES: [i64; 2] = [1800, 1850];
+
+/// Shown beside the distance from history, as it sees none of them (D-135).
+const WITHIN: [(&str, &str); 4] = [
+    ("coin Gini among households", "coin Gini"),
+    ("price over usual, goods only from abroad", "goods from abroad at"),
+    ("price over usual, what homes buy made here", "goods made here at"),
+    ("died of hunger a year per 1,000", "dead of hunger"),
+];
 
 /// How far a figure lies outside its band, in percent of the band's middle.
 fn off(value: f64, (low, high): (f64, f64)) -> f64 {
@@ -408,11 +444,30 @@ fn main() {
         if !history.is_empty() {
             let side = |arm: usize| {
                 let each: Vec<String> = history.iter().map(|(id, x)| format!("{id} {:.0}", x[arm])).collect();
-                format!("{:.0}% ({})", mean(&history.iter().map(|(_, x)| x[arm]).collect::<Vec<_>>()).0, each.join(", "))
+                let all: Vec<f64> = history.iter().map(|(_, x)| x[arm]).collect();
+                let root = (all.iter().map(|x| x * x).sum::<f64>() / all.len() as f64).sqrt();
+                format!("{:.0}%, root mean square {root:.0}% ({})", mean(&all).0, each.join(", "))
             };
             println!("outside history's bands by {}", side(0));
             if arms.len() > 1 {
                 println!("           with change by {}", side(1));
+            }
+            let within = |arm: usize| {
+                let each: Vec<String> = WITHIN
+                    .iter()
+                    .map(|(name, short)| {
+                        let f = FIGURES.iter().position(|x| x.0 == *name).expect("a figure of the list");
+                        format!("{short} {:.2}{}", mean(&done[arm * runs..(arm + 1) * runs].iter().map(|r| r[date][f]).collect::<Vec<_>>()).0, FIGURES[f].1)
+                    })
+                    .collect();
+                each.join(", ")
+            };
+            println!("not in that score: {}", within(0));
+            if arms.len() > 1 {
+                println!("      with change: {}", within(1));
+            }
+            if opens >= TOWNS_BY_RANK && TEST_DATES.contains(&(opens + *years as i64)) {
+                println!("A TEST DATE: no number may be set by what stands here (D-135)");
             }
         }
         if lucks > 1 {

@@ -95,7 +95,9 @@ impl World {
         x.by = Carrier::Suppliers;
         x.arrives = self.day + u64::from(x.days);
         // Goods from over the sea are fetched by the city's own shippers.
-        let paid = if self.settlements[x.from].population > 0 || x.stored { x.from } else { x.to };
+        // Nobody lives at a market abroad, so coin paid there would be out of use for good.
+        let from = &self.settlements[x.from];
+        let paid = if from.outside.is_none() && (from.population > 0 || x.stored) { x.from } else { x.to };
         self.settlements[paid].household_cash += std::mem::take(&mut x.fee);
         if self.config.market.cargoes_travel {
             let loads = self.loads(x);

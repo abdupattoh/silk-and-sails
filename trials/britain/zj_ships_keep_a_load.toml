@@ -1,0 +1,12 @@
+# A ship's master keeps enough coin to fill the hold again (D-136, Q-110). Lay over zg_merchants_for_coin.toml.
+#
+# A carrier keeps three coins for each unit of hold, what the grain trade of 1400 asked for, and a quarter of the rest goes to
+# the owners of the town each day it lies there. Of some 60 ships nine in ten are at that limit, holding about 5,000 coins
+# each, and 7,000 to 11,000 coins a day are taken out of them (map 1, examples/owners.rs); a hold of cloth or wine costs
+# many times as much. About 1700 whoever traded overseas held nearly all they had in goods, debts and ships [ref:
+# earle-1989, Table 4.6]. No number is set: a yes or no.
+#
+# Set before any run (D-060). Foreseen: goods from abroad at half their price over usual or less; other needs up by 3
+# points or more; holds fuller. To fear: coin gathers in ships, and owners have less to spend.
+[traders]
+ships_keep_a_load = true

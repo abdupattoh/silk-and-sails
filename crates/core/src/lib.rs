@@ -453,12 +453,19 @@ pub struct Trader {
     pub(crate) mark: f64,
     pub(crate) marked: u64,
     pub(crate) spent: f64,
+    /// What a full hold of the last good bought would have cost.
+    pub(crate) full_hold: f64,
 }
 
 impl Trader {
     /// The chief good aboard, their own or others', if any.
     pub fn carries(&self) -> Option<usize> {
         self.cargo.or(self.freight).map(|c| c.0)
+    }
+
+    /// Coin it has given to the owners of towns since its worth was last taken.
+    pub fn treats(&self) -> f64 {
+        self.spent
     }
 
     /// Bulk aboard that is others' goods.

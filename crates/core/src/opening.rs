@@ -498,6 +498,7 @@ impl World {
                     mark: config.traders.starting_cash.max(capital) + config.transports[mode].price,
                     marked: 0,
                     spent: 0.0,
+                    full_hold: 0.0,
                 }
             })
             .collect();

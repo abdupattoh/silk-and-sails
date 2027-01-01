@@ -1,0 +1,14 @@
+# The better-off lay out a share of their income on servants (D-137, Q-110). Lay over zg_merchants_for_coin.toml.
+#
+# They ask for a fixed number of servings, however rich, and so spend 5% of their income on all services (map 1,
+# examples/owners.rs). Households of two rich London parishes that kept servants had 1.9 on average, at 6 to 8 pounds a
+# year [ref: earle-1989, Table 8.4 and p. 220]; with 10 pounds of food each [ref: earle-1989, Table 10.1] that is 32 of
+# the 232 pounds a middling family spent, 14% [ref: earle-1989, Table 10.2]. They spent two thirds of what they earned
+# [ref: earle-1989, p. 271]: 9% of income. This is London's middling sort; no source here for the country or the gentry, who
+# kept more.
+#
+# Set before any run (D-060). Foreseen: services up by 1 to 2 points; London up by half a point or more; other needs up
+# by 1 point; hunger no worse.
+[[service]]
+name = "domestic service"
+of_income = { burgher = 0.09 }

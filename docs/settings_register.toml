@@ -234,6 +234,11 @@ since = "v0.30.486"
 why = "D-133"
 
 [[setting]]
+key = "traders.ships_keep_a_load"
+since = "v0.30.493"
+why = "D-136"
+
+[[setting]]
 key = "merchants.trade_credit"
 since = "v0.30.489"
 why = "D-134"

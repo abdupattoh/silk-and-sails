@@ -49,6 +49,7 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 | Q-080 | Which country to calibrate on | Britain (D-077) |
 | Q-082 | Whose work is counted | D-079: all workers |
 | Q-095 | Why all prices doubled | People wanted twice the cloth England used, so hands left the plough (D-093) |
+| Q-111 | How to measure nearness to history | D-135 (Root mean square and test dates) |
 
 ## In full, newest first
 

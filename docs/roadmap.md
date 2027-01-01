@@ -15,7 +15,7 @@ until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md),
 | Part | What is rebuilt | Right when | State |
 | --- | --- | --- | --- |
 | 1 Pay | each lives on their own pay; rents by date; relief as parishes gave | work nears history, hunger kills almost nobody | rules built (D-125 (Each lives on their own pay), D-126 (Relief to the hungry, as given)); 50 years on 8 maps to do |
-| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **built:** London 9.2% of people for 6.2 (R-122); merchants on credit did not help (R-131). **Next:** who earns what, as the poor lack coin and not goods (Q-110 (Where the coin goes)) |
+| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **built:** London 9.2% of people for 6.2 (R-122); merchants on credit did not help (R-131), but lost coin abroad by a fault, now mended. **Now:** credit again, ships that keep their coin (D-136 (Ships keep a load)), servants by income (D-137 (Servants by income)). **Then:** who earns what (Q-110 (Where the coin goes)) |
 | 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | **built** (D-130 (Villages told from their town)): 16% in 1710, with no list (R-123); 1750 to do |
 | 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | **built,** off: London shrinks to 5.1% by 1750, as it pays too little (R-127, D-131 (Moving for hope of pay)) |
 | 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | |
@@ -31,7 +31,7 @@ No run over 170 years before the last row.
 | Step | Work | Done when |
 | --- | --- | --- |
 | 1 | 1700 to 1750 after part 5, 8 maps; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did |
-| 2 | 1750 to 1870 after part 6: wheat and cotton by date; which guesses matter most | the stop rule |
+| 2 | 1750 to 1870 after part 6, 1800 and 1850 only as a test (D-135 (Root mean square and test dates)): wheat and cotton by date; which guesses matter most | the stop rule |
 | 3 | Open in 1600, nothing tuned | how far off is told, row by row |
 | 4 | Open in 1400, nothing tuned. Waiting there: exports (Q-096 (Why so little is exported)), 1400 to 1450 (Q-098 (Plague and trade)) | the same; what is rough is said on screen |
 | 5 | Fold the layers into one file, one full run, then maps never seen | nearer history than R-086 (Britain's opening) |

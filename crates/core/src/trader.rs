@@ -42,6 +42,8 @@ impl World {
                 let own = &self.config.transports[self.traders[i].mode];
                 let per_load = self.config.traders.capital_per_load;
                 let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * per_load * 1.5);
+                let keeps = self.config.traders.ships_keep_a_load && own.quay;
+                let comfortable = if keeps { comfortable.max(self.traders[i].full_hold) } else { comfortable };
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
                 // Abroad there is nobody to treat, to stake a newcomer, or to
                 // change vehicles with.
@@ -109,7 +111,7 @@ impl World {
             // The newcomer starts small.
             self.traders[i].mode = 0;
             let t = &mut self.traders[i];
-            (t.mark, t.marked, t.spent) = (start + self.config.transports[0].price, self.day, 0.0);
+            (t.mark, t.marked, t.spent, t.full_hold) = (start + self.config.transports[0].price, self.day, 0.0, 0.0);
             self.traders[i].known = self.beats[0][here]
                 .iter()
                 .map(|&t| (t, self.gossip[here][t].clone()))
@@ -227,7 +229,7 @@ impl World {
     /// A new carrier of this town, with this coin in hand.
     pub(crate) fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
         let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
-        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), freight: None, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), freight: None, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0, full_hold: 0.0 };
         match self.traders.iter().position(|t| t.retired) {
             Some(i) => self.traders[i] = new,
             None => self.traders.push(new),
@@ -850,6 +852,7 @@ impl World {
             }
             self.traders[i].cargo = Some((g, bought));
             self.traders[i].paid = spent / bought;
+            self.traders[i].full_hold = spent / bought / self.config.goods[g].bulk.max(1e-9) * self.config.transports[self.traders[i].mode].capacity;
             self.traders[i].busy = self.day;
             self.settlements[here].loads += bought * self.config.goods[g].bulk;
             self.note_taken(here, g, bought);

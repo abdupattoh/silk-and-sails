@@ -1,4 +1,4 @@
-Version: v0.30.492
+Version: v0.30.493
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -168,7 +168,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (339). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (342). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -334,6 +334,7 @@ Not here, but in llm/silk-and-sails-records.txt (339). They exist, and are not m
   docs/reviews/2026-12-31-hunger-and-grain-gap-395.md
   docs/reviews/2026-12-31-land-and-diet-429.md
   docs/reviews/2026-12-31-why-towns-were-too-big.md
+  docs/reviews/2027-01-01-convergence-488.md
   docs/reviews/2027-01-01-critique-of-the-plan.md
   docs/reviews/2027-01-01-docs-currency-453.md
   docs/reviews/2027-01-01-model-for-1700-1913.md
@@ -400,6 +401,8 @@ Not here, but in llm/silk-and-sails-records.txt (339). They exist, and are not m
   trials/britain/zg_merchants_for_coin.toml
   trials/britain/zh_merchants_order_abroad.toml
   trials/britain/zi_merchants_on_credit.toml
+  trials/britain/zj_ships_keep_a_load.toml
+  trials/britain/zk_servants_by_income.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -859,7 +862,7 @@ until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md),
 | Part | What is rebuilt | Right when | State |
 | --- | --- | --- | --- |
 | 1 Pay | each lives on their own pay; rents by date; relief as parishes gave | work nears history, hunger kills almost nobody | rules built (D-125 (Each lives on their own pay), D-126 (Relief to the hungry, as given)); 50 years on 8 maps to do |
-| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **built:** London 9.2% of people for 6.2 (R-122); merchants on credit did not help (R-131). **Next:** who earns what, as the poor lack coin and not goods (Q-110 (Where the coin goes)) |
+| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **built:** London 9.2% of people for 6.2 (R-122); merchants on credit did not help (R-131), but lost coin abroad by a fault, now mended. **Now:** credit again, ships that keep their coin (D-136 (Ships keep a load)), servants by income (D-137 (Servants by income)). **Then:** who earns what (Q-110 (Where the coin goes)) |
 | 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | **built** (D-130 (Villages told from their town)): 16% in 1710, with no list (R-123); 1750 to do |
 | 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | **built,** off: London shrinks to 5.1% by 1750, as it pays too little (R-127, D-131 (Moving for hope of pay)) |
 | 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | |
@@ -875,7 +878,7 @@ No run over 170 years before the last row.
 | Step | Work | Done when |
 | --- | --- | --- |
 | 1 | 1700 to 1750 after part 5, 8 maps; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did |
-| 2 | 1750 to 1870 after part 6: wheat and cotton by date; which guesses matter most | the stop rule |
+| 2 | 1750 to 1870 after part 6, 1800 and 1850 only as a test (D-135 (Root mean square and test dates)): wheat and cotton by date; which guesses matter most | the stop rule |
 | 3 | Open in 1600, nothing tuned | how far off is told, row by row |
 | 4 | Open in 1400, nothing tuned. Waiting there: exports (Q-096 (Why so little is exported)), 1400 to 1450 (Q-098 (Plague and trade)) | the same; what is rough is said on screen |
 | 5 | Fold the layers into one file, one full run, then maps never seen | nearer history than R-086 (Britain's opening) |
@@ -931,7 +934,6 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
 | Q-101 | When is a district a town | When its town trades and the people who serve them come to 5,000 (D-130 (Villages told from their town)). Towns then hold 16.0% in 1710, for England's 16.3 in 1700 (R-123), with no list | Which trades sat in villages is a guess but for textiles [ref: wrigley-1985]. Whether Manchester and its like grow out of districts by 1750 and 1800. Worlds of 1400 are still counted the old way, and so is the app's chart |
-| Q-111 | How to measure nearness to history | The scorecard takes the mean distance outside history's bands of seven measures, in % of each band's middle. The root of the mean square of the same distances, in 1710: 20 before R-116, 12 after R-122 and since; 14 in 1750 (R-127) | Whether to print the root of the mean square too, as it weighs one great miss more. Prices, needs and trade are in neither: goods from abroad at 4 times their price do not show. Which dates and measures to keep unseen as a test |
 | Q-110 | Where the coin goes | Abroad, and to what comes from there: wine, silk and the like take 30% of what households spend, at 4 times their usual price, while stores overseas stand full. Home goods pile up, and who lacks them lacks coin. More coin at the opening changes nothing (map 1, `examples/prices.rs`) | Credit abroad did not cure it (R-131). Whether the poor earn too small a share here: set pay by rank against a table of incomes of the time. Why our coin is 24 days of income, for 57 in England [ref: boe-millennium, sheets A9 and A22] |
 | Q-109 | Who kept the poor | With each on their own pay hunger returned (D-125 (Each lives on their own pay)). Relief to the hungry of each trade cures it, but ours is 6.0% of all income (R-119), for 0.7% of output in 1750 and 1.7 in 1803 from the poor rate [ref: greif-iyigun-2013, page 6] | How much kin, masters and charity gave beside the rate; the rate about 1700, from Boyer or Lindert; whether village and town gave alike |
 | Q-108 | Why farms pay best | Mostly the shared purse: food a farm kept counted whole as its pay, a weaver's coin by a quarter. With each on their own pay (D-125 (Each lives on their own pay)) a farm household earns 12 a day, a weaver's 16, a servant's 5, and 51% are on the land for 56 (R-116) | Fishers still earn 5 times a farmer with fish wanted as it is caught (D-127 (Tables ask for fish caught)), as the waters are full. Owners earn 36: whether they spend it. Servants' pay. Whether London pays more than elsewhere, as England's paid 22 pence for 12 to 13 [ref: boe-millennium, sheet A47] |
@@ -1146,6 +1148,9 @@ A model with enough free numbers can be bent to any curve and still be wrong (D-
   bundle is run **once** on maps it has never seen (`scorecard --first-map 101 --maps 16`), and
   must keep to its bands there. Maps that have been looked at are no longer unseen: after a
   failure the next try takes the next sixteen (201 to 216).
+- **Keep dates back.** In worlds that open from 1700 on, 1800 and 1850 are a test (D-135): they are
+  looked at, and no number is set by them. Neither the mean nor the root mean square of the distance
+  from history is ever a thing to tune for; they say whether a rule brought the world nearer.
 - **Try to break it.** Before a pack changes, the bundle is also run
   - over `regions/finland.toml` and `regions/spain.toml`, with nothing in them changed: Finland
     should come out sparser, less urban and woodier, Spain with wider grain gaps overland;
@@ -2413,6 +2418,11 @@ pub struct Traders {
     /// that is more than `starting_cash`.
     #[serde(default = "ten")]
     pub capital_per_load: f64,
+    /// A ship's master keeps, of what they earn, enough to fill the hold again
+    /// with what they last bought, at what it cost, before the rest goes to the
+    /// owners of the town they lie in.
+    #[serde(default)]
+    pub ships_keep_a_load: bool,
     /// Carriers set up where there is a trade to be had and give up where
     /// there is none. Absent, their number stays `count`.
     pub grow: Option<Grow>,
@@ -3132,6 +3142,10 @@ pub struct Service {
     /// Servings a head wants in a day, by tier.
     #[serde(default)]
     pub demand: BTreeMap<String, f64>,
+    /// Share of a day's income that a tier lays out on it, where that buys more
+    /// than `demand` asks for.
+    #[serde(default)]
+    pub of_income: BTreeMap<String, f64>,
     /// Servings called for by each unit of load taken in or out of a town.
     #[serde(default)]
     pub per_load: f64,
@@ -3150,6 +3164,9 @@ pub struct Service {
     /// `demand` in the order of the tiers.
     #[serde(skip)]
     pub(crate) by_tier: Vec<f64>,
+    /// `of_income` in the order of the tiers.
+    #[serde(skip)]
+    pub(crate) income_by_tier: Vec<f64>,
 }
 
 /// A public post: how many a town keeps, and what a full establishment takes
@@ -3607,6 +3624,7 @@ impl Config {
         }
         for service in &mut self.services {
             service.by_tier = self.tiers.iter().map(|t| service.demand.get(&t.name).copied().unwrap_or(0.0)).collect();
+            service.income_by_tier = self.tiers.iter().map(|t| service.of_income.get(&t.name).copied().unwrap_or(0.0)).collect();
             if let Some(houses) = &mut service.houses {
                 houses.material_ids = by_good(&houses.materials);
             }
@@ -7612,7 +7630,15 @@ impl World {
     /// returned.
     pub(crate) fn buy_services(&mut self, s: usize, w: usize, t: usize, count: f64, more: f64, coin: f64, day: &mut ServiceDay) -> f64 {
         let services = &self.config.services;
-        let cost: f64 = (0..services.len()).map(|i| count * services[i].by_tier[t] * more * day.fee[i]).sum();
+        let income = self.settlements[s].groups[w].earns.max(0.0) * count;
+        let wants: Vec<f64> = (0..services.len())
+            .map(|i| {
+                let usual = count * services[i].by_tier[t] * more;
+                let share = services[i].income_by_tier[t];
+                if share > 0.0 { usual.max(income * share / day.fee[i].max(1e-9)) } else { usual }
+            })
+            .collect();
+        let cost: f64 = wants.iter().zip(&day.fee).map(|(n, fee)| n * fee).sum();
         if cost <= 0.0 {
             return 0.0;
         }
@@ -7620,7 +7646,7 @@ impl World {
         let mut all = 0.0;
         let first = self.settlements[s].sites.len();
         for i in 0..day.fee.len() {
-            let wanted = count * self.config.services[i].by_tier[t] * more * share;
+            let wanted = wants[i] * share;
             day.wanted[i] += wanted;
             let got = wanted.min(day.left[i]);
             let paid = got * day.fee[i];
@@ -9152,12 +9178,19 @@ pub struct Trader {
     pub(crate) mark: f64,
     pub(crate) marked: u64,
     pub(crate) spent: f64,
+    /// What a full hold of the last good bought would have cost.
+    pub(crate) full_hold: f64,
 }
 
 impl Trader {
     /// The chief good aboard, their own or others', if any.
     pub fn carries(&self) -> Option<usize> {
         self.cargo.or(self.freight).map(|c| c.0)
+    }
+
+    /// Coin it has given to the owners of towns since its worth was last taken.
+    pub fn treats(&self) -> f64 {
+        self.spent
     }
 
     /// Bulk aboard that is others' goods.
@@ -11583,6 +11616,7 @@ impl World {
                     mark: config.traders.starting_cash.max(capital) + config.transports[mode].price,
                     marked: 0,
                     spent: 0.0,
+                    full_hold: 0.0,
                 }
             })
             .collect();
@@ -13516,7 +13550,9 @@ impl World {
         x.by = Carrier::Suppliers;
         x.arrives = self.day + u64::from(x.days);
         // Goods from over the sea are fetched by the city's own shippers.
-        let paid = if self.settlements[x.from].population > 0 || x.stored { x.from } else { x.to };
+        // Nobody lives at a market abroad, so coin paid there would be out of use for good.
+        let from = &self.settlements[x.from];
+        let paid = if from.outside.is_none() && (from.population > 0 || x.stored) { x.from } else { x.to };
         self.settlements[paid].household_cash += std::mem::take(&mut x.fee);
         if self.config.market.cargoes_travel {
             let loads = self.loads(x);
@@ -14591,6 +14627,8 @@ impl World {
                 let own = &self.config.transports[self.traders[i].mode];
                 let per_load = self.config.traders.capital_per_load;
                 let comfortable = (2.0 * self.config.traders.starting_cash).max(own.capacity * per_load * 1.5);
+                let keeps = self.config.traders.ships_keep_a_load && own.quay;
+                let comfortable = if keeps { comfortable.max(self.traders[i].full_hold) } else { comfortable };
                 let treat = (self.traders[i].cash - comfortable).max(0.0) * 0.25;
                 // Abroad there is nobody to treat, to stake a newcomer, or to
                 // change vehicles with.
@@ -14658,7 +14696,7 @@ impl World {
             // The newcomer starts small.
             self.traders[i].mode = 0;
             let t = &mut self.traders[i];
-            (t.mark, t.marked, t.spent) = (start + self.config.transports[0].price, self.day, 0.0);
+            (t.mark, t.marked, t.spent, t.full_hold) = (start + self.config.transports[0].price, self.day, 0.0, 0.0);
             self.traders[i].known = self.beats[0][here]
                 .iter()
                 .map(|&t| (t, self.gossip[here][t].clone()))
@@ -14776,7 +14814,7 @@ impl World {
     /// A new carrier of this town, with this coin in hand.
     pub(crate) fn set_up(&mut self, s: usize, mode: usize, cash: f64) {
         let known = self.beats[mode][s].iter().map(|&t| (t, self.gossip[s][t].clone())).collect();
-        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), freight: None, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0 };
+        let new = Trader { home: s, mode, place: Place::At(s), cash, cargo: None, paid: 0.0, extra: Vec::new(), freight: None, handling: 0.0, bound: None, busy: self.day, known, retired: false, mark: cash + self.config.transports[mode].price, marked: self.day, spent: 0.0, full_hold: 0.0 };
         match self.traders.iter().position(|t| t.retired) {
             Some(i) => self.traders[i] = new,
             None => self.traders.push(new),
@@ -15399,6 +15437,7 @@ impl World {
             }
             self.traders[i].cargo = Some((g, bought));
             self.traders[i].paid = spent / bought;
+            self.traders[i].full_hold = spent / bought / self.config.goods[g].bulk.max(1e-9) * self.config.transports[self.traders[i].mode].capacity;
             self.traders[i].busy = self.day;
             self.settlements[here].loads += bought * self.config.goods[g].bulk;
             self.note_taken(here, g, bought);
@@ -22931,6 +22970,7 @@ fn main() {
     config.on_map(1, 0);
     let mut w = World::new(config);
     println!("{:<6}{:>12}{:>34}{:>34}", "year", "all coin", "owners: % of coin, days", "workers: % of coin, days");
+    let mut before = [0.0f64; 3];
     for year in 0..=10 {
         if [0, 2, 5, 10].contains(&year) {
             let all = w.total_money();
@@ -22967,7 +23007,42 @@ fn main() {
                 println!("{:<6}{:>12.0}{:>34}{:>34}  {name}", year, all, show(sums[0]), show(sums[1]));
             }
         }
-        (0..365).for_each(|_| w.step());
+        // A year of the owners, in coin a day: what came in by the books, and where it went.
+        let (mut came, mut plenty, mut heads) = (0.0, 0.0, 0.0);
+        let (mut at_most, mut ships, mut sums, mut taken) = (0.0f64, 0.0f64, [0.0f64; 2], 0.0);
+        let sea = |w: &World, i: usize| !w.traders[i].retired && w.config.transports[w.traders[i].mode].quay;
+        for day in 0..365 {
+            let spent: Vec<f64> = w.traders.iter().map(|t| t.treats()).collect();
+            w.step();
+            for (s, t) in w.settlements.iter().enumerate() {
+                let Some(k) = w.owners(s) else { continue };
+                came += t.groups[k].earns * t.groups[k].people / 365.0;
+                let usual: f64 = w.config.tiers.iter().find(|x| x.name == w.config.ownership.as_ref().unwrap().owners).unwrap().goods.iter().map(|(g, n)| n * w.price(s, w.config.good_index(g).unwrap())).sum();
+                plenty += t.groups[k].purse / usual.max(1e-9) / 365.0;
+                heads += t.groups[k].people / 365.0;
+            }
+            for i in (0..w.traders.len()).filter(|&i| sea(&w, i)) {
+                taken += (w.traders[i].treats() - spent.get(i).copied().unwrap_or(0.0)).max(0.0) / 365.0;
+                if day % 30 == 0 {
+                    let (t, c) = (&w.traders[i], &w.config.traders);
+                    let keeps = (2.0 * c.starting_cash).max(w.config.transports[t.mode].capacity * c.capital_per_load * 1.5);
+                    let load: f64 = t.lots().map(|(_, n, paid)| n * paid).sum();
+                    ships += 1.0;
+                    at_most += f64::from(u8::from(t.cash + load >= 0.9 * keeps));
+                    sums = [sums[0] + t.cash, sums[1] + load];
+                }
+            }
+        }
+        let food = |g: usize| w.config.goods[g].food > 0.0;
+        let now: f64 = (0..w.config.goods.len()).filter(|&g| food(g)).map(|g| w.totals.spent[1][g]).sum();
+        let all: f64 = w.totals.spent[1].iter().sum();
+        let sum = [now, all - now, w.totals.spent_services[1]];
+        if [1, 4, 6, 9].contains(&year) {
+            let [f, g, v]: [f64; 3] = std::array::from_fn(|k| (sum[k] - before[k]) / 365.0);
+            println!("{:<6}owners, coin a day: {came:.0} comes in; food {f:.0}, goods {g:.0}, services {v:.0}; {heads:.0} heads, buying more once they hold {:.0} days' usual goods, and hold {:.0} for each", year + 1, w.config.people.comfort_plenty, plenty / heads);
+            println!("{:<6}ships: {:.0}, each with {:.0} coin and a load that cost {:.0}; {:.0}% near or over what they may keep; {taken:.0} coin a day taken out for owners; coin lying where nobody lives abroad {:.0}", year + 1, ships / 13.0, sums[0] / ships.max(1.0), sums[1] / ships.max(1.0), 100.0 * at_most / ships.max(1.0), w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| t.household_cash).sum::<f64>());
+        }
+        before = sum;
     }
 }
 
@@ -23293,7 +23368,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 28] = [
+const FIGURES: [(&str, &str); 30] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -23321,6 +23396,8 @@ const FIGURES: [(&str, &str); 28] = [
     ("largest town, share of all people", "%"),
     ("grain price between towns, p90 over p10", "x"),
     ("in towns of 5,000, villages told apart", "%"),
+    ("price over usual, goods only from abroad", "x"),
+    ("price over usual, what homes buy made here", "x"),
     // Plague comes in waves, which the last years alone mostly miss.
     ("sickness, calamity, all years since last", ""),
 ];
@@ -23394,6 +23471,12 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
     let mut places = [0.0; 6];
     let (mut spread, mut spreads) = (0.0, 0.0);
+    // What households buy: what can only be had from abroad, and what is made here.
+    let bought = |g: usize| w.config.goods[g].food > 0.0 || w.config.tiers.iter().any(|t| t.goods.contains_key(&w.config.goods[g].name));
+    let made = |g: usize| w.config.recipes.iter().any(|r| r.output == w.config.goods[g].name);
+    let sold_abroad = |g: usize| w.config.outside.iter().any(|o| o.goods.contains_key(&w.config.goods[g].name));
+    let (here_made, from_abroad): (Vec<usize>, Vec<usize>) = (0..w.config.goods.len()).filter(|&g| bought(g) && (made(g) || sold_abroad(g))).partition(|&g| made(g));
+    let mut dear = [0.0; 2];
     for day in from + 1..=until {
         live_a_day(w, alive);
         if day % 30 != 0 {
@@ -23420,6 +23503,20 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
             if held > 0.0 {
                 filled += held / w.config.transports[t.mode].capacity;
                 loaded += 1.0;
+            }
+        }
+        // The middle one of the goods, each at its mean over the towns.
+        for (sum, list) in dear.iter_mut().zip([&from_abroad, &here_made]) {
+            let mut times: Vec<f64> = list
+                .iter()
+                .map(|&g| {
+                    let prices: Vec<f64> = here.iter().filter(|&&s| w.settlements[s].population > 0).map(|&s| w.price(s, g)).collect();
+                    prices.iter().sum::<f64>() / prices.len().max(1) as f64 / w.config.goods[g].base_price
+                })
+                .collect();
+            times.sort_by(f64::total_cmp);
+            if !times.is_empty() {
+                *sum += (times[(times.len() - 1) / 2] + times[times.len() / 2]) / 2.0;
             }
         }
         if let Some(g) = grain {
@@ -23475,6 +23572,8 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         places[4] / samples,
         spread / f64::max(spreads, 1.0),
         places[5] / samples,
+        dear[0] / samples,
+        dear[1] / samples,
         // The caller's, over more years than these.
         0.0,
     ]
@@ -23531,6 +23630,18 @@ const AS_IN_HISTORY: [(&str, &str); 7] = [
 /// places that opened as towns (D-120). To be looked at again once new towns
 /// should have grown out of villages (Q-101).
 const TOWNS_BY_RANK: i64 = 1700;
+
+/// Dates kept as a test of worlds that open in 1700 or later: looked at, and
+/// never a reason to set a number (D-135).
+const TEST_DATES: [i64; 2] = [1800, 1850];
+
+/// Shown beside the distance from history, as it sees none of them (D-135).
+const WITHIN: [(&str, &str); 4] = [
+    ("coin Gini among households", "coin Gini"),
+    ("price over usual, goods only from abroad", "goods from abroad at"),
+    ("price over usual, what homes buy made here", "goods made here at"),
+    ("died of hunger a year per 1,000", "dead of hunger"),
+];
 
 /// How far a figure lies outside its band, in percent of the band's middle.
 fn off(value: f64, (low, high): (f64, f64)) -> f64 {
@@ -23666,11 +23777,30 @@ fn main() {
         if !history.is_empty() {
             let side = |arm: usize| {
                 let each: Vec<String> = history.iter().map(|(id, x)| format!("{id} {:.0}", x[arm])).collect();
-                format!("{:.0}% ({})", mean(&history.iter().map(|(_, x)| x[arm]).collect::<Vec<_>>()).0, each.join(", "))
+                let all: Vec<f64> = history.iter().map(|(_, x)| x[arm]).collect();
+                let root = (all.iter().map(|x| x * x).sum::<f64>() / all.len() as f64).sqrt();
+                format!("{:.0}%, root mean square {root:.0}% ({})", mean(&all).0, each.join(", "))
             };
             println!("outside history's bands by {}", side(0));
             if arms.len() > 1 {
                 println!("           with change by {}", side(1));
+            }
+            let within = |arm: usize| {
+                let each: Vec<String> = WITHIN
+                    .iter()
+                    .map(|(name, short)| {
+                        let f = FIGURES.iter().position(|x| x.0 == *name).expect("a figure of the list");
+                        format!("{short} {:.2}{}", mean(&done[arm * runs..(arm + 1) * runs].iter().map(|r| r[date][f]).collect::<Vec<_>>()).0, FIGURES[f].1)
+                    })
+                    .collect();
+                each.join(", ")
+            };
+            println!("not in that score: {}", within(0));
+            if arms.len() > 1 {
+                println!("      with change: {}", within(1));
+            }
+            if opens >= TOWNS_BY_RANK && TEST_DATES.contains(&(opens + *years as i64)) {
+                println!("A TEST DATE: no number may be set by what stands here (D-135)");
             }
         }
         if lucks > 1 {
@@ -23957,6 +24087,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `moving.abroad` | section absent | section absent | - | v0.30.482 | D-131 | Share of people who leave the country for good each year, by year |
 | `merchants.for_coin` | false | false | false | v0.30.483 | D-132 | Merchants sell to their town's market only for the coin it has |
 | `merchants.from_abroad` | false | false | false | v0.30.486 | D-133 | Merchants in the ports order cargoes from markets abroad when they will sell at a gain |
+| `traders.ships_keep_a_load` | false | false | false | v0.30.493 | D-136 | Whether a ship's master keeps enough coin to fill the hold again with what they last carried, before the rest goes to owners ashore |
 | `merchants.trade_credit` | 0.0 | 0.0 | 0.0 | v0.30.489 | D-134 | How many times their own stake merchants can order abroad for before the coin comes home |
 | `countryside.trades` | section absent | section absent | - | v0.30.481 | D-130 | Trades carried on in the villages |
 | `countryside.mills` | section absent | section absent | - | v0.30.481 | D-130 | Machines that bring a village trade into mills, whose hands live in town |
@@ -24115,6 +24246,9 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-137 | Servants by income | v0.30.493 | agent | trial, off | `of_income` on a service: the better-off lay out 9% of income on servants, from 1.9 servants a house and what middling families spent [ref: earle-1989, Tables 8.4, 10.1 and 10.2]. It sets a source where a fixed number of servings stood, so it is no tuning as D-043 (No more tuning of services) forbids. `zk_servants_by_income.toml` |
+| D-136 | Ships keep a load | v0.30.493 | agent | trial, off | `traders.ships_keep_a_load`: a ship's master keeps enough coin to fill the hold again. Nine ships in ten were at the limit of 3 coins a unit of hold, and owners took 7,000 to 11,000 a day out of them (Q-110 (Where the coin goes)). `zj_ships_keep_a_load.toml` |
+| D-135 | Root mean square and test dates | v0.30.493 | owner | in force | The scorecard prints the root mean square beside the mean distance from history, and a line of what neither sees: Gini, prices, hunger. In worlds that open from 1700 on, 1800 and 1850 are a test: no number is set by them. Neither score is ever a thing to tune for |
 | D-134 | Merchants trade on credit | v0.30.489 | agent | trial, off | `merchants.trade_credit`: orders from abroad may run to 16.5 times a merchant's own stake, as London's had 3.8% of their assets in cash and 62.6 in trade [ref: earle-1989, Table 4.6]. `zi_merchants_on_credit.toml`, with D-133 (Merchants order cargoes from abroad) |
 | D-133 | Merchants order cargoes from abroad | v0.30.486 | agent | trial, off | `merchants.from_abroad`: merchants in ports order from markets abroad for the same 15% gain as in all their trade. Small carriers with their own few coins brought half of what England bought, and it cost 4 to 5 times the usual (Q-110 (Where the coin goes)). `zh_merchants_order_abroad.toml` |
 | D-132 | Merchants sell for coin | v0.30.483 | agent | trial, off | `merchants.for_coin`: they no longer sell on credit to their own town's market, which drew a tenth of all coin out of households (Q-110 (Where the coin goes)). `zg_merchants_for_coin.toml` |

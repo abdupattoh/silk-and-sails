@@ -15,6 +15,7 @@ fn main() {
     config.on_map(1, 0);
     let mut w = World::new(config);
     println!("{:<6}{:>12}{:>34}{:>34}", "year", "all coin", "owners: % of coin, days", "workers: % of coin, days");
+    let mut before = [0.0f64; 3];
     for year in 0..=10 {
         if [0, 2, 5, 10].contains(&year) {
             let all = w.total_money();
@@ -51,6 +52,41 @@ fn main() {
                 println!("{:<6}{:>12.0}{:>34}{:>34}  {name}", year, all, show(sums[0]), show(sums[1]));
             }
         }
-        (0..365).for_each(|_| w.step());
+        // A year of the owners, in coin a day: what came in by the books, and where it went.
+        let (mut came, mut plenty, mut heads) = (0.0, 0.0, 0.0);
+        let (mut at_most, mut ships, mut sums, mut taken) = (0.0f64, 0.0f64, [0.0f64; 2], 0.0);
+        let sea = |w: &World, i: usize| !w.traders[i].retired && w.config.transports[w.traders[i].mode].quay;
+        for day in 0..365 {
+            let spent: Vec<f64> = w.traders.iter().map(|t| t.treats()).collect();
+            w.step();
+            for (s, t) in w.settlements.iter().enumerate() {
+                let Some(k) = w.owners(s) else { continue };
+                came += t.groups[k].earns * t.groups[k].people / 365.0;
+                let usual: f64 = w.config.tiers.iter().find(|x| x.name == w.config.ownership.as_ref().unwrap().owners).unwrap().goods.iter().map(|(g, n)| n * w.price(s, w.config.good_index(g).unwrap())).sum();
+                plenty += t.groups[k].purse / usual.max(1e-9) / 365.0;
+                heads += t.groups[k].people / 365.0;
+            }
+            for i in (0..w.traders.len()).filter(|&i| sea(&w, i)) {
+                taken += (w.traders[i].treats() - spent.get(i).copied().unwrap_or(0.0)).max(0.0) / 365.0;
+                if day % 30 == 0 {
+                    let (t, c) = (&w.traders[i], &w.config.traders);
+                    let keeps = (2.0 * c.starting_cash).max(w.config.transports[t.mode].capacity * c.capital_per_load * 1.5);
+                    let load: f64 = t.lots().map(|(_, n, paid)| n * paid).sum();
+                    ships += 1.0;
+                    at_most += f64::from(u8::from(t.cash + load >= 0.9 * keeps));
+                    sums = [sums[0] + t.cash, sums[1] + load];
+                }
+            }
+        }
+        let food = |g: usize| w.config.goods[g].food > 0.0;
+        let now: f64 = (0..w.config.goods.len()).filter(|&g| food(g)).map(|g| w.totals.spent[1][g]).sum();
+        let all: f64 = w.totals.spent[1].iter().sum();
+        let sum = [now, all - now, w.totals.spent_services[1]];
+        if [1, 4, 6, 9].contains(&year) {
+            let [f, g, v]: [f64; 3] = std::array::from_fn(|k| (sum[k] - before[k]) / 365.0);
+            println!("{:<6}owners, coin a day: {came:.0} comes in; food {f:.0}, goods {g:.0}, services {v:.0}; {heads:.0} heads, buying more once they hold {:.0} days' usual goods, and hold {:.0} for each", year + 1, w.config.people.comfort_plenty, plenty / heads);
+            println!("{:<6}ships: {:.0}, each with {:.0} coin and a load that cost {:.0}; {:.0}% near or over what they may keep; {taken:.0} coin a day taken out for owners; coin lying where nobody lives abroad {:.0}", year + 1, ships / 13.0, sums[0] / ships.max(1.0), sums[1] / ships.max(1.0), 100.0 * at_most / ships.max(1.0), w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| t.household_cash).sum::<f64>());
+        }
+        before = sum;
     }
 }
