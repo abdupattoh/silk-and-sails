@@ -10,7 +10,7 @@ D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and
 
 v0.30.489. From Earle's book, which the owner opened the way to. Merchants' coin may fall below nothing by what they owe abroad; the market there holds it, so no coin is made. What they owe does not count against their town's coin when it sets prices. Left out: interest, bad debts, and that a few great houses held most of it.
 
-**After R-130:** the forecast failed for the first ten years. Coin abroad went from 26% at the opening to 34 in two years, for 21 without it, and then fell to 30 while it rose to 37 without. **Foreseen before the run to 1730 (R-131, 4 maps):** with the shock past, London no lower than without it, other needs up 2 points or more, hunger the same or less. If not, it stays off.
+**After R-130:** the forecast failed for the first ten years. Coin abroad went from 26% at the opening to 34 in two years, for 21 without it, and then fell to 30 while it rose to 37 without. **Foreseen before the run to 1730 (R-131, 4 maps):** with the shock past, London no lower than without it, other needs up 2 points or more, hunger the same or less. If not, it stays off. **Came:** London 1.6 points lower and other needs 2.1 lower, so it stays off. R-130 and R-131 ran, on both sides, with merchants' debts left out of prices everywhere, which changed the older worlds a little; since v0.30.491 only where credit is on.
 
 ### D-133 (Merchants order cargoes from abroad)
 
