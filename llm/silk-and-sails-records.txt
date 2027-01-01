@@ -1,8 +1,8 @@
-Version: v0.30.461
+Version: v0.30.462
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (278):
+Files here (280):
   .gitignore
   .ignore
   assets/README.md
@@ -173,6 +173,8 @@ Files here (278):
   trials/britain/h_rents_by_date.toml
   trials/britain/i_raw_cotton.toml
   trials/britain/l_cloth_sold_by_date.toml
+  trials/britain/q_plague_before_1480.toml
+  trials/britain/r_plague_in_villages_too.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -3671,9 +3673,14 @@ wanted = "How often villages and towns were struck in Devon and Essex, by size (
 
 [hatcher-1986]
 cite = "John Hatcher, 'Mortality in the fifteenth century: some new evidence', Economic History Review 39 (1986), pages 19 to 38"
-read = "unseen"
-gives = "Nothing yet."
-wanted = "Deaths each year among the monks of Christ Church, Canterbury, 1395 to 1505, and which were plague years, for Q-098"
+read = "full"
+gives = "Read whole, from a copy of the owner's. The monks of Christ Church, Canterbury, 1395 to 1505, 75 to 95 at a time. Deaths 33.12 in 1,000 a year; above 40 in 27 years; under 20 in the 1420s, 20 to 30 to 1450, mostly above 30 after. Worst years 1457 (189), 1471 (139) and 1485, the sweat (116). Plague 16% of deaths at the least, over 20% in all likelihood, all epidemics near a third (page 29). Years of plague in the house, by Figure 2: 1413, 1419-21, 1431, 1447, 1457, 1465, 1467, 1470-71, 1487, 1501, 1505, and an unnamed epidemic in 1435. Life left at 20: 32.2 years for those who came 1405 to 1430, 23.8 for 1445 to 1470. Canterbury had some 4,000 to 5,000 people. His warning: exact, but not typical."
+
+[creighton-1891]
+cite = "Charles Creighton, A History of Epidemics in Britain, volume 1, from A.D. 664 to the extinction of plague (Cambridge, 1891)"
+url = "https://github.com/GITenberg/A-History-of-Epidemics-in-Britain--Volume-I-of-II-from-A.D.-664-to-the-Extinction-of-Plague_42686"
+read = "full"
+gives = "Pages 218 to 233 read, not the rest. Plague from 1400 to 1485 by chronicle, letter and Parliament's rolls. Beyond London: 1405-07 (in the homes of the peasantry too), 1413, 1418-21 (the north, Norfolk), 1439 (universal), 1448-54 (Oxford, Westminster, Reading, London), 1464-67 (all England), 1471-72 (no borough free of it), 1478-79. London alone: 1426, 1433-34, 1437. 1427 was influenza. After 1439 more and more a disease of towns. An old book: the dates are from its sources, its views of disease are out of date."
 
 [hatcher-1977]
 cite = "John Hatcher, Plague, Population and the English Economy 1348-1530 (London, 1977)"
@@ -40728,7 +40735,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over k or l (D-097, R-091). n: growers leave room for meat and dairy, over m (D-100). o: plague in waves by size of place, in place of plague by load (D-104). p: room in the cellar for meat, over m (Q-088). bundle.txt lists what lies under the newest of them, for tools that take files in turn. b to d, h, i, l, o and p have no long run"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over k or l (D-097, R-091). n: growers leave room for meat and dairy, over m (D-100). o: plague in waves by size of place, in place of plague by load (D-104). p: room in the cellar for meat, over m (Q-088). bundle.txt lists what lies under the newest of them, for tools that take files in turn. q: plague before 1480, twice as often and in nearly every town, over o; r: in villages too, over q (Q-098, D-110). b to d, h, i, l and o to r have no long run"
 
 [[trial]]
 file = "farming/"
@@ -43975,6 +43982,57 @@ cotton = { price = 1.0, price_by_year = [[1784, 3.4], [1812, 1.13], [1832, 0.56]
 name = "Amsterdam & Seville"
 [outside.goods]
 cloth = { daily_by_year = [[1403, 23.5], [1408, 21.6], [1413, 18.5], [1423, 27.4], [1443, 38.4], [1463, 19.8], [1478, 34.4], [1498, 42.6], [1508, 57.8], [1518, 61.4], [1538, 74.4], [1548, 92.1], [1553, 86.2]] }
+
+===== FILE: trials/britain/q_plague_before_1480.toml =====
+
+# Plague as it came before 1480: twice as often as later, and to nearly every town (Q-098, D-110).
+# Lay over o_plague_in_waves.toml, whose own waves then begin in 1480.
+#
+# per_year: eight outbreaks went beyond London between 1400 and 1485: 1405-07, 1413, 1418-21, 1439,
+# 1448-54, 1464-67, 1471-72 and 1478-79, one in 10.75 years [ref: creighton-1891, pages 220 to 233].
+# Canterbury, a town of some 4,000 to 5,000, had ten from 1413 to 1505, one in 9.3 years
+# [ref: hatcher-1986, Figure 2, outbreaks a year or two apart taken as one].
+# waves: so a town of that size had it in nearly every outbreak: 1. In 1471 a traveller heard of no
+# borough town free of it [ref: creighton-1891, pages 225 to 233]. Places under 2,500 as after 1543, for want
+# of any count: THE LOW READING. r_plague_in_villages_too.toml has the high one.
+# wave_days: those eight lasted 3.0 years on average.
+# extra_deaths: plague was 16% at the least, and over 20% in all likelihood, of the monks' deaths, which were
+# 33.12 in 1,000 a year [ref: hatcher-1986, pages 29 and 32]. So 18% is 6.0 a year, and 55 for each of the
+# ten outbreaks: 0.23 a year for 90 days is 5.5%. Well fed men who shut the sick away.
+# until_year: in the 1480s the sweat comes, and the records of Tudor times begin.
+#
+# Guesses: that the chronicles name all wide outbreaks, and that Canterbury, on the road to Dover, was
+# no worse than others.
+# Set before any run (D-060). Foreseen: more plague than o alone, but still far less than the
+# 9 in 1,000 by which births outrun other deaths here, so people still grow too fast.
+[[event]]
+name = "pestilence"
+per_year = 0.093
+waves = [[0.0, 0.055, 0.055], [1000.0, 0.13, 0.20], [2500.0, 1.0, 1.0]]
+wave_days = 1100
+days = 90
+radius_tiles = 0.0
+extra_deaths = 0.23
+past_care = true
+until_year = 1480
+
+[[event]]
+name = "plague"
+from_year = 1480
+
+===== FILE: trials/britain/r_plague_in_villages_too.toml =====
+
+# The high reading of plague before 1480: villages too (Q-098, D-110). Lay over q_plague_before_1480.toml.
+#
+# Of the eight outbreaks two are said to have been in the homes of the peasantry or "universal": 1405-07
+# and 1439 [ref: creighton-1891, pages 220 to 233]. Taken at its word that is every village in two of
+# eight, and 5.5% of them in the other six: 0.25 + 0.75 x 0.055 = 0.29. Each wave here has that chance,
+# though in truth it was two great waves and six small. Market towns: struck as the larger towns were.
+#
+# Set before any run (D-060), to see whether even this could hold people where England's were. Foreseen: no.
+[[event]]
+name = "pestilence"
+waves = [[0.0, 0.29, 0.29], [1000.0, 1.0, 1.0]]
 
 ===== FILE: trials/bulk_ships.toml =====
 

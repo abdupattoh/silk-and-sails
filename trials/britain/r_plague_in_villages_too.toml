@@ -1,0 +1,11 @@
+# The high reading of plague before 1480: villages too (Q-098, D-110). Lay over q_plague_before_1480.toml.
+#
+# Of the eight outbreaks two are said to have been in the homes of the peasantry or "universal": 1405-07
+# and 1439 [ref: creighton-1891, pages 220 to 233]. Taken at its word that is every village in two of
+# eight, and 5.5% of them in the other six: 0.25 + 0.75 x 0.055 = 0.29. Each wave here has that chance,
+# though in truth it was two great waves and six small. Market towns: struck as the larger towns were.
+#
+# Set before any run (D-060), to see whether even this could hold people where England's were. Foreseen: no.
+[[event]]
+name = "pestilence"
+waves = [[0.0, 0.29, 0.29], [1000.0, 1.0, 1.0]]

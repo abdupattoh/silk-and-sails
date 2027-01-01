@@ -505,9 +505,14 @@ wanted = "How often villages and towns were struck in Devon and Essex, by size (
 
 [hatcher-1986]
 cite = "John Hatcher, 'Mortality in the fifteenth century: some new evidence', Economic History Review 39 (1986), pages 19 to 38"
-read = "unseen"
-gives = "Nothing yet."
-wanted = "Deaths each year among the monks of Christ Church, Canterbury, 1395 to 1505, and which were plague years, for Q-098"
+read = "full"
+gives = "Read whole, from a copy of the owner's. The monks of Christ Church, Canterbury, 1395 to 1505, 75 to 95 at a time. Deaths 33.12 in 1,000 a year; above 40 in 27 years; under 20 in the 1420s, 20 to 30 to 1450, mostly above 30 after. Worst years 1457 (189), 1471 (139) and 1485, the sweat (116). Plague 16% of deaths at the least, over 20% in all likelihood, all epidemics near a third (page 29). Years of plague in the house, by Figure 2: 1413, 1419-21, 1431, 1447, 1457, 1465, 1467, 1470-71, 1487, 1501, 1505, and an unnamed epidemic in 1435. Life left at 20: 32.2 years for those who came 1405 to 1430, 23.8 for 1445 to 1470. Canterbury had some 4,000 to 5,000 people. His warning: exact, but not typical."
+
+[creighton-1891]
+cite = "Charles Creighton, A History of Epidemics in Britain, volume 1, from A.D. 664 to the extinction of plague (Cambridge, 1891)"
+url = "https://github.com/GITenberg/A-History-of-Epidemics-in-Britain--Volume-I-of-II-from-A.D.-664-to-the-Extinction-of-Plague_42686"
+read = "full"
+gives = "Pages 218 to 233 read, not the rest. Plague from 1400 to 1485 by chronicle, letter and Parliament's rolls. Beyond London: 1405-07 (in the homes of the peasantry too), 1413, 1418-21 (the north, Norfolk), 1439 (universal), 1448-54 (Oxford, Westminster, Reading, London), 1464-67 (all England), 1471-72 (no borough free of it), 1478-79. London alone: 1426, 1433-34, 1437. 1427 was influenza. After 1439 more and more a disease of towns. An old book: the dates are from its sources, its views of disease are out of date."
 
 [hatcher-1977]
 cite = "John Hatcher, Plague, Population and the English Economy 1348-1530 (London, 1977)"

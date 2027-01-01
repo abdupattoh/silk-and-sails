@@ -1,4 +1,4 @@
-Version: v0.30.461
+Version: v0.30.462
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -164,7 +164,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (278). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (280). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -335,6 +335,8 @@ Not here, but in llm/silk-and-sails-records.txt (278). They exist, and are not m
   trials/britain/h_rents_by_date.toml
   trials/britain/i_raw_cotton.toml
   trials/britain/l_cloth_sold_by_date.toml
+  trials/britain/q_plague_before_1480.toml
+  trials/britain/r_plague_in_villages_too.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
