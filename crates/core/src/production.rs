@@ -175,8 +175,13 @@ impl World {
             let food = self.config.goods[output].food;
             let sheaves = if food > 0.0 { self.cart_tithe(s, w, output, units) } else { 0.0 };
             let own = (units * self.config.market.own_food).min(units - sheaves);
-            let kept = if food > 0.0 { own.min(self.settlements[s].groups[w].people * self.config.goods[output].own_share / food) } else { 0.0 };
-            self.settlements[s].groups[w].kept = (output, kept);
+            // What was left at their table yesterday is eaten before more is set by.
+            let left = match self.settlements[s].groups[w].kept {
+                (g, n) if g == output && self.config.people.growers_eat_alike => n,
+                _ => 0.0,
+            };
+            let kept = if food > 0.0 { own.min((self.settlements[s].groups[w].people * self.config.goods[output].own_share / food - left).max(0.0)) } else { 0.0 };
+            self.settlements[s].groups[w].kept = (output, kept + left);
             // Counted as earned, or growing your own would look like poor work.
             self.settlements[s].groups[w].takings += kept * price;
             // Masters and yeomen eat at the table of the trades they live from.
@@ -324,7 +329,10 @@ impl World {
 
             // Meals first, always from whichever food is cheapest right now.
             let wanted = count * meals;
-            let mut eaten = own_store.min(wanted * self.config.goods[grown].own_share);
+            // Room is left for what others eat beside bread.
+            let alike = self.config.people.growers_eat_alike && self.config.goods[grown].own_share >= 1.0;
+            let liked: f64 = if alike { tier.diet_ids.iter().filter(|x| x.0 != grown).map(|x| x.1).sum() } else { 0.0 };
+            let mut eaten = own_store.min(wanted * self.config.goods[grown].own_share * (1.0 - liked - if alike { garden } else { 0.0 }).max(0.0));
             let own_part = if self.config.goods[grown].own_share < 1.0 { eaten } else { 0.0 };
             if eaten > 0.0 {
                 own_store -= eaten;
@@ -347,6 +355,16 @@ impl World {
                 meals_of[g] += got * self.config.goods[g].food;
                 self.totals.eaten[g] += got;
                 self.totals.spent[usize::from(owning)][g] += spent;
+            }
+            // What they could not or would not buy comes from their own store.
+            let rest = if alike { own_store.min(wanted - eaten).max(0.0) } else { 0.0 };
+            if rest > 0.0 {
+                own_store -= rest;
+                eaten += rest;
+                at_home += rest;
+                meals_of[grown] += rest;
+                self.totals.eaten[grown] += rest / self.config.goods[grown].food;
+                self.totals.spent[usize::from(owning)][grown] += rest / self.config.goods[grown].food * self.price(s, grown);
             }
             while wanted - eaten > 1e-6 {
                 let level = self.money_level(s);
@@ -407,6 +425,9 @@ impl World {
             let for_services = set_by.unwrap_or(budget.max(0.0) * self.config.labour.service_budget);
             let paid = self.buy_services(s, w, t, count, more, for_services, &mut service);
             self.totals.spent_services[usize::from(owning)] += paid;
+        }
+        if self.config.people.growers_eat_alike && own_store > 0.0 {
+            self.settlements[s].groups[w].kept = (grown, own_store / self.config.goods[grown].food);
         }
         self.settlements[s].groups[w].fed = if own_wanted > 0.0 { own_eaten / own_wanted } else { 1.0 };
         }
@@ -567,6 +588,9 @@ impl World {
         if owners.kept.1 > 0.0 && owners.kept.0 != g {
             return 0.0;
         }
+        // No more than a day's meals, with what was left over yesterday.
+        let room = owners.people / self.config.goods[g].food - owners.kept.1;
+        let taken = if self.config.people.growers_eat_alike { taken.min(room.max(0.0)) } else { taken };
         owners.kept = (g, owners.kept.1 + taken);
         owners.takings += taken * price;
         taken
@@ -639,6 +663,52 @@ impl World {
     pub(crate) fn kept_back(&self, site: &Site) -> f64 {
         let size = site.capacity.min(site.made * self.config.market.reserve_output);
         reserve(&self.config, site.recipe, size)
+    }
+}
+
+#[cfg(test)]
+mod own_table {
+    use crate::{config::Config, World};
+
+    /// Meals of salted fish and grain a village's grain growers eat in a day out
+    /// of a full barn, and days of food left in it.
+    fn day(alike: bool, fish: f64) -> (f64, f64, f64) {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.policies.lent_days = 0;
+        c.people.growers_eat_alike = alike;
+        let salted = c.goods.iter().position(|g| g.name == "salted fish").unwrap();
+        for tier in &mut c.tiers {
+            tier.diet_ids = vec![(salted, 0.2)];
+            // Salted fish is an everyday good as well, which is not asked here.
+            tier.good_ids.clear();
+        }
+        let mut w = World::new(c);
+        let grain = w.config.good_index("grain").unwrap();
+        let s = (0..w.settlements.len()).find(|&s| w.settlements[s].outside.is_none() && w.settlements[s].sites.iter().any(|x| w.config.recipes[x.recipe].output_id == grain)).unwrap();
+        let farm = w.settlements[s].sites.iter().position(|x| w.config.recipes[x.recipe].output_id == grain).unwrap();
+        let food = w.config.goods[grain].food;
+        for (i, group) in w.settlements[s].groups.iter_mut().enumerate() {
+            group.people = if i == farm { 10.0 } else { 0.0 };
+            group.purse = group.people * 1e4;
+            group.kept = (grain, group.people / food);
+        }
+        w.settlements[s].household_cash = 1e5;
+        (w.settlements[s].stock[salted], w.settlements[s].stock[grain]) = (fish, 1e4);
+        let before = (w.totals.eaten[salted], w.totals.eaten[grain]);
+        w.consume(s);
+        let eaten = |g: usize, was: f64| (w.totals.eaten[g] - was) * w.config.goods[g].food / 10.0;
+        (eaten(salted, before.0), eaten(grain, before.1), w.settlements[s].groups[farm].kept.1 * food / 10.0)
+    }
+
+    #[test]
+    fn growers_leave_room_for_what_others_eat() {
+        let (off, on, none) = (day(false, 1e4), day(true, 1e4), day(true, 0.0));
+        assert!(off.0 < 1e-9 && off.2 == 0.0, "{off:?}");
+        // What they buy stays in the barn for tomorrow, and nobody eats more.
+        assert!(on.0 > 0.01 && (on.0 - on.2).abs() < 1e-6 && (on.0 + on.1 - off.1).abs() < 1e-6, "{on:?} {off:?}");
+        // With nothing to buy they eat their own, as before.
+        assert!(none.0 == 0.0 && none.2 < 1e-9 && (none.1 - off.1).abs() < 1e-6, "{none:?} {off:?}");
     }
 }
 

@@ -1348,6 +1348,12 @@ stands_for = "People held to their customary bread, beer and meat until the pric
 higher = "Diets hold longer."
 basis = "guess"
 
+["people.growers_eat_alike"]
+what = "Those who grow food leave room at their own table for the foods all people like (`tier.diet`) and for the garden, and keep what they do not eat for the next day."
+stands_for = "Farm families ate cheese, bacon and beans beside their bread, and did not live on grain because it was theirs."
+higher = "On: growers buy meat and fish as others do, and sell more of their grain."
+basis = "broad"
+
 ["people.alms"]
 what = "Alms to the poor."
 stands_for = "Church teaching, guild chests, almshouses and gifts at the door. Beggars and poorhouses are not drawn apart yet (Q-058)."

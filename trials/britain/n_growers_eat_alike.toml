@@ -1,0 +1,17 @@
+# Growers leave room at their own table for meat and dairy, as others eat (D-100, Q-091). Lay over
+# m_only_food_kept_back.toml and all it lies on. Without a `diet` in the tiers it does next to nothing.
+#
+# Why: growers ate their own grain first, all they needed, so 32% of the meat and dairy people would
+# have had at market was passed over by people already full (2 maps, 1418-20). The table of what
+# England ate has animal foods at 17% of calories [ref: broadberry-2010, Table 19], for all ranks as one.
+# What they leave of their grain is kept for the next day, and the rest of the crop is sold.
+#
+# Guess: growers had the same share as others. Those with a cow may have had more, labourers less.
+#
+# Set before any long run (D-060), but not blind. Seen first in a short test, 2 maps to 1420, over k:
+# meat 8 to 12% of meals, wool 59 to 78 units a day, those with the herds 21 to 28 in 100 people.
+# Foreseen over centuries: more wool and so more cloth made, less meat spoiled; more people on the
+# land than without it, which is the wrong way, as a day with herds feeds fewer than one at the plough;
+# and for the same reason somewhat fewer people.
+[people]
+growers_eat_alike = true

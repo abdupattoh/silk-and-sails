@@ -724,6 +724,10 @@ pub struct People {
     /// before less of it is eaten.
     #[serde(default = "two")]
     pub diet_dearer: f64,
+    /// Growers leave room at their own table for the foods all people like, as
+    /// `tier.diet` has them, and keep what they do not eat for the next day.
+    #[serde(default)]
+    pub growers_eat_alike: bool,
     /// Share of a house's cost that a household with no coin for it can save by
     /// cutting and building themselves.
     #[serde(default)]
