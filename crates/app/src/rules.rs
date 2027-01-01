@@ -76,7 +76,7 @@ impl Topic {
             Topic::Households => "They eat first, then buy other things. Food decides births and deaths.",
             Topic::Moving => "Hungry households move to better fed towns if they can pay.",
             Topic::Founding => "Now and then a party with coin enough settles new land.",
-            Topic::Traders => "Each buys where goods seem cheap and carries them where they seem dear.",
+            Topic::Traders => "Each buys where goods seem cheap and carries them where they seem expensive.",
             Topic::Transport => "Vehicles differ in load, speed, cost and where they can go.",
             Topic::Roads => "Much travel wears in ways that make journeys quicker.",
             Topic::Crowding => "Only so many loads can be handled each day.",
@@ -345,7 +345,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
         }
         Topic::Households => {
             ui.label("A town's people are divided by trade, one for each of its industries. A share of each trade's people work, and it makes only as much as they can. It earns what its industry sells beyond the cost of inputs; part of that goes round the whole town, as lodging and odd jobs do, and the rest is the trade's own.");
-            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is dear), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more, judged after the lords' rent and tithe.");
+            ui.label("Each trade buys from its own purse: food first, whichever is cheapest for what it feeds (grain can be boiled as porridge when bread is expensive), then other goods, in tiers of richer and poorer households. Those with coin to spare buy more of them than usual. Every few weeks some leave poorly paid trades for those that could pay them more, judged after the lords' rent and tithe.");
             ui.label("Services, such as servants and inns, are bought with coin left after goods, and cannot be stored or carried. A serving costs so many meals. People take up the work as it is wanted, first those with no room to work in their own trade.");
             ui.label("In each town the owners are one household of their own. They take dealers' profits, what traders spend and pay for vehicles, and a share of what workshops and land earn; they stake new traders. Lords take rent from what the land yields.");
             ui.label("Owners put spare coin into what the town is short of: stalls and berths where traders are turned away, store room where stores are full, and larger workshops where one is full of hands and would repay them. What they add to stores and workshops wears away. They also pay for better gear, one upgrade at a time, where it would repay them; that lasts.");

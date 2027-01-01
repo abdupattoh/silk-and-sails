@@ -93,7 +93,7 @@ fn why(w: &World, g: usize, sent: &[f64], got: &[f64], from_sea: f64, to_sea: f6
     let paid = |of: &[f64]| of.iter().enumerate().filter(|x| *x.1 > 0.0).map(|(s, n)| n * w.price(s, g)).sum::<f64>() / total;
     let gap = paid(got) / paid(sent).max(1e-9) - 1.0;
     if gap >= 0.1 {
-        format!("{reason} It is {} dearer where it goes.", percent(gap))
+        format!("{reason} It is {} more expensive where it goes.", percent(gap))
     } else {
         reason
     }

@@ -362,7 +362,7 @@ fn stories(ui: &mut egui::Ui, w: &World, town: Option<usize>, good: usize, from:
     let name = &w.config.goods[good].name;
     ui.label(format!("Price of {name} across the towns (pick the good under Controls)"));
     let price = |i: usize| snaps.iter().filter_map(|s| Some([at(s.day), crate::real::price(&w.config, good, s.price.get(good)?[i])])).collect::<Vec<_>>();
-    lines(ui, "price spread", vec![("dear tenth".to_string(), hex(SERIES[5]), price(2)), ("mean".to_string(), ink, price(1)), ("cheap tenth".to_string(), hex(SERIES[0]), price(0))]);
+    lines(ui, "price spread", vec![("expensive tenth".to_string(), hex(SERIES[5]), price(2)), ("mean".to_string(), ink, price(1)), ("cheap tenth".to_string(), hex(SERIES[0]), price(0))]);
 
     // Only where there is more than one way to make a thing.
     for (g, made) in w.config.goods.iter().enumerate() {
@@ -621,7 +621,7 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
         Card {
             title: "Market swings",
             headline: format!("{swing:.0}% a day"),
-            status: format!("{}: {:.1}x from cheap to dear towns", c.goods[good].name, high / low.max(1e-9)),
+            status: format!("{}: {:.1}x between cheap and expensive towns", c.goods[good].name, high / low.max(1e-9)),
             rows: [row("Mean price", format!("{:.1} a {}", crate::real::price(c, good, mean_price), crate::real::priced(c, good))), row("Towns compared", prices.len().to_string()), row("Scarce", if scarce.is_empty() { "nothing".into() } else { scarce.join(", ") })],
             line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
         },

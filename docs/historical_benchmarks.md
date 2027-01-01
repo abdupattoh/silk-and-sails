@@ -309,7 +309,7 @@ One check on them all is opened: how fast people grew. England lost 0.18% a year
 
 ### 8.5 Shown on the charts, not judged
 
-Drawn since v0.30.463 (D-111), each with the reason no run is held to it. The numbers are in
+Drawn since v0.30.463 (D-111), each with the reason no run is held to it. Since v0.30.465 pay, growth, births, deaths and people are also lines through the years, and cloth, metals with coal, and the price of wheat are new (D-113). The numbers are in
 [historical_benchmarks.toml](historical_benchmarks.toml).
 
 | Measure | What the sources have for England | Why not judged |

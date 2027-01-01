@@ -6,6 +6,18 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-113 (History as lines through time)
+
+The owner: "Change "People, against the start" to "ratio of population from beginning" and make sure there is a colored line at 1 - that is what is being compared against. And sadly, my request for more historical graphs was a little frustrating because I guess there is not more historical info? Did we choose the wrong graphs? Or create an issue to get more history for them... does it exist?!"
+
+**It exists, and we had not fetched it.** The charts of D-111 (More charts against history) drew a handful of dots from papers we had read for other ends. Runs of figures were open all along: people of England year by year and output by trade from 1270 [ref: boe-millennium]; births and deaths every five years from 1541 [ref: wrigley-schofield-1981]; prices and pay year by year from 1209 [ref: clark-agprice] [ref: clark-2005].
+
+**Built:** `series` in `historical_benchmarks.toml`, drawn as a broken line; means of five years, as ours are. A violet line at 1 on every chart against the start. Where figures grow over twentyfold each step up is a multiple, or all before 1750 would lie flat. Charts for which history has nothing (grain between towns, who holds coin, for England) are left out of that region.
+
+**No range was changed.** But the run of births stands near 40 from 1780 to 1830, above our range of 32 to 37, which has no source (mark P). That is put to the owner: Q-102 (Births above our range).
+
+**Still wanted:** issue on GitHub and Q-100 (What else to chart).
+
 ### D-112 (A history for each map)
 
 Found when R-098 (Plague before 1480) gave all eight maps nearly the same losses in the same years. `Rng::keyed(seed, parts)` mixes the day into the seed with `^` before it stirs it, and our maps have seeds 1 to 8: so map 2 draws on day 5,393 what map 1 drew on day 5,392 or so. Every map of a run met each wave of plague, war and fire within a fortnight of the others. The maps were eight lands with one history. `--lucks` used seeds of 1,001, 1,002 and so on, which are shifted alike, by up to some years.

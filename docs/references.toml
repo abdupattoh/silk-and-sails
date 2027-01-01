@@ -39,6 +39,20 @@ read = "full"
 gives = "Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through."
 wanted = "The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page"
 
+[boe-millennium]
+cite = "Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), sheets A1 and A4; for England to 1870 from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015)"
+url = "https://github.com/owid/owid-datasets/tree/master/datasets/GDP%20in%20England%20(using%20BoE%2C%202017)"
+read = "secondhand"
+gives = "Year by year from 1270: people of England, income a head, and output of textiles and leather, of metals and mining, and of other industries. Read from the copies kept by Our World in Data. Its people agree with [ref: broadberry-2011] to the last figure in 1400 and 1450. Between counts it is filled in evenly."
+wanted = "The Bank's own workbook, for its sheets on farming, services, prices and trade: www.bankofengland.co.uk/statistics/research-datasets"
+
+[wrigley-schofield-1981]
+cite = "E. A. Wrigley and R. S. Schofield, The Population History of England, 1541-1871: A Reconstruction (London, 1981)"
+url = "https://github.com/owid/owid-datasets/tree/master/datasets"
+read = "secondhand"
+gives = "Births and deaths in 1,000 for every fifth year from 1541 to 1861. Births 39.8 in 1541, 33.6 in 1601, 33.1 in 1701, 41.9 in 1816 and 36.2 in 1861; deaths 29.4, 24.6, 26.5, 25.5 and 21.9, with 33.3 in 1556 and 35.4 in 1681. Read from the copy kept by Our World in Data, which has Mitchell's figures after 1861."
+wanted = "Its later rates of 1997, in English Population History from Family Reconstitution, Table A9.1"
+
 [broadberry-2011]
 cite = "Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011"
 url = "https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf"

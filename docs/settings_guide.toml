@@ -155,7 +155,7 @@ basis = "broad"
 ["good.base_price"]
 what = "The usual price, before scarcity and wealth move it."
 stands_for = "Stands for all it usually took to make and bring the good: labour, land, materials and skill. Only the ratios between goods matter."
-higher = "Dearer against other goods."
+higher = "More expensive against other goods."
 basis = "broad"
 
 ["good.spoil"]
@@ -213,7 +213,7 @@ basis = "broad"
 
 ["recipe.substitutes"]
 what = "Goods that can stand in for an input, and how many do for one."
-stands_for = "Makers used what was at hand, such as other fuels where charcoal was dear."
+stands_for = "Makers used what was at hand, such as other fuels where charcoal was expensive."
 basis = "broad"
 
 ["recipe.land"]
@@ -314,7 +314,7 @@ basis = "guess"
 ["recipe.upgrade.materials"]
 what = "Goods needed for each unit of daily capacity."
 stands_for = "Timber, iron and brick for mills, drains and engines."
-higher = "Slower uptake where materials are dear."
+higher = "Slower uptake where materials are expensive."
 basis = "guess"
 
 ["labour.workforce"]
@@ -378,7 +378,7 @@ basis = "sourced"
 ["labour.crowd_by_ground"]
 what = "Hands crowd only the kind of ground they work. Otherwise all field hands of a place count together, over all its dry land."
 stands_for = "Ploughmen crowd the arable and not the sheep on the hills. From the 1450s to the 1650s animal products grew cheaper against crops in England, and wool did not grow scarcer."
-higher = "On: wool stays cheaper as people multiply, and grain grows dearer against it."
+higher = "On: wool stays cheaper as people multiply, and grain grows more expensive against it."
 refs = ["broadberry-2012, section 4 and Table 3"]
 basis = "broad"
 
@@ -550,7 +550,7 @@ basis = "engine"
 ["market.scarcity_max"]
 what = "Highest that want can push a price, against usual."
 stands_for = "In the worst famines grain rose to several times its usual price before people simply went without."
-higher = "Dearer famines."
+higher = "More expensive famines."
 basis = "broad"
 
 ["market.glut_from"]
@@ -604,7 +604,7 @@ basis = "guess"
 ["market.work_margin"]
 what = "Inputs may cost up to this share of what the work sells for."
 stands_for = "What a master needs over materials to live."
-higher = "Crafts bear dearer inputs."
+higher = "Crafts bear more expensive inputs."
 basis = "guess"
 
 ["market.coin_factor_min"]
@@ -615,8 +615,8 @@ basis = "guess"
 
 ["market.coin_factor_max"]
 what = "Highest a rich town's purse can push its prices."
-stands_for = "Rich ports were dear places to live. See market.coin_factor_min."
-higher = "Dearer rich towns."
+stands_for = "Rich ports were expensive places to live. See market.coin_factor_min."
+higher = "More expensive rich towns."
 basis = "guess"
 
 ["market.market_coin_per_head"]
@@ -695,7 +695,7 @@ basis = "broad"
 
 ["market.store_weighs"]
 what = "How far the stock a town lays by for winter lowers its price, from 0 (not at all) to 1 (as much as any other stock)."
-stands_for = "Everyone could see how full the barns were, and grain was cheap after a good harvest and dear before the next, though much of it was not for sale."
+stands_for = "Everyone could see how full the barns were, and grain was cheap after a good harvest and expensive before the next, though much of it was not for sale."
 higher = "Prices fall further in plenty, and climb as the barns empty."
 basis = "guess"
 
@@ -886,7 +886,7 @@ basis = "engine"
 ["merchants.freight"]
 what = "Coin to carry a unit of bulk for a day."
 stands_for = "Carriers' hire, tolls on the way and loss in transit."
-higher = "Dearer long trade."
+higher = "More expensive long trade."
 basis = "guess"
 
 ["merchants.payout_days"]
@@ -927,7 +927,7 @@ basis = "guess"
 ["provision.freight"]
 what = "Coin to carry a unit of bulk for a day."
 stands_for = "See merchants.freight."
-higher = "Dearer food in towns."
+higher = "More expensive food in towns."
 basis = "guess"
 
 ["provision.goods"]
@@ -1880,7 +1880,7 @@ basis = "guess"
 ["service.fee_meals"]
 what = "What one serving costs, in meals of the cheapest food."
 stands_for = "Day wages measured in bread, which held steadier than wages in coin."
-higher = "Dearer services."
+higher = "More expensive services."
 basis = "guess"
 
 ["service.demand"]
@@ -1898,7 +1898,7 @@ basis = "guess"
 ["service.street_fee"]
 what = "Coin a workshop pays for each load carried a kilometre through its town."
 stands_for = "Carting through crowded streets."
-higher = "Large towns are dearer to work in."
+higher = "Large towns are more expensive to work in."
 basis = "guess"
 
 ["service.houses.upkeep"]
@@ -2193,8 +2193,8 @@ basis = "engine"
 
 ["outside.goods.price_by_year"]
 what = "The price there by year, against the usual price, in place of one for all time."
-stands_for = "Goods that grew cheap or dear over a lifetime: a pound of raw cotton cost 2 shillings in 1784 and 0.6 in 1832."
-higher = "Dearer there in those years."
+stands_for = "Goods that grew cheap or expensive over a lifetime: a pound of raw cotton cost 2 shillings in 1784 and 0.6 in 1832."
+higher = "More expensive there in those years."
 basis = "engine"
 
 ["outside.goods.from_year"]

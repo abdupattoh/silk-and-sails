@@ -1,4 +1,4 @@
-Version: v0.30.464
+Version: v0.30.465
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -857,7 +857,8 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
 | Q-101 | When is a district a town | A village of our map is a district of some 15 villages. All who do not farm there count as one town, so a growing district turns into a town of 5,000 in one step, and the urban share with it | What share of a district's craftsmen lived in its market town, from the poll taxes; then mend the measure, and run again what was judged by it |
-| Q-100 | What else to chart | Eleven charts stand against history (D-111 (More charts against history)), five with a range for England | How much food a head needed in England of 1400, to judge food had; plague deaths over a whole country before 1540; meat, ale and gardens, once they are goods; figures for the mainland beside the new charts; rents and the farmland under plough, which are in [ref: broadberry-2010] but not in what the app keeps |
+| Q-102 | Births above our range | Births in England were 38 to 42 in 1,000 from 1790 to 1826 [ref: wrigley-schofield-1981], where our range runs from 32–36 in 1750 to 33–37 in 1850. The range has no source | Whether to set the births and deaths ranges anew from this run, which is the owner's to say; and whether the revised rates of 1997 differ |
+| Q-100 | What else to chart | Six of England's charts now have a line through the years (D-113 (History as lines through time)). Towns, work, food, hunger and trade still have dots or a range only | The Bank of England's workbook has farming, services, trade and prices by year [ref: boe-millennium]. Towns and work by decade; food by decade; famine deaths; wool and cloth abroad after 1553; plague deaths before 1540; everything for the mainland; meat, ale and gardens, once they are goods |
 | Q-098 | Plague and trade | Plague set our numbers, and trade set how much plague. Now waves by size and by date are built, off (D-104 (Plague in waves by size), D-110 (Plague before 1480, sourced)). Births outrun ordinary deaths by 9 in 1,000 a year here; plague takes 1 to 3 of it, villages or not (R-099, R-100), where England shrank to 1450 | What held people down from 1400 to 1450? Hatcher finds deaths worst after 1450, not before [ref: hatcher-2003, page 97]. Fewer births is the other answer [ref: poos-1991]. River landings count as ports in the plague rule and should not |
 | Q-099 | How many carters | The speed side is settled: 22% faster, no more to be had this way (D-108 (Faster builds, same world)). Our England has 2,450 to 3,700 carriers for 450,000 people; 2% of working men in 1601 [ref: campop-services] would be some 2,700 | A count for about 1400, which was likely lower |
 | Q-091 | Why so little meat | 6% of meals for England's 17. Growers ate their own grain first and were full: leaving room gives 11 to 12% (D-100 (Growers leave room for meat)). The rest is price: 4.4 times the cheapest meal | At what price people really gave meat up; our limit of 3 times is a guess. R-092 was to judge the mend |
@@ -1398,7 +1399,7 @@ One check on them all is opened: how fast people grew. England lost 0.18% a year
 
 ### 8.5 Shown on the charts, not judged
 
-Drawn since v0.30.463 (D-111), each with the reason no run is held to it. The numbers are in
+Drawn since v0.30.463 (D-111), each with the reason no run is held to it. Since v0.30.465 pay, growth, births, deaths and people are also lines through the years, and cloth, metals with coal, and the price of wheat are new (D-113). The numbers are in
 [historical_benchmarks.toml](historical_benchmarks.toml).
 
 | Measure | What the sources have for England | Why not judged |
@@ -6497,6 +6498,9 @@ pub struct Set {
     /// Year and value, as studies have it.
     #[serde(default)]
     pub readings: Vec<(i64, f64, Mark)>,
+    /// Year and value, a run through time.
+    #[serde(default)]
+    pub series: Vec<(i64, f64)>,
 }
 
 impl Set {
@@ -6513,9 +6517,14 @@ impl Set {
         all
     }
 
+    /// Whether there is anything to draw.
+    pub fn told(&self) -> bool {
+        self.end().is_some()
+    }
+
     /// The last year anything is told of.
     pub fn end(&self) -> Option<f64> {
-        self.bands.last().map(|b| b.0).max(self.readings.last().map(|r| r.0)).map(|year| year as f64)
+        self.bands.last().map(|b| b.0).max(self.readings.last().map(|r| r.0)).max(self.series.last().map(|x| x.0)).map(|year| year as f64)
     }
 
     /// The band in a year, straight between two dates; none outside them.
@@ -6562,7 +6571,8 @@ impl Benchmark {
             let year = w.config.scenery.year as f64;
             // Where nothing is judged, by what the study found.
             let read: Vec<(i64, f64, f64)> = s.readings.iter().map(|r| (r.0, r.1, r.1)).collect();
-            s.at(year).or_else(|| along(&read, year))
+            let run: Vec<(i64, f64, f64)> = s.series.iter().map(|x| (x.0, x.1, x.1)).collect();
+            s.at(year).or_else(|| along(&run, year)).or_else(|| along(&read, year))
         });
         start.map_or(1.0, |(low, high)| (low + high) / 2.0)
     }
@@ -6610,6 +6620,13 @@ impl World {
                 let each = kg / self.head() / 1000.0;
                 Box::new(move |s| s.abroad.get(g).copied().unwrap_or(0.0) * each)
             }
+            "cloth_made" | "metal_made" => {
+                let goods: &[&str] = if id == "cloth_made" { &["cloth"] } else { &["iron", "coal"] };
+                let worth = |r: &crate::config::Recipe| if goods.contains(&r.output.as_str()) { self.config.goods[r.output_id].base_price } else { 0.0 };
+                let worth: Vec<f64> = self.config.recipes.iter().map(worth).collect();
+                Box::new(move |s| s.made_by.iter().zip(&worth).map(|(n, p)| n * p).sum())
+            }
+            "grain_price" if grain.is_some() => Box::new(move |s| grain.and_then(|g| s.price.get(g)).map_or(0.0, |p| p[1])),
             "growth" => Box::new(|s| s.world.people),
             "food_had" => Box::new(move |s| percent(s.world.fed())),
             "pay_land" => Box::new(|s| s.wide.pay[0]),
@@ -6618,6 +6635,8 @@ impl World {
         };
         let rate = matches!(id, "births" | "deaths" | "hunger" | "sickness" | "wool_abroad" | "cloth_abroad");
         let year = self.config.seasons.year_days.max(360);
+        // Running totals told as so much a day, against the first year's.
+        let made = matches!(id, "cloth_made" | "metal_made");
         let (mut out, mut from) = (Vec::new(), 0);
         let (mut sum, mut people) = (0.0, 0.0);
         let seen: Vec<(u64, f64, f64)> = self.snaps.iter().map(|s| (s.day, value(s), s.world.people)).collect();
@@ -6636,6 +6655,10 @@ impl World {
                     let years = days as f64 / year as f64;
                     out.push([self.date(x.0), 100.0 * ((x.1 / seen[from].1.max(1.0)).powf(1.0 / years) - 1.0)]);
                 }
+            } else if made {
+                if days >= year {
+                    out.push([self.date(x.0), (x.1 - seen[from].1) / days as f64]);
+                }
             } else if !rate {
                 out.push([self.date(x.0), sum / n]);
             } else if days >= year {
@@ -6643,7 +6666,11 @@ impl World {
                 out.push([self.date(x.0), 1000.0 * (x.1 - seen[from].1) / (people / n).max(1.0) * year as f64 / days as f64]);
             }
         }
-        if matches!(id, "pay_land" | "pay_town") {
+        if made {
+            let start = out.first().map_or(1.0, |x| x[1]).max(1e-9);
+            out.iter_mut().for_each(|x| x[1] /= start);
+        }
+        if matches!(id, "pay_land" | "pay_town" | "grain_price") {
             // Against the first year, as a single day's pay goes by the season.
             let first: Vec<f64> = seen.iter().take_while(|x| x.0 <= year).map(|x| x.1).collect();
             let start = first.iter().sum::<f64>() / first.len().max(1) as f64;
@@ -6661,7 +6688,7 @@ mod tests {
 
     #[test]
     fn bands_run_straight_between_their_years_and_end_with_them() {
-        let set = Set { label: String::new(), sure: Mark::O, refs: vec![], note: String::new(), silent: String::new(), bands: vec![(1400, 1.0, 2.0), (1500, 3.0, 6.0)], readings: vec![] };
+        let set = Set { label: String::new(), sure: Mark::O, refs: vec![], note: String::new(), silent: String::new(), bands: vec![(1400, 1.0, 2.0), (1500, 3.0, 6.0)], readings: vec![], series: vec![] };
         assert_eq!(set.at(1400.0), Some((1.0, 2.0)));
         assert_eq!(set.at(1450.0), Some((2.0, 4.0)));
         assert_eq!(set.at(1500.0), Some((3.0, 6.0)));
@@ -6686,6 +6713,7 @@ mod tests {
         assert!(last("hunger") + last("sickness") <= last("deaths") + 1e-9);
         assert!((50.0..=100.0).contains(&last("food_had")) && last("growth").abs() < 10.0);
         assert!((0.3..3.0).contains(&last("pay_land")) && (0.3..3.0).contains(&last("pay_town")));
+        assert!([last("cloth_made"), last("metal_made"), last("grain_price")].iter().all(|x| (0.2..5.0).contains(x)));
         // What went abroad in the years shown, by the head, from the totals.
         let (g, people) = (w.config.good_index("wool").unwrap(), w.snaps.iter().map(|s| s.world.people).sum::<f64>() / w.snaps.len() as f64);
         let sent = w.snaps.back().unwrap().abroad[g] - w.snaps[0].abroad[g];
@@ -23198,6 +23226,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-113 | History as lines through time | v0.30.465 | owner | in force | History is drawn through the years where a run of figures exists, and a chart without any is left out. A violet line at 1 on every ratio. Three new charts: price of grain, cloth made, iron and coal made |
 | D-112 | A history for each map | v0.30.463 | agent | in force | Programs that compare maps give each its own history of misfortune (`Config::on_map`). Until now all maps of a run met plague, war and fire within two weeks of the same dates, so the spreads printed before R-099 are too small. The engine and the packs are untouched |
 | D-111 | More charts against history | v0.30.463 | owner | in force | Eleven charts in place of six: growth, food had, a day's pay, deaths in bad times and goods sold abroad are new. All are shown, and one with nothing to judge it by says why |
 | D-110 | Plague before 1480, sourced | v0.30.462 | agent | trial, off | One wide outbreak in 10.75 years, near every town of 4,500 and more struck, 5.5% dead each time, from Hatcher (sent by the owner) and Creighton. Our villages are districts, with a low and a high reading |
@@ -23470,6 +23499,9 @@ Longer readings are in [readings.md](readings.md), under the same code.
 # HELD R-047-hearth-and-town-air | Country people building their own houses, then with fuel on the hearth, and with crowding and homeless deaths, over deaths dated from sources, 1400 to 1870; compare R-042 | tools/try-each.sh "- trials/hearth_fuel.toml trials/town_air.toml" target/abl/diagnose --years 470 --window 10 --at 1450,1700,1800,1870 --seeds 4 --towns all,small,large,upland,sea,river,new packs/northern_1400.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml trials/bonds/own_hands.toml
 # R-096: R-092 asked again in 40 years instead of 470, with room in the cellar for the meat (R-093).
 R-096-growers-eat-alike | Growers leave room for meat and dairy, over R-093's change with plague in waves on both sides, 8 maps, 1400 to 1440 | target/abl/scorecard trials/britain/n_growers_eat_alike.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --maps 8 --at 1430,1440
+# R-101: R-093 (Room for meat) asked again. Its eight maps shared one history of misfortune (D-112), and it is in the bundle.
+# What would change our minds: no more meat or food with it, or more hunger.
+R-101-room-for-meat-again | Room in the cellar for meat, with a history of its own for each map and plague in waves on both sides, 8 maps, 1400 to 1440; compare R-093 | target/abl/scorecard trials/britain/p_room_for_meat.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/o_plague_in_waves.toml --maps 8 --at 1430,1440
 
 ===== FILE: tools/build-fast.sh =====
 

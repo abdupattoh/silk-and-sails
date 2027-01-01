@@ -60,6 +60,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 **About right for 1601, likely too many for 1400.** Transport, seamen and boatmen with it, had 2% of men at work in 1601 [ref: campop-services]. If three in ten of 450,000 people are men at work, which is a round guess, that is 2,700, where we have 2,450 to 3,700 carriers. In 1381 all services together had 4% of men, so transport had less than that. No count for 1400 was found.
 
+### Q-102 (Births above our range)
+
+v0.30.465. Seen when the run of births was laid over our range on the chart (D-113 (History as lines through time)). Deaths fit their range well from 1600 on, but for 1681 and 1731, which were bad years. Births fit to 1780, then pass over it until about 1830. It matters for the growth after 1750, which our worlds are to match.
+
 ### Q-101 (When is a district a town)
 
 v0.30.463. Found from two sides on one day: R-098 (Plague before 1480) here, and the owner's [note](reviews/2027-01-01-plague-and-exports-461.md). `Settlement::townsfolk` leaves out farmsteads and adds up everybody else. At the opening 49 of 75 places have over 2,500 such people, though the map is meant to have some dozen towns. It sets who counts as urban, how plague picks places, and the larger graveyard of towns. England had 5.2% of people in towns of 5,000 and more in 1520.

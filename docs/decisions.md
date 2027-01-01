@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-113 | History as lines through time | v0.30.465 | owner | in force | History is drawn through the years where a run of figures exists, and a chart without any is left out. A violet line at 1 on every ratio. Three new charts: price of grain, cloth made, iron and coal made |
 | D-112 | A history for each map | v0.30.463 | agent | in force | Programs that compare maps give each its own history of misfortune (`Config::on_map`). Until now all maps of a run met plague, war and fire within two weeks of the same dates, so the spreads printed before R-099 are too small. The engine and the packs are untouched |
 | D-111 | More charts against history | v0.30.463 | owner | in force | Eleven charts in place of six: growth, food had, a day's pay, deaths in bad times and goods sold abroad are new. All are shown, and one with nothing to judge it by says why |
 | D-110 | Plague before 1480, sourced | v0.30.462 | agent | trial, off | One wide outbreak in 10.75 years, near every town of 4,500 and more struck, 5.5% dead each time, from Hatcher (sent by the owner) and Creighton. Our villages are districts, with a low and a high reading |

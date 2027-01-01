@@ -4,24 +4,29 @@
 use crate::hex;
 use crate::real::compact;
 use eframe::egui::{self, Color32, RichText, Ui};
-use egui_plot::{GridInput, GridMark, Line, PlotPoints, Points, Polygon};
+use egui_plot::{GridInput, GridMark, HLine, Line, LineStyle, PlotPoints, Points, Polygon};
 use sim_core::history::{Benchmark, Mark, Set, benchmarks};
 use sim_core::{World, guide};
 
 /// The charts, each with the figures it draws together.
-const CHARTS: [(&str, &[&str]); 11] = [
-    ("People, against the start", &["people"]),
-    ("How fast people multiply (% a year)", &["growth"]),
-    ("Food had, of what people need (%)", &["food_had"]),
-    ("What a day's pay buys, against the start", &["pay_land", "pay_town"]),
+const CHARTS: [(&str, &[&str]); 14] = [
+    ("Ratio of population from beginning", &["people"]),
+    ("Births and deaths, a year in 1,000", &["births", "deaths"]),
+    ("Ratio of what a day's pay buys from beginning", &["pay_land", "pay_town"]),
+    ("Ratio of the price of grain from beginning", &["grain_price"]),
+    ("Ratio of cloth made from beginning", &["cloth_made"]),
+    ("Ratio of iron and coal made from beginning", &["metal_made"]),
+    ("Population growth (% a year)", &["growth"]),
     ("Life in towns (% of people)", &["towns", "capital"]),
     ("What people work at (% of workers)", &["land", "industry", "services"]),
-    ("Births and deaths, a year in 1,000", &["births", "deaths"]),
-    ("Deaths in bad times, a year in 1,000", &["hunger", "sickness"]),
     ("Sold abroad, kg a person a year", &["wool_abroad", "cloth_abroad"]),
-    ("Grain, dear towns over cheap ones", &["grain_gap"]),
-    ("How unevenly households hold coin (Gini)", &["coin_gini"]),
+    ("Food eaten vs needed (%)", &["food_had"]),
+    ("Deaths of hunger and sickness, a year in 1,000", &["hunger", "sickness"]),
+    ("Grain price, expensive vs cheap towns", &["grain_gap"]),
+    ("Inequality of coin between households (Gini)", &["coin_gini"]),
 ];
+/// The line at 1, which a chart against the start is read by.
+const START: &str = "#8a3ffc";
 const COLOURS: [&str; 3] = ["#257de0", "#d9601f", "#008a6c"];
 
 /// The benchmark set beside a headline card, by the card's title.
@@ -100,7 +105,8 @@ impl Past {
         let Some(set) = self.set() else { return "no figures from history for this region yet".into() };
         let Some((low, high)) = self.band() else {
             // Nothing to be held to, but the nearest a study has is worth telling.
-            if let Some(r) = set.readings.iter().min_by(|a, b| (a.0 as f64 - self.date).abs().total_cmp(&(b.0 as f64 - self.date).abs())).filter(|_| !set.silent.is_empty()) {
+            let all = set.series.iter().copied().chain(set.readings.iter().map(|r| (r.0, r.1)));
+            if let Some(r) = all.min_by(|a, b| (a.0 as f64 - self.date).abs().total_cmp(&(b.0 as f64 - self.date).abs())).filter(|_| !set.silent.is_empty()) {
                 return format!("{} about {}: {}, not judged", set.label, r.0, told(r.1 / self.base, &self.what.unit));
             }
             return if set.silent.is_empty() { format!("{}: no figure for {:.0}", set.label, self.date) } else { format!("{}: not compared yet", set.label) };
@@ -198,7 +204,7 @@ pub fn charts(ui: &mut Ui, past: &[Past], open: &mut bool, whole: &mut bool) -> 
     }
     let mut asked = false;
     ui.horizontal_wrapped(|ui| {
-        ui.weak("Line: this world, mean of five years. Shaded: what history allows. Dots: what studies found, filled where we read the study itself. Dots with no shade are there to look at, not to be held to: under the chart is why.");
+        ui.weak("Full line: this world, mean of five years. Broken line: history through the years. Shaded: the range we hold this world to. Dots: single studies, filled where we read the study itself. The violet line at 1 is how things were at the beginning.");
     });
     ui.horizontal_wrapped(|ui| {
         ui.checkbox(whole, "show history to its end");
@@ -211,7 +217,10 @@ pub fn charts(ui: &mut Ui, past: &[Past], open: &mut bool, whole: &mut bool) -> 
     let across = if ui.available_width() < 900.0 { 1 } else { 2 };
     // All to the same year, so that one can be read under the other.
     let last = past.iter().filter_map(|p| p.set()?.end()).fold(0.0, f64::max);
-    for two in CHARTS.chunks(across) {
+    // Where a region has figures, a chart without any is left out.
+    let told_of = |ids: &[&str]| past.iter().any(|p| ids.contains(&p.what.id.as_str()) && p.set().is_some_and(Set::told));
+    let shown: Vec<(&'static str, &[&str])> = CHARTS.iter().copied().filter(|c| bare || told_of(c.1)).collect();
+    for two in shown.chunks(across) {
         ui.columns(across, |cols| {
             for (ui, (title, ids)) in cols.iter_mut().zip(two) {
                 ui.label(crate::theme::title(&style, title, 17.0));
@@ -234,6 +243,12 @@ fn round_marks(input: GridInput) -> Vec<GridMark> {
     (first..first + count).map(|n| GridMark { value: n as f64 * step, step_size: high - low }).filter(|m| m.value <= high).collect()
 }
 
+/// Lines at 0.1, 1, 10 and so on, where heights are powers of ten.
+fn multiples(input: GridInput) -> Vec<GridMark> {
+    let (low, high) = input.bounds;
+    (low.ceil() as i64..=high.floor() as i64).map(|n| GridMark { value: n as f64, step_size: high - low }).collect()
+}
+
 /// `until` is the year history ends, if all of it is asked for.
 fn chart(ui: &mut Ui, title: &'static str, drawn: &[&Past], until: Option<f64>) {
     let Some(first) = drawn.first() else { return };
@@ -247,11 +262,20 @@ fn chart(ui: &mut Ui, title: &'static str, drawn: &[&Past], until: Option<f64>) 
         if let Some(set) = p.set() {
             let years = set.joined().into_iter().map(|b| b.0 as f64).chain([start, end]);
             years.filter(|&y| in_view(y)).filter_map(|y| set.at(y)).for_each(|b| top = top.max(b.1 / p.base));
-            set.readings.iter().filter(|r| in_view(r.0 as f64)).for_each(|r| (low, top) = (low.min(r.1 / p.base), top.max(r.1 / p.base)));
+            let run = set.readings.iter().map(|r| (r.0, r.1)).chain(set.series.iter().copied());
+            run.filter(|r| in_view(r.0 as f64)).for_each(|r| (low, top) = (low.min(r.1 / p.base), top.max(r.1 / p.base)));
         }
     }
-    let (low, top) = (if low < 0.0 { low - 0.08 * (top - low) } else { 0.0 }, top.max(1e-3) * 1.08);
-    let shown = crate::graphs::plot(title, 190.0).y_grid_spacer(round_marks).y_axis_formatter(|m, _| compact(m.value)).x_axis_formatter(|m, _| format!("{:.0}", m.value)).show(ui, |plot| {
+    let ratio = drawn.iter().any(|p| p.what.against_start);
+    // What grows a hundredfold hides all that came before, unless every step
+    // up is a multiple.
+    let steep = ratio && top > 20.0;
+    let y = move |v: f64| if steep { v.max(0.1).log10() } else { v };
+    let (low, top) = if steep { (-1.0, (top * 1.3).log10()) } else { (low, top.max(if ratio { 1.0 } else { 0.0 })) };
+    let (low, top) = (if steep {
+        low
+    } else if low < 0.0 { low - 0.08 * (top - low) } else { 0.0 }, if steep { top } else { top.max(1e-3) * 1.08 });
+    let shown = crate::graphs::plot(title, 190.0).y_grid_spacer(move |input| if steep { multiples(input) } else { round_marks(input) }).y_axis_formatter(move |m, _| if steep { compact(10f64.powf(m.value)) } else { compact(m.value) }).x_axis_formatter(|m, _| format!("{:.0}", m.value)).show(ui, |plot| {
         plot.set_plot_bounds_x(start..=end);
         plot.set_plot_bounds_y(low..=top);
         for (p, colour) in drawn.iter().zip(COLOURS) {
@@ -264,24 +288,40 @@ fn chart(ui: &mut Ui, title: &'static str, drawn: &[&Past], until: Option<f64>) 
             years.dedup();
             for two in years.windows(2) {
                 let (Some(a), Some(b)) = (set.at(two[0]), set.at(two[1])) else { continue };
-                let corners = vec![[two[0], a.0 / p.base], [two[1], b.0 / p.base], [two[1], b.1 / p.base], [two[0], a.1 / p.base]];
+                let corners = vec![[two[0], y(a.0 / p.base)], [two[1], y(b.0 / p.base)], [two[1], y(b.1 / p.base)], [two[0], y(a.1 / p.base)]];
                 let [r, g, b, _] = colour.to_array();
                 plot.polygon(Polygon::new("history", PlotPoints::from(corners)).fill_color(Color32::from_rgba_unmultiplied(r, g, b, 46)).stroke(egui::Stroke::NONE));
             }
+            let run: Vec<[f64; 2]> = set.series.iter().map(|x| [x.0 as f64, y(x.1 / p.base)]).collect();
+            if !run.is_empty() {
+                plot.line(Line::new(format!("{}, {}", p.what.title, set.label), PlotPoints::from(run)).color(colour).width(1.5).style(LineStyle::dashed_dense()));
+            }
             for filled in [true, false] {
-                let dots: Vec<[f64; 2]> = set.readings.iter().filter(|r| (r.2 == Mark::O) == filled && in_view(r.0 as f64)).map(|r| [r.0 as f64, r.1 / p.base]).collect();
+                let dots: Vec<[f64; 2]> = set.readings.iter().filter(|r| (r.2 == Mark::O) == filled && in_view(r.0 as f64)).map(|r| [r.0 as f64, y(r.1 / p.base)]).collect();
                 plot.points(Points::new("a study", PlotPoints::from(dots)).color(colour).radius(4.0).filled(filled));
             }
         }
-        if low < 0.0 {
-            plot.hline(egui_plot::HLine::new("none", 0.0).color(Color32::from_gray(128)).width(1.0));
+        if ratio {
+            plot.hline(HLine::new("the beginning", y(1.0)).color(hex(START)).width(2.0));
+        }
+        if low < 0.0 && !steep {
+            plot.hline(HLine::new("none", 0.0).color(Color32::from_gray(128)).width(1.0));
         }
         for (p, colour) in drawn.iter().zip(COLOURS) {
-            plot.line(Line::new(p.what.title.clone(), PlotPoints::from(p.ours.clone())).color(hex(colour)).width(2.5));
+            plot.line(Line::new(p.what.title.clone(), PlotPoints::from(p.ours.iter().map(|x| [x[0], y(x[1])]).collect::<Vec<_>>())).color(hex(colour)).width(2.5));
         }
     });
     if shown.response.dragged() {
         ui.scroll_with_delta(egui::Vec2::new(0.0, shown.response.drag_delta().y));
+    }
+    if ratio {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            let (space, _) = ui.allocate_exact_size(egui::Vec2::new(14.0, 14.0), egui::Sense::hover());
+            ui.painter().hline(space.x_range(), space.center().y, egui::Stroke::new(2.0, hex(START)));
+            let steps = if steep { "; each step up is a multiple" } else { "" };
+            ui.label(RichText::new(format!("1 = the beginning, which all is compared with{steps}")).size(13.0));
+        });
     }
     for (p, colour) in drawn.iter().zip(COLOURS) {
         let line = |ui: &mut Ui| {
@@ -306,6 +346,9 @@ fn about(ui: &mut Ui, what: &Benchmark, set: Option<&Set>) {
     };
     for said in [&set.silent, &set.note].into_iter().filter(|s| !s.is_empty()) {
         ui.label(said);
+    }
+    if let (Some(a), Some(b)) = (set.series.first(), set.series.last()) {
+        ui.label(format!("A line of {} figures from {} to {}.", set.series.len(), a.0, b.0));
     }
     if !set.bands.is_empty() {
         ui.weak(format!("The ranges: {}.", set.sure.text()));
@@ -367,7 +410,7 @@ mod tests {
         let gap = past.iter().find(|p| p.what.id == "grain_gap").unwrap();
         assert_eq!((gap.stand(), gap.history()), (None, "England: not compared yet".into()));
         let pay = past.iter().find(|p| p.what.id == "pay_land").unwrap();
-        assert_eq!((pay.stand(), pay.history()), (None, "England about 1405: 1.00x, not judged".into()));
+        assert_eq!((pay.stand(), pay.history()), (None, "England about 1402: 0.95x, not judged".into()));
         let far = gather(&world(include_str!("../../../regions/finland.toml")));
         assert!(far.iter().all(|p| p.stand().is_none()));
     }

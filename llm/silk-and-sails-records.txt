@@ -1,4 +1,4 @@
-Version: v0.30.464
+Version: v0.30.465
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
@@ -897,6 +897,18 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-113 (History as lines through time)
+
+The owner: "Change "People, against the start" to "ratio of population from beginning" and make sure there is a colored line at 1 - that is what is being compared against. And sadly, my request for more historical graphs was a little frustrating because I guess there is not more historical info? Did we choose the wrong graphs? Or create an issue to get more history for them... does it exist?!"
+
+**It exists, and we had not fetched it.** The charts of D-111 (More charts against history) drew a handful of dots from papers we had read for other ends. Runs of figures were open all along: people of England year by year and output by trade from 1270 [ref: boe-millennium]; births and deaths every five years from 1541 [ref: wrigley-schofield-1981]; prices and pay year by year from 1209 [ref: clark-agprice] [ref: clark-2005].
+
+**Built:** `series` in `historical_benchmarks.toml`, drawn as a broken line; means of five years, as ours are. A violet line at 1 on every chart against the start. Where figures grow over twentyfold each step up is a multiple, or all before 1750 would lie flat. Charts for which history has nothing (grain between towns, who holds coin, for England) are left out of that region.
+
+**No range was changed.** But the run of births stands near 40 from 1780 to 1830, above our range of 32 to 37, which has no source (mark P). That is put to the owner: Q-102 (Births above our range).
+
+**Still wanted:** issue on GitHub and Q-100 (What else to chart).
 
 ### D-112 (A history for each map)
 
@@ -1872,11 +1884,12 @@ into a line of code is not found by it.
 # study found cannot be out of history. `readings` are
 # what studies found, [year, value, mark]. Marks: O opened at its source here, S seen in a search
 # summary only, P from our own notes or plan, the study not opened, J a judgement with no source.
-# `sure` is the mark of the weakest band. `silent` says why nothing is compared.
+# `series` is a run of figures through time, drawn as a line; on a chart against the start only its
+# shape counts. `sure` is the mark of the weakest band. `silent` says why nothing is compared.
 
 [[benchmark]]
 id = "people"
-title = "People, against the start"
+title = "Ratio of population from beginning"
 against_start = true
 unit = "x"
 about = "Total people as a multiple of those there on the first day. History is set to 1 in the year the world starts."
@@ -1890,9 +1903,11 @@ bands = [[1400, 1.0, 1.0], [1500, 1.20, 1.30], [1600, 1.55, 1.70], [1700, 1.65, 
 [benchmark.sets.britain]
 label = "England"
 sure = "P"
-refs = ["broadberry-2011, Table 6", "broadberry-2010, Table 16", "broadberry-2012, Table 10"]
+refs = ["broadberry-2011, Table 6", "broadberry-2010, Table 16", "broadberry-2012, Table 10", "boe-millennium, sheet A1"]
+note = "The line joins what is counted or reckoned for some years, so before 1541 it cannot show a single bad year."
 bands = [[1400, 1.0, 1.0], [1430, 0.88, 1.05], [1600, 1.85, 2.10], [1700, 2.35, 2.60], [1750, 2.70, 3.05], [1850, 7.6, 8.6], [1870, 9.7, 10.8]]
 readings = [[1400, 1.0, "O"], [1430, 0.97, "O"], [1450, 0.91, "O"], [1600, 1.98, "O"], [1700, 2.50, "O"], [1761, 3.03, "O"], [1801, 4.17, "O"], [1850, 8.05, "P"], [1870, 10.3, "P"]]
+series = [[1400, 1.0], [1405, 0.995], [1410, 0.99], [1415, 0.985], [1420, 0.98], [1425, 0.975], [1430, 0.97], [1435, 0.956], [1440, 0.942], [1445, 0.928], [1450, 0.914], [1455, 0.928], [1460, 0.941], [1465, 0.955], [1470, 0.969], [1475, 0.984], [1480, 0.998], [1485, 1.013], [1490, 1.028], [1495, 1.043], [1500, 1.058], [1505, 1.074], [1510, 1.09], [1515, 1.106], [1520, 1.122], [1525, 1.163], [1530, 1.224], [1535, 1.287], [1540, 1.354], [1545, 1.398], [1550, 1.451], [1555, 1.518], [1560, 1.448], [1565, 1.512], [1570, 1.583], [1575, 1.639], [1580, 1.73], [1585, 1.824], [1590, 1.889], [1595, 1.934], [1600, 1.976], [1605, 2.051], [1610, 2.137], [1615, 2.186], [1620, 2.252], [1625, 2.315], [1630, 2.382], [1635, 2.497], [1640, 2.502], [1645, 2.52], [1650, 2.551], [1655, 2.592], [1660, 2.519], [1665, 2.49], [1670, 2.494], [1675, 2.491], [1680, 2.481], [1685, 2.407], [1690, 2.42], [1695, 2.454], [1700, 2.495], [1705, 2.518], [1710, 2.588], [1715, 2.592], [1720, 2.646], [1725, 2.669], [1730, 2.603], [1735, 2.671], [1740, 2.743], [1745, 2.761], [1750, 2.828], [1755, 2.928], [1760, 3.007], [1765, 3.081], [1770, 3.16], [1775, 3.288], [1780, 3.436], [1785, 3.538], [1790, 3.727], [1795, 3.923], [1800, 4.139], [1805, 4.366], [1810, 4.676], [1815, 5.022], [1820, 5.411], [1825, 5.862], [1830, 6.278], [1835, 6.685], [1840, 7.092], [1845, 7.514], [1850, 7.982], [1855, 8.46], [1860, 8.946], [1865, 9.513], [1870, 10.133]]
 
 [[benchmark]]
 id = "towns"
@@ -1998,8 +2013,10 @@ bands = [[1400, 33, 38], [1700, 33, 38], [1750, 34, 38], [1820, 34, 38], [1850, 
 [benchmark.sets.britain]
 label = "England"
 sure = "P"
-refs = []
+refs = ["wrigley-schofield-1981"]
+note = "The line is for the five years round each date, from parish registers, and there is none before 1538. It passes over the range from about 1780 to 1830, when births stood near 40."
 bands = [[1400, 32, 38], [1450, 32, 38], [1600, 32, 37], [1700, 28, 32], [1750, 32, 36], [1850, 33, 37], [1870, 34, 37]]
+series = [[1541, 39.8], [1546, 37.1], [1551, 38.8], [1556, 32.2], [1561, 34.7], [1566, 37.2], [1571, 32.8], [1576, 33.8], [1581, 34.3], [1586, 32.8], [1591, 32.6], [1596, 31.2], [1601, 33.6], [1606, 34.2], [1611, 32.3], [1616, 31.8], [1621, 32.7], [1626, 31.6], [1631, 31.8], [1636, 31.6], [1641, 32.4], [1646, 30.7], [1651, 26.8], [1656, 28.9], [1661, 26.8], [1666, 30.0], [1671, 29.7], [1676, 29.8], [1681, 30.1], [1686, 32.9], [1691, 31.6], [1696, 31.6], [1701, 33.1], [1706, 31.2], [1711, 28.8], [1716, 32.1], [1721, 33.0], [1726, 32.9], [1731, 34.0], [1736, 35.5], [1741, 32.9], [1746, 33.5], [1751, 33.8], [1756, 32.8], [1761, 33.9], [1766, 34.3], [1771, 35.9], [1776, 36.3], [1781, 35.6], [1786, 37.6], [1791, 39.1], [1796, 38.7], [1801, 37.7], [1806, 40.5], [1811, 39.5], [1816, 41.9], [1821, 40.8], [1826, 38.9], [1831, 35.6], [1836, 35.6], [1841, 35.9], [1846, 34.9], [1851, 35.8], [1856, 35.9], [1861, 36.2], [1866, 35.2]]
 
 [[benchmark]]
 id = "deaths"
@@ -2017,12 +2034,14 @@ bands = [[1400, 28, 35], [1700, 28, 35], [1750, 25.5, 30], [1820, 25.5, 30], [18
 [benchmark.sets.britain]
 label = "England"
 sure = "P"
-refs = []
+refs = ["wrigley-schofield-1981"]
+note = "The line is for the five years round each date, from parish registers, and there is none before 1538. The peaks are years of plague, fever and dearth, as about 1557, 1681 and 1731."
 bands = [[1400, 32, 38], [1450, 32, 38], [1600, 24, 29], [1700, 27, 31], [1750, 25, 29], [1850, 20, 24], [1870, 20, 24]]
+series = [[1541, 29.4], [1546, 31.2], [1551, 26.0], [1556, 33.3], [1561, 32.9], [1566, 24.8], [1571, 24.4], [1576, 22.5], [1581, 21.8], [1586, 24.9], [1591, 26.9], [1596, 25.0], [1601, 24.6], [1606, 22.8], [1611, 26.1], [1616, 26.0], [1621, 23.5], [1626, 28.1], [1631, 24.1], [1636, 26.5], [1641, 28.6], [1646, 24.4], [1651, 24.6], [1656, 28.7], [1661, 26.3], [1666, 31.0], [1671, 29.7], [1676, 26.9], [1681, 35.4], [1686, 31.4], [1691, 28.7], [1696, 29.0], [1701, 26.5], [1706, 27.5], [1711, 27.3], [1716, 26.3], [1721, 31.4], [1726, 31.6], [1731, 35.0], [1736, 27.7], [1741, 31.6], [1746, 27.0], [1751, 26.2], [1756, 25.9], [1761, 28.7], [1766, 28.1], [1771, 27.6], [1776, 25.5], [1781, 28.8], [1786, 27.0], [1791, 26.2], [1796, 26.7], [1801, 27.1], [1806, 24.7], [1811, 25.6], [1816, 25.5], [1821, 24.1], [1826, 23.4], [1831, 22.0], [1836, 22.3], [1841, 22.2], [1846, 22.9], [1851, 22.8], [1856, 22.4], [1861, 21.9], [1866, 23.4]]
 
 [[benchmark]]
 id = "grain_gap"
-title = "Grain in dear towns against cheap ones"
+title = "Grain price, expensive vs cheap towns"
 unit = "x"
 about = "The price a tenth of towns are above, over the price a tenth are below. Ours is of single days, where studies look at whole years."
 
@@ -2040,7 +2059,7 @@ silent = "Not judged yet. The study is of averages over many years, and ours is 
 
 [[benchmark]]
 id = "coin_gini"
-title = "How unevenly households hold coin (Gini)"
+title = "Inequality of coin between households (Gini)"
 unit = ""
 about = "0 is all alike and 1 is one household with everything. Ours counts coin alone. History's is of all wealth, houses and land with it, so the two are not the same thing."
 
@@ -2052,21 +2071,21 @@ bands = [[1400, 0.35, 0.55], [1650, 0.35, 0.55], [1850, 0.50, 0.68], [1870, 0.50
 
 [[benchmark]]
 id = "growth"
-title = "Growth of people"
+title = "Population growth"
 unit = "%/y"
 about = "How much the people grow or shrink in a year. Ours is over five years."
 
 [benchmark.sets.britain]
 label = "England"
 sure = "O"
-refs = ["broadberry-2010, Table 16"]
+refs = ["boe-millennium, sheet A1", "broadberry-2010, Table 16"]
 silent = "Not judged by itself: it is the count of people seen another way, and that is judged."
-note = "Each dot stands in the middle of the years it is for: 1400 to 1450, to 1490, 1560, 1600, 1650 and 1700, worked out from the totals."
-readings = [[1425, -0.18, "O"], [1470, 0.3, "O"], [1525, 0.49, "O"], [1580, 0.77, "O"], [1625, 0.51, "O"], [1675, -0.04, "O"]]
+note = "Over ten years round each date. Before 1541 it is only the straight way from one reckoning to the next."
+series = [[1405, -0.1], [1410, -0.1], [1415, -0.1], [1420, -0.1], [1425, -0.1], [1430, -0.2], [1435, -0.29], [1440, -0.29], [1445, -0.29], [1450, -0.0], [1455, 0.29], [1460, 0.29], [1465, 0.29], [1470, 0.29], [1475, 0.29], [1480, 0.29], [1485, 0.29], [1490, 0.29], [1495, 0.29], [1500, 0.29], [1505, 0.29], [1510, 0.29], [1515, 0.29], [1520, 0.51], [1525, 0.87], [1530, 1.02], [1535, 1.02], [1540, 0.83], [1545, 0.69], [1550, 0.83], [1555, -0.02], [1560, -0.04], [1565, 0.89], [1570, 0.81], [1575, 0.89], [1580, 1.07], [1585, 0.89], [1590, 0.59], [1595, 0.45], [1600, 0.59], [1605, 0.78], [1610, 0.64], [1615, 0.53], [1620, 0.57], [1625, 0.56], [1630, 0.76], [1635, 0.49], [1640, 0.09], [1645, 0.2], [1650, 0.28], [1655, -0.13], [1660, -0.4], [1665, -0.1], [1670, 0.01], [1675, -0.05], [1680, -0.34], [1685, -0.25], [1690, 0.19], [1695, 0.31], [1700, 0.26], [1705, 0.37], [1710, 0.29], [1715, 0.22], [1720, 0.29], [1725, -0.16], [1730, 0.01], [1735, 0.52], [1740, 0.34], [1745, 0.3], [1750, 0.59], [1755, 0.62], [1760, 0.51], [1765, 0.5], [1770, 0.65], [1775, 0.84], [1780, 0.73], [1785, 0.82], [1790, 1.04], [1795, 1.05], [1800, 1.08], [1805, 1.23], [1810, 1.41], [1815, 1.47], [1820, 1.56], [1825, 1.5], [1830, 1.32], [1835, 1.23], [1840, 1.18], [1845, 1.19], [1850, 1.19], [1855, 1.15], [1860, 1.18], [1865, 1.25]]
 
 [[benchmark]]
 id = "food_had"
-title = "Food had, of what is needed"
+title = "Food eaten vs needed"
 unit = "%"
 about = "How much of their need people eat. Ours cannot pass 100, as nobody here eats more than their fill."
 
@@ -2088,10 +2107,10 @@ about = "Days of the cheapest food a day's pay buys, against our first year."
 [benchmark.sets.britain]
 label = "England"
 sure = "O"
-refs = ["clark-2005, decadal table"]
+refs = ["clark-2005, annual table"]
 silent = "Not judged: ours counts days of the cheapest food, and the study a whole cost of living, with cloth, fuel and rent (Q-084)."
-note = "Farm workers, each ten years against 1400 to 1409. History's best times for working people were after the plagues, when hands were few."
-readings = [[1405, 1.0, "O"], [1415, 0.99, "O"], [1425, 1.08, "O"], [1435, 1.03, "O"], [1445, 1.16, "O"], [1455, 1.17, "O"], [1465, 1.09, "O"], [1475, 1.07, "O"], [1485, 1.0, "O"], [1495, 1.07, "O"], [1505, 1.0, "O"], [1515, 0.98, "O"], [1525, 0.84, "O"], [1535, 0.77, "O"], [1545, 0.82, "O"], [1555, 0.69, "O"], [1565, 0.79, "O"], [1575, 0.77, "O"], [1585, 0.69, "O"], [1595, 0.58, "O"], [1605, 0.59, "O"], [1615, 0.55, "O"], [1625, 0.57, "O"], [1635, 0.52, "O"], [1645, 0.53, "O"], [1655, 0.58, "O"], [1665, 0.6, "O"], [1675, 0.56, "O"], [1685, 0.59, "O"], [1695, 0.51, "O"], [1705, 0.58, "O"], [1715, 0.54, "O"], [1725, 0.53, "O"], [1735, 0.64, "O"], [1745, 0.62, "O"], [1755, 0.59, "O"], [1765, 0.59, "O"], [1775, 0.57, "O"], [1785, 0.59, "O"], [1795, 0.6, "O"], [1805, 0.56, "O"], [1815, 0.59, "O"], [1825, 0.65, "O"], [1835, 0.7, "O"], [1845, 0.75, "O"], [1855, 0.82, "O"], [1865, 0.83, "O"]]
+note = "Farm workers, five years at a time, against 1400 to 1409. History's best times for working people were after the plagues, when hands were few."
+series = [[1402, 0.955], [1407, 1.05], [1412, 1.01], [1417, 0.969], [1422, 1.06], [1427, 1.09], [1432, 1.05], [1437, 1.0], [1442, 1.18], [1447, 1.15], [1452, 1.18], [1457, 1.17], [1462, 1.1], [1467, 1.08], [1472, 1.1], [1477, 1.03], [1482, 0.963], [1487, 1.04], [1492, 1.03], [1497, 1.11], [1502, 0.968], [1507, 1.03], [1512, 1.01], [1517, 0.947], [1522, 0.94], [1527, 0.75], [1532, 0.828], [1537, 0.716], [1542, 0.887], [1547, 0.754], [1552, 0.742], [1557, 0.64], [1562, 0.74], [1567, 0.84], [1572, 0.814], [1577, 0.732], [1582, 0.718], [1587, 0.662], [1592, 0.648], [1597, 0.516], [1602, 0.602], [1607, 0.577], [1612, 0.56], [1617, 0.531], [1622, 0.538], [1627, 0.594], [1632, 0.504], [1637, 0.53], [1642, 0.579], [1647, 0.485], [1652, 0.557], [1657, 0.603], [1662, 0.562], [1667, 0.628], [1672, 0.567], [1677, 0.552], [1682, 0.567], [1687, 0.617], [1692, 0.555], [1697, 0.474], [1702, 0.589], [1707, 0.574], [1712, 0.499], [1717, 0.579], [1722, 0.564], [1727, 0.505], [1732, 0.652], [1737, 0.637], [1742, 0.6], [1747, 0.634], [1752, 0.604], [1757, 0.575], [1762, 0.615], [1767, 0.562], [1772, 0.545], [1777, 0.589], [1782, 0.592], [1787, 0.586], [1792, 0.631], [1797, 0.575], [1802, 0.543], [1807, 0.573], [1812, 0.583], [1817, 0.602], [1822, 0.648], [1827, 0.647], [1832, 0.706], [1837, 0.686], [1842, 0.738], [1847, 0.765], [1852, 0.787], [1857, 0.843], [1862, 0.809], [1867, 0.85]]
 
 [[benchmark]]
 id = "pay_town"
@@ -2103,10 +2122,10 @@ about = "Days of the cheapest food a day's pay buys, against our first year."
 [benchmark.sets.britain]
 label = "England"
 sure = "O"
-refs = ["clark-2005, decadal table"]
+refs = ["clark-2005, annual table"]
 silent = "Not judged: ours counts days of the cheapest food, and the study a whole cost of living, with cloth, fuel and rent (Q-084)."
-note = "Building labourers, each ten years against 1400 to 1409."
-readings = [[1405, 1.0, "O"], [1415, 0.99, "O"], [1425, 1.12, "O"], [1435, 1.05, "O"], [1445, 1.23, "O"], [1455, 1.23, "O"], [1465, 1.21, "O"], [1475, 1.15, "O"], [1485, 1.08, "O"], [1495, 1.15, "O"], [1505, 1.09, "O"], [1515, 1.1, "O"], [1525, 0.95, "O"], [1535, 0.92, "O"], [1545, 0.92, "O"], [1555, 0.78, "O"], [1565, 0.86, "O"], [1575, 0.82, "O"], [1585, 0.76, "O"], [1595, 0.61, "O"], [1605, 0.65, "O"], [1615, 0.6, "O"], [1625, 0.62, "O"], [1635, 0.58, "O"], [1645, 0.62, "O"], [1655, 0.7, "O"], [1665, 0.71, "O"], [1675, 0.74, "O"], [1685, 0.8, "O"], [1695, 0.72, "O"], [1705, 0.77, "O"], [1715, 0.71, "O"], [1725, 0.74, "O"], [1735, 0.82, "O"], [1745, 0.81, "O"], [1755, 0.78, "O"], [1765, 0.78, "O"], [1775, 0.76, "O"], [1785, 0.75, "O"], [1795, 0.77, "O"], [1805, 0.75, "O"], [1815, 0.84, "O"], [1825, 0.94, "O"], [1835, 1.07, "O"], [1845, 1.14, "O"], [1855, 1.22, "O"], [1865, 1.33, "O"]]
+note = "Building labourers, five years at a time, against 1400 to 1409."
+series = [[1402, 0.976], [1407, 1.02], [1412, 0.97], [1417, 1.01], [1422, 1.09], [1427, 1.15], [1432, 1.09], [1437, 1.01], [1442, 1.24], [1447, 1.22], [1452, 1.26], [1457, 1.2], [1462, 1.21], [1467, 1.21], [1472, 1.17], [1477, 1.13], [1482, 1.03], [1487, 1.14], [1492, 1.14], [1497, 1.16], [1502, 1.01], [1507, 1.17], [1512, 1.1], [1517, 1.09], [1522, 0.954], [1527, 0.943], [1532, 0.897], [1537, 0.951], [1542, 0.953], [1547, 0.878], [1552, 0.824], [1557, 0.745], [1562, 0.819], [1567, 0.895], [1572, 0.864], [1577, 0.775], [1582, 0.784], [1587, 0.728], [1592, 0.673], [1597, 0.539], [1602, 0.676], [1607, 0.631], [1612, 0.611], [1617, 0.594], [1622, 0.616], [1627, 0.614], [1632, 0.566], [1637, 0.584], [1642, 0.644], [1647, 0.594], [1652, 0.678], [1657, 0.713], [1662, 0.652], [1667, 0.768], [1672, 0.739], [1677, 0.751], [1682, 0.762], [1687, 0.842], [1692, 0.779], [1697, 0.666], [1702, 0.769], [1707, 0.774], [1712, 0.659], [1717, 0.77], [1722, 0.775], [1727, 0.696], [1732, 0.844], [1737, 0.803], [1742, 0.805], [1747, 0.807], [1752, 0.797], [1757, 0.755], [1762, 0.81], [1767, 0.746], [1772, 0.737], [1777, 0.785], [1782, 0.75], [1787, 0.759], [1792, 0.782], [1797, 0.756], [1802, 0.709], [1807, 0.8], [1812, 0.799], [1817, 0.878], [1822, 0.944], [1827, 0.945], [1832, 1.04], [1837, 1.09], [1842, 1.13], [1847, 1.14], [1852, 1.24], [1857, 1.21], [1862, 1.31], [1867, 1.34]]
 
 [[benchmark]]
 id = "hunger"
@@ -2160,6 +2179,51 @@ refs = ["munro-tables, Table 1", "munro-2003, tables", "broadberry-2010, Table 1
 silent = "Not judged yet: why our ports send so little is an open question (Q-096)."
 note = "Means of five years, over the people of the time, taken straight between 1400, 1430, 1450, 1490, 1560 and 1600. A broadcloth was 29.02 kg."
 readings = [[1403, 0.48, "O"], [1408, 0.45, "O"], [1413, 0.38, "O"], [1423, 0.57, "O"], [1443, 0.84, "O"], [1463, 0.43, "O"], [1478, 0.71, "O"], [1498, 0.81, "O"], [1508, 1.04, "O"], [1518, 1.05, "O"], [1538, 1.16, "O"], [1548, 1.37, "O"], [1553, 1.25, "O"]]
+
+[[benchmark]]
+id = "cloth_made"
+title = "Cloth made"
+unit = "x"
+against_start = true
+about = "Cloth made in a year, against our first year."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["boe-millennium, sheet A4"]
+silent = "Not judged: no range has been set for it yet."
+note = "Textiles and leather together, five years at a time."
+series = [[1402, 1.0], [1407, 0.903], [1412, 0.845], [1417, 1.06], [1422, 1.06], [1427, 0.936], [1432, 1.01], [1437, 0.97], [1442, 0.887], [1447, 0.949], [1452, 0.984], [1457, 0.975], [1462, 0.965], [1467, 0.946], [1472, 0.959], [1477, 0.952], [1482, 0.98], [1487, 0.946], [1492, 0.892], [1497, 0.855], [1502, 0.919], [1507, 0.96], [1512, 0.986], [1517, 1.01], [1522, 1.05], [1527, 1.12], [1532, 1.18], [1537, 1.21], [1542, 1.24], [1547, 1.34], [1552, 1.24], [1557, 1.22], [1562, 1.65], [1567, 1.7], [1572, 1.94], [1577, 2.05], [1582, 1.45], [1587, 1.46], [1592, 1.76], [1597, 1.71], [1602, 2.06], [1607, 2.06], [1612, 1.64], [1617, 1.63], [1622, 1.6], [1627, 1.56], [1632, 1.38], [1637, 1.35], [1642, 1.53], [1647, 1.49], [1652, 1.95], [1657, 1.87], [1662, 1.89], [1667, 2.46], [1672, 2.19], [1677, 2.12], [1682, 1.99], [1687, 2.04], [1692, 2.71], [1697, 2.83], [1702, 3.37], [1707, 3.22], [1712, 3.05], [1717, 4.32], [1722, 4.03], [1727, 3.74], [1732, 3.62], [1737, 3.74], [1742, 3.79], [1747, 4.12], [1752, 4.49], [1757, 4.44], [1762, 4.65], [1767, 5.34], [1772, 5.2], [1777, 5.3], [1782, 5.72], [1787, 6.64], [1792, 7.28], [1797, 7.58], [1802, 8.46], [1807, 9.13], [1812, 10.0], [1817, 12.0], [1822, 14.1], [1827, 16.7], [1832, 20.7], [1837, 24.4], [1842, 28.1], [1847, 32.0], [1852, 36.7], [1857, 42.2], [1862, 38.8], [1867, 46.0]]
+
+[[benchmark]]
+id = "metal_made"
+title = "Iron and coal made"
+unit = "x"
+against_start = true
+about = "Iron and coal made in a year, at our usual prices, against our first year."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["boe-millennium, sheet A4"]
+silent = "Not judged: no range has been set for it yet."
+note = "All metals and mining, tin and the rest with them, five years at a time."
+series = [[1402, 1.0], [1407, 0.927], [1412, 0.937], [1417, 0.846], [1422, 0.786], [1427, 0.75], [1432, 0.712], [1437, 0.6], [1442, 0.548], [1447, 0.586], [1452, 0.563], [1457, 0.517], [1462, 0.492], [1467, 0.664], [1472, 0.694], [1477, 0.663], [1482, 0.676], [1487, 0.714], [1492, 0.842], [1497, 0.846], [1502, 0.83], [1507, 0.884], [1512, 1.02], [1517, 1.13], [1522, 1.18], [1527, 1.28], [1532, 1.26], [1537, 1.25], [1542, 1.37], [1547, 1.39], [1552, 1.47], [1557, 1.13], [1562, 0.964], [1567, 0.966], [1572, 0.882], [1577, 1.02], [1582, 1.14], [1587, 1.09], [1592, 1.29], [1597, 1.33], [1602, 1.48], [1607, 1.51], [1612, 1.52], [1617, 1.69], [1622, 1.93], [1627, 1.84], [1632, 1.96], [1637, 1.79], [1642, 1.19], [1647, 1.24], [1652, 1.42], [1657, 1.61], [1662, 1.95], [1667, 2.1], [1672, 2.38], [1677, 3.06], [1682, 3.23], [1687, 3.07], [1692, 2.81], [1697, 2.93], [1702, 3.17], [1707, 3.18], [1712, 3.35], [1717, 3.93], [1722, 4.13], [1727, 4.11], [1732, 3.85], [1737, 3.85], [1742, 4.17], [1747, 4.4], [1752, 4.98], [1757, 5.17], [1762, 5.41], [1767, 5.8], [1772, 6.01], [1777, 6.1], [1782, 6.4], [1787, 8.08], [1792, 10.0], [1797, 11.9], [1802, 16.4], [1807, 19.6], [1812, 22.2], [1817, 22.1], [1822, 27.9], [1827, 36.6], [1832, 41.2], [1837, 53.0], [1842, 64.0], [1847, 81.0], [1852, 105.0], [1857, 131.0], [1862, 152.0], [1867, 175.0]]
+
+[[benchmark]]
+id = "grain_price"
+title = "Price of grain"
+unit = "x"
+against_start = true
+about = "The mean price of grain in our towns, in coin, against our first year."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["clark-agprice"]
+silent = "Not judged: a pound held less and less silver, and ours is a coin that stays the same."
+note = "Wheat in pence, five years at a time. It rose sixfold from 1500 to 1640 as people grew and silver came from America."
+series = [[1402, 1.0], [1407, 0.761], [1412, 0.853], [1417, 0.968], [1422, 0.747], [1427, 0.742], [1432, 0.875], [1437, 1.13], [1442, 0.709], [1447, 0.771], [1452, 0.835], [1457, 0.833], [1462, 0.866], [1467, 0.81], [1472, 0.839], [1477, 0.924], [1482, 1.12], [1487, 0.876], [1492, 0.884], [1497, 0.826], [1502, 1.1], [1507, 0.845], [1512, 0.927], [1517, 0.943], [1522, 1.22], [1527, 1.32], [1532, 1.46], [1537, 1.35], [1542, 1.39], [1547, 1.7], [1552, 2.35], [1557, 2.73], [1562, 2.53], [1567, 2.04], [1572, 2.48], [1577, 2.69], [1582, 2.7], [1587, 3.39], [1592, 3.41], [1597, 5.89], [1602, 4.01], [1607, 4.97], [1612, 5.32], [1617, 5.34], [1622, 5.35], [1627, 5.18], [1632, 6.62], [1637, 6.18], [1642, 5.38], [1647, 7.57], [1652, 6.22], [1657, 5.97], [1662, 7.33], [1667, 4.76], [1672, 5.68], [1677, 5.79], [1682, 5.39], [1687, 4.44], [1692, 5.64], [1697, 7.28], [1702, 4.47], [1707, 5.09], [1712, 6.64], [1717, 5.01], [1722, 4.82], [1727, 6.31], [1732, 4.15], [1737, 4.93], [1742, 4.87], [1747, 4.48], [1752, 5.21], [1757, 5.86], [1762, 5.02], [1767, 7.18], [1772, 7.83], [1777, 6.75], [1782, 7.54], [1787, 7.25], [1792, 7.92], [1797, 10.2], [1802, 13.1], [1807, 13.2], [1812, 16.3], [1817, 12.7], [1822, 9.11], [1827, 9.96], [1832, 9.08], [1837, 8.83], [1842, 9.15], [1847, 8.54], [1852, 7.76], [1857, 9.12], [1862, 7.88], [1867, 8.48]]
 
 ===== FILE: docs/open_questions_history.md =====
 
@@ -2224,6 +2288,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 **How can thousands of carters run faster, with no change to what they do?** With each living on a household's food there are some 3,700 for 364 before, and ten years of a world take 28 seconds for 13 (D-102). Trains of ten change the trade itself (D-105). **Timed roughly (110 looks at a running world, 2,500 carriers):** carriers take 41% of the time, most of it choosing where to go; eating and shopping 22; finding the roads again 16. So carriers made free would save two fifths at most. Not yet timed within that: looking for the best trade among ten markets, loading in steps of 1%, or asking prices. To do: time these, then the reviewer's search in ten steps for the last unit worth buying, and goods nobody knows yet left out; each must end with the same world to the last bit, or be shown to change nothing that matters. Whether 2,450 to 3,700 carters is a true number for a land of 450,000 is not checked against a source either
 
 **About right for 1601, likely too many for 1400.** Transport, seamen and boatmen with it, had 2% of men at work in 1601 [ref: campop-services]. If three in ten of 450,000 people are men at work, which is a round guess, that is 2,700, where we have 2,450 to 3,700 carriers. In 1381 all services together had 4% of men, so transport had less than that. No count for 1400 was found.
+
+### Q-102 (Births above our range)
+
+v0.30.465. Seen when the run of births was laid over our range on the chart (D-113 (History as lines through time)). Deaths fit their range well from 1600 on, but for 1681 and 1731, which were bad years. Births fit to 1780, then pass over it until about 1830. It matters for the growth after 1750, which our worlds are to match.
 
 ### Q-101 (When is a district a town)
 
@@ -3192,7 +3260,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | --- | --- | --- | --- |
 | `allen-2005` | Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005. [Link](https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09) | Table 1: about 1500, 9.0 million acres of ploughland with fallow (12.0 in 1300), and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Table 9: rents and tithes were 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46% in 1800 and 45% in 1850. Table 10: rent an acre in shillings, ploughland, pasture and meadow: 0.77, 0.77 and 3.80 in 1300; 0.52, 0.52 and 1.42 in 1500; 8, 15 and 15 in 1700 and 1750; 20, 25 and 25 in 1800; 30.6 for all in 1850. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour. | [decisions_history.md](../docs/decisions_history.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/f_landlords_at_home.toml](../trials/britain/f_landlords_at_home.toml); [trials/britain/h_rents_by_date.toml](../trials/britain/h_rents_by_date.toml); setting `ownership.tithe_by_year` |
 | `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.land_weight` |
-| `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/n_growers_eat_alike.toml](../trials/britain/n_growers_eat_alike.toml) |
+| `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/n_growers_eat_alike.toml](../trials/britain/n_growers_eat_alike.toml) |
 | `broadberry-2011` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf) | Table 6: England had 4.81 million people in 1348, 2.50 in 1377, 2.08 in 1400, 2.02 in 1430, 1.90 in 1450, 2.35 in 1522 and 2.83 in 1541. 'Full' is for this table; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [trials/britain/a_opening_1400.toml](../trials/britain/a_opening_1400.toml) |
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [trials/farming/g_ground_as_in_history.toml](../trials/farming/g_ground_as_in_history.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.crowd_by_ground` |
 | `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | Men on the land: 69.6% in 1381, 67.1% in 1522, 44.1% about 1700, 41.9% about 1759, 34.5% about 1801, 27.2% in 1851 and 19.8% in 1871. All workers: 59.8, 58.1, 37.6, 36.0, 30.8, 23.5 and 16.9% (Tables 1 to 8). 43 in 100 people are at work to 1801 (Table 13). Women are taken to do 30% of all days worked, and their trades before 1800 are carried over from 1381 or from 1813-20. | [crates/core/src/measures.rs](../crates/core/src/measures.rs); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
@@ -3203,8 +3271,8 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `campop-services` | Cambridge Group for the History of Population and Social Structure, 'service sector', Top of the Campops, 16 January 2025. [Link](https://www.campop.geog.cam.ac.uk/blog/2025/01/16/service-sector/) | Men at work in services and transport: about 4% in 1381, 7.5% in 1601, 11.6% in 1701, 14.6% in 1761, 15% in 1801 and 36% in 1901. Transport alone, with seamen and boatmen: 2% in 1601, 7.2% in 1851 and 13.4% in 1911. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `campop-towns` | Cambridge Group for the History of Population and Social Structure, 'urban society', Top of the Campops, 31 October 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/10/31/urban-society/) | London had some 180,000 people in 1600, about 5% of England, and 600,000 by 1700, over a tenth, when no other city passed 30,000; 10% in 1801. Norwich, the second, had 12,000 in 1520 and perhaps 30,000 by 1700. Over half of Britain lived in towns by 1851. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml) |
 | `clark-1381` | Gregory Clark, '1381 and the Malthus delusion', working paper, University of California, Davis. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/England%201381.pdf) | From the poll taxes of 1379 to 1381, of all at work: cloth making 6.3%, clothing 3.2, clergy 5.0, brewers 2.5, carpenters 2.2, shoemakers 1.6, smiths 1.6, butchers 1.2, merchants 1.0, masons 0.4, labourers in towns 0.5; servants are set at 10 (Table 6). Table 6 and the text beside it were read. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md) |
-| `clark-2005` | Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005); his data file 'Wages 2014'. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/data.html) | Real day wages by decade, with 1400-09 as 1: farm workers 1.03 in the 1430s, 0.59 in the 1600s, 0.58 in the 1700s, 0.59 in the 1750s, 0.82 in the 1850s and 0.83 in the 1860s; building labourers 1.05, 0.65, 0.77, 0.78, 1.22 and 1.33. From the data file; the article itself was not opened. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
-| `clark-agprice` | Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf) | Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. Appendix tables 1 and 2, in pence and shillings: wheat 0.68 s. a bushel in 1400-09, 3.66 in 1700-09 and 6.47 in 1850-59; wool 5.49 d. a pound, 8.27 and 15.24. 'Full' is for these tables and the pages on pasture. | [decisions_history.md](../docs/decisions_history.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/i_raw_cotton.toml](../trials/britain/i_raw_cotton.toml); [trials/britain/j_cloth_from_sources.toml](../trials/britain/j_cloth_from_sources.toml) |
+| `clark-2005` | Gregory Clark, 'The condition of the working class in England, 1209-2004', Journal of Political Economy 113 (2005); his data file 'Wages 2014'. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/data.html) | Real day wages by decade, with 1400-09 as 1: farm workers 1.03 in the 1430s, 0.59 in the 1600s, 0.58 in the 1700s, 0.59 in the 1750s, 0.82 in the 1850s and 0.83 in the 1860s; building labourers 1.05, 0.65, 0.77, 0.78, 1.22 and 1.33. From the data file; the article itself was not opened. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-british-table-424.md](../docs/reviews/2026-12-31-british-table-424.md) |
+| `clark-agprice` | Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf) | Appendix table 4, 1860-69 = 100: in 1400 crops 10.0, meat 13.5, dairy 9.4, wool 23.4; in 1690 crops 43.6, meat 45.2, dairy 52.5, wool 27.8. So meat stood 1.35 times as high against crops as in the 1860s in 1400 and 1.04 in 1690, dairy 0.94 and 1.20. Appendix tables 1 and 2, in pence and shillings: wheat 0.68 s. a bushel in 1400-09, 3.66 in 1700-09 and 6.47 in 1850-59; wool 5.49 d. a pound, 8.27 and 15.24. 'Full' is for these tables and the pages on pasture. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/i_raw_cotton.toml](../trials/britain/i_raw_cotton.toml); [trials/britain/j_cloth_from_sources.toml](../trials/britain/j_cloth_from_sources.toml) |
 | `clark-britannia` | Gregory Clark, 'What made Britannia great? How much of the rise of Britain to world dominance by 1850 does the Industrial Revolution explain?' (2006). [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Britgreat2006.pdf) | Imports as a share of the food, fuel and raw materials England used: 1% in 1700-09 and 53% in 1860-69. In millions of pounds in the 1860s: farms 107.2, net food imports 75.2, net raw materials 62.7, coal 17.5 (Table 2.2). In work on farms or in coal: 55% in the 1730s, 24% in the 1860s (Table 2.1). The tables and the text beside them were read. | [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md) |
 | `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | Raw cotton used in Britain: 2.6 million pounds in 1760, 51.6 in 1800 and 621 in 1850 (Table 1); 90 million pounds of wool in 1760. Raw cotton cost 2.0 shillings a pound in 1784, 1.5 in 1812 and 0.6 in 1832 (Table 2). In 1860 65% of cotton goods were sold abroad. Tables 1 and 2 and the text beside them were read. | [decisions_history.md](../docs/decisions_history.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/b_cotton_by_date.toml](../trials/britain/b_cotton_by_date.toml); [trials/britain/i_raw_cotton.toml](../trials/britain/i_raw_cotton.toml) |
 | `clark-commons` | Gregory Clark and Anthony Clark, 'Common rights in land in England, 1475-1839', working paper of January 2001, later in the Journal of Economic History 61 (2001). [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/papers/commons.pdf) | Common land of any kind, by charity plots: 34.8% in 1475-1524 (20.0 to 49.7), 26.6 in 1575-1624, 21.5 in 1675-1724, 19.5 in 1725-74, 7.5 in 1775-1824 and 5.3 in 1825-39 (Table 6). It counts open fields and stinted pasture, whose use was owned. Waste free to all was 3.8% before 1750, at most 5 (Table 9). From 1600 to 1750 at most one acre was enclosed for every four that Parliament enclosed later. Tables 6 to 9 and the conclusions were read. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md) |
@@ -3237,12 +3305,14 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 
 | Id | Study | What we take from it | Used by |
 | --- | --- | --- | --- |
+| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), sheets A1 and A4; for England to 1870 from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://github.com/owid/owid-datasets/tree/master/datasets/GDP%20in%20England%20(using%20BoE%2C%202017)) | Year by year from 1270: people of England, income a head, and output of textiles and leather, of metals and mining, and of other industries. Read from the copies kept by Our World in Data. Its people agree with [ref: broadberry-2011] to the last figure in 1400 and 1450. Between counts it is filled in evenly. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md) |
 | `clark-huberman-lindert-1995` | Gregory Clark, Michael Huberman and Peter Lindert, 'A British food puzzle, 1770-1850', Economic History Review 48 (1995), 215-237. | For the poorest English families food bought goes by 0.6 with income (p. 224, as Clark's paper on 1381 gives it). | [open_questions_history.md](../docs/open_questions_history.md) |
 | `goodman-coal` | Coal from Newcastle to London, after Goodman, in an extract of 'Forging Modernity' (Lutterworth). [Link](https://www.lutterworth.com/wp-content/uploads/extracts/forging-modernity-ch3.pdf) | Metric tons a year: 15,000 in the middle of the 1500s, 27,000 in 1581-82, 68,000 in 1591-92, 144,000 in 1605-06 and 288,000 in 1637-38; 478,000 a year in 1660-64. Another writer has 32,000 in 1563 and 400,000 in the 1630s. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md) |
 | `meng-qian-yared-2015` | Xin Meng, Nancy Qian and Pierre Yared, 'The Institutional Causes of China's Great Famine, 1959-1961', Review of Economic Studies 82 (2015), 1568-1611. | Average need of 1,871 calories a head a day for heavy work and children's growth, and 804 to stay alive (Kasahara and Li, page 9 and note 7). | [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml); setting `people.hunger_from` |
 | `rackham-woodland` | Oliver Rackham on the woods of England, as given by a woodland handbook. [Link](https://conservationhandbooks.com/?p=2161) | Woodland covered some 15% of England in 1086 and 10% by 1350. | [open_questions.md](../docs/open_questions.md) |
 | `slack-1985` | Paul Slack, The Impact of Plague in Tudor and Stuart England (London, 1985). | The same parishes of Devon and Essex from 1565 to 1666: 24% had no major outbreak of plague and 53% one; in Devon in the 1540s 28 of 35 had plague. As Udale gives him. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `wrigley-1967` | E. A. Wrigley, 'A simple model of London's importance in changing English society and economy 1650-1750', Past and Present 37 (1967). [Link](https://uhra.herts.ac.uk/id/eprint/6234/1/Accepted_Manuscript.pdf) | Some 8,000 a year moved to London for good. The link is a later paper that cites it. | [trials/settlement/j_drift_as_in_history.toml](../trials/settlement/j_drift_as_in_history.toml) |
+| `wrigley-schofield-1981` | E. A. Wrigley and R. S. Schofield, The Population History of England, 1541-1871: A Reconstruction (London, 1981). [Link](https://github.com/owid/owid-datasets/tree/master/datasets) | Births and deaths in 1,000 for every fifth year from 1541 to 1861. Births 39.8 in 1541, 33.6 in 1601, 33.1 in 1701, 41.9 in 1816 and 36.2 in 1861; deaths 29.4, 24.6, 26.5, 25.5 and 21.9, with 33.3 in 1556 and 35.4 in 1681. Read from the copy kept by Our World in Data, which has Mitchell's figures after 1861. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md) |
 
 ## Seen: from a search summary only
 
@@ -3295,6 +3365,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | --- | --- | --- | --- |
 | `allen-2001` | Robert Allen, 'The great divergence in European wages and prices from the Middle Ages to the First World War', Explorations in Economic History 38 (2001). | not seen | Wages in London and the country by half century, and what a family's basket held. His data files at Nuffield College or the IISH would do |
 | `bairoch-goertz-1986` | Paul Bairoch and Gary Goertz, 'Factors of Urbanisation in the Nineteenth Century Developed Countries', Urban Studies 23 (1986), 285-305. | from a search summary only | Town shares by country before 1900, to check the bands for Europe (Q-073) |
+| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), sheets A1 and A4; for England to 1870 from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://github.com/owid/owid-datasets/tree/master/datasets/GDP%20in%20England%20(using%20BoE%2C%202017)) | as another study gives it | The Bank's own workbook, for its sheets on farming, services, prices and trade: www.bankofengland.co.uk/statistics/research-datasets |
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | read | The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page |
 | `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | read | The printed version, as its figures may differ from the working paper's. The copy at pureadmin.qub.ac.uk answered 503; LSE sends on to researchonline.lse.ac.uk, which is not allowed |
 | `campbell-2000` | Bruce Campbell, English Seigniorial Agriculture 1250-1450 (Cambridge, 2000). | not seen | Yields on rich and poor soil, and hands on pasture against tillage (Q-077, Q-079) |
@@ -3326,6 +3397,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `wrigley-2010` | E. A. Wrigley, Energy and the English Industrial Revolution (Cambridge, 2010), Table 3.2. | from a search summary only | Table 3.2 itself, or Table 2 of Wrigley 1985 ('Urban growth and agricultural change'), for towns and for London, 1520 to 1800. The copy found is on a host we may not reach |
 | `wrigley-counties` | Tony Wrigley, 'English county populations in the later eighteenth century', working paper, Cambridge Group for the History of Population and Social Structure. [Link](https://www.campop.geog.cam.ac.uk/research/occupations/outputs/preliminary/paper9.pdf) | read | The years over the columns are read from the text around the table; the county figures serve if we ever map one region of England |
 | `wrigley-davies-1997` | E. A. Wrigley, R. S. Davies, J. E. Oeppen and R. S. Schofield, English Population History from Family Reconstitution 1580-1837 (Cambridge, 1997), Table A9.1. | not seen | People, births and deaths by five years, 1541 to 1871 (Q-080). The Population History of England 1541-1871 (1981), its Table A3.1 or A3.3, would do. Books only so far |
+| `wrigley-schofield-1981` | E. A. Wrigley and R. S. Schofield, The Population History of England, 1541-1871: A Reconstruction (London, 1981). [Link](https://github.com/owid/owid-datasets/tree/master/datasets) | as another study gives it | Its later rates of 1997, in English Population History from Family Reconstitution, Table A9.1 |
 
 ## How much has a source
 
@@ -3373,6 +3445,20 @@ url = "https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf"
 read = "full"
 gives = "Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through."
 wanted = "The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page"
+
+[boe-millennium]
+cite = "Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), sheets A1 and A4; for England to 1870 from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015)"
+url = "https://github.com/owid/owid-datasets/tree/master/datasets/GDP%20in%20England%20(using%20BoE%2C%202017)"
+read = "secondhand"
+gives = "Year by year from 1270: people of England, income a head, and output of textiles and leather, of metals and mining, and of other industries. Read from the copies kept by Our World in Data. Its people agree with [ref: broadberry-2011] to the last figure in 1400 and 1450. Between counts it is filled in evenly."
+wanted = "The Bank's own workbook, for its sheets on farming, services, prices and trade: www.bankofengland.co.uk/statistics/research-datasets"
+
+[wrigley-schofield-1981]
+cite = "E. A. Wrigley and R. S. Schofield, The Population History of England, 1541-1871: A Reconstruction (London, 1981)"
+url = "https://github.com/owid/owid-datasets/tree/master/datasets"
+read = "secondhand"
+gives = "Births and deaths in 1,000 for every fifth year from 1541 to 1861. Births 39.8 in 1541, 33.6 in 1601, 33.1 in 1701, 41.9 in 1816 and 36.2 in 1861; deaths 29.4, 24.6, 26.5, 25.5 and 21.9, with 33.3 in 1556 and 35.4 in 1681. Read from the copy kept by Our World in Data, which has Mitchell's figures after 1861."
+wanted = "Its later rates of 1997, in English Population History from Family Reconstitution, Table A9.1"
 
 [broadberry-2011]
 cite = "Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011"
@@ -38452,7 +38538,7 @@ basis = "broad"
 ["good.base_price"]
 what = "The usual price, before scarcity and wealth move it."
 stands_for = "Stands for all it usually took to make and bring the good: labour, land, materials and skill. Only the ratios between goods matter."
-higher = "Dearer against other goods."
+higher = "More expensive against other goods."
 basis = "broad"
 
 ["good.spoil"]
@@ -38510,7 +38596,7 @@ basis = "broad"
 
 ["recipe.substitutes"]
 what = "Goods that can stand in for an input, and how many do for one."
-stands_for = "Makers used what was at hand, such as other fuels where charcoal was dear."
+stands_for = "Makers used what was at hand, such as other fuels where charcoal was expensive."
 basis = "broad"
 
 ["recipe.land"]
@@ -38611,7 +38697,7 @@ basis = "guess"
 ["recipe.upgrade.materials"]
 what = "Goods needed for each unit of daily capacity."
 stands_for = "Timber, iron and brick for mills, drains and engines."
-higher = "Slower uptake where materials are dear."
+higher = "Slower uptake where materials are expensive."
 basis = "guess"
 
 ["labour.workforce"]
@@ -38675,7 +38761,7 @@ basis = "sourced"
 ["labour.crowd_by_ground"]
 what = "Hands crowd only the kind of ground they work. Otherwise all field hands of a place count together, over all its dry land."
 stands_for = "Ploughmen crowd the arable and not the sheep on the hills. From the 1450s to the 1650s animal products grew cheaper against crops in England, and wool did not grow scarcer."
-higher = "On: wool stays cheaper as people multiply, and grain grows dearer against it."
+higher = "On: wool stays cheaper as people multiply, and grain grows more expensive against it."
 refs = ["broadberry-2012, section 4 and Table 3"]
 basis = "broad"
 
@@ -38847,7 +38933,7 @@ basis = "engine"
 ["market.scarcity_max"]
 what = "Highest that want can push a price, against usual."
 stands_for = "In the worst famines grain rose to several times its usual price before people simply went without."
-higher = "Dearer famines."
+higher = "More expensive famines."
 basis = "broad"
 
 ["market.glut_from"]
@@ -38901,7 +38987,7 @@ basis = "guess"
 ["market.work_margin"]
 what = "Inputs may cost up to this share of what the work sells for."
 stands_for = "What a master needs over materials to live."
-higher = "Crafts bear dearer inputs."
+higher = "Crafts bear more expensive inputs."
 basis = "guess"
 
 ["market.coin_factor_min"]
@@ -38912,8 +38998,8 @@ basis = "guess"
 
 ["market.coin_factor_max"]
 what = "Highest a rich town's purse can push its prices."
-stands_for = "Rich ports were dear places to live. See market.coin_factor_min."
-higher = "Dearer rich towns."
+stands_for = "Rich ports were expensive places to live. See market.coin_factor_min."
+higher = "More expensive rich towns."
 basis = "guess"
 
 ["market.market_coin_per_head"]
@@ -38992,7 +39078,7 @@ basis = "broad"
 
 ["market.store_weighs"]
 what = "How far the stock a town lays by for winter lowers its price, from 0 (not at all) to 1 (as much as any other stock)."
-stands_for = "Everyone could see how full the barns were, and grain was cheap after a good harvest and dear before the next, though much of it was not for sale."
+stands_for = "Everyone could see how full the barns were, and grain was cheap after a good harvest and expensive before the next, though much of it was not for sale."
 higher = "Prices fall further in plenty, and climb as the barns empty."
 basis = "guess"
 
@@ -39183,7 +39269,7 @@ basis = "engine"
 ["merchants.freight"]
 what = "Coin to carry a unit of bulk for a day."
 stands_for = "Carriers' hire, tolls on the way and loss in transit."
-higher = "Dearer long trade."
+higher = "More expensive long trade."
 basis = "guess"
 
 ["merchants.payout_days"]
@@ -39224,7 +39310,7 @@ basis = "guess"
 ["provision.freight"]
 what = "Coin to carry a unit of bulk for a day."
 stands_for = "See merchants.freight."
-higher = "Dearer food in towns."
+higher = "More expensive food in towns."
 basis = "guess"
 
 ["provision.goods"]
@@ -40177,7 +40263,7 @@ basis = "guess"
 ["service.fee_meals"]
 what = "What one serving costs, in meals of the cheapest food."
 stands_for = "Day wages measured in bread, which held steadier than wages in coin."
-higher = "Dearer services."
+higher = "More expensive services."
 basis = "guess"
 
 ["service.demand"]
@@ -40195,7 +40281,7 @@ basis = "guess"
 ["service.street_fee"]
 what = "Coin a workshop pays for each load carried a kilometre through its town."
 stands_for = "Carting through crowded streets."
-higher = "Large towns are dearer to work in."
+higher = "Large towns are more expensive to work in."
 basis = "guess"
 
 ["service.houses.upkeep"]
@@ -40490,8 +40576,8 @@ basis = "engine"
 
 ["outside.goods.price_by_year"]
 what = "The price there by year, against the usual price, in place of one for all time."
-stands_for = "Goods that grew cheap or dear over a lifetime: a pound of raw cotton cost 2 shillings in 1784 and 0.6 in 1832."
-higher = "Dearer there in those years."
+stands_for = "Goods that grew cheap or expensive over a lifetime: a pound of raw cotton cost 2 shillings in 1784 and 0.6 in 1832."
+higher = "More expensive there in those years."
 basis = "engine"
 
 ["outside.goods.from_year"]
