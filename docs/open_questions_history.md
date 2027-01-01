@@ -78,7 +78,13 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 **The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
 
+### Q-108 (Why farms pay best)
+
+v0.30.475. Three things aimed at the land and at London moved neither: trades of 1700 took the land from 62 to 55% and stopped there (R-106), England's true trade did nothing (R-113), and moving only for pay made London smaller (R-115). Under all three lies one fact seen in `examples/trades.rs`: the farm pays better than any craft. As long as that holds, no rule that lets people follow pay can fill the towns. Farm pay may count food grown and eaten at home; to be checked first.
+
 ### Q-107 (How trade abroad was paid)
+
+**With England's own trade (v0.30.475, R-113, R-114).** Map 1, seventh year: cloth out 96 pieces a day, grain 72; in came linen and silk 50, groceries 63, timber 13, iron 1. Coin 3.7 to 4.8 million, of which 1.2 is the larger purses. Davis's values are at English ports, so prices abroad far from 1 break the balance; 1.2 and 0.83 leave room for a merchant's margin. **What this teaches about R-110:** land down 3 points and London up came with coin that doubled. With the same cloth sold and no flood, land is 55.7 and London 8.0. Cloth abroad is right to have, and is not what holds people on the land.
 
 v0.30.474. Opened with D-121 (No purse for Amsterdam). `examples/abroad.rs` counts what each market buys, sells and pays, on map 1 in the seventh year from 1700.
 

@@ -14,13 +14,13 @@ faults show in ten years. Steps 1 to 3 are done.
 
 | Step | Work | Done when | State |
 | --- | --- | --- | --- |
-| 1 | England in 1700: what holds 70% on the land, why London shrinks (Q-104 (What England was in 1700)); stocks, tools and coin of 1700 from sources | ten years on, work, towns and London within their ranges | **now**; 55% on the land for 70 (R-106), 52 if Amsterdam can pay (R-110). Next: who moves and why, as London leaks (Q-106 (Who moves, and why)); what England bought abroad, so that cloth can be sold there without a flood of coin (Q-107 (How trade abroad was paid)); metals, ale (Q-105 (Crafts we lack)) |
+| 1 | England in 1700: what holds 55% on the land, why London shrinks (Q-104 (What England was in 1700)) | ten years on, work, towns and London within their ranges | **now**; trade abroad is right (D-122 (England's trade of 1700)) and moved neither. Next: why farms pay best (Q-108 (Why farms pay best)); then who moves (Q-106 (Who moves, and why)), coin and stocks of 1700 |
 | 2 | 1700 to 1750, 8 maps, plague over; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did | |
 | 3 | 1750 to 1870: wheat, cotton, larger workshops, moving for wages; which guesses matter most | the stop rule below | |
 | 4 | Open in 1600, nothing tuned | how far off is told, row by row | |
 | 5 | Open in 1400, nothing tuned. Waiting there: exports (Q-096 (Why so little is exported)), 1400 to 1450 (Q-098 (Plague and trade)), when a district is a town (Q-101 (When is a district a town)) | the same; what is rough is said on screen | parked |
 | 6 | Fold the layers into one file, one full run, then maps never seen | nearer history than R-086 (Britain's opening) | |
-| 7 | To 1914, then 2000 | sources first | |
+| 7 | To 1913 ([guide](reviews/2027-01-01-sourcing-1700-1913.md)): births that fall, clean water, steel, grain and meat from America, electric motors, clerks by trade; then 2000 | ranges to 1911 from the Bank's workbook | |
 
 **Stop rule, step 3:** people on the land must come to 39% or less by 1870, from 57. If all the later
 changes together cannot do that, tuning is over and the way people choose between farm and town

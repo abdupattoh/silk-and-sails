@@ -6,6 +6,14 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-123 (Fifteen minutes to a source)
+
+From a [guide](reviews/2027-01-01-sourcing-1700-1913.md) the owner sent, which says: "If a number is not in `boe-millennium` or our already-opened `references.toml` studies within 15 minutes, do not go archive-hunting. Either mark it `basis = "broad"` (if the direction is standard textbook/Wikipedia history) or leave the mechanic out." It stands beside D-064 (No conjured numbers) and does not loosen it: an amount without a source is still marked a guess. 1870 as the end of the first stretch becomes 1913, in the same source.
+
+### D-122 (England's trade of 1700)
+
+On the same guide. Our markets abroad were still those of 1400. **Amounts** from Davis's count of the customs ledgers, at four dates and by region. **One rule turns pounds into our goods:** the cloth sent abroad is 113 pieces a day, the limit of Q-105 (Crafts we lack), and all else is set by its worth beside cloth, so that what came in balances what went out, 3,199 to 3,192. **Guesses:** prices abroad of 1.2 and 0.83, usual prices of the two new goods, and the purse. **Tried on the way and told in the trial's head:** prices of 1.55 and 0.65 with markets that settle up brought coin to 13.6 million. **The owner's wish in D-121** that Amsterdam be no closed purse is met another way: its coin comes back as England buys, and a purse three times as large gives the same trade, so the purse is not what limits it. Settling up stays as a setting, off.
+
 ### D-121 (No purse for Amsterdam)
 
 The owner: "Note too Amsterdam was a huge trading center so it should not be modeled with a closed set of coin unless we have references showing it refused to trade over a certain amount. Find references perhaps they explain trade limits between England and continent and other overseas market". **Found:** no source with a limit on what Amsterdam would pay. From 1609 bills over 600 florins had to pass through its exchange bank, where debts of merchants from all over Europe were met by transfer with little coin [ref: munro-dutch, pages 31 to 33]. Lecture notes, not a study. **Built:** `outside.settles`, off unless a pack asks. What the market is short comes from beyond, and what it has over goes there, counted with coin struck so that the books still balance. **Trial:** `trials/britain/y_amsterdam_settles.toml`. **Why not in force:** see Q-107 (How trade abroad was paid).

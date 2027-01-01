@@ -40,11 +40,10 @@ gives = "Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75
 wanted = "The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page"
 
 [boe-millennium]
-cite = "Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), sheets A1 and A4; for England to 1870 from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015)"
-url = "https://github.com/owid/owid-datasets/tree/master/datasets/GDP%20in%20England%20(using%20BoE%2C%202017)"
-read = "secondhand"
-gives = "Year by year from 1270: people of England, income a head, and output of textiles and leather, of metals and mining, and of other industries. Read from the copies kept by Our World in Data. Its people agree with [ref: broadberry-2011] to the last figure in 1400 and 1450. Between counts it is filled in evenly."
-wanted = "The Bank's own workbook, for its sheets on farming, services, prices and trade: www.bankofengland.co.uk/statistics/research-datasets"
+cite = "Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), version 3.1. To 1870 much of it is from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015)"
+url = "https://www.bankofengland.co.uk/statistics/research-datasets"
+read = "full"
+gives = "The workbook itself since v0.30.475; before that by way of Our World in Data. Of its 109 sheets these were read: A1 and A4, people, income a head and output by branch; A9, output in money, 68.8 million pounds for England in 1700; A18, people to 2016; A22, coin, 10.75 million pounds in 1700; A38, England's trade by good and region at four dates from 1699 to 1774, by Davis; A47, prices and wages; A53, work by branch, 1381 to 1871, and for the United Kingdom from 1861. Its people agree with [ref: broadberry-2011] in 1400 and 1450. Between counts it is filled in evenly."
 
 [wrigley-schofield-1981]
 cite = "E. A. Wrigley and R. S. Schofield, The Population History of England, 1541-1871: A Reconstruction (London, 1981)"
@@ -630,9 +629,8 @@ gives = "By the 1770s around two thirds of woollens and four fifths of worsteds 
 [davis-1954]
 cite = "Ralph Davis, 'English Foreign Trade, 1660-1700', Economic History Review 7 (1954), 150-166"
 url = "https://ehs.org.uk/article/english-foreign-trade-1660-1700/"
-read = "unseen"
-gives = "From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
-wanted = "What England bought and sold abroad in 1699-1701, by goods and value, so that markets abroad can pay for our cloth (Q-105)"
+read = "secondhand"
+gives = "Its table is in [ref: boe-millennium, sheet A38], and was read there. From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
 
 [munro-dutch]
 cite = "John Munro, 'The Dutch commercial and financial hegemony', lecture notes, Economics 303Y1, University of Toronto, 12 September 2012"
@@ -650,9 +648,8 @@ wanted = "Table 4.1, English woollens sent to Holland 1702-60, and Table 5.2, li
 [customs-3]
 cite = "Inspector General's ledgers of imports and exports, 1697-1780, The National Archives, CUST 3; photographs made free by David Jacks"
 url = "https://davidjacks.org/british-trade-data/"
-read = "unseen"
-gives = "Nothing yet. Goods in and out of England by country, by amount and value, in some 570 photographed pages for the volumes 3 to 5; handwritten. Whoever uses them is asked to cite Jacks and others, 'Distance, Empire, and British Exports over Two Centuries', Journal of Economic History, forthcoming."
-wanted = "What England bought and sold abroad about 1700 (Q-107); only if the totals of Davis (1954) cannot be had"
+read = "secondhand"
+gives = "Not needed now: Davis's totals are in [ref: boe-millennium, sheet A38]. Goods in and out of England by country, by amount and value, in some 570 photographed pages for the volumes 3 to 5; handwritten. Whoever uses them is asked to cite Jacks and others, 'Distance, Empire, and British Exports over Two Centuries', Journal of Economic History, forthcoming."
 
 [deane-1957]
 cite = "Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223"

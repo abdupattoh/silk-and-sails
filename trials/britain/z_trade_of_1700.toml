@@ -1,0 +1,106 @@
+# What England sold and bought abroad from 1700 to 1773, by region (D-122, Q-107). Lay over
+# x_trades_of_1700.toml in a world that opens in 1700, in place of y_amsterdam_settles.toml.
+#
+# The packs' markets are those of 1400: Flanders sells cloth and fish and pays 2.5 times over for timber.
+# About 1700 England bought no woollen cloth and no fish, and timber and iron came in [ref: boe-millennium,
+# sheet A38], which is Davis's count of the customs ledgers.
+#
+# AMOUNTS: from that sheet, in thousand pounds at fixed prices, means of 1699-1701, 1722-4, 1752-4 and 1772-4.
+# One rule turns them into ours: cloth sent abroad, 3,045, is 113 pieces a day for our land, the most that the wool
+# left once England is clothed as in 1400 (Q-105). So 1 is 5.455 coin a day, and every other good is
+# that over its usual price. What England bought then balances what it sold, as it did: 3,199 in and 3,192 out.
+# - Cloth 3,045; grain 147. In: timber 138; iron and steel 182.
+# - Wine and groceries 1,028: food brought in, 1,969, less what was sent on again, 941. Corn left out.
+# - Linen and silk 1,851: manufactures brought in less those sent on, and silk, flax, cotton and yarn, which were
+#   worked up here; that work is left out.
+# - Not here: fish and metalwares sold (190 and 114), since a market of ours also sells to us what is dear here; lead, tin and coal
+#   sold; dyes, oil, wool and hides bought. Re-exports are taken off and not shown.
+# Timber and iron are all given to the Baltic, which had 70 and 82% of them. Our three markets are
+# northern Europe; Holland, Germany, France and the British Isles; the South, America and India.
+#
+# WHAT PEOPLE WANT: that much for 11,570 heads, 0.0097 and 0.0059 units each; the rich 5 times the
+# poor, as for clothes (x_trades_of_1700.toml).
+#
+# GUESSES: a market gives 1.2 times the usual price for what it buys and asks the inverse, 0.83, for what it sells:
+# a little more than the 15% a merchant wants here, as Davis's values are those at English ports. A purse
+# of 400,000 each, from the owner's guide of v0.30.474: 24 days of all the cloth we could send. It fills again as we
+# buy there, so it is no limit on trade (D-121). Usual prices of the two new goods, 50 and 147, and their
+# weights: only what they are worth together is known.
+#
+# Set before any run (D-060). Foreseen: 80 to 113 pieces of cloth sold a day; coin up by less than a quarter in seven
+# years and not double; the land 50 to 53%; London larger, as all of this lands at ports; fish dearer and the
+# poor a little worse fed, with none coming from Flanders.
+# Came, map 1, before these guesses were set: with 1.55 and 0.65, as the pack has it for cloth in Amsterdam, and
+# markets that settle up, 106 pieces were sold but coin went from 3.7 to 13.6 million, as equal
+# amounts no longer balanced. With 1.2 and 0.83 and settling, 8.2. With a purse, 4.8, of it 1.2 in the purses. So the
+# forecast on coin failed, and prices and purse were set after seeing it, for the balance of trade and for
+# nothing else: that has a source, and work, towns and London were not looked at.
+[rename]
+Bruges = "Danzig & Stockholm"
+Antwerp = "Amsterdam & Hamburg"
+"Amsterdam & Seville" = "Lisbon & the Indies"
+
+[merchants]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes", "wine and groceries", "linen and silk"]
+
+[[good]]
+name = "wine and groceries"
+about = "Wine, sugar, tobacco, pepper, fruit and drugs, tea and coffee later. All of it comes from over the sea."
+icon = "barrel"
+base_price = 50.0
+spoil = 0.0005
+bulk = 1.0
+color = "#8e3b46"
+
+[[good]]
+name = "linen and silk"
+about = "Linen, calico and silk, and the flax, silk and yarn that were worked up here. All of it comes from over the sea."
+icon = "bolt"
+base_price = 147.0
+spoil = 0.0005
+bulk = 0.66
+color = "#d9c7a3"
+
+[[outside]]
+name = "Danzig & Stockholm"
+credit = 400000.0
+scale_with_people = true
+[outside.goods]
+salt = { price = 0.6, daily = 180.0, until_year = 1620 }
+furs = { price = 1.5, daily = 18.0, until_year = 1620 }
+cloth = { price = 1.2, daily = 7.1, daily_by_year = [[1700, 7.1], [1723, 4.6], [1753, 5.5], [1773, 4.3]] }
+grain = { price = 1.2, daily = 8.2, daily_by_year = [[1700, 8.2], [1723, 36.4], [1753, 10.9], [1773, 0.9]] }
+timber = { price = 0.83, daily = 150.6, daily_by_year = [[1700, 150.6], [1723, 171.3], [1753, 258.6], [1773, 348.0]] }
+iron = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 36.1], [1753, 49.9], [1773, 82.0]] }
+"linen and silk" = { price = 0.83, daily = 9.1, daily_by_year = [[1700, 9.1], [1723, 9.1], [1753, 20.8], [1773, 24.0]] }
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+credit = 400000.0
+scale_with_people = true
+[outside.goods]
+"salted fish" = { price = 1.4, daily = 120.0, until_year = 1620 }
+furs = { price = 1.4, daily = 12.0, until_year = 1620 }
+cloth = { price = 1.2, daily = 51.2, daily_by_year = [[1700, 51.2], [1723, 32.7], [1753, 45.4], [1773, 39.6]] }
+grain = { price = 1.2, daily = 97.3, daily_by_year = [[1700, 97.3], [1723, 369.1], [1753, 549.2], [1773, 11.8]] }
+"linen and silk" = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 23.9], [1753, 23.0], [1773, 25.0]] }
+
+[[outside]]
+name = "Lisbon & the Indies"
+credit = 400000.0
+scale_with_people = true
+[outside.goods]
+timber = { price = 1.45, daily = 90.0, until_year = 1620 }
+furs = { price = 1.75, daily = 15.0, until_year = 1620 }
+cloth = { price = 1.2, daily = 54.7, daily_by_year = [[1700, 54.7], [1723, 73.5], [1753, 94.9], [1773, 111.5]] }
+grain = { price = 1.2, daily = 28.2, daily_by_year = [[1700, 28.2], [1723, 132.7], [1753, 257.3], [1773, 20.9]] }
+"wine and groceries" = { price = 0.83, daily = 112.2, daily_by_year = [[1700, 112.2], [1723, 129.8], [1753, 159.8], [1773, 276.8]] }
+"linen and silk" = { price = 0.83, daily = 28.6, daily_by_year = [[1700, 28.6], [1723, 36.6], [1753, 31.5], [1773, 35.0]] }
+
+[[tier]]
+name = "burgher"
+goods = { "wine and groceries" = 0.030, "linen and silk" = 0.0185 }
+
+[[tier]]
+name = "commoner"
+goods = { "wine and groceries" = 0.0060, "linen and silk" = 0.0037 }

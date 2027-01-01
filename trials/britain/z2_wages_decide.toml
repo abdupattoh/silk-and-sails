@@ -1,0 +1,13 @@
+# People move only for better pay, and owners may grow a craft as far as it pays (Q-106, from the owner's guide of v0.30.474).
+# Lay over z_trade_of_1700.toml.
+#
+# Both settings were tried before in worlds of 1400 and 1850: the first helped after 1800 and left too many
+# people before 1750 (D-058), the second cost the poorest a little (R-008). Not yet tried in a world that opens in 1700.
+#
+# Set before any run (D-060). Foreseen: London shrinks less, as nobody leaves it for worse pay; the land
+# down by 1 or 2 points at most in ten years, as pay abroad for cloth stays near the spinner's and herdsman's.
+[people]
+wage_pull = true
+
+[labour]
+free_craft_scale = true

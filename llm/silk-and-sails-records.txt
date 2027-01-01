@@ -1,8 +1,8 @@
-Version: v0.30.474
+Version: v0.30.475
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (303):
+Files here (309):
   .gitignore
   .ignore
   assets/README.md
@@ -121,6 +121,9 @@ Files here (303):
   docs/results/R-108-towns-by-rank.md
   docs/results/R-109-trades-by-the-new-count.md
   docs/results/R-110-amsterdam-settles.md
+  docs/results/R-111-trade-abroad-by-purse.md
+  docs/results/R-112-trade-abroad-settled.md
+  docs/results/R-113-trade-of-1700.md
   docs/results/readings.md
   docs/results/run_times.md
   docs/reviews/2026-12-30-architecture-372.md
@@ -151,6 +154,7 @@ Files here (303):
   docs/reviews/2026-12-31-why-towns-were-too-big.md
   docs/reviews/2027-01-01-docs-currency-453.md
   docs/reviews/2027-01-01-plague-and-exports-461.md
+  docs/reviews/2027-01-01-sourcing-1700-1913.md
   docs/reviews/2027-01-01-tuning-plan-449.md
   docs/reviews/2027-01-01-which-era-first.md
   docs/settings_guide.toml
@@ -198,6 +202,8 @@ Files here (303):
   trials/britain/w_mouths_fed_again.toml
   trials/britain/x_trades_of_1700.toml
   trials/britain/y_amsterdam_settles.toml
+  trials/britain/z2_wages_decide.toml
+  trials/britain/z_trade_of_1700.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -915,6 +921,14 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-123 (Fifteen minutes to a source)
+
+From a [guide](reviews/2027-01-01-sourcing-1700-1913.md) the owner sent, which says: "If a number is not in `boe-millennium` or our already-opened `references.toml` studies within 15 minutes, do not go archive-hunting. Either mark it `basis = "broad"` (if the direction is standard textbook/Wikipedia history) or leave the mechanic out." It stands beside D-064 (No conjured numbers) and does not loosen it: an amount without a source is still marked a guess. 1870 as the end of the first stretch becomes 1913, in the same source.
+
+### D-122 (England's trade of 1700)
+
+On the same guide. Our markets abroad were still those of 1400. **Amounts** from Davis's count of the customs ledgers, at four dates and by region. **One rule turns pounds into our goods:** the cloth sent abroad is 113 pieces a day, the limit of Q-105 (Crafts we lack), and all else is set by its worth beside cloth, so that what came in balances what went out, 3,199 to 3,192. **Guesses:** prices abroad of 1.2 and 0.83, usual prices of the two new goods, and the purse. **Tried on the way and told in the trial's head:** prices of 1.55 and 0.65 with markets that settle up brought coin to 13.6 million. **The owner's wish in D-121** that Amsterdam be no closed purse is met another way: its coin comes back as England buys, and a purse three times as large gives the same trade, so the purse is not what limits it. Settling up stays as a setting, off.
 
 ### D-121 (No purse for Amsterdam)
 
@@ -2357,7 +2371,13 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 **The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
 
+### Q-108 (Why farms pay best)
+
+v0.30.475. Three things aimed at the land and at London moved neither: trades of 1700 took the land from 62 to 55% and stopped there (R-106), England's true trade did nothing (R-113), and moving only for pay made London smaller (R-115). Under all three lies one fact seen in `examples/trades.rs`: the farm pays better than any craft. As long as that holds, no rule that lets people follow pay can fill the towns. Farm pay may count food grown and eaten at home; to be checked first.
+
 ### Q-107 (How trade abroad was paid)
+
+**With England's own trade (v0.30.475, R-113, R-114).** Map 1, seventh year: cloth out 96 pieces a day, grain 72; in came linen and silk 50, groceries 63, timber 13, iron 1. Coin 3.7 to 4.8 million, of which 1.2 is the larger purses. Davis's values are at English ports, so prices abroad far from 1 break the balance; 1.2 and 0.83 leave room for a merchant's margin. **What this teaches about R-110:** land down 3 points and London up came with coin that doubled. With the same cloth sold and no flood, land is 55.7 and London 8.0. Cloth abroad is right to have, and is not what holds people on the land.
 
 v0.30.474. Opened with D-121 (No purse for Amsterdam). `examples/abroad.rs` counts what each market buys, sells and pays, on map 1 in the seventh year from 1700.
 
@@ -3389,6 +3409,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | Id | Study | What we take from it | Used by |
 | --- | --- | --- | --- |
 | `allen-2005` | Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005. [Link](https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09) | Table 1: about 1500, 9.0 million acres of ploughland with fallow (12.0 in 1300), and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Table 9: rents and tithes were 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46% in 1800 and 45% in 1850. Table 10: rent an acre in shillings, ploughland, pasture and meadow: 0.77, 0.77 and 3.80 in 1300; 0.52, 0.52 and 1.42 in 1500; 8, 15 and 15 in 1700 and 1750; 20, 25 and 25 in 1800; 30.6 for all in 1850. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [results/README.md](../docs/results/README.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/f_landlords_at_home.toml](../trials/britain/f_landlords_at_home.toml); [trials/britain/h_rents_by_date.toml](../trials/britain/h_rents_by_date.toml); [trials/britain/v_farming_of_1700.toml](../trials/britain/v_farming_of_1700.toml); [trials/britain/w_mouths_fed_again.toml](../trials/britain/w_mouths_fed_again.toml); setting `ownership.tithe_by_year` |
+| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), version 3.1. To 1870 much of it is from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://www.bankofengland.co.uk/statistics/research-datasets) | The workbook itself since v0.30.475; before that by way of Our World in Data. Of its 109 sheets these were read: A1 and A4, people, income a head and output by branch; A9, output in money, 68.8 million pounds for England in 1700; A18, people to 2016; A22, coin, 10.75 million pounds in 1700; A38, England's trade by good and region at four dates from 1699 to 1774, by Davis; A47, prices and wages; A53, work by branch, 1381 to 1871, and for the United Kingdom from 1861. Its people agree with [ref: broadberry-2011] in 1400 and 1450. Between counts it is filled in evenly. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [reviews/2027-01-01-sourcing-1700-1913.md](../docs/reviews/2027-01-01-sourcing-1700-1913.md); [trials/britain/z_trade_of_1700.toml](../trials/britain/z_trade_of_1700.toml) |
 | `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.land_weight` |
 | `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/n_growers_eat_alike.toml](../trials/britain/n_growers_eat_alike.toml); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml); [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml) |
 | `broadberry-2011` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf) | Table 6: England had 4.81 million people in 1348, 2.50 in 1377, 2.08 in 1400, 2.02 in 1430, 1.90 in 1450, 2.35 in 1522 and 2.83 in 1541. 'Full' is for this table; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [trials/britain/a_opening_1400.toml](../trials/britain/a_opening_1400.toml) |
@@ -3436,8 +3457,9 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 
 | Id | Study | What we take from it | Used by |
 | --- | --- | --- | --- |
-| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), sheets A1 and A4; for England to 1870 from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://github.com/owid/owid-datasets/tree/master/datasets/GDP%20in%20England%20(using%20BoE%2C%202017)) | Year by year from 1270: people of England, income a head, and output of textiles and leather, of metals and mining, and of other industries. Read from the copies kept by Our World in Data. Its people agree with [ref: broadberry-2011] to the last figure in 1400 and 1450. Between counts it is filled in evenly. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md) |
 | `clark-huberman-lindert-1995` | Gregory Clark, Michael Huberman and Peter Lindert, 'A British food puzzle, 1770-1850', Economic History Review 48 (1995), 215-237. | For the poorest English families food bought goes by 0.6 with income (p. 224, as Clark's paper on 1381 gives it). | [open_questions_history.md](../docs/open_questions_history.md) |
+| `customs-3` | Inspector General's ledgers of imports and exports, 1697-1780, The National Archives, CUST 3; photographs made free by David Jacks. [Link](https://davidjacks.org/british-trade-data/) | Not needed now: Davis's totals are in [ref: boe-millennium, sheet A38]. Goods in and out of England by country, by amount and value, in some 570 photographed pages for the volumes 3 to 5; handwritten. Whoever uses them is asked to cite Jacks and others, 'Distance, Empire, and British Exports over Two Centuries', Journal of Economic History, forthcoming. | [open_questions_history.md](../docs/open_questions_history.md) |
+| `davis-1954` | Ralph Davis, 'English Foreign Trade, 1660-1700', Economic History Review 7 (1954), 150-166. [Link](https://ehs.org.uk/article/english-foreign-trade-1660-1700/) | Its table is in [ref: boe-millennium, sheet A38], and was read there. From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers. | [open_questions_history.md](../docs/open_questions_history.md) |
 | `goodman-coal` | Coal from Newcastle to London, after Goodman, in an extract of 'Forging Modernity' (Lutterworth). [Link](https://www.lutterworth.com/wp-content/uploads/extracts/forging-modernity-ch3.pdf) | Metric tons a year: 15,000 in the middle of the 1500s, 27,000 in 1581-82, 68,000 in 1591-92, 144,000 in 1605-06 and 288,000 in 1637-38; 478,000 a year in 1660-64. Another writer has 32,000 in 1563 and 400,000 in the 1630s. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-british-gaps-427.md](../docs/reviews/2026-12-31-british-gaps-427.md) |
 | `meng-qian-yared-2015` | Xin Meng, Nancy Qian and Pierre Yared, 'The Institutional Causes of China's Great Famine, 1959-1961', Review of Economic Studies 82 (2015), 1568-1611. | Average need of 1,871 calories a head a day for heavy work and children's growth, and 804 to stay alive (Kasahara and Li, page 9 and note 7). | [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml); setting `people.hunger_from` |
 | `rackham-woodland` | Oliver Rackham on the woods of England, as given by a woodland handbook. [Link](https://conservationhandbooks.com/?p=2161) | Woodland covered some 15% of England in 1086 and 10% by 1350. | [open_questions.md](../docs/open_questions.md) |
@@ -3502,14 +3524,11 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | --- | --- | --- | --- |
 | `allen-2001` | Robert Allen, 'The great divergence in European wages and prices from the Middle Ages to the First World War', Explorations in Economic History 38 (2001). | not seen | Wages in London and the country by half century, and what a family's basket held. His data files at Nuffield College or the IISH would do |
 | `bairoch-goertz-1986` | Paul Bairoch and Gary Goertz, 'Factors of Urbanisation in the Nineteenth Century Developed Countries', Urban Studies 23 (1986), 285-305. | from a search summary only | Town shares by country before 1900, to check the bands for Europe (Q-073) |
-| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), sheets A1 and A4; for England to 1870 from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://github.com/owid/owid-datasets/tree/master/datasets/GDP%20in%20England%20(using%20BoE%2C%202017)) | as another study gives it | The Bank's own workbook, for its sheets on farming, services, prices and trade: www.bankofengland.co.uk/statistics/research-datasets |
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | read | The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page |
 | `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | read | The printed version, as its figures may differ from the working paper's. The copy at pureadmin.qub.ac.uk answered 503; LSE sends on to researchonline.lse.ac.uk, which is not allowed |
 | `campbell-2000` | Bruce Campbell, English Seigniorial Agriculture 1250-1450 (Cambridge, 2000). | not seen | Yields on rich and poor soil, and hands on pasture against tillage (Q-077, Q-079) |
 | `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | read | Cotton and wool imports by year in Mitchell, British Historical Statistics, above all for 1780, 1820 and 1870 (Q-086) |
 | `clark-huberman-lindert-1995` | Gregory Clark, Michael Huberman and Peter Lindert, 'A British food puzzle, 1770-1850', Economic History Review 48 (1995), 215-237. | as another study gives it | The same for meat and for its price (Q-091) |
-| `customs-3` | Inspector General's ledgers of imports and exports, 1697-1780, The National Archives, CUST 3; photographs made free by David Jacks. [Link](https://davidjacks.org/british-trade-data/) | not seen | What England bought and sold abroad about 1700 (Q-107); only if the totals of Davis (1954) cannot be had |
-| `davis-1954` | Ralph Davis, 'English Foreign Trade, 1660-1700', Economic History Review 7 (1954), 150-166. [Link](https://ehs.org.uk/article/english-foreign-trade-1660-1700/) | not seen | What England bought and sold abroad in 1699-1701, by goods and value, so that markets abroad can pay for our cloth (Q-105) |
 | `deane-1957` | Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223. [Link](https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6) | not seen | How much cloth was made in all about 1700, and so what share went abroad and what was worn at home (Q-105). |
 | `dyer-2006` | Christopher Dyer, 'Gardens and Garden Produce in the Later Middle Ages', in Woolgar, Serjeantson and Waldron (eds), Food in Medieval England: Diet and Nutrition (Oxford, 2006), 27-40. [Link](https://www.karelsavry.us/medieval/gardens_and_garden_produce_in_the_later_middle_ages.html) | from a search summary only | Yields of cottage gardens, and how far they failed with the harvest (Q-074). Only a summary was seen |
 | `gazeley-newell-iza` | Ian Gazeley and Andrew Newell, on food in British workers' households about 1900, IZA Discussion Paper 7275 (title to be checked). [Link](https://repec.iza.org/dp7275.pdf) | from a search summary only | How much less meat a family bought as it grew dearer or they grew poorer (Q-091). The site refuses us (403, 31 December); a copy by hand would do |
@@ -3593,11 +3612,10 @@ gives = "Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75
 wanted = "The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page"
 
 [boe-millennium]
-cite = "Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), sheets A1 and A4; for England to 1870 from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015)"
-url = "https://github.com/owid/owid-datasets/tree/master/datasets/GDP%20in%20England%20(using%20BoE%2C%202017)"
-read = "secondhand"
-gives = "Year by year from 1270: people of England, income a head, and output of textiles and leather, of metals and mining, and of other industries. Read from the copies kept by Our World in Data. Its people agree with [ref: broadberry-2011] to the last figure in 1400 and 1450. Between counts it is filled in evenly."
-wanted = "The Bank's own workbook, for its sheets on farming, services, prices and trade: www.bankofengland.co.uk/statistics/research-datasets"
+cite = "Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), version 3.1. To 1870 much of it is from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015)"
+url = "https://www.bankofengland.co.uk/statistics/research-datasets"
+read = "full"
+gives = "The workbook itself since v0.30.475; before that by way of Our World in Data. Of its 109 sheets these were read: A1 and A4, people, income a head and output by branch; A9, output in money, 68.8 million pounds for England in 1700; A18, people to 2016; A22, coin, 10.75 million pounds in 1700; A38, England's trade by good and region at four dates from 1699 to 1774, by Davis; A47, prices and wages; A53, work by branch, 1381 to 1871, and for the United Kingdom from 1861. Its people agree with [ref: broadberry-2011] in 1400 and 1450. Between counts it is filled in evenly."
 
 [wrigley-schofield-1981]
 cite = "E. A. Wrigley and R. S. Schofield, The Population History of England, 1541-1871: A Reconstruction (London, 1981)"
@@ -4183,9 +4201,8 @@ gives = "By the 1770s around two thirds of woollens and four fifths of worsteds 
 [davis-1954]
 cite = "Ralph Davis, 'English Foreign Trade, 1660-1700', Economic History Review 7 (1954), 150-166"
 url = "https://ehs.org.uk/article/english-foreign-trade-1660-1700/"
-read = "unseen"
-gives = "From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
-wanted = "What England bought and sold abroad in 1699-1701, by goods and value, so that markets abroad can pay for our cloth (Q-105)"
+read = "secondhand"
+gives = "Its table is in [ref: boe-millennium, sheet A38], and was read there. From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
 
 [munro-dutch]
 cite = "John Munro, 'The Dutch commercial and financial hegemony', lecture notes, Economics 303Y1, University of Toronto, 12 September 2012"
@@ -4203,9 +4220,8 @@ wanted = "Table 4.1, English woollens sent to Holland 1702-60, and Table 5.2, li
 [customs-3]
 cite = "Inspector General's ledgers of imports and exports, 1697-1780, The National Archives, CUST 3; photographs made free by David Jacks"
 url = "https://davidjacks.org/british-trade-data/"
-read = "unseen"
-gives = "Nothing yet. Goods in and out of England by country, by amount and value, in some 570 photographed pages for the volumes 3 to 5; handwritten. Whoever uses them is asked to cite Jacks and others, 'Distance, Empire, and British Exports over Two Centuries', Journal of Economic History, forthcoming."
-wanted = "What England bought and sold abroad about 1700 (Q-107); only if the totals of Davis (1954) cannot be had"
+read = "secondhand"
+gives = "Not needed now: Davis's totals are in [ref: boe-millennium, sheet A38]. Goods in and out of England by country, by amount and value, in some 570 photographed pages for the volumes 3 to 5; handwritten. Whoever uses them is asked to cite Jacks and others, 'Distance, Empire, and British Exports over Two Centuries', Journal of Economic History, forthcoming."
 
 [deane-1957]
 cite = "Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223"
@@ -37994,6 +38010,185 @@ outside history's bands by 13% (people 0, towns 4, capital 17, land 31, industry
 
 - Time: 2 min on 4 cores
 
+===== FILE: docs/results/R-111-trade-abroad-by-purse.md =====
+
+# R-111: What each market abroad buys and sells, when each has only its purse, map 1
+
+- Build: v0.30.473, commit 83cb72d plus uncommitted changes
+- Command: `target/fast-test/examples/abroad packs/northern_1400.toml regions/britain.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml trials/settlement/b_prices_less_by_wealth.toml trials/settlement/d_small_towns.toml trials/settlement/f_crafts_in_market_towns.toml trials/deaths/e_plague_as_in_history.toml trials/deaths/g_plague_past_care.toml trials/settlement/g_room_for_villages.toml trials/settlement/i_grain_villages.toml trials/farming/a_mouths_fed.toml trials/fish/a_catch_as_in_history.toml trials/farming/b_own_table.toml trials/settlement/j_drift_as_in_history.toml trials/settlement/k_merchants_in_market_towns.toml trials/settlement/l_part_groups.toml trials/bread/a_fresh_shelf.toml trials/deaths/j_deaths_by_calories.toml trials/deaths/k_urban_graveyard.toml trials/farming/d_cottage_gardens.toml trials/britain/a_opening_1400.toml trials/britain/g_carters_and_landlords.toml trials/britain/c_wool_by_date.toml trials/britain/e_meat_and_dairy.toml trials/britain/j_cloth_from_sources.toml trials/britain/k_cloth_as_england_wore.toml trials/britain/m_only_food_kept_back.toml trials/britain/p_room_for_meat.toml trials/britain/o_plague_in_waves.toml trials/britain/u_opening_1700.toml trials/britain/v_farming_of_1700.toml trials/britain/w_mouths_fed_again.toml trials/britain/x_trades_of_1700.toml`
+
+```text
+year 3: coin 3650715 to 3668257, of it struck or come in from beyond 17541
+  Bruges: pays out 61 coin a day more than it takes
+      buys grain 24.2 cloth 6.1 furs 0.4 timber 0.2, worth 549
+      sells grain 6.8 salt 6.5 cloth 6.5 furs 0.9, worth 726
+  Antwerp: pays out 77 coin a day more than it takes
+      buys cloth 21.6 furs 0.7, worth 1685
+      sells salted fish 98.8 cloth 4.1 furs 2.6, worth 2635
+  Amsterdam & Seville: pays out 0 coin a day more than it takes
+      buys, worth 0
+      sells, worth 0
+  grain 5.7/6  meat and dairy 12.0/28  wool 43.1/146  cloth 56.2/147  clothes 103.1/208  timber 7.2/5  tools 49.7/52
+year 7: coin 3737220 to 3761599, of it struck or come in from beyond 24379
+  Bruges: pays out 10 coin a day more than it takes
+      buys grain 25.0 cloth 8.9 furs 0.3 timber 1.4, worth 762
+      sells grain 3.8 salt 0.5 cloth 8.3 furs 2.8 timber 0.9, worth 1012
+  Antwerp: pays out -182 coin a day more than it takes
+      buys cloth 2.4 furs 0.1, worth 168
+      sells salted fish 22.3 furs 0.2, worth 427
+  Amsterdam & Seville: pays out -0 coin a day more than it takes
+      buys cloth 0.1, worth 6
+      sells timber 1.4, worth 6
+  grain 3.4/6  meat and dairy 9.0/28  wool 43.5/146  cloth 52.5/147  clothes 96.5/208  timber 6.9/5  tools 50.4/52
+```
+
+- Time: 1 min on 4 cores
+
+===== FILE: docs/results/R-112-trade-abroad-settled.md =====
+
+# R-112: What each market abroad buys and sells, when they never run out of coin, map 1
+
+- Build: v0.30.473, commit 83cb72d plus uncommitted changes
+- Command: `target/fast-test/examples/abroad packs/northern_1400.toml regions/britain.toml trials/continuous_1400_1870.toml trials/ablation/textile_machines_only.toml trials/owners/candidate.toml trials/deaths/c_dated_from_sources.toml trials/settlement/b_prices_less_by_wealth.toml trials/settlement/d_small_towns.toml trials/settlement/f_crafts_in_market_towns.toml trials/deaths/e_plague_as_in_history.toml trials/deaths/g_plague_past_care.toml trials/settlement/g_room_for_villages.toml trials/settlement/i_grain_villages.toml trials/farming/a_mouths_fed.toml trials/fish/a_catch_as_in_history.toml trials/farming/b_own_table.toml trials/settlement/j_drift_as_in_history.toml trials/settlement/k_merchants_in_market_towns.toml trials/settlement/l_part_groups.toml trials/bread/a_fresh_shelf.toml trials/deaths/j_deaths_by_calories.toml trials/deaths/k_urban_graveyard.toml trials/farming/d_cottage_gardens.toml trials/britain/a_opening_1400.toml trials/britain/g_carters_and_landlords.toml trials/britain/c_wool_by_date.toml trials/britain/e_meat_and_dairy.toml trials/britain/j_cloth_from_sources.toml trials/britain/k_cloth_as_england_wore.toml trials/britain/m_only_food_kept_back.toml trials/britain/p_room_for_meat.toml trials/britain/o_plague_in_waves.toml trials/britain/u_opening_1700.toml trials/britain/v_farming_of_1700.toml trials/britain/w_mouths_fed_again.toml trials/britain/x_trades_of_1700.toml trials/britain/y_amsterdam_settles.toml`
+
+```text
+year 3: coin 5192018 to 6574149, of it struck or come in from beyond 1382131
+  Bruges: pays out -888 coin a day more than it takes
+      buys grain 44.1 salt 3.2 furs 4.0 timber 73.1, worth 1267
+      sells grain 14.6 cloth 16.1 furs 3.8 timber 1.2, worth 2708
+  Antwerp: pays out -2143 coin a day more than it takes
+      buys cloth 0.8, worth 80
+      sells salted fish 108.4, worth 2477
+  Amsterdam & Seville: pays out 6802 coin a day more than it takes
+      buys salt 3.4 cloth 43.3 furs 1.6 timber 0.1, worth 5445
+      sells salt 4.2 furs 5.4 timber 86.9, worth 1366
+  grain 7.1/6  meat and dairy 15.2/28  wool 77.4/146  cloth 89.1/147  clothes 167.0/208  timber 9.8/5  tools 114.2/52
+year 7: coin 7716789 to 8175798, of it struck or come in from beyond 459009
+  Bruges: pays out -1939 coin a day more than it takes
+      buys grain 44.5 furs 0.7 timber 61.2, worth 1020
+      sells cloth 26.3 furs 1.4 timber 0.3, worth 3350
+  Antwerp: pays out -3440 coin a day more than it takes
+      buys furs 0.1, worth 10
+      sells salted fish 121.9 cloth 0.5 furs 0.2, worth 4247
+  Amsterdam & Seville: pays out 6648 coin a day more than it takes
+      buys cloth 40.9 furs 1.8 timber 0.7, worth 5886
+      sells furs 4.5 timber 93.9, worth 1471
+  grain 5.4/6  meat and dairy 11.9/28  wool 88.9/146  cloth 95.8/147  clothes 175.3/208  timber 13.0/5  tools 100.9/52
+```
+
+- Time: 1 min on 4 cores
+
+===== FILE: docs/results/R-113-trade-of-1700.md =====
+
+# R-113: England's trade by region from Davis's table, over R-109's changed world, 4 maps
+
+- Build: v0.30.474, commit 5f0b348 plus uncommitted changes
+- Command: `target/fast-test/examples/scorecard trials/britain/z_trade_of_1700.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --maps 4 --at 1705,1710`
+
+```text
+4 of 8 worlds were run before by this engine, and are used again
+laid under both sides: regions/britain.toml
+laid under both sides: trials/continuous_1400_1870.toml
+laid under both sides: trials/ablation/textile_machines_only.toml
+laid under both sides: trials/owners/candidate.toml
+laid under both sides: trials/deaths/c_dated_from_sources.toml
+laid under both sides: trials/settlement/b_prices_less_by_wealth.toml
+laid under both sides: trials/settlement/d_small_towns.toml
+laid under both sides: trials/settlement/f_crafts_in_market_towns.toml
+laid under both sides: trials/deaths/e_plague_as_in_history.toml
+laid under both sides: trials/deaths/g_plague_past_care.toml
+laid under both sides: trials/settlement/g_room_for_villages.toml
+laid under both sides: trials/settlement/i_grain_villages.toml
+laid under both sides: trials/farming/a_mouths_fed.toml
+laid under both sides: trials/fish/a_catch_as_in_history.toml
+laid under both sides: trials/farming/b_own_table.toml
+laid under both sides: trials/settlement/j_drift_as_in_history.toml
+laid under both sides: trials/settlement/k_merchants_in_market_towns.toml
+laid under both sides: trials/settlement/l_part_groups.toml
+laid under both sides: trials/bread/a_fresh_shelf.toml
+laid under both sides: trials/deaths/j_deaths_by_calories.toml
+laid under both sides: trials/deaths/k_urban_graveyard.toml
+laid under both sides: trials/farming/d_cottage_gardens.toml
+laid under both sides: trials/britain/a_opening_1400.toml
+laid under both sides: trials/britain/g_carters_and_landlords.toml
+laid under both sides: trials/britain/c_wool_by_date.toml
+laid under both sides: trials/britain/e_meat_and_dairy.toml
+laid under both sides: trials/britain/j_cloth_from_sources.toml
+laid under both sides: trials/britain/k_cloth_as_england_wore.toml
+laid under both sides: trials/britain/m_only_food_kept_back.toml
+laid under both sides: trials/britain/p_room_for_meat.toml
+laid under both sides: trials/britain/o_plague_in_waves.toml
+laid under both sides: trials/britain/u_opening_1700.toml
+laid under both sides: trials/britain/v_farming_of_1700.toml
+laid under both sides: trials/britain/w_mouths_fed_again.toml
+laid under both sides: trials/britain/x_trades_of_1700.toml
+packs/northern_1400.toml: 4 maps, 1 histories each, 5 years (to 1705), last 5 averaged
+people, times day 0                            1.01  ±  0.00   with change   +0.00 ±  0.00, up on 3, down on 1  (noise)
+food needs met                                97.14% ±  0.28   with change   +0.10 ±  0.14, up on 2, down on 2  (noise)
+other needs met                               82.12% ±  1.03   with change   -7.91 ±  0.49, up on 0, down on 4
+hungry towns a year                            7.61  ±  2.01   with change   -1.35 ±  0.62, up on 0, down on 4
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         76.57% ±  2.45   with change   +1.45 ±  0.47, up on 4, down on 0
+largest town over the median                  10.46x ±  1.19   with change   +0.23 ±  0.30, up on 2, down on 2  (noise)
+grain price, dearest over cheapest month       1.42x ±  0.03   with change   -0.02 ±  0.03, up on 1, down on 3  (noise)
+coin inequality (Gini)                         0.62  ±  0.00   with change   +0.13 ±  0.00, up on 4, down on 0
+poorest tenth of towns, food                  84.12% ±  1.51   with change   +0.11 ±  0.62, up on 2, down on 2  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    90.21% ±  0.58   with change   -0.48 ±  0.40, up on 2, down on 2  (noise)
+hold filled, loaded traders on the way        66.86% ±  0.18   with change  -11.26 ±  0.48, up on 0, down on 4
+other needs by value, food left out           86.76% ±  0.64   with change  -10.10 ±  0.48, up on 0, down on 4
+coin Gini among households                     0.58  ±  0.00   with change   +0.15 ±  0.00, up on 4, down on 0
+work: the land, woods and sea                 56.72% ±  0.59   with change   +0.17 ±  0.24, up on 2, down on 2  (noise)
+work: industry, mining, building              29.58% ±  0.44   with change   +0.34 ±  0.16, up on 3, down on 1
+work: services and carrying                   13.70% ±  0.16   with change   -0.52 ±  0.12, up on 0, down on 4
+born a year per 1,000                         33.20  ±  0.07   with change   -0.04 ±  0.04, up on 1, down on 3  (noise)
+died of hunger a year per 1,000                0.59  ±  0.16   with change   -0.06 ±  0.03, up on 0, down on 4  (noise)
+died of sickness and calamity per 1,000        2.17  ±  0.10   with change   +0.00 ±  0.03, up on 2, down on 2  (noise)
+died otherwise a year per 1,000               24.52  ±  0.03   with change   -0.00 ±  0.03, up on 2, down on 2  (noise)
+people in towns of 5,000 and more             31.91% ±  0.72   with change   +0.45 ±  0.58, up on 2, down on 2  (noise)
+largest town, thousands                       89.16  ±  9.17   with change   +3.15 ±  2.97, up on 2, down on 2  (noise)
+largest town, share of all people              7.97% ±  0.80   with change   +0.28 ±  0.27, up on 2, down on 2  (noise)
+grain price between towns, p90 over p10       17.12x ±  2.57   with change   +3.18 ±  0.65, up on 4, down on 0
+in those of 5,000 that opened as towns        14.93% ±  0.58   with change   +0.01 ±  0.17, up on 3, down on 1  (noise)
+sickness, calamity, all years since last       2.17  ±  0.10   with change   +0.00 ±  0.03, up on 2, down on 2  (noise)
+outside history's bands by 14% (people 0, towns 3, capital 18, land 33, industry 4, services 39, births 0)
+           with change by 14% (people 0, towns 3, capital 16, land 34, industry 3, services 41, births 0)
+
+packs/northern_1400.toml: 4 maps, 1 histories each, 10 years (to 1710), last 5 averaged
+people, times day 0                            1.05  ±  0.00   with change   +0.00 ±  0.00, up on 2, down on 2  (noise)
+food needs met                                98.80% ±  0.15   with change   +0.03 ±  0.14, up on 2, down on 2  (noise)
+other needs met                               87.77% ±  1.14   with change   -7.32 ±  1.37, up on 0, down on 4
+hungry towns a year                            0.01  ±  0.01   with change   -0.01 ±  0.01, up on 0, down on 2  (noise)
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         70.92% ±  3.27   with change   +2.02 ±  0.65, up on 4, down on 0
+largest town over the median                  10.44x ±  1.29   with change   +0.00 ±  0.43, up on 2, down on 2  (noise)
+grain price, dearest over cheapest month       1.22x ±  0.02   with change   -0.02 ±  0.03, up on 1, down on 3  (noise)
+coin inequality (Gini)                         0.60  ±  0.01   with change   +0.18 ±  0.01, up on 4, down on 0
+poorest tenth of towns, food                  91.46% ±  1.02   with change   -1.15 ±  0.60, up on 0, down on 4  (noise)
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    93.60% ±  0.70   with change   -0.83 ±  0.74, up on 1, down on 3  (noise)
+hold filled, loaded traders on the way        66.84% ±  0.50   with change  -18.82 ±  0.52, up on 0, down on 4
+other needs by value, food left out           90.47% ±  0.94   with change   -8.77 ±  1.04, up on 0, down on 4
+coin Gini among households                     0.59  ±  0.02   with change   +0.20 ±  0.02, up on 4, down on 0
+work: the land, woods and sea                 55.28% ±  0.37   with change   +0.39 ±  0.32, up on 2, down on 2  (noise)
+work: industry, mining, building              29.93% ±  0.28   with change   -0.38 ±  0.27, up on 2, down on 2  (noise)
+work: services and carrying                   14.79% ±  0.12   with change   -0.00 ±  0.08, up on 2, down on 2  (noise)
+born a year per 1,000                         34.56  ±  0.04   with change   +0.02 ±  0.02, up on 2, down on 2  (noise)
+died of hunger a year per 1,000                0.00  ±  0.00   with change   -0.00 ±  0.00, up on 2, down on 2  (noise)
+died of sickness and calamity per 1,000        2.45  ±  0.10   with change   -0.12 ±  0.07, up on 1, down on 3  (noise)
+died otherwise a year per 1,000               25.52  ±  0.03   with change   +0.03 ±  0.02, up on 3, down on 1  (noise)
+people in towns of 5,000 and more             35.11% ±  0.57   with change   -0.09 ±  0.49, up on 3, down on 1  (noise)
+largest town, thousands                       94.29  ± 10.07   with change   -2.10 ±  4.29, up on 1, down on 3  (noise)
+largest town, share of all people              8.15% ±  0.85   with change   -0.18 ±  0.37, up on 1, down on 3  (noise)
+grain price between towns, p90 over p10        7.08x ±  0.80   with change   +1.48 ±  0.41, up on 4, down on 0
+in those of 5,000 that opened as towns        15.13% ±  0.64   with change   -0.72 ±  0.26, up on 0, down on 4
+sickness, calamity, all years since last       2.45  ±  0.10   with change   -0.12 ±  0.07, up on 1, down on 3  (noise)
+outside history's bands by 13% (people 0, towns 4, capital 17, land 31, industry 3, services 35, births 3)
+           with change by 14% (people 0, towns 8, capital 18, land 32, industry 4, services 35, births 3)
+```
+
+- Time: 1 min on 4 cores
+
 ===== FILE: docs/results/readings.md =====
 
 # What the runs showed, in full
@@ -39530,6 +39725,28 @@ still to do is in the [roadmap](../roadmap.md).
 2. For exports, in this order, each in seconds with `before_run` and then 8 maps for 40 years with
    plague in waves on both sides: coin by the worth of the cargo; markets abroad that buy our cloth
    and sell us something; the crown's duty. Amounts only from sources.
+
+===== FILE: docs/reviews/2027-01-01-sourcing-1700-1913.md =====
+
+# Practical sourcing for 1700 to 1913, of v0.30.474
+
+Status: RECORD of a guide the owner sent on 1 January 2027, condensed, with what was checked. What is
+still to do is in the [roadmap](../roadmap.md).
+
+| The guide says | Checked |
+| --- | --- |
+| Model 1700 to 1913 first, then work back to 1400 with the rules unchanged | Fits D-117 (1700 to 1870 first). The far end moves from 1870 to 1913 (D-123 (Fifteen minutes to a source)) |
+| The Bank of England's workbook has nearly every series we need to 1913; no digging in customs ledgers | **Right, and better than said.** Opened now. Sheet A38 **is** Davis's table of the customs ledgers, by good and region, for 1699-1701, 1722-4, 1752-4 and 1772-4 [ref: boe-millennium, sheet A38]. Ledgers and his paper are not needed |
+| Its table of rough figures, 1700 to 1911 | Right where checked: England's people 1.13, 1.67, 3.24 and 6.49 times 1700 in 1750, 1801, 1851 and 1911 (sheet A18); work in the United Kingdom of 1911 11.8% on the land, 44.1 in crafts, 44.1 in services (sheet A53). Towns, births and deaths not checked. Not made into ranges yet |
+| Wikipedia will do for dates and the direction of a trade, marked `broad`; never for amounts | Taken up (D-123) |
+| Our markets of 1700 are still those of 1400, so trade runs backwards | **Right, and the main cause.** England bought no woollen cloth abroad and no fish to speak of, sold grain, and bought timber and iron. Mended in `z_trade_of_1700.toml` (D-122 (England's trade of 1700)) |
+| The purse of 45,000 was 7 days of cloth, left from when cloth cost 30 | Right: 45 pieces a day at 147 |
+| Settling up each day pins Amsterdam's prices, so coin never stops coming | **Right.** With the right goods and settling, coin still went from 3.7 to 8.2 million; with a purse of 400,000 each, to 4.8, most of that the purses themselves (R-114). A purse of 1,200,000 gave the same trade |
+| Timber at 0.8 of the usual price, iron at 0.85, a purse of 400,000 | No source given. Amounts are now from Davis; the prices and the purse stay guesses, and say so |
+| A third of imports each was northern goods, groceries and linens with silk | **Not so.** Of what we model, 10% was timber and iron, 32 groceries and 58 linen, silk and their yarns |
+| Crafts are near enough, so go on to moving for wages, with `wage_pull` and `free_craft_scale` | **Tried, and worse:** London falls from 8.0 to 7.1%, the land stays at 56 (R-115). In ours the farm pays best, where in England London did (Q-108 (Why farms pay best)) |
+| `mint.follow_output` was mended in D-049 (Faults found by review) and can go back on | Partly. What it counts was mended, but no run since has shown it helps; D-044 (Coin that follows output) found no help. To be tried after 1870 |
+| After 1870: births that fall, clean water, steel, American grain and meat, electric motors, clerks by trade | Good list, put in the roadmap. Each needs its amounts from the workbook |
 
 ===== FILE: docs/reviews/2027-01-01-tuning-plan-449.md =====
 
@@ -46405,6 +46622,131 @@ settles = true
 [[outside]]
 name = "Amsterdam & Seville"
 settles = true
+
+===== FILE: trials/britain/z2_wages_decide.toml =====
+
+# People move only for better pay, and owners may grow a craft as far as it pays (Q-106, from the owner's guide of v0.30.474).
+# Lay over z_trade_of_1700.toml.
+#
+# Both settings were tried before in worlds of 1400 and 1850: the first helped after 1800 and left too many
+# people before 1750 (D-058), the second cost the poorest a little (R-008). Not yet tried in a world that opens in 1700.
+#
+# Set before any run (D-060). Foreseen: London shrinks less, as nobody leaves it for worse pay; the land
+# down by 1 or 2 points at most in ten years, as pay abroad for cloth stays near the spinner's and herdsman's.
+[people]
+wage_pull = true
+
+[labour]
+free_craft_scale = true
+
+===== FILE: trials/britain/z_trade_of_1700.toml =====
+
+# What England sold and bought abroad from 1700 to 1773, by region (D-122, Q-107). Lay over
+# x_trades_of_1700.toml in a world that opens in 1700, in place of y_amsterdam_settles.toml.
+#
+# The packs' markets are those of 1400: Flanders sells cloth and fish and pays 2.5 times over for timber.
+# About 1700 England bought no woollen cloth and no fish, and timber and iron came in [ref: boe-millennium,
+# sheet A38], which is Davis's count of the customs ledgers.
+#
+# AMOUNTS: from that sheet, in thousand pounds at fixed prices, means of 1699-1701, 1722-4, 1752-4 and 1772-4.
+# One rule turns them into ours: cloth sent abroad, 3,045, is 113 pieces a day for our land, the most that the wool
+# left once England is clothed as in 1400 (Q-105). So 1 is 5.455 coin a day, and every other good is
+# that over its usual price. What England bought then balances what it sold, as it did: 3,199 in and 3,192 out.
+# - Cloth 3,045; grain 147. In: timber 138; iron and steel 182.
+# - Wine and groceries 1,028: food brought in, 1,969, less what was sent on again, 941. Corn left out.
+# - Linen and silk 1,851: manufactures brought in less those sent on, and silk, flax, cotton and yarn, which were
+#   worked up here; that work is left out.
+# - Not here: fish and metalwares sold (190 and 114), since a market of ours also sells to us what is dear here; lead, tin and coal
+#   sold; dyes, oil, wool and hides bought. Re-exports are taken off and not shown.
+# Timber and iron are all given to the Baltic, which had 70 and 82% of them. Our three markets are
+# northern Europe; Holland, Germany, France and the British Isles; the South, America and India.
+#
+# WHAT PEOPLE WANT: that much for 11,570 heads, 0.0097 and 0.0059 units each; the rich 5 times the
+# poor, as for clothes (x_trades_of_1700.toml).
+#
+# GUESSES: a market gives 1.2 times the usual price for what it buys and asks the inverse, 0.83, for what it sells:
+# a little more than the 15% a merchant wants here, as Davis's values are those at English ports. A purse
+# of 400,000 each, from the owner's guide of v0.30.474: 24 days of all the cloth we could send. It fills again as we
+# buy there, so it is no limit on trade (D-121). Usual prices of the two new goods, 50 and 147, and their
+# weights: only what they are worth together is known.
+#
+# Set before any run (D-060). Foreseen: 80 to 113 pieces of cloth sold a day; coin up by less than a quarter in seven
+# years and not double; the land 50 to 53%; London larger, as all of this lands at ports; fish dearer and the
+# poor a little worse fed, with none coming from Flanders.
+# Came, map 1, before these guesses were set: with 1.55 and 0.65, as the pack has it for cloth in Amsterdam, and
+# markets that settle up, 106 pieces were sold but coin went from 3.7 to 13.6 million, as equal
+# amounts no longer balanced. With 1.2 and 0.83 and settling, 8.2. With a purse, 4.8, of it 1.2 in the purses. So the
+# forecast on coin failed, and prices and purse were set after seeing it, for the balance of trade and for
+# nothing else: that has a source, and work, towns and London were not looked at.
+[rename]
+Bruges = "Danzig & Stockholm"
+Antwerp = "Amsterdam & Hamburg"
+"Amsterdam & Seville" = "Lisbon & the Indies"
+
+[merchants]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes", "wine and groceries", "linen and silk"]
+
+[[good]]
+name = "wine and groceries"
+about = "Wine, sugar, tobacco, pepper, fruit and drugs, tea and coffee later. All of it comes from over the sea."
+icon = "barrel"
+base_price = 50.0
+spoil = 0.0005
+bulk = 1.0
+color = "#8e3b46"
+
+[[good]]
+name = "linen and silk"
+about = "Linen, calico and silk, and the flax, silk and yarn that were worked up here. All of it comes from over the sea."
+icon = "bolt"
+base_price = 147.0
+spoil = 0.0005
+bulk = 0.66
+color = "#d9c7a3"
+
+[[outside]]
+name = "Danzig & Stockholm"
+credit = 400000.0
+scale_with_people = true
+[outside.goods]
+salt = { price = 0.6, daily = 180.0, until_year = 1620 }
+furs = { price = 1.5, daily = 18.0, until_year = 1620 }
+cloth = { price = 1.2, daily = 7.1, daily_by_year = [[1700, 7.1], [1723, 4.6], [1753, 5.5], [1773, 4.3]] }
+grain = { price = 1.2, daily = 8.2, daily_by_year = [[1700, 8.2], [1723, 36.4], [1753, 10.9], [1773, 0.9]] }
+timber = { price = 0.83, daily = 150.6, daily_by_year = [[1700, 150.6], [1723, 171.3], [1753, 258.6], [1773, 348.0]] }
+iron = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 36.1], [1753, 49.9], [1773, 82.0]] }
+"linen and silk" = { price = 0.83, daily = 9.1, daily_by_year = [[1700, 9.1], [1723, 9.1], [1753, 20.8], [1773, 24.0]] }
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+credit = 400000.0
+scale_with_people = true
+[outside.goods]
+"salted fish" = { price = 1.4, daily = 120.0, until_year = 1620 }
+furs = { price = 1.4, daily = 12.0, until_year = 1620 }
+cloth = { price = 1.2, daily = 51.2, daily_by_year = [[1700, 51.2], [1723, 32.7], [1753, 45.4], [1773, 39.6]] }
+grain = { price = 1.2, daily = 97.3, daily_by_year = [[1700, 97.3], [1723, 369.1], [1753, 549.2], [1773, 11.8]] }
+"linen and silk" = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 23.9], [1753, 23.0], [1773, 25.0]] }
+
+[[outside]]
+name = "Lisbon & the Indies"
+credit = 400000.0
+scale_with_people = true
+[outside.goods]
+timber = { price = 1.45, daily = 90.0, until_year = 1620 }
+furs = { price = 1.75, daily = 15.0, until_year = 1620 }
+cloth = { price = 1.2, daily = 54.7, daily_by_year = [[1700, 54.7], [1723, 73.5], [1753, 94.9], [1773, 111.5]] }
+grain = { price = 1.2, daily = 28.2, daily_by_year = [[1700, 28.2], [1723, 132.7], [1753, 257.3], [1773, 20.9]] }
+"wine and groceries" = { price = 0.83, daily = 112.2, daily_by_year = [[1700, 112.2], [1723, 129.8], [1753, 159.8], [1773, 276.8]] }
+"linen and silk" = { price = 0.83, daily = 28.6, daily_by_year = [[1700, 28.6], [1723, 36.6], [1753, 31.5], [1773, 35.0]] }
+
+[[tier]]
+name = "burgher"
+goods = { "wine and groceries" = 0.030, "linen and silk" = 0.0185 }
+
+[[tier]]
+name = "commoner"
+goods = { "wine and groceries" = 0.0060, "linen and silk" = 0.0037 }
 
 ===== FILE: trials/bulk_ships.toml =====
 
