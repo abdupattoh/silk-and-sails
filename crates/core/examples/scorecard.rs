@@ -31,7 +31,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 26] = [
+const FIGURES: [(&str, &str); 27] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -58,6 +58,8 @@ const FIGURES: [(&str, &str); 26] = [
     ("largest town, thousands", ""),
     ("largest town, share of all people", "%"),
     ("grain price between towns, p90 over p10", "x"),
+    // Plague comes in waves, which the last years alone mostly miss.
+    ("sickness, calamity, all years since last", ""),
 ];
 
 /// Land work that is not farming, herding, hunting or fishing.
@@ -73,20 +75,38 @@ fn run(config: Config, checkpoints: &[u64]) -> Vec<Figures> {
     let start: f64 = here.iter().map(|&s| f64::from(w.settlements[s].population)).sum();
     let mut gone = 0;
     let mut all = Vec::with_capacity(checkpoints.len());
+    // Thousands of years lived since the last of these dates, and who had died of
+    // sickness and calamity by then.
+    let (mut lived, mut sick) = (0.0, lives(&w)[2]);
     for &years in checkpoints {
         let from = (365 * years.saturating_sub(WINDOW)).max(gone);
         while gone < from {
-            w.step();
+            live_a_day(&mut w, &mut lived);
             gone += 1;
         }
-        all.push(look(&mut w, &here, start, village, from, 365 * years));
+        let mut figures = look(&mut w, &here, start, village, from, 365 * years, &mut lived);
+        let by_now = lives(&w)[2];
+        figures[FIGURES.len() - 1] = (by_now - std::mem::replace(&mut sick, by_now)) / std::mem::take(&mut lived).max(1e-9);
+        all.push(figures);
         gone = 365 * years;
     }
     all
 }
 
+/// A day, with the thousands of years lived in it added up.
+fn live_a_day(w: &mut World, lived: &mut f64) {
+    w.step();
+    *lived += w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| f64::from(t.population)).sum::<f64>() / 365_000.0;
+}
+
+/// Born, died of hunger, of sickness and calamity, and otherwise, since the start.
+/// Everyone counts, in towns founded or left since too.
+fn lives(w: &World) -> [f64; 4] {
+    w.settlements.iter().fold([0.0; 4], |a, t| [a[0] + f64::from(t.born), a[1] + t.deaths_by[0], a[2] + t.deaths_by[1], a[3] + t.deaths_by[2]])
+}
+
 /// Steps from one day to another and takes the figures over them.
-fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, until: u64) -> Figures {
+fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, until: u64, alive: &mut f64) -> Figures {
     let grain = w.config.good_index("grain");
     let (mut people, mut fed, mut other, mut hungry, mut gini, mut tail, mut samples) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     let mut prices = vec![Vec::new(); WINDOW as usize];
@@ -106,17 +126,13 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         })
     };
     let basket_before = basket(w);
-    // Everyone counts, in towns founded or left since too.
-    let lives = |w: &World| {
-        w.settlements.iter().fold([0.0; 4], |a, t| [a[0] + f64::from(t.born), a[1] + t.deaths_by[0], a[2] + t.deaths_by[1], a[3] + t.deaths_by[2]])
-    };
     let lives_before = lives(w);
     let mut work = [0.0; 3];
     let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
     let mut places = [0.0; 5];
     let (mut spread, mut spreads) = (0.0, 0.0);
     for day in from + 1..=until {
-        w.step();
+        live_a_day(w, alive);
         if day % 30 != 0 {
             continue;
         }
@@ -195,6 +211,8 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         places[3] / samples,
         places[4] / samples,
         spread / f64::max(spreads, 1.0),
+        // The caller's, over more years than these.
+        0.0,
     ]
 }
 
