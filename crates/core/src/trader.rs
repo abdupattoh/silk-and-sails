@@ -51,7 +51,7 @@ impl World {
                 if !abroad {
                     let spent = self.pay(i, here, treat);
                     self.traders[i].spent += spent;
-                    self.to_owners(here, spent);
+                    self.to_owners(here, spent, crate::From::Carriers);
                     self.restake(i, here);
                 }
                 let freight = self.traders[i].freight.is_some();
@@ -241,7 +241,7 @@ impl World {
         self.traders[i].retired = true;
         let coin = self.traders[i].cash;
         self.hand(Holder::Carrier(i), Holder::Households(here), coin);
-        self.to_owners(here, coin);
+        self.to_owners(here, coin, crate::From::Vehicles);
     }
 
     pub(crate) fn upkeep(&self, i: usize) -> f64 {
@@ -311,7 +311,7 @@ impl World {
                 .collect();
             self.learn(i, here);
             self.settlements[here].household_cash += price - resale;
-            self.to_owners(here, price - resale);
+            self.to_owners(here, price - resale, crate::From::Vehicles);
         }
     }
 

@@ -101,8 +101,29 @@ impl World {
         Some(self.settlements[s].sites.len() + self.config.services.len())
     }
 
+    /// The service of those who buy and sell for a living, if the pack has one.
+    pub(crate) fn dealers(&self) -> Option<(usize, &crate::config::Dealers)> {
+        self.config.services.iter().enumerate().find_map(|(i, x)| x.dealers.as_ref().map(|d| (i, d)))
+    }
+
+    /// Their part of what trade gained here. Returns what is left for the owners.
+    fn pay_dealers(&mut self, s: usize, coin: f64) -> f64 {
+        let Some((i, share)) = self.dealers().map(|(i, d)| (i, d.share)) else { return coin };
+        let k = self.settlements[s].sites.len() + i;
+        let part = coin * share;
+        // What they could earn draws the first of them.
+        self.settlements[s].dealt += part;
+        if self.settlements[s].groups[k].people < 1.0 {
+            return coin;
+        }
+        self.pay_group(s, k, part);
+        coin - part
+    }
+
     /// Marks coin already in the town as the owners'.
-    pub(crate) fn to_owners(&mut self, s: usize, coin: f64) {
+    pub(crate) fn to_owners(&mut self, s: usize, coin: f64, from: crate::From) {
+        let gains = coin > 0.0 && matches!(from, crate::From::Market | crate::From::Carriers | crate::From::Merchants);
+        let coin = if gains { self.pay_dealers(s, coin) } else { coin };
         if let Some(k) = self.owners(s) {
             let group = &mut self.settlements[s].groups[k];
             // Owners pay what they can; the rest falls on the town at large
@@ -110,6 +131,7 @@ impl World {
             let coin = coin.max(-group.purse.max(0.0));
             group.purse += coin;
             group.takings += coin;
+            self.totals.owners_from[from as usize] += coin;
         }
     }
 
@@ -184,6 +206,10 @@ impl World {
         if self.config.services[i].per_load > 0.0 {
             // Half the toll at each gate: in and out.
             return self.config.market.toll / 2.0;
+        }
+        if let Some(d) = &self.config.services[i].dealers {
+            let (all, heads) = self.settlements[s].groups.iter().fold((0.0, 0.0), |a, g| (a.0 + g.earns * g.people, a.1 + g.people));
+            return d.pay * all / f64::max(heads, 1e-9) / self.at_work_share() / self.config.services[i].per_worker;
         }
         self.cheapest_meal(s) * self.config.services[i].fee_meals
     }
@@ -527,7 +553,8 @@ impl World {
         let group = &mut self.settlements[s].groups[w];
         group.purse += own;
         group.takings += own;
-        self.to_owners(s, owned);
+        let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
+        self.to_owners(s, owned, if land { crate::From::Land } else { crate::From::Works });
     }
 
     /// Notes what each trade took home today.
@@ -535,6 +562,12 @@ impl World {
         for group in &mut self.settlements[s].groups {
             let today = std::mem::take(&mut group.takings) / group.people.max(1.0);
             group.earns += (today - group.earns) / 30.0;
+        }
+        if let Some((i, _)) = self.dealers() {
+            let dealt = std::mem::take(&mut self.settlements[s].dealt);
+            let fee = self.service_fee(s, i);
+            let wanted = if fee > 0.0 { dealt / fee } else { 0.0 };
+            self.note_service(s, i, wanted, self.service_room(s, i));
         }
     }
 
@@ -844,5 +877,28 @@ mod crowded_crafts {
             assert_eq!(w.worth_making(s, bread, 10.0, 8.0), !real);
             assert!(w.worth_making(s, bread, 20.0, 8.0));
         }
+    }
+
+    #[test]
+    fn dealers_share_what_trade_gains_and_nothing_else() {
+        let layer = include_str!("../../../trials/britain/zl_dealers.toml");
+        let mut c = Config::parse_layers(include_str!("../../../packs/northern_1400.toml"), &[layer]).unwrap();
+        c.labour.settle_days = 0;
+        let mut w = World::new(c);
+        let (s, i) = (0, w.dealers().unwrap().0);
+        let (k, o) = (w.settlements[s].sites.len() + i, w.owners(s).unwrap());
+        w.settlements[s].groups[k].people = 5.0;
+        let before = [w.settlements[s].groups[k].purse, w.settlements[s].groups[o].purse];
+        w.to_owners(s, 100.0, crate::From::Land);
+        w.to_owners(s, 100.0, crate::From::Carriers);
+        let got = [w.settlements[s].groups[k].purse - before[0], w.settlements[s].groups[o].purse - before[1]];
+        // The part of it that goes round the town is shared out with the rest.
+        let own = 1.0 - w.config.labour.shared_income;
+        assert!((got[0] - 42.0 * own).abs() < 1e-6 && (got[1] - 158.0).abs() < 1e-6, "{got:?}");
+        // And as they earn, more take it up.
+        let wanted = w.settlements[s].service_wanted[i];
+        w.settlements[s].groups.iter_mut().for_each(|g| g.earns = 1.0);
+        w.reckon(s);
+        assert!(w.settlements[s].service_wanted[i] > wanted);
     }
 }

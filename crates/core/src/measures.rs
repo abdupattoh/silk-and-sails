@@ -69,7 +69,9 @@ impl World {
     /// building with industry [ref: broadberry-2013, Table 6].
     pub fn hands_by_work(&self) -> [f64; 3] {
         // As many live from a vehicle as it must feed to stay in trade.
-        let crew = self.config.traders.grow.as_ref().map_or(1.0, |g| g.living_meals * self.config.labour.workforce);
+        // Where dealers are a trade of their own, they are counted there.
+        let counted = self.dealers().is_some();
+        let crew = if counted { 0.0 } else { self.config.traders.grow.as_ref().map_or(1.0, |g| g.living_meals * self.config.labour.workforce) };
         let mut work = [0.0, 0.0, crew * self.traders.iter().filter(|t| !t.retired).count() as f64];
         for (s, town) in self.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
             for (i, service) in self.config.services.iter().enumerate() {

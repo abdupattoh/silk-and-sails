@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-138 (Dealers live from trade)
+
+v0.30.495. From Q-110 (Where the coin goes): the richest 15% had 52 to 57% of income for England's 44. `examples/owners.rs` now parts owners' takings by source: in the fifth year 31,600 coin a day from land, **35,500 from carriers,** 3,300 interest, 1,200 markets, 800 merchants, 700 workshops. The carriers, some 6,000 mules, wagons and ships, are nobody's living: their crews were a count on paper. Trade takes 23% of all income here and took 20% in 1688, so it is not too much, but it went to the wrong people. How many live from dealing in a town follows from what trade brings there, as anyone may open a shop. **On map 1** the richest 15% then have 45 to 49% and the poorest 37% have 11, for 44 and 12, neither of which was set. Left out: crews' wages, which still go round the town by head; shops that made what they sold; and what it cost to set up.
+
 ### D-137 (Servants by income)
 
 v0.30.493. From the third claim of the [review at v0.30.488](reviews/2027-01-01-convergence-488.md): the rich stop spending, so services and wages starve. **Measured** (map 1, `examples/owners.rs`): owners do not hoard. They hold about ten days of income, as workers do. Of 58,000 to 79,000 coin a day they spend some 60% on food, goods and services, and London's tradesmen spent about two thirds [ref: earle-1989, p. 271]. But services get only 5% of their income, as they ask for a fixed number of servings. `comfort_most` is not what binds: buying more starts at 30 days' worth of usual goods in hand (`comfort_plenty`, a guess), and they hold 13 to 20. Left out: the gentry, who kept more servants, and the country, for want of a source; a servant's keep is paid in the fee.

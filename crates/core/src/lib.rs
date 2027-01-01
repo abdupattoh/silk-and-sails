@@ -257,6 +257,8 @@ pub struct Settlement {
     pub berths: u32,
     /// Stalls and berths the town's size last called for.
     pub(crate) laid_out: (u32, u32),
+    /// What its dealers have earned since last counted.
+    pub(crate) dealt: f64,
     pub stalls_used: u32,
     pub berths_used: u32,
     /// Traders turned away since the owners last looked.
@@ -334,6 +336,7 @@ impl Settlement {
             stalls: 0,
             berths: 0,
             laid_out: (0, 0),
+            dealt: 0.0,
             stalls_used: 0,
             berths_used: 0,
             turned_from_stalls: 0,
@@ -457,6 +460,23 @@ pub struct Trader {
     pub(crate) full_hold: f64,
 }
 
+/// Where owners' coin comes from, for measuring.
+#[derive(Clone, Copy, Debug)]
+pub enum From {
+    Land,
+    Works,
+    Market,
+    Carriers,
+    Merchants,
+    Interest,
+    /// What is paid for vehicles, or brought home by who gives up.
+    Vehicles,
+}
+
+impl From {
+    pub const NAMES: [&'static str; 7] = ["rent and profit of land", "profit of workshops", "markets", "carriers", "merchants", "interest", "vehicles"];
+}
+
 impl Trader {
     /// The chief good aboard, their own or others', if any.
     pub fn carries(&self) -> Option<usize> {
@@ -573,6 +593,8 @@ pub struct Totals {
     /// then owners. Food of their own growing is counted at the market's price.
     pub spent: [Vec<f64>; 2],
     pub spent_services: [f64; 2],
+    /// What came to owners since the start, less their losses, by `From`.
+    pub owners_from: [f64; From::NAMES.len()],
     pub short_no_coin: Vec<f64>,
     pub short_no_stock: Vec<f64>,
     pub spoiled: Vec<f64>,

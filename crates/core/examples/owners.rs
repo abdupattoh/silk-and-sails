@@ -16,6 +16,7 @@ fn main() {
     let mut w = World::new(config);
     println!("{:<6}{:>12}{:>34}{:>34}", "year", "all coin", "owners: % of coin, days", "workers: % of coin, days");
     let mut before = [0.0f64; 3];
+    let mut from = w.totals.owners_from;
     for year in 0..=10 {
         if [0, 2, 5, 10].contains(&year) {
             let all = w.total_money();
@@ -101,5 +102,18 @@ fn main() {
             println!("{:<6}ships: {:.0}, each with {:.0} coin and a load that cost {:.0}; {:.0}% near or over what they may keep; {taken:.0} coin a day taken out for owners; coin lying where nobody lives abroad {:.0}", year + 1, ships / 13.0, sums[0] / ships.max(1.0), sums[1] / ships.max(1.0), 100.0 * at_most / ships.max(1.0), w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| t.household_cash).sum::<f64>());
         }
         before = sum;
+        if [1, 4, 6, 9].contains(&year) {
+            let each: Vec<String> = sim_core::From::NAMES.iter().enumerate().map(|(k, name)| format!("{name} {:.0}", (w.totals.owners_from[k] - from[k]) / 365.0)).collect();
+            println!("{:<6}owners' takings, coin a day: {}", year + 1, each.join(", "));
+        }
+        if [1, 4, 6, 9].contains(&year) {
+            let each: Vec<String> = w.config.transports.iter().enumerate().map(|(m, t)| {
+                let n = w.traders.iter().filter(|x| !x.retired && x.mode == m).count();
+                format!("{n} {}s, {:.0} coin a day", t.name, n as f64 * t.cost_per_day)
+            }).collect();
+            let heads: f64 = w.settlements.iter().map(|t| f64::from(t.population)).sum();
+            println!("{:<6}carriers and what they would cost on the road: {}; counted as {:.0} hands beside {:.0} people", year + 1, each.join(", "), w.hands_by_work()[2] - w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).map(|(s, _)| (0..w.config.services.len()).filter(|&i| w.config.services[i].houses.is_none()).map(|i| w.serving(s, i)).sum::<f64>()).sum::<f64>(), heads);
+        }
+        from = w.totals.owners_from;
     }
 }

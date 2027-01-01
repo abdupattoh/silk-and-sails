@@ -127,6 +127,7 @@ impl World {
             market_cash: 0.0,
             household_cash: carried - tools,
             groups: Vec::new(),
+            dealt: 0.0,
             service_wanted: Vec::new(),
             served: Vec::new(),
             loads: 0.0,

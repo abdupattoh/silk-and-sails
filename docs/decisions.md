@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-138 | Dealers live from trade | v0.30.495 | agent | trial, off | `service.dealers`: shopkeepers and small traders are a trade of their own and get 42% of what carriers, markets and merchants gain, all of which went to owners. Both numbers are from the table of 1688 [ref: england-1688]. `zl_dealers.toml` |
 | D-137 | Servants by income | v0.30.493 | agent | trial, off | `of_income` on a service: the better-off lay out 9% of income on servants, from 1.9 servants a house and what middling families spent [ref: earle-1989, Tables 8.4, 10.1 and 10.2]. It sets a source where a fixed number of servings stood, so it is no tuning as D-043 (No more tuning of services) forbids. `zk_servants_by_income.toml` |
 | D-136 | Ships keep a load | v0.30.493 | agent | trial, off | `traders.ships_keep_a_load`: a ship's master keeps enough coin to fill the hold again. Nine ships in ten were at the limit of 3 coins a unit of hold, and owners took 7,000 to 11,000 a day out of them (Q-110 (Where the coin goes)). `zj_ships_keep_a_load.toml` |
 | D-135 | Root mean square and test dates | v0.30.493 | owner | in force | The scorecard prints the root mean square beside the mean distance from history, and a line of what neither sees: Gini, prices, hunger. In worlds that open from 1700 on, 1800 and 1850 are a test: no number is set by them. Neither score is ever a thing to tune for |

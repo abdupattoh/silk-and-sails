@@ -574,7 +574,7 @@ impl World {
         };
         self.hand(Holder::Till(s), Holder::Households(s), moved);
         if moved > 0.0 {
-            self.to_owners(s, moved);
+            self.to_owners(s, moved, crate::From::Market);
         } else if let Some(k) = self.owners(s) {
             let days = self.config.ownership.as_ref().map_or(0.0, |o| o.losses_spare_days);
             let kept = if days > 0.0 { days * self.cheapest_meal(s) * self.settlements[s].groups[k].people } else { 0.0 };
@@ -602,6 +602,7 @@ impl World {
         let taken = if self.config.people.growers_eat_alike { taken.min(room.max(0.0)) } else { taken };
         owners.kept = (g, owners.kept.1 + taken);
         owners.takings += taken * price;
+        self.totals.owners_from[crate::From::Land as usize] += taken * price;
         taken
     }
 

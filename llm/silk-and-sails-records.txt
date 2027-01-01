@@ -1,8 +1,8 @@
-Version: v0.30.494
+Version: v0.30.495
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (345):
+Files here (346):
   .gitignore
   .ignore
   assets/README.md
@@ -240,6 +240,7 @@ Files here (345):
   trials/britain/zi_merchants_on_credit.toml
   trials/britain/zj_ships_keep_a_load.toml
   trials/britain/zk_servants_by_income.toml
+  trials/britain/zl_dealers.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -970,6 +971,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-138 (Dealers live from trade)
+
+v0.30.495. From Q-110 (Where the coin goes): the richest 15% had 52 to 57% of income for England's 44. `examples/owners.rs` now parts owners' takings by source: in the fifth year 31,600 coin a day from land, **35,500 from carriers,** 3,300 interest, 1,200 markets, 800 merchants, 700 workshops. The carriers, some 6,000 mules, wagons and ships, are nobody's living: their crews were a count on paper. Trade takes 23% of all income here and took 20% in 1688, so it is not too much, but it went to the wrong people. How many live from dealing in a town follows from what trade brings there, as anyone may open a shop. **On map 1** the richest 15% then have 45 to 49% and the poorest 37% have 11, for 44 and 12, neither of which was set. Left out: crews' wages, which still go round the town by head; shops that made what they sold; and what it cost to set up.
 
 ### D-137 (Servants by income)
 
@@ -2020,6 +2025,7 @@ rule that is missing has not been checked, so take its shape for a guess (Q-073)
 | Who lives in a district's town (`countryside`), people.rs | `people x town trades / (town trades + village trades + those on the land)`; a village trade counts as of the town by the share of its machines that is built | Servants, builders and owners go in step with the rest as no count of them by village and town is at hand; that country people who did not farm outnumbered townspeople to 1800 is from [ref: wrigley-1985] | guess |
 | Who moves for pay (`moving.answer`), people.rs | `workers of a place x answer x ln(hope there / hope at home) x share of news`, split among trades by `people x ln(hope there / own pay)`. Hope is mean pay times the chance of a place; news goes by townspeople over `1 + days / hear_days`; pay counts as at least a tenth of the hope | That expected and not actual pay draws: [ref: harris-todaro-1970]. The logarithm, and that news goes by size and nearness, are ours. The size of the answer is from [ref: wrigley-1967] and [ref: boe-millennium, sheet A47] | broad |
 | What the better-off spend on servants (`service.of_income`), labour.rs | `max(usual servings, share x day's income / fee)` | That richer houses kept more servants and spent a smaller part on food [ref: earle-1989, Tables 8.4 and 10.1]. That the part is the same at every income above is ours | broad |
+| Who lives from dealing (`service.dealers`), labour.rs | people of a town in it: `share x trade's gains a day / (pay x mean income a head)`, over about a month; their income is that share itself | That people enter a trade until it pays as others do is the plain rule of a free trade; the level, 1.05 times the mean [ref: england-1688]. Guilds and the capital needed are only in that level | broad |
 | What a ship keeps in hand (`traders.ships_keep_a_load`), trader.rs | `max(3 coins a unit of hold, hold x last price paid a unit of bulk)`; a quarter of what is over goes each day to owners ashore | That traders' wealth lay in goods and debts and not in spending [ref: earle-1989, Table 4.6]. The bound and the quarter: none | guess |
 | What the crown pays in its capital (`crown.interest`, `crown.offices`), crown.rs | `share x what the realm took that day`, interest first and never more than it has; the share by a straight line between dates | That debt and offices were paid in the main in London: [ref: brewer-1989]. The shares are ten-year means [ref: boe-millennium, sheet A27]. It cannot borrow, so war does not show | broad |
 | Cottage gardens (`people.garden_share`), production.rs | `share x min(1, garden_heads / heads)` of all meals, after what was set by of one's own harvest | The share: [ref: dyer-1989], [ref: muldrew-2011], [ref: dyer-2006]. That it is the same in every season and year, and how it thins out in towns: none (Q-074) | guess |
@@ -3582,7 +3588,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `davenport-manchester` | Romola Davenport, 'The first stage of the epidemiological transition in British cities: a comparison of infant mortality in Manchester and London, 1750-1820', working paper. [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/pdf3.pdf) | Before c.1650 towns outside plague years mostly grew a little by themselves; c.1650-1750 burials exceeded baptisms, in small towns such as Banbury and York too; town mortality fell from about 1750. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
 | `dyer-1978` | Alan Dyer, 'The influence of bubonic plague in England 1500-1667', Medical History 22 (1978), 308-326. [Link](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/S0025727300032932) | Pages 308 to 311 read, not the rest. Great outbreaks from 1500 to 1667: nine in London, some six in the main provincial cities, two on average in smaller towns. Most places lost about a tenth of their people each time, London 10 to 20%, a few towns 30 to 50%. Between them commonly 10 or 20 years, and sometimes over 40. A disease of towns, as rats do not cross open country; carried by carts, packhorses and ships. Not one of the forces that set the numbers of the whole country. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/o_plague_in_waves.toml](../trials/britain/o_plague_in_waves.toml) |
 | `earle-1989` | Peter Earle, The Making of the English Middle Class: Business, Society and Family Life in London, 1660-1730 (1989). [Link](https://publishing.cdlib.org/ucpressebooks/public/book/the-making-of-the-english-middle-class-business-society-and-family-life-in-london-1660-1730.html) | Some 600 to 1,000 full-time overseas merchants in London (pages 34-35). The median of 42 left 9,050 pounds. Their gross assets, 17,667 pounds each, were 3.80% cash, 23.04 stocks, 35.72 trade credits (Table 4.6). Credit overseas ran six months to a year or longer (pages 117-118); profit on turnover 10 to 25% (pages 138-139). Houses with servants in two rich parishes had 1.9 (Table 8.4), at 6 to 8 pounds a year (page 220). Gregory King's shares of spending by class, from 67% on food for the poorest shown to 31 for the richest (Table 10.1); tradesmen spent about two thirds of income (page 271). | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [trials/britain/zi_merchants_on_credit.toml](../trials/britain/zi_merchants_on_credit.toml); [trials/britain/zk_servants_by_income.toml](../trials/britain/zk_servants_by_income.toml); setting `merchants.trade_credit`; setting `service.of_income`; setting `traders.ships_keep_a_load` |
-| `england-1688` | 'England and Wales, 1688', from the social tables of Branko Milanovic, Peter Lindert and Jeffrey Williamson (Global Price and Income History Group): the revision by Lindert and Williamson (1982) of Gregory King's table, by head. [Link](https://gpih.ucdavis.edu/files/BLW/England_and_Wales_1688.doc) | People and income a head of 31 social groups in 1688; 9.57 pounds a head on the whole. Cottagers and paupers, 18% of people, had 2 pounds; labourers, as many, 4.3; temporal lords 151.5. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
+| `england-1688` | 'England and Wales, 1688', from the social tables of Branko Milanovic, Peter Lindert and Jeffrey Williamson (Global Price and Income History Group): the revision by Lindert and Williamson (1982) of Gregory King's table, by head. [Link](https://gpih.ucdavis.edu/files/BLW/England_and_Wales_1688.doc) | People and income a head of 31 social groups in 1688; 9.57 pounds a head on the whole. Cottagers and paupers, 18% of people, had 2 pounds; labourers, as many, 4.3; temporal lords 151.5. | [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/zl_dealers.toml](../trials/britain/zl_dealers.toml); setting `service.dealers.pay`; setting `service.dealers.share` |
 | `greif-iyigun-2013` | Avner Greif and Murat Iyigun, 'What Did the Old Poor Law Really Accomplish? A Redux', IZA Discussion Paper 7398 (May 2013). [Link](https://repec.iza.org/dp7398.pdf) | Page 6: relief from the poor rate about 0.7% of output in 1750 and 1.7% in 1803; 10% of the income of the poorer half of households in 1685-88. Also £1,530,000 a year from local authorities, and over £250,000 from private givers, about 1788. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [trials/britain/zc_relief_as_england_gave.toml](../trials/britain/zc_relief_as_england_gave.toml) |
 | `hatcher-1986` | John Hatcher, 'Mortality in the fifteenth century: some new evidence', Economic History Review 39 (1986), pages 19 to 38. | Read whole, from a copy of the owner's. The monks of Christ Church, Canterbury, 1395 to 1505, 75 to 95 at a time. Deaths 33.12 in 1,000 a year; above 40 in 27 years; under 20 in the 1420s, 20 to 30 to 1450, mostly above 30 after. Worst years 1457 (189), 1471 (139) and 1485, the sweat (116). Plague 16% of deaths at the least, over 20% in all likelihood, all epidemics near a third (page 29). Years of plague in the house, by Figure 2: 1413, 1419-21, 1431, 1447, 1457, 1465, 1467, 1470-71, 1487, 1501, 1505, and an unnamed epidemic in 1435. Life left at 20: 32.2 years for those who came 1405 to 1430, 23.8 for 1445 to 1470. Canterbury had some 4,000 to 5,000 people. His warning: exact, but not typical. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2027-01-01-plague-and-exports-461.md](../docs/reviews/2027-01-01-plague-and-exports-461.md); [trials/britain/q_plague_before_1480.toml](../trials/britain/q_plague_before_1480.toml); [trials/britain/r_plague_by_district.toml](../trials/britain/r_plague_by_district.toml) |
 | `hatcher-2003` | John Hatcher, 'Understanding the Population History of England, 1450-1750', Past and Present 180 (2003), 83-130. [Link](https://library.fes.de/libalt/journals/swetsfulltext/19135121.pdf) | Life at 20 fell by a third or more after about 1450 at Canterbury, Westminster and Durham alike, and came back in part early in the 16th century. Wills across the country show crises oftener and worse after the middle of the century: 1457-9, 1471-3, 1478-80 and 1485 over several regions or all, common from 1487 to 1518, and very bad in the 1520s. Monks cannot stand for all people, as they lived close together and in towns; but he takes the turn for the worse to be everybody's. No count for the years before 1450, and no death rate for the country. Pages 95 to 100 were read. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2027-01-01-plague-and-exports-461.md](../docs/reviews/2027-01-01-plague-and-exports-461.md) |
@@ -3723,7 +3729,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 393 settings, 21 are from sources, 5 have a source they do not fit yet, 85 rest on general knowledge, 242 are guesses, and 40 are devices of the model.
+Of 395 settings, 21 are from sources, 5 have a source they do not fit yet, 87 rest on general knowledge, 242 are guesses, and 40 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -44537,6 +44543,20 @@ stands_for = "Peasants built with neighbours, of wood and clay from the common, 
 higher = "Villages are rehoused sooner."
 basis = "guess"
 
+["service.dealers.share"]
+what = "Share of what carriers, markets and merchants gain that goes to people who live from buying and selling; the rest is the owners'."
+stands_for = "Shopkeepers, chapmen, higglers and carters on their own account, beside the great merchants."
+higher = "More shopkeepers, and less for the rich."
+refs = ["england-1688"]
+basis = "broad"
+
+["service.dealers.pay"]
+what = "What a dealer's household must earn, against all people's there on the mean, for the town to take one more."
+stands_for = "It took savings and credit to open a shop, so dealing paid better than labour."
+higher = "Fewer dealers, better off."
+refs = ["england-1688"]
+basis = "broad"
+
 ["service.post.per_head"]
 what = "Servings a day for each inhabitant."
 stands_for = "How many watchmen, physicians and wardens a town kept."
@@ -49698,6 +49718,30 @@ ships_keep_a_load = true
 [[service]]
 name = "domestic service"
 of_income = { burgher = 0.09 }
+
+===== FILE: trials/britain/zl_dealers.toml =====
+
+# Shopkeepers and small traders live from trade (D-138, Q-110). Lay over zk_servants_by_income.toml.
+#
+# Some 6,000 carriers, the markets and the merchants earn 23% of all income here, and the owners, the richest 15%, get
+# all of it: nobody else lives from buying and selling, and the carriers' crews are a count on paper of 140 hands (map 1,
+# examples/owners.rs). In England in 1688 dealers of every kind had 20% of income [ref: england-1688]: shopkeepers and
+# tradesmen 4.58 million pounds, merchants 6.31. So 42% of it goes to people who work at it, and the rest stays with
+# owners, who stand for the merchants too. Shopkeepers had 10 pounds a head for 9.57 of all people, 1.05 times, and that
+# sets how many a town has. Left out: shops that made what they sold, which the table does not part from the rest.
+#
+# Set before any run (D-060). Foreseen: dealers 7 to 11% of people (8 in 1688, not set here); services up by 3 to 6 points
+# and the land down by 2 or more; the richest 15% at 50% of income or less; other needs up by 2 points or more; London up.
+# To fear: food dearer, as fewer farm.
+[[service]]
+name = "dealing"
+workers = "dealers"
+per_worker = 1.0
+color = "#b7791f"
+
+[service.dealers]
+share = 0.42
+pay = 1.05
 
 ===== FILE: trials/bulk_ships.toml =====
 

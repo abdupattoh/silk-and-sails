@@ -1,4 +1,4 @@
-Version: v0.30.494
+Version: v0.30.495
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -168,7 +168,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (345). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (346). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -406,6 +406,7 @@ Not here, but in llm/silk-and-sails-records.txt (345). They exist, and are not m
   trials/britain/zi_merchants_on_credit.toml
   trials/britain/zj_ships_keep_a_load.toml
   trials/britain/zk_servants_by_income.toml
+  trials/britain/zl_dealers.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -3137,7 +3138,7 @@ pub struct Service {
     pub workers: String,
     /// Times one worker can serve in a day.
     pub per_worker: f64,
-    // What calls for the work is one of: `demand`, `per_load`, `houses` or `post`.
+    // What calls for the work is one of: `demand`, `per_load`, `houses`, `post` or `dealers`.
     /// What one serving costs, in meals of the cheapest food on sale. Those who
     /// handle loads are paid the toll in place of this.
     #[serde(default)]
@@ -3163,6 +3164,9 @@ pub struct Service {
     /// A public post, paid from tax.
     #[serde(default)]
     pub post: Option<Post>,
+    /// Buying and selling for a living, paid from what trade earns.
+    #[serde(default)]
+    pub dealers: Option<Dealers>,
     pub color: String,
     /// `demand` in the order of the tiers.
     #[serde(skip)]
@@ -3170,6 +3174,18 @@ pub struct Service {
     /// `of_income` in the order of the tiers.
     #[serde(skip)]
     pub(crate) income_by_tier: Vec<f64>,
+}
+
+/// Shopkeepers and small traders. Without them all that carriers, markets and
+/// merchants gain is the owners'.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dealers {
+    /// Their share of those gains; the rest is the owners'.
+    pub share: f64,
+    /// As many live from it in a town as it can pay this many times what people
+    /// there earn on the mean, owners included.
+    pub pay: f64,
 }
 
 /// A public post: how many a town keeps, and what a full establishment takes
@@ -3929,8 +3945,11 @@ impl Config {
             if x.per_worker <= 0.0 || x.fee_meals < 0.0 || x.per_load < 0.0 || x.demand.values().any(|&n| n < 0.0) {
                 return Err(format!("service {}: per_worker must be positive, and nothing negative", x.name));
             }
-            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) + usize::from(x.post.is_some()) != 1 {
-                return Err(format!("service {}: give one of demand, per_load, houses or post", x.name));
+            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) + usize::from(x.post.is_some()) + usize::from(x.dealers.is_some()) != 1 {
+                return Err(format!("service {}: give one of demand, per_load, houses, post or dealers", x.name));
+            }
+            if x.dealers.as_ref().is_some_and(|d| !((0.0..=1.0).contains(&d.share) && d.pay > 0.0 && d.pay.is_finite())) {
+                return Err(format!("service {}: dealers' share must be from 0 to 1 and their pay above 0", x.name));
             }
             if let Some(p) = &x.post {
                 let cuts = [p.bandits, p.stores_lost, p.extra_deaths];
@@ -3938,7 +3957,7 @@ impl Config {
                     return Err(format!("service {}: a post needs per_head above 0 and cuts from 0 to 1", x.name));
                 }
             }
-            if x.per_load <= 0.0 && x.fee_meals <= 0.0 {
+            if x.per_load <= 0.0 && x.dealers.is_none() && x.fee_meals <= 0.0 {
                 return Err(format!("service {}: fee_meals must be positive", x.name));
             }
             if x.houses.as_ref().is_some_and(|h| !(0.0..=1.0).contains(&h.own_hands)) {
@@ -4598,7 +4617,7 @@ impl World {
         let interest = interest.min(purse);
         let offices = offices.min(purse - interest);
         self.hand(Holder::Realm, Holder::Households(seat), interest + offices);
-        self.to_owners(seat, interest);
+        self.to_owners(seat, interest, crate::From::Interest);
     }
 
     /// The owners give to those with next to nothing.
@@ -5900,6 +5919,7 @@ impl World {
             market_cash: 0.0,
             household_cash: carried - tools,
             groups: Vec::new(),
+            dealt: 0.0,
             service_wanted: Vec::new(),
             served: Vec::new(),
             loads: 0.0,
@@ -7514,8 +7534,29 @@ impl World {
         Some(self.settlements[s].sites.len() + self.config.services.len())
     }
 
+    /// The service of those who buy and sell for a living, if the pack has one.
+    pub(crate) fn dealers(&self) -> Option<(usize, &crate::config::Dealers)> {
+        self.config.services.iter().enumerate().find_map(|(i, x)| x.dealers.as_ref().map(|d| (i, d)))
+    }
+
+    /// Their part of what trade gained here. Returns what is left for the owners.
+    fn pay_dealers(&mut self, s: usize, coin: f64) -> f64 {
+        let Some((i, share)) = self.dealers().map(|(i, d)| (i, d.share)) else { return coin };
+        let k = self.settlements[s].sites.len() + i;
+        let part = coin * share;
+        // What they could earn draws the first of them.
+        self.settlements[s].dealt += part;
+        if self.settlements[s].groups[k].people < 1.0 {
+            return coin;
+        }
+        self.pay_group(s, k, part);
+        coin - part
+    }
+
     /// Marks coin already in the town as the owners'.
-    pub(crate) fn to_owners(&mut self, s: usize, coin: f64) {
+    pub(crate) fn to_owners(&mut self, s: usize, coin: f64, from: crate::From) {
+        let gains = coin > 0.0 && matches!(from, crate::From::Market | crate::From::Carriers | crate::From::Merchants);
+        let coin = if gains { self.pay_dealers(s, coin) } else { coin };
         if let Some(k) = self.owners(s) {
             let group = &mut self.settlements[s].groups[k];
             // Owners pay what they can; the rest falls on the town at large
@@ -7523,6 +7564,7 @@ impl World {
             let coin = coin.max(-group.purse.max(0.0));
             group.purse += coin;
             group.takings += coin;
+            self.totals.owners_from[from as usize] += coin;
         }
     }
 
@@ -7597,6 +7639,10 @@ impl World {
         if self.config.services[i].per_load > 0.0 {
             // Half the toll at each gate: in and out.
             return self.config.market.toll / 2.0;
+        }
+        if let Some(d) = &self.config.services[i].dealers {
+            let (all, heads) = self.settlements[s].groups.iter().fold((0.0, 0.0), |a, g| (a.0 + g.earns * g.people, a.1 + g.people));
+            return d.pay * all / f64::max(heads, 1e-9) / self.at_work_share() / self.config.services[i].per_worker;
         }
         self.cheapest_meal(s) * self.config.services[i].fee_meals
     }
@@ -7940,7 +7986,8 @@ impl World {
         let group = &mut self.settlements[s].groups[w];
         group.purse += own;
         group.takings += own;
-        self.to_owners(s, owned);
+        let land = !self.config.recipes[self.settlements[s].sites[w].recipe].land.is_empty();
+        self.to_owners(s, owned, if land { crate::From::Land } else { crate::From::Works });
     }
 
     /// Notes what each trade took home today.
@@ -7948,6 +7995,12 @@ impl World {
         for group in &mut self.settlements[s].groups {
             let today = std::mem::take(&mut group.takings) / group.people.max(1.0);
             group.earns += (today - group.earns) / 30.0;
+        }
+        if let Some((i, _)) = self.dealers() {
+            let dealt = std::mem::take(&mut self.settlements[s].dealt);
+            let fee = self.service_fee(s, i);
+            let wanted = if fee > 0.0 { dealt / fee } else { 0.0 };
+            self.note_service(s, i, wanted, self.service_room(s, i));
         }
     }
 
@@ -8257,6 +8310,29 @@ mod crowded_crafts {
             assert_eq!(w.worth_making(s, bread, 10.0, 8.0), !real);
             assert!(w.worth_making(s, bread, 20.0, 8.0));
         }
+    }
+
+    #[test]
+    fn dealers_share_what_trade_gains_and_nothing_else() {
+        let layer = include_str!("../../../trials/britain/zl_dealers.toml");
+        let mut c = Config::parse_layers(include_str!("../../../packs/northern_1400.toml"), &[layer]).unwrap();
+        c.labour.settle_days = 0;
+        let mut w = World::new(c);
+        let (s, i) = (0, w.dealers().unwrap().0);
+        let (k, o) = (w.settlements[s].sites.len() + i, w.owners(s).unwrap());
+        w.settlements[s].groups[k].people = 5.0;
+        let before = [w.settlements[s].groups[k].purse, w.settlements[s].groups[o].purse];
+        w.to_owners(s, 100.0, crate::From::Land);
+        w.to_owners(s, 100.0, crate::From::Carriers);
+        let got = [w.settlements[s].groups[k].purse - before[0], w.settlements[s].groups[o].purse - before[1]];
+        // The part of it that goes round the town is shared out with the rest.
+        let own = 1.0 - w.config.labour.shared_income;
+        assert!((got[0] - 42.0 * own).abs() < 1e-6 && (got[1] - 158.0).abs() < 1e-6, "{got:?}");
+        // And as they earn, more take it up.
+        let wanted = w.settlements[s].service_wanted[i];
+        w.settlements[s].groups.iter_mut().for_each(|g| g.earns = 1.0);
+        w.reckon(s);
+        assert!(w.settlements[s].service_wanted[i] > wanted);
     }
 }
 
@@ -8985,6 +9061,8 @@ pub struct Settlement {
     pub berths: u32,
     /// Stalls and berths the town's size last called for.
     pub(crate) laid_out: (u32, u32),
+    /// What its dealers have earned since last counted.
+    pub(crate) dealt: f64,
     pub stalls_used: u32,
     pub berths_used: u32,
     /// Traders turned away since the owners last looked.
@@ -9062,6 +9140,7 @@ impl Settlement {
             stalls: 0,
             berths: 0,
             laid_out: (0, 0),
+            dealt: 0.0,
             stalls_used: 0,
             berths_used: 0,
             turned_from_stalls: 0,
@@ -9185,6 +9264,23 @@ pub struct Trader {
     pub(crate) full_hold: f64,
 }
 
+/// Where owners' coin comes from, for measuring.
+#[derive(Clone, Copy, Debug)]
+pub enum From {
+    Land,
+    Works,
+    Market,
+    Carriers,
+    Merchants,
+    Interest,
+    /// What is paid for vehicles, or brought home by who gives up.
+    Vehicles,
+}
+
+impl From {
+    pub const NAMES: [&'static str; 7] = ["rent and profit of land", "profit of workshops", "markets", "carriers", "merchants", "interest", "vehicles"];
+}
+
 impl Trader {
     /// The chief good aboard, their own or others', if any.
     pub fn carries(&self) -> Option<usize> {
@@ -9301,6 +9397,8 @@ pub struct Totals {
     /// then owners. Food of their own growing is counted at the market's price.
     pub spent: [Vec<f64>; 2],
     pub spent_services: [f64; 2],
+    /// What came to owners since the start, less their losses, by `From`.
+    pub owners_from: [f64; From::NAMES.len()],
     pub short_no_coin: Vec<f64>,
     pub short_no_stock: Vec<f64>,
     pub spoiled: Vec<f64>,
@@ -10761,7 +10859,9 @@ impl World {
     /// building with industry [ref: broadberry-2013, Table 6].
     pub fn hands_by_work(&self) -> [f64; 3] {
         // As many live from a vehicle as it must feed to stay in trade.
-        let crew = self.config.traders.grow.as_ref().map_or(1.0, |g| g.living_meals * self.config.labour.workforce);
+        // Where dealers are a trade of their own, they are counted there.
+        let counted = self.dealers().is_some();
+        let crew = if counted { 0.0 } else { self.config.traders.grow.as_ref().map_or(1.0, |g| g.living_meals * self.config.labour.workforce) };
         let mut work = [0.0, 0.0, crew * self.traders.iter().filter(|t| !t.retired).count() as f64];
         for (s, town) in self.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
             for (i, service) in self.config.services.iter().enumerate() {
@@ -10944,7 +11044,7 @@ impl World {
                 // The first of them are staked by the town's households.
                 let stake = (rules.stake_per_head * f64::from(town.population)).min(town.household_cash * 0.5).max(0.0);
                 let usual: Vec<f64> = (0..goods).map(|g| self.price(s, g)).collect();
-                self.to_owners(s, -stake);
+                self.to_owners(s, -stake, crate::From::Merchants);
                 let town = &mut self.settlements[s];
                 town.merchants = Merchants { cash: 0.0, stock: vec![0.0; goods], usual, stake };
                 self.hand(Holder::Households(s), Holder::Dealers(s), stake);
@@ -10991,7 +11091,7 @@ impl World {
                 let spare = (m.cash - 1.25 * m.stake).max(0.0) * 0.5;
                 if spare > 0.0 {
                     self.hand(Holder::Dealers(s), Holder::Households(s), spare);
-                    self.to_owners(s, spare);
+                    self.to_owners(s, spare, crate::From::Merchants);
                 }
             }
         }
@@ -11551,6 +11651,7 @@ impl World {
                     stalls: room_for_people(&config, population).0,
                     berths: room_for_people(&config, population).1,
                     laid_out: room_for_people(&config, population),
+                    dealt: 0.0,
                     dug: vec![0.0; config.recipes.len()],
                     works: vec![0.0; config.works.len()],
                     stalls_used: 0,
@@ -11666,6 +11767,7 @@ impl World {
                 short_no_coin: zero.clone(),
                 spent: [zero.clone(), zero.clone()],
                 spent_services: [0.0; 2],
+                owners_from: Default::default(),
                 short_no_stock: zero.clone(),
                 spoiled: zero.clone(),
                 shipped: zero.clone(),
@@ -13250,7 +13352,7 @@ impl World {
         };
         self.hand(Holder::Till(s), Holder::Households(s), moved);
         if moved > 0.0 {
-            self.to_owners(s, moved);
+            self.to_owners(s, moved, crate::From::Market);
         } else if let Some(k) = self.owners(s) {
             let days = self.config.ownership.as_ref().map_or(0.0, |o| o.losses_spare_days);
             let kept = if days > 0.0 { days * self.cheapest_meal(s) * self.settlements[s].groups[k].people } else { 0.0 };
@@ -13278,6 +13380,7 @@ impl World {
         let taken = if self.config.people.growers_eat_alike { taken.min(room.max(0.0)) } else { taken };
         owners.kept = (g, owners.kept.1 + taken);
         owners.takings += taken * price;
+        self.totals.owners_from[crate::From::Land as usize] += taken * price;
         taken
     }
 
@@ -14641,7 +14744,7 @@ impl World {
                 if !abroad {
                     let spent = self.pay(i, here, treat);
                     self.traders[i].spent += spent;
-                    self.to_owners(here, spent);
+                    self.to_owners(here, spent, crate::From::Carriers);
                     self.restake(i, here);
                 }
                 let freight = self.traders[i].freight.is_some();
@@ -14831,7 +14934,7 @@ impl World {
         self.traders[i].retired = true;
         let coin = self.traders[i].cash;
         self.hand(Holder::Carrier(i), Holder::Households(here), coin);
-        self.to_owners(here, coin);
+        self.to_owners(here, coin, crate::From::Vehicles);
     }
 
     pub(crate) fn upkeep(&self, i: usize) -> f64 {
@@ -14901,7 +15004,7 @@ impl World {
                 .collect();
             self.learn(i, here);
             self.settlements[here].household_cash += price - resale;
-            self.to_owners(here, price - resale);
+            self.to_owners(here, price - resale, crate::From::Vehicles);
         }
     }
 
@@ -21560,7 +21663,7 @@ const PLACES: [(&str, &str); 42] = [
     ("StoreWorks", "investment.stores"), ("RoomWorks", "investment.room"), ("Houses", "service.houses"), ("Service", "service"),
     ("Post", "service.post"), ("Store", "store"), ("Policies", "policies"), ("Market", "market"),
 ];
-const MORE_PLACES: [(&str, &str); 5] = [("Moving", "moving"), ("Bond", "policies.bonds"), ("Event", "event"), ("Crown", "crown"), ("Countryside", "countryside")];
+const MORE_PLACES: [(&str, &str); 6] = [("Dealers", "service.dealers"), ("Moving", "moving"), ("Bond", "policies.bonds"), ("Event", "event"), ("Crown", "crown"), ("Countryside", "countryside")];
 
 /// Every setting there is, as a pack writes it. Names, pictures and parts that
 /// only hold others are left out.
@@ -22976,6 +23079,7 @@ fn main() {
     let mut w = World::new(config);
     println!("{:<6}{:>12}{:>34}{:>34}", "year", "all coin", "owners: % of coin, days", "workers: % of coin, days");
     let mut before = [0.0f64; 3];
+    let mut from = w.totals.owners_from;
     for year in 0..=10 {
         if [0, 2, 5, 10].contains(&year) {
             let all = w.total_money();
@@ -23061,6 +23165,19 @@ fn main() {
             println!("{:<6}ships: {:.0}, each with {:.0} coin and a load that cost {:.0}; {:.0}% near or over what they may keep; {taken:.0} coin a day taken out for owners; coin lying where nobody lives abroad {:.0}", year + 1, ships / 13.0, sums[0] / ships.max(1.0), sums[1] / ships.max(1.0), 100.0 * at_most / ships.max(1.0), w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| t.household_cash).sum::<f64>());
         }
         before = sum;
+        if [1, 4, 6, 9].contains(&year) {
+            let each: Vec<String> = sim_core::From::NAMES.iter().enumerate().map(|(k, name)| format!("{name} {:.0}", (w.totals.owners_from[k] - from[k]) / 365.0)).collect();
+            println!("{:<6}owners' takings, coin a day: {}", year + 1, each.join(", "));
+        }
+        if [1, 4, 6, 9].contains(&year) {
+            let each: Vec<String> = w.config.transports.iter().enumerate().map(|(m, t)| {
+                let n = w.traders.iter().filter(|x| !x.retired && x.mode == m).count();
+                format!("{n} {}s, {:.0} coin a day", t.name, n as f64 * t.cost_per_day)
+            }).collect();
+            let heads: f64 = w.settlements.iter().map(|t| f64::from(t.population)).sum();
+            println!("{:<6}carriers and what they would cost on the road: {}; counted as {:.0} hands beside {:.0} people", year + 1, each.join(", "), w.hands_by_work()[2] - w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()).map(|(s, _)| (0..w.config.services.len()).filter(|&i| w.config.services[i].houses.is_none()).map(|i| w.serving(s, i)).sum::<f64>()).sum::<f64>(), heads);
+        }
+        from = w.totals.owners_from;
     }
 }
 
@@ -24264,6 +24381,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-138 | Dealers live from trade | v0.30.495 | agent | trial, off | `service.dealers`: shopkeepers and small traders are a trade of their own and get 42% of what carriers, markets and merchants gain, all of which went to owners. Both numbers are from the table of 1688 [ref: england-1688]. `zl_dealers.toml` |
 | D-137 | Servants by income | v0.30.493 | agent | trial, off | `of_income` on a service: the better-off lay out 9% of income on servants, from 1.9 servants a house and what middling families spent [ref: earle-1989, Tables 8.4, 10.1 and 10.2]. It sets a source where a fixed number of servings stood, so it is no tuning as D-043 (No more tuning of services) forbids. `zk_servants_by_income.toml` |
 | D-136 | Ships keep a load | v0.30.493 | agent | trial, off | `traders.ships_keep_a_load`: a ship's master keeps enough coin to fill the hold again. Nine ships in ten were at the limit of 3 coins a unit of hold, and owners took 7,000 to 11,000 a day out of them (Q-110 (Where the coin goes)). `zj_ships_keep_a_load.toml` |
 | D-135 | Root mean square and test dates | v0.30.493 | owner | in force | The scorecard prints the root mean square beside the mean distance from history, and a line of what neither sees: Gini, prices, hunger. In worlds that open from 1700 on, 1800 and 1850 are a test: no number is set by them. Neither score is ever a thing to tune for |

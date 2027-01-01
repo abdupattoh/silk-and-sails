@@ -1366,7 +1366,7 @@ pub struct Service {
     pub workers: String,
     /// Times one worker can serve in a day.
     pub per_worker: f64,
-    // What calls for the work is one of: `demand`, `per_load`, `houses` or `post`.
+    // What calls for the work is one of: `demand`, `per_load`, `houses`, `post` or `dealers`.
     /// What one serving costs, in meals of the cheapest food on sale. Those who
     /// handle loads are paid the toll in place of this.
     #[serde(default)]
@@ -1392,6 +1392,9 @@ pub struct Service {
     /// A public post, paid from tax.
     #[serde(default)]
     pub post: Option<Post>,
+    /// Buying and selling for a living, paid from what trade earns.
+    #[serde(default)]
+    pub dealers: Option<Dealers>,
     pub color: String,
     /// `demand` in the order of the tiers.
     #[serde(skip)]
@@ -1399,6 +1402,18 @@ pub struct Service {
     /// `of_income` in the order of the tiers.
     #[serde(skip)]
     pub(crate) income_by_tier: Vec<f64>,
+}
+
+/// Shopkeepers and small traders. Without them all that carriers, markets and
+/// merchants gain is the owners'.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dealers {
+    /// Their share of those gains; the rest is the owners'.
+    pub share: f64,
+    /// As many live from it in a town as it can pay this many times what people
+    /// there earn on the mean, owners included.
+    pub pay: f64,
 }
 
 /// A public post: how many a town keeps, and what a full establishment takes
@@ -2158,8 +2173,11 @@ impl Config {
             if x.per_worker <= 0.0 || x.fee_meals < 0.0 || x.per_load < 0.0 || x.demand.values().any(|&n| n < 0.0) {
                 return Err(format!("service {}: per_worker must be positive, and nothing negative", x.name));
             }
-            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) + usize::from(x.post.is_some()) != 1 {
-                return Err(format!("service {}: give one of demand, per_load, houses or post", x.name));
+            if usize::from(!x.demand.is_empty()) + usize::from(x.per_load > 0.0) + usize::from(x.houses.is_some()) + usize::from(x.post.is_some()) + usize::from(x.dealers.is_some()) != 1 {
+                return Err(format!("service {}: give one of demand, per_load, houses, post or dealers", x.name));
+            }
+            if x.dealers.as_ref().is_some_and(|d| !((0.0..=1.0).contains(&d.share) && d.pay > 0.0 && d.pay.is_finite())) {
+                return Err(format!("service {}: dealers' share must be from 0 to 1 and their pay above 0", x.name));
             }
             if let Some(p) = &x.post {
                 let cuts = [p.bandits, p.stores_lost, p.extra_deaths];
@@ -2167,7 +2185,7 @@ impl Config {
                     return Err(format!("service {}: a post needs per_head above 0 and cuts from 0 to 1", x.name));
                 }
             }
-            if x.per_load <= 0.0 && x.fee_meals <= 0.0 {
+            if x.per_load <= 0.0 && x.dealers.is_none() && x.fee_meals <= 0.0 {
                 return Err(format!("service {}: fee_meals must be positive", x.name));
             }
             if x.houses.as_ref().is_some_and(|h| !(0.0..=1.0).contains(&h.own_hands)) {

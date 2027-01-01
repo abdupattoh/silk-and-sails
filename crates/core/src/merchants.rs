@@ -37,7 +37,7 @@ impl World {
                 // The first of them are staked by the town's households.
                 let stake = (rules.stake_per_head * f64::from(town.population)).min(town.household_cash * 0.5).max(0.0);
                 let usual: Vec<f64> = (0..goods).map(|g| self.price(s, g)).collect();
-                self.to_owners(s, -stake);
+                self.to_owners(s, -stake, crate::From::Merchants);
                 let town = &mut self.settlements[s];
                 town.merchants = Merchants { cash: 0.0, stock: vec![0.0; goods], usual, stake };
                 self.hand(Holder::Households(s), Holder::Dealers(s), stake);
@@ -84,7 +84,7 @@ impl World {
                 let spare = (m.cash - 1.25 * m.stake).max(0.0) * 0.5;
                 if spare > 0.0 {
                     self.hand(Holder::Dealers(s), Holder::Households(s), spare);
-                    self.to_owners(s, spare);
+                    self.to_owners(s, spare, crate::From::Merchants);
                 }
             }
         }

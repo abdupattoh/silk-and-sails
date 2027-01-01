@@ -393,7 +393,7 @@ impl World {
         let interest = interest.min(purse);
         let offices = offices.min(purse - interest);
         self.hand(Holder::Realm, Holder::Households(seat), interest + offices);
-        self.to_owners(seat, interest);
+        self.to_owners(seat, interest, crate::From::Interest);
     }
 
     /// The owners give to those with next to nothing.

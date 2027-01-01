@@ -2036,6 +2036,20 @@ stands_for = "Peasants built with neighbours, of wood and clay from the common, 
 higher = "Villages are rehoused sooner."
 basis = "guess"
 
+["service.dealers.share"]
+what = "Share of what carriers, markets and merchants gain that goes to people who live from buying and selling; the rest is the owners'."
+stands_for = "Shopkeepers, chapmen, higglers and carters on their own account, beside the great merchants."
+higher = "More shopkeepers, and less for the rich."
+refs = ["england-1688"]
+basis = "broad"
+
+["service.dealers.pay"]
+what = "What a dealer's household must earn, against all people's there on the mean, for the town to take one more."
+stands_for = "It took savings and credit to open a shop, so dealing paid better than labour."
+higher = "Fewer dealers, better off."
+refs = ["england-1688"]
+basis = "broad"
+
 ["service.post.per_head"]
 what = "Servings a day for each inhabitant."
 stands_for = "How many watchmen, physicians and wardens a town kept."

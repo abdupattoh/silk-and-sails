@@ -1,0 +1,21 @@
+# Shopkeepers and small traders live from trade (D-138, Q-110). Lay over zk_servants_by_income.toml.
+#
+# Some 6,000 carriers, the markets and the merchants earn 23% of all income here, and the owners, the richest 15%, get
+# all of it: nobody else lives from buying and selling, and the carriers' crews are a count on paper of 140 hands (map 1,
+# examples/owners.rs). In England in 1688 dealers of every kind had 20% of income [ref: england-1688]: shopkeepers and
+# tradesmen 4.58 million pounds, merchants 6.31. So 42% of it goes to people who work at it, and the rest stays with
+# owners, who stand for the merchants too. Shopkeepers had 10 pounds a head for 9.57 of all people, 1.05 times, and that
+# sets how many a town has. Left out: shops that made what they sold, which the table does not part from the rest.
+#
+# Set before any run (D-060). Foreseen: dealers 7 to 11% of people (8 in 1688, not set here); services up by 3 to 6 points
+# and the land down by 2 or more; the richest 15% at 50% of income or less; other needs up by 2 points or more; London up.
+# To fear: food dearer, as fewer farm.
+[[service]]
+name = "dealing"
+workers = "dealers"
+per_worker = 1.0
+color = "#b7791f"
+
+[service.dealers]
+share = 0.42
+pay = 1.05
