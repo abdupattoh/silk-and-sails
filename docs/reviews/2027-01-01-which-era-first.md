@@ -1,6 +1,6 @@
 # Which era should we tune first?
 
-Status: ANSWER to the owner's question of 1 January 2027, at v0.30.467. Advice; the order of work changes only if the owner says so.
+Status: ANSWER to the owner's question of 1 January 2027, at v0.30.467. Agreed by the owner the same day: D-117 (1700 to 1870 first).
 
 The owner: "Evaluate too if we are working hard on an era with less data - would we do better if we
 actaully focused on later eras and did our best to fix older eras with a model we felt good about that
@@ -67,7 +67,7 @@ on the land for 38 in England, the same 70 as in a world of 1400. Crafts have 18
 all people to a twentieth in five years. Runs of three hours from 1400 showed the same faults mixed with all
 that went before. Opened in 1700 they stand alone, can be tried in minutes, and have measured figures beside them.
 
-## New order, if agreed
+## New order
 
 1. 1700 opening: why London shrinks and what holds 70% on the land (Q-104 (What England was in 1700)).
 2. 1700 to 1750, 8 maps: does it hold still where England did?

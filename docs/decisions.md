@@ -11,6 +11,8 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-118 | How many a farm hand feeds | v0.30.468 | agent | in force | In worlds opened in 1700 one hand on the land feeds 3.8 people before later gains, as England's 58% on the land in 1522 tells [ref: broadberry-2013], and plough, herds and wool gain by 1700 and 1750 what a study gives [ref: allen-2005]. Worlds of 1400 keep the old figures until roadmap step 5 |
+| D-117 | 1700 to 1870 first | v0.30.468 | owner | in force | "yes, put 1700-1870 first and keep working." Tune on the England that was measured; then open in 1600 and in 1400 untuned, as tests; then go on to 1914 and 2000. Takes the place of the order of D-102 (Eight-step tuning plan), whose rules on runs and the stop rule stand |
 | D-116 | A world can open later | v0.30.467 | agent | in force | `map.opens_with` names the improvements every workshop has from the first day, so a world of 1700 does not begin with the farming of 1400. A draft of England in 1700 uses it; no pack does |
 | D-115 | Births that follow pay | v0.30.467 | owner | trial, off | The owner: "great keep working", on being asked. `people.births_by_pay`: births go by what a day's pay has bought in a town, along England's own line of 1541 to 1750, and no further than was seen. Stays off unless it earns its place where it matters, after 1550 |
 | D-114 | Births and deaths from registers | v0.30.466 | owner | in force | England's ranges for births and deaths from 1550 on are the lowest and highest figure within 25 years of each date [ref: wrigley-schofield-1981]. 1400 to 1450 stays as it was, without a source |

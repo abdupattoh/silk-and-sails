@@ -7,28 +7,30 @@ under 80 lines: when a step is done, mark it, and when a box is finished, move i
 
 ## Now: England from 1400 to 1870 (D-102 (Eight-step tuning plan))
 
-The [plan in full](reviews/2027-01-01-tuning-plan-449.md). No run of 470 years before step 8.
+The [plan in full](reviews/2027-01-01-tuning-plan-449.md). No run of 470 years before step 6.
+
+**Later eras first** (D-117 (1700 to 1870 first)): more was measured, runs are a third as long, and our worst
+faults show in ten years. Steps 1 to 3 are done.
 
 | Step | Work | Done when | State |
 | --- | --- | --- | --- |
-| 1 | A score for every British run; kept worlds that survive document edits | every run has a score | **done**, v0.30.455 |
-| 2 | Carriers that run faster | about twice as fast, same world | **closed short of its aim:** 22% less time, same world (D-108 (Faster builds, same world)); [what runs cost and teach](results/run_times.md) |
-| 3 | Plague in waves, by size and water | share of places struck is near the source's | **built, off** (D-104 (Plague in waves by size)); judged with step 4 |
-| 4 | Checks before a run: store room, carriers' coin. Then the faults of 1400: cellar, carters' opening coin, wool and cloth abroad (Q-096 (Why so little is exported)) | 8 maps, 40 years: 1430 no worse on any row, better on trade and meat | check **built** (`examples/before_run.rs`); room for meat **joins the bundle** (R-093); carriage for pay does nothing by itself (R-097). Plague before 1480 is measured and not enough (R-100). Nobody counted births before 1538; after, they followed pay (Q-103 (Births that follow pay)). Next: coin by the worth of a cargo, markets abroad that buy our cloth, the crown's duty; then when a district is a town (Q-101 (When is a district a town)) |
-| 5 | Worlds that open in 1700, with wheat, cotton, larger workshops and moving for wages | the stop rule below | first draft opens and runs (R-103): 70% on the land for 38, London halves in five years. Needs stocks, tools and coin of 1700 (Q-104 (What England was in 1700)) |
-| 6 | Which guesses matter most | a ranked list: find a source, or remove | |
-| 7 | Servants, clergy and London's rents, from sources (Q-097 (Who serves in England), Q-090 (Why London does not grow)) | services and London nearer | sources wanted |
-| 8 | Fold the layers into one file, one full run, then maps never seen | nearer history than R-086 (Britain's opening) | |
+| 1 | England in 1700: what holds 70% on the land, why London shrinks (Q-104 (What England was in 1700)); stocks, tools and coin of 1700 from sources | ten years on, work, towns and London within their ranges | **now**; 62.5% on the land for 70 (R-105). Next: what people of 1700 bought and sold abroad, building, and the crafts we lack (Q-105 (Crafts we lack)) |
+| 2 | 1700 to 1750, 8 maps, plague over; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did | |
+| 3 | 1750 to 1870: wheat, cotton, larger workshops, moving for wages; which guesses matter most | the stop rule below | |
+| 4 | Open in 1600, nothing tuned | how far off is told, row by row | |
+| 5 | Open in 1400, nothing tuned. Waiting there: exports (Q-096 (Why so little is exported)), 1400 to 1450 (Q-098 (Plague and trade)), when a district is a town (Q-101 (When is a district a town)) | the same; what is rough is said on screen | parked |
+| 6 | Fold the layers into one file, one full run, then maps never seen | nearer history than R-086 (Britain's opening) | |
+| 7 | To 1914, then 2000 | sources first | |
 
-**Stop rule, step 5:** people on the land must come to 39% or less by 1870, from 57. If all the later
+**Stop rule, step 3:** people on the land must come to 39% or less by 1870, from 57. If all the later
 changes together cannot do that, tuning is over and the way people choose between farm and town
 work is rebuilt.
 
-**Waiting on the owner:** whether 1700 to 1870 comes before 1400 to 1700 ([advice: yes](reviews/2027-01-01-which-era-first.md)). **Held runs:** [run_queue.txt](run_queue.txt).
+**Waiting on the owner:** which new trades to add (Q-105). **Held runs:** [run_queue.txt](run_queue.txt).
 
 ## Next: one world for all eras
 
-1. What step 8 passes goes into one pack that runs from 1400, with its guesses counted before and
+1. What step 6 passes goes into one pack that runs from 1400, with its guesses counted before and
    after (`tools/guesses.py`, D-060 (Calibrate, do not fit)).
 2. Maps 101 to 116, Finland, Spain and `trials/checks/`, none of them tuned on.
 3. The 1850 pack retires; switches that failed are deleted (`labour.crowd_by_ground` first).

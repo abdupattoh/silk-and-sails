@@ -1,0 +1,43 @@
+# Farming by what a day's work gave, from 1500 to 1750 (Q-104, D-118). Lay over u_opening_1700.toml.
+#
+# All from one study [ref: allen-2005]. Food made is calories a head (Table 12) times people (Table 8,
+# undone for trade); days are days an acre (Table 4) times acres (Table 1). Against 1500:
+#               1700   1750   1800   1850
+#   ploughland  1.48   1.65   1.36   1.51
+#   herds       1.39   1.71   1.56   2.05
+#   wool        1.70   1.59   1.65   2.52     sheep times fleece, Tables 2 and 6, by the herds' days
+# The pack had 1.25, then 1.60 from 1710, for the plough; and for herds nothing to 1705, then 1.45.
+# Checked against another study: workers on the land went from 57 or 60% in 1381 and 1522 to 37.6%
+# about 1700 [ref: broadberry-2013, Tables 1 to 8], so each fed 1.5 to 1.6 times as many.
+#
+# grain farm: 0.48 by 1700 and 0.17 more by 1750. herds: 0.39 and 0.32 more. Seed drills and reapers
+# are left as they are; what came after 1750 is a later step (D-117).
+# Wool to a meal of meat and milk: 1.70 by 1.39 times 0.125 is 0.153.
+#
+# Guesses: 1600 for the better pasture, as the source has only 1500 and 1700; its cost, which is
+# convertible husbandry's; and no change from 1400 to 1500.
+#
+# Set before its run (D-060). Foreseen: 44 to 50% on the land by 1710 for 70, as 1.45 is 1.3 times what
+# is there; cheaper food; more meat eaten. Not foreseen: whether hands set free find work in crafts.
+[map]
+opens_with = [
+    "fulling stock", "treadle spinning wheel", "convertible husbandry", "better pasture",
+    "water-powered bellows", "iron evaporation pans",
+]
+
+[[recipe]]
+name = "grain farm"
+upgrades = [
+  { name = "convertible husbandry", from_year = 1540, gain = 0.48, cost_days = 16.0, materials = { timber = 0.2 } },
+  { name = "turnip rotation", from_year = 1710, gain = 0.17, cost_days = 22.0, materials = { timber = 0.25 } },
+  { name = "seed drills", from_year = 1780, gain = 0.2, cost_days = 4.0, materials = { timber = 0.02 } },
+  { name = "reapers", from_year = 1855, gain = 0.3, cost_days = 6.0, materials = { iron = 0.01, tools = 0.005 } },
+]
+
+[[recipe]]
+name = "sheep pasture"
+byproducts = { wool = 0.153 }
+upgrades = [
+  { name = "better pasture", from_year = 1600, gain = 0.39, cost_days = 16.0, materials = { timber = 0.2 } },
+  { name = "clover and winter roots", from_year = 1705, gain = 0.32, cost_days = 18.0, materials = { timber = 0.25 } },
+]

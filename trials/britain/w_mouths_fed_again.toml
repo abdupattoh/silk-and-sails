@@ -1,0 +1,25 @@
+# How many one hand on the land feeds, put right (Q-104, D-118). Lay over v_farming_of_1700.toml.
+#
+# In England 58.1% of all workers were on the land in 1522, and she fed herself [ref: broadberry-2013,
+# Tables 1 to 8]. With our 0.45 at work of all people, a hand fed 1 / (0.581 x 0.45) = 3.8 people.
+# Ours fed fewer: farming/a_mouths_fed.toml was set for grain alone, and when herds were carved out
+# (e_meat_and_dairy.toml) a unit of grain was taken at 0.65 meals, as porridge, though half is baked and
+# gives more. Counted in R-103's world, a unit grown gives 0.77 meals eaten, bread, porridge and
+# spoiling together.
+#
+# Split between plough and herds as before, 1.64 and 0.383 of the mean [ref: allen-2005, Tables 1, 4, 12]:
+#   plough  3.83 x 1.64 = 6.28 meals = 8.2 units, and 10.2 in summer, as the year's mean is 0.8 of it
+#   herds   3.83 x 0.383 = 1.47 meals, and 1.8 made, as about a sixth spoils
+# Those are for 1400 to 1522; the gains by 1700 come on top, in v_farming_of_1700.toml.
+# Wool stays 0.153 to a meal, which goes by the beast and not by the herdsman.
+#
+# Left out: kitchen gardens, which feed up to a tenth here; fish is taken as 5% of food. Both small.
+# Set before its run (D-060). Seen first on one map with too little wool: farms and herds 50% of people
+# for 58, and crafts no better off. So foreseen: some 60% on the land for 70, not 38.
+[[recipe]]
+name = "grain farm"
+per_worker = 10.2
+
+[[recipe]]
+name = "sheep pasture"
+per_worker = 1.8

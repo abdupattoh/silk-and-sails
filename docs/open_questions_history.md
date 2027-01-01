@@ -60,6 +60,14 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 **About right for 1601, likely too many for 1400.** Transport, seamen and boatmen with it, had 2% of men at work in 1601 [ref: campop-services]. If three in ten of 450,000 people are men at work, which is a round guess, that is 2,700, where we have 2,450 to 3,700 carriers. In 1381 all services together had 4% of men, so transport had less than that. No count for 1400 was found.
 
+### Q-105 (Crafts we lack)
+
+v0.30.468, from `examples/trades.rs` on map 1 in 1706, over R-105's change. Farm households earn 4.3 a head a day, herdsmen 2.9, weavers 1.8, spinners 1.2, ironmasters 0.9 and smiths 0.2. Weavers work at 0.34 of their powers and smiths at 0.35. Cloth stands at a third of its usual price and nine tenths of what is wanted is had. So it is not that hands cannot leave the land, nor that farms need them: nothing more is asked of anyone else. The wants of each tier are amounts set for 1400, and go up only so far with plenty (`comfort_most`).
+
+**Cloth, a first sum.** England and Wales sheared some 55 million pounds of wool about 1700, 16.6 million sheep at 3.3 [ref: allen-2005, Tables 2 and 6], near 10 pounds a head, where 1400 had 8.4 [ref: broadberry-2010, Table 7] and sent near half of it abroad as wool or cloth. So people wore more, and cloth sold abroad was more again; how much of each is wanted from a source before any number is set.
+
+**Shoes, clothes, drink and building** are trades our world has not, or hardly. To add them is the owner's to say, as it was for meat.
+
 ### Q-104 (What England was in 1700)
 
 v0.30.467, from R-103. The share on the land is the same 70% whether a world opens in 1400 or in 1700, with better farming built in from the start. So it is not three hundred years of small errors: something holds it there. To look at first: how much food a farm family makes beyond its own need with the gear of 1700, and how trades share out hands at the opening (`per_head`). London is fed from afar, and opens with the carriers of 1400. Wanted: [ref: overton-2004] for what people owned, and [ref: king-1688] for incomes and trades.

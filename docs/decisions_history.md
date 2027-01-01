@@ -6,6 +6,14 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-118 (How many a farm hand feeds)
+
+**Found** in worlds opened in 1700 (R-103): each person on the land fed 1.7, where England's 37.6% of workers there means 2.7. Two faults. Better farming stood at 1.25 and nothing for herds, where a day's work gave 1.48 and 1.39 times what it had in 1500, and wool 1.70 [ref: allen-2005, Tables 1, 2, 4, 6, 8 and 12]. And when herds were carved out of grain (D-084), a unit of grain was counted as porridge at 0.65 meals, though half is baked; eaten, a unit gives 0.77. **Put right** by one figure, the 58.1% of 1522, not by what comes of it: `trials/britain/w_mouths_fed_again.toml`. Foreseen 60% on the land; found 62.5 (R-105). **Not done:** the worlds of 1400 have the same fault, and wait for their step (D-117 (1700 to 1870 first)).
+
+### D-117 (1700 to 1870 first)
+
+The owner asked whether we work hard on an era with less data; the [answer](reviews/2027-01-01-which-era-first.md) was yes, with 1700 for 1600 and 2000 left for later, and R-103 showed our great faults within ten years of 1700. The owner: "yes, put 1700-1870 first and keep working." What was open of D-102 (Eight-step tuning plan) for 1400 waits in the roadmap's step 5: exports, births and deaths of 1400 to 1450, and when a district is a town.
+
 ### D-116 (A world can open later)
 
 Asked by the owner's question whether later eras should come first ([answer](reviews/2027-01-01-which-era-first.md)). A world that began in 1700 had every farm, mill and wheel of 1400 and would spend decades putting in what England had long had. **Built:** a list of improvements by name that every workshop opens with; one not known by the opening year is refused. No rule for how far each had spread, as no source we hold says. **Used by** `trials/britain/u_opening_1700.toml` only, a draft (Q-104 (What England was in 1700)).
