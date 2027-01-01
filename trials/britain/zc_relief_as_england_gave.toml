@@ -1,0 +1,12 @@
+# Relief of the size English parishes gave (Q-109). Lay over zb_relief_to_the_hungry.toml.
+#
+# Ours gives out all the realm takes, 6.0% of all income in the seventh year (map 1, v0.30.477). In England
+# relief from the poor rate was about 0.7% of output in 1750 and 1.7% in 1803 [ref: greif-iyigun-2013, page 6],
+# and £400,000, a little under 1% of national income, in 1696 (Boyer, seen in a search summary only). So
+# 1 part in 6 of what the realm takes. What kin and charity gave beside it is not counted: no amount found.
+# The rest goes to the lords, as the engine has no navy, army or debt to spend it on yet (part 4 of the plan).
+#
+# Set before any run (D-060). Foreseen: some of the hunger comes back, from 0.1 toward 0.5 in 1,000; owners and lords
+# richer; fewer other needs met.
+[tax]
+relief_share = 0.167

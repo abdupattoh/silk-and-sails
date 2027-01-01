@@ -1,0 +1,16 @@
+# Better-off people ask for no more fish than the waters give (Q-063, Q-108). Lay over zc_relief_as_england_gave.toml.
+#
+# The catch was cut to a quarter by its source (trials/fish/a_catch_as_in_history.toml), but the tables still ask for a
+# fifth and a tenth of all meals as salted fish. So fish costs 4 to 8 times its usual price and the few with a place on the
+# water earn eight times a farmer. Here they ask for 5%, what w_mouths_fed_again.toml takes fish to be of food:
+# a guess, rounded; by calories it is less.
+#
+# Set before any run (D-060). Foreseen: fish at 2 to 4 times its usual price; fishers' pay halved at least; food no
+# scarcer; work within 1 point.
+[[tier]]
+name = "burgher"
+diet = { "salted fish" = 0.05, "meat and dairy" = 0.17 }
+
+[[tier]]
+name = "commoner"
+diet = { "salted fish" = 0.05, "meat and dairy" = 0.17 }

@@ -15,6 +15,19 @@
 # wanted: what we still need from a study, where it was tried, and what might stand in for it.
 # Those with it are listed at the foot of docs/references.md, for anybody to hunt.
 
+[greif-iyigun-2013]
+cite = "Avner Greif and Murat Iyigun, 'What Did the Old Poor Law Really Accomplish? A Redux', IZA Discussion Paper 7398 (May 2013)"
+url = "https://repec.iza.org/dp7398.pdf"
+read = "full"
+gives = "Page 6: relief from the poor rate about 0.7% of output in 1750 and 1.7% in 1803; 10% of the income of the poorer half of households in 1685-88. Also £1,530,000 a year from local authorities, and over £250,000 from private givers, about 1788."
+wanted = "Boyer, 'English Poor Laws' (EH.net), table 1, and Lindert 1998, for 1696 to 1834: eh.net is on a host we may not reach"
+
+[wrigley-1985]
+cite = "E. A. Wrigley, 'Urban Growth and Agricultural Change: England and the Continent in the Early Modern Period', Journal of Interdisciplinary History 15:4 (1985), 683-728"
+read = "secondhand"
+gives = "People living by farming, as Clark gives it ('How rich', Table 1, faculty.econ.ucdavis.edu): 76% in 1520, 70 in 1600, 60 in 1670, 55 in 1700, 46 in 1750 and 36 in 1800."
+wanted = "Table 4, page 700: country people who did not farm, 1520 to 1801. The owner's notes give 18.5, 22, 28, 33 and 36.25% for 1520, 1600, 1700, 1750 and 1801"
+
 [kasahara-li-2020]
 cite = "Hiroyuki Kasahara and Bingjing Li, 'Grain exports and the causes of China's Great Famine, 1959-1961: County-level evidence', Journal of Development Economics 146 (2020); working paper of 20 March 2019"
 url = "https://www.asiaglobalinstitute.hku.hk/storage/app/media/APAC%20Study%20Center/pdf/20Mar2019.pdf"

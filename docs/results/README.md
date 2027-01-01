@@ -40,6 +40,7 @@ Longer readings are in [readings.md](readings.md), under the same code.
 
 | ID | Build | Question | Outcome | Decision |
 | --- | --- | --- | --- | --- |
+| [R-119](R-119-relief-to-the-hungry.md) | v0.30.477 | Relief to the hungry of each trade, over R-118's world, 4 maps, 1700 to 1710 | Hunger kills 0.11 in 1,000 a year for 0.78, other needs met 72.6% for 69.8; work and London as before | Right in kind, six times too large in amount (Q-109 (Who kept the poor)) |
 | [R-118](R-118-rents-of-1700.md) | v0.30.476 | Rents by date (half of farm income in 1700) over R-116's world, 4 maps, 1700 to 1710 | Land 47.8% for 51.1, crafts 32.8, services 19.5; London 7.6% for 8.0; other needs met 70% for 72; outside history's ranges by 8% for 10 | Rents must be spent where landlords lived (Q-090 (Why London does not grow)) |
 | [R-117](R-117-pay-and-moving.md) | v0.30.476 | Moving only for better pay over R-116's world, 4 maps, 1700 to 1710 | London 6.7% for 8.0, land 51.8 for 51.1, outside by 13% for 10 | The rule itself is wrong, not only pay: rebuild it (Q-106 (Who moves, and why)) |
 | [R-116](R-116-pay-of-their-own.md) | v0.30.476 | No shared purse in the England of 1700, 4 maps, to 1710 | Land 51.1% for 55.7, crafts 31.5 for 29.6, services 17.4 for 14.8; hunger kills 0.7 in 1,000 a year for none; outside by 10% for 14 | D-125 (Each lives on their own pay); relief of the poor next (Q-109 (Who kept the poor)) |

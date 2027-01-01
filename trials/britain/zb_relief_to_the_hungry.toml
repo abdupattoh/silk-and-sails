@@ -1,0 +1,11 @@
+# Relief goes to the hungry of each trade, not to whole places that are short (Q-109, critique of the
+# plan for 1700 to 1913). Lay over za_wages_of_their_own.toml and h_rents_by_date.toml.
+#
+# A place where farmers are full and weavers starve counts as fed, and gets nothing. English parishes
+# relieved persons, each judged by need, under the Act of 1601. Nothing else changes: as much is given
+# as before, out of the realm's tax. That amount is not yet from a source.
+#
+# Set before any run (D-060). Foreseen: died of hunger down by half or more from 0.8 in 1,000; weavers,
+# smiths and builders better fed; work and London as before, within 1 point.
+[tax]
+relief_by_group = true
