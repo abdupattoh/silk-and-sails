@@ -131,6 +131,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `people.births_by_pay` | [] | [] | [] | v0.30.467 | D-115 | Births a year for what a day's pay buys: pairs of pay, in meals a head a day, and births. Level past both ends. Left out: births do not ask pay |
 | `people.births_by_pay_years` | 0, 0 | 0, 0 | 0, 0 | v0.30.467 | D-115 | The years births go by pay; 0 for no beginning or no end |
 | `people.births_by_pay_memory` | 0.0 | 0.0 | 0.0 | v0.30.467 | D-115 | Years over which a town's pay is remembered when people marry |
+| `outside.settles` | false | false | false | v0.30.474 | D-121 | The market settles up daily with the rest of the world, so it never runs out of coin, nor piles it up |
 
 ## Parts of the model a pack may leave out
 

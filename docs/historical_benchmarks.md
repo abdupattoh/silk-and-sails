@@ -244,6 +244,8 @@ The map holds 1 part in 4.67 of England's land (27,940 of 130,400 square km). Ta
 
 Sources: [ref: broadberry-2011, Table 6], [ref: broadberry-2010, Table 16], [ref: wrigley-counties], [ref: wrigley-2010, Table 3.2], [ref: campop-towns], [ref: wallis-2018]. The sum to 1870 is from [ref: broadberry-2012, Table 10]. The widths of the bands are the plan's. London is a share, so that it needs no scaling: `largest town, share of all people` in the scorecard.
 
+In worlds that open in 1700 our town people are counted in the places that opened as towns (D-120 (Towns of 1700 by rank)); the range is unchanged.
+
 ### 8.2 Work: all workers counted
 
 **All workers, women with them (Q-082).** That source has 43 in 100 people at work in 1381, 1522 and 1700 [ref: broadberry-2013, Table 13]; we have 45, and servants are a trade of their own here. Two weak points. Before 1800 the women's part is assumed, at 30% of all days worked and with trades carried over from another date. And here a farmer's wife works on the farm, where that count has only 22% of women on the land in 1700. So ours may stand some points higher on the land, and no higher than the men's.

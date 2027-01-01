@@ -879,3 +879,8 @@ why = "D-115"
 key = "people.births_by_pay_memory"
 since = "v0.30.467"
 why = "D-115"
+
+[[setting]]
+key = "outside.settles"
+since = "v0.30.474"
+why = "D-121"

@@ -1,5 +1,5 @@
-//! Which places pass for towns of 5,000 people and more: the largest, those that
-//! opened as market towns, or villages whose craftsmen are many (Q-101).
+//! Which places pass for towns of 5,000 people and more: those that opened as
+//! great towns or market towns, or villages whose craftsmen are many (Q-101).
 //!
 //!     cargo run --release -p sim-core --example towns -- PACK [OVERLAY...]
 //!
@@ -9,7 +9,6 @@
 use sim_core::{Config, World};
 
 const YEARS: u32 = 10;
-const TOWNS: usize = 11;
 
 fn main() {
     let files: Vec<String> = std::env::args().skip(1).map(|f| std::fs::read_to_string(&f).unwrap()).collect();
@@ -28,14 +27,15 @@ fn main() {
 
 fn tell(map: u64, config: Config) -> String {
     let mut world = World::new(config);
-    let mut by_size: Vec<usize> = (0..world.settlements.len()).filter(|&s| world.settlements[s].outside.is_none()).collect();
-    by_size.sort_by_key(|&s| std::cmp::Reverse(world.settlements[s].population));
+    // Places keep the order of their ranks: the greatest first, villages last.
+    let places: Vec<usize> = (0..world.settlements.len()).filter(|&s| world.settlements[s].outside.is_none()).collect();
+    let (greatest, towns) = (world.config.map.ranks[0].count, world.config.map.towns_at_opening());
     for _ in 0..365 * YEARS {
         world.step();
     }
-    let all: f64 = by_size.iter().map(|&s| f64::from(world.settlements[s].population)).sum();
+    let all: f64 = places.iter().map(|&s| f64::from(world.settlements[s].population)).sum();
     let mut out = format!("map {map}, year {YEARS}");
-    for (name, places) in [("largest", &by_size[..1]), ("market towns", &by_size[1..=TOWNS]), ("villages", &by_size[TOWNS + 1..])] {
+    for (name, places) in [("great towns", &places[..greatest]), ("other towns", &places[greatest..towns]), ("villages", &places[towns..])] {
         let people: f64 = places.iter().map(|&s| f64::from(world.settlements[s].population)).sum();
         let inside: Vec<f64> = places.iter().map(|&s| world.settlements[s].townsfolk(&world.config.recipes)).collect();
         let towns: Vec<f64> = inside.iter().copied().filter(|n| n * world.head() >= 5000.0).collect();

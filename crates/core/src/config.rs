@@ -112,6 +112,11 @@ pub struct Outside {
     /// grow past their first number.
     #[serde(default)]
     pub scale_with_people: bool,
+    /// It settles each day's trade with the rest of the world: what it is short
+    /// comes to it from beyond, and what it has over goes there, so that it
+    /// never runs out of coin. Without it, it has its `credit` and no more.
+    #[serde(default)]
+    pub settles: bool,
     /// It makes or uses more in a day the further its stock is from what it
     /// aims to hold: 1 doubles the day's amount where stock is at half its
     /// aim. Never above four times. 0 keeps to `daily`.
@@ -261,6 +266,16 @@ pub struct Land {
 impl Default for Land {
     fn default() -> Land {
         Land { sea_west: 0.18, sea_south: 0.0, hills: 0.63, mountains: 0.82, forest_from: 0.62, lakes: 0.0, rivers: 3, cleared_shores: false }
+    }
+}
+
+impl MapConfig {
+    /// How many places open as towns: all but those of the smallest rank. They
+    /// are the first of the world's places. Without ranks, none.
+    pub fn towns_at_opening(&self) -> usize {
+        // By the lower end: a large village may open larger than a small town.
+        let smallest = self.ranks.iter().map(|r| r.population[0]).min().unwrap_or(0);
+        self.ranks.iter().filter(|r| r.population[0] > smallest).map(|r| r.count).sum()
     }
 }
 

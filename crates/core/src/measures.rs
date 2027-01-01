@@ -3,6 +3,7 @@
 
 use crate::World;
 use crate::config::Recipe;
+use crate::land::Farmstead;
 
 /// What is dug, boiled or felled, not farmed, herded, caught or trapped.
 const DUG_OR_FELLED: [&str; 4] = ["coal", "iron ore", "salt", "timber"];
@@ -96,11 +97,7 @@ impl World {
         let villagers: f64 = sizes.iter().filter(|&&n| n <= f64::from(village)).sum();
         let farmsteads = self.farmsteads();
         let afield: f64 = farmsteads.iter().filter(|f| self.settlements[f.town].population > village).map(|f| f.people).sum();
-        // Those out on the farmsteads do not live in the town.
-        let mut within: Vec<f64> = self.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
-        for f in &farmsteads {
-            within[f.town] -= f.people;
-        }
+        let within = self.within(&farmsteads);
         let head = self.head();
         Places {
             country: (villagers + afield) / now.max(1.0),
@@ -108,6 +105,25 @@ impl World {
             urban: within.iter().filter(|&&n| n * head >= TOWN).sum::<f64>() / now.max(1.0),
             largest: within.iter().copied().fold(0.0, f64::max) * head,
         }
+    }
+
+    /// People of each place, less those out on the farmsteads, who do not live in
+    /// the town.
+    fn within(&self, farmsteads: &[Farmstead]) -> Vec<f64> {
+        let mut within: Vec<f64> = self.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
+        for f in farmsteads {
+            within[f.town] -= f.people;
+        }
+        within
+    }
+
+    /// Share of all people in towns of 5,000 and more, counting only the places
+    /// that opened as towns. A village is a district of many, and its craftsmen no
+    /// one town (Q-101).
+    pub fn in_opening_towns(&self) -> f64 {
+        let (within, head) = (self.within(&self.farmsteads()), self.head());
+        let all: f64 = self.settlements.iter().filter(|t| t.outside.is_none()).map(|t| f64::from(t.population)).sum();
+        within.iter().take(self.config.map.towns_at_opening()).filter(|&&n| n * head >= TOWN).sum::<f64>() / all.max(1.0)
     }
 
     /// A good's price across our living towns: a low tenth, the mean, a high tenth.
@@ -179,6 +195,10 @@ mod tests {
         assert!(farming > 0.0 && industry > 0.0 && farming + industry < shown);
         let all = w.places_of_people(0);
         assert!(all.urban <= 1.0 && all.country < 1.0 && all.largest_to_median >= 1.0);
+        // Villages that pass for towns are in the one and not in the other.
+        let opened = w.config.map.towns_at_opening();
+        assert!(opened > 0 && opened < w.config.map.settlements);
+        assert!(w.in_opening_towns() > 0.0 && w.in_opening_towns() <= all.urban);
         let [low, mean, high] = w.price_tenths(0);
         assert!(0.0 < low && low <= mean.max(high) && low <= high);
     }

@@ -2180,6 +2180,14 @@ stands_for = "The purse of a Bruges, Lübeck or Amsterdam as seen from here."
 higher = "Larger exports."
 basis = "guess"
 
+["outside.settles"]
+what = "The market settles up daily with the rest of the world, so it never runs out of coin, nor piles it up."
+stands_for = "Amsterdam as Europe's clearing house: merchants everywhere drew bills on it, and debts and credits were met by transfer in its exchange bank. We have found no set limit on what it could pay."
+higher = "Trade is held by prices and what each side wants, and not by the market's purse; coin flows in and out of the country."
+source = "An exchange bank from 1609, through which bills over 600 florins had to pass; an international clearing house (Munro's lecture notes of 2012, pages 31 to 33)."
+refs = ["munro-dutch"]
+basis = "sourced"
+
 ["outside.days_away"]
 what = "Days of sailing beyond the edge of the map."
 higher = "Less trade."

@@ -634,6 +634,26 @@ read = "unseen"
 gives = "From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
 wanted = "What England bought and sold abroad in 1699-1701, by goods and value, so that markets abroad can pay for our cloth (Q-105)"
 
+[munro-dutch]
+cite = "John Munro, 'The Dutch commercial and financial hegemony', lecture notes, Economics 303Y1, University of Toronto, 12 September 2012"
+url = "https://www.economics.utoronto.ca/munro5/01dutcom.pdf"
+read = "summary"
+gives = "The exchange bank of Amsterdam, from 1609, was a clearing house for Europe: all bills over 600 florins passed through it and debts were met by transfer between accounts, so that little coin was needed; from about 1683 it lent on bullion laid in it. Amsterdam was Europe's largest dealer in bullion and sent silver to the Baltic and the East Indies, which always sold more than they bought (pages 31 to 34). The Dutch put no high duties on foreign goods, for the sake of their carrying trade. Lecture notes and not a study; the parts on money and trade read."
+
+[ormrod-2003]
+cite = "David Ormrod, The Rise of Commercial Empires: England and the Netherlands in the Age of Mercantilism, 1650-1770 (Cambridge, 2003)"
+url = "https://www.cambridge.org/0521819261"
+read = "unseen"
+gives = "Nothing yet."
+wanted = "Table 4.1, English woollens sent to Holland 1702-60, and Table 5.2, linen from Holland to England 1702-60: what England sold to Holland and bought there (Q-107)"
+
+[customs-3]
+cite = "Inspector General's ledgers of imports and exports, 1697-1780, The National Archives, CUST 3; photographs made free by David Jacks"
+url = "https://davidjacks.org/british-trade-data/"
+read = "unseen"
+gives = "Nothing yet. Goods in and out of England by country, by amount and value, in some 570 photographed pages for the volumes 3 to 5; handwritten. Whoever uses them is asked to cite Jacks and others, 'Distance, Empire, and British Exports over Two Centuries', Journal of Economic History, forthcoming."
+wanted = "What England bought and sold abroad about 1700 (Q-107); only if the totals of Davis (1954) cannot be had"
+
 [deane-1957]
 cite = "Phyllis Deane, 'The Output of the British Woolen Industry in the Eighteenth Century', Journal of Economic History 17 (1957), 207-223"
 url = "https://www.cambridge.org/core/journals/journal-of-economic-history/article/abs/output-of-the-british-woolen-industry-in-the-eighteenth-century/5DC1F72B60BCD43DD72EEA9B775485E6"

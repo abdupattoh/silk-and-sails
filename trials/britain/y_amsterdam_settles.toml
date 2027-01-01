@@ -1,0 +1,27 @@
+# The markets abroad settle up with the rest of the world, and do not run out of coin (D-121, Q-107).
+# Lay over x_trades_of_1700.toml in a world that opens in 1700.
+#
+# Our markets abroad had a purse: 45,000 coin for Amsterdam & Seville, a guess. In 1700 it was empty within two
+# years, so that no more cloth could be sold there (Q-105). Amsterdam was the clearing house of Europe, where
+# debts and credits of many lands were met by transfer [ref: munro-dutch, pages 31 to 33], and we have found no
+# limit on what it could pay. So trade is held by what each side wants and by prices. Bruges and Antwerp
+# dealt by bills with it, and are given the same.
+# What each market takes or makes in a day is left as it was, 45 pieces of cloth for Amsterdam, a guess.
+#
+# Set before any run (D-060). Foreseen: some 40 pieces of cloth a day go abroad where 29 did at best; weavers and
+# spinners busier; the land down by 1 or 2 points; prices up a little, as coin comes in; London larger, as
+# ships go from there.
+# Came (R-110, R-112): 41 a day to Amsterdam, but 26 of Flemish cloth in; land down 3, crafts up 2, London larger on
+# two maps of four; and prices up by a third to double, as coin in the world doubled. That was not foreseen. NOT to be
+# laid under anything else until England buys abroad what it did.
+[[outside]]
+name = "Bruges"
+settles = true
+
+[[outside]]
+name = "Antwerp"
+settles = true
+
+[[outside]]
+name = "Amsterdam & Seville"
+settles = true

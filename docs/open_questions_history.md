@@ -78,6 +78,26 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 **The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
 
+### Q-107 (How trade abroad was paid)
+
+v0.30.474. Opened with D-121 (No purse for Amsterdam). `examples/abroad.rs` counts what each market buys, sells and pays, on map 1 in the seventh year from 1700.
+
+| Coin a day, paid out less taken | Each its own purse (R-111) | Settled (R-112) |
+| --- | --- | --- |
+| Amsterdam & Seville | 0 | 6,648 |
+| Bruges | 10 | -1,939 |
+| Antwerp | -182 | -3,440 |
+| Coin in the world after seven years, millions | 3.8 | 8.2 |
+| Cloth sold to Amsterdam, pieces | 0.1 | 41 |
+
+**So the purse did hold trade,** and Amsterdam's was empty. Once it pays, five parts in six of what it pays go on to Flanders for salted fish and cloth, and the rest stays. Nothing else is for sale: no linen, wine, sugar, tobacco or silk. England's own trade did bring in silver, but much went out again to the East; amounts not yet read.
+
+**Two things look wrong.** Our ships carry Flemish cloth to Amsterdam by way of England, 26 pieces in and 41 out, so that England's own sales are 15 and not 41. And they carry timber from Amsterdam to Bruges, which those two would have done for themselves.
+
+**What did limit trade,** by what we have read or seen told: wars, and duties. That England and France shut each other out for most of 1689 to 1713 we have only from search summaries of Nye's book on wine and taxes, not read. French duties on cloth were 20 to 30% after 1713, while Portugal opened in 1703 [ref: hudson-2007, pages 22 to 23]. Our pack can bar a market by year but has no duties of theirs.
+
+**The best source yet:** the customs ledgers of 1697 to 1780, photographed page by page and free to all [ref: customs-3]. The three volumes around 1700 are some 570 pages of handwriting. Davis added them up for 1699-1701 [ref: davis-1954]; his tables would spare that work.
+
 ### Q-105 (Crafts we lack)
 
 v0.30.468, from `examples/trades.rs` on map 1 in 1706, over R-105's change. Farm households earn 4.3 a head a day, herdsmen 2.9, weavers 1.8, spinners 1.2, ironmasters 0.9 and smiths 0.2. Weavers work at 0.34 of their powers and smiths at 0.35. Cloth stands at a third of its usual price and nine tenths of what is wanted is had. So it is not that hands cannot leave the land, nor that farms need them: nothing more is asked of anyone else. The wants of each tier are amounts set for 1400, and go up only so far with plenty (`comfort_most`).
@@ -124,6 +144,8 @@ v0.30.465. Seen when the run of births was laid over our range on the chart (D-1
 v0.30.463. Found from two sides on one day: R-098 (Plague before 1480) here, and the owner's [note](reviews/2027-01-01-plague-and-exports-461.md). `Settlement::townsfolk` leaves out farmsteads and adds up everybody else. At the opening 49 of 75 places have over 2,500 such people, though the map is meant to have some dozen towns. It sets who counts as urban, how plague picks places, and the larger graveyard of towns. England had 5.2% of people in towns of 5,000 and more in 1520.
 
 **How large the fault is (v0.30.472, R-107).** With shoemakers, tailors and builders in the villages as well, 40 of 95 village districts pass for towns, where 30 did. The finding "too many in towns" of R-105 and R-106 is therefore this fault, and not one of who moves. England had craftsmen in the country in great number, which is what ours now show. `examples/towns.rs` tells the three kinds of place apart.
+
+**R-107 was itself wrong on the towns (v0.30.474, R-108).** It took the 11 largest places after London as the towns, but some villages of 1700 open larger than some towns. By rank on the map, which does not mix them, London and the 11 towns hold 16.0, 14.3, 13.6 and 16.3% on four maps, not 11 to 14, and all 11 stay over 5,000. England had 16.3. So towns are about right, or a little small; London is what is short. The count is now the scorecard's for 1700 (D-120 (Towns of 1700 by rank)).
 
 
 ### Q-100 (What else to chart)

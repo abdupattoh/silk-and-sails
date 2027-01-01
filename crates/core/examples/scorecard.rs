@@ -35,7 +35,7 @@ use std::sync::Mutex;
 /// season or plague decides them.
 const WINDOW: u64 = 5;
 
-const FIGURES: [(&str, &str); 27] = [
+const FIGURES: [(&str, &str); 28] = [
     ("people, times day 0", ""),
     ("food needs met", "%"),
     ("other needs met", "%"),
@@ -62,6 +62,7 @@ const FIGURES: [(&str, &str); 27] = [
     ("largest town, thousands", ""),
     ("largest town, share of all people", "%"),
     ("grain price between towns, p90 over p10", "x"),
+    ("in those of 5,000 that opened as towns", "%"),
     // Plague comes in waves, which the last years alone mostly miss.
     ("sickness, calamity, all years since last", ""),
 ];
@@ -133,7 +134,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
     let lives_before = lives(w);
     let mut work = [0.0; 3];
     let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
-    let mut places = [0.0; 5];
+    let mut places = [0.0; 6];
     let (mut spread, mut spreads) = (0.0, 0.0);
     for day in from + 1..=until {
         live_a_day(w, alive);
@@ -152,7 +153,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         tail += towns.iter().take(worst).sum::<f64>() / worst.max(1) as f64;
         samples += 1.0;
         let p = w.places_of_people(village);
-        let p = [100.0 * p.country, p.largest_to_median, 100.0 * p.urban, p.largest / 1000.0, 100.0 * p.largest / (head * snap.world.people).max(1.0)];
+        let p = [100.0 * p.country, p.largest_to_median, 100.0 * p.urban, p.largest / 1000.0, 100.0 * p.largest / (head * snap.world.people).max(1.0), 100.0 * w.in_opening_towns()];
         places.iter_mut().zip(p).for_each(|(a, b)| *a += b);
         households += w.household_coin_gini();
         work.iter_mut().zip(w.hands_by_work()).for_each(|(a, b)| *a += b);
@@ -215,6 +216,7 @@ fn look(w: &mut World, here: &[usize], start: f64, village: u32, from: u64, unti
         places[3] / samples,
         places[4] / samples,
         spread / f64::max(spreads, 1.0),
+        places[5] / samples,
         // The caller's, over more years than these.
         0.0,
     ]
@@ -266,6 +268,11 @@ const AS_IN_HISTORY: [(&str, &str); 7] = [
     ("services", "work: services and carrying"),
     ("births", "born a year per 1,000"),
 ];
+
+/// In a world that opens in this year the towns of history are set against the
+/// places that opened as towns (D-120). To be looked at again once new towns
+/// should have grown out of villages (Q-101).
+const TOWNS_BY_RANK: i64 = 1700;
 
 /// How far a figure lies outside its band, in percent of the band's middle.
 fn off(value: f64, (low, high): (f64, f64)) -> f64 {
@@ -388,6 +395,7 @@ fn main() {
         }
         let history = sim_core::history::benchmarks().iter().filter_map(|b| {
             let name = AS_IN_HISTORY.iter().find(|x| x.0 == b.id)?.1;
+            let name = if b.id == "towns" && opens == TOWNS_BY_RANK { "in those of 5,000 that opened as towns" } else { name };
             let band = sim_core::history::along(&b.sets.get(&arms[0].scenery.assets)?.bands, (opens + *years as i64) as f64)?;
             // What is told against the start is against that of this world.
             let base = b.base_for(&arms[0].scenery);

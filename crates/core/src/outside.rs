@@ -1,7 +1,8 @@
 //! Markets beyond the map. Each is a town nobody lives in, out to sea, that
 //! only ships can reach. It makes and uses what its pack says, at its own
 //! prices. It keeps its own coin, which may run down to nothing but no
-//! further, so the coin in the world still adds up.
+//! further, so the coin in the world still adds up; or it settles with the
+//! rest of the world and never runs out.
 
 use crate::map::{Map, Terrain};
 use crate::{Group, Report, Settlement, World};
@@ -133,6 +134,13 @@ impl World {
                     }
                 }
             }
+            if market.settles {
+                let town = &mut self.settlements[s];
+                // Counted with what is struck: the mint strikes so much less, or
+                // more, and the coin in the world still adds up.
+                self.totals.minted += town.market_float - town.market_cash;
+                town.market_cash = town.market_float;
+            }
             for (g, good) in self.config.goods.iter().enumerate() {
                 let Some(offer) = self.config.outside[k].goods.get(&good.name) else { continue };
                 let town = &mut self.settlements[s];
@@ -193,6 +201,19 @@ mod supply_that_answers {
         let s = w.settlements.iter().position(|t| t.name == "Bruges").unwrap();
         let salt = w.config.good_index("salt").unwrap();
         (w, s, salt)
+    }
+
+    #[test]
+    fn a_market_that_settles_never_runs_out_of_coin() {
+        for (settles, left) in [(false, 0.0), (true, 1.0)] {
+            let (mut w, s, _) = abroad(|o| o.settles = settles);
+            let full = w.settlements[s].market_float;
+            w.settlements[s].market_cash = 0.0;
+            let (coin, struck) = (w.total_money(), w.totals.minted);
+            w.trade_abroad();
+            assert_eq!(w.settlements[s].market_cash, left * full);
+            assert!((w.total_money() - coin - (w.totals.minted - struck)).abs() < 1e-6);
+        }
     }
 
     #[test]

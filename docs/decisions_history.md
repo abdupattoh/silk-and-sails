@@ -6,6 +6,14 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-121 (No purse for Amsterdam)
+
+The owner: "Note too Amsterdam was a huge trading center so it should not be modeled with a closed set of coin unless we have references showing it refused to trade over a certain amount. Find references perhaps they explain trade limits between England and continent and other overseas market". **Found:** no source with a limit on what Amsterdam would pay. From 1609 bills over 600 florins had to pass through its exchange bank, where debts of merchants from all over Europe were met by transfer with little coin [ref: munro-dutch, pages 31 to 33]. Lecture notes, not a study. **Built:** `outside.settles`, off unless a pack asks. What the market is short comes from beyond, and what it has over goes there, counted with coin struck so that the books still balance. **Trial:** `trials/britain/y_amsterdam_settles.toml`. **Why not in force:** see Q-107 (How trade abroad was paid).
+
+### D-120 (Towns of 1700 by rank)
+
+Asked whether to change the scorecard, the owner: "yes, change the scorecard and keep working. Note it in decisions and mark open questions in case if it should be revisited". **How:** a place that opens with a town's people is a town and stays one; the largest ranks of `map.people` above the smallest are the towns. Their share of all people while over 5,000 strong is set against 15 to 19%. **From 1700 only,** as worlds of 1400 were judged by the old count and wait for their own step. **What it changes:** R-106's world goes from 20% outside history's ranges to 13 without anything in the world being different (R-109), so scores before and after are not to be compared.
+
 ### D-119 (Shoes, clothes, building, ale)
 
 Asked which trades to add, with shoes and leather, clothes and more building put first and ale after, the owner: "Agreed on adding trades you suggested". **Why by men at work:** we found no count of shoes or clothes bought about 1700 that we could read, and a table of men by trade at nine dates from 1601 to 1851. So industry's share is partly put in by hand; the land's, the towns' and London's are still tests. The table gives the wants of later dates too. Built as `trials/britain/x_trades_of_1700.toml`; tanning is inside shoemaking, as no source here parts them. Ale is not yet built: its barley is now eaten as porridge (Q-105 (Crafts we lack)).
