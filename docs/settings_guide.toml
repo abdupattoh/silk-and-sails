@@ -1151,6 +1151,12 @@ stands_for = "Shares in ships were expected to pay well, as many were lost."
 higher = "More carriers."
 basis = "guess"
 
+["traders.grow.each_kind"]
+what = "Whether owners judge mules, wagons, barges and ships each by what that kind earns. Else a town adds one carrier a month, of the kind that repays soonest for its price."
+stands_for = "Shares in ships and the carrier's trade by land were different businesses, of different people."
+higher = "More ships, as a mule costs so little that it always repays sooner."
+basis = "guess"
+
 ["traders.grow.judged_days"]
 what = "Days over which a carrier is judged."
 stands_for = "How long a family could live on savings."

@@ -1,8 +1,8 @@
-Version: v0.30.497
+Version: v0.30.498
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (353):
+Files here (354):
   .gitignore
   .ignore
   assets/README.md
@@ -248,6 +248,7 @@ Files here (353):
   trials/britain/zm_dear_goods_wait.toml
   trials/britain/zn_stakes_leave_prices.toml
   trials/britain/zo_moving_counted_alike.toml
+  trials/britain/zp_each_kind_of_vehicle.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -979,11 +980,17 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-142 (Each kind of vehicle)
+
+v0.30.498. Part 2 of D-128 (The plan for 1700 to 1913), from Q-110 (Where the coin goes). Looked for after thrift (D-139 (Dear goods wait)) left wine at 4.9 times usual. In ten years on map 1 London's owners had 332 openings where a ship would have repaid itself within the year, and staked 3; they staked 131 mules. Merchants with credit and ships with more coin could not help while there were 50 to 68 ships for all England. **Came, map 1:** 243 to 268 ships; wine 2.8 times usual for 4.9 and linen 2.0 for 3.7 in the seventh year; owners' takings from carriers 9,000 coins a day for 15,000; the poorest 37% have 12.3 to 12.6% of income, for 12.1 in 1688.
+
+**Foreseen before R-139 (4 maps, to 1750):** as the trial file has it, and, from map 1, other needs up by 3 points or more and London by a point.
+
 ### D-141 (Moving counted alike)
 
 v0.30.497. Part 4 of D-128 (The plan for 1700 to 1913), after R-136 (Moving with dealers) failed. London's pay was then better by a logarithm of 0.4 to 0.55, near the 0.565 of history, and still only 37 heads came in ten years on map 1, for 145 by the old rule. Counted one by one: (1) the sum behind `answer` used London's share of towns of 5,000 and more, and the engine hears of every small town; (2) of 162 who would have gone to London with that put right, 57 were sent back as their trade's purse was empty, and about 24 were drawn from trades with less than one head. `answer` is from the number who came, so neither should be taken off again. With all three put right 130 of 145 get there.
 
-**Foreseen before R-140 (4 maps, to 1750):** London gains some 11 to 15 heads a year and loses 10 by deaths over births, so it about keeps its share, 8 to 9% of people, and does not reach the 10 to 11 of history; the land 1 to 2 points lower; hunger no worse.
+**Foreseen before R-138 (4 maps, to 1750):** London gains some 11 to 15 heads a year and loses 10 by deaths over births, so it about keeps its share, 8 to 9% of people, and does not reach the 10 to 11 of history; the land 1 to 2 points lower; hunger no worse.
 
 ### D-140 (Stakes leave prices)
 
@@ -993,7 +1000,7 @@ v0.30.496. Found by the [review at v0.30.494](reviews/2027-01-01-incomes-and-imp
 
 v0.30.496. From the same review. The first round, each good its share, is as before. On map 1 the poorest 37% have 11.7% of income for 11.3, and wine costs 4.9 times usual all the same.
 
-**Foreseen before R-137 and R-138 (4 maps, to 1730):** on its own it does little. But people want all the wine there is at any price, so when ships or credit brought more, more was spent on it and less at home (R-132, R-133). With this rule what goes on it is held to its share, so D-136 (Ships keep a load) laid over it should now make goods from abroad cheaper, 3.5 times usual or less, with other needs level or up and London no lower.
+**Foreseen before R-137 (4 maps, to 1730), and of a second run with D-136 that was then not made, as D-142 (Each kind of vehicle) found the cause:** on its own it does little. But people want all the wine there is at any price, so when ships or credit brought more, more was spent on it and less at home (R-132, R-133). With this rule what goes on it is held to its share, so D-136 (Ships keep a load) laid over it should now make goods from abroad cheaper, 3.5 times usual or less, with other needs level or up and London no lower.
 
 **Came (R-137):** better than foreseen: other needs up by 2 points, London from 8.6 to 9.3% of people in 1730, fewer dead of hunger in 1710. Goods from abroad no cheaper, as foreseen. Kept.
 
@@ -3616,7 +3623,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `davenport-2024` | Romola Davenport, 'Why were Hansel and Gretel not English?', Cambridge Group for the History of Population and Social Structure, 29 August 2024. [Link](https://www.campop.geog.cam.ac.uk/blog/2024/08/29/hansel-and-gretel/) | About 10% of the English died in 1315-22; about 1% in 1597; perhaps 10% in France and Scotland in the 1690s. At least two failed harvests in a row for a famine. | [crates/core/examples/famine.rs](../crates/core/examples/famine.rs); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-famine-sources-397.md](../docs/reviews/2026-12-31-famine-sources-397.md); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml) |
 | `davenport-manchester` | Romola Davenport, 'The first stage of the epidemiological transition in British cities: a comparison of infant mortality in Manchester and London, 1750-1820', working paper. [Link](https://www.campop.geog.cam.ac.uk/research/projects/migrationmortalitymedicalisation/pdf3.pdf) | Before c.1650 towns outside plague years mostly grew a little by themselves; c.1650-1750 burials exceeded baptisms, in small towns such as Banbury and York too; town mortality fell from about 1750. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [trials/deaths/k_urban_graveyard.toml](../trials/deaths/k_urban_graveyard.toml); setting `people.crowding_years` |
 | `dyer-1978` | Alan Dyer, 'The influence of bubonic plague in England 1500-1667', Medical History 22 (1978), 308-326. [Link](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/S0025727300032932) | Pages 308 to 311 read, not the rest. Great outbreaks from 1500 to 1667: nine in London, some six in the main provincial cities, two on average in smaller towns. Most places lost about a tenth of their people each time, London 10 to 20%, a few towns 30 to 50%. Between them commonly 10 or 20 years, and sometimes over 40. A disease of towns, as rats do not cross open country; carried by carts, packhorses and ships. Not one of the forces that set the numbers of the whole country. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/o_plague_in_waves.toml](../trials/britain/o_plague_in_waves.toml) |
-| `earle-1989` | Peter Earle, The Making of the English Middle Class: Business, Society and Family Life in London, 1660-1730 (1989). [Link](https://publishing.cdlib.org/ucpressebooks/public/book/the-making-of-the-english-middle-class-business-society-and-family-life-in-london-1660-1730.html) | Some 600 to 1,000 full-time overseas merchants in London (pages 34-35). The median of 42 left 9,050 pounds. Their gross assets, 17,667 pounds each, were 3.80% cash, 23.04 stocks, 35.72 trade credits (Table 4.6). Credit overseas ran six months to a year or longer (pages 117-118); profit on turnover 10 to 25% (pages 138-139). Houses with servants in two rich parishes had 1.9 (Table 8.4), at 6 to 8 pounds a year (page 220). Gregory King's shares of spending by class, from 67% on food for the poorest shown to 31 for the richest (Table 10.1); tradesmen spent about two thirds of income (page 271). | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [trials/britain/zi_merchants_on_credit.toml](../trials/britain/zi_merchants_on_credit.toml); [trials/britain/zk_servants_by_income.toml](../trials/britain/zk_servants_by_income.toml); setting `merchants.trade_credit`; setting `service.of_income`; setting `traders.ships_keep_a_load` |
+| `earle-1989` | Peter Earle, The Making of the English Middle Class: Business, Society and Family Life in London, 1660-1730 (1989). [Link](https://publishing.cdlib.org/ucpressebooks/public/book/the-making-of-the-english-middle-class-business-society-and-family-life-in-london-1660-1730.html) | Some 600 to 1,000 full-time overseas merchants in London (pages 34-35). The median of 42 left 9,050 pounds. Their gross assets, 17,667 pounds each, were 3.80% cash, 23.04 stocks, 35.72 trade credits (Table 4.6). Credit overseas ran six months to a year or longer (pages 117-118); profit on turnover 10 to 25% (pages 138-139). Houses with servants in two rich parishes had 1.9 (Table 8.4), at 6 to 8 pounds a year (page 220). Gregory King's shares of spending by class, from 67% on food for the poorest shown to 31 for the richest (Table 10.1); tradesmen spent about two thirds of income (page 271). | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [trials/britain/zi_merchants_on_credit.toml](../trials/britain/zi_merchants_on_credit.toml); [trials/britain/zk_servants_by_income.toml](../trials/britain/zk_servants_by_income.toml); [trials/britain/zp_each_kind_of_vehicle.toml](../trials/britain/zp_each_kind_of_vehicle.toml); setting `merchants.trade_credit`; setting `service.of_income`; setting `traders.ships_keep_a_load` |
 | `england-1688` | 'England and Wales, 1688', from the social tables of Branko Milanovic, Peter Lindert and Jeffrey Williamson (Global Price and Income History Group): the revision by Lindert and Williamson (1982) of Gregory King's table, by head. [Link](https://gpih.ucdavis.edu/files/BLW/England_and_Wales_1688.doc) | People and income a head of 31 social groups in 1688; 9.57 pounds a head on the whole. Cottagers and paupers, 18% of people, had 2 pounds; labourers, as many, 4.3; temporal lords 151.5. | [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/zl_dealers.toml](../trials/britain/zl_dealers.toml); setting `service.dealers.pay`; setting `service.dealers.share` |
 | `greif-iyigun-2013` | Avner Greif and Murat Iyigun, 'What Did the Old Poor Law Really Accomplish? A Redux', IZA Discussion Paper 7398 (May 2013). [Link](https://repec.iza.org/dp7398.pdf) | Page 6: relief from the poor rate about 0.7% of output in 1750 and 1.7% in 1803; 10% of the income of the poorer half of households in 1685-88. Also £1,530,000 a year from local authorities, and over £250,000 from private givers, about 1788. | [decisions.md](../docs/decisions.md); [open_questions.md](../docs/open_questions.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [trials/britain/zc_relief_as_england_gave.toml](../trials/britain/zc_relief_as_england_gave.toml) |
 | `hatcher-1986` | John Hatcher, 'Mortality in the fifteenth century: some new evidence', Economic History Review 39 (1986), pages 19 to 38. | Read whole, from a copy of the owner's. The monks of Christ Church, Canterbury, 1395 to 1505, 75 to 95 at a time. Deaths 33.12 in 1,000 a year; above 40 in 27 years; under 20 in the 1420s, 20 to 30 to 1450, mostly above 30 after. Worst years 1457 (189), 1471 (139) and 1485, the sweat (116). Plague 16% of deaths at the least, over 20% in all likelihood, all epidemics near a third (page 29). Years of plague in the house, by Figure 2: 1413, 1419-21, 1431, 1447, 1457, 1465, 1467, 1470-71, 1487, 1501, 1505, and an unnamed epidemic in 1435. Life left at 20: 32.2 years for those who came 1405 to 1430, 23.8 for 1445 to 1470. Canterbury had some 4,000 to 5,000 people. His warning: exact, but not typical. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2027-01-01-plague-and-exports-461.md](../docs/reviews/2027-01-01-plague-and-exports-461.md); [trials/britain/q_plague_before_1480.toml](../trials/britain/q_plague_before_1480.toml); [trials/britain/r_plague_by_district.toml](../trials/britain/r_plague_by_district.toml) |
@@ -3758,7 +3765,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 397 settings, 21 are from sources, 5 have a source they do not fit yet, 87 rest on general knowledge, 243 are guesses, and 41 are devices of the model.
+Of 398 settings, 21 are from sources, 5 have a source they do not fit yet, 87 rest on general knowledge, 244 are guesses, and 41 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -44130,6 +44137,12 @@ stands_for = "Shares in ships were expected to pay well, as many were lost."
 higher = "More carriers."
 basis = "guess"
 
+["traders.grow.each_kind"]
+what = "Whether owners judge mules, wagons, barges and ships each by what that kind earns. Else a town adds one carrier a month, of the kind that repays soonest for its price."
+stands_for = "Shares in ships and the carrier's trade by land were different businesses, of different people."
+higher = "More ships, as a mule costs so little that it always repays sooner."
+basis = "guess"
+
 ["traders.grow.judged_days"]
 what = "Days over which a carrier is judged."
 stands_for = "How long a family could live on savings."
@@ -50283,6 +50296,22 @@ stakes_leave_prices = true
 [moving]
 answer = 0.0113
 abroad = [[1700, 0.00089], [1750, 0.00098], [1800, 0.00057], [1850, 0.0015], [1870, 0.00123]]
+
+===== FILE: trials/britain/zp_each_kind_of_vehicle.toml =====
+
+# Owners judge ships, barges, wagons and mules each by itself (D-142, Q-110). Lay over zm_dear_goods_wait.toml.
+#
+# A town adds one carrier a month, of the kind that repays soonest for its price. A mule costs next to nothing, so it always
+# won: in ten years London's owners had 332 openings for a ship that would have repaid itself within the year, and
+# took 3; they bought 131 mules (map 1). Some 50 to 68 ships carried all that crossed the sea, each earning its owners 130 to
+# 175 coins a day on 6,000 or so of ship and load. So goods from abroad stood at 4 to 5 times usual, and a third of owners'
+# income came from carriers. Shares in ships were a business of their own [ref: earle-1989]. No number is set: a yes or no.
+#
+# Set before any run (D-060). Foreseen: two to four times as many ships; goods from abroad at 3 times usual or less;
+# owners' takings from carriers down; more cloth sold abroad, and home goods dearer for it; London and the ports up. To fear:
+# coin sunk in ships that then fail, and coin going abroad as more is bought there.
+[traders.grow]
+each_kind = true
 
 ===== FILE: trials/bulk_ships.toml =====
 

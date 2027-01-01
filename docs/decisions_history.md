@@ -6,11 +6,17 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-142 (Each kind of vehicle)
+
+v0.30.498. Part 2 of D-128 (The plan for 1700 to 1913), from Q-110 (Where the coin goes). Looked for after thrift (D-139 (Dear goods wait)) left wine at 4.9 times usual. In ten years on map 1 London's owners had 332 openings where a ship would have repaid itself within the year, and staked 3; they staked 131 mules. Merchants with credit and ships with more coin could not help while there were 50 to 68 ships for all England. **Came, map 1:** 243 to 268 ships; wine 2.8 times usual for 4.9 and linen 2.0 for 3.7 in the seventh year; owners' takings from carriers 9,000 coins a day for 15,000; the poorest 37% have 12.3 to 12.6% of income, for 12.1 in 1688.
+
+**Foreseen before R-139 (4 maps, to 1750):** as the trial file has it, and, from map 1, other needs up by 3 points or more and London by a point.
+
 ### D-141 (Moving counted alike)
 
 v0.30.497. Part 4 of D-128 (The plan for 1700 to 1913), after R-136 (Moving with dealers) failed. London's pay was then better by a logarithm of 0.4 to 0.55, near the 0.565 of history, and still only 37 heads came in ten years on map 1, for 145 by the old rule. Counted one by one: (1) the sum behind `answer` used London's share of towns of 5,000 and more, and the engine hears of every small town; (2) of 162 who would have gone to London with that put right, 57 were sent back as their trade's purse was empty, and about 24 were drawn from trades with less than one head. `answer` is from the number who came, so neither should be taken off again. With all three put right 130 of 145 get there.
 
-**Foreseen before R-140 (4 maps, to 1750):** London gains some 11 to 15 heads a year and loses 10 by deaths over births, so it about keeps its share, 8 to 9% of people, and does not reach the 10 to 11 of history; the land 1 to 2 points lower; hunger no worse.
+**Foreseen before R-138 (4 maps, to 1750):** London gains some 11 to 15 heads a year and loses 10 by deaths over births, so it about keeps its share, 8 to 9% of people, and does not reach the 10 to 11 of history; the land 1 to 2 points lower; hunger no worse.
 
 ### D-140 (Stakes leave prices)
 
@@ -20,7 +26,7 @@ v0.30.496. Found by the [review at v0.30.494](reviews/2027-01-01-incomes-and-imp
 
 v0.30.496. From the same review. The first round, each good its share, is as before. On map 1 the poorest 37% have 11.7% of income for 11.3, and wine costs 4.9 times usual all the same.
 
-**Foreseen before R-137 and R-138 (4 maps, to 1730):** on its own it does little. But people want all the wine there is at any price, so when ships or credit brought more, more was spent on it and less at home (R-132, R-133). With this rule what goes on it is held to its share, so D-136 (Ships keep a load) laid over it should now make goods from abroad cheaper, 3.5 times usual or less, with other needs level or up and London no lower.
+**Foreseen before R-137 (4 maps, to 1730), and of a second run with D-136 that was then not made, as D-142 (Each kind of vehicle) found the cause:** on its own it does little. But people want all the wine there is at any price, so when ships or credit brought more, more was spent on it and less at home (R-132, R-133). With this rule what goes on it is held to its share, so D-136 (Ships keep a load) laid over it should now make goods from abroad cheaper, 3.5 times usual or less, with other needs level or up and London no lower.
 
 **Came (R-137):** better than foreseen: other needs up by 2 points, London from 8.6 to 9.3% of people in 1730, fewer dead of hunger in 1710. Goods from abroad no cheaper, as foreseen. Kept.
 

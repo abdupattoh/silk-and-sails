@@ -1,0 +1,13 @@
+# Owners judge ships, barges, wagons and mules each by itself (D-142, Q-110). Lay over zm_dear_goods_wait.toml.
+#
+# A town adds one carrier a month, of the kind that repays soonest for its price. A mule costs next to nothing, so it always
+# won: in ten years London's owners had 332 openings for a ship that would have repaid itself within the year, and
+# took 3; they bought 131 mules (map 1). Some 50 to 68 ships carried all that crossed the sea, each earning its owners 130 to
+# 175 coins a day on 6,000 or so of ship and load. So goods from abroad stood at 4 to 5 times usual, and a third of owners'
+# income came from carriers. Shares in ships were a business of their own [ref: earle-1989]. No number is set: a yes or no.
+#
+# Set before any run (D-060). Foreseen: two to four times as many ships; goods from abroad at 3 times usual or less;
+# owners' takings from carriers down; more cloth sold abroad, and home goods dearer for it; London and the ports up. To fear:
+# coin sunk in ships that then fail, and coin going abroad as more is bought there.
+[traders.grow]
+each_kind = true

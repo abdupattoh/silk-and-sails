@@ -676,6 +676,10 @@ pub struct Grow {
     pub judged_days: u64,
     /// A living: meals a day, at the price of the cheapest food at home.
     pub living_meals: f64,
+    /// Owners judge each kind of vehicle by itself, and may stake one of each at
+    /// a review. Else one in all, whichever repays soonest for its price.
+    #[serde(default)]
+    pub each_kind: bool,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.

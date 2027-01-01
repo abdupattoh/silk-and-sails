@@ -153,14 +153,17 @@ impl World {
             return;
         }
         let towns = self.settlements.len();
-        // Those of each town, and what they have lately made a day.
-        let mut based = vec![(0usize, 0.0, 0.0); towns];
+        // Those of each town, and what they have lately made a day: all together, or
+        // each kind by itself.
+        let kinds = if grow.each_kind { self.config.transports.len() } else { 1 };
+        let lot = |t: &Trader| t.home * kinds + if grow.each_kind { t.mode } else { 0 };
+        let mut based = vec![(0usize, 0.0, 0.0); towns * kinds];
         for (i, t) in self.traders.iter().enumerate().filter(|t| !t.1.retired) {
-            based[t.home].0 += 1;
+            based[lot(t)].0 += 1;
             let days = self.day.saturating_sub(t.marked);
             if days >= grow.judged_days / 2 {
-                based[t.home].1 += (self.worth(i) - t.mark + t.spent) / days as f64;
-                based[t.home].2 += 1.0;
+                based[lot(t)].1 += (self.worth(i) - t.mark + t.spent) / days as f64;
+                based[lot(t)].2 += 1.0;
             }
         }
         let living: Vec<f64> = (0..towns).map(|s| self.living(s, grow.living_meals)).collect();
@@ -174,7 +177,7 @@ impl World {
             let made = (self.worth(i) - t.mark + t.spent) / days as f64;
             let poor = made < living[t.home] && t.carries().is_none() && t.handling <= 0.0;
             if poor && self.settlements[here].outside.is_none() {
-                based[t.home].0 -= 1;
+                based[lot(t)].0 -= 1;
                 self.retire(i, here);
             } else {
                 let worth = self.worth(i);
@@ -182,14 +185,14 @@ impl World {
                 (t.mark, t.marked, t.spent) = (worth, self.day, 0.0);
             }
         }
-        for s in 0..towns {
+        for (s, kind) in (0..towns).flat_map(|s| (0..kinds).map(move |k| (s, k))) {
             let town = &self.settlements[s];
             if town.outside.is_some() || town.population == 0 {
                 continue;
             }
             let Some(k) = self.owners(s) else { continue };
-            let (count, made, judged) = based[s];
-            // What those of the town have made a day, over what keeps them.
+            let (count, made, judged) = based[s * kinds + kind];
+            // What those of the town, or of this kind there, have made a day, over what keeps them.
             // A town with none has nothing to judge by but the news, and tries
             // one.
             let spare = if count == 0 { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
@@ -199,7 +202,8 @@ impl World {
             // The vehicle that would repay soonest what it and its load cost.
             let mut best: Option<(f64, usize)> = None;
             let prices = self.prices(s);
-            for mode in 0..self.config.transports.len() {
+            let modes = if grow.each_kind { kind..kind + 1 } else { 0..self.config.transports.len() };
+            for mode in modes {
                 let own = &self.config.transports[mode];
                 if own.from_year > self.year() || self.beats[mode][s].is_empty() {
                     continue;

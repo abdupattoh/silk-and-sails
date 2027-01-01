@@ -1140,6 +1140,18 @@ fn houses_without_upkeep_decay() {
 }
 
 #[test]
+fn a_cheap_mule_does_not_keep_a_ship_from_being_built() {
+    let ships = |each: bool| {
+        let mut c = pack(0);
+        c.traders.grow.as_mut().unwrap().each_kind = each;
+        let w = run(c, 720);
+        w.traders.iter().filter(|t| !t.retired && w.config.transports[t.mode].quay).count()
+    };
+    let (each, one) = (ships(true), ships(false));
+    assert!(each > one, "{each} ships and barges with each kind judged by itself, {one} without");
+}
+
+#[test]
 fn a_service_must_say_what_calls_for_it() {
     let text = PACKS[1].replace("per_load = 1.0", "");
     assert!(Config::parse(&text).is_err_and(|e| e.contains("one of demand, per_load, houses, post or dealers")));

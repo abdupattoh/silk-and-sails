@@ -1,4 +1,4 @@
-Version: v0.30.497
+Version: v0.30.498
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -168,7 +168,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (353). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (354). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -414,6 +414,7 @@ Not here, but in llm/silk-and-sails-records.txt (353). They exist, and are not m
   trials/britain/zm_dear_goods_wait.toml
   trials/britain/zn_stakes_leave_prices.toml
   trials/britain/zo_moving_counted_alike.toml
+  trials/britain/zp_each_kind_of_vehicle.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -2455,6 +2456,10 @@ pub struct Grow {
     pub judged_days: u64,
     /// A living: meals a day, at the price of the cheapest food at home.
     pub living_meals: f64,
+    /// Owners judge each kind of vehicle by itself, and may stake one of each at
+    /// a review. Else one in all, whichever repays soonest for its price.
+    #[serde(default)]
+    pub each_kind: bool,
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
@@ -14876,14 +14881,17 @@ impl World {
             return;
         }
         let towns = self.settlements.len();
-        // Those of each town, and what they have lately made a day.
-        let mut based = vec![(0usize, 0.0, 0.0); towns];
+        // Those of each town, and what they have lately made a day: all together, or
+        // each kind by itself.
+        let kinds = if grow.each_kind { self.config.transports.len() } else { 1 };
+        let lot = |t: &Trader| t.home * kinds + if grow.each_kind { t.mode } else { 0 };
+        let mut based = vec![(0usize, 0.0, 0.0); towns * kinds];
         for (i, t) in self.traders.iter().enumerate().filter(|t| !t.1.retired) {
-            based[t.home].0 += 1;
+            based[lot(t)].0 += 1;
             let days = self.day.saturating_sub(t.marked);
             if days >= grow.judged_days / 2 {
-                based[t.home].1 += (self.worth(i) - t.mark + t.spent) / days as f64;
-                based[t.home].2 += 1.0;
+                based[lot(t)].1 += (self.worth(i) - t.mark + t.spent) / days as f64;
+                based[lot(t)].2 += 1.0;
             }
         }
         let living: Vec<f64> = (0..towns).map(|s| self.living(s, grow.living_meals)).collect();
@@ -14897,7 +14905,7 @@ impl World {
             let made = (self.worth(i) - t.mark + t.spent) / days as f64;
             let poor = made < living[t.home] && t.carries().is_none() && t.handling <= 0.0;
             if poor && self.settlements[here].outside.is_none() {
-                based[t.home].0 -= 1;
+                based[lot(t)].0 -= 1;
                 self.retire(i, here);
             } else {
                 let worth = self.worth(i);
@@ -14905,14 +14913,14 @@ impl World {
                 (t.mark, t.marked, t.spent) = (worth, self.day, 0.0);
             }
         }
-        for s in 0..towns {
+        for (s, kind) in (0..towns).flat_map(|s| (0..kinds).map(move |k| (s, k))) {
             let town = &self.settlements[s];
             if town.outside.is_some() || town.population == 0 {
                 continue;
             }
             let Some(k) = self.owners(s) else { continue };
-            let (count, made, judged) = based[s];
-            // What those of the town have made a day, over what keeps them.
+            let (count, made, judged) = based[s * kinds + kind];
+            // What those of the town, or of this kind there, have made a day, over what keeps them.
             // A town with none has nothing to judge by but the news, and tries
             // one.
             let spare = if count == 0 { f64::INFINITY } else if judged > 0.0 { made / judged - living[s] } else { 0.0 };
@@ -14922,7 +14930,8 @@ impl World {
             // The vehicle that would repay soonest what it and its load cost.
             let mut best: Option<(f64, usize)> = None;
             let prices = self.prices(s);
-            for mode in 0..self.config.transports.len() {
+            let modes = if grow.each_kind { kind..kind + 1 } else { 0..self.config.transports.len() };
+            for mode in modes {
                 let own = &self.config.transports[mode];
                 if own.from_year > self.year() || self.beats[mode][s].is_empty() {
                     continue;
@@ -19432,6 +19441,18 @@ fn houses_without_upkeep_decay() {
     };
     let (kept, left) = (roofs(0.1), roofs(0.0));
     assert!(kept > 0.75 && left < kept * 0.7, "roofs for {kept:.2} of people with upkeep, {left:.2} without");
+}
+
+#[test]
+fn a_cheap_mule_does_not_keep_a_ship_from_being_built() {
+    let ships = |each: bool| {
+        let mut c = pack(0);
+        c.traders.grow.as_mut().unwrap().each_kind = each;
+        let w = run(c, 720);
+        w.traders.iter().filter(|t| !t.retired && w.config.transports[t.mode].quay).count()
+    };
+    let (each, one) = (ships(true), ships(false));
+    assert!(each > one, "{each} ships and barges with each kind judged by itself, {one} without");
 }
 
 #[test]
@@ -24417,6 +24438,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-142 | Each kind of vehicle | v0.30.498 | agent | trial, off | `traders.grow.each_kind`: owners judge ships, barges, wagons and mules each by itself. A town added one carrier a month, the one soonest repaid, and a mule always was. `zp_each_kind_of_vehicle.toml` |
 | D-141 | Moving counted alike | v0.30.497 | agent | trial, off | `moving.answer` is 0.0113 and not 0.0046: its sum took London as 0.61 of all that is heard, where the engine has it as 0.25. And the penniless are no longer turned back, which counted one obstacle twice. `zo_moving_counted_alike.toml` |
 | D-140 | Stakes leave prices | v0.30.496 | agent | trial, off | `traders.stakes_leave_prices`: coin staked in carriers on the first day no longer counts as missing from a town, which opened London 12% too cheap. `zn_stakes_leave_prices.toml` |
 | D-139 | Dear goods wait | v0.30.496 | agent | trial, off | In the next layers. `people.dear_goods_wait`: spare coin is kept sooner than spent on goods above their usual price. `zm_dear_goods_wait.toml` |
