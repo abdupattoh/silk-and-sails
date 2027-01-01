@@ -11,9 +11,10 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-108 | Faster builds, same world | v0.30.458 | agent | in force | The engine is mended for speed and long runs are built by `tools/build-fast.sh`: 22% less time, same world to the last bit. Twice as fast is out of reach this way, so the search stops. Check in seconds, then short runs, then long ([run times](results/run_times.md)) |
 | D-107 | Short live records, full histories | v0.30.456 | owner | in force | One short row for each code here and in the open questions, full text in the history files; primers in their own folder; three bundles. "Please work through this docs review. Let's get docs file tightened up - the goal is dev QoL - you!" |
 | D-106 | Kept worlds survive document edits | v0.30.455 | agent | in force | Kept worlds are known by a mark of the engine's source, not the program's bytes. British runs print their score |
-| D-105 | Carters in trains of ten | v0.30.454 | agent | rejected | Ten carts as one does not give the same world. Making carriers cheaper to compute is Q-099 (Cheaper carriers) |
+| D-105 | Carters in trains of ten | v0.30.454 | agent | rejected | Ten carts as one does not give the same world. Making carriers cheaper to compute: D-108 (Faster builds, same world) |
 | D-104 | Plague in waves by size | v0.30.454 | owner | trial, off | `event.waves`: one wave in 18 years, 5.5% of villages to 63% of large ports struck. The benchmark for visits is split by size for England only |
 | D-103 | Stop runs from anywhere | v0.30.453 | owner | in force | `tools/run-queue.sh --stop all`, `--stop MACHINE`, `--stop RUN`, and `--go` |
 | D-102 | Eight-step tuning plan | v0.30.451 | owner | in force | No full runs before step 8. Short runs can only reject; worlds from 1700; a stop rule. Steps are on the [roadmap](roadmap.md) |

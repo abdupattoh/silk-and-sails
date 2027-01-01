@@ -12,9 +12,9 @@ The [plan in full](reviews/2027-01-01-tuning-plan-449.md). No run of 470 years b
 | Step | Work | Done when | State |
 | --- | --- | --- | --- |
 | 1 | A score for every British run; kept worlds that survive document edits | every run has a score | **done**, v0.30.455 |
-| 2 | Carriers that run faster | about twice as fast, same world | trains of ten failed (D-105 (Carters in trains of ten)); now Q-099 (Cheaper carriers) |
+| 2 | Carriers that run faster | about twice as fast, same world | **closed short of its aim:** 22% less time, same world (D-108 (Faster builds, same world)); [what runs cost and teach](results/run_times.md) |
 | 3 | Plague in waves, by size and water | share of places struck is near the source's | **built, off** (D-104 (Plague in waves by size)); judged with step 4 |
-| 4 | Checks before a run: store room, carriers' coin. Then the faults of 1400: cellar, carters' opening coin, wool and cloth abroad (Q-096 (Why so little is exported)) | 8 maps, 40 years: 1430 no worse on any row, better on trade and meat | next |
+| 4 | Checks before a run: store room, carriers' coin. Then the faults of 1400: cellar, carters' opening coin, wool and cloth abroad (Q-096 (Why so little is exported)) | 8 maps, 40 years: 1430 no worse on any row, better on trade and meat | check **built** (`examples/before_run.rs`); room for meat in trial; then plague in waves; carriers' coin needs a source |
 | 5 | Worlds that open in 1700, with wheat, cotton, larger workshops and moving for wages | the stop rule below | needs sources for stocks, tools and coin in 1700 |
 | 6 | Which guesses matter most | a ranked list: find a source, or remove | |
 | 7 | Servants, clergy and London's rents, from sources (Q-097 (Who serves in England), Q-090 (Why London does not grow)) | services and London nearer | sources wanted |

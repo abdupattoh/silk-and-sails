@@ -18,10 +18,15 @@ fn main() {
     for file in &files {
         println!("cargo:rerun-if-changed={}", file.display());
     }
-    for name in ["TARGET", "PROFILE", "OPT_LEVEL", "CARGO_ENCODED_RUSTFLAGS"] {
+    for name in ["TARGET", "PROFILE", "OPT_LEVEL"] {
         println!("cargo:rerun-if-env-changed={name}");
         std::env::var(name).ok().hash(&mut mark);
     }
+    println!("cargo:rerun-if-env-changed=CARGO_ENCODED_RUSTFLAGS");
+    // Where the notes of a watched run lie (tools/build-fast.sh) says nothing of
+    // the world: they move code about and change no sum.
+    let flags = std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
+    flags.split('\u{1f}').filter(|f| !f.starts_with("profile-use=")).for_each(|f| f.hash(&mut mark));
     let compiler = std::env::var("RUSTC").ok().and_then(|rustc| std::process::Command::new(rustc).arg("-vV").output().ok());
     compiler.map(|x| x.stdout).hash(&mut mark);
     println!("cargo:rustc-env=ENGINE_MARK={:016x}", mark.finish());

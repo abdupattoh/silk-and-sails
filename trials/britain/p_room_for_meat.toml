@@ -1,0 +1,15 @@
+# Room in the cellar for meat, cheese and butter (Q-088, D-108). Lay over the bundle in bundle.txt,
+# or any that holds e_meat_and_dairy.toml.
+#
+# When meat and dairy were carved out of grain they moved from the granary, with 110 of room a head,
+# into the cellar, which has 8 and was not enlarged. What towns mean to keep there rose from 84% of
+# its room to 143% (`before_run`, map 1, at the opening and five years in), so no town can hold it.
+#
+# 13.6 is no measure of history's cellars. It leaves the slack there was before meat came:
+# 8 x 1.43 / 0.84. The 8 is a guess of the first pack, and so this is one too.
+#
+# Set before any run (D-060). Foreseen: more meat had, and food needs met a little better in winter;
+# fresh fish and bread less often turned away; little else.
+[[store]]
+name = "cellar"
+space_per_head = 13.6

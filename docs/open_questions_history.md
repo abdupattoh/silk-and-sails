@@ -52,7 +52,9 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
-### Q-099 (Cheaper carriers)
+### Q-099 (How many carters)
+
+**v0.30.458: the speed side is closed (D-108).** What is left is whether so many carters is true. First title: Cheaper carriers.
 
 **How can thousands of carters run faster, with no change to what they do?** With each living on a household's food there are some 3,700 for 364 before, and ten years of a world take 28 seconds for 13 (D-102). Trains of ten change the trade itself (D-105). **Timed roughly (110 looks at a running world, 2,500 carriers):** carriers take 41% of the time, most of it choosing where to go; eating and shopping 22; finding the roads again 16. So carriers made free would save two fifths at most. Not yet timed within that: looking for the best trade among ten markets, loading in steps of 1%, or asking prices. To do: time these, then the reviewer's search in ten steps for the last unit worth buying, and goods nobody knows yet left out; each must end with the same world to the last bit, or be shown to change nothing that matters. Whether 2,450 to 3,700 carters is a true number for a land of 450,000 is not checked against a source either
 
@@ -67,6 +69,8 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 ### Q-096 (Why so little is exported)
 
 **Why does our England sell almost no wool or cloth abroad?** On 2 maps, 1405 to 1420, with every British trial laid on, 0 to 1.4 units of wool a day go abroad and under 0.1 pieces of cloth, where England sent 27 and 23 on our land [ref: munro-tables, Table 1]. **My first answer, that a ship gains little by it, was wrong for wool (v0.30.439):** Antwerp pays 290 to 430 for a unit that costs 90 to 160 in our cheaper towns, and has the coin. Causes found: **(1) every town kept 60 days of wool and cloth from the ships**, a rule meant for grain (D-097); without it 0.1 to 2.4 go. **(2) Too few ships, nearly empty:** some 9, with 20 units of wool in a hold of 1,600, a third of their days at sea with nothing aboard (one map, 1404 to 1408), as each port has 30 to 70 units and a ship loads one port's. London gathers 300 to 400 for the ships, but asks 170 to 260 for it, so near to what Antwerp pays that little is left. To do: how exporters bought and lent on wool, and what a wool ship held ([ref: hanham-1985], wanted), before any rule. **(3) Cloth** costs as much here as there: two of the three markets abroad sell it at 0.7 and 0.8 of the usual price, a guess of the first pack. What English cloth fetched abroad against home is not in what we have ([ref: oldland-2019], wanted); Munro gives what it was worth as it left. **(4) The duty is not in the world:** Antwerp's 1.8 times the usual price is what is left after it. **That 1.8, a guess till now, holds:** with the duty off, wool at Calais fetched 1.80 times better wool's price at home in 1475 and 1.75 in 1499 [ref: munro-2005, Tables 14 and 15] (D-099). What the crown took is still missing: 2 pounds a sack. It bears on ports, on London and on the coin in the country
+
+**v0.30.458, `before_run` on map 1 with the whole British bundle:** at usual prices the middle mule's coin buys 14% of a load of wool at the opening and 30% after five years, a wagon's 4 and 10%, a river barge's 1 and 4%, a cog's 1 and 3%. Wool was made four times as dear by its sources, and carriers' coin stayed what the first pack guessed. More coin would be another guess. The world lets a carrier carry only what it owns or what towns order; whether wool and cloth went mostly as other men's goods, for pay, is to be read before `trials/cargoes/b_by_traders.toml` is tried here.
 
 ### Q-095 (Why all prices doubled)
 
@@ -99,6 +103,8 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 ### Q-088 (Meat's keeping and share)
 
 **How is meat carved out of grain?** Animal foods gave 292 of 1,760 calories a head in 1420–29, 17%, and 11 to 13% in 1600 and 1700 [ref: broadberry-2010, Table 19]. A calorie of them was worth some 3 times one of grain in the 1690s and more in the 1450s, by Tables 9 and 19 there; the sum is ours. Known: with animals the farms must feed as many in all as now, so grain has to give less. **Found** (v0.30.431): a day with herds gave 0.31 of the food of a day at the plough about 1500, and grassland 0.12 of the food an acre [ref: allen-2005, Tables 1, 4 and 12]; built as a trial, `britain/e_meat_and_dairy` (D-084). The price of 3 times grain holds for 1400 too: the larger sum for the 1450s leans on one decade's mutton, and meat against crops moved little [ref: clark-agprice, appendix table 4]. Still guessed: how long it keeps, that herds give the same all year, and that rich and poor ate the same share. Our sheep give 2.9 times England's wool as it is, 269 units a day by 1430 for 94 in 1400–09 (Table 7 there; 2 maps), so nothing can be laid on top of them
+
+**v0.30.458: the cellar was not enlarged for it.** Meat and dairy left the granary (110 of room a head) for the cellar (8). What towns mean to keep there went from 84% of its room to 143%, in all 75 towns. `trials/britain/p_room_for_meat.toml` gives 13.6 a head, which leaves the slack there was before; the 8 itself is a guess of the first pack. The packs of 1400 without the trials have the same fault: 193% in all 27 towns.
 
 ### Q-087 (Relief before the Poor Law)
 

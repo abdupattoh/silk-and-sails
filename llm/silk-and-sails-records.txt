@@ -1,8 +1,8 @@
-Version: v0.30.457
+Version: v0.30.458
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (301):
+Files here (305):
   .gitignore
   .ignore
   assets/README.md
@@ -104,6 +104,7 @@ Files here (301):
   docs/results/R-088-carters-and-landlords.md
   docs/results/R-089-meat-and-dairy.md
   docs/results/readings.md
+  docs/results/run_times.md
   docs/reviews/2026-12-30-architecture-372.md
   docs/reviews/2026-12-30-bundle-split.md
   docs/reviews/2026-12-30-code-review-368.md
@@ -140,6 +141,7 @@ Files here (301):
   tools/fit_score.py
   tools/guesses.py
   tools/real_scale.py
+  tools/run_times.py
   trials/ablation/demand_substitutes.toml
   trials/ablation/free_craft_scale.toml
   trials/ablation/from_people_300.toml
@@ -164,6 +166,7 @@ Files here (301):
   trials/bread/with_steps_4_and_5.toml
   trials/britain/a_opening_1400.toml
   trials/britain/b_cotton_by_date.toml
+  trials/britain/bundle.txt
   trials/britain/c_wool_by_date.toml
   trials/britain/d_wheat_by_date.toml
   trials/britain/e_meat_and_dairy.toml
@@ -177,6 +180,7 @@ Files here (301):
   trials/britain/m_only_food_kept_back.toml
   trials/britain/n_growers_eat_alike.toml
   trials/britain/o_plague_in_waves.toml
+  trials/britain/p_room_for_meat.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -913,6 +917,18 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-108 (Faster builds, same world)
+
+v0.30.458. By: agent, step 2 of D-102, and the owner: "Include summary of time runs and consider how much we are learning per run"
+
+**1,000 days of the British world take 4.9 seconds for 6.3, and it is the same world to the last bit.** Mends in the engine gave 8%: ways are found with tiles laid in bins by distance, not in a sorted heap; what a price depends on is looked up once for a load or a meal; a trip that cannot pay at the full price is dropped before its glut is worked out. The compiler gave the rest: `tools/build-fast.sh` builds for the machine at hand, and by notes from a few months of the world run first. The queue uses it where rustup's `llvm-tools` is installed, and builds as before where it is not. Notes change no sum, so the mark of D-106 leaves them out.
+
+**The aim was twice as fast, and that is not reached.** Timed part by part, carriers take 41%, eating and shopping 26, ways 15, and within a carrier's day no step stands out. More would need carriers that do less, which is another world, as trains of ten were (D-105). So the search ends here.
+
+**What is run, and in what order:** `before_run` in seconds, then 8 maps for 30 or 40 years, and a long run only for what those cannot tell. The count behind this is in [run times](results/run_times.md).
+
+Evidence: `examples/days.rs` prints a world's time and its print, bbeca662108d5cdb for 1,000 days by the ordinary build and the fast one; `speed` fingerprints unchanged.
 
 ### D-107 (Short live records, full histories)
 
@@ -2074,7 +2090,9 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
-### Q-099 (Cheaper carriers)
+### Q-099 (How many carters)
+
+**v0.30.458: the speed side is closed (D-108).** What is left is whether so many carters is true. First title: Cheaper carriers.
 
 **How can thousands of carters run faster, with no change to what they do?** With each living on a household's food there are some 3,700 for 364 before, and ten years of a world take 28 seconds for 13 (D-102). Trains of ten change the trade itself (D-105). **Timed roughly (110 looks at a running world, 2,500 carriers):** carriers take 41% of the time, most of it choosing where to go; eating and shopping 22; finding the roads again 16. So carriers made free would save two fifths at most. Not yet timed within that: looking for the best trade among ten markets, loading in steps of 1%, or asking prices. To do: time these, then the reviewer's search in ten steps for the last unit worth buying, and goods nobody knows yet left out; each must end with the same world to the last bit, or be shown to change nothing that matters. Whether 2,450 to 3,700 carters is a true number for a land of 450,000 is not checked against a source either
 
@@ -2089,6 +2107,8 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 ### Q-096 (Why so little is exported)
 
 **Why does our England sell almost no wool or cloth abroad?** On 2 maps, 1405 to 1420, with every British trial laid on, 0 to 1.4 units of wool a day go abroad and under 0.1 pieces of cloth, where England sent 27 and 23 on our land [ref: munro-tables, Table 1]. **My first answer, that a ship gains little by it, was wrong for wool (v0.30.439):** Antwerp pays 290 to 430 for a unit that costs 90 to 160 in our cheaper towns, and has the coin. Causes found: **(1) every town kept 60 days of wool and cloth from the ships**, a rule meant for grain (D-097); without it 0.1 to 2.4 go. **(2) Too few ships, nearly empty:** some 9, with 20 units of wool in a hold of 1,600, a third of their days at sea with nothing aboard (one map, 1404 to 1408), as each port has 30 to 70 units and a ship loads one port's. London gathers 300 to 400 for the ships, but asks 170 to 260 for it, so near to what Antwerp pays that little is left. To do: how exporters bought and lent on wool, and what a wool ship held ([ref: hanham-1985], wanted), before any rule. **(3) Cloth** costs as much here as there: two of the three markets abroad sell it at 0.7 and 0.8 of the usual price, a guess of the first pack. What English cloth fetched abroad against home is not in what we have ([ref: oldland-2019], wanted); Munro gives what it was worth as it left. **(4) The duty is not in the world:** Antwerp's 1.8 times the usual price is what is left after it. **That 1.8, a guess till now, holds:** with the duty off, wool at Calais fetched 1.80 times better wool's price at home in 1475 and 1.75 in 1499 [ref: munro-2005, Tables 14 and 15] (D-099). What the crown took is still missing: 2 pounds a sack. It bears on ports, on London and on the coin in the country
+
+**v0.30.458, `before_run` on map 1 with the whole British bundle:** at usual prices the middle mule's coin buys 14% of a load of wool at the opening and 30% after five years, a wagon's 4 and 10%, a river barge's 1 and 4%, a cog's 1 and 3%. Wool was made four times as dear by its sources, and carriers' coin stayed what the first pack guessed. More coin would be another guess. The world lets a carrier carry only what it owns or what towns order; whether wool and cloth went mostly as other men's goods, for pay, is to be read before `trials/cargoes/b_by_traders.toml` is tried here.
 
 ### Q-095 (Why all prices doubled)
 
@@ -2121,6 +2141,8 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 ### Q-088 (Meat's keeping and share)
 
 **How is meat carved out of grain?** Animal foods gave 292 of 1,760 calories a head in 1420–29, 17%, and 11 to 13% in 1600 and 1700 [ref: broadberry-2010, Table 19]. A calorie of them was worth some 3 times one of grain in the 1690s and more in the 1450s, by Tables 9 and 19 there; the sum is ours. Known: with animals the farms must feed as many in all as now, so grain has to give less. **Found** (v0.30.431): a day with herds gave 0.31 of the food of a day at the plough about 1500, and grassland 0.12 of the food an acre [ref: allen-2005, Tables 1, 4 and 12]; built as a trial, `britain/e_meat_and_dairy` (D-084). The price of 3 times grain holds for 1400 too: the larger sum for the 1450s leans on one decade's mutton, and meat against crops moved little [ref: clark-agprice, appendix table 4]. Still guessed: how long it keeps, that herds give the same all year, and that rich and poor ate the same share. Our sheep give 2.9 times England's wool as it is, 269 units a day by 1430 for 94 in 1400–09 (Table 7 there; 2 maps), so nothing can be laid on top of them
+
+**v0.30.458: the cellar was not enlarged for it.** Meat and dairy left the granary (110 of room a head) for the cellar (8). What towns mean to keep there went from 84% of its room to 143%, in all 75 towns. `trials/britain/p_room_for_meat.toml` gives 13.6 a head, which leaves the slack there was before; the 8 itself is a guess of the first pack. The packs of 1400 without the trials have the same fault: 193% in all 27 towns.
 
 ### Q-087 (Relief before the Poor Law)
 
@@ -35744,6 +35766,65 @@ Decision: D-039
 
 Decision: under test (D-036)
 
+===== FILE: docs/results/run_times.md =====
+
+# How long runs take, and what they teach
+
+Status: LIVE, as of R-091. The figures come from `tools/run_times.py`, which reads them from the results
+and the branch `runs`; run it again for newer ones.
+
+**In short: 42 hours of runs so far. A short run teaches nearly three times as much for each hour as a
+long British one, and the long ones have grown from 45 minutes to over three hours.**
+
+| Kind of run | Runs | Hours | Minutes each | Figures that clearly moved | Clear figures an hour |
+| --- | --- | --- | --- | --- | --- |
+| 30 years, 8 maps with 3 histories each (R-051 to R-072) | 12 | 1.3 | 6 | 102 of 300 (34%) | 79 |
+| 470 years, 8 maps, before Britain (R-049 to R-085) | 15 | 20.5 | 82 | 965 of 1,875 (51%) | 47 |
+| 470 years, 8 maps, Britain (R-086 to R-091) | 6 | 16.5 | 165 | 478 of 936 (51%) | 29 |
+| Others, not in a form that can be counted | 7 | 3.5 | 30 | | |
+
+"Clearly moved" is a difference of twice its standard error or more between worlds with and without the
+change. About 5% would do so by chance. It counts what can be seen, not what is worth knowing: one
+clear answer to the right question is worth more than fifty to the wrong one.
+
+## What the long runs cost and gave
+
+- **Time.** R-049 took 45 minutes, R-086 109, R-090 218 and R-091 201, for as many years lived. The
+  carters of R-088, ten times as many, account for much of it.
+- **About a third of what a long British run showed was there by 1600** (166 of 478), two fifths
+  of the way through. What shows early does not always last: of effects clear in 1430, 80% have
+  the same sign in 1600 and 54% in 1870 (D-102 (Eight-step tuning plan)).
+- **One question for each run.** R-089, R-090 and R-091 took ten hours to judge three changes, and the
+  British fit ended no better than it began (R-086 (Britain's opening)).
+- **Two short runs moved nothing at all** (R-064 and R-066), which took 12 minutes to learn. A
+  long run with so little to say would have cost two or three hours.
+
+## So, from here
+
+1. **Seconds first.** `before_run` looks for stores too small and carriers too poor. It finds in ten
+   seconds the cellar fault that R-089 to R-091 carried for ten hours.
+2. **Then 8 maps for 30 or 40 years,** about a twelfth of a long run. It may reject a change, and
+   may not promise anything for 1870.
+3. **Long runs only for what short ones cannot tell,** and for several changes that have each
+   passed alone. None before step 8 of the plan, as decided.
+4. **Each run says beforehand what would change our minds.** If no outcome would, it is not run.
+5. **Keep the count.** Each result now says how many minutes it took.
+
+## What makes a world slow, and what was done
+
+The British world now takes a fifth less time (1,000 days in 4.9 seconds for 6.3), and it is the same
+to the last bit (D-108 (Faster builds, same world)). The aim was half.
+
+| Where the time goes, 1,000 days with 2,500 carriers | Share |
+| --- | --- |
+| Carriers, most of it choosing the next trip | 41% |
+| Eating and shopping | 26% |
+| Finding the ways again when roads change | 15% |
+| Towns ordering food | 9% |
+| All else | 9% |
+
+No part is large enough for one mend to halve the whole.
+
 ===== FILE: docs/reviews/2026-12-30-architecture-372.md =====
 
 # Architectural review of v0.30.372
@@ -40025,7 +40106,7 @@ note = "As many people in more villages and smaller towns (Q-055), and prices th
 file = "britain/"
 status = "under test"
 why = "D-080"
-note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over k or l (D-097, R-091). n: growers leave room for meat and dairy, over m (D-100). o: plague in waves by size of place, in place of plague by load (D-104). b to d, h, i and l have no long run"
+note = "Laid over regions/britain.toml. a: how England opened in 1400: 446,000 people, one London, 11 market towns, 63 villages and one crown (R-086). b: raw cotton from 1760 in the amounts Britain used. c: wool sold abroad, 1400 to 1500, and d: wheat brought in from 1830, likewise (D-081, Q-086). e: meat, cheese and butter as one good, carved out of grain, with the wool from the same herds (D-084). f: landlords' rents stay in the country and not with the crown in London (D-085). g: f with the carters of `carriers/`. h: rents by date (D-088). i: raw cotton as a good of its own, with prices by date, in place of b (D-090). j: wool, spinning and cloth set together from cloth accounts, over e (D-092). k: as much cloth wanted as England used, over j (D-093). l: cloth sold abroad by date, 1401 to 1555, over k, which changed nothing (D-095). m: only food kept back from the ships, over k or l (D-097, R-091). n: growers leave room for meat and dairy, over m (D-100). o: plague in waves by size of place, in place of plague by load (D-104). p: room in the cellar for meat, over m (Q-088). bundle.txt lists what lies under the newest of them, for tools that take files in turn. b to d, h, i, l, o and p have no long run"
 
 [[trial]]
 file = "farming/"
@@ -42629,6 +42710,56 @@ for key, v in over.items():
 with open("trials/real_1400.toml", "w") as f:
     f.write("\n".join(lines) + "\n")
 
+===== FILE: tools/run_times.py =====
+
+#!/usr/bin/env python3
+"""What each run cost and how much it told: minutes from the branch `runs`, where every machine
+notes the start and the end of a run, or from the `Time:` line of newer results; and how many of its figures moved
+clearly, in all and by 1600.
+
+  git fetch origin runs && tools/run_times.py [R-086 R-087 ...]
+"""
+import glob
+import re
+import subprocess
+import sys
+
+log = subprocess.run(["git", "log", "--reverse", "--format=%ct|%s", "origin/runs"], capture_output=True, text=True, check=True).stdout
+start, minutes = {}, {}
+for line in log.splitlines():
+    at, said = line.split("|", 1)
+    if took := re.search(r" takes (R-\d+)", said):
+        start[took[1]] = int(at)
+    elif (done := re.search(r": (R-\d+)", said)) and done[1] in start:
+        minutes[done[1]] = (int(at) - start[done[1]]) / 60
+
+asked = sys.argv[1:]
+print(f"{'run':6}{'min':>5}{'world-years':>12}{'clear':>6}{'of':>5}{'by 1600':>8}{'an hour':>8}  what")
+total = [0.0, 0, 0]
+for path in sorted(glob.glob("docs/results/R-*.md")):
+    run = re.search(r"R-\d+", path)[0]
+    text = open(path).read()
+    if timed := re.search(r"^- Time: (\d+) min", text, re.M):
+        minutes[run] = float(timed[1])
+    if run not in minutes or (asked and run not in asked):
+        continue
+    clear = early = figures = years = year = 0
+    for line in text.splitlines():
+        if at := re.search(r"(\d+) maps, (\d+) histories each, (\d+) years \(to (\d+)\)", line):
+            year = int(at[4])
+            years = max(years, 2 * int(at[1]) * int(at[2]) * int(at[3]))
+        elif " with change " in line:
+            figures += 1
+            if "(noise)" not in line:
+                clear += 1
+                early += year <= 1600
+    took = minutes[run]
+    if figures:
+        total = [total[0] + took, total[1] + clear, total[2] + figures]
+    rate = f"{clear / took * 60:8.0f}" if figures else f"{'':8}"
+    print(f"{run:6}{took:5.0f}{years or '':>12}{clear if figures else '':>6}{figures or '':>5}{early if figures else '':>8}{rate}  {path.split('/')[-1][6:-3]}")
+print(f"\n{sum(m for r, m in minutes.items() if not asked or r in asked) / 60:.1f} hours in all; those with paired figures {total[0] / 60:.1f} hours, {total[1]} of {total[2]} figures moved clearly")
+
 ===== FILE: trials/ablation/demand_substitutes.toml =====
 
 # One switch of uncap_crafts.toml alone (Q-017).
@@ -43137,6 +43268,40 @@ name = "Bruges"
 [outside.goods]
 wool = { price = 0.75, daily = 13.8, daily_by_year = [[1760, 13.8], [1800, 275.0], [1850, 3300.0]], from_year = 1760 }
 
+===== FILE: trials/britain/bundle.txt =====
+
+# What lies over packs/northern_1400.toml to make the British world now under trial, in order: R-091's.
+# For tools that take a list of files: $(grep -v '#' trials/britain/bundle.txt)
+regions/britain.toml
+trials/continuous_1400_1870.toml
+trials/ablation/textile_machines_only.toml
+trials/owners/candidate.toml
+trials/deaths/c_dated_from_sources.toml
+trials/settlement/b_prices_less_by_wealth.toml
+trials/settlement/d_small_towns.toml
+trials/settlement/f_crafts_in_market_towns.toml
+trials/deaths/e_plague_as_in_history.toml
+trials/deaths/g_plague_past_care.toml
+trials/settlement/g_room_for_villages.toml
+trials/settlement/i_grain_villages.toml
+trials/farming/a_mouths_fed.toml
+trials/fish/a_catch_as_in_history.toml
+trials/farming/b_own_table.toml
+trials/settlement/j_drift_as_in_history.toml
+trials/settlement/k_merchants_in_market_towns.toml
+trials/settlement/l_part_groups.toml
+trials/bread/a_fresh_shelf.toml
+trials/deaths/j_deaths_by_calories.toml
+trials/deaths/k_urban_graveyard.toml
+trials/farming/d_cottage_gardens.toml
+trials/britain/a_opening_1400.toml
+trials/britain/g_carters_and_landlords.toml
+trials/britain/c_wool_by_date.toml
+trials/britain/e_meat_and_dairy.toml
+trials/britain/j_cloth_from_sources.toml
+trials/britain/k_cloth_as_england_wore.toml
+trials/britain/m_only_food_kept_back.toml
+
 ===== FILE: trials/britain/c_wool_by_date.toml =====
 
 # English wool sold abroad in the amounts of the time, by date (D-081, Q-086), where the pack's
@@ -43547,6 +43712,24 @@ days = 90
 extra_deaths = 0.4
 past_care = true
 until_year = 1668
+
+===== FILE: trials/britain/p_room_for_meat.toml =====
+
+# Room in the cellar for meat, cheese and butter (Q-088, D-108). Lay over the bundle in bundle.txt,
+# or any that holds e_meat_and_dairy.toml.
+#
+# When meat and dairy were carved out of grain they moved from the granary, with 110 of room a head,
+# into the cellar, which has 8 and was not enlarged. What towns mean to keep there rose from 84% of
+# its room to 143% (`before_run`, map 1, at the opening and five years in), so no town can hold it.
+#
+# 13.6 is no measure of history's cellars. It leaves the slack there was before meat came:
+# 8 x 1.43 / 0.84. The 8 is a guess of the first pack, and so this is one too.
+#
+# Set before any run (D-060). Foreseen: more meat had, and food needs met a little better in winter;
+# fresh fish and bread less often turned away; little else.
+[[store]]
+name = "cellar"
+space_per_head = 13.6
 
 ===== FILE: trials/bulk_ships.toml =====
 

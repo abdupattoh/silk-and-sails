@@ -44,7 +44,8 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
   `open_questions_history.md`, and its row in `open_questions.md` is rewritten, not added to; an answered
   one moves to the closed table there. A run gets a row at the top of `docs/results/README.md` and, if
   there is more to say, a heading in `readings.md`. Tests hold titles, lengths, order and links.
-- **Measuring:** run through `tools/record-run.sh`, then add the row to `docs/results/README.md`.
+- **Measuring:** first `examples/before_run.rs` (seconds), then 8 maps for 30 or 40 years, and long runs
+  last (D-108). Run through `tools/record-run.sh`, then add the row to `docs/results/README.md`.
   Never edit an old result.
 - **Judging:** `docs/tuning_rubric.md` says which gate applies. Do not change it or the benchmarks
   without the owner's approval. **Calibrate, do not fit** (D-060): an input is set by its own source,

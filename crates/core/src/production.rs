@@ -305,6 +305,13 @@ impl World {
         let mut short = vec![0.0; self.config.goods.len()];
         let mut at_home = 0.0;
         let garden = self.garden_meals(s);
+        // What they may eat today. What a market aims to hold does not change
+        // while they shop, so its price curves are looked up once.
+        let foods: Vec<(usize, f64, Curve)> = (0..self.config.goods.len())
+            .map(|g| (g, &self.config.goods[g]))
+            .filter(|(_, good)| good.food > 0.0 && !(lent && good.meat))
+            .map(|(g, good)| (g, good.food, self.curve(s, g)))
+            .collect();
         for turn in 0..trades {
         let w = (turn + self.day as usize) % trades;
         let (population, cash) = (self.settlements[s].groups[w].people, self.settlements[s].groups[w].purse);
@@ -368,9 +375,11 @@ impl World {
             }
             while wanted - eaten > 1e-6 {
                 let level = self.money_level(s);
-                let cheapest = (0..self.config.goods.len())
-                    .filter(|&g| self.config.goods[g].food > 0.0 && self.settlements[s].stock[g] > 1e-6 && !(lent && self.config.goods[g].meat))
-                    .map(|g| (g, self.price_where(s, g, self.settlements[s].stock[g], level) / self.config.goods[g].food))
+                let cheapest = foods
+                    .iter()
+                    .map(|food| (food, self.settlements[s].stock[food.0]))
+                    .filter(|(_, stock)| *stock > 1e-6)
+                    .map(|(food, stock)| (food.0, self.price_by(&food.2, s, food.0, stock, level) / food.1))
                     .min_by(|a, b| a.1.total_cmp(&b.1));
                 let Some((g, _)) = cheapest else {
                     no_food += wanted - eaten;

@@ -3,7 +3,7 @@
 //! back what was just sold moves the same coin both ways. The dealer's own
 //! margin is the only difference between the two.
 
-use crate::{Report, World};
+use crate::{Curve, Report, World};
 
 /// The most steps in working out what a lot costs.
 const FINE: u32 = 32;
@@ -23,7 +23,12 @@ impl World {
     /// The same where the town's `money_level` is known: it is the same for all
     /// its goods, and takes longer to work out than the rest.
     pub(crate) fn price_where(&self, s: usize, g: usize, stock: f64, level: f64) -> f64 {
-        (self.config.goods[g].base_price * self.scarcity_at(s, g, stock) * self.wealth_at(s, g, level)).min(self.ceiling(s, g))
+        self.price_by(&self.curve(s, g), s, g, stock, level)
+    }
+
+    /// The same where the good's price curve here is known too.
+    pub(crate) fn price_by(&self, curve: &Curve, s: usize, g: usize, stock: f64, level: f64) -> f64 {
+        self.price_on(curve, g, stock, self.wealth_at(s, g, level), self.ceiling(s, g))
     }
 
     /// The most a good may sell for here, by law.
@@ -34,6 +39,11 @@ impl World {
         } else {
             f64::INFINITY
         }
+    }
+
+    /// The price where what it depends on is known.
+    fn price_on(&self, curve: &Curve, g: usize, stock: f64, wealth: f64, ceiling: f64) -> f64 {
+        (self.config.goods[g].base_price * curve.scarcity(stock) * wealth).min(ceiling)
     }
 
     /// Buying price as a share of the going price.
@@ -72,18 +82,22 @@ impl World {
     /// counting a unit at less than `least`.
     #[allow(clippy::too_many_arguments)]
     fn area(&self, s: usize, g: usize, from: f64, to: f64, least: f64, most_steps: u32, level: f64) -> f64 {
+        self.area_on(&self.curve(s, g), g, self.wealth_at(s, g, level), self.ceiling(s, g), (from, to), least, most_steps)
+    }
+
+    /// The same where what the price depends on is known.
+    #[allow(clippy::too_many_arguments)]
+    fn area_on(&self, curve: &Curve, g: usize, wealth: f64, ceiling: f64, (from, to): (f64, f64), least: f64, most_steps: u32) -> f64 {
         // Two-point Gauss on short steps: exact enough for any sensitivity.
-        let step = self.settlements[s].target[g] * 0.25;
+        let step = curve.target * 0.25;
         let steps = if to - from <= step { 1 } else { (((to - from) / step.max(1e-9)).ceil() as u32).min(most_steps) };
         let width = (to - from) / f64::from(steps);
-        // What does not change with the stock, worked out once.
-        let factor = self.config.goods[g].base_price * self.wealth_at(s, g, level);
-        let ceiling = self.ceiling(s, g);
+        let factor = self.config.goods[g].base_price * wealth;
         let mut sum = 0.0;
         for k in 0..steps {
             let middle = from + (f64::from(k) + 0.5) * width;
             for side in [-0.288_675, 0.288_675] {
-                sum += (factor * self.scarcity_at(s, g, middle + side * width)).min(ceiling).max(least);
+                sum += (factor * curve.scarcity(middle + side * width)).min(ceiling).max(least);
             }
         }
         sum * width / 2.0
@@ -147,17 +161,17 @@ impl World {
             if most <= 1e-9 {
                 break;
             }
-            let level = self.money_level(s);
-            let spot = self.price_where(s, g, stock, level).max(least) * ask;
+            let (curve, wealth, ceiling) = (self.curve(s, g), self.wealth_at(s, g, self.money_level(s)), self.ceiling(s, g));
+            let spot = self.price_on(&curve, g, stock, wealth, ceiling).max(least) * ask;
             let mut lot = most.min((budget - cost) / spot);
             if lot <= 1e-9 {
                 break;
             }
-            let mut due = self.area(s, g, stock - lot, stock, least, FINE, level) * ask;
+            let mut due = self.area_on(&curve, g, wealth, ceiling, (stock - lot, stock), least, FINE) * ask;
             if due > budget - cost {
                 lot *= (budget - cost).max(0.0) / due;
                 // The price curve is not straight, so never past the budget.
-                due = (self.area(s, g, stock - lot, stock, least, FINE, level) * ask).min((budget - cost).max(0.0));
+                due = (self.area_on(&curve, g, wealth, ceiling, (stock - lot, stock), least, FINE) * ask).min((budget - cost).max(0.0));
             }
             self.settlements[s].stock[g] -= lot;
             self.settlements[s].market_cash += due;
@@ -208,13 +222,18 @@ impl World {
     /// How much less a unit a load of `units` fetches than the price a trader
     /// remembers, going by the stock they saw.
     pub(crate) fn glut(&self, to: usize, g: usize, news: &Report, units: f64) -> f64 {
+        self.glut_at(to, g, news, units, self.money_level(to))
+    }
+
+    /// The same where the town's `money_level` is known.
+    pub(crate) fn glut_at(&self, to: usize, g: usize, news: &Report, units: f64, level: f64) -> f64 {
         let stock = news.stocks.get(g).copied().unwrap_or(self.settlements[to].target[g]);
-        let level = self.money_level(to);
-        let spot = self.price_where(to, g, stock, level);
+        let (curve, wealth, ceiling) = (self.curve(to, g), self.wealth_at(to, g, level), self.ceiling(to, g));
+        let spot = self.price_on(&curve, g, stock, wealth, ceiling);
         if units <= 1e-9 || spot <= 0.0 {
             return 1.0;
         }
         // A trader only needs a rough idea.
-        (self.area(to, g, stock, stock + units, 0.0, ROUGH, level) / (units * spot)).min(1.0)
+        (self.area_on(&curve, g, wealth, ceiling, (stock, stock + units), 0.0, ROUGH) / (units * spot)).min(1.0)
     }
 }

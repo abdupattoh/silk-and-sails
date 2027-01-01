@@ -361,15 +361,21 @@ impl World {
     /// The days a vehicle stands while so much is loaded at one town and
     /// unloaded at another, where traders reckon with that.
     pub(crate) fn laytime(&self, mode: usize, from: usize, to: usize, bulk: f64) -> f64 {
-        if !self.config.market.count_laytime {
-            return 0.0;
+        self.lay_days(mode, from, to)(bulk)
+    }
+
+    /// The same for loads of any bulk.
+    fn lay_days(&self, mode: usize, from: usize, to: usize) -> impl Fn(f64) -> f64 {
+        let counted = self.config.market.count_laytime;
+        let (out, into) = if counted { (self.handled_in_a_day(mode, from), self.handled_in_a_day(mode, to)) } else { (0.0, 0.0) };
+        move |bulk| {
+            if !counted {
+                return 0.0;
+            }
+            let days = |day: f64| if day > 0.0 { (bulk / day).ceil() } else { 0.0 };
+            // It leaves on the day the last is in.
+            (days(out) - 1.0).max(0.0) + days(into)
         }
-        let days = |s: usize| {
-            let day = self.handled_in_a_day(mode, s);
-            if day > 0.0 { (bulk / day).ceil() } else { 0.0 }
-        };
-        // It leaves on the day the last is in.
-        (days(from) - 1.0).max(0.0) + days(to)
     }
 
     /// What a day at rest costs.
@@ -603,6 +609,8 @@ impl World {
             // The chance of arriving with the load.
             let safe = self.safe_over(self.peril(mode, here, to), days, span);
             let trip_cost = span * transport.cost_per_day;
+            let level = self.money_level(to);
+            let lay_for = self.lay_days(mode, here, to);
             for (g, good) in self.config.goods.iter().enumerate() {
                 let (price, for_sale) = asking[g];
                 let fetched = there.prices[g] * self.bid() * CAUTION;
@@ -621,10 +629,15 @@ impl World {
                 if (fetched - toll) * survive * safe <= price {
                     continue;
                 }
+                let lay = lay_for(units * good.bulk);
+                let gain = |worth: f64| (worth - price) * units - trip_cost - lay * self.resting(mode);
+                // Nor if the load would not pay for the trip at that price.
+                if gain((fetched - toll) * survive * safe) <= 0.0 {
+                    continue;
+                }
                 // A big load in a small market fetches less.
-                let worth = (fetched * self.glut(to, g, there, units * survive) - toll) * survive * safe;
-                let lay = self.laytime(mode, here, to, units * good.bulk);
-                let profit = (worth - price) * units - trip_cost - lay * self.resting(mode);
+                let worth = (fetched * self.glut_at(to, g, there, units * survive, level) - toll) * survive * safe;
+                let profit = gain(worth);
                 if profit > 0.0 {
                     options.push((profit / (span + lay), to, g, worth));
                 }
@@ -755,11 +768,15 @@ impl World {
                 // Keep back what both legs cost, and allow for robbers on the
                 // way home with the load.
                 let units = (capacity / good.bulk).min((cash - 2.0 * trip_cost).max(0.0) / buy);
-                let sell = sell * self.glut(here, g, &here_now, units * survive);
                 let lay = self.laytime(mode, from, here, units * good.bulk);
-                let profit = ((sell - toll) * survive * safe - buy) * units - 2.0 * trip_cost - lay * self.resting(mode);
-                let rate = profit / (2.0 * span + lay);
-                if rate > fetch.map_or(0.0, |f| f.0) {
+                let rate = |sell: f64| (((sell - toll) * survive * safe - buy) * units - 2.0 * trip_cost - lay * self.resting(mode)) / (2.0 * span + lay);
+                // The load lowers the price, so this is the most it can bring.
+                let best = fetch.map_or(0.0, |f| f.0);
+                if rate(sell) <= best {
+                    continue;
+                }
+                let rate = rate(sell * self.glut(here, g, &here_now, units * survive));
+                if rate > best {
                     fetch = Some((rate, from));
                 }
             }

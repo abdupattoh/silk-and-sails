@@ -10,6 +10,7 @@ out="docs/results/$name.md"
 # Kept out of docs/ until it is whole, so that no half-written result is there.
 mkdir -p target/runs
 part="target/runs/$name.md"
+began=$(date +%s)
 dirty=""
 [ -z "$(git status --porcelain -- crates packs trials regions)" ] || dirty=" plus uncommitted changes"
 {
@@ -21,6 +22,8 @@ dirty=""
   echo '```text'
   "$@" 2>&1
   echo '```'
+  echo
+  echo "- Time: $(( ($(date +%s) - began + 30) / 60 )) min on $(nproc) cores"
 } > "$part"
 mv "$part" "$out"
 echo "wrote $out"

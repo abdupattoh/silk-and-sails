@@ -364,6 +364,48 @@ struct Quiet {
     patrols: Vec<f64>,
 }
 
+/// How a town's stock of one good moves its price, with all that does not
+/// change with the stock looked up once.
+pub(crate) struct Curve {
+    target: f64,
+    held: f64,
+    store_weighs: f64,
+    elasticity: f64,
+    least: f64,
+    most: f64,
+    full: f64,
+    filling: f64,
+    cap: f64,
+    worthless: f64,
+}
+
+impl Curve {
+    #[inline]
+    fn scarcity(&self, stock: f64) -> f64 {
+        let mut stock = stock.max(1e-6);
+        // What the warehouses have room to sit on changes hands at the usual
+        // price, so a great load can be gathered or landed without moving it.
+        if stock > self.target {
+            let laid_by = (stock - self.target).min(self.held);
+            stock = (stock - self.held).max(self.target) + self.store_weighs * laid_by;
+        }
+        let ratio = self.target / stock;
+        // The usual sensitivities need no general power, which is slow in a
+        // browser: three quarters is two square roots.
+        let scarce = if self.elasticity == 1.0 {
+            ratio
+        } else if self.elasticity == 0.75 {
+            (ratio * ratio.sqrt()).sqrt()
+        } else {
+            ratio.powf(self.elasticity)
+        }
+        .clamp(self.least, self.most);
+        // A market cannot use a mountain of anything.
+        let room = (self.full - stock / self.target) / self.filling;
+        (scarce * room.clamp(0.0, 1.0)).min(self.cap).max(self.worthless)
+    }
+}
+
 /// A market's prices as they were seen on one day.
 #[derive(Clone, Debug)]
 pub struct Report {
@@ -650,36 +692,30 @@ impl World {
     }
 
     fn scarcity_at(&self, s: usize, g: usize, stock: f64) -> f64 {
-        let town = &self.settlements[s];
-        let mut stock = stock.max(1e-6);
-        // What the warehouses have room to sit on changes hands at the usual
-        // price, so a great load can be gathered or landed without moving it.
-        if stock > town.target[g] {
-            let laid_by = (stock - town.target[g]).min(town.held[g]);
-            stock = (stock - town.held[g]).max(town.target[g]) + self.config.market.store_weighs * laid_by;
-        }
-        let ratio = town.target[g] / stock;
-        let e = self.config.market.price_elasticity;
-        // The usual sensitivities need no general power, which is slow in a
-        // browser: three quarters is two square roots.
-        let scarce = if e == 1.0 {
-            ratio
-        } else if e == 0.75 {
-            (ratio * ratio.sqrt()).sqrt()
-        } else {
-            ratio.powf(e)
-        }
-        .clamp(self.config.market.scarcity_min, self.config.market.scarcity_max);
-        // A market cannot use a mountain of anything.
-        let room = (self.config.market.glut_full - stock / town.target[g]) / (self.config.market.glut_full - self.config.market.glut_from);
-        let price = scarce * room.clamp(0.0, 1.0);
-        let price = match (town.used[g], town.made_here[g]) {
-            (true, _) => price,
+        self.curve(s, g).scarcity(stock)
+    }
+
+    /// What a good's price here depends on besides the stock.
+    fn curve(&self, s: usize, g: usize) -> Curve {
+        let (town, m) = (&self.settlements[s], &self.config.market);
+        let (target, held) = (town.target[g], town.held[g]);
+        Curve {
+            target,
+            held,
+            store_weighs: m.store_weighs,
+            elasticity: m.price_elasticity,
+            least: m.scarcity_min,
+            most: m.scarcity_max,
+            full: m.glut_full,
+            filling: m.glut_full - m.glut_from,
             // A maker's market is never desperate for its own product.
-            (false, true) => price.min(self.config.market.makers_price),
-            (false, false) => 0.0,
-        };
-        price.max(self.config.market.worthless_price)
+            cap: match (town.used[g], town.made_here[g]) {
+                (true, _) => f64::INFINITY,
+                (false, true) => m.makers_price,
+                (false, false) => 0.0,
+            },
+            worthless: m.worthless_price,
+        }
     }
 
     /// How much money a town holds compared with the start, as a price factor.

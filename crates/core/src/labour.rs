@@ -190,13 +190,14 @@ impl World {
 
     /// Coin a meal of the cheapest food costs here.
     pub(crate) fn cheapest_meal(&self, s: usize) -> f64 {
+        let level = self.money_level(s);
         let meal = |on_sale: bool| {
             self.config
                 .goods
                 .iter()
                 .enumerate()
                 .filter(|(g, good)| good.food > 0.0 && (!on_sale || self.settlements[s].stock[*g] > 1e-6))
-                .map(|(g, good)| if on_sale { self.price(s, g) / good.food } else { good.base_price / good.food })
+                .map(|(g, good)| if on_sale { self.price_where(s, g, self.settlements[s].stock[g], level) / good.food } else { good.base_price / good.food })
                 .fold(f64::INFINITY, f64::min)
         };
         let cheapest = Some(meal(true)).filter(|m| m.is_finite()).unwrap_or_else(|| meal(false));

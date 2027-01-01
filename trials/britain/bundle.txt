@@ -1,0 +1,31 @@
+# What lies over packs/northern_1400.toml to make the British world now under trial, in order: R-091's.
+# For tools that take a list of files: $(grep -v '#' trials/britain/bundle.txt)
+regions/britain.toml
+trials/continuous_1400_1870.toml
+trials/ablation/textile_machines_only.toml
+trials/owners/candidate.toml
+trials/deaths/c_dated_from_sources.toml
+trials/settlement/b_prices_less_by_wealth.toml
+trials/settlement/d_small_towns.toml
+trials/settlement/f_crafts_in_market_towns.toml
+trials/deaths/e_plague_as_in_history.toml
+trials/deaths/g_plague_past_care.toml
+trials/settlement/g_room_for_villages.toml
+trials/settlement/i_grain_villages.toml
+trials/farming/a_mouths_fed.toml
+trials/fish/a_catch_as_in_history.toml
+trials/farming/b_own_table.toml
+trials/settlement/j_drift_as_in_history.toml
+trials/settlement/k_merchants_in_market_towns.toml
+trials/settlement/l_part_groups.toml
+trials/bread/a_fresh_shelf.toml
+trials/deaths/j_deaths_by_calories.toml
+trials/deaths/k_urban_graveyard.toml
+trials/farming/d_cottage_gardens.toml
+trials/britain/a_opening_1400.toml
+trials/britain/g_carters_and_landlords.toml
+trials/britain/c_wool_by_date.toml
+trials/britain/e_meat_and_dairy.toml
+trials/britain/j_cloth_from_sources.toml
+trials/britain/k_cloth_as_england_wore.toml
+trials/britain/m_only_food_kept_back.toml

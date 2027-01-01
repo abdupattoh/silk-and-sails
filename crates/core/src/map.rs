@@ -1,7 +1,5 @@
 //! Generated terrain, where towns arise on it, and routes between them.
 
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
 
 use crate::config::{Config, Land, Roads, Transport};
 use crate::rng::Rng;
@@ -374,6 +372,11 @@ impl Map {
     }
 
     /// Cheapest way from a town to every other, as the tile each is reached from.
+    ///
+    /// Tiles wait in bins by their distance, each as wide as the shortest step.
+    /// No step leads from a bin into the same one, so those in the nearest may
+    /// be taken in any order, and nothing need be sorted. Of two ways as short,
+    /// the one by the nearer tile counts, then the one by the lower number.
     fn spread(
         from: usize,
         quay: bool,
@@ -383,41 +386,62 @@ impl Map {
         mut unreached: usize,
         // Kept between searches, so that each need not ask for its own.
         best: &mut Vec<(u32, u32)>,
-        queue: &mut BinaryHeap<Reverse<u64>>,
+        bins: &mut Bins,
     ) {
         best.clear();
         best.resize(ways.len(), (u32::MAX, u32::MAX));
         best[from] = (0, from as u32);
-        queue.clear();
-        // Distance above, tile below: one number to compare, in the same order
-        // as the pair.
-        queue.push(Reverse(from as u64));
-        while let Some(Reverse(key)) = queue.pop() {
-            let (so_far, i) = ((key >> TILE_BITS) as u32, (key & ((1 << TILE_BITS) - 1)) as usize);
-            if so_far > best[i].0 {
-                continue;
-            }
-            if town[i] {
-                unreached -= 1;
-                if unreached == 0 {
-                    break;
-                }
-                if quay && i != from {
+        bins.waiting.iter_mut().for_each(Vec::clear);
+        bins.waiting[0].push((0, from as u32));
+        let (mut left, mut at, mut now) = (1, 0, Vec::new());
+        while left > 0 && unreached > 0 {
+            std::mem::swap(&mut now, &mut bins.waiting[at]);
+            left -= now.len();
+            for (so_far, i) in now.drain(..) {
+                let i = i as usize;
+                if so_far > best[i].0 {
                     continue;
                 }
-            }
-            for way in &ways[i] {
-                if way.to == u32::MAX || way.ashore && i == from {
-                    continue;
+                if town[i] {
+                    unreached -= 1;
+                    if quay && i != from {
+                        continue;
+                    }
                 }
-                let next = so_far + way.step;
-                let there = &mut best[way.to as usize];
-                if next < there.0 {
-                    *there = (next, i as u32);
-                    queue.push(Reverse(u64::from(next) << TILE_BITS | u64::from(way.to)));
+                for way in &ways[i] {
+                    if way.to == u32::MAX || way.ashore && i == from {
+                        continue;
+                    }
+                    let next = so_far + way.step;
+                    let there = best[way.to as usize];
+                    if next < there.0 {
+                        best[way.to as usize] = (next, i as u32);
+                        let bin = (next / bins.width) as usize % bins.waiting.len();
+                        bins.waiting[bin].push((next, way.to));
+                        left += 1;
+                    } else if next == there.0 && (so_far, i as u32) < (best[there.1 as usize].0, there.1) {
+                        best[way.to as usize].1 = i as u32;
+                    }
                 }
             }
+            std::mem::swap(&mut now, &mut bins.waiting[at]);
+            at = (at + 1) % bins.waiting.len();
         }
+    }
+}
+
+/// Tiles yet to be looked at in a search for the shortest ways, by distance.
+struct Bins {
+    width: u32,
+    waiting: Vec<Vec<(u32, u32)>>,
+}
+
+impl Bins {
+    fn for_ways(ways: &[[Way; 4]]) -> Bins {
+        let steps = || ways.iter().flatten().filter(|w| w.to != u32::MAX).map(|w| w.step);
+        let width = steps().min().unwrap_or(1).max(1);
+        // Enough that the longest step does not come round to where it began.
+        Bins { width, waiting: vec![Vec::new(); (steps().max().unwrap_or(1) / width) as usize + 2] }
     }
 }
 
@@ -444,9 +468,6 @@ pub struct Route {
     pub worn_share: f64,
 }
 
-/// Bits of a queue entry that hold the tile: room for four million.
-const TILE_BITS: u32 = 22;
-
 /// Routes between every pair of towns, worked out once and looked up after.
 #[derive(Clone)]
 pub struct Routes {
@@ -466,9 +487,8 @@ impl Routes {
     ) -> Routes {
         let towns = sites.len();
         let mut routes = Vec::with_capacity(towns * towns);
-        let (mut spread, mut queue) = (Vec::new(), BinaryHeap::new());
+        let mut spread = Vec::new();
         let steps = map.steps(transport, roads, km_per_tile);
-        assert!(map.tiles.len() < 1 << TILE_BITS, "map too large for the route search");
         let near: Vec<[u32; 4]> = (0..map.tiles.len())
             .map(|i| {
                 let mut near = [u32::MAX; 4];
@@ -481,6 +501,7 @@ impl Routes {
         let mut town = vec![false; map.tiles.len()];
         sites.iter().for_each(|&s| town[s] = true);
         let ways = map.ways(transport, km_per_tile, &steps, &town, &near);
+        let mut bins = Bins::for_ways(&ways);
         let mut way = Vec::new();
         let land = (!transport.quay).then(|| map.lands(&steps, &near));
         for &from in sites {
@@ -490,7 +511,7 @@ impl Routes {
                 None => true,
             });
             let reachable = reachable.count();
-            Map::spread(from, transport.quay, &ways, &town, reachable, &mut spread, &mut queue);
+            Map::spread(from, transport.quay, &ways, &town, reachable, &mut spread, &mut bins);
             for &to in sites {
                 if from == to || spread[to].0 == u32::MAX {
                     routes.push(None);

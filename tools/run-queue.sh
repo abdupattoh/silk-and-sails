@@ -158,7 +158,11 @@ while :; do
     for program in $(echo "$run" | grep -o 'target/abl/[a-z]*' | sort -u); do
       example=$(basename "$program")
       # Straight to the file run, so that no older program can stand in for it.
-      (cd "$tree" && cargo build --release -q -p sim-core --example "$example" && cp "$CARGO_TARGET_DIR/release/examples/$example" "$program") || code=1
+      if [ -x "$tree/tools/build-fast.sh" ]; then
+        (cd "$tree" && tools/build-fast.sh "$example" "$program") || code=1
+      else
+        (cd "$tree" && cargo build --release -q -p sim-core --example "$example" && cp "$CARGO_TARGET_DIR/release/examples/$example" "$program") || code=1
+      fi
     done
     # Left there if it was cut short before the result was sent off.
     git -C "$tree" ls-files --error-unmatch "docs/results/$name.md" >/dev/null 2>&1 || rm -f "$tree/docs/results/$name.md"

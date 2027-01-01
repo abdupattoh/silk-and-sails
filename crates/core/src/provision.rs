@@ -278,8 +278,13 @@ impl World {
             .filter(|&s| !(for_export && self.settlements[s].outside.is_some()))
             .filter(|&s| self.settlements[s].stock[g] > self.settlements[s].daily[g] * keep_days)
             .filter_map(|s| {
+                // Too dear where it lies, before anything is paid to bring it.
+                let asking = self.asking(s, g);
+                if asking >= limit {
+                    return None;
+                }
                 let (carry, _) = self.carriage(city, s, rules.freight)?;
-                let delivered = (self.asking(s, g) + carry * bulk) / self.arriving(s, city).max(1e-9);
+                let delivered = (asking + carry * bulk) / self.arriving(s, city).max(1e-9);
                 (delivered < limit).then_some((delivered, s))
             })
             .collect();

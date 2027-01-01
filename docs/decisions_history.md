@@ -6,6 +6,18 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-108 (Faster builds, same world)
+
+v0.30.458. By: agent, step 2 of D-102, and the owner: "Include summary of time runs and consider how much we are learning per run"
+
+**1,000 days of the British world take 4.9 seconds for 6.3, and it is the same world to the last bit.** Mends in the engine gave 8%: ways are found with tiles laid in bins by distance, not in a sorted heap; what a price depends on is looked up once for a load or a meal; a trip that cannot pay at the full price is dropped before its glut is worked out. The compiler gave the rest: `tools/build-fast.sh` builds for the machine at hand, and by notes from a few months of the world run first. The queue uses it where rustup's `llvm-tools` is installed, and builds as before where it is not. Notes change no sum, so the mark of D-106 leaves them out.
+
+**The aim was twice as fast, and that is not reached.** Timed part by part, carriers take 41%, eating and shopping 26, ways 15, and within a carrier's day no step stands out. More would need carriers that do less, which is another world, as trains of ten were (D-105). So the search ends here.
+
+**What is run, and in what order:** `before_run` in seconds, then 8 maps for 30 or 40 years, and a long run only for what those cannot tell. The count behind this is in [run times](results/run_times.md).
+
+Evidence: `examples/days.rs` prints a world's time and its print, bbeca662108d5cdb for 1,000 days by the ordinary build and the fast one; `speed` fingerprints unchanged.
+
 ### D-107 (Short live records, full histories)
 
 v0.30.456. By: owner, on the [docs review](reviews/2027-01-01-docs-currency-453.md)

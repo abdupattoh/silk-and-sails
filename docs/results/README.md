@@ -32,6 +32,8 @@ how far outside history's bands on average. Lower is nearer.
 | R-090 | Cloth as England wore it | 7 of 41 | 35% | 51% |
 | R-091 | Only food kept back (latest) | 6 of 41 | 32% | 52% |
 
+How long runs take and what each hour of them teaches: [run_times.md](run_times.md).
+
 ## Runs
 
 Longer readings are in [readings.md](readings.md), under the same code.
