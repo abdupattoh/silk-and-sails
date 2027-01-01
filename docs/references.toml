@@ -570,6 +570,31 @@ read = "unseen"
 gives = "Nothing yet."
 wanted = "Families by calling, with their incomes, and the coin and stock of the kingdom, for a world that opens in 1700 (Q-104)"
 
+[campop-migration]
+cite = "Kevin Schurer, 'Stuck in the mud!', Top of the Campops, Cambridge Group for the History of Population and Social Structure, 22 August 2024"
+url = "https://www.campop.geog.cam.ac.uk/blog/2024/08/22/stuck-in-the-mud/"
+read = "full"
+gives = "Country people moved often and not far, in the 14th century as in the 17th. Most were young and unmarried, hired by the year as farm servants and seldom staying a second. Of households in Binfield, Berkshire, in 1790 just under half were in the same house in 1801; 15% had left the parish, 16% moved within it and 18% ended by death. About half of those in Elmdon, Essex, in 1851 were there in 1861."
+
+[minns-wallis-2009]
+cite = "Chris Minns and Patrick Wallis, 'Rules and Reality: Quantifying the Practice of Apprenticeship in Early Modern Europe', LSE Economic History Working Papers 118/09 (2009)"
+url = "https://www.lse.ac.uk/asset-library/information/wp118.pdf"
+read = "summary"
+gives = "Of London's apprentices of the 1690s 35% became freemen, and some 54% served out their term. About a tenth died in it. In Bristol those born there became freemen oftener than those who came from outside. Searched for these figures, not read whole."
+
+[humphries-leunig-2007]
+cite = "Jane Humphries and Tim Leunig, 'Was Dick Whittington Taller Than Those He Left Behind? Anthropometric Measures, Migration and the Quality of Life in Early Nineteenth Century London', LSE Economic History Working Papers 101/07 (2007)"
+url = "https://www.lse.ac.uk/asset-library/information/wp101.pdf"
+read = "summary"
+gives = "Of seamen born outside London in the middle of the 19th century 37.5% had moved there, and 42.9% of the tall for 36.4% of the rest; those who could write or knew their birthday went oftener too. So those with more choices chose London, in spite of its deaths. Seamen only, and 150 years after 1700. Abstract and results read."
+
+[stephenson-2018]
+cite = "Judy Stephenson, 'Real wages? Contractors, workers, and pay in London building trades, 1650-1800', Economic History Review 71 (2018), 106-132"
+url = "https://ideas.repec.org/a/bla/ehsrev/v71y2018i1p106-132.html"
+read = "unseen"
+gives = "From a search summary only: what London builders' men were paid was less than the day rates in the books. Robert Allen disputes what follows from it."
+wanted = "By how much pay was less than the rate, for what a migrant to London hoped for and what came (Q-106)"
+
 [poos-1991]
 cite = "L. R. Poos, A Rural Society after the Black Death: Essex 1350-1525 (Cambridge, 1991)"
 read = "unseen"

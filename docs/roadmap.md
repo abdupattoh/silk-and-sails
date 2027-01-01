@@ -14,7 +14,7 @@ faults show in ten years. Steps 1 to 3 are done.
 
 | Step | Work | Done when | State |
 | --- | --- | --- | --- |
-| 1 | England in 1700: what holds 70% on the land, why London shrinks (Q-104 (What England was in 1700)); stocks, tools and coin of 1700 from sources | ten years on, work, towns and London within their ranges | **now**; 62.5% on the land for 70 (R-105). Next: what people of 1700 bought and sold abroad, building, and the crafts we lack (Q-105 (Crafts we lack)) |
+| 1 | England in 1700: what holds 70% on the land, why London shrinks (Q-104 (What England was in 1700)); stocks, tools and coin of 1700 from sources | ten years on, work, towns and London within their ranges | **now**; 62.5% on the land for 70 (R-105). Next: who leaves London and why (Q-106 (Who moves, and why)); what people of 1700 bought and sold abroad, building, and the crafts we lack (Q-105 (Crafts we lack)) |
 | 2 | 1700 to 1750, 8 maps, plague over; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did | |
 | 3 | 1750 to 1870: wheat, cotton, larger workshops, moving for wages; which guesses matter most | the stop rule below | |
 | 4 | Open in 1600, nothing tuned | how far off is told, row by row | |

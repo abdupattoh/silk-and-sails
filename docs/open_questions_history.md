@@ -60,6 +60,16 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 **About right for 1601, likely too many for 1400.** Transport, seamen and boatmen with it, had 2% of men at work in 1601 [ref: campop-services]. If three in ten of 450,000 people are men at work, which is a round guess, that is 2,700, where we have 2,450 to 3,700 carriers. In 1381 all services together had 4% of men, so transport had less than that. No count for 1400 was found.
 
+### Q-106 (Who moves, and why)
+
+v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only unemployed migrate? Need good research here?" and "the draw of the city and the actual payout are likely different right?"
+
+**What ours assumes** (`people.rs`, `consider_moving` and `seek_town`). (1) Where people get less than 95% of their meals, 5% a month weigh leaving for a place within six days fed better by 15 points; that is a guess. (2) Two in 1,000 a year leave any place for one at least twice its size that is tolerably fed, larger ones first, **whatever it pays** (`wage_pull` is off); the number is from London's 8,000 a year [ref: wrigley-1967]. (3) Want of work moves nobody by itself. (4) A move is for good, whole households of all ages alike, and newcomers die no faster than others.
+
+**It empties London.** In worlds opened in 1700 (two maps, with R-105's changes), London on one map goes from 1,230 to 970 heads in three years. With rule 1 switched off it ends at 1,198, and the country's moves fall from 1,175 to 15 in the first year. The stream of rule 2 is right: 15 heads a year into London, where 8,000 people a year come to 17. So it is hungry Londoners going to the country that does it, and we have no source that they did. In dearths the poor are said to have gone to the towns, where relief and grain were: to be found.
+
+**Hope and payout are two things.** Of London's apprentices in the 1690s 54% served their term, 35% became freemen and about a tenth died in it [ref: minns-wallis-2009]. Day rates in the books may be more than men were paid [ref: stephenson-2018]. Yet those with most choices went there oftener [ref: humphries-leunig-2007]. So the draw may be set by the best paid whom people heard of, and by company, marriage and freedom, and not by the mean. **A rule to weigh:** the draw goes by what the better paid earn there; what a newcomer gets is what our towns really pay, from the bottom; some go home after a few years; and the sum for London stays held to 8,000 a year.
+
 ### Q-105 (Crafts we lack)
 
 v0.30.468, from `examples/trades.rs` on map 1 in 1706, over R-105's change. Farm households earn 4.3 a head a day, herdsmen 2.9, weavers 1.8, spinners 1.2, ironmasters 0.9 and smiths 0.2. Weavers work at 0.34 of their powers and smiths at 0.35. Cloth stands at a third of its usual price and nine tenths of what is wanted is had. So it is not that hands cannot leave the land, nor that farms need them: nothing more is asked of anyone else. The wants of each tier are amounts set for 1400, and go up only so far with plenty (`comfort_most`).

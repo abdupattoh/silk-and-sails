@@ -1,4 +1,4 @@
-Version: v0.30.468
+Version: v0.30.469
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -809,7 +809,7 @@ faults show in ten years. Steps 1 to 3 are done.
 
 | Step | Work | Done when | State |
 | --- | --- | --- | --- |
-| 1 | England in 1700: what holds 70% on the land, why London shrinks (Q-104 (What England was in 1700)); stocks, tools and coin of 1700 from sources | ten years on, work, towns and London within their ranges | **now**; 62.5% on the land for 70 (R-105). Next: what people of 1700 bought and sold abroad, building, and the crafts we lack (Q-105 (Crafts we lack)) |
+| 1 | England in 1700: what holds 70% on the land, why London shrinks (Q-104 (What England was in 1700)); stocks, tools and coin of 1700 from sources | ten years on, work, towns and London within their ranges | **now**; 62.5% on the land for 70 (R-105). Next: who leaves London and why (Q-106 (Who moves, and why)); what people of 1700 bought and sold abroad, building, and the crafts we lack (Q-105 (Crafts we lack)) |
 | 2 | 1700 to 1750, 8 maps, plague over; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did | |
 | 3 | 1750 to 1870: wheat, cotton, larger workshops, moving for wages; which guesses matter most | the stop rule below | |
 | 4 | Open in 1600, nothing tuned | how far off is told, row by row | |
@@ -869,6 +869,7 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
 | Q-101 | When is a district a town | A village of our map is a district of some 15 villages. All who do not farm there count as one town, so a growing district turns into a town of 5,000 in one step, and the urban share with it | What share of a district's craftsmen lived in its market town, from the poll taxes; then mend the measure, and run again what was judged by it |
+| Q-106 | Who moves, and why | Ours move for two reasons: hunger at home, or a fixed 2 in 1,000 a year drawn to any larger town. Pay is not asked. Nobody moves for lack of work, and nobody goes home. Movers in England were mostly young, single and hired by the year [ref: campop-migration], and only 35% of London's apprentices became freemen [ref: minns-wallis-2009] | Whether the hungry left great towns or made for them. What people hoped for in London against what they got. How many went back. Whether pay should steer the stream, and how strongly |
 | Q-105 | Crafts we lack | Our crafts hold 20% of hands for England's 35, and stand half idle though their goods are cheap: people want no more than the lists of 1400. England had some 11% of men in cloth, 8% in building by 1750, 3 to 4% making shoes, and tailors besides [ref: campop-industry]. Ours: cloth 5% of people, building 2, no shoes, clothes or drink made | What people of 1700 bought, by rank. How much cloth went abroad. Which trades to add: shoes and leather, clothes, ale, more building |
 | Q-104 | What England was in 1700 | People, London, towns and work are known. Our first draft had 70% on the land for 38 (R-103); farm hands who feed as many as in England bring 62.5 (R-105, D-118 (How many a farm hand feeds)). London no longer loses half, but goes from 10.5% to 7.6 | The rest is in crafts and services (Q-105 (Crafts we lack)). London's people leave in the first year, worst fed then. From sources: tools, stocks, houses, carriers and coin of 1700 [ref: overton-2004] [ref: king-1688] |
 | Q-103 | Births that follow pay | In England births rose and fell with what a day's pay bought from 1541 to 1750 (r 0.71 on the land, 0.56 in crafts), from 27 in 1,000 to 40. Ours stay near 35 wherever people are fed | Built, off (D-115 (Births that follow pay)). In 1400 to 1440 it gives more births, as pay was good, and people 1.38 times for 1.31 (R-102). To be tried in crowded years, in worlds opened in 1600 or 1700 |
