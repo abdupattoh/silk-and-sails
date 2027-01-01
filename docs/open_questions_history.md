@@ -78,6 +78,10 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 **The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
 
+### Q-111 (How to measure nearness to history)
+
+Asked by the owner at v0.30.486: "How can you measure convergence to history? RMSE?" Reckoned from the rows already printed in R-116 to R-128, no new run. Distances are from the edge of a band and not its middle, as a source that gives 10 to 12 does not say 11. Nothing in the rubric is changed.
+
 ### Q-110 (Where the coin goes)
 
 Raised at v0.30.481 by R-122. First asked as why owners' coin lies idle. **It does not (v0.30.483):** owners hold 2 to 10 days of income. What grows is merchants' coin and markets' debt to them, and coin abroad: D-132 (Merchants sell for coin).
