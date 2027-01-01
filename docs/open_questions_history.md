@@ -119,6 +119,9 @@ v0.30.465. Seen when the run of births was laid over our range on the chart (D-1
 
 v0.30.463. Found from two sides on one day: R-098 (Plague before 1480) here, and the owner's [note](reviews/2027-01-01-plague-and-exports-461.md). `Settlement::townsfolk` leaves out farmsteads and adds up everybody else. At the opening 49 of 75 places have over 2,500 such people, though the map is meant to have some dozen towns. It sets who counts as urban, how plague picks places, and the larger graveyard of towns. England had 5.2% of people in towns of 5,000 and more in 1520.
 
+**How large the fault is (v0.30.472, R-107).** With shoemakers, tailors and builders in the villages as well, 40 of 95 village districts pass for towns, where 30 did. The finding "too many in towns" of R-105 and R-106 is therefore this fault, and not one of who moves. England had craftsmen in the country in great number, which is what ours now show. `examples/towns.rs` tells the three kinds of place apart.
+
+
 ### Q-100 (What else to chart)
 
 v0.30.463. Opened with D-111 (More charts against history), at the owner's wish for more charts. What each of the new ones cannot tell is in section 8.5 of the [benchmarks](historical_benchmarks.md).
