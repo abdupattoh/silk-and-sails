@@ -78,6 +78,10 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 **The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
 
+### Q-110 (Why owners' coin lies idle)
+
+Raised at v0.30.481 by R-122. Not looked into yet. An owner's household buys until it is sated and builds only at home; what is over stays in the purse. First: the coin owners hold, in days of income, in London and elsewhere.
+
 ### Q-109 (Who kept the poor)
 
 Raised at v0.30.477 by R-116 and R-118: hunger returns as soon as people live on their own pay. Wanted: poor relief by amount and date, from parish returns. See also Q-087 (Relief before the Poor Law).

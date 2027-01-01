@@ -1732,6 +1732,33 @@ stands_for = "Princes' granaries and remitted taxes. Usually far less than all o
 higher = "Milder famines."
 basis = "guess"
 
+["countryside.trades"]
+what = "Trades carried on in the villages."
+stands_for = "Spinning and weaving at home, the village smith and shoemaker, mines and bloomeries out in the country."
+source = "Textiles by what is known of work at home; the others are a guess."
+basis = "guess"
+
+["countryside.mills"]
+what = "Machines that bring a village trade into mills, whose hands live in town."
+stands_for = "Cottages emptied of their wheels as Manchester, Oldham and Bolton grew round the mills."
+basis = "broad"
+
+["crown.interest"]
+what = "Share of the realm's takings paid as interest to owners in the capital, by year."
+stands_for = "The national debt, grown by each war from 1689, held mostly by merchants, widows and officials of London and the south-east."
+higher = "Richer owners in the capital, and more custom for its trades."
+source = "Interest paid over money received, in the ten years around each date. That all lenders lived in London is a guess."
+refs = ["boe-millennium, sheet A27"]
+basis = "broad"
+
+["crown.offices"]
+what = "Share of the realm's takings paid to the capital's people for court and offices, by year."
+stands_for = "The royal household, judges, clerks, customs and excise men at their head offices, and all who served them."
+higher = "More coin in the capital for everyone who lives there."
+source = "Near £1 million a year after 1689 and £1.5 million by the 1780s, over money received."
+refs = ["brewer-1989", "boe-millennium, sheet A27"]
+basis = "broad"
+
 ["tax.relief_by_group"]
 what = "Relief goes to the hungry trades."
 stands_for = "Parish relief that knew its own poor."

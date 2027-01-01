@@ -88,7 +88,7 @@ fn a_wave_begins_in_the_largest_town_and_strikes_each_place_once() {
 #[test]
 fn a_wave_goes_by_the_size_of_a_place() {
     let mut w = waves(0.0, 1.0);
-    let of_size: Vec<bool> = w.settlements.iter().map(|t| t.townsfolk(&w.config.recipes) * 100.0 >= 950.0).collect();
+    let of_size: Vec<bool> = (0..w.settlements.len()).map(|s| w.townsfolk(s) * 100.0 >= 950.0).collect();
     for _ in 0..320 {
         w.step();
         assert!(w.troubles.iter().all(|t| of_size[t.town]), "a village was struck");
@@ -153,8 +153,8 @@ fn towns_are_graveyards_only_in_the_years_given() {
 fn farmsteads_do_not_crowd_a_town() {
     let w = World::new(pack());
     let away: f64 = w.farmsteads().iter().map(|f| f.people).sum();
-    let living = w.settlements.iter().filter(|t| t.outside.is_none());
-    let (all, inside) = living.fold((0.0, 0.0), |(a, i), t| (a + f64::from(t.population), i + t.townsfolk(&w.config.recipes)));
+    let living = w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none());
+    let (all, inside) = living.fold((0.0, 0.0), |(a, i), (s, t)| (a + f64::from(t.population), i + w.townsfolk(s)));
     assert!(((all - inside) - away).abs() < 0.05 * all, "{all} {inside} {away}");
 }
 

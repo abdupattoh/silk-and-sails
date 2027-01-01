@@ -1,8 +1,8 @@
-Version: v0.30.480
+Version: v0.30.481
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (322):
+Files here (326):
   .gitignore
   .ignore
   assets/README.md
@@ -130,6 +130,7 @@ Files here (322):
   docs/results/R-117-pay-and-moving.md
   docs/results/R-118-rents-of-1700.md
   docs/results/R-119-relief-to-the-hungry.md
+  docs/results/R-120-relief-as-england-gave.md
   docs/results/readings.md
   docs/results/run_times.md
   docs/reviews/2026-12-30-architecture-372.md
@@ -209,6 +210,7 @@ Files here (322):
   trials/britain/v_farming_of_1700.toml
   trials/britain/w_mouths_fed_again.toml
   trials/britain/world_1700.txt
+  trials/britain/world_1700_next.txt
   trials/britain/x_trades_of_1700.toml
   trials/britain/y_amsterdam_settles.toml
   trials/britain/z2_wages_decide.toml
@@ -216,7 +218,9 @@ Files here (322):
   trials/britain/za_wages_of_their_own.toml
   trials/britain/zb_relief_to_the_hungry.toml
   trials/britain/zc_relief_as_england_gave.toml
+  trials/britain/zd2_crown_in_london.toml
   trials/britain/zd_fish_as_caught.toml
+  trials/britain/ze_town_and_country.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -948,13 +952,25 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-130 (Villages told from their town)
+
+v0.30.481. Part 3 of D-128 (The plan for 1700 to 1913), by trade first, as the owner approved. **Looked at first** (map 1, fifth year): our villages and our lesser towns hold the same trades in nearly the same parts, 42% on the land in the one and 33 in the other, and 97 districts of about 100 heads have 40 to 85 who do not farm. So nothing about trades tells an opening town from a district: only its charter does. So places that opened as towns keep the old rule, and the new one is for the rest. What it changes: who dies of crowding, how plague takes a place, and how towns are counted. Services and owners are shared by proportion, as the critique asked.
+
+### D-129 (The crown spends in London)
+
+v0.30.481. The owner: "start on the crown's spending please". R-120 showed that London had lived on relief six times as large as England's. **Before,** whatever was not relief went to the one lord, who sits in London but spreads pay over the whole land by heads. **Now** `[crown]` pays interest and offices in the largest town of the opening day; the rest goes on as it did. Interest is 24% of takings about 1700, 49 about 1720 and 53 about 1780; offices 21 and then 12. Left out: borrowing, so that war neither floods nor drains; the navy's yards and victuals on the Thames, for want of a share; great rents spent in London (part 5).
+
+### D-128 (The plan for 1700 to 1913)
+
+v0.30.481. The owner, asked to approve the revised order, no shared purse in England from 1700 (in the app once relief and crown spending work) and town and country split by trade first: "yes, approved, start on the crown's spending please and press on as far as possible. Note this change clearly in roadmap please since it is a large change". It takes the place of steps 1 and 7 of the roadmap as it stood; the steps of D-102 (Eight-step tuning plan) and D-117 (1700 to 1870 first) follow once the parts they need are built.
+
 ### D-127 (Tables ask for fish caught)
 
 v0.30.479. Asked by the critique's trap on fishers' pay. The catch was cut to a quarter by its source (D-061), while burghers still wished for a fifth of their meals as salted fish and commoners for a tenth, so fresh fish cost 23 to 85 for a usual 7. `trials/britain/zd_fish_as_caught.toml` asks for 5%, a guess taken from `w_mouths_fed_again.toml`. **Found (R-121):** other needs met 76.3% for 72.5, as less coin goes to fishers. Their pay falls by some four tenths and not by half, as foreseen: 42 a day for 74, where a farm household has 8. What is left comes from there being few places on the water, which nobody else can take.
 
 ### D-126 (Relief to the hungry, as given)
 
-v0.30.478. The critique of the plan for 1700 to 1913 found that relief is aimed at whole places, so that weavers starve where farmers are full. `zb_relief_to_the_hungry.toml` turns on `tax.relief_by_group`, built long ago and never used in Britain: deaths from hunger fall from 0.78 to 0.11 in 1,000 a year for the same money (R-119). **But that money is 6.0% of all income** (map 1, seventh year), where the poor rate gave 0.7% of output in 1750 and 1.7 in 1803. `zc_relief_as_england_gave.toml` gives a sixth: 0.34 in 1,000 die of hunger, as foreseen (toward 0.5). **Not foreseen:** London falls from 7.7 to 6.2% of people (R-120). It had lived on the realm's coin, which now goes to lords seated elsewhere. In England that coin was spent on navy, court, army and debt, much of it in and near London.
+v0.30.478. The critique of the plan for 1700 to 1913 found that relief is aimed at whole places, so that weavers starve where farmers are full. `zb_relief_to_the_hungry.toml` turns on `tax.relief_by_group`, built long ago and never used in Britain: deaths from hunger fall from 0.78 to 0.11 in 1,000 a year for the same money (R-119). **But that money is 6.0% of all income** (map 1, seventh year), where the poor rate gave 0.7% of output in 1750 and 1.7 in 1803. `zc_relief_as_england_gave.toml` gives a sixth: 0.34 in 1,000 die of hunger, as foreseen (toward 0.5). **Not foreseen:** London falls from 7.7 to 6.2% of people (R-120). It had lived on the realm's coin, which now goes to the one lord, who sits in London but spreads pay over the whole land by heads. In England that coin was spent on navy, court, army and debt, much of it in and near London.
 
 ### D-125 (Each lives on their own pay)
 
@@ -1942,6 +1958,8 @@ rule that is missing has not been checked, so take its shape for a guess (Q-073)
 | Deaths from hunger by calories (`people.hunger_from`), people.rs | `rate x ln((1 - from) / (1 - share missed))`, by trade; none below `from` | [ref: kasahara-li-2020, Table A.10, column 4]; need of 1,871 calories [ref: meng-qian-yared-2015]. Held below a hundredth of the need, far outside the study | sourced |
 | What a farm hand wins (`labour.land_weight`), land.rs | `per_worker x (hands on a tile / those of the first year) ^ -weight`, by town; a town founded later is held against the ground of all. With `labour.crowd_by_ground` each kind of field work is told by its own hands on its own ground | Labour and land in England, 1250 to 1870 [ref: bouscasse-2025, page 869]. Measured for a country, used here for each town | sourced |
 | Deaths from hunger (the packs), people.rs | in step with the meals the town misses | None, and sources speak against it: [ref: mokyr-ograda-2002], [ref: lee-1981] | guess |
+| Who lives in a district's town (`countryside`), people.rs | `people x town trades / (town trades + village trades + those on the land)`; a village trade counts as of the town by the share of its machines that is built | Servants, builders and owners go in step with the rest as no count of them by village and town is at hand; that country people who did not farm outnumbered townspeople to 1800 is from [ref: wrigley-1985] | guess |
+| What the crown pays in its capital (`crown.interest`, `crown.offices`), crown.rs | `share x what the realm took that day`, interest first and never more than it has; the share by a straight line between dates | That debt and offices were paid in the main in London: [ref: brewer-1989]. The shares are ten-year means [ref: boe-millennium, sheet A27]. It cannot borrow, so war does not show | broad |
 | Cottage gardens (`people.garden_share`), production.rs | `share x min(1, garden_heads / heads)` of all meals, after what was set by of one's own harvest | The share: [ref: dyer-1989], [ref: muldrew-2011], [ref: dyer-2006]. That it is the same in every season and year, and how it thins out in towns: none (Q-074) | guess |
 | What growers keep of their own food (`good.own_share`), production.rs | up to that share of their meals, the rest bought | Farm families ate a mixed diet; that they take the same share as everyone is ours, as no source here gives theirs | guess |
 | What growers eat first of their own (`people.growers_eat_alike`), production.rs | their own grain up to 1 less the liked foods' shares and the garden's; then the liked foods at market; then their own again | That all ranks and trades had meat and dairy is from the table of what England ate [ref: broadberry-2010, Table 19]; that growers had the same share as others is ours | broad |
@@ -2412,6 +2430,10 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 - *Marriage.* Not in our world. No share of marriages from outside the parish found that we could read [ref: snell-2002]. Such moves go both ways and short distances, so they would mix places more than they fill towns: a guess.
 
 **The rule to weigh, now fuller:** movers are mostly young and single; towns take anybody, villages the young or those with work waiting; newcomers start as labourers and servants and enter a craft over years; townspeople seldom take up farming; some go home. The last but one alone may keep London from emptying into the fields.
+
+### Q-110 (Why owners' coin lies idle)
+
+Raised at v0.30.481 by R-122. Not looked into yet. An owner's household buys until it is sated and builds only at home; what is over stays in the purse. First: the coin owners hold, in days of income, in London and elsewhere.
 
 ### Q-109 (Who kept the poor)
 
@@ -3457,7 +3479,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | Id | Study | What we take from it | Used by |
 | --- | --- | --- | --- |
 | `allen-2005` | Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005. [Link](https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09) | Table 1: about 1500, 9.0 million acres of ploughland with fallow (12.0 in 1300), and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Table 9: rents and tithes were 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46% in 1800 and 45% in 1850. Table 10: rent an acre in shillings, ploughland, pasture and meadow: 0.77, 0.77 and 3.80 in 1300; 0.52, 0.52 and 1.42 in 1500; 8, 15 and 15 in 1700 and 1750; 20, 25 and 25 in 1800; 30.6 for all in 1850. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [results/README.md](../docs/results/README.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/f_landlords_at_home.toml](../trials/britain/f_landlords_at_home.toml); [trials/britain/h_rents_by_date.toml](../trials/britain/h_rents_by_date.toml); [trials/britain/v_farming_of_1700.toml](../trials/britain/v_farming_of_1700.toml); [trials/britain/w_mouths_fed_again.toml](../trials/britain/w_mouths_fed_again.toml); setting `ownership.tithe_by_year` |
-| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), version 3.1. To 1870 much of it is from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://www.bankofengland.co.uk/statistics/research-datasets) | The workbook itself since v0.30.475; before that by way of Our World in Data. Of its 109 sheets these were read: A1 and A4, people, income a head and output by branch; A9, output in money, 68.8 million pounds for England in 1700; A18, people to 2016; A22, coin, 10.75 million pounds in 1700; A38, England's trade by good and region at four dates from 1699 to 1774, by Davis; A47, prices and wages; A53, work by branch, 1381 to 1871, and for the United Kingdom from 1861. Its people agree with [ref: broadberry-2011] in 1400 and 1450. Between counts it is filled in evenly. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [reviews/2027-01-01-sourcing-1700-1913.md](../docs/reviews/2027-01-01-sourcing-1700-1913.md); [trials/britain/z_trade_of_1700.toml](../trials/britain/z_trade_of_1700.toml) |
+| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), version 3.1. To 1870 much of it is from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://www.bankofengland.co.uk/statistics/research-datasets) | The workbook itself since v0.30.475; before that by way of Our World in Data. Of its 109 sheets these were read: A1 and A4, people, income a head and output by branch; A9, output in money, 68.8 million pounds for England in 1700; A18, people to 2016; A22, coin, 10.75 million pounds in 1700; A38, England's trade by good and region at four dates from 1699 to 1774, by Davis; A47, prices and wages; A53, work by branch, 1381 to 1871, and for the United Kingdom from 1861. Its people agree with [ref: broadberry-2011] in 1400 and 1450. Between counts it is filled in evenly. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [reviews/2027-01-01-sourcing-1700-1913.md](../docs/reviews/2027-01-01-sourcing-1700-1913.md); [trials/britain/z_trade_of_1700.toml](../trials/britain/z_trade_of_1700.toml); [trials/britain/zd2_crown_in_london.toml](../trials/britain/zd2_crown_in_london.toml); setting `crown.interest`; setting `crown.offices` |
 | `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.land_weight` |
 | `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/n_growers_eat_alike.toml](../trials/britain/n_growers_eat_alike.toml); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml); [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml) |
 | `broadberry-2011` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf) | Table 6: England had 4.81 million people in 1348, 2.50 in 1377, 2.08 in 1400, 2.02 in 1430, 1.90 in 1450, 2.35 in 1522 and 2.83 in 1541. 'Full' is for this table; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [trials/britain/a_opening_1400.toml](../trials/britain/a_opening_1400.toml) |
@@ -3514,7 +3536,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `rackham-woodland` | Oliver Rackham on the woods of England, as given by a woodland handbook. [Link](https://conservationhandbooks.com/?p=2161) | Woodland covered some 15% of England in 1086 and 10% by 1350. | [open_questions.md](../docs/open_questions.md) |
 | `slack-1985` | Paul Slack, The Impact of Plague in Tudor and Stuart England (London, 1985). | The same parishes of Devon and Essex from 1565 to 1666: 24% had no major outbreak of plague and 53% one; in Devon in the 1540s 28 of 35 had plague. As Udale gives him. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `wrigley-1967` | E. A. Wrigley, 'A simple model of London's importance in changing English society and economy 1650-1750', Past and Present 37 (1967). [Link](https://uhra.herts.ac.uk/id/eprint/6234/1/Accepted_Manuscript.pdf) | Some 8,000 a year moved to London for good. The link is a later paper that cites it. | [open_questions_history.md](../docs/open_questions_history.md); [trials/settlement/j_drift_as_in_history.toml](../trials/settlement/j_drift_as_in_history.toml) |
-| `wrigley-1985` | E. A. Wrigley, 'Urban Growth and Agricultural Change: England and the Continent in the Early Modern Period', Journal of Interdisciplinary History 15:4 (1985), 683-728. | People living by farming, as Clark gives it ('How rich', Table 1, faculty.econ.ucdavis.edu): 76% in 1520, 70 in 1600, 60 in 1670, 55 in 1700, 46 in 1750 and 36 in 1800. | [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md) |
+| `wrigley-1985` | E. A. Wrigley, 'Urban Growth and Agricultural Change: England and the Continent in the Early Modern Period', Journal of Interdisciplinary History 15:4 (1985), 683-728. | People living by farming, as Clark gives it ('How rich', Table 1, faculty.econ.ucdavis.edu): 76% in 1520, 70 in 1600, 60 in 1670, 55 in 1700, 46 in 1750 and 36 in 1800. | [formulas.md](../docs/formulas.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [trials/britain/ze_town_and_country.toml](../trials/britain/ze_town_and_country.toml) |
 | `wrigley-schofield-1981` | E. A. Wrigley and R. S. Schofield, The Population History of England, 1541-1871: A Reconstruction (London, 1981). [Link](https://github.com/owid/owid-datasets/tree/master/datasets) | Births and deaths in 1,000 for every fifth year from 1541 to 1861. Births 39.8 in 1541, 33.6 in 1601, 33.1 in 1701, 41.9 in 1816 and 36.2 in 1861; deaths 29.4, 24.6, 26.5, 25.5 and 21.9, with 33.3 in 1556 and 35.4 in 1681. Read from the copy kept by Our World in Data, which has Mitchell's figures after 1861. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [reviews/2027-01-01-which-era-first.md](../docs/reviews/2027-01-01-which-era-first.md); [trials/britain/t_births_by_pay.toml](../trials/britain/t_births_by_pay.toml); setting `people.births_by_pay_years`; setting `people.births_by_pay` |
 
 ## Seen: from a search summary only
@@ -3522,6 +3544,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | Id | Study | What we take from it | Used by |
 | --- | --- | --- | --- |
 | `bairoch-goertz-1986` | Paul Bairoch and Gary Goertz, 'Factors of Urbanisation in the Nineteenth Century Developed Countries', Urban Studies 23 (1986), 285-305. | Share of Europe in towns of 5,000 and more: 10.9% in 1800, 16.4% in 1850, 23.5% in 1880. | [open_questions_history.md](../docs/open_questions_history.md) |
+| `brewer-1989` | John Brewer, The Sinews of Power: War, Money and the English State, 1688-1783 (1989). | Civil spending rose slowly from an average of just under £1 million a year to just under £1.5 million by the 1780s. 75 to 85% of spending went to army, navy and ordnance or to the debt of earlier wars. Forces 74% of spending in 1689-97 and 66% in 1702-13. | [decisions.md](../docs/decisions.md); [formulas.md](../docs/formulas.md); [trials/britain/zd2_crown_in_london.toml](../trials/britain/zd2_crown_in_london.toml); setting `crown.offices` |
 | `broadberry-population` | Stephen Broadberry on the population of medieval England, chapter, Oxford University Research Archive. [Link](https://ora.ox.ac.uk/objects/uuid:7492273c-857d-45b4-9702-3716fca15418/files/rj9602229v) | England: 4.8 million in 1348, about 2.5 in 1377, and a trough of 1.9 by 1450. | [crates/core/src/land.rs](../crates/core/src/land.rs); [formulas.md](../docs/formulas.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `burchardt-2002` | Jeremy Burchardt, The Allotment Movement in England, 1793-1873 (Royal Historical Society, 2002). | A quarter acre added 11% to a labourer's yearly income, and 15 to 21% with a pig. Author and year from memory; the summary gave the title. | [trials/farming/d_cottage_gardens.toml](../trials/farming/d_cottage_gardens.toml); setting `people.garden_share` |
 | `crafts-mills-2020` | Nicholas Crafts and Terence Mills, 'The race between population and technology: real wages in the first industrial revolution', Warwick Economics Research Papers 1298 (2020). [Link](https://wrap.warwick.ac.uk/id/eprint/140880/1/WRAP-race-between-population-technology-real-wages-first-industrial-revolution-Crafts-2020.pdf) | England: births rose 0.90% for each 1% on real earnings in 1570-1760, and 0.54% in 1761-1850. People could grow by about 0.42 to 0.47% a year to 1800 without real wages falling. From a search summary, its site being blocked here. | [crates/core/examples/pay.rs](../crates/core/examples/pay.rs); [open_questions_history.md](../docs/open_questions_history.md) |
@@ -3574,6 +3597,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | --- | --- | --- | --- |
 | `allen-2001` | Robert Allen, 'The great divergence in European wages and prices from the Middle Ages to the First World War', Explorations in Economic History 38 (2001). | not seen | Wages in London and the country by half century, and what a family's basket held. His data files at Nuffield College or the IISH would do |
 | `bairoch-goertz-1986` | Paul Bairoch and Gary Goertz, 'Factors of Urbanisation in the Nineteenth Century Developed Countries', Urban Studies 23 (1986), 285-305. | from a search summary only | Town shares by country before 1900, to check the bands for Europe (Q-073) |
+| `brewer-1989` | John Brewer, The Sinews of Power: War, Money and the English State, 1688-1783 (1989). | from a search summary only | Table 2.2 and the chapter on spending: army, navy and civil by year; and Dickson, The Financial Revolution in England (1967), chapters 11 and 12, for where the lenders lived |
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | read | The book of 2015, for its tables of people (1.06, 5.06) and of work (9.01), which the plan for Britain cites by page |
 | `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | read | The printed version, as its figures may differ from the working paper's. The copy at pureadmin.qub.ac.uk answered 503; LSE sends on to researchonline.lse.ac.uk, which is not allowed |
 | `campbell-2000` | Bruce Campbell, English Seigniorial Agriculture 1250-1450 (Cambridge, 2000). | not seen | Yields on rich and poor soil, and hands on pasture against tillage (Q-077, Q-079) |
@@ -3618,7 +3642,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 382 settings, 20 are from sources, 5 have a source they do not fit yet, 77 rest on general knowledge, 241 are guesses, and 39 are devices of the model.
+Of 386 settings, 20 are from sources, 5 have a source they do not fit yet, 80 rest on general knowledge, 242 are guesses, and 39 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -3638,6 +3662,12 @@ Of 382 settings, 20 are from sources, 5 have a source they do not fit yet, 77 re
 #   unseen      not seen at all. Nothing may rest on it
 # wanted: what we still need from a study, where it was tried, and what might stand in for it.
 # Those with it are listed at the foot of docs/references.md, for anybody to hunt.
+
+[brewer-1989]
+cite = "John Brewer, The Sinews of Power: War, Money and the English State, 1688-1783 (1989)"
+read = "summary"
+gives = "Civil spending rose slowly from an average of just under £1 million a year to just under £1.5 million by the 1780s. 75 to 85% of spending went to army, navy and ordnance or to the debt of earlier wars. Forces 74% of spending in 1689-97 and 66% in 1702-13."
+wanted = "Table 2.2 and the chapter on spending: army, navy and civil by year; and Dickson, The Financial Revolution in England (1967), chapters 11 and 12, for where the lenders lived"
 
 [greif-iyigun-2013]
 cite = "Avner Greif and Murat Iyigun, 'What Did the Old Poor Law Really Accomplish? A Redux', IZA Discussion Paper 7398 (May 2013)"
@@ -38851,6 +38881,121 @@ outside history's bands by 8% (people 0, towns 2, capital 22, land 12, industry 
 
 - Time: 1 min on 4 cores
 
+===== FILE: docs/results/R-120-relief-as-england-gave.md =====
+
+# R-120: Relief a sixth as large, as English parishes gave, over R-119's changed world, 4 maps, 1700 to 1710
+
+- Build: v0.30.477, commit 1c58a3f plus uncommitted changes
+- Command: `target/fast-test/examples/scorecard trials/britain/zc_relief_as_england_gave.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --maps 4 --at 1705,1710`
+
+```text
+4 of 8 worlds were run before by this engine, and are used again
+laid under both sides: regions/britain.toml
+laid under both sides: trials/continuous_1400_1870.toml
+laid under both sides: trials/ablation/textile_machines_only.toml
+laid under both sides: trials/owners/candidate.toml
+laid under both sides: trials/deaths/c_dated_from_sources.toml
+laid under both sides: trials/settlement/b_prices_less_by_wealth.toml
+laid under both sides: trials/settlement/d_small_towns.toml
+laid under both sides: trials/settlement/f_crafts_in_market_towns.toml
+laid under both sides: trials/deaths/e_plague_as_in_history.toml
+laid under both sides: trials/deaths/g_plague_past_care.toml
+laid under both sides: trials/settlement/g_room_for_villages.toml
+laid under both sides: trials/settlement/i_grain_villages.toml
+laid under both sides: trials/farming/a_mouths_fed.toml
+laid under both sides: trials/fish/a_catch_as_in_history.toml
+laid under both sides: trials/farming/b_own_table.toml
+laid under both sides: trials/settlement/j_drift_as_in_history.toml
+laid under both sides: trials/settlement/k_merchants_in_market_towns.toml
+laid under both sides: trials/settlement/l_part_groups.toml
+laid under both sides: trials/bread/a_fresh_shelf.toml
+laid under both sides: trials/deaths/j_deaths_by_calories.toml
+laid under both sides: trials/deaths/k_urban_graveyard.toml
+laid under both sides: trials/farming/d_cottage_gardens.toml
+laid under both sides: trials/britain/a_opening_1400.toml
+laid under both sides: trials/britain/g_carters_and_landlords.toml
+laid under both sides: trials/britain/c_wool_by_date.toml
+laid under both sides: trials/britain/e_meat_and_dairy.toml
+laid under both sides: trials/britain/j_cloth_from_sources.toml
+laid under both sides: trials/britain/k_cloth_as_england_wore.toml
+laid under both sides: trials/britain/m_only_food_kept_back.toml
+laid under both sides: trials/britain/p_room_for_meat.toml
+laid under both sides: trials/britain/o_plague_in_waves.toml
+laid under both sides: trials/britain/u_opening_1700.toml
+laid under both sides: trials/britain/v_farming_of_1700.toml
+laid under both sides: trials/britain/w_mouths_fed_again.toml
+laid under both sides: trials/britain/x_trades_of_1700.toml
+laid under both sides: trials/britain/z_trade_of_1700.toml
+laid under both sides: trials/britain/za_wages_of_their_own.toml
+laid under both sides: trials/britain/h_rents_by_date.toml
+laid under both sides: trials/britain/zb_relief_to_the_hungry.toml
+packs/northern_1400.toml: 4 maps, 1 histories each, 5 years (to 1705), last 5 averaged
+people, times day 0                            1.01  ±  0.00   with change   -0.00 ±  0.00, up on 0, down on 4
+food needs met                                96.48% ±  0.22   with change   +0.00 ±  0.14, up on 2, down on 2  (noise)
+other needs met                               72.09% ±  0.91   with change   +1.29 ±  0.21, up on 4, down on 0
+hungry towns a year                           13.28  ±  3.06   with change   +2.76 ±  1.11, up on 4, down on 0
+first towns deserted                           0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+people in the country                         73.18% ±  4.02   with change   -3.55 ±  1.54, up on 1, down on 3
+largest town over the median                  10.19x ±  1.20   with change   -2.11 ±  0.69, up on 0, down on 4
+grain price, dearest over cheapest month       1.53x ±  0.03   with change   +0.02 ±  0.03, up on 3, down on 1  (noise)
+coin inequality (Gini)                         0.76  ±  0.00   with change   +0.01 ±  0.01, up on 3, down on 1  (noise)
+poorest tenth of towns, food                  82.41% ±  1.54   with change   -2.78 ±  0.89, up on 0, down on 4
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    88.28% ±  0.55   with change   +0.75 ±  0.10, up on 4, down on 0
+hold filled, loaded traders on the way        56.90% ±  0.59   with change   -0.88 ±  0.34, up on 0, down on 4
+other needs by value, food left out           75.85% ±  0.38   with change   +0.65 ±  0.22, up on 4, down on 0
+coin Gini among households                     0.74  ±  0.00   with change   -0.02 ±  0.01, up on 0, down on 4
+work: the land, woods and sea                 48.14% ±  0.49   with change   +1.51 ±  0.24, up on 4, down on 0
+work: industry, mining, building              33.95% ±  0.35   with change   -1.00 ±  0.23, up on 0, down on 4
+work: services and carrying                   17.91% ±  0.15   with change   -0.51 ±  0.03, up on 0, down on 4
+born a year per 1,000                         32.93  ±  0.09   with change   -0.04 ±  0.06, up on 1, down on 3  (noise)
+died of hunger a year per 1,000                0.75  ±  0.17   with change   +0.58 ±  0.11, up on 4, down on 0
+died of sickness and calamity per 1,000        2.59  ±  0.04   with change   -0.14 ±  0.08, up on 1, down on 3  (noise)
+died otherwise a year per 1,000               24.55  ±  0.02   with change   -0.05 ±  0.03, up on 1, down on 3  (noise)
+people in towns of 5,000 and more             46.17% ±  0.75   with change   +0.58 ±  0.21, up on 3, down on 1
+largest town, thousands                       87.72  ±  8.77   with change  -18.48 ±  5.58, up on 0, down on 4
+largest town, share of all people              7.86% ±  0.77   with change   -1.64 ±  0.50, up on 0, down on 4
+grain price between towns, p90 over p10       15.34x ±  1.94   with change   -5.34 ±  0.93, up on 0, down on 4
+in those of 5,000 that opened as towns        15.53% ±  0.62   with change   -1.53 ±  0.44, up on 0, down on 4
+sickness, calamity, all years since last       2.59  ±  0.04   with change   -0.14 ±  0.08, up on 1, down on 3  (noise)
+outside history's bands by 8% (people 0, towns 0, capital 19, land 11, industry 0, services 23, births 0)
+           with change by 12% (people 0, towns 8, capital 34, land 15, industry 0, services 25, births 0)
+
+packs/northern_1400.toml: 4 maps, 1 histories each, 10 years (to 1710), last 5 averaged
+people, times day 0                            1.04  ±  0.00   with change   -0.00 ±  0.00, up on 0, down on 4
+food needs met                                97.22% ±  0.08   with change   +0.07 ±  0.25, up on 3, down on 1  (noise)
+other needs met                               72.63% ±  0.47   with change   -0.16 ±  1.14, up on 3, down on 1  (noise)
+hungry towns a year                            8.61  ±  3.66   with change   +4.08 ±  1.75, up on 4, down on 0
+first towns deserted                           0.00% ±  0.00   with change   +1.64 ±  1.10, up on 2, down on 0  (noise)
+people in the country                         67.19% ±  3.91   with change   -6.00 ±  0.71, up on 0, down on 4
+largest town over the median                  10.03x ±  1.19   with change   -2.32 ±  0.61, up on 0, down on 4
+grain price, dearest over cheapest month       1.35x ±  0.02   with change   +0.11 ±  0.01, up on 4, down on 0
+coin inequality (Gini)                         0.81  ±  0.00   with change   +0.02 ±  0.00, up on 4, down on 0
+poorest tenth of towns, food                  85.27% ±  1.75   with change   -3.32 ±  0.92, up on 0, down on 4
+cloth wanted that was had                      0.00% ±  0.00   with change   +0.00 ±  0.00, up on 0, down on 0  (noise)
+tools wanted that were had                    88.59% ±  0.22   with change   -0.00 ±  0.65, up on 3, down on 1  (noise)
+hold filled, loaded traders on the way        49.10% ±  0.70   with change   -1.49 ±  1.23, up on 1, down on 3  (noise)
+other needs by value, food left out           77.55% ±  0.36   with change   -0.44 ±  0.81, up on 2, down on 2  (noise)
+coin Gini among households                     0.82  ±  0.01   with change   -0.00 ±  0.01, up on 2, down on 2  (noise)
+work: the land, woods and sea                 47.74% ±  0.24   with change   +1.19 ±  0.35, up on 4, down on 0
+work: industry, mining, building              32.89% ±  0.15   with change   -0.49 ±  0.24, up on 0, down on 4
+work: services and carrying                   19.37% ±  0.11   with change   -0.70 ±  0.19, up on 0, down on 4
+born a year per 1,000                         34.11  ±  0.02   with change   +0.05 ±  0.10, up on 3, down on 1  (noise)
+died of hunger a year per 1,000                0.11  ±  0.04   with change   +0.23 ±  0.06, up on 4, down on 0
+died of sickness and calamity per 1,000        2.89  ±  0.10   with change   +0.11 ±  0.12, up on 3, down on 1  (noise)
+died otherwise a year per 1,000               25.43  ±  0.02   with change   +0.08 ±  0.05, up on 3, down on 1  (noise)
+people in towns of 5,000 and more             48.02% ±  1.06   with change   +2.27 ±  1.14, up on 3, down on 1  (noise)
+largest town, thousands                       88.33  ±  8.84   with change  -17.48 ±  5.69, up on 0, down on 4
+largest town, share of all people              7.69% ±  0.75   with change   -1.50 ±  0.50, up on 0, down on 4
+grain price between towns, p90 over p10        7.72x ±  0.62   with change   -1.24 ±  0.31, up on 0, down on 4
+in those of 5,000 that opened as towns        15.28% ±  0.40   with change   -1.03 ±  0.31, up on 0, down on 4
+sickness, calamity, all years since last       2.89  ±  0.10   with change   +0.11 ±  0.12, up on 3, down on 1  (noise)
+outside history's bands by 8% (people 0, towns 3, capital 21, land 12, industry 0, services 18, births 1)
+           with change by 11% (people 0, towns 9, capital 35, land 15, industry 0, services 21, births 2)
+```
+
+- Time: 1 min on 4 cores
+
 ===== FILE: docs/results/readings.md =====
 
 # What the runs showed, in full
@@ -40328,8 +40473,8 @@ three choices with conditions. Each claim was looked up in the code or tested. T
 Tables 1 to 8]. Wrigley has 55% of people, worked back from the size of towns; Lindert 37, counted [ref: wrigley-1985].
 Ours now has 48. The range is not changed, as that is the owner's to do, but 48 may be less wrong than it looks.
 
-**London lives on the realm's coin.** With relief cut to what parishes gave, the rest of the realm's money goes to lords
-seated elsewhere, and London falls from 7.7 to 6.2% of people (R-120). So the crown's own spending (part 4) should follow
+**London lives on the realm's coin.** With relief cut to what parishes gave, the rest of the realm's money goes to
+the one lord, who sits in London but spreads pay over the whole land by heads, and London falls from 7.7 to 6.2% of people (R-120). So the crown's own spending (part 4) should follow
 pay at once, before moving, or every later trial is judged on a London that is starved by mistake.
 
 ===== FILE: docs/reviews/2027-01-01-docs-currency-453.md =====
@@ -40384,9 +40529,9 @@ up - the goal is dev QoL - you!" Carried out in v0.30.456 (D-107 (Short live rec
 
 # A model for 1700 to 1913: the plan
 
-Status: PROPOSED to the owner at v0.30.477; changed at v0.30.478 after the [critique](2027-01-01-critique-of-the-plan.md) the owner sent. It answers the owner's "Time to consider a careful
+Status: APPROVED by the owner, D-128 (The plan for 1700 to 1913). Changed at v0.30.478 after the [critique](2027-01-01-critique-of-the-plan.md) the owner sent. It answers the owner's "Time to consider a careful
 working thorugh of our model to support the era we are now focusing on (post 1700s)" and the architecture
-review sent with it. Nothing in it is built; three short runs tested its first claim.
+review sent with it. The roadmap says what is built.
 
 ## In short
 
@@ -40524,7 +40669,7 @@ One rule at a time, each off until judged. Amounts from a source, or marked a gu
 - A part that misses its "right when" is not tuned. We say what is missing, and ask.
 - No run over 170 years, and nothing waits on the other computer.
 
-## What the owner decides
+## What the owner decided (all three: yes)
 
 1. **The order:** pay, **the crown's spending (the first half of part 4)**, town and country, moving, the rest of London,
    capital and factories, after 1870. The critique agrees with town and country before moving; the crown was moved up by R-120.
@@ -42536,6 +42681,33 @@ stands_for = "Princes' granaries and remitted taxes. Usually far less than all o
 higher = "Milder famines."
 basis = "guess"
 
+["countryside.trades"]
+what = "Trades carried on in the villages."
+stands_for = "Spinning and weaving at home, the village smith and shoemaker, mines and bloomeries out in the country."
+source = "Textiles by what is known of work at home; the others are a guess."
+basis = "guess"
+
+["countryside.mills"]
+what = "Machines that bring a village trade into mills, whose hands live in town."
+stands_for = "Cottages emptied of their wheels as Manchester, Oldham and Bolton grew round the mills."
+basis = "broad"
+
+["crown.interest"]
+what = "Share of the realm's takings paid as interest to owners in the capital, by year."
+stands_for = "The national debt, grown by each war from 1689, held mostly by merchants, widows and officials of London and the south-east."
+higher = "Richer owners in the capital, and more custom for its trades."
+source = "Interest paid over money received, in the ten years around each date. That all lenders lived in London is a guess."
+refs = ["boe-millennium, sheet A27"]
+basis = "broad"
+
+["crown.offices"]
+what = "Share of the realm's takings paid to the capital's people for court and offices, by year."
+stands_for = "The royal household, judges, clerks, customs and excise men at their head offices, and all who served them."
+higher = "More coin in the capital for everyone who lives there."
+source = "Near £1 million a year after 1689 and £1.5 million by the 1780s, over money received."
+refs = ["brewer-1989", "boe-millennium, sheet A27"]
+basis = "broad"
+
 ["tax.relief_by_group"]
 what = "Relief goes to the hungry trades."
 stands_for = "Parish relief that knew its own poor."
@@ -43263,6 +43435,26 @@ why = "Q-067"
 key = "market.stock_for_buyers"
 since = "v0.30.396"
 why = "Q-066"
+
+[[setting]]
+key = "countryside.trades"
+since = "v0.30.481"
+why = "D-130"
+
+[[setting]]
+key = "countryside.mills"
+since = "v0.30.481"
+why = "D-130"
+
+[[setting]]
+key = "crown.interest"
+since = "v0.30.481"
+why = "D-129"
+
+[[setting]]
+key = "crown.offices"
+since = "v0.30.481"
+why = "D-129"
 
 [[setting]]
 key = "ownership.tithe_by_year"
@@ -47387,6 +47579,17 @@ trials/britain/w_mouths_fed_again.toml
 trials/britain/x_trades_of_1700.toml
 trials/britain/z_trade_of_1700.toml
 
+===== FILE: trials/britain/world_1700_next.txt =====
+
+# What is being tried over world_1700.txt, in order: parts 1 and 2 of the roadmap. Not in the app yet.
+#   $(grep -hv '#' trials/britain/world_1700.txt trials/britain/world_1700_next.txt)
+trials/britain/za_wages_of_their_own.toml
+trials/britain/h_rents_by_date.toml
+trials/britain/zb_relief_to_the_hungry.toml
+trials/britain/zc_relief_as_england_gave.toml
+trials/britain/zd_fish_as_caught.toml
+trials/britain/zd2_crown_in_london.toml
+
 ===== FILE: trials/britain/x_trades_of_1700.toml =====
 
 # Shoes, clothes and more building, as the owner agreed (D-119, Q-105). Lay over w_mouths_fed_again.toml
@@ -47692,6 +47895,28 @@ relief_by_group = true
 [tax]
 relief_share = 0.167
 
+===== FILE: trials/britain/zd2_crown_in_london.toml =====
+
+# The crown pays its debt and its offices in London (D-129, part 2 of the roadmap). Lay over zd_fish_as_caught.toml.
+#
+# Shares of all the realm takes. Interest: what was paid over what was received, each for the ten years around
+# the date, worked out from [ref: boe-millennium, sheet A27], so that one year of war does not set it.
+# Receipts and not spending, as the realm here spends what it takes and cannot borrow.
+# Offices and court: on average just under £1 million a year after 1689, and near £1.5 million by the 1780s
+# [ref: brewer-1989], over receipts of £4.7 million about 1700 and £12.6 million about 1780.
+# Guesses: that all of it was paid in London, where most lenders lived but not all; level after 1780 for offices.
+# The rest, for army and navy, still goes over the whole land by heads, though much of the navy's was spent
+# on the Thames: no share found. So London gets too much on one side and too little on the other.
+#
+# What it takes here is 6.0% of income (map 1, seventh year); England's was £4.2 of £68.8 million in 1700 [ref:
+# boe-millennium, sheets A27 and A9], also 6%.
+#
+# Set before any run (D-060). Foreseen: London back from 6.2% of people toward 8; its people better fed;
+# services up by a point at most; owners in London richer, and coin lying idle with them.
+[crown]
+interest = [[1700, 0.24], [1710, 0.40], [1720, 0.49], [1730, 0.39], [1740, 0.34], [1750, 0.40], [1760, 0.43], [1770, 0.44], [1780, 0.53], [1790, 0.54], [1800, 0.51], [1810, 0.36], [1820, 0.50], [1830, 0.54], [1840, 0.56], [1850, 0.49], [1860, 0.40], [1870, 0.38]]
+offices = [[1700, 0.21], [1780, 0.12]]
+
 ===== FILE: trials/britain/zd_fish_as_caught.toml =====
 
 # Better-off people ask for no more fish than the waters give (Q-063, Q-108). Lay over zc_relief_as_england_gave.toml.
@@ -47710,6 +47935,28 @@ diet = { "salted fish" = 0.05, "meat and dairy" = 0.17 }
 [[tier]]
 name = "commoner"
 diet = { "salted fish" = 0.05, "meat and dairy" = 0.17 }
+
+===== FILE: trials/britain/ze_town_and_country.toml =====
+
+# In a district of villages only some trades make a town (D-130, part 3 of the roadmap). Lay over zd2_crown_in_london.toml.
+#
+# A village of our map is some 15 villages of history. Until now all there who did not farm lived in one town: it
+# crowded and sickened as one, and 50 to 70 heads, 5,000 to 7,000 people, made towns where England had none (Q-101).
+# Now spinners, weavers, smiths, shoemakers, miners and charcoal smelters live in the villages; bakers, tailors,
+# porters and the like in the market town; servants, inns, builders, watchmen and owners are shared in step
+# with the two. About a quarter of each district would then be its market town.
+# Places that opened as towns keep all their crafts within, by charter.
+#
+# Sources: some 80% of textile hours were worked inside farming households (the note on labour.cottage); that country
+# people who did not farm were more than all townspeople from 1700 to 1800 [ref: wrigley-1985], as the owner's notes have it.
+# Which other trades sat in the village is a guess: every village had its smith, and many a tailor too.
+# Mills, once built, bring spinners and weavers together: the jenny began in cottages, so the first is a little early.
+#
+# Set before any run (D-060). Foreseen: towns as counted by rank before, 14 to 15%; fewer deaths, as districts of
+# 55 to 70 heads no longer sicken as towns, so people up by 1 to 2% in ten years; work and London as before.
+[countryside]
+trades = ["spinner", "weaver", "smithy", "shoemaker", "iron mine", "rock-salt mine", "coal pit", "bloomery"]
+mills = ["spinning jenny and water frame", "power looms"]
 
 ===== FILE: trials/bulk_ships.toml =====
 

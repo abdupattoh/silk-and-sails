@@ -26,6 +26,6 @@ three choices with conditions. Each claim was looked up in the code or tested. T
 Tables 1 to 8]. Wrigley has 55% of people, worked back from the size of towns; Lindert 37, counted [ref: wrigley-1985].
 Ours now has 48. The range is not changed, as that is the owner's to do, but 48 may be less wrong than it looks.
 
-**London lives on the realm's coin.** With relief cut to what parishes gave, the rest of the realm's money goes to lords
-seated elsewhere, and London falls from 7.7 to 6.2% of people (R-120). So the crown's own spending (part 4) should follow
+**London lives on the realm's coin.** With relief cut to what parishes gave, the rest of the realm's money goes to
+the one lord, who sits in London but spreads pay over the whole land by heads, and London falls from 7.7 to 6.2% of people (R-120). So the crown's own spending (part 4) should follow
 pay at once, before moving, or every later trial is judged on a London that is starved by mistake.

@@ -37,7 +37,7 @@ fn tell(map: u64, config: Config) -> String {
     let mut out = format!("map {map}, year {YEARS}");
     for (name, places) in [("great towns", &places[..greatest]), ("other towns", &places[greatest..towns]), ("villages", &places[towns..])] {
         let people: f64 = places.iter().map(|&s| f64::from(world.settlements[s].population)).sum();
-        let inside: Vec<f64> = places.iter().map(|&s| world.settlements[s].townsfolk(&world.config.recipes)).collect();
+        let inside: Vec<f64> = places.iter().map(|&s| world.townsfolk(s)).collect();
         let towns: Vec<f64> = inside.iter().copied().filter(|n| n * world.head() >= 5000.0).collect();
         let share = |n: f64| 100.0 * n / all;
         out += &format!(

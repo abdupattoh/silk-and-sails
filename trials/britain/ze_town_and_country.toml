@@ -1,0 +1,19 @@
+# In a district of villages only some trades make a town (D-130, part 3 of the roadmap). Lay over zd2_crown_in_london.toml.
+#
+# A village of our map is some 15 villages of history. Until now all there who did not farm lived in one town: it
+# crowded and sickened as one, and 50 to 70 heads, 5,000 to 7,000 people, made towns where England had none (Q-101).
+# Now spinners, weavers, smiths, shoemakers, miners and charcoal smelters live in the villages; bakers, tailors,
+# porters and the like in the market town; servants, inns, builders, watchmen and owners are shared in step
+# with the two. About a quarter of each district would then be its market town.
+# Places that opened as towns keep all their crafts within, by charter.
+#
+# Sources: some 80% of textile hours were worked inside farming households (the note on labour.cottage); that country
+# people who did not farm were more than all townspeople from 1700 to 1800 [ref: wrigley-1985], as the owner's notes have it.
+# Which other trades sat in the village is a guess: every village had its smith, and many a tailor too.
+# Mills, once built, bring spinners and weavers together: the jenny began in cottages, so the first is a little early.
+#
+# Set before any run (D-060). Foreseen: towns as counted by rank before, 14 to 15%; fewer deaths, as districts of
+# 55 to 70 heads no longer sicken as towns, so people up by 1 to 2% in ten years; work and London as before.
+[countryside]
+trades = ["spinner", "weaver", "smithy", "shoemaker", "iron mine", "rock-salt mine", "coal pit", "bloomery"]
+mills = ["spinning jenny and water frame", "power looms"]

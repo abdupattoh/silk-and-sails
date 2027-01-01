@@ -8,13 +8,6 @@ use crate::config::{within, People, Recipe};
 use crate::{Settlement, Terrain, World};
 
 impl Settlement {
-    /// Those who live in the town itself: all but the households that work the
-    /// land. Fishers live in it.
-    pub fn townsfolk(&self, recipes: &[Recipe]) -> f64 {
-        let on_land = |r: &Recipe| r.land.keys().any(|t| !matches!(t, Terrain::Sea | Terrain::River));
-        let afield: f64 = self.sites.iter().zip(&self.groups).filter(|(site, _)| on_land(&recipes[site.recipe])).map(|(_, g)| g.people).sum();
-        (f64::from(self.population) - afield).max(0.0)
-    }
 
     /// The share of a famine's deaths that falls on a town. Where deaths do not
     /// rise in step with hunger, each trade is weighed by its own: a tenth
@@ -48,6 +41,28 @@ impl People {
 }
 
 impl World {
+    /// Those who live in the town itself: all but the households that work the
+    /// land. Fishers live in it. With `[countryside]`, a place that did not open as
+    /// a town is a district of villages, and its town is only those whose trades
+    /// gather in one, with their part of the servants, builders and owners.
+    pub fn townsfolk(&self, s: usize) -> f64 {
+        let town = &self.settlements[s];
+        let on_land = |r: &Recipe| r.land.keys().any(|t| !matches!(t, Terrain::Sea | Terrain::River));
+        let trades = || town.sites.iter().zip(&town.groups).map(|(site, g)| (site, &self.config.recipes[site.recipe], g.people));
+        let afield: f64 = trades().filter(|(_, r, _)| on_land(r)).map(|x| x.2).sum();
+        let all = (f64::from(town.population) - afield).max(0.0);
+        let Some(c) = self.config.countryside.as_ref().filter(|_| s >= self.config.map.towns_at_opening()) else { return all };
+        let (mut out, mut within) = (afield, 0.0);
+        for (site, recipe, people) in trades().filter(|(_, r, _)| !on_land(r)) {
+            // Of a village trade, as much is in mills as its machines are built.
+            let milled = || recipe.upgrades.iter().zip(&site.gear).filter(|(u, _)| c.mills.contains(&u.name)).map(|(_, &built)| built).fold(0.0, f64::max);
+            let inside = if c.trades.contains(&recipe.name) { milled() } else { 1.0 };
+            within += people * inside;
+            out += people * (1.0 - inside);
+        }
+        f64::from(town.population) * within / (within + out).max(1e-9)
+    }
+
     /// What a day's pay buys, in meals of the cheapest food, for each of those
     /// who work for their living in a town.
     fn pay_here(&self, s: usize) -> Option<f64> {
@@ -64,8 +79,9 @@ impl World {
         let sickness: Vec<f64> = (0..self.settlements.len()).map(|s| self.extra_deaths(s)).collect();
         let works = &self.config.works;
         let year = self.year();
+        let inside: Vec<f64> = (0..self.settlements.len()).map(|s| self.townsfolk(s)).collect();
         let deadly_years = within(p.crowding_years[0], p.crowding_years[1], self.year());
-        for (town, sick) in self.settlements.iter_mut().zip(sickness).filter(|(t, _)| t.population > 0) {
+        for ((town, sick), inside) in self.settlements.iter_mut().zip(sickness).zip(inside).filter(|((t, _), _)| t.population > 0) {
             // What clean water and the like spare in ordinary years.
             let spared: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.base_deaths).product();
             town.comfort += (town.fed - town.comfort) / p.memory_days;
@@ -76,7 +92,6 @@ impl World {
             let cleaned: f64 = works.iter().zip(&town.works).filter(|(_, &done)| done >= 1.0).map(|(w, _)| 1.0 - w.crowding_deaths).product();
             let crowd = if p.crowding_from > 0 && deadly_years {
                 // Those out on the farmsteads neither crowd it nor die of it.
-                let inside = town.townsfolk(&self.config.recipes);
                 let from = f64::from(p.crowding_from);
                 ((inside - from) / from).clamp(0.0, 2.0) * inside / people
             } else {
@@ -407,5 +422,28 @@ mod tests {
         assert_eq!([0.5, 1.0, 2.0, 9.0].map(|x| p.births(x, 1500)), [0.03, 0.03, 0.04, 0.04]);
         assert!((p.births(1.5, 1500) - 0.035).abs() < 1e-12);
         assert_eq!([p.births(0.0, 1500), p.births(1.0, 1800)], [p.births_per_year; 2]);
+    }
+
+    #[test]
+    fn a_district_is_no_town_until_its_trades_gather() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        let spinner = c.recipes.iter().position(|r| r.name == "spinner").unwrap();
+        c.recipes[spinner].upgrades = vec![crate::config::Upgrade { name: "mill".into(), from_year: 1900, gain: 1.0, cost_days: 1.0, materials: Default::default(), material_ids: Vec::new() }];
+        let mut w = crate::World::new(c);
+        let s = w.config.map.towns_at_opening();
+        let (old, first) = (w.townsfolk(s), w.townsfolk(0));
+        w.config.countryside = Some(crate::config::Countryside { trades: vec!["spinner".into()], mills: vec!["mill".into()] });
+        // Half the district spins; nothing else has changed.
+        let half = w.settlements[s].groups.iter().map(|g| g.people).sum::<f64>();
+        let k = w.settlements[s].sites.iter().position(|x| x.recipe == spinner).unwrap();
+        w.settlements[s].groups[k].people += half;
+        w.settlements[s].population *= 2;
+        let scattered = w.townsfolk(s);
+        assert!(scattered < old + half / 2.0, "{scattered} {old}");
+        assert_eq!(w.townsfolk(0), first);
+        // Machines bring the spinners together, and servants with them.
+        w.settlements[s].sites[k].gear = vec![1.0];
+        assert!(w.townsfolk(s) > scattered + half, "{} {scattered}", w.townsfolk(s));
     }
 }

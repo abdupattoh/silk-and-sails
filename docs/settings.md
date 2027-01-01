@@ -54,6 +54,10 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `labour.owners_share_by_labour` | false | false | false | v0.30.239 | Q-003 | Owners' share follows labour |
 | `people.part_groups` | false | false | false | v0.30.393 | Q-067 | A hungry village loses the same share of its people as a hungry town, not one whole group at least |
 | `market.stock_for_buyers` | false | false | false | v0.30.396 | Q-066 | Markets stock food only for the meals bought there, not for those growers eat of their own |
+| `countryside.trades` | section absent | section absent | - | v0.30.481 | D-130 | Trades carried on in the villages |
+| `countryside.mills` | section absent | section absent | - | v0.30.481 | D-130 | Machines that bring a village trade into mills, whose hands live in town |
+| `crown.interest` | section absent | section absent | - | v0.30.481 | D-129 | Share of the realm's takings paid as interest to owners in the capital, by year |
+| `crown.offices` | section absent | section absent | - | v0.30.481 | D-129 | Share of the realm's takings paid to the capital's people for court and offices, by year |
 | `ownership.tithe_by_year` | [] | [] | [] | v0.30.433 | D-088 | The tithe and landlords' share of what land earns, by date, in place of one share for all time |
 | `ownership.tithe_at_home` | 0.0 | 0.0 | 0.0 | v0.30.432 | D-085 | The part of the tithe and landlords' rents that goes to the owning households of the place itself, not to the lord's town |
 | `ownership.tithe_in_kind` | false | false | false | v0.30.396 | Q-066 | The tithe of grain leaves as sheaves, is carted to the lord's town and sold there |

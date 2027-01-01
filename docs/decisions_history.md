@@ -6,13 +6,25 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-130 (Villages told from their town)
+
+v0.30.481. Part 3 of D-128 (The plan for 1700 to 1913), by trade first, as the owner approved. **Looked at first** (map 1, fifth year): our villages and our lesser towns hold the same trades in nearly the same parts, 42% on the land in the one and 33 in the other, and 97 districts of about 100 heads have 40 to 85 who do not farm. So nothing about trades tells an opening town from a district: only its charter does. So places that opened as towns keep the old rule, and the new one is for the rest. What it changes: who dies of crowding, how plague takes a place, and how towns are counted. Services and owners are shared by proportion, as the critique asked.
+
+### D-129 (The crown spends in London)
+
+v0.30.481. The owner: "start on the crown's spending please". R-120 showed that London had lived on relief six times as large as England's. **Before,** whatever was not relief went to the one lord, who sits in London but spreads pay over the whole land by heads. **Now** `[crown]` pays interest and offices in the largest town of the opening day; the rest goes on as it did. Interest is 24% of takings about 1700, 49 about 1720 and 53 about 1780; offices 21 and then 12. Left out: borrowing, so that war neither floods nor drains; the navy's yards and victuals on the Thames, for want of a share; great rents spent in London (part 5).
+
+### D-128 (The plan for 1700 to 1913)
+
+v0.30.481. The owner, asked to approve the revised order, no shared purse in England from 1700 (in the app once relief and crown spending work) and town and country split by trade first: "yes, approved, start on the crown's spending please and press on as far as possible. Note this change clearly in roadmap please since it is a large change". It takes the place of steps 1 and 7 of the roadmap as it stood; the steps of D-102 (Eight-step tuning plan) and D-117 (1700 to 1870 first) follow once the parts they need are built.
+
 ### D-127 (Tables ask for fish caught)
 
 v0.30.479. Asked by the critique's trap on fishers' pay. The catch was cut to a quarter by its source (D-061), while burghers still wished for a fifth of their meals as salted fish and commoners for a tenth, so fresh fish cost 23 to 85 for a usual 7. `trials/britain/zd_fish_as_caught.toml` asks for 5%, a guess taken from `w_mouths_fed_again.toml`. **Found (R-121):** other needs met 76.3% for 72.5, as less coin goes to fishers. Their pay falls by some four tenths and not by half, as foreseen: 42 a day for 74, where a farm household has 8. What is left comes from there being few places on the water, which nobody else can take.
 
 ### D-126 (Relief to the hungry, as given)
 
-v0.30.478. The critique of the plan for 1700 to 1913 found that relief is aimed at whole places, so that weavers starve where farmers are full. `zb_relief_to_the_hungry.toml` turns on `tax.relief_by_group`, built long ago and never used in Britain: deaths from hunger fall from 0.78 to 0.11 in 1,000 a year for the same money (R-119). **But that money is 6.0% of all income** (map 1, seventh year), where the poor rate gave 0.7% of output in 1750 and 1.7 in 1803. `zc_relief_as_england_gave.toml` gives a sixth: 0.34 in 1,000 die of hunger, as foreseen (toward 0.5). **Not foreseen:** London falls from 7.7 to 6.2% of people (R-120). It had lived on the realm's coin, which now goes to lords seated elsewhere. In England that coin was spent on navy, court, army and debt, much of it in and near London.
+v0.30.478. The critique of the plan for 1700 to 1913 found that relief is aimed at whole places, so that weavers starve where farmers are full. `zb_relief_to_the_hungry.toml` turns on `tax.relief_by_group`, built long ago and never used in Britain: deaths from hunger fall from 0.78 to 0.11 in 1,000 a year for the same money (R-119). **But that money is 6.0% of all income** (map 1, seventh year), where the poor rate gave 0.7% of output in 1750 and 1.7 in 1803. `zc_relief_as_england_gave.toml` gives a sixth: 0.34 in 1,000 die of hunger, as foreseen (toward 0.5). **Not foreseen:** London falls from 7.7 to 6.2% of people (R-120). It had lived on the realm's coin, which now goes to the one lord, who sits in London but spreads pay over the whole land by heads. In England that coin was spent on navy, court, army and debt, much of it in and near London.
 
 ### D-125 (Each lives on their own pay)
 

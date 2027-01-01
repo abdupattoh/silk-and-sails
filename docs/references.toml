@@ -15,6 +15,12 @@
 # wanted: what we still need from a study, where it was tried, and what might stand in for it.
 # Those with it are listed at the foot of docs/references.md, for anybody to hunt.
 
+[brewer-1989]
+cite = "John Brewer, The Sinews of Power: War, Money and the English State, 1688-1783 (1989)"
+read = "summary"
+gives = "Civil spending rose slowly from an average of just under £1 million a year to just under £1.5 million by the 1780s. 75 to 85% of spending went to army, navy and ordnance or to the debt of earlier wars. Forces 74% of spending in 1689-97 and 66% in 1702-13."
+wanted = "Table 2.2 and the chapter on spending: army, navy and civil by year; and Dickson, The Financial Revolution in England (1967), chapters 11 and 12, for where the lenders lived"
+
 [greif-iyigun-2013]
 cite = "Avner Greif and Murat Iyigun, 'What Did the Old Poor Law Really Accomplish? A Redux', IZA Discussion Paper 7398 (May 2013)"
 url = "https://repec.iza.org/dp7398.pdf"

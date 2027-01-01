@@ -214,6 +214,26 @@ since = "v0.30.396"
 why = "Q-066"
 
 [[setting]]
+key = "countryside.trades"
+since = "v0.30.481"
+why = "D-130"
+
+[[setting]]
+key = "countryside.mills"
+since = "v0.30.481"
+why = "D-130"
+
+[[setting]]
+key = "crown.interest"
+since = "v0.30.481"
+why = "D-129"
+
+[[setting]]
+key = "crown.offices"
+since = "v0.30.481"
+why = "D-129"
+
+[[setting]]
 key = "ownership.tithe_by_year"
 since = "v0.30.433"
 why = "D-088"

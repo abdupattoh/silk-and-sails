@@ -5,32 +5,45 @@ Status: LIVE, plans only. What was done is in the [results](results/README.md) a
 under 80 lines: when a step is done, mark it, and when a box is finished, move it unchanged to the
 [old roadmap](archive/roadmap_to_v455.md).
 
-## Now: England from 1400 to 1870 (D-102 (Eight-step tuning plan))
+## Now: an engine for 1700 to 1913 (D-128 (The plan for 1700 to 1913))
 
-The [plan in full](reviews/2027-01-01-tuning-plan-449.md). No run of 470 years before step 6.
+**A large change of course, approved by the owner on 1 January 2027.** Until now one engine, made for 1400, was
+tuned towards 1870. It cannot make an industrial country, so **six parts of it are rebuilt first, and tuning waits**
+until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md), with the
+[critique](reviews/2027-01-01-critique-of-the-plan.md) it was checked against. One rule at a time, each off until judged.
 
-**Later eras first** (D-117 (1700 to 1870 first)): more was measured, runs are a third as long, and our worst
-faults show in ten years. Steps 1 to 3 are done.
-
-| Step | Work | Done when | State |
+| Part | What is rebuilt | Right when | State |
 | --- | --- | --- | --- |
-| 1 | England in 1700: what holds 55% on the land, why London shrinks (Q-104 (What England was in 1700)) | ten years on, work, towns and London within their ranges | **now**; trade abroad is right (D-122 (England's trade of 1700)) and moved neither. Each on their own pay did (D-125 (Each lives on their own pay)). The [plan for 1700 to 1913](reviews/2027-01-01-model-for-1700-1913.md) orders the rest and **waits for the owner**: pay, with relief as given (D-126 (Relief to the hungry, as given)); the crown's spending; town and country; moving; the rest of London; capital and factories; after 1870 |
-| 2 | 1700 to 1750, 8 maps, plague over; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did | |
-| 3 | 1750 to 1870: wheat, cotton, larger workshops, moving for wages; which guesses matter most | the stop rule below | |
-| 4 | Open in 1600, nothing tuned | how far off is told, row by row | |
-| 5 | Open in 1400, nothing tuned. Waiting there: exports (Q-096 (Why so little is exported)), 1400 to 1450 (Q-098 (Plague and trade)), when a district is a town (Q-101 (When is a district a town)) | the same; what is rough is said on screen | parked |
-| 6 | Fold the layers into one file, one full run, then maps never seen | nearer history than R-086 (Britain's opening) | |
-| 7 | To 1913 ([guide](reviews/2027-01-01-sourcing-1700-1913.md)): births that fall, clean water, steel, grain and meat from America, electric motors, clerks by trade; then 2000 | ranges to 1911 from the Bank's workbook | |
+| 1 Pay | each lives on their own pay; rents by date; relief as parishes gave | work nears history, hunger kills almost nobody | rules built (D-125 (Each lives on their own pay), D-126 (Relief to the hungry, as given)); 50 years on 8 maps to do |
+| 2 The crown | its debt, court and offices are paid where they were, in London (D-129 (The crown spends in London)) | London holds its share once relief is cut | **now** |
+| 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | next |
+| 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | |
+| 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | |
+| 6 Capital and factories | owners build elsewhere; mills grow large; canals and railways | the stop rule below | |
+| 7 After 1870 | small families, grain from America, steel, electric motors, clerks | ranges to 1911 from the Bank's workbook ([guide](reviews/2027-01-01-sourcing-1700-1913.md)) | |
 
-**Stop rule, step 3:** people on the land must come to 39% or less by 1870, from 57. If all the later
-changes together cannot do that, tuning is over and the way people choose between farm and town
-work is rebuilt.
+**In the app** once parts 1 and 2 hold together. **No new goods** until part 4 is done.
+
+## Then: tuning and older worlds (D-102 (Eight-step tuning plan), D-117 (1700 to 1870 first))
+
+No run over 170 years before the last row.
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| 1 | 1700 to 1750 after part 5, 8 maps; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did |
+| 2 | 1750 to 1870 after part 6: wheat and cotton by date; which guesses matter most | the stop rule |
+| 3 | Open in 1600, nothing tuned | how far off is told, row by row |
+| 4 | Open in 1400, nothing tuned. Waiting there: exports (Q-096 (Why so little is exported)), 1400 to 1450 (Q-098 (Plague and trade)) | the same; what is rough is said on screen |
+| 5 | Fold the layers into one file, one full run, then maps never seen | nearer history than R-086 (Britain's opening) |
+
+**Stop rule:** people on the land must come to 39% or less by 1870, from 57. If parts 1 to 6 together
+cannot do that, we stop and think again before any tuning.
 
 **Held runs:** [run_queue.txt](run_queue.txt).
 
 ## Next: one world for all eras
 
-1. What step 6 passes goes into one pack that runs from 1400, with its guesses counted before and
+1. What the last step passes goes into one pack that runs from 1400, with its guesses counted before and
    after (`tools/guesses.py`, D-060 (Calibrate, do not fit)).
 2. Maps 101 to 116, Finland, Spain and `trials/checks/`, none of them tuned on.
 3. The 1850 pack retires; switches that failed are deleted (`labour.crowd_by_ground` first).
@@ -45,7 +58,7 @@ Not started, or stopped part way. The old roadmap has each in full.
   orchards and root crops; building styles by culture; winters by region.
 - **The Age of Sail,** 1450 to 1820: `trials/age_of_sail.toml` has the fluit, canals and naval stores.
   Left: judge it, a colonial good, patrols and convoys, and their pictures.
-- **After 1870:** benchmarks to 2000, falling births, money that follows output, later farming.
+- **After 1913:** benchmarks to 2000, later farming.
 - **Beyond coastal Europe:** W1 archipelagos and water first, W2 air, W3 outside markets by land
   and air, W4 service cities.
 - **Families,** stage 3: callings, church and university ([primer](primers/families.md)).

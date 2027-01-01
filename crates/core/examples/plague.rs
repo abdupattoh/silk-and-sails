@@ -24,7 +24,7 @@ fn run(mut c: Config, map: u64, years: u64) -> [Sums; 4] {
         sick.resize(w.settlements.len(), None);
         for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none()) {
             let people = f64::from(t.population);
-            let within = t.townsfolk(&w.config.recipes) * w.head();
+            let within = w.townsfolk(s) * w.head();
             let size = [1000.0, 2500.0, 10_000.0].iter().filter(|&&n| within >= n).count();
             if people > 0.0 {
                 sums[size][0] += 1.0 / 365.0;

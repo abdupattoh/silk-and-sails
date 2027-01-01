@@ -1,10 +1,12 @@
 //! Taxes and lords. Coin households do not need is taxed at three levels. A
 //! town's rate pays its own public posts; its lord takes a levy; the realm's
-//! takings return as relief to hungry towns, or else go to the lords, who buy
+//! takings return as relief to hungry towns, pay its debt and offices in the
+//! capital, or else go to the lords, who buy
 //! luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
 use crate::books::Holder;
+use crate::config::by_line;
 use crate::stock_days;
 use crate::{daily_use, World};
 
@@ -316,6 +318,7 @@ impl World {
         }
         self.treasury += realm;
         self.relieve(realm * tax.relief_share);
+        self.pay_capital(realm);
         self.fund_posts();
         self.build_works();
         // The rest of the day's takings, and anything left over, to the lords.
@@ -373,6 +376,24 @@ impl World {
                 }
             }
         }
+    }
+
+    /// Out of what the realm took today, interest to the owners of its capital
+    /// and pay for its court and offices there, as far as its purse goes.
+    fn pay_capital(&mut self, taken: f64) {
+        let (Some(crown), Some(seat)) = (&self.config.crown, self.lords.first().map(|l| l.seat)) else { return };
+        let year = self.year();
+        let share = |dated: &[(i64, f64)]| by_line(dated, year).unwrap_or(0.0);
+        let (interest, offices) = (taken * share(&crown.interest), taken * share(&crown.offices));
+        let purse = self.treasury.max(0.0);
+        // Nobody is paid where nobody lives. Who lent is paid first.
+        if self.settlements[seat].population == 0 {
+            return;
+        }
+        let interest = interest.min(purse);
+        let offices = offices.min(purse - interest);
+        self.hand(Holder::Realm, Holder::Households(seat), interest + offices);
+        self.to_owners(seat, interest);
     }
 
     /// The owners give to those with next to nothing.
@@ -465,5 +486,30 @@ impl World {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::config::Crown;
+    use crate::{Config, World};
+
+    #[test]
+    fn the_crown_pays_in_its_capital_and_makes_no_coin() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.crown = Some(Crown { interest: vec![(1300, 0.0), (1500, 0.5)], offices: vec![(1400, 0.5)] });
+        let mut w = World::new(c);
+        let (seat, year) = (w.lords[0].seat, w.year());
+        assert_eq!(year, 1400);
+        w.treasury = 100.0;
+        let (before, held) = (w.total_money(), w.settlements[seat].household_cash);
+        w.pay_capital(80.0);
+        // A quarter as interest and half for the offices.
+        assert!((w.settlements[seat].household_cash - held - 60.0).abs() < 1e-9);
+        assert!((w.treasury - 40.0).abs() < 1e-9 && (w.total_money() - before).abs() < 1e-6);
+        // It pays no more than it has.
+        w.pay_capital(1000.0);
+        assert!(w.treasury.abs() < 1e-9);
     }
 }

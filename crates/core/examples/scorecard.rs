@@ -62,7 +62,7 @@ const FIGURES: [(&str, &str); 28] = [
     ("largest town, thousands", ""),
     ("largest town, share of all people", "%"),
     ("grain price between towns, p90 over p10", "x"),
-    ("in those of 5,000 that opened as towns", "%"),
+    ("in towns of 5,000, villages told apart", "%"),
     // Plague comes in waves, which the last years alone mostly miss.
     ("sickness, calamity, all years since last", ""),
 ];
@@ -395,7 +395,7 @@ fn main() {
         }
         let history = sim_core::history::benchmarks().iter().filter_map(|b| {
             let name = AS_IN_HISTORY.iter().find(|x| x.0 == b.id)?.1;
-            let name = if b.id == "towns" && opens == TOWNS_BY_RANK { "in those of 5,000 that opened as towns" } else { name };
+            let name = if b.id == "towns" && opens == TOWNS_BY_RANK { "in towns of 5,000, villages told apart" } else { name };
             let band = sim_core::history::along(&b.sets.get(&arms[0].scenery.assets)?.bands, (opens + *years as i64) as f64)?;
             // What is told against the start is against that of this world.
             let base = b.base_for(&arms[0].scenery);

@@ -303,7 +303,7 @@ const PLACES: [(&str, &str); 42] = [
     ("StoreWorks", "investment.stores"), ("RoomWorks", "investment.room"), ("Houses", "service.houses"), ("Service", "service"),
     ("Post", "service.post"), ("Store", "store"), ("Policies", "policies"), ("Market", "market"),
 ];
-const MORE_PLACES: [(&str, &str); 2] = [("Bond", "policies.bonds"), ("Event", "event")];
+const MORE_PLACES: [(&str, &str); 4] = [("Bond", "policies.bonds"), ("Event", "event"), ("Crown", "crown"), ("Countryside", "countryside")];
 
 /// Every setting there is, as a pack writes it. Names, pictures and parts that
 /// only hold others are left out.

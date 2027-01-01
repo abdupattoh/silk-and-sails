@@ -110,6 +110,9 @@ impl World {
     /// People of each place, less those out on the farmsteads, who do not live in
     /// the town.
     fn within(&self, farmsteads: &[Farmstead]) -> Vec<f64> {
+        if self.config.countryside.is_some() {
+            return (0..self.settlements.len()).map(|s| if self.settlements[s].outside.is_none() { self.townsfolk(s) } else { 0.0 }).collect();
+        }
         let mut within: Vec<f64> = self.settlements.iter().map(|t| if t.outside.is_none() { f64::from(t.population) } else { 0.0 }).collect();
         for f in farmsteads {
             within[f.town] -= f.people;
@@ -119,8 +122,12 @@ impl World {
 
     /// Share of all people in towns of 5,000 and more, counting only the places
     /// that opened as towns. A village is a district of many, and its craftsmen no
-    /// one town (Q-101).
+    /// one town (Q-101). With `[countryside]` every place counts, as the villages
+    /// of a district are told from its town.
     pub fn in_opening_towns(&self) -> f64 {
+        if self.config.countryside.is_some() {
+            return self.places_of_people(0).urban;
+        }
         let (within, head) = (self.within(&self.farmsteads()), self.head());
         let all: f64 = self.settlements.iter().filter(|t| t.outside.is_none()).map(|t| f64::from(t.population)).sum();
         within.iter().take(self.config.map.towns_at_opening()).filter(|&&n| n * head >= TOWN).sum::<f64>() / all.max(1.0)

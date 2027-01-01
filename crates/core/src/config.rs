@@ -86,6 +86,14 @@ pub struct Config {
     /// What owners build with spare coin. Without it, they build nothing.
     #[serde(default)]
     pub investment: Option<Investment>,
+    /// What is done in the villages about a place and not in a town. Without it,
+    /// all who do not work the land live in the town itself.
+    #[serde(default)]
+    pub countryside: Option<Countryside>,
+    /// What the realm pays for where it sits. Without it, all it takes goes to
+    /// relief and the lords.
+    #[serde(default)]
+    pub crown: Option<Crown>,
     /// Work that is bought on the spot and cannot be stored or carried.
     #[serde(rename = "service", default)]
     pub services: Vec<Service>,
@@ -188,21 +196,26 @@ fn evenly(dated: &[(i64, f64)], year: i64) -> Option<f64> {
     dated.last().map(|x| x.1)
 }
 
+/// What dated readings give for a year: a straight line from one to the next, and
+/// level outside them.
+pub(crate) fn by_line(dated: &[(i64, f64)], year: i64) -> Option<f64> {
+    let &(first, start) = dated.first()?;
+    if year <= first {
+        return Some(start);
+    }
+    for pair in dated.windows(2) {
+        let ((from, a), (to, b)) = (pair[0], pair[1]);
+        if year < to {
+            return Some(a + (b - a) * (year - from) as f64 / (to - from) as f64);
+        }
+    }
+    dated.last().map(|x| x.1)
+}
+
 impl Ownership {
     /// The share of what land earns that goes as tithe and great owners' rent.
     pub fn tithe_in(&self, year: i64) -> f64 {
-        let dated = &self.tithe_by_year;
-        let Some(&(first, share)) = dated.first() else { return self.tithe };
-        if year <= first {
-            return share;
-        }
-        for pair in dated.windows(2) {
-            let ((from, a), (to, b)) = (pair[0], pair[1]);
-            if year < to {
-                return a + (b - a) * (year - from) as f64 / (to - from) as f64;
-            }
-        }
-        dated.last().map_or(share, |x| x.1)
+        by_line(&self.tithe_by_year, year).unwrap_or(self.tithe)
     }
 }
 
@@ -825,6 +838,35 @@ pub struct Tax {
     /// Coin a head a day the realm takes from those who have it, rich or not.
     #[serde(default)]
     pub poll: f64,
+}
+
+/// Who lives in the villages of a district and who in its town, by trade. Those on
+/// the land live out in any case. Who serves, builds or owns is shared between
+/// village and town in step with the trades. A place that opened as a town keeps
+/// all its crafts within.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Countryside {
+    /// Trades carried on in villages, by recipe.
+    pub trades: Vec<String>,
+    /// Improvements that gather such a trade into mills, whose hands live in town.
+    #[serde(default)]
+    pub mills: Vec<String>,
+}
+
+/// What the realm pays for in its capital, the largest town as the world opens.
+/// Shares of all it takes, by year: a straight line from one reading to the next,
+/// and level outside them. What is left goes the way it did, for soldiers and
+/// sailors among others.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Crown {
+    /// Interest on its debt, to those with means in the capital.
+    #[serde(default)]
+    pub interest: Vec<(i64, f64)>,
+    /// The court and the offices of state, to the capital's people.
+    #[serde(default)]
+    pub offices: Vec<(i64, f64)>,
 }
 
 /// Something a town builds once, out of its own purse.
@@ -2114,6 +2156,21 @@ impl Config {
             }
             if !([o.capital_share, o.land_rent, o.tithe, o.tithe_at_home].iter().all(|x| (0.0..=1.0).contains(x)) && o.land_rent + o.tithe <= 1.0) {
                 return Err("ownership: capital_share, land_rent, tithe and tithe_at_home must be from 0 to 1, rent and tithe together no more".into());
+            }
+        }
+        if let Some(c) = &self.countryside {
+            if let Some(name) = c.trades.iter().find(|n| self.recipes.iter().all(|r| r.name != **n)) {
+                return Err(format!("countryside: unknown trade {name}"));
+            }
+            if let Some(name) = c.mills.iter().find(|n| self.recipes.iter().flat_map(|r| &r.upgrades).all(|u| u.name != **n)) {
+                return Err(format!("countryside: unknown improvement {name}"));
+            }
+        }
+        if let Some(c) = &self.crown {
+            for dated in [&c.interest, &c.offices] {
+                if dated.windows(2).any(|p| p[0].0 >= p[1].0) || dated.iter().any(|x| !(0.0..=1.0).contains(&x.1)) {
+                    return Err("crown: interest and offices need their years in order, and shares from 0 to 1".into());
+                }
             }
         }
         if let Some(v) = &self.investment {

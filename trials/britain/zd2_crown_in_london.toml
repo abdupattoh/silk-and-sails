@@ -1,0 +1,19 @@
+# The crown pays its debt and its offices in London (D-129, part 2 of the roadmap). Lay over zd_fish_as_caught.toml.
+#
+# Shares of all the realm takes. Interest: what was paid over what was received, each for the ten years around
+# the date, worked out from [ref: boe-millennium, sheet A27], so that one year of war does not set it.
+# Receipts and not spending, as the realm here spends what it takes and cannot borrow.
+# Offices and court: on average just under £1 million a year after 1689, and near £1.5 million by the 1780s
+# [ref: brewer-1989], over receipts of £4.7 million about 1700 and £12.6 million about 1780.
+# Guesses: that all of it was paid in London, where most lenders lived but not all; level after 1780 for offices.
+# The rest, for army and navy, still goes over the whole land by heads, though much of the navy's was spent
+# on the Thames: no share found. So London gets too much on one side and too little on the other.
+#
+# What it takes here is 6.0% of income (map 1, seventh year); England's was £4.2 of £68.8 million in 1700 [ref:
+# boe-millennium, sheets A27 and A9], also 6%.
+#
+# Set before any run (D-060). Foreseen: London back from 6.2% of people toward 8; its people better fed;
+# services up by a point at most; owners in London richer, and coin lying idle with them.
+[crown]
+interest = [[1700, 0.24], [1710, 0.40], [1720, 0.49], [1730, 0.39], [1740, 0.34], [1750, 0.40], [1760, 0.43], [1770, 0.44], [1780, 0.53], [1790, 0.54], [1800, 0.51], [1810, 0.36], [1820, 0.50], [1830, 0.54], [1840, 0.56], [1850, 0.49], [1860, 0.40], [1870, 0.38]]
+offices = [[1700, 0.21], [1780, 0.12]]

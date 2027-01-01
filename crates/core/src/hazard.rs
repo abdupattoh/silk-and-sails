@@ -297,7 +297,7 @@ impl World {
         let event = &self.config.events[kind];
         for &s in open.iter().filter(|&&s| s != first) {
             let place = &self.settlements[s];
-            let people = place.townsfolk(&self.config.recipes) * self.head();
+            let people = self.townsfolk(s) * self.head();
             let Some(terms) = event.waves.iter().rev().find(|w| people >= w[0]) else { continue };
             let mut lot = Rng::keyed(self.luck, &[self.day, kind as u64, STRUCK, s as u64]);
             if place.population > 0 && lot.unit() < terms[if place.harbour { 2 } else { 1 }] {
