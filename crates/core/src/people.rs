@@ -363,12 +363,18 @@ impl World {
                 .collect();
             let all: f64 = heard.iter().map(|x| x.2).sum();
             let mut ways: Vec<(f64, usize, Option<(usize, u32)>)> = Vec::new();
-            for (k, g) in self.settlements[from].groups[..workers].iter().enumerate().filter(|(_, g)| g.people > 0.0) {
-                ways.push((g.people * abroad, k, None));
-                // Who earns next to nothing answers no more than tenfold pay would.
-                for &(to, days, weight) in heard.iter().filter(|x| x.0 != from && hope[x.0] > g.earns) {
-                    let gap = (hope[to] / g.earns.max(hope[to] / 10.0)).ln();
-                    ways.push((g.people * m.answer * review * gap * weight / all.max(1e-9), k, Some((to, days))));
+            let groups = &self.settlements[from].groups[..workers];
+            let people: f64 = groups.iter().map(|g| g.people).sum();
+            ways.extend(groups.iter().enumerate().map(|(k, g)| (g.people * abroad, k, None)));
+            // How many go is by how much better the one place pays than the other, like for like, as it was measured.
+            for &(to, days, weight) in heard.iter().filter(|x| hope[x.0] > hope[from]) {
+                // Next to no pay at home counts as a tenth of what is hoped for.
+                let gap = |own: f64| (hope[to] / own.max(hope[to] / 10.0)).ln().max(0.0);
+                let going = people * m.answer * review * gap(hope[from]) * weight / all.max(1e-9);
+                // Who goes is by how much each stands to gain.
+                let gain: f64 = groups.iter().map(|g| g.people * gap(g.earns)).sum();
+                if gain > 0.0 {
+                    ways.extend(groups.iter().enumerate().map(|(k, g)| (going * g.people * gap(g.earns) / gain, k, Some((to, days)))));
                 }
             }
             let total: f64 = ways.iter().map(|x| x.0).sum();

@@ -7,3 +7,4 @@ trials/britain/zc_relief_as_england_gave.toml
 trials/britain/zd_fish_as_caught.toml
 trials/britain/zd2_crown_in_london.toml
 trials/britain/ze_town_and_country.toml
+trials/britain/zg_merchants_for_coin.toml

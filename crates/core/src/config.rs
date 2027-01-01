@@ -849,8 +849,8 @@ pub struct Tax {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Moving {
-    /// Share of a trade's people who leave in a year for each unit of the
-    /// logarithm of hope over their own pay.
+    /// Share of a place's workers who leave in a year for each unit of the
+    /// logarithm of hope there over hope at home. The worst paid go first.
     pub answer: f64,
     /// Share of all who leave the country in a year, by year.
     #[serde(default)]

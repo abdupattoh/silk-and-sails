@@ -82,6 +82,8 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 
 Raised at v0.30.481 by R-122. First asked as why owners' coin lies idle. **It does not (v0.30.483):** owners hold 2 to 10 days of income. What grows is merchants' coin and markets' debt to them, and coin abroad: D-132 (Merchants sell for coin).
 
+**Coin abroad (v0.30.484).** `examples/abroad.rs`, map 1, year 7: sold, 10,582 coin a day; bought, 12,806 at the market's own prices, which is rough, as prices move within the day; the coin counted leaves at 610 a day. Home prices against usual: cloth 44 of 147, wool 38 of 146, clothes 72 of 208, grain 3.3 of 6. Coin leaves, prices fall, and the same cloth buys less silk. In history trade balanced, 3,199 in and 3,192 out [ref: boe-millennium, sheet A38]. To look at before part 6: too many on pasture, or cloth too quick to make, for 1700.
+
 ### Q-109 (Who kept the poor)
 
 Raised at v0.30.477 by R-116 and R-118: hunger returns as soon as people live on their own pay. Wanted: poor relief by amount and date, from parish returns. See also Q-087 (Relief before the Poor Law).

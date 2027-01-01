@@ -28,6 +28,17 @@ fn main() {
             ];
             println!("{year:<6}{}", held.map(|(name, x): (&str, f64)| format!("{name} {:.1}%", 100.0 * x / all)).join("  "));
             let first = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
+            // What draws people, pay over all who work times the chance of a place, and what is found there.
+            let mut draw = [[0.0f64; 4]; 2];
+            for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
+                let x = &mut draw[usize::from(s != first)];
+                let n = f64::from(t.population);
+                let served = &t.groups[t.sites.len()..w.owners(s).unwrap_or(t.groups.len())];
+                let (pay, heads) = served.iter().fold((0.0, 0.0), |a, g| (a.0 + g.earns * g.people, a.1 + g.people));
+                *x = [x[0] + w.hope(s) * n, x[1] + n, x[2] + pay, x[3] + heads];
+            }
+            let show = |x: [f64; 4]| format!("hope {:.2}, services pay {:.2}", x[0] / x[1].max(1e-9), x[2] / x[3].max(1e-9));
+            println!("{year:<6}first: {}; rest: {}", show(draw[0]), show(draw[1]));
             for (name, here) in [("first", true), ("rest", false)] {
                 let mut sums = [[0.0f64; 3]; 2];
                 for (s, t) in w.settlements.iter().enumerate().filter(|(s, t)| t.outside.is_none() && (*s == first) == here) {

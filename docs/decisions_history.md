@@ -12,7 +12,7 @@ v0.30.483. Found while asking why needs went unmet once the crown paid London's 
 
 ### D-131 (Moving for hope of pay)
 
-v0.30.482. Part 4 of D-128 (The plan for 1700 to 1913), from Q-106 (Who moves, and why) and the critique's third trap. The old rule compared the mean pay of workshops, left servants and porters out, and spread newcomers over every trade, owners and farms too. Now they leave one trade and enter another. Since newcomers are no owners, the owners of a place are counted where they were supposed to be 15%. `answer` is set by two sources and not by what comes of it. Left out: who marries where; who goes home, as the 8,000 are net; age, as our people have none.
+v0.30.482. Part 4 of D-128 (The plan for 1700 to 1913), from Q-106 (Who moves, and why) and the critique's third trap. The old rule compared the mean pay of workshops, left servants and porters out, and spread newcomers over every trade, owners and farms too. Now they leave one trade and enter another. Since newcomers are no owners, the owners of a place are counted where they were supposed to be 15%. `answer` is set by two sources and not by what comes of it. **Put right after R-124 (v0.30.484):** each trade's own pay was set against the mean pay elsewhere, so London's servants left for villages where servants earn no more. The figure behind `answer` is a labourer's pay in one place against a labourer's in another, so how many go is now by place against place, and own pay says only who goes first. Left out: who marries where; who goes home, as the 8,000 are net; age, as our people have none.
 
 ### D-130 (Villages told from their town)
 
