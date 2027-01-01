@@ -6,6 +6,12 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-133 (Merchants order cargoes from abroad)
+
+v0.30.486. From asking why cloth is cheap (Q-110). `examples/prices.rs` splits each price into usual price, scarcity and a place's coin. **More coin does not help:** with 200 or 400 coin a head at the opening for 80, cloth stayed at 38 of 147 and as much coin left. Our coin is some 24 days of income where England's in 1700 was 57, 10.75 of 68.8 million pounds [ref: boe-millennium, sheets A22 and A9]; that gap is left open. What is wrong is that home goods lie at three times what markets aim for, and goods from abroad at a fifth, with full stores overseas.
+
+**Measured (R-128): worse,** so it stays off. Merchants have too little coin to order with, and what they spend abroad they no longer spend on home goods.
+
 ### D-132 (Merchants sell for coin)
 
 v0.30.483. Found while asking why needs went unmet once the crown paid London's owners (Q-110). `examples/owners.rs` shows who holds all coin: households 33% in the second year and 15 in the tenth, warehouses 0 and then 24, town markets 4 and then 9 in debt. The warehouses' coin and the markets' debt are the same coin: merchants sold to a market that borrowed to buy, prices fell, they bought back. Losses of a market are made good by its households. So they now sell only for coin the market holds.
@@ -14,7 +20,7 @@ v0.30.483. Found while asking why needs went unmet once the crown paid London's 
 
 v0.30.482. Part 4 of D-128 (The plan for 1700 to 1913), from Q-106 (Who moves, and why) and the critique's third trap. The old rule compared the mean pay of workshops, left servants and porters out, and spread newcomers over every trade, owners and farms too. Now they leave one trade and enter another. Since newcomers are no owners, the owners of a place are counted where they were supposed to be 15%. `answer` is set by two sources and not by what comes of it. **Put right after R-124 (v0.30.484):** each trade's own pay was set against the mean pay elsewhere, so London's servants left for villages where servants earn no more. The figure behind `answer` is a labourer's pay in one place against a labourer's in another, so how many go is now by place against place, and own pay says only who goes first. Left out: who marries where; who goes home, as the 8,000 are net; age, as our people have none.
 
-**Foreseen before the run to 1750 (R-127, 4 maps):** with the rule London ends below 11% of people but no lower than without it, as from about the fifth year it pays better; hunger deaths stay lower. Without or with it: coin abroad levels off near half of all coin, where the markets' purses are full, and bought goods then grow scarce; towns of 5,000 rise little above 16%, for 21 in history, as cloth is too cheap to draw hands.
+**Foreseen before the run to 1750 (R-127, 4 maps):** with the rule London ends below 11% of people but no lower than without it, as from about the fifth year it pays better; hunger deaths stay lower. Without or with it: coin abroad levels off near half of all coin, where the markets' purses are full, and bought goods then grow scarce; towns of 5,000 rise little above 16%, for 21 in history, as cloth is too cheap to draw hands. **Came:** London fell to 5.1% for 8.2, so that failed; towns of 5,000 held 17.1% without the rule, as foreseen; coin abroad was not looked at.
 
 ### D-130 (Villages told from their town)
 

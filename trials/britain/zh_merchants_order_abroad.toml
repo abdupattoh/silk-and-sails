@@ -1,0 +1,14 @@
+# Merchants order cargoes from abroad (D-133, Q-110). Lay over zg_merchants_for_coin.toml.
+#
+# In the second year wine and groceries cost 29 in Lisbon, where the store was full, and 209 in our harbours; linen and
+# silk 86 and 609 (map 1, examples/prices.rs). Half of what England bought was brought, by small carriers who buy with
+# their own few coins: 286 of them had 1.4 units each. Our merchants could send only to another English town. The
+# overseas trade of the time was in the hands of merchants with capital and agents [ref: price-clemens-1987]. So a
+# merchant in a port now orders abroad whenever a good fetches 15% more than it costs there with the freight, the
+# same 15% as for all their trade, and no more than the same 20 days' use. No number is set: a yes or no.
+#
+# Set before any run (D-060). Foreseen: wine, groceries, linen and silk at 1 to 2 times their usual price for 4 to 5, and
+# brought in as much as England bought, or nearly; other needs met up by 5 points or more; London up, as it is the
+# greatest port; more coin abroad at first, as more is bought and no more sold.
+[merchants]
+from_abroad = true

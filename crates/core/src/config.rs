@@ -1048,6 +1048,10 @@ pub struct Dealing {
     /// credit as makers and carriers do.
     #[serde(default)]
     pub for_coin: bool,
+    /// They order from markets abroad too, whenever a good fetches enough more
+    /// here than it costs there with the freight, and sell it on for that gain.
+    #[serde(default)]
+    pub from_abroad: bool,
 }
 
 impl Export {

@@ -900,6 +900,12 @@ what = "Merchants sell to their town's market only for the coin it has."
 stands_for = "Corn factors and cloth merchants knew who was good for the money, and kept their goods from those who were not."
 basis = "engine"
 
+["merchants.from_abroad"]
+what = "Merchants in the ports order cargoes from markets abroad when they will sell at a gain."
+stands_for = "London houses with capital, and agents in Lisbon, Hamburg and the Indies who bought for them on commission."
+refs = ["price-clemens-1987"]
+basis = "broad"
+
 ["merchants.payout_days"]
 what = "How often merchants pay out."
 stands_for = "Merchants' households spent, built and married on the profits."

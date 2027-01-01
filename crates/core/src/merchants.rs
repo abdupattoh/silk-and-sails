@@ -47,17 +47,24 @@ impl World {
                 let town = &mut self.settlements[s];
                 town.merchants.usual[g] += (price - town.merchants.usual[g]) / rules.memory_days;
                 let (usual, held, daily) = (town.merchants.usual[g], town.merchants.stock[g], town.daily[g]);
+                let (on_sale, aim) = (town.stock[g], town.target[g]);
                 // A lot: a few days' use, so that no one day's dealing swings
                 // the price.
                 let lot = (daily * rules.lot_days).max(town.target[g] * 0.05);
-                if price < usual * rules.buy_below && (rules.buy_above_target <= 0.0 || town.stock[g] > town.target[g] * rules.buy_above_target) {
+                // What another cargo from abroad would cost here. Goods that always
+                // pay to bring are never dear against what they have lately cost.
+                let gains = rules.from_abroad && self.cheapest_abroad(s, g, rules.freight).is_some_and(|x| x.0 * rules.sell_above < price);
+                if gains && (self.day + s as u64).is_multiple_of(rules.order_days) {
+                    self.order_abroad(s, g, daily * rules.cargo_days - held);
+                }
+                if price < usual * rules.buy_below && (rules.buy_above_target <= 0.0 || on_sale > aim * rules.buy_above_target) {
                     let room = (daily * (rules.hold_days + self.built(s, |w| w.stock_days)) - held).max(0.0);
                     let cash = self.settlements[s].merchants.cash;
                     let (got, cost) = self.draw(s, g, lot.min(room), cash, true);
                     let m = &mut self.settlements[s].merchants;
                     m.cash -= cost;
                     m.stock[g] += got;
-                } else if price > usual * rules.sell_above {
+                } else if gains || price > usual * rules.sell_above {
                     if held > 1e-9 {
                         let coin = if rules.for_coin { self.settlements[s].market_cash.max(0.0) / price.max(1e-9) } else { f64::INFINITY };
                         let amount = lot.min(held).min(self.can_pay_for(s, g)).min(self.room_for(s, g)).min(coin);
@@ -80,6 +87,42 @@ impl World {
                 }
             }
         }
+    }
+
+    /// Where abroad a good comes cheapest delivered: that price, the market, the
+    /// freight of a unit of bulk, and the days.
+    fn cheapest_abroad(&self, to: usize, g: usize, rate: f64) -> Option<(f64, usize, f64, u32)> {
+        (0..self.settlements.len())
+            .filter(|&s| self.settlements[s].outside.is_some() && self.settlements[s].used[g] && self.for_sale(s, g) > 1e-6)
+            .filter_map(|s| {
+                let (carry, days) = self.carriage(to, s, rate)?;
+                let landed = (self.price(s, g) * self.ask() + carry * self.config.goods[g].bulk) / self.arriving(s, to).max(1e-9);
+                Some((landed, s, carry, days))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+    }
+
+    /// Has an agent abroad buy a cargo and send it, for coin in hand.
+    fn order_abroad(&mut self, to: usize, g: usize, wanted: f64) {
+        let Some(rate) = self.config.merchants.as_ref().map(|m| m.freight) else { return };
+        let Some((_, from, carry, days)) = self.cheapest_abroad(to, g, rate) else { return };
+        let wanted = (wanted - self.coming(to, g)).min(self.for_sale(from, g));
+        let (cash, freight) = (self.settlements[to].merchants.cash.max(0.0), carry * self.config.goods[g].bulk);
+        // So much that the freight can be paid as well.
+        let price = self.price(from, g) * self.ask();
+        let wanted = wanted.min(cash / (price + freight).max(1e-9));
+        if wanted <= 1e-6 {
+            return;
+        }
+        let (got, cost) = self.draw(from, g, wanted, cash - freight * wanted, false);
+        if got <= 0.0 {
+            return;
+        }
+        let fee = freight * got;
+        self.settlements[to].merchants.cash -= cost + fee;
+        let sound = got * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
+        self.totals.spoiled[g] += got - sound;
+        self.send(Shipment { from, to, good: g, amount: sound, arrives: 0, stored: true, days, fee, by: Carrier::Waiting, tithe: false });
     }
 
     /// Orders up to `wanted` units from other towns' warehouses, where they come
@@ -129,5 +172,31 @@ impl World {
                 self.totals.spoiled[g] += lost;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Config, World};
+
+    #[test]
+    fn merchants_order_abroad_for_gain_and_make_no_coin() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        let mut w = World::new(c);
+        // A good that some market abroad sells and a town that ships reach.
+        let ways = |w: &World| {
+            (0..w.settlements.len())
+                .filter(|&s| w.settlements[s].outside.is_none())
+                .flat_map(|s| (0..w.config.goods.len()).map(move |g| (s, g)))
+                .find(|&(s, g)| w.cheapest_abroad(s, g, 0.05).is_some())
+        };
+        let (s, g) = ways(&w).unwrap();
+        w.settlements[s].household_cash -= 1000.0;
+        w.settlements[s].merchants = super::Merchants { cash: 1000.0, stock: vec![0.0; w.config.goods.len()], usual: vec![1.0; w.config.goods.len()], stake: 1000.0 };
+        let coin = w.total_money();
+        w.order_abroad(s, g, 5.0);
+        assert!(w.coming(s, g) > 0.0 && w.settlements[s].merchants.cash >= 0.0);
+        assert!((w.total_money() - coin).abs() < 1e-6);
     }
 }

@@ -229,6 +229,11 @@ since = "v0.30.483"
 why = "D-132"
 
 [[setting]]
+key = "merchants.from_abroad"
+since = "v0.30.486"
+why = "D-133"
+
+[[setting]]
 key = "countryside.trades"
 since = "v0.30.481"
 why = "D-130"

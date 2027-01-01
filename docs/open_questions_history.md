@@ -84,6 +84,8 @@ Raised at v0.30.481 by R-122. First asked as why owners' coin lies idle. **It do
 
 **Coin abroad (v0.30.484).** `examples/abroad.rs`, map 1, year 7: sold, 10,582 coin a day; bought, 12,806 at the market's own prices, which is rough, as prices move within the day; the coin counted leaves at 610 a day. Home prices against usual: cloth 44 of 147, wool 38 of 146, clothes 72 of 208, grain 3.3 of 6. Coin leaves, prices fall, and the same cloth buys less silk. In history trade balanced, 3,199 in and 3,192 out [ref: boe-millennium, sheet A38]. To look at before part 6: too many on pasture, or cloth too quick to make, for 1700.
 
+**What keeps home goods cheap (v0.30.486).** `examples/prices.rs`, map 1, year 7. Of what was wanted, had: clothes 85%, tools 88, shoes 77, salt 74, and all the rest was short for want of coin; wine and groceries 44%, linen and silk 54, short by half for want of goods. Households spent some 110,000 coin a day, 32,000 of it on those two; some 9,000 reached the sellers abroad. All merchants of the ports open with about 85,000 coin (15 a head, and no more than 1.25 times that is kept), which over 40 days out and home pays for some 2,000 a day, home trade included. So letting them order (D-133 (Merchants order cargoes from abroad)) could not fill the gap, and made needs worse. Next: the merchants' capital of 1700 from a source, before the rule is judged again.
+
 ### Q-109 (Who kept the poor)
 
 Raised at v0.30.477 by R-116 and R-118: hunger returns as soon as people live on their own pay. Wanted: poor relief by amount and date, from parish returns. See also Q-087 (Relief before the Poor Law).
@@ -150,6 +152,8 @@ v0.30.466, from the runs behind the charts: births [ref: wrigley-schofield-1981]
 | 1800–70 | 37.5 | 23.6 | 13.9 |
 
 Our fed towns have 35 births and 25.5 ordinary deaths always, 9.5 apart before plague and hunger. England was 4.9 apart on the mean of 1541 to 1750, all deaths counted. So numbers were held by fewer births as much as by more deaths, as people who earned little married late or never, and ours have no such brake. The tie is not two slow drifts alone: changes over ten years go together too (r 0.53 on the land, 0.57 in crafts). Pay at half its level of 1400 to 1409 went with 29 to 30 births, and the slope is 15 to 20 births for pay doubled from that level; from 1600 on alone it is weaker, 6 to 15. After 1750 the tie is gone or turned round. **It does not explain 1400 to 1450** (Q-098 (Plague and trade)): pay was then at its best and England still shrank.
+
+**Foreseen before the run from 1700 to 1750 with births that follow pay (R-129, 4 maps):** 29 to 32 born in 1,000 for 34, as pay buys less than in 1400, and people 1.15 to 1.28 times for 1.34, where England had 1.13. London and towns as before.
 
 ### Q-102 (Births before the registers)
 

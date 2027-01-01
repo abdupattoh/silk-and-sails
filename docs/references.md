@@ -116,6 +116,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | Id | Study | What we take from it | Used by |
 | --- | --- | --- | --- |
 | `harris-todaro-1970` | John R. Harris and Michael P. Todaro, 'Migration, Unemployment and Development: A Two-Sector Analysis', American Economic Review 60 (1970), 126-142. | People leave the land for the pay they expect in town, which is the wage times the chance of work, so that they go on coming while many there have none. | [formulas.md](../docs/formulas.md) |
+| `price-clemens-1987` | Jacob M. Price and Paul G. E. Clemens, 'A Revolution of Scale in Overseas Trade: British Firms in the Chesapeake Trade, 1675-1775', Journal of Economic History 47 (1987), 1-43. | The tobacco trade passed from many small traders to few large houses with capital and credit. | [trials/britain/zh_merchants_order_abroad.toml](../trials/britain/zh_merchants_order_abroad.toml); setting `merchants.from_abroad` |
 | `wells-riley` | William Wells, Airborne Contagion and Air Hygiene (1955); Edward Riley and others, 'Airborne spread of measles in a suburban elementary school', American Journal of Epidemiology 107 (1978). | Chance of catching = 1 - exp(-exposure). Made for air and not for fleas: only the form is used. | [crates/core/src/hazard.rs](../crates/core/src/hazard.rs); [formulas.md](../docs/formulas.md); [trials/deaths/i_plague_by_load.toml](../trials/deaths/i_plague_by_load.toml) |
 
 ## Wanted
@@ -156,6 +157,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `pfister-2022` | Ulrich Pfister, 'Economic growth in Germany, 1500-1850', Journal of Economic History 82 (2022). | not seen | People, towns and work in Germany by half century, for Central Europe as a check on the engine (D-077) |
 | `poll-tax-1377` | The poll tax of 1377, in Alan Dyer, 'Ranking lists of English medieval towns', The Cambridge Urban History of Britain, volume 1 (2000), 747-770. | from a search summary only | The ranking lists themselves, for how many towns of each size there were about 1400 (Q-083). A free copy was not looked for beyond one search |
 | `poos-1991` | L. R. Poos, A Rural Society after the Black Death: Essex 1350-1525 (Cambridge, 1991). | not seen | How many lived in Essex villages from year to year, and what births and deaths in the country he draws from them, for Q-098 |
+| `price-clemens-1987` | Jacob M. Price and Paul G. E. Clemens, 'A Revolution of Scale in Overseas Trade: British Firms in the Chesapeake Trade, 1675-1775', Journal of Economic History 47 (1987), 1-43. | from memory, to be checked | The paper, for how large a house's cargoes were and what share of trade went on commission |
 | `rackham-woodland` | Oliver Rackham on the woods of England, as given by a woodland handbook. [Link](https://conservationhandbooks.com/?p=2161) | as another study gives it | The figure for 1350 in Rackham's Ancient Woodland or Trees and Woodland in the British Landscape, for the terrain of the British region (Q-083) |
 | `salaman-1949` | Redcliffe Salaman, The History and Social Influence of the Potato (Cambridge, 1949). | not seen | Potatoes eaten a head in England by date, 1700 to 1850 (D-083) |
 | `sharp-2010` | Paul Sharp, '1846 and all that: the rise and fall of British wheat protection in the nineteenth century', Agricultural History Review 58 (2010), 76-94. [Link](https://www.bahs.org.uk/AGHR/ARTICLES/58_1_4_Sharp.pdf) | not seen | The printed version, as its figures may differ from the thesis's (Q-086) |
@@ -172,4 +174,4 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 389 settings, 21 are from sources, 5 have a source they do not fit yet, 81 rest on general knowledge, 242 are guesses, and 40 are devices of the model.
+Of 390 settings, 21 are from sources, 5 have a source they do not fit yet, 82 rest on general knowledge, 242 are guesses, and 40 are devices of the model.
