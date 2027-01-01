@@ -1,4 +1,4 @@
-Version: v0.30.508
+Version: v0.30.509
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -169,7 +169,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (363). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (364). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -425,6 +425,7 @@ Not here, but in llm/silk-and-sails-records.txt (363). They exist, and are not m
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zq_rents_in_london.toml
   trials/britain/zr_shops_keep_what_they_use.toml
+  trials/britain/zs_legal_quays.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -2445,6 +2446,10 @@ pub struct Traders {
     /// owners of the town they lie in.
     #[serde(default)]
     pub ships_keep_a_load: bool,
+    /// Goods may go to and come from abroad only at this many harbours, the
+    /// largest as the world opens. 0 leaves it to them all.
+    #[serde(default)]
+    pub legal_ports: usize,
     /// Coin that leaves a town's purses for its carriers as the world opens is
     /// taken off what its prices are measured against.
     #[serde(default)]
@@ -5831,7 +5836,7 @@ pub fn calling_of(w: &World, s: usize, k: usize) -> Calling {
 //! settle good land by water. They pay for the road, build their own houses and
 //! set up their own workshops, so no coin appears or vanishes.
 
-use crate::{Config, beats, industries, name, reserve, targets, Report, Routes, Settlement, Site, World};
+use crate::{opening::only_by, Config, beats, industries, name, reserve, targets, Report, Routes, Settlement, Site, World};
 
 impl World {
     /// Each large enough town may send a party out; hungry ones sooner.
@@ -6062,6 +6067,8 @@ impl World {
             .iter()
             .map(|t| Routes::new(&self.map, &sites, t, &self.config.roads, km).farther(&away))
             .collect();
+        let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
+        only_by(&mut self.routes, self.legal.as_deref(), &abroad, towns);
         for (m, _) in self.config.transports.iter().enumerate().filter(|(_, t)| t.quay) {
             for (s, town) in self.settlements.iter_mut().enumerate() {
                 town.harbour |= (0..towns).any(|to| self.routes[m].get(s, to).is_some());
@@ -6076,7 +6083,6 @@ impl World {
             row.push(unheard.clone());
         }
         self.gossip.push(vec![unheard; towns]);
-        let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
         self.beats = beats(&self.routes, towns, self.config.traders.markets_known, &abroad);
         // A trader whose round the new town falls on takes it up, in place of
         // the last town of this land on it.
@@ -9504,6 +9510,8 @@ pub struct World {
     pub map: Map,
     /// One table of routes per transport.
     pub routes: Vec<Routes>,
+    /// The only places that may trade abroad, if the law names them.
+    pub(crate) legal: Option<Vec<usize>>,
     /// beats[mode][town]: the towns a trader based there would work among.
     beats: Vec<Vec<Vec<usize>>>,
     pub day: u64,
@@ -10604,6 +10612,12 @@ impl Routes {
         self
     }
 
+    /// Leaves no way between these two.
+    pub(crate) fn close(&mut self, a: usize, b: usize) {
+        self.routes[a * self.towns + b] = None;
+        self.routes[b * self.towns + a] = None;
+    }
+
     pub fn get(&self, from: usize, to: usize) -> Option<&Route> {
         self.routes[from * self.towns + to].as_ref().filter(|_| self.open[from] && self.open[to])
     }
@@ -11363,6 +11377,16 @@ pub(crate) fn name(own: &[String], s: usize) -> String {
     own.or_else(|| NAMES.get(s).copied()).map_or_else(|| format!("Town {}", s + 1), str::to_string)
 }
 
+/// Closes every way abroad but those from the ports the law names.
+pub(crate) fn only_by(routes: &mut [Routes], legal: Option<&[usize]>, abroad: &[usize], towns: usize) {
+    let Some(legal) = legal else { return };
+    for table in routes {
+        for s in (0..towns).filter(|s| !legal.contains(s) && !abroad.contains(s)) {
+            abroad.iter().for_each(|&o| table.close(s, o));
+        }
+    }
+}
+
 /// For each transport, the nearest towns to each town, itself first: the round
 /// a trader based there would work.
 pub(crate) fn beats(routes: &[Routes], towns: usize, known: usize, abroad: &[usize]) -> Vec<Vec<Vec<usize>>> {
@@ -11622,7 +11646,7 @@ impl World {
         let away: Vec<u32> = (0..sites.len())
             .map(|s| if s < at_home { 0 } else { config.outside[s - at_home].days_away })
             .collect();
-        let routes: Vec<Routes> = config
+        let mut routes: Vec<Routes> = config
             .transports
             .iter()
             .map(|t| Routes::new(&map, &sites, t, &config.roads, config.map.km_per_tile).farther(&away))
@@ -11739,6 +11763,14 @@ impl World {
         // Everyone starts out believing all markets trade at base prices.
         let base = Report { prices: config.goods.iter().map(|g| g.base_price).collect(), stocks: Vec::new().into(), day: 0 };
         let abroad: Vec<usize> = (at_home..towns).collect();
+        let legal = (config.traders.legal_ports > 0).then(|| {
+            let sails = |s: usize| routes.iter().any(|r| abroad.iter().any(|&o| r.get(s, o).is_some()));
+            let mut ports: Vec<usize> = (0..at_home).filter(|&s| sails(s)).collect();
+            ports.sort_by_key(|&s| (std::cmp::Reverse(settlements[s].population), s));
+            ports.truncate(config.traders.legal_ports);
+            ports
+        });
+        only_by(&mut routes, legal.as_deref(), &abroad, towns);
         let beats = beats(&routes, towns, config.traders.markets_known, &abroad);
         let traders = (0..config.traders.count)
             .map(|_| {
@@ -11819,6 +11851,7 @@ impl World {
             day: 0,
             map,
             routes,
+            legal,
             beats,
             settlements,
             traders,
@@ -19489,6 +19522,20 @@ fn houses_without_upkeep_decay() {
 }
 
 #[test]
+fn only_the_ports_the_law_names_trade_abroad() {
+    let mut c = pack(0);
+    c.traders.legal_ports = 2;
+    let w = run(c, 30);
+    let n = w.settlements.len();
+    let trades = |s: usize| (0..n).any(|o| w.settlements[o].outside.is_some() && w.routes.iter().any(|r| r.get(s, o).is_some() || r.get(o, s).is_some()));
+    let ports: Vec<usize> = (0..n).filter(|&s| w.settlements[s].outside.is_none() && trades(s)).collect();
+    assert_eq!(ports.len(), 2, "{ports:?}");
+    // The others still sail along the coast.
+    let coast = (0..n).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].harbour).count();
+    assert!(coast > 2);
+}
+
+#[test]
 fn a_cheap_mule_does_not_keep_a_ship_from_being_built() {
     let ships = |each: bool| {
         let mut c = pack(0);
@@ -24356,6 +24403,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `merchants.from_abroad` | false | false | false | v0.30.486 | D-133 | Merchants in the ports order cargoes from markets abroad when they will sell at a gain |
 | `traders.stakes_leave_prices` | false | false | false | v0.30.496 | D-140 | Whether coin staked in carriers on the opening day is taken off what a town's prices are measured against |
 | `people.dear_goods_wait` | false | false | false | v0.30.496 | D-139 | Whether a household keeps its spare coin sooner than spend it on a good above its usual price |
+| `traders.legal_ports` | 0 | 0 | 0 | v0.30.509 | D-146 | How many harbours may trade abroad: the largest as the world opens. 0 leaves it to them all |
 | `traders.ships_keep_a_load` | false | false | false | v0.30.493 | D-136 | Whether a ship's master keeps enough coin to fill the hold again with what they last carried, before the rest goes to owners ashore |
 | `merchants.trade_credit` | 0.0 | 0.0 | 0.0 | v0.30.489 | D-134 | How many times their own stake merchants can order abroad for before the coin comes home |
 | `countryside.trades` | section absent | section absent | - | v0.30.481 | D-130 | Trades carried on in the villages |
@@ -24516,6 +24564,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-146 | Legal quays | v0.30.509 | agent | trial, off | `traders.legal_ports` 16: only the largest harbours may trade abroad, as by the act of 1559, where all 43 did, villages too. `zs_legal_quays.toml` |
 | D-145 | The app's England renewed | v0.30.507 | agent | in force | The web page's England of 1700 now has what parts 1 to 5 of D-128 (The plan for 1700 to 1913) kept, after 8 maps to 1750 (R-143). `trials/britain/world_1700.txt` |
 | D-144 | Shops keep what they use | v0.30.506 | agent | trial, off | In the next layers. `market.reserve_output` 1 for 1000: a workshop keeps coin for what it last made and not for all its room. They held more coin than all who work. `zr_shops_keep_what_they_use.toml` |
 | D-143 | Rents spent in London | v0.30.499 | agent | in force | In the app's England. `ownership.rent_in_capital` 0.19: the great families of 1688 had £4.6 million a year, and half of it spent in London is a guess. `zq_rents_in_london.toml` |

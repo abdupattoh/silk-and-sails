@@ -244,6 +244,11 @@ since = "v0.30.496"
 why = "D-139"
 
 [[setting]]
+key = "traders.legal_ports"
+since = "v0.30.509"
+why = "D-146"
+
+[[setting]]
 key = "traders.ships_keep_a_load"
 since = "v0.30.493"
 why = "D-136"

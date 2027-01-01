@@ -1133,6 +1133,14 @@ what = "Whether coin staked in carriers on the opening day is taken off what a t
 stands_for = "None: it mends a fault in how a world opens, which made places with many carriers poor and cheap at first."
 basis = "engine"
 
+["traders.legal_ports"]
+what = "How many harbours may trade abroad: the largest as the world opens. 0 leaves it to them all."
+stands_for = "From 1559 foreign goods could be landed in England only at the legal quays of named towns, where the customs men sat."
+higher = "More harbours trade abroad, and London has less of it."
+source = "74 towns of England were named in time; our land is England divided by 4.67, so 16."
+refs = ["legal-quays"]
+basis = "broad"
+
 ["traders.ships_keep_a_load"]
 what = "Whether a ship's master keeps enough coin to fill the hold again with what they last carried, before the rest goes to owners ashore."
 stands_for = "Overseas traders kept nearly all they had at work in goods, debts and ships."

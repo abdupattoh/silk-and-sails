@@ -1,0 +1,10 @@
+# Foreign goods land only at ports named by law (D-146, Q-110). Lay over zr_shops_keep_what_they_use.toml.
+#
+# legal_ports: from 1559 goods from abroad could be landed only at the legal quays of named towns, 74 of them in England in time
+# [ref: legal-quays]. Our land is England divided by 4.67, so 16. In our world all 43 harbours traded abroad, villages
+# too, where London had four fifths of what came from the colonies about 1700 [ref: london-trade-1700].
+#
+# Set before any run (D-060). Foreseen: London up by half a point to one; goods from abroad no cheaper and a little
+# dearer inland; with zp_each_kind_of_vehicle.toml over it, more ships no longer cost London its people.
+[traders]
+legal_ports = 16

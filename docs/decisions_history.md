@@ -6,6 +6,12 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-146 (Legal quays)
+
+v0.30.509. Part 5 of D-128 (The plan for 1700 to 1913). More ships (D-142 (Each kind of vehicle)) cured the want of goods from abroad and took from London its people, as every harbour dealt with Lisbon as well as London did. What is foreseen for R-145, and for more ships on top of it, stands in the trial file. It rests on search summaries, and no source has been opened yet.
+
+**Seen on map 1 before the runs:** after three years other needs outside London 75% met for 72, and 79% with more ships; London then pays 1.36 times the rest. **Foreseen before R-146 (4 maps, to 1750, D-142 over this):** other needs up by 3 points or more, London 9.5% or more, hunger level, the miss from history 5% or less. If not, more ships stay off.
+
 ### D-145 (The app's England renewed)
 
 v0.30.507. Thirteen layers went from `world_1700_next.txt` to `world_1700.txt`: pay of each trade's own, rents by date, relief, fish as caught, the crown in London, town and country, merchants for coin, servants by income, dealers, thrift, moving, and London's rents. They passed on 8 maps, 4 of them not looked at before (R-143). Known faults that go with it: other needs 72% met, home goods at half their usual price, 11 to 13% too many on the land. The packs of 1400 and 1850 are as they were.

@@ -557,6 +557,12 @@ impl Routes {
         self
     }
 
+    /// Leaves no way between these two.
+    pub(crate) fn close(&mut self, a: usize, b: usize) {
+        self.routes[a * self.towns + b] = None;
+        self.routes[b * self.towns + a] = None;
+    }
+
     pub fn get(&self, from: usize, to: usize) -> Option<&Route> {
         self.routes[from * self.towns + to].as_ref().filter(|_| self.open[from] && self.open[to])
     }

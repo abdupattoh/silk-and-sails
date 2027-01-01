@@ -2,7 +2,7 @@
 //! settle good land by water. They pay for the road, build their own houses and
 //! set up their own workshops, so no coin appears or vanishes.
 
-use crate::{Config, beats, industries, name, reserve, targets, Report, Routes, Settlement, Site, World};
+use crate::{opening::only_by, Config, beats, industries, name, reserve, targets, Report, Routes, Settlement, Site, World};
 
 impl World {
     /// Each large enough town may send a party out; hungry ones sooner.
@@ -233,6 +233,8 @@ impl World {
             .iter()
             .map(|t| Routes::new(&self.map, &sites, t, &self.config.roads, km).farther(&away))
             .collect();
+        let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
+        only_by(&mut self.routes, self.legal.as_deref(), &abroad, towns);
         for (m, _) in self.config.transports.iter().enumerate().filter(|(_, t)| t.quay) {
             for (s, town) in self.settlements.iter_mut().enumerate() {
                 town.harbour |= (0..towns).any(|to| self.routes[m].get(s, to).is_some());
@@ -247,7 +249,6 @@ impl World {
             row.push(unheard.clone());
         }
         self.gossip.push(vec![unheard; towns]);
-        let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
         self.beats = beats(&self.routes, towns, self.config.traders.markets_known, &abroad);
         // A trader whose round the new town falls on takes it up, in place of
         // the last town of this land on it.

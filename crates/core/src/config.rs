@@ -655,6 +655,10 @@ pub struct Traders {
     /// owners of the town they lie in.
     #[serde(default)]
     pub ships_keep_a_load: bool,
+    /// Goods may go to and come from abroad only at this many harbours, the
+    /// largest as the world opens. 0 leaves it to them all.
+    #[serde(default)]
+    pub legal_ports: usize,
     /// Coin that leaves a town's purses for its carriers as the world opens is
     /// taken off what its prices are measured against.
     #[serde(default)]

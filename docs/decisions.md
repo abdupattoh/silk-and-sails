@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-146 | Legal quays | v0.30.509 | agent | trial, off | `traders.legal_ports` 16: only the largest harbours may trade abroad, as by the act of 1559, where all 43 did, villages too. `zs_legal_quays.toml` |
 | D-145 | The app's England renewed | v0.30.507 | agent | in force | The web page's England of 1700 now has what parts 1 to 5 of D-128 (The plan for 1700 to 1913) kept, after 8 maps to 1750 (R-143). `trials/britain/world_1700.txt` |
 | D-144 | Shops keep what they use | v0.30.506 | agent | trial, off | In the next layers. `market.reserve_output` 1 for 1000: a workshop keeps coin for what it last made and not for all its room. They held more coin than all who work. `zr_shops_keep_what_they_use.toml` |
 | D-143 | Rents spent in London | v0.30.499 | agent | in force | In the app's England. `ownership.rent_in_capital` 0.19: the great families of 1688 had £4.6 million a year, and half of it spent in London is a guess. `zq_rents_in_london.toml` |

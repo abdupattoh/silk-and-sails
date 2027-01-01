@@ -612,6 +612,20 @@ read = "unseen"
 gives = "Nothing yet."
 wanted = "Families by calling, with their incomes, and the coin and stock of the kingdom, for a world that opens in 1700 (Q-104)"
 
+[legal-quays]
+cite = "'Legal Quays', Wikipedia, on the Act of Frauds of 1559 (1 Eliz. c. 11)"
+url = "https://en.wikipedia.org/wiki/Legal_Quays"
+read = "summary"
+gives = "Goods could be landed or laden only at legal quays in London and other named ports, under the eyes of customs officers. 74 English towns were in time named as ports. Search summary only."
+wanted = "The list and its dates: the Customs Act of 1662 and the Exchequer's commissions"
+
+[london-trade-1700]
+cite = "Ralph Davis's count of the customs ledgers of 1699 to 1701, as quoted in the opening of a Cambridge University Press book on London and the colonies (ISBN 9781107406353)"
+url = "https://assets.cambridge.org/97811074/06353/excerpt/9781107406353_excerpt.pdf"
+read = "summary"
+gives = "London had about 80% of what came from the colonies, 65% of what was sent to them and 85% of what was sent on again. Search summary only."
+wanted = "London's part of all trade overseas, by year: Christopher French, 'Crowded with traders and a great commerce', London Journal 17 (1992), 27-35"
+
 [campop-migration]
 cite = "Kevin Schurer, 'Stuck in the mud!', Top of the Campops, Cambridge Group for the History of Population and Social Structure, 22 August 2024"
 url = "https://www.campop.geog.cam.ac.uk/blog/2024/08/22/stuck-in-the-mud/"

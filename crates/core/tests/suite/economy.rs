@@ -1140,6 +1140,20 @@ fn houses_without_upkeep_decay() {
 }
 
 #[test]
+fn only_the_ports_the_law_names_trade_abroad() {
+    let mut c = pack(0);
+    c.traders.legal_ports = 2;
+    let w = run(c, 30);
+    let n = w.settlements.len();
+    let trades = |s: usize| (0..n).any(|o| w.settlements[o].outside.is_some() && w.routes.iter().any(|r| r.get(s, o).is_some() || r.get(o, s).is_some()));
+    let ports: Vec<usize> = (0..n).filter(|&s| w.settlements[s].outside.is_none() && trades(s)).collect();
+    assert_eq!(ports.len(), 2, "{ports:?}");
+    // The others still sail along the coast.
+    let coast = (0..n).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].harbour).count();
+    assert!(coast > 2);
+}
+
+#[test]
 fn a_cheap_mule_does_not_keep_a_ship_from_being_built() {
     let ships = |each: bool| {
         let mut c = pack(0);

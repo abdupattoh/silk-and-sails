@@ -635,6 +635,8 @@ pub struct World {
     pub map: Map,
     /// One table of routes per transport.
     pub routes: Vec<Routes>,
+    /// The only places that may trade abroad, if the law names them.
+    pub(crate) legal: Option<Vec<usize>>,
     /// beats[mode][town]: the towns a trader based there would work among.
     beats: Vec<Vec<Vec<usize>>>,
     pub day: u64,

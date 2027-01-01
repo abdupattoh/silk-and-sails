@@ -1,8 +1,8 @@
-Version: v0.30.508
+Version: v0.30.509
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (363):
+Files here (364):
   .gitignore
   .ignore
   assets/README.md
@@ -258,6 +258,7 @@ Files here (363):
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zq_rents_in_london.toml
   trials/britain/zr_shops_keep_what_they_use.toml
+  trials/britain/zs_legal_quays.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -988,6 +989,12 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-146 (Legal quays)
+
+v0.30.509. Part 5 of D-128 (The plan for 1700 to 1913). More ships (D-142 (Each kind of vehicle)) cured the want of goods from abroad and took from London its people, as every harbour dealt with Lisbon as well as London did. What is foreseen for R-145, and for more ships on top of it, stands in the trial file. It rests on search summaries, and no source has been opened yet.
+
+**Seen on map 1 before the runs:** after three years other needs outside London 75% met for 72, and 79% with more ships; London then pays 1.36 times the rest. **Foreseen before R-146 (4 maps, to 1750, D-142 over this):** other needs up by 3 points or more, London 9.5% or more, hunger level, the miss from history 5% or less. If not, more ships stay off.
 
 ### D-145 (The app's England renewed)
 
@@ -3705,7 +3712,9 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `humphries-leunig-2007` | Jane Humphries and Tim Leunig, 'Was Dick Whittington Taller Than Those He Left Behind? Anthropometric Measures, Migration and the Quality of Life in Early Nineteenth Century London', LSE Economic History Working Papers 101/07 (2007). [Link](https://www.lse.ac.uk/asset-library/information/wp101.pdf) | Of seamen born outside London in the middle of the 19th century 37.5% had moved there, and 42.9% of the tall for 36.4% of the rest; those who could write or knew their birthday went oftener too. So those with more choices chose London, in spite of its deaths. Seamen only, and 150 years after 1700. Abstract and results read. | [open_questions_history.md](../docs/open_questions_history.md) |
 | `irwin-chepeliev-2021` | Douglas Irwin and Maksym Chepeliev, 'The economic consequences of Sir Robert Peel: a quantitative assessment of the repeal of the Corn Laws', Economic Journal (2021). [Link](https://www.nber.org/system/files/working_papers/w28142/w28142.pdf) | Imports were about 15% of the wheat used in the 1830s and about 40% after 1849. Another summary has over 80% still grown at home in the 1850s, so the two do not agree. | [open_questions_history.md](../docs/open_questions_history.md) |
 | `lee-1981` | Ronald Lee, 'Short-term variation: vital rates, prices and weather', in Wrigley and Schofield, The Population History of England 1541-1871 (1981). | Deaths followed the price of wheat weakly, but sharply in the dearest years; births fell in dear years. | [formulas.md](../docs/formulas.md) |
+| `legal-quays` | 'Legal Quays', Wikipedia, on the Act of Frauds of 1559 (1 Eliz. c. 11). [Link](https://en.wikipedia.org/wiki/Legal_Quays) | Goods could be landed or laden only at legal quays in London and other named ports, under the eyes of customs officers. 74 English towns were in time named as ports. Search summary only. | [trials/britain/zs_legal_quays.toml](../trials/britain/zs_legal_quays.toml); setting `traders.legal_ports` |
 | `leunig-2011` | Tim Leunig, Chris Minns and Patrick Wallis, 'Networks in the Premodern Economy: the Market for London Apprenticeships, 1600-1749', CEP Discussion Paper 956 (2009), later in Journal of Economic History 71 (2011), 413-443. [Link](https://researchonline.lse.ac.uk/id/eprint/28686/1/dp0956.pdf) | Of 82,684 apprentices who came to London from the provinces 36% had fathers on the land, 29% in making things, 16% gentlemen and 2% labourers (Table 2). Under 5% trained in their father's trade, and 60% of those who came had no link to their master to be found. A master's fee could pass a year's farm wages, so the poor were kept out. 37% of migrant women had kin in London, by another study. Parts read. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
+| `london-trade-1700` | Ralph Davis's count of the customs ledgers of 1699 to 1701, as quoted in the opening of a Cambridge University Press book on London and the colonies (ISBN 9781107406353). [Link](https://assets.cambridge.org/97811074/06353/excerpt/9781107406353_excerpt.pdf) | London had about 80% of what came from the colonies, 65% of what was sent to them and 85% of what was sent on again. Search summary only. | [trials/britain/zs_legal_quays.toml](../trials/britain/zs_legal_quays.toml) |
 | `mccloskey-nash-1984` | Donald McCloskey and John Nash, 'Corn at interest: the extent and cost of grain storage in medieval England', American Economic Review 74 (1984). [Link](http://deirdremccloskey.org/docs/graham/nash.pdf) | Wheat rose by 27 to 43% from harvest to summer before 1400; 8.4% (standard error 3.7) from November to August in 1618 to 1644. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `minns-wallis-2009` | Chris Minns and Patrick Wallis, 'Rules and Reality: Quantifying the Practice of Apprenticeship in Early Modern Europe', LSE Economic History Working Papers 118/09 (2009). [Link](https://www.lse.ac.uk/asset-library/information/wp118.pdf) | Of London's apprentices of the 1690s 35% became freemen, and some 54% served out their term. About a tenth died in it. In Bristol those born there became freemen oftener than those who came from outside. Searched for these figures, not read whole. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `mokyr-ograda-2002` | Joel Mokyr and Cormac O Grada, 'What do people die of during famines: the Great Irish Famine in comparative perspective', European Review of Economic History 6 (2002), 339-363. [Link](https://faculty.wcas.northwestern.edu/jmokyr/mogbeag.pdf) | A threshold between want and famine; most famine dead die of its fevers. | [formulas.md](../docs/formulas.md); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml) |
@@ -3768,6 +3777,8 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `king-1688` | Gregory King, 'A Scheme of the Income and Expense of the several Families of England calculated for the Year 1688'. | not seen | Families by calling, with their incomes, and the coin and stock of the kingdom, for a world that opens in 1700 (Q-104) |
 | `kussmaul-1981` | Ann Kussmaul, Servants in Husbandry in Early Modern England (Cambridge, 1981). | not seen | How many servants lived on farms, and what part of all at work they were, chapters 1 and 2 (Q-097). The owner's note has 13.4% of all people |
 | `landau-1990` | Norma Landau, 'The regulation of immigration, economic structures and definitions of the poor in eighteenth-century England', Historical Journal 33 (1990). [Link](https://resolve.cambridge.org/core/journals/historical-journal/article/regulation-of-immigration-economic-structures-and-definitions-of-the-poor-in-eighteenthcentury-england/A345BDA85E120567FC615315B135B461) | not seen | Which places turned strangers away, towns or villages, and how many (Q-106) |
+| `legal-quays` | 'Legal Quays', Wikipedia, on the Act of Frauds of 1559 (1 Eliz. c. 11). [Link](https://en.wikipedia.org/wiki/Legal_Quays) | from a search summary only | The list and its dates: the Customs Act of 1662 and the Exchequer's commissions |
+| `london-trade-1700` | Ralph Davis's count of the customs ledgers of 1699 to 1701, as quoted in the opening of a Cambridge University Press book on London and the colonies (ISBN 9781107406353). [Link](https://assets.cambridge.org/97811074/06353/excerpt/9781107406353_excerpt.pdf) | from a search summary only | London's part of all trade overseas, by year: Christopher French, 'Crowded with traders and a great commerce', London Journal 17 (1992), 27-35 |
 | `mccloskey-nash-1984` | Donald McCloskey and John Nash, 'Corn at interest: the extent and cost of grain storage in medieval England', American Economic Review 74 (1984). [Link](http://deirdremccloskey.org/docs/graham/nash.pdf) | from a search summary only | The rise by month. Its host does not answer. Of less weight now, as Clark finds its figure for before 1400 too high [ref: clark-markets-1999] |
 | `munro-2011` | John Munro, working paper tecipa-440, Department of Economics, University of Toronto (17 October 2011), from Carus-Wilson and Coleman, England's Export Trade 1275-1547 (Oxford, 1963). [Link](https://www.economics.utoronto.ca/workingPapers/tecipa-440.pdf) | read | Cloth sent abroad by decade from 1400, for the trade of the British region: this paper has it for the 1600s only (Q-086) |
 | `oldland-2019` | John Oldland, The English Woollen Industry, c.1200-c.1560 (Routledge, 2019). | not seen | What English cloth fetched at Antwerp and Bruges against home, with freight and duty (Q-096) |
@@ -3794,7 +3805,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 399 settings, 21 are from sources, 5 have a source they do not fit yet, 88 rest on general knowledge, 244 are guesses, and 41 are devices of the model.
+Of 400 settings, 21 are from sources, 5 have a source they do not fit yet, 89 rest on general knowledge, 244 are guesses, and 41 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -4411,6 +4422,20 @@ cite = "Gregory King, 'A Scheme of the Income and Expense of the several Familie
 read = "unseen"
 gives = "Nothing yet."
 wanted = "Families by calling, with their incomes, and the coin and stock of the kingdom, for a world that opens in 1700 (Q-104)"
+
+[legal-quays]
+cite = "'Legal Quays', Wikipedia, on the Act of Frauds of 1559 (1 Eliz. c. 11)"
+url = "https://en.wikipedia.org/wiki/Legal_Quays"
+read = "summary"
+gives = "Goods could be landed or laden only at legal quays in London and other named ports, under the eyes of customs officers. 74 English towns were in time named as ports. Search summary only."
+wanted = "The list and its dates: the Customs Act of 1662 and the Exchequer's commissions"
+
+[london-trade-1700]
+cite = "Ralph Davis's count of the customs ledgers of 1699 to 1701, as quoted in the opening of a Cambridge University Press book on London and the colonies (ISBN 9781107406353)"
+url = "https://assets.cambridge.org/97811074/06353/excerpt/9781107406353_excerpt.pdf"
+read = "summary"
+gives = "London had about 80% of what came from the colonies, 65% of what was sent to them and 85% of what was sent on again. Search summary only."
+wanted = "London's part of all trade overseas, by year: Christopher French, 'Crowded with traders and a great commerce', London Journal 17 (1992), 27-35"
 
 [campop-migration]
 cite = "Kevin Schurer, 'Stuck in the mud!', Top of the Campops, Cambridge Group for the History of Population and Social Structure, 22 August 2024"
@@ -45243,6 +45268,14 @@ what = "Whether coin staked in carriers on the opening day is taken off what a t
 stands_for = "None: it mends a fault in how a world opens, which made places with many carriers poor and cheap at first."
 basis = "engine"
 
+["traders.legal_ports"]
+what = "How many harbours may trade abroad: the largest as the world opens. 0 leaves it to them all."
+stands_for = "From 1559 foreign goods could be landed in England only at the legal quays of named towns, where the customs men sat."
+higher = "More harbours trade abroad, and London has less of it."
+source = "74 towns of England were named in time; our land is England divided by 4.67, so 16."
+refs = ["legal-quays"]
+basis = "broad"
+
 ["traders.ships_keep_a_load"]
 what = "Whether a ship's master keeps enough coin to fill the hold again with what they last carried, before the rest goes to owners ashore."
 stands_for = "Overseas traders kept nearly all they had at work in goods, debts and ships."
@@ -46712,6 +46745,11 @@ why = "D-140"
 key = "people.dear_goods_wait"
 since = "v0.30.496"
 why = "D-139"
+
+[[setting]]
+key = "traders.legal_ports"
+since = "v0.30.509"
+why = "D-146"
 
 [[setting]]
 key = "traders.ships_keep_a_load"
@@ -51486,6 +51524,19 @@ rent_in_capital = 0.19
 # income as before. To fear: shops that cannot start again after a bad season, and crafts more often idle.
 [market]
 reserve_output = 1.0
+
+===== FILE: trials/britain/zs_legal_quays.toml =====
+
+# Foreign goods land only at ports named by law (D-146, Q-110). Lay over zr_shops_keep_what_they_use.toml.
+#
+# legal_ports: from 1559 goods from abroad could be landed only at the legal quays of named towns, 74 of them in England in time
+# [ref: legal-quays]. Our land is England divided by 4.67, so 16. In our world all 43 harbours traded abroad, villages
+# too, where London had four fifths of what came from the colonies about 1700 [ref: london-trade-1700].
+#
+# Set before any run (D-060). Foreseen: London up by half a point to one; goods from abroad no cheaper and a little
+# dearer inland; with zp_each_kind_of_vehicle.toml over it, more ships no longer cost London its people.
+[traders]
+legal_ports = 16
 
 ===== FILE: trials/bulk_ships.toml =====
 

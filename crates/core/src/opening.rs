@@ -75,6 +75,16 @@ pub(crate) fn name(own: &[String], s: usize) -> String {
     own.or_else(|| NAMES.get(s).copied()).map_or_else(|| format!("Town {}", s + 1), str::to_string)
 }
 
+/// Closes every way abroad but those from the ports the law names.
+pub(crate) fn only_by(routes: &mut [Routes], legal: Option<&[usize]>, abroad: &[usize], towns: usize) {
+    let Some(legal) = legal else { return };
+    for table in routes {
+        for s in (0..towns).filter(|s| !legal.contains(s) && !abroad.contains(s)) {
+            abroad.iter().for_each(|&o| table.close(s, o));
+        }
+    }
+}
+
 /// For each transport, the nearest towns to each town, itself first: the round
 /// a trader based there would work.
 pub(crate) fn beats(routes: &[Routes], towns: usize, known: usize, abroad: &[usize]) -> Vec<Vec<Vec<usize>>> {
@@ -334,7 +344,7 @@ impl World {
         let away: Vec<u32> = (0..sites.len())
             .map(|s| if s < at_home { 0 } else { config.outside[s - at_home].days_away })
             .collect();
-        let routes: Vec<Routes> = config
+        let mut routes: Vec<Routes> = config
             .transports
             .iter()
             .map(|t| Routes::new(&map, &sites, t, &config.roads, config.map.km_per_tile).farther(&away))
@@ -451,6 +461,14 @@ impl World {
         // Everyone starts out believing all markets trade at base prices.
         let base = Report { prices: config.goods.iter().map(|g| g.base_price).collect(), stocks: Vec::new().into(), day: 0 };
         let abroad: Vec<usize> = (at_home..towns).collect();
+        let legal = (config.traders.legal_ports > 0).then(|| {
+            let sails = |s: usize| routes.iter().any(|r| abroad.iter().any(|&o| r.get(s, o).is_some()));
+            let mut ports: Vec<usize> = (0..at_home).filter(|&s| sails(s)).collect();
+            ports.sort_by_key(|&s| (std::cmp::Reverse(settlements[s].population), s));
+            ports.truncate(config.traders.legal_ports);
+            ports
+        });
+        only_by(&mut routes, legal.as_deref(), &abroad, towns);
         let beats = beats(&routes, towns, config.traders.markets_known, &abroad);
         let traders = (0..config.traders.count)
             .map(|_| {
@@ -531,6 +549,7 @@ impl World {
             day: 0,
             map,
             routes,
+            legal,
             beats,
             settlements,
             traders,
