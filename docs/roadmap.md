@@ -14,7 +14,7 @@ faults show in ten years. Steps 1 to 3 are done.
 
 | Step | Work | Done when | State |
 | --- | --- | --- | --- |
-| 1 | England in 1700: what holds 55% on the land, why London shrinks (Q-104 (What England was in 1700)) | ten years on, work, towns and London within their ranges | **now**; trade abroad is right (D-122 (England's trade of 1700)) and moved neither. Each on their own pay did (D-125 (Each lives on their own pay)). The [plan for 1700 to 1913](reviews/2027-01-01-model-for-1700-1913.md) orders the rest and **waits for the owner**: pay, with relief as given (D-126 (Relief to the hungry, by what was given)); the crown's spending; town and country; moving; the rest of London; capital and factories; after 1870 |
+| 1 | England in 1700: what holds 55% on the land, why London shrinks (Q-104 (What England was in 1700)) | ten years on, work, towns and London within their ranges | **now**; trade abroad is right (D-122 (England's trade of 1700)) and moved neither. Each on their own pay did (D-125 (Each lives on their own pay)). The [plan for 1700 to 1913](reviews/2027-01-01-model-for-1700-1913.md) orders the rest and **waits for the owner**: pay, with relief as given (D-126 (Relief to the hungry, as given)); the crown's spending; town and country; moving; the rest of London; capital and factories; after 1870 |
 | 2 | 1700 to 1750, 8 maps, plague over; births that follow pay (D-115 (Births that follow pay)) on and off | people, births, deaths and work stay where England's did | |
 | 3 | 1750 to 1870: wheat, cotton, larger workshops, moving for wages; which guesses matter most | the stop rule below | |
 | 4 | Open in 1600, nothing tuned | how far off is told, row by row | |
