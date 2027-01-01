@@ -1,4 +1,4 @@
-Version: v0.30.456
+Version: v0.30.457
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -130,7 +130,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (300). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (301). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -258,6 +258,7 @@ Not here, but in llm/silk-and-sails-records.txt (300). They exist, and are not m
   docs/reviews/2026-12-31-hunger-and-grain-gap-395.md
   docs/reviews/2026-12-31-land-and-diet-429.md
   docs/reviews/2026-12-31-why-towns-were-too-big.md
+  docs/reviews/2027-01-01-docs-currency-453.md
   docs/reviews/2027-01-01-tuning-plan-449.md
   docs/settings_guide.toml
   docs/settings_register.toml
@@ -797,8 +798,7 @@ work is rebuilt.
    after (`tools/guesses.py`, D-060 (Calibrate, do not fit)).
 2. Maps 101 to 116, Finland, Spain and `trials/checks/`, none of them tuned on.
 3. The 1850 pack retires; switches that failed are deleted (`labour.crowd_by_ground` first).
-4. The rest of the owner's proposal on land and diet, one at a time (D-083 (Land and diet, one at a
-   time)): plough against pasture, raw cotton and dated wheat, fodder crops, potatoes, coal on the
+4. The rest of the owner's proposal on land and diet, one at a time (D-083 (Land and diet in turn)): plough against pasture, raw cotton and dated wheat, fodder crops, potatoes, coal on the
    hearth, tea and sugar; enclosure once it has a source (Q-089 (How much was common land)).
 
 ## Parked
@@ -20442,9 +20442,9 @@ fn every_reference_in_the_records_leads_somewhere() {
     }
 }
 
-/// The rows of a table whose first cell is a code such as D-060 or [R-091](...).
-fn coded(page: &str, letter: char) -> Vec<(u32, Vec<String>)> {
-    let rows = page.lines().filter(|l| l.starts_with(&format!("| {letter}-")) || l.starts_with(&format!("| [{letter}-")));
+/// The rows of a table whose first cell is a code such as D-060, or of the runs, `[R-`.
+fn coded(page: &str, letter: &str) -> Vec<(u32, Vec<String>)> {
+    let rows = page.lines().filter(|l| l.starts_with(&format!("| {letter}-")));
     rows.map(|l| {
         let cells: Vec<String> = l.trim().trim_matches('|').split('|').map(|c| c.trim().to_string()).collect();
         let digits: String = cells[0].chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_digit).collect();
@@ -20463,7 +20463,7 @@ fn headed(page: &str) -> Vec<(String, String)> {
 fn the_live_records_stay_short_and_in_order() {
     let mut wrong = Vec::new();
     let (live, closed) = (read("docs/open_questions.md"), read("docs/open_questions_history.md"));
-    let (decisions, questions) = (coded(&read("docs/decisions.md"), 'D'), [coded(&live, 'Q'), coded(&closed, 'Q')].concat());
+    let (decisions, questions) = (coded(&read("docs/decisions.md"), "D"), [coded(&live, "Q"), coded(&closed, "Q")].concat());
     for (kind, table) in [("decisions.md", &decisions), ("the open questions", &questions)] {
         let mut seen = std::collections::BTreeSet::new();
         for (number, cells) in table {
@@ -20490,7 +20490,7 @@ fn the_live_records_stay_short_and_in_order() {
     if decisions.windows(2).any(|d| d[0].0 <= d[1].0) {
         wrong.push("decisions.md: newest first".into());
     }
-    if coded(&read("docs/results/README.md"), 'R').windows(2).any(|r| r[0].0 <= r[1].0) {
+    if coded(&read("docs/results/README.md"), "[R").windows(2).any(|r| r[0].0 <= r[1].0) {
         wrong.push("results/README.md: newest first".into());
     }
     let titled: std::collections::BTreeMap<&String, &String> = decisions.iter().chain(&questions).map(|(_, c)| (&c[0], &c[1])).collect();
@@ -22628,7 +22628,7 @@ fn main() {
 
 # Current settings
 
-**Generated; do not edit.** Written from the packs, the engine and
+Status: LIVE, generated; do not edit. Written from the packs, the engine and
 [settings_register.toml](settings_register.toml) by `crates/core/tests/suite/records.rs`.
 It is current at whichever commit you are reading (version in `llm/VERSION.txt`).
 `since` is when the packs' value was last set, or for a setting no pack names, when it appeared.
@@ -22854,7 +22854,7 @@ The reasons, the owner's words in full and the evidence are in
 | D-086 | A carter's living | v0.30.432 | agent | trial, off | Carriers live on a household's food, and plague goes by load. Brought 2,450 to 3,700 carriers and doubled run time |
 | D-085 | Rents stay at home | v0.30.432 | agent | trial, off | `ownership.tithe_at_home`: a fifth of farm earnings no longer goes to the nearest lord's seat |
 | D-084 | Meat and dairy | v0.30.431 | agent | trial, off | One good, made by the herds that give the wool; grain gives up as much food |
-| D-083 | Land and diet, one at a time | v0.30.430 | owner | in force | The order for the owner's proposal: goods say what is in them, then meat and dairy, then the rest |
+| D-083 | Land and diet in turn | v0.30.430 | owner | in force | The order for the owner's proposal: goods say what is in them, then meat and dairy, then the rest |
 | D-082 | Meat and gardens wanted | v0.30.429 | owner | in force | To be seen as well as for the sums: "they are valuable to visualize" |
 | D-081 | Sea trade by date | v0.30.428 | agent | trial, off | `outside.goods.daily_by_year`: amounts from a source as printed, never following our own people |
 | D-080 | Britain's region and opening | v0.30.426 | owner | in force | `regions/britain.toml` for every era; `a_opening_1400.toml` for 446,000 people, one London, 11 market towns, 63 villages |
