@@ -3,11 +3,12 @@
 //! what a town eats in late winter. Where their own town runs short they send
 //! for a whole cargo from another's warehouse.
 
+use serde::{Deserialize, Serialize};
 use crate::books::Holder;
 use crate::{Carrier, Shipment, World};
 
 /// What one town's merchants have between them.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Merchants {
     pub cash: f64,
     /// Units of each good in their warehouses.

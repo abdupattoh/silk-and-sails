@@ -1,10 +1,10 @@
-Version: v0.30.512
+Version: v0.30.513
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of all three files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (142):
+Files here (145):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -41,6 +41,7 @@ Files here (142):
   crates/core/src/production.rs
   crates/core/src/provision.rs
   crates/core/src/rng.rs
+  crates/core/src/save.rs
   crates/core/src/shops.rs
   crates/core/src/snap.rs
   crates/core/src/store.rs
@@ -61,6 +62,7 @@ Files here (142):
   crates/core/tests/suite/main.rs
   crates/core/tests/suite/records.rs
   crates/core/tests/suite/region.rs
+  crates/core/tests/suite/save.rs
   crates/core/examples/abroad.rs
   crates/core/examples/before_run.rs
   crates/core/examples/canary.rs
@@ -75,6 +77,7 @@ Files here (142):
   crates/core/examples/pay.rs
   crates/core/examples/plague.rs
   crates/core/examples/prices.rs
+  crates/core/examples/saved.rs
   crates/core/examples/scorecard.rs
   crates/core/examples/speed.rs
   crates/core/examples/towns.rs
@@ -148,7 +151,7 @@ Files here (142):
   docs/results/R-147-to-1800.md
   docs/results/R-146-ships-and-quays.md
 
-Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are not missing:
+Not here, but in llm/silk-and-sails-app.txt (41), the app. They exist, and are not missing:
   crates/app/Cargo.toml
   crates/app/src/art.rs
   crates/app/src/assets.rs
@@ -176,6 +179,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   crates/app/src/real.rs
   crates/app/src/report.rs
   crates/app/src/rules.rs
+  crates/app/src/saves.rs
   crates/app/src/scene.rs
   crates/app/src/spark.rs
   crates/app/src/sprites.rs
@@ -674,6 +678,9 @@ in declarative TOML packs in `packs/`, `regions/`, and `trials/`.
   charts (workforce by sector, feeding, cargo carried, hold fullness, inter-town price bands,
   births and deaths by cause, and competing production techniques). Press **Pin here** before
   changing a law or setting, then **Rewind to pin** to overlay the two histories directly.
+- **Saved worlds (`Controls`):** **Save** keeps a world in one `.sns` file (in `saves/` on the
+  desktop, as a download on the web page). Later, **Resume** it, or **Overlay** its figures on another
+  run's graphs, even one of a newer version. A file may also be dropped on the window.
 - **Named households (`Families`):** Follow individual families across generations—marriages,
   trades, migrations, lean winters, epidemics, and war musters.
 - **Laws, crises & live rules (`Controls` & `How it works`):** Switch on historical non-market
@@ -1648,6 +1655,8 @@ version = "0.30.0"
 edition = "2021"
 
 [dependencies]
+flate2 = "1.2.0"
+rmp-serde = "1.3.1"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 
@@ -1798,11 +1807,11 @@ mod tests {
 //! Unknown keys and dangling names are errors, so mistakes fail at load.
 
 use crate::map::Terrain;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Which pictures a world is drawn with. It changes nothing in the simulation.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Scenery {
     /// The culture's asset set, a file in assets/.
@@ -1817,7 +1826,7 @@ impl Default for Scenery {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     /// Why this pack, region or trial has the values it has, by setting. What a
@@ -1906,7 +1915,7 @@ pub struct Config {
 }
 
 /// A market beyond the map.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Outside {
     pub name: String,
@@ -1939,7 +1948,7 @@ fn coin_most() -> f64 {
     2.0
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Offer {
     /// Against the good's base price: above 1 it is wanted there, below 1 it
@@ -2023,7 +2032,7 @@ pub(crate) fn within(from: i64, until: i64, year: i64) -> bool {
     (from == 0 || year >= from) && (until == 0 || year < until)
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MapConfig {
     pub width: usize,
@@ -2056,7 +2065,7 @@ pub struct MapConfig {
 
 /// How a region's land is shaped. Left out, it is the low northern coast the
 /// first packs were made for.
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Land {
     /// Share of the width that is sea to the west, on average, and of the
@@ -2091,7 +2100,7 @@ impl MapConfig {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rank {
     pub name: String,
@@ -2102,7 +2111,7 @@ pub struct Rank {
     pub port: bool,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scale {
     /// Real people for each one in the model.
@@ -2111,7 +2120,7 @@ pub struct Scale {
     pub bulk_kg: f64,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Good {
     pub name: String,
@@ -2145,7 +2154,7 @@ pub struct Good {
 }
 
 /// A historical measure, such as a barrel or a piece of cloth.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Measure {
     pub one: String,
@@ -2154,7 +2163,7 @@ pub struct Measure {
 }
 
 /// How a trade's buildings are drawn. It changes nothing in the model.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Look {
     #[default]
@@ -2174,7 +2183,7 @@ pub enum Look {
 }
 
 /// What a pack's houses are built of.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Style {
     #[default]
@@ -2182,7 +2191,7 @@ pub enum Style {
     Brick,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Icon {
     #[default]
@@ -2223,7 +2232,7 @@ fn one() -> f64 {
     1.0
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Recipe {
     pub name: String,
@@ -2290,7 +2299,7 @@ pub struct Recipe {
     pub(crate) input_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Upgrade {
     pub name: String,
@@ -2309,7 +2318,7 @@ pub struct Upgrade {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kit {
     pub good: String,
@@ -2323,7 +2332,7 @@ pub struct Kit {
     pub(crate) good_id: usize,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tier {
     pub name: String,
@@ -2361,7 +2370,7 @@ pub struct Tier {
     pub(crate) spend_services: Option<f64>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Transport {
     pub name: String,
@@ -2398,7 +2407,7 @@ pub struct Transport {
 }
 
 /// The kinds of vehicle there are pictures of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Craft {
     Mule,
@@ -2426,7 +2435,7 @@ impl Transport {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Traders {
     pub count: usize,
@@ -2464,7 +2473,7 @@ pub struct Traders {
     pub grow: Option<Grow>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Grow {
     pub review_days: u64,
@@ -2483,7 +2492,7 @@ pub struct Grow {
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Roads {
     pub fade_per_day: f64,
@@ -2496,7 +2505,7 @@ pub struct Roads {
 }
 
 /// Births, deaths, moving and houses.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct People {
     pub births_per_year: f64,
@@ -2608,7 +2617,7 @@ pub struct People {
 }
 
 /// New settlements.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Founding {
     /// Chance, each time households weigh moving, that a town sends a party.
@@ -2627,7 +2636,7 @@ pub struct Founding {
     pub max_towns: usize,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tax {
     /// Share of households' spare coin the realm takes each day, for famine
@@ -2663,7 +2672,7 @@ pub struct Tax {
 /// Going where work pays better, trade by trade. What draws is hope: pay there by
 /// report, times the chance of a place. What is found is a start among the
 /// labourers and servants, or a place that stands open.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Moving {
     /// Share of a place's workers who leave in a year for each unit of the
@@ -2678,7 +2687,7 @@ pub struct Moving {
 /// the land live out in any case. Who serves, builds or owns is shared between
 /// village and town in step with the trades. A place that opened as a town keeps
 /// all its crafts within.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Countryside {
     /// Trades carried on in villages, by recipe.
@@ -2692,7 +2701,7 @@ pub struct Countryside {
 /// Shares of all it takes, by year: a straight line from one reading to the next,
 /// and level outside them. What is left goes the way it did, for soldiers and
 /// sailors among others.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Crown {
     /// Interest on its debt, to those with means in the capital.
@@ -2704,7 +2713,7 @@ pub struct Crown {
 }
 
 /// Something a town builds once, out of its own purse.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Work {
     pub name: String,
@@ -2764,7 +2773,7 @@ pub struct Work {
 }
 
 /// The lords and what they crave.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Elite {
     pub lords: usize,
@@ -2791,7 +2800,7 @@ pub struct Elite {
 }
 
 /// Striking coin as people multiply.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Mint {
     /// Share of what is wanting that is struck each month.
@@ -2807,7 +2816,7 @@ pub struct Mint {
 }
 
 /// Carrying what the land yields to market.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Haulage {
     /// Share of a hand's output spent carrying a unit of bulk for a day.
@@ -2826,7 +2835,7 @@ pub struct Haulage {
 }
 
 /// How merchants deal from their warehouses.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dealing {
     /// Towns of this many people have merchants.
@@ -2884,7 +2893,7 @@ impl Export {
 
 /// How large towns are fed.
 /// Port merchants who gather cargoes inland for the ships.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Export {
     /// Days of its own use a supplier keeps back: only what is above this goes.
@@ -2902,7 +2911,7 @@ pub struct Export {
     pub quay_prices: bool,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Provision {
     /// Towns of this many people order ahead.
@@ -2926,7 +2935,7 @@ pub struct Provision {
     pub goods: Vec<String>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Seasons {
     /// 0 for no seasons.
@@ -2939,7 +2948,7 @@ pub struct Seasons {
     pub depth: f64,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bandits {
     /// Chance each day that a land trader is robbed in open country.
@@ -2953,7 +2962,7 @@ pub struct Bandits {
 }
 
 /// Work and changing trades.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Labour {
     /// Share of a town's people who work.
@@ -3037,7 +3046,7 @@ fn worth_opening() -> f64 {
     2.0
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ownership {
     /// The tier that owns instead of working a trade. Its households are one
@@ -3080,7 +3089,7 @@ pub struct Ownership {
     pub losses_spare_days: f64,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Investment {
     pub review_days: u64,
@@ -3096,7 +3105,7 @@ pub struct Investment {
     pub room: RoomWorks,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkshopWorks {
     /// Added at a time, as a share of the workshop's own size, and the most it
@@ -3124,7 +3133,7 @@ pub struct WorkshopWorks {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoreWorks {
     /// Enlarged when this full, by this share of the usual room.
@@ -3140,7 +3149,7 @@ pub struct StoreWorks {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RoomWorks {
     /// A stall or berth is added when this many traders a day are turned away.
@@ -3154,7 +3163,7 @@ pub struct RoomWorks {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Houses {
     /// Days' work a house needs each day to stay sound.
@@ -3178,7 +3187,7 @@ pub struct Houses {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Service {
     pub name: String,
@@ -3226,7 +3235,7 @@ pub struct Service {
 
 /// Shopkeepers and small traders. Without them all that carriers, markets and
 /// merchants gain is the owners'.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dealers {
     /// Their share of those gains; the rest is the owners'.
@@ -3238,7 +3247,7 @@ pub struct Dealers {
 
 /// A public post: how many a town keeps, and what a full establishment takes
 /// off each misfortune, as a share of it.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Post {
     /// Servings a day for each inhabitant.
@@ -3252,7 +3261,7 @@ pub struct Post {
 }
 
 /// A kind of storage.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Store {
     pub name: String,
@@ -3277,7 +3286,7 @@ impl Store {
 }
 
 /// Laws, customs and great events that no market brings about.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Policies {
     /// Days at the start of each year, in spring, when no meat is eaten.
@@ -3306,7 +3315,7 @@ fn town_heads() -> u32 {
     100
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bond {
     pub name: String,
@@ -3325,7 +3334,7 @@ pub struct Bond {
 }
 
 /// A sudden misfortune around one town.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Event {
     pub name: String,
@@ -3403,7 +3412,7 @@ impl Event {
 }
 
 /// How a market deals when it has not the coin to pay.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum Unpaid {
     /// It takes everything and runs into debt, which is coin made from nothing.
@@ -3415,7 +3424,7 @@ pub enum Unpaid {
     Consign,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
     pub price_elasticity: f64,
@@ -3666,7 +3675,7 @@ impl Config {
 
     /// Turns names into positions, so that each day need not search for them.
     /// The names have been checked.
-    fn resolve(&mut self) {
+    pub(crate) fn resolve(&mut self) {
         let goods: Vec<String> = self.goods.iter().map(|g| g.name.clone()).collect();
         let index = |name: &String| goods.iter().position(|g| g == name).unwrap_or(0);
         let by_good = |map: &BTreeMap<String, f64>| map.iter().map(|(name, &n)| (index(name), n)).collect();
@@ -4280,13 +4289,14 @@ mod spending {
 //! luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
+use serde::{Deserialize, Serialize};
 use crate::books::Holder;
 use crate::config::by_line;
 use crate::stock_days;
 use crate::{daily_use, World};
 
 /// A lord with a purse, seated in one town.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Lord {
     pub seat: usize,
     pub purse: f64,
@@ -4799,11 +4809,11 @@ mod tests {
 
 use crate::rng::Rng;
 use crate::World;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// What a culture calls its people, and the odds of a life.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Customs {
     pub female: Vec<String>,
@@ -4816,7 +4826,7 @@ pub struct Customs {
 }
 
 /// How houses are named, and their people told apart.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct HouseNames {
     /// With {first} and {second} to be filled in.
@@ -4826,7 +4836,7 @@ pub struct HouseNames {
     pub nicknames: Vec<String>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Odds {
     pub twins: f64,
@@ -4836,6 +4846,24 @@ pub struct Odds {
     pub weds_away: f64,
     /// Share of children who take up another trade than the family's.
     pub leaves_the_trade: f64,
+}
+
+/// One of the program's own words. Named, as serde would else want it lent by
+/// the file it is read from.
+type Word = &'static str;
+
+/// The word for a death, out of a save file. The program says each of them in
+/// so many words; one it no longer has is kept for as long as it runs.
+fn known_cause<'de, D: serde::Deserializer<'de>>(from: D) -> Result<&'static str, D::Error> {
+    static WORDS: std::sync::Mutex<BTreeSet<&'static str>> = std::sync::Mutex::new(BTreeSet::new());
+    let word = String::deserialize(from)?;
+    let mut words = WORDS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(&known) = words.get(word.as_str()) {
+        return Ok(known);
+    }
+    let kept: &'static str = Box::leak(word.into_boxed_str());
+    words.insert(kept);
+    Ok(kept)
 }
 
 impl Customs {
@@ -4865,7 +4893,7 @@ const UNDER_ARMS: f64 = 30.0;
 pub type Id = u32;
 
 /// Something that happened in a life.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum What {
     Born,
     Married,
@@ -4907,7 +4935,7 @@ impl What {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub struct Event {
     pub day: u64,
     pub what: What,
@@ -4915,7 +4943,7 @@ pub struct Event {
     pub town: u16,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Person {
     given: u16,
     byname: u16,
@@ -4923,7 +4951,8 @@ pub struct Person {
     /// The day of birth; before day 0 for those already living then.
     pub born: i64,
     pub died: Option<u64>,
-    pub cause: &'static str,
+    #[serde(deserialize_with = "known_cause")]
+    pub cause: Word,
     pub mother: Option<Id>,
     pub father: Option<Id>,
     pub spouse: Option<Id>,
@@ -4936,7 +4965,7 @@ pub struct Person {
 }
 
 /// The kind of work a household lives by.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Calling {
     Trade(usize),
     Service(usize),
@@ -4946,14 +4975,14 @@ pub enum Calling {
     Sea,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Household {
     pub town: usize,
     pub members: Vec<Id>,
     pub calling: Calling,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 struct Roll {
     households: Vec<u32>,
     /// The town's births and deaths already written down.
@@ -4974,6 +5003,7 @@ const REMEMBERED: usize = 12;
 /// The age at which a child is put to work or bound apprentice.
 const WORKING: u32 = 12;
 
+#[derive(Clone, Deserialize, Serialize)]
 pub struct Register {
     customs: Customs,
     pub people: Vec<Person>,
@@ -6065,8 +6095,9 @@ impl World {
         (town.moved_in, town.moved_out) = (old.moved_in + town.moved_in, old.moved_out);
     }
 
-    /// Routes, news and traders' rounds take in the newest town.
-    fn join_network(&mut self) {
+    /// Finds all ways between places as the land and its roads now lie. Gives
+    /// how many places there are, and which lie abroad.
+    pub(crate) fn find_ways(&mut self) -> (usize, Vec<usize>) {
         let sites: Vec<usize> = self.settlements.iter().map(|s| s.tile).collect();
         let towns = sites.len();
         let km = self.config.map.km_per_tile;
@@ -6079,6 +6110,12 @@ impl World {
             .collect();
         let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
         only_by(&mut self.routes, self.legal.as_deref(), &abroad, towns);
+        (towns, abroad)
+    }
+
+    /// Routes, news and traders' rounds take in the newest town.
+    fn join_network(&mut self) {
+        let (towns, abroad) = self.find_ways();
         for (m, _) in self.config.transports.iter().enumerate().filter(|(_, t)| t.quay) {
             for (s, town) in self.settlements.iter_mut().enumerate() {
                 town.harbour |= (0..towns).any(|to| self.routes[m].get(s, to).is_some());
@@ -6348,6 +6385,7 @@ pub fn value(debug: &str, path: &str) -> Option<String> {
 
 //! Seasons, sudden misfortunes and bandits.
 
+use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
 use crate::config::Event;
@@ -6356,7 +6394,7 @@ use crate::config::Post;
 use crate::{Carrier, Place, Shipment, World};
 
 /// A misfortune under way.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Trouble {
     /// The town a catching sickness came from, if it was carried.
     pub carried_from: Option<usize>,
@@ -6370,7 +6408,7 @@ pub struct Trouble {
 }
 
 /// Something worth telling.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct News {
     pub day: u64,
     pub text: String,
@@ -7649,11 +7687,12 @@ impl World {
 //! reaches the town in other ways (tolls, travellers, relief) is shared out by
 //! head, and coin that leaves it comes out of the purses in proportion.
 
+use serde::{Deserialize, Serialize};
 use crate::books::Holder;
 use crate::World;
 
 /// The people of one trade in one town, in step with `sites`.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Group {
     pub people: f64,
     pub purse: f64,
@@ -8601,6 +8640,7 @@ mod crowded_crafts {
 //! walking out to it each day. Without the setting, every town counts all the
 //! land in its square.
 
+use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -8615,7 +8655,7 @@ use crate::World;
 const EMPTIEST: f64 = 0.4;
 
 /// What one town's land yields of each recipe.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Holding {
     /// Most its land can deliver to market in a day.
     pub land: Vec<f64>,
@@ -8887,6 +8927,7 @@ impl World {
 //! Who trades what with whom, added up from the day's loading and unloading.
 //! It only reads the world.
 
+use serde::{Deserialize, Serialize};
 use crate::{Move, World};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -8895,7 +8936,7 @@ const SPELL: u64 = 30;
 const SPELLS: usize = 12;
 
 /// What went from one town to another.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Corridor {
     /// Units delivered and what they fetched, by good.
     pub goods: Vec<(f64, f64)>,
@@ -8915,7 +8956,7 @@ impl Corridor {
 }
 
 /// Deliveries made over a spell of days.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Trade {
     /// Units delivered and what they fetched, by good.
     pub goods: Vec<(f64, f64)>,
@@ -8965,7 +9006,7 @@ impl Trade {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Ledger {
     /// The newest last.
     spells: VecDeque<Trade>,
@@ -9097,6 +9138,7 @@ mod production;
 mod provision;
 mod trader;
 pub use opening::Founding;
+use serde::{Deserialize, Serialize};
 use opening::*;
 use production::*;
 pub use land::{Farmstead, Holding};
@@ -9105,6 +9147,7 @@ pub use provision::{Carrier, Shipment};
 mod works;
 mod kit;
 pub mod snap;
+pub mod save;
 mod labour;
 mod market;
 pub use labour::Group;
@@ -9161,7 +9204,7 @@ pub const RESALE: f64 = 0.5;
 /// Days without a paying load before any better vehicle will do.
 pub const PATIENCE: u64 = 60;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Site {
     pub recipe: usize,
     /// Most it can make in a day.
@@ -9251,7 +9294,7 @@ impl Site {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Settlement {
     /// Deaths since the start by cause: hunger, sickness and calamity, the rest.
     pub deaths_by: [f64; 3],
@@ -9436,7 +9479,7 @@ impl Settlement {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub enum Place {
     At(usize),
     Road { from: usize, to: usize, left: u32 },
@@ -9504,7 +9547,7 @@ pub struct Report {
     pub day: u64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Trader {
     pub home: usize,
     /// Which transport in the pack they own.
@@ -9528,6 +9571,7 @@ pub struct Trader {
     pub(crate) bound: Option<usize>,
     /// The towns this trader works among, and what they last heard of each.
     /// A short list keeps the cost per trader flat as the world grows.
+    #[serde(skip)]
     pub known: Vec<(usize, Report)>,
     /// Has given up the trade. The place is kept, so that the others keep
     /// their numbers, and is the next newcomer's.
@@ -9594,7 +9638,7 @@ impl Trader {
 }
 
 /// A day's prices for every settlement and good, kept in one run of memory.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 pub struct Prices {
     flat: Vec<f64>,
     goods: usize,
@@ -9617,7 +9661,7 @@ impl Prices {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Day {
     pub price: Prices,
     pub fed: Vec<f64>,
@@ -9634,7 +9678,7 @@ pub struct Day {
 }
 
 /// Something a trader did in a town.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub enum Move {
     Arrived { town: usize, trader: usize },
     Unloaded { town: usize, trader: usize, good: usize, amount: f64 },
@@ -9661,7 +9705,7 @@ impl Move {
 }
 
 /// Running totals per good.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Totals {
     pub made: Vec<f64>,
     pub used: Vec<f64>,
@@ -9699,7 +9743,7 @@ pub struct Totals {
 
 /// What the world makes in a year at usual prices, net of what is worked up and
 /// what rots: in its first year, and lately, smoothed over about five.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
 struct Output {
     first: f64,
     lately: f64,
@@ -9708,13 +9752,14 @@ struct Output {
     since: u64,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct World {
     pub config: Config,
     /// Units made since the start, by kind of workshop.
     pub made_by: Vec<f64>,
     pub map: Map,
     /// One table of routes per transport.
+    #[serde(skip)]
     pub routes: Vec<Routes>,
     /// The only places that may trade abroad, if the law names them.
     pub(crate) legal: Option<Vec<usize>>,
@@ -9724,18 +9769,23 @@ pub struct World {
     pub settlements: Vec<Settlement>,
     pub traders: Vec<Trader>,
     /// gossip[a][b] is the freshest news market `a` has of market `b`.
+    #[serde(skip)]
     pub gossip: Vec<Vec<Report>>,
     pub totals: Totals,
     /// Who came, unloaded and loaded on the last day, for watching.
     pub moves: Vec<Move>,
+    #[serde(skip)]
     pub history: VecDeque<Day>,
     /// Figures kept every `snap_days`, for the long view.
+    #[serde(skip)]
     pub snaps: VecDeque<snap::Snap>,
     /// Days between them: `snap::SNAP_DAYS` at first, doubled as years pile up.
     pub snap_days: u64,
     /// The order traders act in, kept to be filled again each day.
+    #[serde(skip)]
     order: Vec<usize>,
     /// Sampled tables for analysis, when switched on.
+    #[serde(skip)]
     pub log: Option<Log>,
     /// Coin collected and not yet spent.
     pub treasury: f64,
@@ -9752,9 +9802,11 @@ pub struct World {
     first_people: u32,
     output: Output,
     /// Set only while the traders act.
+    #[serde(skip)]
     quiet: Option<Quiet>,
     /// What a town's workshops hold in coin, while its people eat and shop:
     /// that moves none of it. The town, and the sum.
+    #[serde(skip)]
     tills: Option<(usize, f64)>,
     /// Keeps no days and no figures for the charts, for runs that nobody looks
     /// at. Nothing else goes by them.
@@ -10264,12 +10316,12 @@ impl Log {
 
 use crate::config::{Config, Land, Roads, Transport};
 use crate::rng::Rng;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Tiles a town can work in each direction.
 pub const REACH: i64 = 3;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Terrain {
     Sea,
@@ -10281,7 +10333,7 @@ pub enum Terrain {
     Mountain,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct Map {
     pub width: usize,
     pub height: usize,
@@ -11295,11 +11347,12 @@ mod tests {
 //! what a town eats in late winter. Where their own town runs short they send
 //! for a whole cargo from another's warehouse.
 
+use serde::{Deserialize, Serialize};
 use crate::books::Holder;
 use crate::{Carrier, Shipment, World};
 
 /// What one town's merchants have between them.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Merchants {
     pub cash: f64,
     /// Units of each good in their warehouses.
@@ -13885,10 +13938,11 @@ mod tithe {
 //! for what it earns, which crowds grain out, so a town past a certain size
 //! orders its food ahead from places with some to spare.
 
+use serde::{Deserialize, Serialize};
 use crate::{Move, World};
 
 /// Food ordered and on its way.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Shipment {
     pub from: usize,
     pub to: usize,
@@ -13907,7 +13961,7 @@ pub struct Shipment {
 }
 
 /// Who has a shipment in hand.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Carrier {
     /// The supplier's own people: it lands on the day it `arrives`.
     Suppliers,
@@ -14340,7 +14394,9 @@ mod travelling {
 
 //! Small seeded generator (SplitMix64), so runs repeat on every platform.
 
-#[derive(Clone, Debug)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Rng(u64);
 
 impl Rng {
@@ -14404,6 +14460,450 @@ mod fortunes {
         // As it was: seeds next to each other bring the same days.
         assert!((1..16).all(|m| near(&days(m), &days(m ^ 1)) == days(m).len()));
     }
+}
+
+===== FILE: crates/core/src/save.rs =====
+
+//! Saved worlds: one file, `.sns`, in two layers.
+//!
+//! The first layer says what the run was and holds its figures for the charts.
+//! It is written with every field's name, so that a build whose figures have
+//! changed still reads the rest. The second is the world as it stands, with its
+//! families and its trade figures, to go on from to the last bit. A build that
+//! can no longer read the second still has the first.
+//!
+//! ```text
+//! "SNS1" | header | charts | world        each: length, checksum, MessagePack
+//! ```
+//! The charts and the world are deflated. Of what moves the world, only what can
+//! be worked out again without a doubt is left out: the ways between places. Of
+//! what is merely shown, less is kept: see `DAYS` and `TOWN_MOMENTS`.
+
+use crate::config::Scenery;
+use crate::folk::Register;
+use crate::ledger::Ledger;
+use crate::snap::{Snap, Tally};
+use crate::{Day, Prices, Report, World};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use std::collections::{HashMap, VecDeque};
+use std::io::{Read, Write};
+use std::sync::Arc;
+
+const MAGIC: &[u8; 4] = b"SNS1";
+/// No part of a save opens to more than this: a broken file must not fill the memory.
+const MOST: u64 = 1 << 30;
+
+/// Days of daily prices that go with a world: as many as `World::volatility` is
+/// asked about. The engine looks at none of them, and the charts over the years
+/// have their own figures.
+const DAYS: usize = 31;
+/// Moments at which each town's own figures go with a world, for the charts of
+/// one town. Those of the whole land are all kept.
+const TOWN_MOMENTS: usize = 60;
+
+/// What a saved run was.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Header {
+    /// The build that wrote it, as shown in the program.
+    pub version: String,
+    /// The mark of that build's engine.
+    pub mark: String,
+    /// What the world is called: region and era.
+    pub title: String,
+    pub region: String,
+    pub seed: u64,
+    pub opening_year: i64,
+    pub year: i64,
+    pub day: u64,
+    /// People, not heads.
+    pub people: f64,
+}
+
+/// A run's figures for the charts.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Charts {
+    /// Without what each town was: that goes with the world.
+    pub snaps: VecDeque<Snap>,
+    pub snap_days: u64,
+    pub first_people: u32,
+    pub wars: Vec<[u64; 2]>,
+    pub scenery: Scenery,
+    /// Days in a year, at least 360.
+    pub year_days: u64,
+    pub people_per_head: f64,
+}
+
+/// A saved run, as far as this build can read it.
+pub struct Saved {
+    pub header: Header,
+    pub charts: Charts,
+    /// The world itself, or why this build cannot go on with it.
+    pub live: Result<Box<(World, Register, Ledger)>, String>,
+}
+
+type Heard = (u32, u32, u64);
+
+/// Market news as kept in a file: each list of figures once, as most markets
+/// have heard the same. A report is where its prices and stocks are, and its day.
+#[derive(Deserialize, Serialize)]
+struct News {
+    lists: Table,
+    gossip: Vec<Vec<Heard>>,
+    known: Vec<Vec<(usize, Heard)>>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Live<W, F, L> {
+    world: W,
+    folk: F,
+    ledger: L,
+    news: News,
+    /// For each day kept: places, goods, kinds of vehicle.
+    days: Vec<[usize; 3]>,
+    day_figures: Table,
+    /// For each snap, the figures of each town; `Tally::row` says in what order.
+    towns: Vec<Vec<[usize; 3]>>,
+    town_figures: Table,
+}
+
+/// Rows of numbers, kept to the last bit. They are laid down column by column,
+/// each as what changed since the row above, and its bytes sorted by weight: what
+/// hardly moves from day to day then packs to little.
+#[derive(Default, Deserialize, Serialize)]
+struct Table {
+    widths: Vec<u32>,
+    #[serde(with = "bytes")]
+    bytes: Vec<u8>,
+}
+
+mod bytes {
+    use serde::{de, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(bytes: &[u8], to: S) -> Result<S::Ok, S::Error> {
+        to.serialize_bytes(bytes)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<u8>, D::Error> {
+        struct Bytes;
+        impl de::Visitor<'_> for Bytes {
+            type Value = Vec<u8>;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("bytes")
+            }
+            fn visit_bytes<E>(self, v: &[u8]) -> Result<Vec<u8>, E> {
+                Ok(v.to_vec())
+            }
+            fn visit_byte_buf<E>(self, v: Vec<u8>) -> Result<Vec<u8>, E> {
+                Ok(v)
+            }
+        }
+        from.deserialize_byte_buf(Bytes)
+    }
+}
+
+impl Table {
+    fn of(rows: &[Vec<f64>]) -> Table {
+        let widths: Vec<u32> = rows.iter().map(|r| r.len() as u32).collect();
+        let widest = rows.iter().map(Vec::len).max().unwrap_or(0);
+        let mut changes: Vec<u64> = Vec::with_capacity(rows.iter().map(Vec::len).sum());
+        for column in 0..widest {
+            let mut above = 0;
+            for x in rows.iter().filter_map(|r| r.get(column)) {
+                changes.push(x.to_bits() ^ above);
+                above = x.to_bits();
+            }
+        }
+        let bytes = (0..8).rev().flat_map(|b| changes.iter().map(move |x| (x >> (8 * b)) as u8)).collect();
+        Table { widths, bytes }
+    }
+
+    fn rows(&self) -> Result<Vec<Vec<f64>>, String> {
+        let all: usize = self.widths.iter().map(|&w| w as usize).sum();
+        if all.checked_mul(8) != Some(self.bytes.len()) {
+            return Err("its figures are cut short".into());
+        }
+        let mut rows: Vec<Vec<f64>> = self.widths.iter().map(|&w| Vec::with_capacity(w as usize)).collect();
+        let change = |i: usize| (0..8).fold(0u64, |x, b| x << 8 | u64::from(self.bytes[b * all + i]));
+        let (mut i, widest) = (0, self.widths.iter().max().copied().unwrap_or(0));
+        for column in 0..widest {
+            let mut above = 0;
+            for (row, _) in rows.iter_mut().zip(&self.widths).filter(|x| *x.1 > column) {
+                above ^= change(i);
+                row.push(f64::from_bits(above));
+                i += 1;
+            }
+        }
+        Ok(rows)
+    }
+}
+
+/// Takes the next so many numbers of a row.
+struct Row(std::vec::IntoIter<f64>);
+
+impl Row {
+    fn take(&mut self, n: usize) -> Result<Vec<f64>, String> {
+        let some: Vec<f64> = self.0.by_ref().take(n).collect();
+        if some.len() == n { Ok(some) } else { Err("its figures are cut short".into()) }
+    }
+
+    fn one(&mut self) -> Result<f64, String> {
+        self.0.next().ok_or_else(|| "its figures are cut short".into())
+    }
+}
+
+fn day_row(d: &Day) -> Vec<f64> {
+    let mut row = vec![d.on_road as f64, f64::from(d.queued)];
+    row.extend(&d.price.flat);
+    row.extend(&d.fed);
+    row.extend(&d.supplied);
+    row.extend(d.population.iter().map(|&n| f64::from(n)));
+    row.extend(&d.household_cash);
+    row.extend(&d.carried);
+    row.extend(d.fleet.iter().map(|&n| n as f64));
+    row
+}
+
+fn day_of([towns, goods, kinds]: [usize; 3], row: Vec<f64>) -> Result<Day, String> {
+    let mut row = Row(row.into_iter());
+    Ok(Day {
+        on_road: row.one()? as usize,
+        queued: row.one()? as u32,
+        price: Prices { flat: row.take(towns * goods)?, goods },
+        fed: row.take(towns)?,
+        supplied: row.take(towns)?,
+        population: row.take(towns)?.into_iter().map(|n| n as u32).collect(),
+        household_cash: row.take(towns)?,
+        carried: row.take(goods)?,
+        fleet: row.take(kinds)?.into_iter().map(|n| n as usize).collect(),
+    })
+}
+
+/// One part of the file: its length, a checksum and the bytes.
+fn put(file: &mut Vec<u8>, part: &[u8]) {
+    let mut sum = flate2::Crc::new();
+    sum.update(part);
+    file.extend((part.len() as u32).to_le_bytes());
+    file.extend(sum.sum().to_le_bytes());
+    file.extend(part);
+}
+
+/// The next part, and the rest of the file after it.
+fn part(file: &[u8]) -> Result<(&[u8], &[u8]), String> {
+    let cut = || "the file is cut short".to_string();
+    let (head, rest) = file.split_at_checked(8).ok_or_else(cut)?;
+    let number = |at: usize| u32::from_le_bytes([head[at], head[at + 1], head[at + 2], head[at + 3]]);
+    let (part, rest) = rest.split_at_checked(number(0) as usize).ok_or_else(cut)?;
+    let mut sum = flate2::Crc::new();
+    sum.update(part);
+    if sum.sum() != number(4) {
+        return Err("the file is damaged".into());
+    }
+    Ok((part, rest))
+}
+
+fn packed<T: Serialize>(x: &T) -> Result<Vec<u8>, String> {
+    let plain = rmp_serde::to_vec_named(x).map_err(|e| e.to_string())?;
+    let mut to = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+    to.write_all(&plain).and_then(|()| to.finish()).map_err(|e| e.to_string())
+}
+
+fn unpacked<T: DeserializeOwned>(part: &[u8]) -> Result<T, String> {
+    let mut plain = Vec::new();
+    flate2::read::DeflateDecoder::new(part).take(MOST).read_to_end(&mut plain).map_err(|e| e.to_string())?;
+    rmp_serde::from_slice(&plain).map_err(|e| e.to_string())
+}
+
+/// A run as the bytes of a `.sns` file. `version` is the build as the program
+/// shows it.
+pub fn write(version: &str, w: &World, folk: &Register, ledger: &Ledger) -> Result<Vec<u8>, String> {
+    let each = w.config.scale.as_ref().map_or(1.0, |s| s.people_per_head);
+    let header = Header {
+        version: version.into(),
+        mark: env!("ENGINE_MARK").into(),
+        title: w.config.name.clone(),
+        region: w.config.scenery.assets.clone(),
+        seed: w.config.seed,
+        opening_year: w.config.scenery.year,
+        year: w.year(),
+        day: w.day,
+        people: w.settlements.iter().map(|t| f64::from(t.population)).sum::<f64>() * each,
+    };
+    let charts = Charts {
+        snaps: w.snaps.iter().map(Snap::of_all).collect(),
+        snap_days: w.snap_days,
+        first_people: w.first_people,
+        wars: w.wars.clone(),
+        scenery: w.config.scenery.clone(),
+        year_days: w.config.seasons.year_days.max(360),
+        people_per_head: each,
+    };
+    let days = w.history.iter().skip(w.history.len().saturating_sub(DAYS));
+    let towns = with_towns(w);
+    let mut file = MAGIC.to_vec();
+    put(&mut file, &rmp_serde::to_vec_named(&header).map_err(|e| e.to_string())?);
+    put(&mut file, &packed(&charts)?);
+    put(&mut file, &packed(&Live {
+        world: w,
+        folk,
+        ledger,
+        news: News::of(w),
+        days: days.clone().map(|d| [d.price.towns(), d.price.goods, d.fleet.len()]).collect(),
+        day_figures: Table::of(&days.map(day_row).collect::<Vec<_>>()),
+        towns: towns.iter().map(|s| s.iter().map(|t| [t.fleet.len(), t.shipped.len(), t.seen.len()]).collect()).collect(),
+        town_figures: Table::of(&by_town(&towns)),
+    })?);
+    Ok(file)
+}
+
+/// Which snaps keep their towns: some at even steps back from the last.
+fn with_towns(w: &World) -> Vec<&[Tally]> {
+    let step = w.snaps.len().div_ceil(TOWN_MOMENTS).max(1);
+    let last = w.snaps.len().saturating_sub(1);
+    w.snaps.iter().enumerate().map(|(i, s)| if (last - i).is_multiple_of(step) { &s.towns[..] } else { &[] }).collect()
+}
+
+/// Every town's figures, one town after another, so that each is laid down
+/// beside what it was before. They are only drawn, so a figure with a fraction
+/// keeps four digits of it.
+fn by_town(snaps: &[&[Tally]]) -> Vec<Vec<f64>> {
+    let short = |x: f64| {
+        let x = x as f32;
+        f64::from(if x.fract() == 0.0 { x } else { f32::from_bits(x.to_bits() & !0x7ff) })
+    };
+    let towns = snaps.iter().map(|s| s.len()).max().unwrap_or(0);
+    (0..towns).flat_map(|t| snaps.iter().filter_map(move |s| s.get(t)).map(|town| town.row().into_iter().map(short).collect())).collect()
+}
+
+impl News {
+    fn of(w: &World) -> News {
+        // One market's lists side by side, by day, for they are much alike.
+        let told = w.gossip.iter().flat_map(|row| row.iter().enumerate()).chain(w.traders.iter().flat_map(|t| t.known.iter().map(|k| (k.0, &k.1))));
+        let mut lists: Vec<(bool, usize, u64, &Arc<[f64]>)> = told.flat_map(|(town, r)| [(false, town, r.day, &r.prices), (true, town, r.day, &r.stocks)]).collect();
+        lists.sort_by_key(|x| (x.0, x.1, x.2));
+        let mut place: HashMap<*const f64, u32> = HashMap::new();
+        lists.retain(|x| {
+            let next = place.len() as u32;
+            let new = !place.contains_key(&x.3.as_ptr());
+            place.entry(x.3.as_ptr()).or_insert(next);
+            new
+        });
+        let heard = |r: &Report| (place[&r.prices.as_ptr()], place[&r.stocks.as_ptr()], r.day);
+        let gossip = w.gossip.iter().map(|row| row.iter().map(heard).collect()).collect();
+        let known = w.traders.iter().map(|t| t.known.iter().map(|(town, r)| (*town, heard(r))).collect()).collect();
+        News { lists: Table::of(&lists.iter().map(|x| x.3.to_vec()).collect::<Vec<_>>()), gossip, known }
+    }
+
+    fn give(self, w: &mut World) -> Result<(), String> {
+        let lists: Vec<Arc<[f64]>> = self.lists.rows()?.into_iter().map(Into::into).collect();
+        let report = |(prices, stocks, day): Heard| {
+            let list = |i: u32| lists.get(i as usize).cloned().ok_or("its market news is cut short");
+            Ok::<_, String>(Report { prices: list(prices)?, stocks: list(stocks)?, day })
+        };
+        w.gossip = self.gossip.into_iter().map(|row| row.into_iter().map(report).collect::<Result<_, _>>()).collect::<Result<_, _>>()?;
+        if self.known.len() != w.traders.len() || w.gossip.len() != w.settlements.len() {
+            return Err("its market news is cut short".into());
+        }
+        for (t, known) in w.traders.iter_mut().zip(self.known) {
+            t.known = known.into_iter().map(|(town, h)| report(h).map(|r| (town, r))).collect::<Result<_, _>>()?;
+        }
+        Ok(())
+    }
+}
+
+impl Live<World, Register, Ledger> {
+    /// The world as it was, its ways found again.
+    fn wake(self, charts: &Charts) -> Result<(World, Register, Ledger), String> {
+        let mut w = self.world;
+        self.news.give(&mut w)?;
+        w.history = self.days.into_iter().zip(self.day_figures.rows()?).map(|(shape, row)| day_of(shape, row)).collect::<Result<_, _>>()?;
+        w.snaps = charts.snaps.clone();
+        let mut figures = self.town_figures.rows()?.into_iter();
+        for t in 0..self.towns.iter().map(Vec::len).max().unwrap_or(0) {
+            for (snap, shapes) in w.snaps.iter_mut().zip(&self.towns) {
+                let Some(&shape) = shapes.get(t) else { continue };
+                let town = figures.next().and_then(|row| Tally::of_row(shape, &row));
+                snap.towns.push(town.ok_or("its figures are cut short")?);
+            }
+        }
+        w.config.resolve();
+        w.find_ways();
+        w.open_stations();
+        Ok((w, self.folk, self.ledger))
+    }
+}
+
+/// A saved run out of the bytes of a `.sns` file. Fails only if it is none, or
+/// if not even its figures can be read.
+pub fn read(file: &[u8]) -> Result<Saved, String> {
+    let rest = file.strip_prefix(MAGIC).ok_or("this is no saved world")?;
+    let (header, rest) = part(rest)?;
+    let header: Header = rmp_serde::from_slice(header).map_err(|e| e.to_string())?;
+    let (figures, rest) = part(rest)?;
+    let charts: Charts = unpacked(figures)?;
+    let live = part(rest)
+        .and_then(|(live, _)| unpacked::<Live<World, Register, Ledger>>(live))
+        .and_then(|live| live.wake(&charts))
+        .map(Box::new)
+        .map_err(|why| format!("This world was saved by {}, and this build cannot go on with it ({why}). Its graphs can still be laid over another run.", header.version));
+    Ok(Saved { header, charts, live })
+}
+
+/// What a saved run was, without opening its figures.
+pub fn header(file: &[u8]) -> Result<Header, String> {
+    let rest = file.strip_prefix(MAGIC).ok_or("this is no saved world")?;
+    rmp_serde::from_slice(part(rest)?.0).map_err(|e| e.to_string())
+}
+
+impl Header {
+    /// A name for the file: what the world is called, the year, the build.
+    pub fn file_name(&self) -> String {
+        let plain = |text: &str| {
+            let text: String = text.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' { c } else { '-' }).collect();
+            text.split('-').filter(|x| !x.is_empty()).collect::<Vec<_>>().join("-")
+        };
+        let version = self.version.split(' ').next().unwrap_or_default();
+        format!("{}-{}-{}.sns", plain(&self.title), self.year, plain(version))
+    }
+}
+
+/// The file as a build with another world would have written it: sound, but with
+/// a world this one cannot read. For tests.
+#[doc(hidden)]
+pub fn reshaped(file: &[u8]) -> Result<Vec<u8>, String> {
+    let rest = file.strip_prefix(MAGIC).ok_or("this is no saved world")?;
+    let (header, rest) = part(rest)?;
+    let (figures, _) = part(rest)?;
+    let mut other = MAGIC.to_vec();
+    put(&mut other, header);
+    put(&mut other, figures);
+    put(&mut other, &packed(&("another world", 1, 2.0))?);
+    Ok(other)
+}
+
+/// What takes the room in a file, for measuring.
+#[doc(hidden)]
+pub fn parts(file: &[u8]) -> Result<String, String> {
+    let rest = file.strip_prefix(MAGIC).ok_or("this is no saved world")?;
+    let (_, rest) = part(rest)?;
+    let (figures, rest) = part(rest)?;
+    let live: Live<World, Register, Ledger> = unpacked(part(rest)?.0)?;
+    let size = |x: Result<Vec<u8>, String>| x.map(|x| x.len() / 1000);
+    Ok(format!(
+        "KB: charts {}, families {}, trade {}, news {}, days {}, towns' charts {}, holdings {}, map {}, config {}, settlements {}, traders {}",
+        figures.len() / 1000,
+        size(packed(&live.folk))?,
+        size(packed(&live.ledger))?,
+        size(packed(&live.news))?,
+        size(packed(&live.day_figures))?,
+        size(packed(&live.town_figures))?,
+        size(packed(&live.world.holdings))?,
+        size(packed(&live.world.map))?,
+        size(packed(&live.world.config))?,
+        size(packed(&live.world.settlements))?,
+        size(packed(&live.world.traders))?
+    ))
 }
 
 ===== FILE: crates/core/src/shops.rs =====
@@ -14604,6 +15104,7 @@ mod merging {
 //! Figures for watching a world over years: who works at what, who holds the
 //! coin, who eats and what has been built. Reading them changes nothing.
 
+use serde::{Deserialize, Serialize};
 use crate::{World, measures};
 
 /// Days between the figures kept for the charts.
@@ -14623,7 +15124,8 @@ pub const HOLDERS: [&str; 5] = ["workers", "owners", "lords and treasuries", "tr
 pub const CAPITAL: [&str; 4] = ["goods and tools", "houses", "vehicles", "added and upgraded"];
 
 /// The figures for one town, or for all of them.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
 pub struct Tally {
     pub people: f64,
     /// Workers, by kind of work.
@@ -14715,6 +15217,47 @@ impl Tally {
         self.seen.iter_mut().zip(&other.seen).for_each(|(a, b)| *a += b);
     }
 
+    /// All of it in a row of numbers, for a file.
+    pub(crate) fn row(&self) -> Vec<f64> {
+        let mut row = vec![self.people, self.fed, self.supplied, self.exported, self.imported, self.internal, self.hold_used, self.hold_room];
+        row.extend([self.hungry_towns, self.upgrades, self.upgrades_possible, self.turned_away].map(f64::from));
+        row.extend(self.sectors.iter().chain(&self.meals).chain(&self.coin).chain(&self.capital));
+        row.extend(self.fleet.iter().chain(&self.shipped).chain(&self.seen));
+        row
+    }
+
+    /// Out of such a row, told how long its three lists are.
+    pub(crate) fn of_row([fleet, shipped, seen]: [usize; 3], row: &[f64]) -> Option<Tally> {
+        let mut rest = row;
+        let mut take = |n: usize| {
+            let (some, after) = rest.split_at_checked(n)?;
+            rest = after;
+            Some(some)
+        };
+        let &[people, fed, supplied, exported, imported, internal, hold_used, hold_room, hungry, upgrades, possible, turned] = take(12)? else { return None };
+        Some(Tally {
+            people,
+            fed,
+            supplied,
+            exported,
+            imported,
+            internal,
+            hold_used,
+            hold_room,
+            hungry_towns: hungry as u32,
+            upgrades: upgrades as u32,
+            upgrades_possible: possible as u32,
+            turned_away: turned as u32,
+            sectors: take(6)?.try_into().ok()?,
+            meals: take(3)?.try_into().ok()?,
+            coin: take(5)?.try_into().ok()?,
+            capital: take(4)?.try_into().ok()?,
+            fleet: take(fleet)?.to_vec(),
+            shipped: take(shipped)?.to_vec(),
+            seen: take(seen)?.to_vec(),
+        })
+    }
+
     /// Halves a sum of two, to stand for both.
     fn halve(&mut self) {
         self.people /= 2.0;
@@ -14730,7 +15273,8 @@ impl Tally {
 }
 
 /// What is known only of the whole world, to be held against history.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
 pub struct Wide {
     /// Shares of all hands, as `World::hands_by_work` parts them.
     pub work: [f64; 3],
@@ -14759,7 +15303,8 @@ impl Wide {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
 pub struct Snap {
     pub day: u64,
     /// Everything, the treasury included.
@@ -14776,6 +15321,11 @@ pub struct Snap {
 }
 
 impl Snap {
+    /// The same without what each town was.
+    pub(crate) fn of_all(&self) -> Snap {
+        Snap { day: self.day, world: self.world.clone(), towns: Vec::new(), price: self.price.clone(), made_by: self.made_by.clone(), abroad: self.abroad.clone(), wide: self.wide }
+    }
+
     /// One figure for two in a row, dated as the later.
     fn merged(mut self, later: Snap) -> Snap {
         // Towns founded between the two are taken as they came to be.
@@ -21706,6 +22256,7 @@ mod hazards;
 mod ledger;
 mod records;
 mod region;
+mod save;
 
 ===== FILE: crates/core/tests/suite/records.rs =====
 
@@ -22358,6 +22909,139 @@ fn spain_feeds_itself() {
     }
 }
 
+
+===== FILE: crates/core/tests/suite/save.rs =====
+
+//! Worlds written to a file and read again.
+
+use sim_core::config::Config;
+use sim_core::folk::{Customs, Register};
+use sim_core::ledger::Ledger;
+use sim_core::save::{self, Saved};
+use sim_core::World;
+
+type Run = (World, Register, Ledger);
+
+/// Britain in 1700, as the program opens it.
+fn britain() -> Config {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");
+    let read = |path: &str| std::fs::read_to_string(format!("{root}{path}")).unwrap();
+    let list = read("trials/britain/world_1700.txt");
+    let layers: Vec<String> = list.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(read).collect();
+    Config::parse_layers(&read("packs/northern_1400.toml"), &layers.iter().map(String::as_str).collect::<Vec<_>>()).unwrap()
+}
+
+fn north() -> Config {
+    Config::parse(include_str!("../../../../packs/northern_1400.toml")).unwrap()
+}
+
+fn start(config: Config) -> Run {
+    let w = World::new(config);
+    let customs = Customs::read(include_str!("../../../../assets/people/central_europe.toml")).unwrap();
+    let folk = Register::new(&w, customs);
+    (w, folk, Ledger::default())
+}
+
+fn run((w, folk, ledger): &mut Run, days: u32) {
+    for _ in 0..days {
+        w.step();
+        folk.follow(w);
+        ledger.follow(w);
+    }
+}
+
+fn read(file: &[u8]) -> Saved {
+    save::read(file).unwrap()
+}
+
+fn same(a: &Run, b: &Run) {
+    let bits = |x: f64| x.to_bits();
+    assert_eq!(bits(a.0.total_money()), bits(b.0.total_money()));
+    for g in 0..a.0.config.goods.len() {
+        assert_eq!(bits(a.0.goods_in_world(g)), bits(b.0.goods_in_world(g)), "{}", a.0.config.goods[g].name);
+    }
+    // A file holds the last month of daily prices.
+    let days = a.0.history.len().min(b.0.history.len());
+    assert!(days > 30);
+    for (x, y) in a.0.history.iter().rev().zip(b.0.history.iter().rev()) {
+        assert!(x.price.iter().flatten().map(|p| p.to_bits()).eq(y.price.iter().flatten().map(|p| p.to_bits())));
+        assert_eq!(x.population, y.population);
+    }
+    let of_all = |r: &Run| r.0.snaps.iter().map(|s| (s.day, s.world.clone(), s.price.clone(), s.made_by.clone(), s.wide)).collect::<Vec<_>>();
+    assert_eq!(of_all(a), of_all(b));
+    assert_eq!(a.1.people.iter().filter(|p| p.died.is_none()).count(), b.1.people.iter().filter(|p| p.died.is_none()).count());
+    for (x, y) in a.1.people.iter().zip(&b.1.people) {
+        assert_eq!(format!("{x:?}"), format!("{y:?}"));
+    }
+    assert_eq!(format!("{:?}", a.2.year()), format!("{:?}", b.2.year()));
+    // All there is of each, and not only what was thought of above.
+    let all = |r: &Run| {
+        let mut w = r.0.clone();
+        w.snaps.clear();
+        save::write("v", &w, &r.1, &r.2).unwrap()
+    };
+    assert!(all(a) == all(b));
+}
+
+/// A world goes on from its file as if it had never been put down.
+#[test]
+fn a_saved_world_goes_on_to_the_last_bit() {
+    crate::spread([north(), britain()], |config| {
+        let mut first = start(config);
+        run(&mut first, 400);
+        let file = save::write("v0.0.0", &first.0, &first.1, &first.2).unwrap();
+        let mut again = *read(&file).live.unwrap();
+        same(&first, &again);
+        // One town's charts go on too, if in larger steps.
+        let town = |r: &Run| r.0.snaps.back().unwrap().towns[0].people;
+        assert_eq!(town(&first), town(&again));
+        std::thread::scope(|s| {
+            s.spawn(|| run(&mut first, 400));
+            s.spawn(|| run(&mut again, 400));
+        });
+        same(&first, &again);
+    });
+}
+
+#[test]
+fn a_build_that_cannot_go_on_with_a_world_still_has_its_figures() {
+    let mut first = start(north());
+    run(&mut first, 120);
+    let file = save::write("v0.30.1 (abc)", &first.0, &first.1, &first.2).unwrap();
+    let whole = read(&file);
+    assert!(whole.live.is_ok());
+    assert_eq!((whole.header.day, whole.header.version.as_str(), whole.header.year), (120, "v0.30.1 (abc)", 1400));
+    assert_eq!(whole.charts.snaps.len(), first.0.snaps.len());
+    assert_eq!(save::header(&file).unwrap().title, whole.header.title);
+
+    // One byte of the world changed, or the end of it lost.
+    let mut spoiled = file.clone();
+    *spoiled.last_mut().unwrap() ^= 1;
+    for broken in [&spoiled[..], &file[..file.len() - 5_000]] {
+        let saved = read(broken);
+        let why = saved.live.err().unwrap();
+        assert!(why.contains("v0.30.1 (abc)"), "{why}");
+        assert_eq!(saved.charts.snaps, whole.charts.snaps);
+        assert_eq!(saved.charts.wars, first.0.wars);
+    }
+    // Nothing at all to read is said, not fallen over.
+    for cut in [0, 3, 4, 9, 40, 200, 2_000] {
+        assert!(save::read(&file[..cut]).is_err());
+    }
+    assert!(save::read(b"SNS2 and more").is_err());
+}
+
+/// A world of another build, whose parts have since changed: the file is sound,
+/// but says things of the world this build does not know.
+#[test]
+fn a_world_of_another_shape_still_has_its_figures() {
+    let mut first = start(north());
+    run(&mut first, 60);
+    let file = save::write("v0.30.1", &first.0, &first.1, &first.2).unwrap();
+    let saved = read(&save::reshaped(&file).unwrap());
+    assert!(saved.live.is_err());
+    assert_eq!(saved.charts.snaps.len(), first.0.snaps.len());
+}
 
 ===== FILE: crates/core/examples/abroad.rs =====
 
@@ -23913,6 +24597,40 @@ fn main() {
     }
 }
 
+===== FILE: crates/core/examples/saved.rs =====
+
+//! How large a saved world is, and how long it takes to write and read.
+//! `cargo run --release --example saved -- PACK YEARS [LAYER...]`
+use sim_core::{config::Config, folk::{Customs, Register}, ledger::Ledger, save, World};
+use std::time::Instant;
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let read = |p: &String| std::fs::read_to_string(p).unwrap();
+    let layers: Vec<String> = args[2..].iter().map(read).collect();
+    let config = Config::parse_layers(&read(&args[0]), &layers.iter().map(String::as_str).collect::<Vec<_>>()).unwrap();
+    let years: u32 = args[1].parse().unwrap();
+    let mut w = World::new(config);
+    let mut folk = Register::new(&w, Customs::read(include_str!("../../../assets/people/britain.toml")).unwrap());
+    let mut ledger = Ledger::default();
+    for year in 0..=years {
+        if [1, 5, 10, 25, 50, 100, 150].contains(&year) || year == years {
+            let t = Instant::now();
+            let file = save::write("v0", &w, &folk, &ledger).unwrap();
+            let wrote = t.elapsed();
+            let t = Instant::now();
+            let saved = save::read(&file).unwrap();
+            println!("year {year}: {} KB, written in {wrote:.1?}, read in {:.1?}, {} people by name, can go on: {}", file.len() / 1000, t.elapsed(), folk.people.len(), saved.live.is_ok());
+            println!("  {}", save::parts(&file).unwrap());
+        }
+        for _ in 0..w.config.seasons.year_days {
+            w.step();
+            folk.follow(&w);
+            ledger.follow(&w);
+        }
+    }
+}
+
 ===== FILE: crates/core/examples/scorecard.rs =====
 
 //! How worlds turn out over many maps, and what a change does to them.
@@ -24835,6 +25553,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-149 | Save and Load | v0.30.513 | owner | in force | One `.sns` file holds a run's figures for the graphs, which later builds can read, and the world itself, to go on from to the last bit. Resume, or overlay on Graphs, on the desktop and the web; files may be dropped on the window. `save.rs`, `saves.rs` |
 | D-148 | Owners build elsewhere | v0.30.512 | agent | trial, off | `investment.elsewhere`: what owners have left goes into workshops of places they have news of, for a share of what those earn. First rule of part 6. `zt_owners_build_elsewhere.toml` |
 | D-147 | Long runs for a night | v0.30.511 | owner | in force | "Long runs ok until 8am": on the 845, in the night to 2 January, Finland's time. D-109 (Only short runs on the 845) holds again after |
 | D-146 | Legal quays | v0.30.509 | agent | trial, off | `traders.legal_ports` 16: only the largest harbours may trade abroad, as by the act of 1559, where all 43 did, villages too. `zs_legal_quays.toml` |

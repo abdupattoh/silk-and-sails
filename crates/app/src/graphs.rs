@@ -1,6 +1,7 @@
 //! The graphs page: eight headline figures that open for more, then charts in
 //! folding sections that march left as the years pass.
 
+use crate::saves::Overlay;
 use crate::hex;
 use eframe::egui::{self, Color32, RichText};
 use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints, PlotUi, Span, VLine};
@@ -80,12 +81,14 @@ pub struct Graphs {
     pub asked: Option<Pin>,
     /// The figures of the run left behind on going back, and the day kept.
     pub other: Option<(u64, std::collections::VecDeque<Snap>)>,
+    /// Saved runs laid over this one.
+    laid: Vec<Overlay>,
     seen: Option<(Key, Seen)>,
 }
 
 impl Default for Graphs {
     fn default() -> Graphs {
-        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, history: true, against: true, whole: true, go_sources: false, stories: false, pinned: false, asked: None, other: None, seen: None }
+        Graphs { window: Window::default(), town_only: false, no_cards: false, open: [false; CARDS], sections: [true, true, false, false], wide_chart: None, built_line: true, go_flows: false, history: true, against: true, whole: true, go_sources: false, stories: false, pinned: false, asked: None, other: None, laid: Vec::new(), seen: None }
     }
 }
 
@@ -345,13 +348,16 @@ fn stories(ui: &mut egui::Ui, w: &World, town: Option<usize>, good: usize, from:
     };
     // A year or so to each point, so that the running totals give steady rates.
     let step = (year as u64 / w.snap_days).max(1) as usize;
+    // A town out of a saved world has its figures at some of the days only.
+    let told: Vec<&Snap> = snaps.iter().copied().filter(|s| tally(s, Kept::Born).is_some()).collect();
+    let next = |a: &Snap| told.get(told.partition_point(|b| b.day < a.day + step as u64 * w.snap_days)).copied();
+    let pairs: Vec<(&Snap, &Snap)> = told.iter().filter_map(|a| Some((*a, next(a)?))).collect();
     let series = parts[..shown]
         .iter()
         .enumerate()
         .map(|(i, &(name, k))| {
-            let points = snaps
+            let points = pairs
                 .iter()
-                .zip(snaps.iter().skip(step))
                 .filter_map(|(a, b)| Some([at(b.day), (tally(b, k)? - tally(a, k)?).max(0.0) * each * year / (b.day - a.day).max(1) as f64]))
                 .collect();
             (name.to_string(), hex(SERIES[i]), points)
@@ -432,7 +438,77 @@ fn penned<T>(ui: &mut egui::Ui, part: impl FnOnce(&mut egui::Ui) -> T) -> T {
     out
 }
 
+/// Saved runs laid over this one at most, each in a colour of its own.
+const LAID: usize = 3;
+
+/// This run and the saved ones, by calendar year.
+fn laid_over(ui: &mut egui::Ui, w: &World, laid: &mut Vec<Overlay>) {
+    let style = crate::theme::style(ui.ctx());
+    ui.label(crate::theme::title(&style, "This run and saved ones", 17.0));
+    let ink = ui.visuals().strong_text_color();
+    let color = |k: usize| hex(SERIES[k + 1]);
+    ui.horizontal_wrapped(|ui| ui.colored_label(ink, "solid: this run"));
+    let mut gone = None;
+    for (k, one) in laid.iter().enumerate() {
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(color(k), format!("dashed: {}", one.label));
+            if ui.small_button("Remove").clicked() {
+                gone = Some(k);
+            }
+        });
+    }
+    type Of = fn(&Snap) -> f64;
+    let figures: [(&'static str, Of, bool); 6] = [
+        ("People", |s| s.world.people, true),
+        ("Food needs met (%)", |s| s.world.fed() * 100.0, false),
+        ("Other needs met (%)", |s| s.world.supplied() * 100.0, false),
+        ("People living in towns (%)", |s| s.wide.towns * 100.0, false),
+        ("Days of food a day's pay buys, off the land", |s| s.wide.pay[1], false),
+        ("Built wealth", |s| s.world.real_capital(), false),
+    ];
+    let year = w.config.seasons.year_days.max(360);
+    let line = |snaps: &std::collections::VecDeque<Snap>, of: Of, scale: f64, opened: i64, year: u64| -> Vec<[f64; 2]> {
+        snaps.iter().map(|s| [opened as f64 + s.day as f64 / year.max(1) as f64, of(s) * scale]).collect()
+    };
+    for (name, of, heads) in figures {
+        ui.label(name);
+        let scale = |each: f64| if heads { each } else { 1.0 };
+        plot(name, 130.0).x_axis_label("year").include_y(0.0).x_axis_formatter(|m, _| if m.value.fract() == 0.0 { format!("{:.0}", m.value) } else { String::new() }).y_axis_formatter(|m, _| compact(m.value)).show(ui, |p| {
+            for (k, one) in laid.iter().enumerate() {
+                let c = &one.charts;
+                let points = line(&c.snaps, of, scale(c.people_per_head), c.scenery.year, c.year_days);
+                p.line(Line::new(one.label.clone(), PlotPoints::from(points)).color(color(k)).width(2.0).style(egui_plot::LineStyle::dashed_loose()));
+            }
+            let points = line(&w.snaps, of, scale(crate::real::each(&w.config)), w.config.scenery.year, year);
+            p.line(Line::new("this run", PlotPoints::from(points)).color(ink).width(2.0));
+        });
+    }
+    ui.add_space(10.0);
+    if let Some(k) = gone {
+        laid.remove(k);
+    }
+}
+
 impl Graphs {
+    /// Forgets all of the world that was shown. Saved runs stay laid over.
+    pub fn start_over(&mut self) {
+        *self = Graphs { laid: std::mem::take(&mut self.laid), ..Graphs::default() };
+    }
+
+    /// Lays a saved run over this one; the oldest makes way for a fourth.
+    pub fn lay_over(&mut self, one: Overlay) {
+        self.laid.truncate(LAID);
+        if self.laid.len() == LAID {
+            self.laid.remove(0);
+        }
+        self.laid.push(one);
+    }
+
+    #[cfg(test)]
+    pub fn overlays(&self) -> &[Overlay] {
+        &self.laid
+    }
+
     /// Keeps, returns to or drops a moment, as the page asked.
     pub fn pin(&mut self, w: &mut World, ledger: &mut Ledger, pinned: &mut Option<Box<(World, Ledger)>>) -> bool {
         let mut returned = false;
@@ -524,6 +600,9 @@ impl Graphs {
                 let past = self.history.then_some(&seen.past[..]).filter(|p| !p.is_empty());
                 let grain = w.config.goods.get(good).is_some_and(|g| g.name == "grain");
                 self.go_flows |= penned(ui, |ui| cards(ui, &seen.cards, &mut self.open, past, grain));
+            }
+            if !self.laid.is_empty() {
+                penned(ui, |ui| laid_over(ui, w, &mut self.laid));
             }
             if self.history && !seen.past.is_empty() {
                 self.go_sources |= penned(ui, |ui| crate::past::charts(ui, &seen.past, &mut self.against, &mut self.whole));

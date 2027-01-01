@@ -2,10 +2,11 @@
 //! for what it earns, which crowds grain out, so a town past a certain size
 //! orders its food ahead from places with some to spare.
 
+use serde::{Deserialize, Serialize};
 use crate::{Move, World};
 
 /// Food ordered and on its way.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Shipment {
     pub from: usize,
     pub to: usize,
@@ -24,7 +25,7 @@ pub struct Shipment {
 }
 
 /// Who has a shipment in hand.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Carrier {
     /// The supplier's own people: it lands on the day it `arrives`.
     Suppliers,

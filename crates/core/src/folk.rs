@@ -6,11 +6,11 @@
 
 use crate::rng::Rng;
 use crate::World;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// What a culture calls its people, and the odds of a life.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Customs {
     pub female: Vec<String>,
@@ -23,7 +23,7 @@ pub struct Customs {
 }
 
 /// How houses are named, and their people told apart.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct HouseNames {
     /// With {first} and {second} to be filled in.
@@ -33,7 +33,7 @@ pub struct HouseNames {
     pub nicknames: Vec<String>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Odds {
     pub twins: f64,
@@ -43,6 +43,24 @@ pub struct Odds {
     pub weds_away: f64,
     /// Share of children who take up another trade than the family's.
     pub leaves_the_trade: f64,
+}
+
+/// One of the program's own words. Named, as serde would else want it lent by
+/// the file it is read from.
+type Word = &'static str;
+
+/// The word for a death, out of a save file. The program says each of them in
+/// so many words; one it no longer has is kept for as long as it runs.
+fn known_cause<'de, D: serde::Deserializer<'de>>(from: D) -> Result<&'static str, D::Error> {
+    static WORDS: std::sync::Mutex<BTreeSet<&'static str>> = std::sync::Mutex::new(BTreeSet::new());
+    let word = String::deserialize(from)?;
+    let mut words = WORDS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(&known) = words.get(word.as_str()) {
+        return Ok(known);
+    }
+    let kept: &'static str = Box::leak(word.into_boxed_str());
+    words.insert(kept);
+    Ok(kept)
 }
 
 impl Customs {
@@ -72,7 +90,7 @@ const UNDER_ARMS: f64 = 30.0;
 pub type Id = u32;
 
 /// Something that happened in a life.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum What {
     Born,
     Married,
@@ -114,7 +132,7 @@ impl What {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub struct Event {
     pub day: u64,
     pub what: What,
@@ -122,7 +140,7 @@ pub struct Event {
     pub town: u16,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Person {
     given: u16,
     byname: u16,
@@ -130,7 +148,8 @@ pub struct Person {
     /// The day of birth; before day 0 for those already living then.
     pub born: i64,
     pub died: Option<u64>,
-    pub cause: &'static str,
+    #[serde(deserialize_with = "known_cause")]
+    pub cause: Word,
     pub mother: Option<Id>,
     pub father: Option<Id>,
     pub spouse: Option<Id>,
@@ -143,7 +162,7 @@ pub struct Person {
 }
 
 /// The kind of work a household lives by.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Calling {
     Trade(usize),
     Service(usize),
@@ -153,14 +172,14 @@ pub enum Calling {
     Sea,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Household {
     pub town: usize,
     pub members: Vec<Id>,
     pub calling: Calling,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 struct Roll {
     households: Vec<u32>,
     /// The town's births and deaths already written down.
@@ -181,6 +200,7 @@ const REMEMBERED: usize = 12;
 /// The age at which a child is put to work or bound apprentice.
 const WORKING: u32 = 12;
 
+#[derive(Clone, Deserialize, Serialize)]
 pub struct Register {
     customs: Customs,
     pub people: Vec<Person>,

@@ -3,12 +3,12 @@
 
 use crate::config::{Config, Land, Roads, Transport};
 use crate::rng::Rng;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Tiles a town can work in each direction.
 pub const REACH: i64 = 3;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Terrain {
     Sea,
@@ -20,7 +20,7 @@ pub enum Terrain {
     Mountain,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct Map {
     pub width: usize,
     pub height: usize,

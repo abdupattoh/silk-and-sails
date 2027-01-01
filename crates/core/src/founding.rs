@@ -222,8 +222,9 @@ impl World {
         (town.moved_in, town.moved_out) = (old.moved_in + town.moved_in, old.moved_out);
     }
 
-    /// Routes, news and traders' rounds take in the newest town.
-    fn join_network(&mut self) {
+    /// Finds all ways between places as the land and its roads now lie. Gives
+    /// how many places there are, and which lie abroad.
+    pub(crate) fn find_ways(&mut self) -> (usize, Vec<usize>) {
         let sites: Vec<usize> = self.settlements.iter().map(|s| s.tile).collect();
         let towns = sites.len();
         let km = self.config.map.km_per_tile;
@@ -236,6 +237,12 @@ impl World {
             .collect();
         let abroad: Vec<usize> = (0..towns).filter(|&s| self.settlements[s].outside.is_some()).collect();
         only_by(&mut self.routes, self.legal.as_deref(), &abroad, towns);
+        (towns, abroad)
+    }
+
+    /// Routes, news and traders' rounds take in the newest town.
+    fn join_network(&mut self) {
+        let (towns, abroad) = self.find_ways();
         for (m, _) in self.config.transports.iter().enumerate().filter(|(_, t)| t.quay) {
             for (s, town) in self.settlements.iter_mut().enumerate() {
                 town.harbour |= (0..towns).any(|to| self.routes[m].get(s, to).is_some());

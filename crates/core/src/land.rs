@@ -5,6 +5,7 @@
 //! walking out to it each day. Without the setting, every town counts all the
 //! land in its square.
 
+use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -19,7 +20,7 @@ use crate::World;
 const EMPTIEST: f64 = 0.4;
 
 /// What one town's land yields of each recipe.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Holding {
     /// Most its land can deliver to market in a day.
     pub land: Vec<f64>,

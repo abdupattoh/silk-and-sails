@@ -1,6 +1,8 @@
 //! Small seeded generator (SplitMix64), so runs repeat on every platform.
 
-#[derive(Clone, Debug)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Rng(u64);
 
 impl Rng {

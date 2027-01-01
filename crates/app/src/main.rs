@@ -32,6 +32,7 @@ mod icons;
 mod key;
 mod report;
 mod rules;
+mod saves;
 mod theme;
 mod scene;
 mod sheets;
@@ -182,6 +183,7 @@ struct App {
     /// A moment kept to come back to, with the trade figures as they were.
     pinned: Option<Box<(World, Ledger)>>,
     view: layout::View,
+    saves: saves::Saves,
     graphs: graphs::Graphs,
     /// A screen too narrow for side panels, as on a phone.
     narrow: bool,
@@ -296,6 +298,7 @@ impl App {
         App {
             view: layout::View::Map,
             pinned: None,
+            saves: saves::Saves::default(),
             graphs: graphs::Graphs::default(),
             narrow: false,
             panels: None,
@@ -393,16 +396,23 @@ impl App {
     }
 
     fn switch(&mut self, pack: usize, seed: Option<u64>) {
+        let world = load(self.region, pack, seed);
+        let folk = enroll(&world);
+        self.show_world(world, folk, Ledger::default());
+        self.pack = pack;
+    }
+
+    /// Puts another world on show, in place of all that was of the old one.
+    fn show_world(&mut self, world: World, folk: Register, ledger: Ledger) {
         self.pinned = None;
         self.follow = None;
-        self.world = load(self.region, pack, seed);
-        self.folk = enroll(&self.world);
-        self.ledger = Ledger::default();
+        (self.world, self.folk, self.ledger) = (world, folk, ledger);
         self.seen = Seen::default();
-        self.ground = None;
+        (self.ground, self.close) = (None, None);
+        (self.worn, self.lanes) = (((usize::MAX, 0), Vec::new()), Default::default());
+        (self.fly, self.near) = (None, None);
         self.dock = dock::Dock::default();
-        self.graphs = graphs::Graphs::default();
-        self.pack = pack;
+        self.graphs.start_over();
         (self.turbo, self.turbo_until, self.folk_behind) = (false, None, false);
         self.good = 0;
         self.town = 0;
@@ -449,7 +459,7 @@ impl App {
                 self.folk = enroll(&self.world);
         self.ledger = Ledger::default();
                 self.seen = Seen::default();
-                self.graphs = graphs::Graphs::default();
+                self.graphs.start_over();
                 // Towns founded since the start are gone again.
                 self.town = self.town.min(self.world.settlements.len() - 1);
                 self.follow = None;
@@ -462,6 +472,8 @@ impl App {
             }
         });
         ui.small(if self.fast() { "Running fast: traders are shown as counts." } else { " " });
+
+        self.saved_worlds(ui);
 
         self.section(ui, "Good", Topic::Goods, true, |app, ui| {
         let known: Vec<bool> = (0..app.world.config.goods.len()).map(|g| app.world.good_is_known(g)).collect();

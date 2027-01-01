@@ -1,5 +1,6 @@
 //! Seasons, sudden misfortunes and bandits.
 
+use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
 use crate::config::Event;
@@ -8,7 +9,7 @@ use crate::config::Post;
 use crate::{Carrier, Place, Shipment, World};
 
 /// A misfortune under way.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Trouble {
     /// The town a catching sickness came from, if it was carried.
     pub carried_from: Option<usize>,
@@ -22,7 +23,7 @@ pub struct Trouble {
 }
 
 /// Something worth telling.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct News {
     pub day: u64,
     pub text: String,

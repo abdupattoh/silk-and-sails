@@ -2,11 +2,11 @@
 //! Unknown keys and dangling names are errors, so mistakes fail at load.
 
 use crate::map::Terrain;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Which pictures a world is drawn with. It changes nothing in the simulation.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Scenery {
     /// The culture's asset set, a file in assets/.
@@ -21,7 +21,7 @@ impl Default for Scenery {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     /// Why this pack, region or trial has the values it has, by setting. What a
@@ -110,7 +110,7 @@ pub struct Config {
 }
 
 /// A market beyond the map.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Outside {
     pub name: String,
@@ -143,7 +143,7 @@ fn coin_most() -> f64 {
     2.0
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Offer {
     /// Against the good's base price: above 1 it is wanted there, below 1 it
@@ -227,7 +227,7 @@ pub(crate) fn within(from: i64, until: i64, year: i64) -> bool {
     (from == 0 || year >= from) && (until == 0 || year < until)
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MapConfig {
     pub width: usize,
@@ -260,7 +260,7 @@ pub struct MapConfig {
 
 /// How a region's land is shaped. Left out, it is the low northern coast the
 /// first packs were made for.
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Land {
     /// Share of the width that is sea to the west, on average, and of the
@@ -295,7 +295,7 @@ impl MapConfig {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rank {
     pub name: String,
@@ -306,7 +306,7 @@ pub struct Rank {
     pub port: bool,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scale {
     /// Real people for each one in the model.
@@ -315,7 +315,7 @@ pub struct Scale {
     pub bulk_kg: f64,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Good {
     pub name: String,
@@ -349,7 +349,7 @@ pub struct Good {
 }
 
 /// A historical measure, such as a barrel or a piece of cloth.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Measure {
     pub one: String,
@@ -358,7 +358,7 @@ pub struct Measure {
 }
 
 /// How a trade's buildings are drawn. It changes nothing in the model.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Look {
     #[default]
@@ -378,7 +378,7 @@ pub enum Look {
 }
 
 /// What a pack's houses are built of.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Style {
     #[default]
@@ -386,7 +386,7 @@ pub enum Style {
     Brick,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Icon {
     #[default]
@@ -427,7 +427,7 @@ fn one() -> f64 {
     1.0
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Recipe {
     pub name: String,
@@ -494,7 +494,7 @@ pub struct Recipe {
     pub(crate) input_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Upgrade {
     pub name: String,
@@ -513,7 +513,7 @@ pub struct Upgrade {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kit {
     pub good: String,
@@ -527,7 +527,7 @@ pub struct Kit {
     pub(crate) good_id: usize,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tier {
     pub name: String,
@@ -565,7 +565,7 @@ pub struct Tier {
     pub(crate) spend_services: Option<f64>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Transport {
     pub name: String,
@@ -602,7 +602,7 @@ pub struct Transport {
 }
 
 /// The kinds of vehicle there are pictures of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Craft {
     Mule,
@@ -630,7 +630,7 @@ impl Transport {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Traders {
     pub count: usize,
@@ -668,7 +668,7 @@ pub struct Traders {
     pub grow: Option<Grow>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Grow {
     pub review_days: u64,
@@ -687,7 +687,7 @@ pub struct Grow {
 }
 
 /// Ways worn by use. Traffic is land journeys over a tile, fading over time.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Roads {
     pub fade_per_day: f64,
@@ -700,7 +700,7 @@ pub struct Roads {
 }
 
 /// Births, deaths, moving and houses.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct People {
     pub births_per_year: f64,
@@ -812,7 +812,7 @@ pub struct People {
 }
 
 /// New settlements.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Founding {
     /// Chance, each time households weigh moving, that a town sends a party.
@@ -831,7 +831,7 @@ pub struct Founding {
     pub max_towns: usize,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tax {
     /// Share of households' spare coin the realm takes each day, for famine
@@ -867,7 +867,7 @@ pub struct Tax {
 /// Going where work pays better, trade by trade. What draws is hope: pay there by
 /// report, times the chance of a place. What is found is a start among the
 /// labourers and servants, or a place that stands open.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Moving {
     /// Share of a place's workers who leave in a year for each unit of the
@@ -882,7 +882,7 @@ pub struct Moving {
 /// the land live out in any case. Who serves, builds or owns is shared between
 /// village and town in step with the trades. A place that opened as a town keeps
 /// all its crafts within.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Countryside {
     /// Trades carried on in villages, by recipe.
@@ -896,7 +896,7 @@ pub struct Countryside {
 /// Shares of all it takes, by year: a straight line from one reading to the next,
 /// and level outside them. What is left goes the way it did, for soldiers and
 /// sailors among others.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Crown {
     /// Interest on its debt, to those with means in the capital.
@@ -908,7 +908,7 @@ pub struct Crown {
 }
 
 /// Something a town builds once, out of its own purse.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Work {
     pub name: String,
@@ -968,7 +968,7 @@ pub struct Work {
 }
 
 /// The lords and what they crave.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Elite {
     pub lords: usize,
@@ -995,7 +995,7 @@ pub struct Elite {
 }
 
 /// Striking coin as people multiply.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Mint {
     /// Share of what is wanting that is struck each month.
@@ -1011,7 +1011,7 @@ pub struct Mint {
 }
 
 /// Carrying what the land yields to market.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Haulage {
     /// Share of a hand's output spent carrying a unit of bulk for a day.
@@ -1030,7 +1030,7 @@ pub struct Haulage {
 }
 
 /// How merchants deal from their warehouses.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dealing {
     /// Towns of this many people have merchants.
@@ -1088,7 +1088,7 @@ impl Export {
 
 /// How large towns are fed.
 /// Port merchants who gather cargoes inland for the ships.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Export {
     /// Days of its own use a supplier keeps back: only what is above this goes.
@@ -1106,7 +1106,7 @@ pub struct Export {
     pub quay_prices: bool,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Provision {
     /// Towns of this many people order ahead.
@@ -1130,7 +1130,7 @@ pub struct Provision {
     pub goods: Vec<String>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Seasons {
     /// 0 for no seasons.
@@ -1143,7 +1143,7 @@ pub struct Seasons {
     pub depth: f64,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bandits {
     /// Chance each day that a land trader is robbed in open country.
@@ -1157,7 +1157,7 @@ pub struct Bandits {
 }
 
 /// Work and changing trades.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Labour {
     /// Share of a town's people who work.
@@ -1241,7 +1241,7 @@ fn worth_opening() -> f64 {
     2.0
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ownership {
     /// The tier that owns instead of working a trade. Its households are one
@@ -1284,7 +1284,7 @@ pub struct Ownership {
     pub losses_spare_days: f64,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Investment {
     pub review_days: u64,
@@ -1300,7 +1300,7 @@ pub struct Investment {
     pub room: RoomWorks,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkshopWorks {
     /// Added at a time, as a share of the workshop's own size, and the most it
@@ -1328,7 +1328,7 @@ pub struct WorkshopWorks {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoreWorks {
     /// Enlarged when this full, by this share of the usual room.
@@ -1344,7 +1344,7 @@ pub struct StoreWorks {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RoomWorks {
     /// A stall or berth is added when this many traders a day are turned away.
@@ -1358,7 +1358,7 @@ pub struct RoomWorks {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Houses {
     /// Days' work a house needs each day to stay sound.
@@ -1382,7 +1382,7 @@ pub struct Houses {
     pub(crate) material_ids: Vec<(usize, f64)>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Service {
     pub name: String,
@@ -1430,7 +1430,7 @@ pub struct Service {
 
 /// Shopkeepers and small traders. Without them all that carriers, markets and
 /// merchants gain is the owners'.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dealers {
     /// Their share of those gains; the rest is the owners'.
@@ -1442,7 +1442,7 @@ pub struct Dealers {
 
 /// A public post: how many a town keeps, and what a full establishment takes
 /// off each misfortune, as a share of it.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Post {
     /// Servings a day for each inhabitant.
@@ -1456,7 +1456,7 @@ pub struct Post {
 }
 
 /// A kind of storage.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Store {
     pub name: String,
@@ -1481,7 +1481,7 @@ impl Store {
 }
 
 /// Laws, customs and great events that no market brings about.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Policies {
     /// Days at the start of each year, in spring, when no meat is eaten.
@@ -1510,7 +1510,7 @@ fn town_heads() -> u32 {
     100
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bond {
     pub name: String,
@@ -1529,7 +1529,7 @@ pub struct Bond {
 }
 
 /// A sudden misfortune around one town.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Event {
     pub name: String,
@@ -1607,7 +1607,7 @@ impl Event {
 }
 
 /// How a market deals when it has not the coin to pay.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum Unpaid {
     /// It takes everything and runs into debt, which is coin made from nothing.
@@ -1619,7 +1619,7 @@ pub enum Unpaid {
     Consign,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
     pub price_elasticity: f64,
@@ -1870,7 +1870,7 @@ impl Config {
 
     /// Turns names into positions, so that each day need not search for them.
     /// The names have been checked.
-    fn resolve(&mut self) {
+    pub(crate) fn resolve(&mut self) {
         let goods: Vec<String> = self.goods.iter().map(|g| g.name.clone()).collect();
         let index = |name: &String| goods.iter().position(|g| g == name).unwrap_or(0);
         let by_good = |map: &BTreeMap<String, f64>| map.iter().map(|(name, &n)| (index(name), n)).collect();

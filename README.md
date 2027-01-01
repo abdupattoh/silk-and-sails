@@ -17,6 +17,9 @@ in declarative TOML packs in `packs/`, `regions/`, and `trials/`.
   charts (workforce by sector, feeding, cargo carried, hold fullness, inter-town price bands,
   births and deaths by cause, and competing production techniques). Press **Pin here** before
   changing a law or setting, then **Rewind to pin** to overlay the two histories directly.
+- **Saved worlds (`Controls`):** **Save** keeps a world in one `.sns` file (in `saves/` on the
+  desktop, as a download on the web page). Later, **Resume** it, or **Overlay** its figures on another
+  run's graphs, even one of a newer version. A file may also be dropped on the window.
 - **Named households (`Families`):** Follow individual families across generations—marriages,
   trades, migrations, lean winters, epidemics, and war musters.
 - **Laws, crises & live rules (`Controls` & `How it works`):** Switch on historical non-market

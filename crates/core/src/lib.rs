@@ -37,6 +37,7 @@ mod production;
 mod provision;
 mod trader;
 pub use opening::Founding;
+use serde::{Deserialize, Serialize};
 use opening::*;
 use production::*;
 pub use land::{Farmstead, Holding};
@@ -45,6 +46,7 @@ pub use provision::{Carrier, Shipment};
 mod works;
 mod kit;
 pub mod snap;
+pub mod save;
 mod labour;
 mod market;
 pub use labour::Group;
@@ -101,7 +103,7 @@ pub const RESALE: f64 = 0.5;
 /// Days without a paying load before any better vehicle will do.
 pub const PATIENCE: u64 = 60;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Site {
     pub recipe: usize,
     /// Most it can make in a day.
@@ -191,7 +193,7 @@ impl Site {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Settlement {
     /// Deaths since the start by cause: hunger, sickness and calamity, the rest.
     pub deaths_by: [f64; 3],
@@ -376,7 +378,7 @@ impl Settlement {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub enum Place {
     At(usize),
     Road { from: usize, to: usize, left: u32 },
@@ -444,7 +446,7 @@ pub struct Report {
     pub day: u64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Trader {
     pub home: usize,
     /// Which transport in the pack they own.
@@ -468,6 +470,7 @@ pub struct Trader {
     pub(crate) bound: Option<usize>,
     /// The towns this trader works among, and what they last heard of each.
     /// A short list keeps the cost per trader flat as the world grows.
+    #[serde(skip)]
     pub known: Vec<(usize, Report)>,
     /// Has given up the trade. The place is kept, so that the others keep
     /// their numbers, and is the next newcomer's.
@@ -534,7 +537,7 @@ impl Trader {
 }
 
 /// A day's prices for every settlement and good, kept in one run of memory.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 pub struct Prices {
     flat: Vec<f64>,
     goods: usize,
@@ -557,7 +560,7 @@ impl Prices {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Day {
     pub price: Prices,
     pub fed: Vec<f64>,
@@ -574,7 +577,7 @@ pub struct Day {
 }
 
 /// Something a trader did in a town.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub enum Move {
     Arrived { town: usize, trader: usize },
     Unloaded { town: usize, trader: usize, good: usize, amount: f64 },
@@ -601,7 +604,7 @@ impl Move {
 }
 
 /// Running totals per good.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Totals {
     pub made: Vec<f64>,
     pub used: Vec<f64>,
@@ -639,7 +642,7 @@ pub struct Totals {
 
 /// What the world makes in a year at usual prices, net of what is worked up and
 /// what rots: in its first year, and lately, smoothed over about five.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
 struct Output {
     first: f64,
     lately: f64,
@@ -648,13 +651,14 @@ struct Output {
     since: u64,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct World {
     pub config: Config,
     /// Units made since the start, by kind of workshop.
     pub made_by: Vec<f64>,
     pub map: Map,
     /// One table of routes per transport.
+    #[serde(skip)]
     pub routes: Vec<Routes>,
     /// The only places that may trade abroad, if the law names them.
     pub(crate) legal: Option<Vec<usize>>,
@@ -664,18 +668,23 @@ pub struct World {
     pub settlements: Vec<Settlement>,
     pub traders: Vec<Trader>,
     /// gossip[a][b] is the freshest news market `a` has of market `b`.
+    #[serde(skip)]
     pub gossip: Vec<Vec<Report>>,
     pub totals: Totals,
     /// Who came, unloaded and loaded on the last day, for watching.
     pub moves: Vec<Move>,
+    #[serde(skip)]
     pub history: VecDeque<Day>,
     /// Figures kept every `snap_days`, for the long view.
+    #[serde(skip)]
     pub snaps: VecDeque<snap::Snap>,
     /// Days between them: `snap::SNAP_DAYS` at first, doubled as years pile up.
     pub snap_days: u64,
     /// The order traders act in, kept to be filled again each day.
+    #[serde(skip)]
     order: Vec<usize>,
     /// Sampled tables for analysis, when switched on.
+    #[serde(skip)]
     pub log: Option<Log>,
     /// Coin collected and not yet spent.
     pub treasury: f64,
@@ -692,9 +701,11 @@ pub struct World {
     first_people: u32,
     output: Output,
     /// Set only while the traders act.
+    #[serde(skip)]
     quiet: Option<Quiet>,
     /// What a town's workshops hold in coin, while its people eat and shop:
     /// that moves none of it. The town, and the sum.
+    #[serde(skip)]
     tills: Option<(usize, f64)>,
     /// Keeps no days and no figures for the charts, for runs that nobody looks
     /// at. Nothing else goes by them.

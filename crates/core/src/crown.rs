@@ -5,13 +5,14 @@
 //! luxuries where they sit and keep a household there. No coin appears or
 //! vanishes.
 
+use serde::{Deserialize, Serialize};
 use crate::books::Holder;
 use crate::config::by_line;
 use crate::stock_days;
 use crate::{daily_use, World};
 
 /// A lord with a purse, seated in one town.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Lord {
     pub seat: usize,
     pub purse: f64,

@@ -7,11 +7,12 @@
 //! reaches the town in other ways (tolls, travellers, relief) is shared out by
 //! head, and coin that leaves it comes out of the purses in proportion.
 
+use serde::{Deserialize, Serialize};
 use crate::books::Holder;
 use crate::World;
 
 /// The people of one trade in one town, in step with `sites`.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Group {
     pub people: f64,
     pub purse: f64,

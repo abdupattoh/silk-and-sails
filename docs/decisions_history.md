@@ -6,6 +6,21 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-149 (Save and Load)
+
+v0.30.513. The owner: "Please build **Save and Load** so we can keep previous runs, resume worlds later, and overlay older runs on the **Graphs** page across engine versions." They set out the file in two layers, the two uses of it, and the tests.
+
+**As built.** A `.sns` file has a mark, then three parts, each with its length and a checksum. The header says what the run was. The charts are written with every figure's name, so a later build reads what it still knows. The world comes last; a build that cannot read it says which build made it, and can still overlay the charts. Up to three runs may be laid over the one on show, by calendar year, and they stay through a new map.
+
+**Where it departs from what was asked, and why:**
+
+- *Size.* 200 to 400 KB was hoped for. Britain of 1700 takes 3.6 MB after one year and 6.4 after ten. Most is market news (each trader and town acts on the prices it last heard, and no digit may be lost) and the last year's trade by pair of towns. The first try was 31 MB. What is only looked at was cut: 31 days of daily prices for 1,000, and each town's own charts at 60 moments, to four digits. The whole land's charts are complete.
+- *Kept though asked to be left out:* traders' rounds, holdings and days to each tile. They were worked out on an earlier day, from the roads and people of that day, so working them out afresh would not give the same world. They take 2% of the file.
+- *The pinned moment* is not saved; loading clears it.
+- *Tuple-keyed maps* come through exactly in MessagePack (`rmp-serde`), which also keeps the names of fields; postcard does not, and would have made the charts unreadable after any change.
+
+**Tested:** the worlds of 1400 and of Britain in 1700 run 400 days, are saved and read, and both copies run 400 more: everything that is saved is the same to the last bit.
+
 ### D-148 (Owners build elsewhere)
 
 v0.30.512. Part 6 of D-128 (The plan for 1700 to 1913) asked for a count first. **Counted** (`examples/idle_coin.rs`, map 1, 1700 to 1710): London's owners have 128,000 coin to spare and nothing at home to build with it; 71% of towns have something that would repay, and their owners lack 99% of its cost, mostly better sheep pasture. So the rule is wanted. A workshop keeps a list of who elsewhere paid for it and of what share; they have that share of what its owners earn, and no coin is made. With it, map 1: 29% of towns have a paying work unbuilt, for 71. London's coin still lies idle, as the gains come home. R-150 is to judge it.

@@ -1,6 +1,7 @@
 //! Who trades what with whom, added up from the day's loading and unloading.
 //! It only reads the world.
 
+use serde::{Deserialize, Serialize};
 use crate::{Move, World};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -9,7 +10,7 @@ const SPELL: u64 = 30;
 const SPELLS: usize = 12;
 
 /// What went from one town to another.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Corridor {
     /// Units delivered and what they fetched, by good.
     pub goods: Vec<(f64, f64)>,
@@ -29,7 +30,7 @@ impl Corridor {
 }
 
 /// Deliveries made over a spell of days.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Trade {
     /// Units delivered and what they fetched, by good.
     pub goods: Vec<(f64, f64)>,
@@ -79,7 +80,7 @@ impl Trade {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Ledger {
     /// The newest last.
     spells: VecDeque<Trade>,

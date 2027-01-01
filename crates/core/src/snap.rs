@@ -1,6 +1,7 @@
 //! Figures for watching a world over years: who works at what, who holds the
 //! coin, who eats and what has been built. Reading them changes nothing.
 
+use serde::{Deserialize, Serialize};
 use crate::{World, measures};
 
 /// Days between the figures kept for the charts.
@@ -20,7 +21,8 @@ pub const HOLDERS: [&str; 5] = ["workers", "owners", "lords and treasuries", "tr
 pub const CAPITAL: [&str; 4] = ["goods and tools", "houses", "vehicles", "added and upgraded"];
 
 /// The figures for one town, or for all of them.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
 pub struct Tally {
     pub people: f64,
     /// Workers, by kind of work.
@@ -112,6 +114,47 @@ impl Tally {
         self.seen.iter_mut().zip(&other.seen).for_each(|(a, b)| *a += b);
     }
 
+    /// All of it in a row of numbers, for a file.
+    pub(crate) fn row(&self) -> Vec<f64> {
+        let mut row = vec![self.people, self.fed, self.supplied, self.exported, self.imported, self.internal, self.hold_used, self.hold_room];
+        row.extend([self.hungry_towns, self.upgrades, self.upgrades_possible, self.turned_away].map(f64::from));
+        row.extend(self.sectors.iter().chain(&self.meals).chain(&self.coin).chain(&self.capital));
+        row.extend(self.fleet.iter().chain(&self.shipped).chain(&self.seen));
+        row
+    }
+
+    /// Out of such a row, told how long its three lists are.
+    pub(crate) fn of_row([fleet, shipped, seen]: [usize; 3], row: &[f64]) -> Option<Tally> {
+        let mut rest = row;
+        let mut take = |n: usize| {
+            let (some, after) = rest.split_at_checked(n)?;
+            rest = after;
+            Some(some)
+        };
+        let &[people, fed, supplied, exported, imported, internal, hold_used, hold_room, hungry, upgrades, possible, turned] = take(12)? else { return None };
+        Some(Tally {
+            people,
+            fed,
+            supplied,
+            exported,
+            imported,
+            internal,
+            hold_used,
+            hold_room,
+            hungry_towns: hungry as u32,
+            upgrades: upgrades as u32,
+            upgrades_possible: possible as u32,
+            turned_away: turned as u32,
+            sectors: take(6)?.try_into().ok()?,
+            meals: take(3)?.try_into().ok()?,
+            coin: take(5)?.try_into().ok()?,
+            capital: take(4)?.try_into().ok()?,
+            fleet: take(fleet)?.to_vec(),
+            shipped: take(shipped)?.to_vec(),
+            seen: take(seen)?.to_vec(),
+        })
+    }
+
     /// Halves a sum of two, to stand for both.
     fn halve(&mut self) {
         self.people /= 2.0;
@@ -127,7 +170,8 @@ impl Tally {
 }
 
 /// What is known only of the whole world, to be held against history.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
 pub struct Wide {
     /// Shares of all hands, as `World::hands_by_work` parts them.
     pub work: [f64; 3],
@@ -156,7 +200,8 @@ impl Wide {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
 pub struct Snap {
     pub day: u64,
     /// Everything, the treasury included.
@@ -173,6 +218,11 @@ pub struct Snap {
 }
 
 impl Snap {
+    /// The same without what each town was.
+    pub(crate) fn of_all(&self) -> Snap {
+        Snap { day: self.day, world: self.world.clone(), towns: Vec::new(), price: self.price.clone(), made_by: self.made_by.clone(), abroad: self.abroad.clone(), wide: self.wide }
+    }
+
     /// One figure for two in a row, dated as the later.
     fn merged(mut self, later: Snap) -> Snap {
         // Towns founded between the two are taken as they came to be.

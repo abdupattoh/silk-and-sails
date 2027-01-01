@@ -595,6 +595,7 @@ impl eframe::App for App {
         }
         theme::apply(ui.ctx(), &assets::of(&self.world).1.card);
         self.escape(ui.ctx());
+        self.take_in_saves(ui.ctx());
         let width = ui.max_rect().width();
         self.narrow = width < NARROW;
         if self.panels.is_none() {
