@@ -1,5 +1,7 @@
 # Merchants and the grain price
 
+Status: PRIMER. Background, as intended when written; some figures are old. What is on now: [settings.md](../settings.md).
+
 ## Why grain swung over the year
 The largest town's grain price went from about 30 in summer to about 100 in late
 winter. Farms make less in winter, and nobody bought at harvest to sell later:

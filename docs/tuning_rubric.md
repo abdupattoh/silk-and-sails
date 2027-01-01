@@ -1,5 +1,7 @@
 # Tuning rubric
 
+Status: LIVE. Changed only with the owner's approval.
+
 How a change is judged. **Change only with the owner's approval**, noted in
 [decisions.md](decisions.md). This version is D-031, with D-060 against fitting too closely.
 

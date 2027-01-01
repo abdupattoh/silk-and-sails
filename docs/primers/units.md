@@ -1,7 +1,10 @@
 # What a unit is
 
-Status: a proposal for the owner to decide. Nothing in the packs has changed.
-The conversions are rough working figures, not yet checked against sources.
+Status: PRIMER. Background, as intended when written; some figures are old. What is on now: [settings.md](../settings.md).
+
+Adopted in v0.30.179 (D-017 (Real figures on screen)): one of the model's people stands for 100, one unit of
+bulk for 50 kg, and a map square is 2 km. The sections under "Adopted", "Map size" and "Trade measures"
+hold; the two readings and "To decide" are how we got there. The conversions are rough working figures.
 
 One meal is one person's food for a day. Grain gives 0.65 meals a unit.
 

@@ -1,5 +1,7 @@
 # Formulas, and what each rests on
 
+Status: LIVE, kept by hand; a test fails if a number fixed in the engine is missing.
+
 Settings are explained in [settings_guide.toml](settings_guide.toml). This is the same for the
 **shape** of a rule, why a curve and not a straight line (D-064), and for numbers fixed in the
 engine. Studies are cited by their id in [references.md](references.md). `Basis` as in the guide:

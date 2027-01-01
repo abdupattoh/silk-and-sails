@@ -1,5 +1,7 @@
 # Public posts and taxes
 
+Status: PRIMER. Background, as intended when written; some figures are old. What is on now: [settings.md](../settings.md).
+
 ## Status at v0.30.314
 
 | Part | State | since |
@@ -15,7 +17,7 @@
 A town now takes what its posts and works need, up to `town_rate`.
 
 The text below is the design as written, with its measurements of that time.
-What is switched on now is in [settings.md](settings.md).
+What is switched on now is in [settings.md](../settings.md).
 
 ## Public posts (jobs stage D)
 

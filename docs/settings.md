@@ -1,6 +1,6 @@
 # Current settings
 
-**Generated; do not edit.** Written from the packs, the engine and
+Status: LIVE, generated; do not edit. Written from the packs, the engine and
 [settings_register.toml](settings_register.toml) by `crates/core/tests/suite/records.rs`.
 It is current at whichever commit you are reading (version in `llm/VERSION.txt`).
 `since` is when the packs' value was last set, or for a setting no pack names, when it appeared.

@@ -1,11 +1,11 @@
 # Working on this repository
 
-**Never read or search `llm/`** (except `llm/VERSION.txt`). Its two text files are generated copies of
+**Never read or search `llm/`** (except `llm/VERSION.txt`). Its three text files are generated copies of
 the other files, for the owner: reading them counts everything twice and may show an older build.
 They are written by the commit hook; never edit them. `.ignore` keeps search tools out of them; with
-plain `grep` or `find`, leave them out yourself. `silk-and-sails-source.txt` has the code and the
-records in use, the most important first; `silk-and-sails-records.txt` has old results, the settings
-guide, finished trials, reviews and art (D-050).
+plain `grep` or `find`, leave them out yourself. `silk-and-sails-source.txt` has the engine, packs, tests
+and live records; `silk-and-sails-app.txt` the app; `silk-and-sails-records.txt` old results, histories,
+the settings guide, finished trials, reviews and art (D-107 (Short live records, full histories)).
 
 The owner reads the code through `llm/silk-and-sails-source.txt`, so it must be ready as soon as
 the code is, before the slow steps.
@@ -21,6 +21,7 @@ the code is, before the slow steps.
    attached bundle or its caption.
 5. Attach the latest `llm/silk-and-sails-source.txt` to **every** reply (the owner's standing request),
    after the last commit of the turn, so its version is the one you report. Attach
+   `llm/silk-and-sails-app.txt` as well when the turn touched the app, and
    `llm/silk-and-sails-records.txt` only when asked, or when the reply is about what is in it.
 
 ## Records: the repository is the only source of truth
@@ -29,9 +30,20 @@ Read [docs/README.md](docs/README.md) first. Keep every record here and nowhere
 else: no Claude Docs, no private notes or memory files as a second copy. The two
 former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 
-- **Before answering what is on, or why:** read `docs/settings.md`, `docs/decisions.md` and
+- **Read little.** At the start of work: `docs/roadmap.md` and `docs/open_questions.md`, whole; they are
+  short. Everything else by the code, key or line: `grep -n '^| D-060' docs/decisions.md`,
+  `grep -A8 '^### D-060' docs/decisions_history.md`, `grep -A4 '^### Q-091' docs/open_questions_history.md`,
+  `grep -A4 '^### R-091' docs/results/readings.md`, `grep -A9 '^\["people.town_pull"\]' docs/settings_guide.toml`,
+  `grep -n town_pull docs/settings.md`. Never read whole: the histories, `settings_guide.toml`,
+  `settings.md`, `references.*`, a result of a full run.
+- **Before answering what is on, or why:** look it up in `docs/settings.md`, `docs/decisions.md` and
   `docs/open_questions.md`. Do not answer from memory. If the reason is not written, say so and
   add a question.
+- **Short rows, full histories.** A new decision is one row in `docs/decisions.md` and a heading with
+  the full text in `decisions_history.md`. A finding on a question goes under its heading in
+  `open_questions_history.md`, and its row in `open_questions.md` is rewritten, not added to; an answered
+  one moves to the closed table there. A run gets a row at the top of `docs/results/README.md` and, if
+  there is more to say, a heading in `readings.md`. Tests hold titles, lengths, order and links.
 - **Measuring:** run through `tools/record-run.sh`, then add the row to `docs/results/README.md`.
   Never edit an old result.
 - **Judging:** `docs/tuning_rubric.md` says which gate applies. Do not change it or the benchmarks
@@ -56,16 +68,16 @@ former Claude Docs are frozen (copies in `docs/archive/claude-docs/`).
 - **Always give the name with a code. Never a record's code alone, in the chat above all:** every
   time it is mentioned, in short notes while working, lists and tables too, not only the first time.
   Before sending, look for `D-`, `Q-` and `R-` without a name. In new text as well, follow each decision (D-),
-  question (Q-), result (R-) or roadmap step with a short title in brackets, as in
-  "Q-046 (Why step 5 slows population growth)". The owner should not have to look one up.
-- **Anything unsure, unmeasured or half-remembered** goes into `docs/open_questions.md`.
+  question (Q-), result (R-) or roadmap step with a short title in brackets: for D- and Q- the one
+  in its table, as in "Q-091 (Why so little meat)". The owner should not have to look one up.
+- **Anything unsure, unmeasured or half-remembered** goes into the open questions.
 - The repository is public: leave out names, addresses and other personal details.
 
 ## Roadmap
 
-`docs/roadmap.md` holds plans only. Keep the active section at the top short: what is being done,
-what is next, and what waits on the owner. Update it when work is done and before the next step.
-Move finished and superseded entries to the archive section at the bottom, without rewording them.
+`docs/roadmap.md` holds plans only, in under 80 lines: the plan under way with the state of each step,
+what comes next, and what is parked. Update it when work is done and before the next step. A
+finished box goes to `docs/archive/roadmap_to_v455.md`, without rewording it.
 
 ## Code
 

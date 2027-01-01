@@ -3,4 +3,4 @@
 # Turn on once per clone: git config core.hooksPath tools/hooks
 set -e
 "$(git rev-parse --show-toplevel)/tools/bundle-source.sh" >/dev/null
-git add llm/silk-and-sails-source.txt llm/silk-and-sails-records.txt llm/VERSION.txt
+git add llm/silk-and-sails-source.txt llm/silk-and-sails-app.txt llm/silk-and-sails-records.txt llm/VERSION.txt

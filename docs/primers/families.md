@@ -1,6 +1,8 @@
 # People and families: design
 
-Status: proposal. Nothing here is built except the hover cards it will use.
+Status: PRIMER. Background, as intended when written; some figures are old. What is on now: [settings.md](../settings.md).
+
+Stages 1 and 2, named households and a family to follow, are built; the rest is a proposal.
 
 **Aim.** Pick a family on day one and watch what becomes of it: who stays on the
 land, who is apprenticed, who marries into the next town, who goes to sea and

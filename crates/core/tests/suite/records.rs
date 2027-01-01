@@ -64,7 +64,7 @@ fn settings_page() -> String {
     let debug: Vec<String> = sources.iter().map(|s| format!("{:#?}", Config::parse(s).expect("a pack"))).collect();
     let mut out = String::from(
         "# Current settings\n\n\
-         **Generated; do not edit.** Written from the packs, the engine and\n\
+         Status: LIVE, generated; do not edit. Written from the packs, the engine and\n\
          [settings_register.toml](settings_register.toml) by `crates/core/tests/suite/records.rs`.\n\
          It is current at whichever commit you are reading (version in `llm/VERSION.txt`).\n\
          `since` is when the packs' value was last set, or for a setting no pack names, when it appeared.\n\
@@ -169,7 +169,10 @@ fn every_optional_setting_is_in_the_register() {
 #[test]
 fn every_reference_in_the_records_leads_somewhere() {
     let register = register();
-    let (decisions, questions, results) = (read("docs/decisions.md"), read("docs/open_questions.md"), read("docs/results/README.md"));
+    let decisions = read("docs/decisions.md");
+    // Questions that were answered are in the history.
+    let questions = read("docs/open_questions.md") + &read("docs/open_questions_history.md");
+    let results = read("docs/results/README.md");
     for kind in ["setting", "section", "trial"] {
         for row in rows(&register, kind) {
             let why = text(row, "why");
@@ -190,6 +193,102 @@ fn every_reference_in_the_records_leads_somewhere() {
         }
         assert!(listed.contains(&name), "trials/{name} has no row in the register");
     }
+}
+
+/// The rows of a table whose first cell is a code such as D-060, or of the runs, `[R-`.
+fn coded(page: &str, letter: &str) -> Vec<(u32, Vec<String>)> {
+    let rows = page.lines().filter(|l| l.starts_with(&format!("| {letter}-")));
+    rows.map(|l| {
+        let cells: Vec<String> = l.trim().trim_matches('|').split('|').map(|c| c.trim().to_string()).collect();
+        let digits: String = cells[0].chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_digit).collect();
+        (digits.parse().expect("a number"), cells)
+    })
+    .collect()
+}
+
+/// The codes that have a heading of their own, `### D-060 (Title)`, with the title.
+fn headed(page: &str) -> Vec<(String, String)> {
+    let heads = page.lines().filter_map(|l| l.strip_prefix("### ")).filter_map(|l| l.split_once(" ("));
+    heads.map(|(code, title)| (code.to_string(), title.trim_end_matches(')').to_string())).collect()
+}
+
+#[test]
+fn the_live_records_stay_short_and_in_order() {
+    let mut wrong = Vec::new();
+    let (live, closed) = (read("docs/open_questions.md"), read("docs/open_questions_history.md"));
+    let (decisions, questions) = (coded(&read("docs/decisions.md"), "D"), [coded(&live, "Q"), coded(&closed, "Q")].concat());
+    for (kind, table) in [("decisions.md", &decisions), ("the open questions", &questions)] {
+        let mut seen = std::collections::BTreeSet::new();
+        for (number, cells) in table {
+            if !seen.insert(number) {
+                wrong.push(format!("{}: twice in {kind}", cells[0]));
+            }
+            if cells[1].is_empty() || cells[1].split_whitespace().count() > 6 {
+                wrong.push(format!("{}: a title of one to six words", cells[0]));
+            }
+            if cells.iter().map(|c| c.chars().count()).sum::<usize>() > 650 {
+                wrong.push(format!("{}: too long for a live row; the story goes under its heading in the history", cells[0]));
+            }
+        }
+        if seen.len() != seen.last().map_or(0, |n| **n as usize) {
+            wrong.push(format!("{kind}: a code is missing"));
+        }
+    }
+    for (_, cells) in &decisions {
+        let replaced = cells[4].strip_prefix("superseded by D-").is_some_and(|n| n.len() == 3 && n.parse::<u32>().is_ok());
+        if !replaced && !["in force", "trial, off", "rejected"].contains(&cells[4].as_str()) {
+            wrong.push(format!("{}: the status `{}`", cells[0], cells[4]));
+        }
+    }
+    if decisions.windows(2).any(|d| d[0].0 <= d[1].0) {
+        wrong.push("decisions.md: newest first".into());
+    }
+    if coded(&read("docs/results/README.md"), "[R").windows(2).any(|r| r[0].0 <= r[1].0) {
+        wrong.push("results/README.md: newest first".into());
+    }
+    let titled: std::collections::BTreeMap<&String, &String> = decisions.iter().chain(&questions).map(|(_, c)| (&c[0], &c[1])).collect();
+    let told = [headed(&read("docs/decisions_history.md")), headed(&closed)].concat();
+    for (code, title) in &told {
+        if titled.get(code) != Some(&title) {
+            wrong.push(format!("{code}: called `{title}` in the history and {:?} in its table", titled.get(code)));
+        }
+    }
+    for (_, cells) in &decisions {
+        if !told.iter().any(|(code, _)| *code == cells[0]) {
+            wrong.push(format!("{}: no full text in decisions_history.md", cells[0]));
+        }
+    }
+    if read("docs/roadmap.md").lines().count() > 80 {
+        wrong.push("roadmap.md: over 80 lines; move what is finished to the archive".into());
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Every page says at its head what it is, and its links lead to files.
+#[test]
+fn every_page_says_what_it_is_and_links_to_files() {
+    let mut wrong = Vec::new();
+    for folder in ["docs", "docs/primers"] {
+        for entry in std::fs::read_dir(root().join(folder)).expect("a folder") {
+            let path = entry.expect("a file").path();
+            if path.extension().is_some_and(|e| e == "md") {
+                let text = std::fs::read_to_string(&path).expect("a page");
+                if !text.lines().take(4).any(|l| l.starts_with("Status: ")) {
+                    wrong.push(format!("{}: no `Status:` line under its title", path.display()));
+                }
+            }
+        }
+    }
+    let pages = citing().into_iter().filter(|(name, _)| name.ends_with(".md"));
+    for (name, text) in pages.chain(["README.md", "CLAUDE.md"].map(|p| (p.to_string(), read(p)))) {
+        for part in text.split("](").skip(1) {
+            let target = part.split([')', '#']).next().expect("a link");
+            if !target.is_empty() && !target.contains("://") && !target.contains(' ') && !root().join(&name).parent().expect("a folder").join(target).exists() {
+                wrong.push(format!("{name}: a link to {target}, which is not there"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// Structs of config.rs, by where a pack writes them.
@@ -338,7 +437,7 @@ fn uses() -> std::collections::BTreeMap<String, std::collections::BTreeSet<Strin
 
 fn references_page() -> String {
     let mut out = String::from(
-        "# References\n\nMade from [references.toml](references.toml) by a test; do not edit. Each study, how far we have \
+        "# References\n\nStatus: LIVE, generated; do not edit. Made from [references.toml](references.toml) by a test. Each study, how far we have \
          really read it, what we take from it, and every setting, trial, rule and record that rests on it. \
          From a number to its study: look the setting up in [settings_guide.toml](settings_guide.toml) (`refs`), \
          the shape of a rule in [formulas.md](formulas.md), or read `[ref: ...]` beside the value in a trial or the engine.\n",

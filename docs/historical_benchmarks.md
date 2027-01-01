@@ -1,5 +1,9 @@
 # Historical Calibration Benchmarks (`1400` $\to$ `1870`)
 
+Status: LIVE. Targets change only with the owner's approval. **Of the gaps listed in 0.2 and 0.3, two are filled:**
+Britain has a table of its own (section 8, D-079 (British table in force)), and the figures a program can read are in
+[historical_benchmarks.toml](historical_benchmarks.toml), which the app, `scorecard` and `tools/fit_score.py` use.
+
 Status: sourced empirical reference for tuning and auditing `silk-and-sails` packs (`packs/northern_1400.toml`, `packs/steam_1850.toml`, `trials/continuous_1400_1870.toml`, and `regions/*.toml`) without relying on memory or compensating clamps.
 
 ---

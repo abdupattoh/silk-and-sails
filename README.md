@@ -119,28 +119,21 @@ Headless diagnostic and calibration runners in `crates/core/examples/`:
 
 Source bundling (`tools/bundle-source.sh`, run automatically by `build-web.sh` and the optional
 `git config core.hooksPath tools/hooks` pre-commit hook) writes `llm/silk-and-sails-source.txt`
-(the code and the records in use, the most important first), `llm/silk-and-sails-records.txt` (old
-results, the settings guide, finished trials, reviews, art) and `llm/VERSION.txt`. Neither has
-`docs/archive/`.
+(the engine, packs, tests and live records), `llm/silk-and-sails-app.txt` (the app and its pictures'
+settings), `llm/silk-and-sails-records.txt` (old results, histories, the settings guide, finished trials,
+reviews, art) and `llm/VERSION.txt`. None has `docs/archive/`.
 
-## Known rough edges (under active work)
+## Where it stands
 
-- **Upgrades & payback:** Under the current `730`-day owner-only payback check and sequential
-  upgrade order, 1400 farms and bakeries take their cheap first upgrade and almost never take a
-  second (`Step 4`).
-- **Workshop reserves & price floors:** 1400 workshops hoard large cash reserves before paying
-  wages, newly opened trades start with zero working cash, and work stops below `work_floor = 0.3` of the
-  base price (scaled by the town's money), which holds prices up as productivity rises. Easing both
-  was measured at 30 years and changed little (R-014, R-015) (`Step 3`).
-- **Household basket & 1400 services:** Post-food goods are still bought in alphabetical order,
-  `"other needs met"` weights raw units (dominated by salted fish and coal), and 1400 commoner
-  private service wants (`1.235` meals/day) drain spare household coin (`Step 5`).
-- **Open trade & mining puzzles (`v0.30.308`):** In 30-year runs, 1400 overseas `salt` and `fish`
-  imports use only a small fraction of their foreign limits (`8/d` vs `180`; `0.3/d` vs `120`),
-  1850 `iron ore` attracts too few miners (pushing `tools` to $6.5\times$ base price), and loaded
-  carriers' holds are about $69\%$ full in 1400 and $47\%$ in 1850 (R-014, R-015).
-- Migration happens in a single day, and `steam_1850.toml` remains a standalone sketch pending
-  unification into a single multi-century pack.
+- **The shipped packs** hold together over 30 years and centuries, and miss history in known ways: too
+  many people in large towns, too few other needs met, coin too unequal. Figures against history:
+  [results](docs/results/README.md).
+- **Under way:** calibrating on England from 1400 to 1870. Everything for it is in `trials/britain/`, laid
+  over the 1400 pack and off by default; no trial has reached the packs yet. In the app, choose
+  Britain to see its opening, and **History** on the Graphs page to hold a world against the records.
+- **Worst misses so far:** far too many on the land and too few in services by 1870, London that does
+  not pull ahead, hardly any wool sold abroad. What is being done: [roadmap](docs/roadmap.md).
+- `steam_1850.toml` is a sketch of its own until one pack runs from 1400 on.
 
 ## Not modelled yet
 
@@ -149,15 +142,14 @@ interest, the post-1880 fertility transition, and water-first archipelago or air
 
 ## Documentation and records
 
-`docs/` is a CI-checked truth layer (`crates/core/tests/suite/records.rs`):
+`docs/` is kept in step by tests (`crates/core/tests/suite/records.rs`). Every page says at its head
+whether it is live, history or background.
 
-- [Documentation index & precedence rules](docs/README.md)
-- [Active settings reference](docs/settings.md) (generated from `docs/settings_register.toml`)
-- [Decision log (`D-NNN`)](docs/decisions.md), [Open questions (`Q-NNN`)](docs/open_questions.md),
-  and [Recorded run outputs (`R-NNN`)](docs/results/README.md)
-- [Tuning rubric](docs/tuning_rubric.md) and
-  [Historical calibration benchmarks (1400–1870)](docs/historical_benchmarks.md)
-- Subsystem primers: [Jobs and sectors](docs/jobs-design.md),
-  [Tools, technology and mines](docs/tools-and-technology.md),
-  [Ownership and wealth](docs/ownership.md), and
-  [Public posts and taxes](docs/public-posts-and-taxes.md)
+- [Index, and which file wins](docs/README.md)
+- [Settings now](docs/settings.md), generated, and [what each means](docs/settings_guide.toml)
+- [Decisions (`D-NNN`)](docs/decisions.md), [open questions (`Q-NNN`)](docs/open_questions.md) and
+  [runs (`R-NNN`)](docs/results/README.md): one short row each, with the full text in files beside them
+- [Rubric](docs/tuning_rubric.md), [benchmarks](docs/historical_benchmarks.md) and [studies](docs/references.md)
+- Background, in `docs/primers/`: [jobs](docs/primers/jobs-design.md), [tools and mines](docs/primers/tools-and-technology.md),
+  [ownership](docs/primers/ownership.md), [posts and taxes](docs/primers/public-posts-and-taxes.md),
+  [merchants](docs/primers/merchants.md), [families](docs/primers/families.md), [units](docs/primers/units.md)
