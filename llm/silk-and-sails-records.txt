@@ -1,8 +1,8 @@
-Version: v0.30.510
+Version: v0.30.511
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (366):
+Files here (347):
   .gitignore
   .ignore
   assets/README.md
@@ -225,41 +225,22 @@ Files here (366):
   trials/britain/bundle.txt
   trials/britain/d_wheat_by_date.toml
   trials/britain/f_landlords_at_home.toml
-  trials/britain/h_rents_by_date.toml
   trials/britain/i_raw_cotton.toml
   trials/britain/l_cloth_sold_by_date.toml
   trials/britain/q_plague_before_1480.toml
   trials/britain/r_plague_by_district.toml
   trials/britain/s_plague_in_villages_too.toml
   trials/britain/t_births_by_pay.toml
-  trials/britain/u_opening_1700.toml
-  trials/britain/v_farming_of_1700.toml
-  trials/britain/w_mouths_fed_again.toml
   trials/britain/world_1700.txt
   trials/britain/world_1700_next.txt
-  trials/britain/x_trades_of_1700.toml
   trials/britain/y_amsterdam_settles.toml
   trials/britain/z2_wages_decide.toml
-  trials/britain/z_trade_of_1700.toml
-  trials/britain/za_wages_of_their_own.toml
-  trials/britain/zb_relief_to_the_hungry.toml
-  trials/britain/zc_relief_as_england_gave.toml
-  trials/britain/zd2_crown_in_london.toml
-  trials/britain/zd_fish_as_caught.toml
-  trials/britain/ze_town_and_country.toml
   trials/britain/zf_moving_for_pay.toml
-  trials/britain/zg_merchants_for_coin.toml
   trials/britain/zh_merchants_order_abroad.toml
   trials/britain/zi_merchants_on_credit.toml
   trials/britain/zj_ships_keep_a_load.toml
-  trials/britain/zk_servants_by_income.toml
-  trials/britain/zl_dealers.toml
-  trials/britain/zm_dear_goods_wait.toml
   trials/britain/zn_stakes_leave_prices.toml
-  trials/britain/zo_moving_counted_alike.toml
   trials/britain/zp_each_kind_of_vehicle.toml
-  trials/britain/zq_rents_in_london.toml
-  trials/britain/zr_shops_keep_what_they_use.toml
   trials/britain/zs_legal_quays.toml
   trials/bulk_ships.toml
   trials/canals.toml
@@ -991,6 +972,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-147 (Long runs for a night)
+
+v0.30.511. "845 is available", "Long runs ok until 8am", "8am Finland". For R-149 (To 1870) and what follows it on the [queue](run_queue.txt); what is not done by then is stopped, and its finished worlds are kept.
 
 ### D-146 (Legal quays)
 
@@ -50889,21 +50874,6 @@ grain = { until_year = 1770 }
 [ownership]
 tithe_at_home = 1.0
 
-===== FILE: trials/britain/h_rents_by_date.toml =====
-
-# Tithes and landlords' rents by date (D-088, Q-093). Lay over f_landlords_at_home.toml.
-#
-# Rents and tithes took 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46.5% in 1750, 46% in
-# 1800 and 45% in 1850 [ref: allen-2005, Table 9]. The packs' land_rent takes 5% of that, so the rest
-# is what stands here. Straight lines between: 1400 is then 28%, though rents fell mostly after the
-# plague of 1348, so that is likely too high. Level after 1850.
-# What his table counts as rent includes what owner-farmers would have paid; ours is all paid.
-#
-# Set before any run (D-060). Foreseen: little before 1550; then farm families poorer and owners
-# richer, so more hunger among the poorest from 1650, and more custom for crafts where owners live.
-[ownership]
-tithe_by_year = [[1300, 0.324], [1500, 0.14], [1700, 0.452], [1750, 0.415], [1800, 0.412], [1850, 0.401]]
-
 ===== FILE: trials/britain/i_raw_cotton.toml =====
 
 # Raw cotton as a good of its own, from over the sea, in the amounts and at the prices of the time
@@ -51086,129 +51056,6 @@ births_by_pay = [[0.72, 0.0297], [1.25, 0.0374]]
 births_by_pay_years = [0, 1750]
 births_by_pay_memory = 5.0
 
-===== FILE: trials/britain/u_opening_1700.toml =====
-
-# England in small as it stood in 1700: a first draft (Q-104, D-116). Lay over the British bundle;
-# it takes the place of a_opening_1400.toml.
-#
-# People: 5.20 million in 1700 [ref: broadberry-2010, Table 16]. Ours is 1 part in 4.67: 1,113,000, or
-# 11,130 heads.
-# London: over a tenth of England, or 1,110 heads and a little more [ref: campop-towns].
-# Towns of 5,000 and more: 16.3% of people [ref: wrigley-2010, Table 3.2], so some 6% beside London:
-# 670 heads. Norwich, the second, had perhaps 30,000, or 64 heads in ours [ref: campop-towns]. So 11
-# towns of 50 to 64 heads in the place itself. A town's number here takes in the farmsteads round it, some two
-# fifths, as in the opening of 1400: 85 to 110.
-# Villages: what is left, 8,870 heads, over 95 places: 93 each, 75 to 111. We have more of them than
-# in 1400, a guess, as larger ones would pass for towns (Q-101).
-# Founding: room for 32 more places, as in the opening of 1400.
-#
-# opens_with: what its own date puts before 1700 is built everywhere at the start. That is too much
-# for the newest, and a guess for all: how many farms had each is not known to us.
-#
-# NOT from 1700 yet, and wanted: stocks, tools and coin; houses; how many carriers and ships; prices.
-# All of these are the 1400 pack's. So this draft is for finding faults, and no run of it is judged.
-[scenery]
-year = 1700
-
-[map]
-settlements = 107
-opens_with = [
-    "fulling stock", "treadle spinning wheel", "convertible husbandry", "water-powered bellows",
-    "iron evaporation pans",
-]
-
-[[map.rank]]
-name = "great port"
-count = 1
-population = [1110, 1250]
-
-[[map.rank]]
-name = "market town"
-count = 11
-population = [85, 110]
-
-[[map.rank]]
-name = "village"
-count = 95
-population = [75, 111]
-
-[founding]
-max_towns = 139
-
-===== FILE: trials/britain/v_farming_of_1700.toml =====
-
-# Farming by what a day's work gave, from 1500 to 1750 (Q-104, D-118). Lay over u_opening_1700.toml.
-#
-# All from one study [ref: allen-2005]. Food made is calories a head (Table 12) times people (Table 8,
-# undone for trade); days are days an acre (Table 4) times acres (Table 1). Against 1500:
-#               1700   1750   1800   1850
-#   ploughland  1.48   1.65   1.36   1.51
-#   herds       1.39   1.71   1.56   2.05
-#   wool        1.70   1.59   1.65   2.52     sheep times fleece, Tables 2 and 6, by the herds' days
-# The pack had 1.25, then 1.60 from 1710, for the plough; and for herds nothing to 1705, then 1.45.
-# Checked against another study: workers on the land went from 57 or 60% in 1381 and 1522 to 37.6%
-# about 1700 [ref: broadberry-2013, Tables 1 to 8], so each fed 1.5 to 1.6 times as many.
-#
-# grain farm: 0.48 by 1700 and 0.17 more by 1750. herds: 0.39 and 0.32 more. Seed drills and reapers
-# are left as they are; what came after 1750 is a later step (D-117).
-# Wool to a meal of meat and milk: 1.70 by 1.39 times 0.125 is 0.153.
-#
-# Guesses: 1600 for the better pasture, as the source has only 1500 and 1700; its cost, which is
-# convertible husbandry's; and no change from 1400 to 1500.
-#
-# Set before its run (D-060). Foreseen: 44 to 50% on the land by 1710 for 70, as 1.45 is 1.3 times what
-# is there; cheaper food; more meat eaten. Not foreseen: whether hands set free find work in crafts.
-[map]
-opens_with = [
-    "fulling stock", "treadle spinning wheel", "convertible husbandry", "better pasture",
-    "water-powered bellows", "iron evaporation pans",
-]
-
-[[recipe]]
-name = "grain farm"
-upgrades = [
-  { name = "convertible husbandry", from_year = 1540, gain = 0.48, cost_days = 16.0, materials = { timber = 0.2 } },
-  { name = "turnip rotation", from_year = 1710, gain = 0.17, cost_days = 22.0, materials = { timber = 0.25 } },
-  { name = "seed drills", from_year = 1780, gain = 0.2, cost_days = 4.0, materials = { timber = 0.02 } },
-  { name = "reapers", from_year = 1855, gain = 0.3, cost_days = 6.0, materials = { iron = 0.01, tools = 0.005 } },
-]
-
-[[recipe]]
-name = "sheep pasture"
-byproducts = { wool = 0.153 }
-upgrades = [
-  { name = "better pasture", from_year = 1600, gain = 0.39, cost_days = 16.0, materials = { timber = 0.2 } },
-  { name = "clover and winter roots", from_year = 1705, gain = 0.32, cost_days = 18.0, materials = { timber = 0.25 } },
-]
-
-===== FILE: trials/britain/w_mouths_fed_again.toml =====
-
-# How many one hand on the land feeds, put right (Q-104, D-118). Lay over v_farming_of_1700.toml.
-#
-# In England 58.1% of all workers were on the land in 1522, and she fed herself [ref: broadberry-2013,
-# Tables 1 to 8]. With our 0.45 at work of all people, a hand fed 1 / (0.581 x 0.45) = 3.8 people.
-# Ours fed fewer: farming/a_mouths_fed.toml was set for grain alone, and when herds were carved out
-# (e_meat_and_dairy.toml) a unit of grain was taken at 0.65 meals, as porridge, though half is baked and
-# gives more. Counted in R-103's world, a unit grown gives 0.77 meals eaten, bread, porridge and
-# spoiling together.
-#
-# Split between plough and herds as before, 1.64 and 0.383 of the mean [ref: allen-2005, Tables 1, 4, 12]:
-#   plough  3.83 x 1.64 = 6.28 meals = 8.2 units, and 10.2 in summer, as the year's mean is 0.8 of it
-#   herds   3.83 x 0.383 = 1.47 meals, and 1.8 made, as about a sixth spoils
-# Those are for 1400 to 1522; the gains by 1700 come on top, in v_farming_of_1700.toml.
-# Wool stays 0.153 to a meal, which goes by the beast and not by the herdsman.
-#
-# Left out: kitchen gardens, which feed up to a tenth here; fish is taken as 5% of food. Both small.
-# Set before its run (D-060). Seen first on one map with too little wool: farms and herds 50% of people
-# for 58, and crafts no better off. So foreseen: some 60% on the land for 70, not 38.
-[[recipe]]
-name = "grain farm"
-per_worker = 10.2
-
-[[recipe]]
-name = "sheep pasture"
-per_worker = 1.8
-
 ===== FILE: trials/britain/world_1700.txt =====
 
 # What lies over packs/northern_1400.toml to make England in 1700, in order: bundle.txt, then what belongs to 1700.
@@ -51269,110 +51116,6 @@ trials/britain/zq_rents_in_london.toml
 #   $(grep -hv '#' trials/britain/world_1700.txt trials/britain/world_1700_next.txt)
 trials/britain/zr_shops_keep_what_they_use.toml
 
-===== FILE: trials/britain/x_trades_of_1700.toml =====
-
-# Shoes, clothes and more building, as the owner agreed (D-119, Q-105). Lay over w_mouths_fed_again.toml
-# in a world that opens in 1700.
-#
-# How much is wanted is reckoned from how many men lived by each trade in 1701: clothing 5.3%, footwear
-# 3.1%, building 6.7% [ref: campop-industry, Table 1]. So the share in these trades is put in, and is no
-# longer a test of the engine; what it does to the land, the towns and London is. Women are taken to
-# have the same shares as men. A head has 45 workers.
-#
-# Shoes: 0.031 x 0.45 = 0.01395 of a hundred workers for each head. A unit is what a hundred shoemakers make in a
-# day, slack days and tanners' work counted in, as nothing we have read says how many pairs that is.
-# The same for every tier: Adam Smith counted leather shoes among the needs of an artisan
-# [ref: humphries-2023].
-# Hides: 15.04 million pounds in 1691-1700 and 38.15 of wool [ref: broadberry-2010, Table 7], 0.394 to
-# one, so 0.060 to a meal beside 0.153 of wool. All of them for 5.20 million people is 0.0072 units a
-# head a day, or 0.515 to a unit of shoes: none is left for harness, which is too little.
-# Hide price: hides were worth 1.0 where all meat and milk was 26.8 [ref: broadberry-2010, Table 9]. A unit
-# of ours at 28 comes with 0.060 of hides, so they are 17 a unit.
-# Shoes price: a hundred craftsmen's day at 45, as the weavers' (j_cloth_from_sources.toml), and hides 9: 54.
-#
-# Clothes: 0.053 x 0.45 = 0.02385 of a hundred workers a head. The cloth wanted stays as in
-# k_cloth_as_england_wore.toml, 0.0177 pieces a head, but goes to tailors first: 0.742 pieces a day for a
-# hundred. Clothes cost the cloth, 147, and the work, 61: 208. What England wore in 1700 was more, but how
-# much cloth went abroad then we have not found.
-#
-# Building: 0.067 x 0.45 = 0.0302 of a hundred workers a head, and a house holds 5 heads: 0.151 days' work a day
-# for each, where the pack has 0.025. Churches, shops, mills and bridges are in it, though here only houses call
-# for it.
-#
-# Guesses: a tailor's or shoemaker's shop needs as large a place as a weaver's; each place can make some
-# four times what it wears; the coin set by for cloth goes to clothes.
-#
-# Set before any run (D-060). Foreseen: some 9 to 12 in 100 people in the three trades and not 15, as
-# the poor will buy less than is wanted; the land down from 62 to 54-57%; more people in towns still, 30% and over; London
-# little changed; the poorest no better fed.
-[merchants]
-goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes"]
-
-[[good]]
-name = "hides"
-about = "Skins of the cattle and sheep that give meat and milk, for the tanner."
-icon = "pelt"
-base_price = 17.0
-spoil = 0.001
-bulk = 1.0
-color = "#8b5a2b"
-
-[[good]]
-name = "shoes"
-about = "Shoes and boots, with the tanning of the leather. One unit is a hundred shoemakers' day."
-icon = "pelt"
-base_price = 54.0
-spoil = 0.0005
-bulk = 1.0
-color = "#5c4033"
-
-[[good]]
-name = "clothes"
-about = "Coats, gowns, breeches and shirts, cut and sewn from cloth."
-icon = "bolt"
-base_price = 208.0
-spoil = 0.0005
-bulk = 0.5
-color = "#7b68a6"
-
-[[recipe]]
-name = "sheep pasture"
-byproducts = { wool = 0.153, hides = 0.060 }
-
-[[recipe]]
-name = "shoemaker"
-look = "workshop"
-workers = "shoemakers"
-min_people = 60
-output = "shoes"
-inputs = { hides = 0.515 }
-per_head = 0.055
-per_worker = 1.0
-
-[[recipe]]
-name = "tailor"
-look = "workshop"
-workers = "tailors"
-min_people = 60
-output = "clothes"
-inputs = { cloth = 1.0 }
-per_head = 0.07
-per_worker = 0.742
-
-[[service]]
-name = "building"
-houses = { upkeep = 0.151 }
-
-[[tier]]
-name = "burgher"
-goods = { cloth = 0.0, clothes = 0.055, shoes = 0.01395 }
-spend = { cloth = 0.0, clothes = 15.0 }
-
-[[tier]]
-name = "commoner"
-goods = { cloth = 0.0, clothes = 0.011, shoes = 0.01395 }
-spend = { cloth = 0.0, clothes = 9.5 }
-
 ===== FILE: trials/britain/y_amsterdam_settles.toml =====
 
 # The markets abroad settle up with the rest of the world, and do not run out of coin (D-121, Q-107).
@@ -51419,224 +51162,6 @@ wage_pull = true
 [labour]
 free_craft_scale = true
 
-===== FILE: trials/britain/z_trade_of_1700.toml =====
-
-# What England sold and bought abroad from 1700 to 1773, by region (D-122, Q-107). Lay over
-# x_trades_of_1700.toml in a world that opens in 1700, in place of y_amsterdam_settles.toml.
-#
-# The packs' markets are those of 1400: Flanders sells cloth and fish and pays 2.5 times over for timber.
-# About 1700 England bought no woollen cloth and no fish, and timber and iron came in [ref: boe-millennium,
-# sheet A38], which is Davis's count of the customs ledgers.
-#
-# AMOUNTS: from that sheet, in thousand pounds at fixed prices, means of 1699-1701, 1722-4, 1752-4 and 1772-4.
-# One rule turns them into ours: cloth sent abroad, 3,045, is 113 pieces a day for our land, the most that the wool
-# left once England is clothed as in 1400 (Q-105). So 1 is 5.455 coin a day, and every other good is
-# that over its usual price. What England bought then balances what it sold, as it did: 3,199 in and 3,192 out.
-# - Cloth 3,045; grain 147. In: timber 138; iron and steel 182.
-# - Wine and groceries 1,028: food brought in, 1,969, less what was sent on again, 941. Corn left out.
-# - Linen and silk 1,851: manufactures brought in less those sent on, and silk, flax, cotton and yarn, which were
-#   worked up here; that work is left out.
-# - Not here: fish and metalwares sold (190 and 114), since a market of ours also sells to us what is dear here; lead, tin and coal
-#   sold; dyes, oil, wool and hides bought. Re-exports are taken off and not shown.
-# Timber and iron are all given to the Baltic, which had 70 and 82% of them. Our three markets are
-# northern Europe; Holland, Germany, France and the British Isles; the South, America and India.
-#
-# WHAT PEOPLE WANT: that much for 11,570 heads, 0.0097 and 0.0059 units each; the rich 5 times the
-# poor, as for clothes (x_trades_of_1700.toml).
-#
-# GUESSES: a market gives 1.2 times the usual price for what it buys and asks the inverse, 0.83, for what it sells:
-# a little more than the 15% a merchant wants here, as Davis's values are those at English ports. A purse
-# of 400,000 each, from the owner's guide of v0.30.474: 24 days of all the cloth we could send. It fills again as we
-# buy there, so it is no limit on trade (D-121). Usual prices of the two new goods, 50 and 147, and their
-# weights: only what they are worth together is known.
-#
-# Set before any run (D-060). Foreseen: 80 to 113 pieces of cloth sold a day; coin up by less than a quarter in seven
-# years and not double; the land 50 to 53%; London larger, as all of this lands at ports; fish dearer and the
-# poor a little worse fed, with none coming from Flanders.
-# Came, map 1, before these guesses were set: with 1.55 and 0.65, as the pack has it for cloth in Amsterdam, and
-# markets that settle up, 106 pieces were sold but coin went from 3.7 to 13.6 million, as equal
-# amounts no longer balanced. With 1.2 and 0.83 and settling, 8.2. With a purse, 4.8, of it 1.2 in the purses. So the
-# forecast on coin failed, and prices and purse were set after seeing it, for the balance of trade and for
-# nothing else: that has a source, and work, towns and London were not looked at.
-[rename]
-Bruges = "Danzig & Stockholm"
-Antwerp = "Amsterdam & Hamburg"
-"Amsterdam & Seville" = "Lisbon & the Indies"
-
-[merchants]
-goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes", "wine and groceries", "linen and silk"]
-
-[[good]]
-name = "wine and groceries"
-about = "Wine, sugar, tobacco, pepper, fruit and drugs, tea and coffee later. All of it comes from over the sea."
-icon = "barrel"
-base_price = 50.0
-spoil = 0.0005
-bulk = 1.0
-color = "#8e3b46"
-
-[[good]]
-name = "linen and silk"
-about = "Linen, calico and silk, and the flax, silk and yarn that were worked up here. All of it comes from over the sea."
-icon = "bolt"
-base_price = 147.0
-spoil = 0.0005
-bulk = 0.66
-color = "#d9c7a3"
-
-[[outside]]
-name = "Danzig & Stockholm"
-credit = 400000.0
-scale_with_people = true
-[outside.goods]
-salt = { price = 0.6, daily = 180.0, until_year = 1620 }
-furs = { price = 1.5, daily = 18.0, until_year = 1620 }
-cloth = { price = 1.2, daily = 7.1, daily_by_year = [[1700, 7.1], [1723, 4.6], [1753, 5.5], [1773, 4.3]] }
-grain = { price = 1.2, daily = 8.2, daily_by_year = [[1700, 8.2], [1723, 36.4], [1753, 10.9], [1773, 0.9]] }
-timber = { price = 0.83, daily = 150.6, daily_by_year = [[1700, 150.6], [1723, 171.3], [1753, 258.6], [1773, 348.0]] }
-iron = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 36.1], [1753, 49.9], [1773, 82.0]] }
-"linen and silk" = { price = 0.83, daily = 9.1, daily_by_year = [[1700, 9.1], [1723, 9.1], [1753, 20.8], [1773, 24.0]] }
-
-[[outside]]
-name = "Amsterdam & Hamburg"
-credit = 400000.0
-scale_with_people = true
-[outside.goods]
-"salted fish" = { price = 1.4, daily = 120.0, until_year = 1620 }
-furs = { price = 1.4, daily = 12.0, until_year = 1620 }
-cloth = { price = 1.2, daily = 51.2, daily_by_year = [[1700, 51.2], [1723, 32.7], [1753, 45.4], [1773, 39.6]] }
-grain = { price = 1.2, daily = 97.3, daily_by_year = [[1700, 97.3], [1723, 369.1], [1753, 549.2], [1773, 11.8]] }
-"linen and silk" = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 23.9], [1753, 23.0], [1773, 25.0]] }
-
-[[outside]]
-name = "Lisbon & the Indies"
-credit = 400000.0
-scale_with_people = true
-[outside.goods]
-timber = { price = 1.45, daily = 90.0, until_year = 1620 }
-furs = { price = 1.75, daily = 15.0, until_year = 1620 }
-cloth = { price = 1.2, daily = 54.7, daily_by_year = [[1700, 54.7], [1723, 73.5], [1753, 94.9], [1773, 111.5]] }
-grain = { price = 1.2, daily = 28.2, daily_by_year = [[1700, 28.2], [1723, 132.7], [1753, 257.3], [1773, 20.9]] }
-"wine and groceries" = { price = 0.83, daily = 112.2, daily_by_year = [[1700, 112.2], [1723, 129.8], [1753, 159.8], [1773, 276.8]] }
-"linen and silk" = { price = 0.83, daily = 28.6, daily_by_year = [[1700, 28.6], [1723, 36.6], [1753, 31.5], [1773, 35.0]] }
-
-[[tier]]
-name = "burgher"
-goods = { "wine and groceries" = 0.030, "linen and silk" = 0.0185 }
-
-[[tier]]
-name = "commoner"
-goods = { "wine and groceries" = 0.0060, "linen and silk" = 0.0037 }
-
-===== FILE: trials/britain/za_wages_of_their_own.toml =====
-
-# People live on what their own trade earns (Q-002, Q-108). Lay over the files in world_1700.txt.
-#
-# The packs put three quarters of every trade's cash pay into one purse shared by heads. Nothing measured chose
-# that. It stood for lodging, odd jobs and local services, which are trades of their own here now: inns, servants,
-# porters, builders. And it is lopsided: food a farm keeps for its table counts whole as its
-# earnings, cash pay by a quarter. So farms look best paid to anyone who chooses a trade or a town.
-# 0 by a rule, not by what comes of it: pay belongs to who earned it. The review of v0.30.476
-# would have 0.15 to 0.25, with no source for that.
-#
-# Set before any run (D-060). Foreseen: hands leave the land, by 3 to 8 points in ten years; crafts and services up; people
-# without work worse off, so the poorest places fed 1 to 4 points less and more move; London less certain,
-# up if pay there is as high as in England.
-[labour]
-shared_income = 0.0
-
-===== FILE: trials/britain/zb_relief_to_the_hungry.toml =====
-
-# Relief goes to the hungry of each trade, not to whole places that are short (Q-109, critique of the
-# plan for 1700 to 1913). Lay over za_wages_of_their_own.toml and h_rents_by_date.toml.
-#
-# A place where farmers are full and weavers starve counts as fed, and gets nothing. English parishes
-# relieved persons, each judged by need, under the Act of 1601. Nothing else changes: as much is given
-# as before, out of the realm's tax. That amount is not yet from a source.
-#
-# Set before any run (D-060). Foreseen: died of hunger down by half or more from 0.8 in 1,000; weavers,
-# smiths and builders better fed; work and London as before, within 1 point.
-[tax]
-relief_by_group = true
-
-===== FILE: trials/britain/zc_relief_as_england_gave.toml =====
-
-# Relief of the size English parishes gave (Q-109). Lay over zb_relief_to_the_hungry.toml.
-#
-# Ours gives out all the realm takes, 6.0% of all income in the seventh year (map 1, v0.30.477). In England
-# relief from the poor rate was about 0.7% of output in 1750 and 1.7% in 1803 [ref: greif-iyigun-2013, page 6],
-# and £400,000, a little under 1% of national income, in 1696 (Boyer, seen in a search summary only). So
-# 1 part in 6 of what the realm takes. What kin and charity gave beside it is not counted: no amount found.
-# The rest goes to the lords, as the engine has no navy, army or debt to spend it on yet (part 4 of the plan).
-#
-# Set before any run (D-060). Foreseen: some of the hunger comes back, from 0.1 toward 0.5 in 1,000; owners and lords
-# richer; fewer other needs met.
-[tax]
-relief_share = 0.167
-
-===== FILE: trials/britain/zd2_crown_in_london.toml =====
-
-# The crown pays its debt and its offices in London (D-129, part 2 of the roadmap). Lay over zd_fish_as_caught.toml.
-#
-# Shares of all the realm takes. Interest: what was paid over what was received, each for the ten years around
-# the date, worked out from [ref: boe-millennium, sheet A27], so that one year of war does not set it.
-# Receipts and not spending, as the realm here spends what it takes and cannot borrow.
-# Offices and court: on average just under £1 million a year after 1689, and near £1.5 million by the 1780s
-# [ref: brewer-1989], over receipts of £4.7 million about 1700 and £12.6 million about 1780.
-# Guesses: that all of it was paid in London, where most lenders lived but not all; level after 1780 for offices.
-# The rest, for army and navy, still goes over the whole land by heads, though much of the navy's was spent
-# on the Thames: no share found. So London gets too much on one side and too little on the other.
-#
-# What it takes here is 6.0% of income (map 1, seventh year); England's was £4.2 of £68.8 million in 1700 [ref:
-# boe-millennium, sheets A27 and A9], also 6%.
-#
-# Set before any run (D-060). Foreseen: London back from 6.2% of people toward 8; its people better fed;
-# services up by a point at most; owners in London richer, and coin lying idle with them.
-[crown]
-interest = [[1700, 0.24], [1710, 0.40], [1720, 0.49], [1730, 0.39], [1740, 0.34], [1750, 0.40], [1760, 0.43], [1770, 0.44], [1780, 0.53], [1790, 0.54], [1800, 0.51], [1810, 0.36], [1820, 0.50], [1830, 0.54], [1840, 0.56], [1850, 0.49], [1860, 0.40], [1870, 0.38]]
-offices = [[1700, 0.21], [1780, 0.12]]
-
-===== FILE: trials/britain/zd_fish_as_caught.toml =====
-
-# Better-off people ask for no more fish than the waters give (Q-063, Q-108). Lay over zc_relief_as_england_gave.toml.
-#
-# The catch was cut to a quarter by its source (trials/fish/a_catch_as_in_history.toml), but the tables still ask for a
-# fifth and a tenth of all meals as salted fish. So fish costs 4 to 8 times its usual price and the few with a place on the
-# water earn eight times a farmer. Here they ask for 5%, what w_mouths_fed_again.toml takes fish to be of food:
-# a guess, rounded; by calories it is less.
-#
-# Set before any run (D-060). Foreseen: fish at 2 to 4 times its usual price; fishers' pay halved at least; food no
-# scarcer; work within 1 point.
-[[tier]]
-name = "burgher"
-diet = { "salted fish" = 0.05, "meat and dairy" = 0.17 }
-
-[[tier]]
-name = "commoner"
-diet = { "salted fish" = 0.05, "meat and dairy" = 0.17 }
-
-===== FILE: trials/britain/ze_town_and_country.toml =====
-
-# In a district of villages only some trades make a town (D-130, part 3 of the roadmap). Lay over zd2_crown_in_london.toml.
-#
-# A village of our map is some 15 villages of history. Until now all there who did not farm lived in one town: it
-# crowded and sickened as one, and 50 to 70 heads, 5,000 to 7,000 people, made towns where England had none (Q-101).
-# Now spinners, weavers, smiths, shoemakers, miners and charcoal smelters live in the villages; bakers, tailors,
-# porters and the like in the market town; servants, inns, builders, watchmen and owners are shared in step
-# with the two. About a quarter of each district would then be its market town.
-# Places that opened as towns keep all their crafts within, by charter.
-#
-# Sources: some 80% of textile hours were worked inside farming households (the note on labour.cottage); that country
-# people who did not farm were more than all townspeople from 1700 to 1800 [ref: wrigley-1985], as the owner's notes have it.
-# Which other trades sat in the village is a guess: every village had its smith, and many a tailor too.
-# Mills, once built, bring spinners and weavers together: the jenny began in cottages, so the first is a little early.
-#
-# Set before any run (D-060). Foreseen: towns as counted by rank before, 14 to 15%; fewer deaths, as districts of
-# 55 to 70 heads no longer sicken as towns, so people up by 1 to 2% in ten years; work and London as before.
-[countryside]
-trades = ["spinner", "weaver", "smithy", "shoemaker", "iron mine", "rock-salt mine", "coal pit", "bloomery"]
-mills = ["spinning jenny and water frame", "power looms"]
-
 ===== FILE: trials/britain/zf_moving_for_pay.toml =====
 
 # People go where they hope to earn more (D-131, part 4 of the roadmap). Lay over ze_town_and_country.toml.
@@ -51659,21 +51184,6 @@ mills = ["spinning jenny and water frame", "power looms"]
 [moving]
 answer = 0.0046
 abroad = [[1700, 0.00089], [1750, 0.00098], [1800, 0.00057], [1850, 0.0015], [1870, 0.00123]]
-
-===== FILE: trials/britain/zg_merchants_for_coin.toml =====
-
-# Merchants sell to their town's market for coin and not on credit (D-132, Q-110). Lay over ze_town_and_country.toml.
-#
-# A town's market may owe makers and carriers without end, and merchants too. So they sold it dear what it could
-# not pay for, bought it back cheap once the price had fallen, and every household of the town was made to clear the
-# debt: in London's seventh year its market owed 479,000 and its merchants held 491,000, a tenth of all coin
-# (map 1). Households' part of all coin fell from 33% to 15% in eight years. Nobody goes on selling dear to a house
-# that cannot pay. No number is set: a yes or no.
-#
-# Set before any run (D-060). Foreseen: households hold a quarter of all coin or more after ten years; other needs
-# met up by 3 points or more; London up; prices swing more from month to month, as less is brought out when dear.
-[merchants]
-for_coin = true
 
 ===== FILE: trials/britain/zh_merchants_order_abroad.toml =====
 
@@ -51729,61 +51239,6 @@ trade_credit = 16.5
 [traders]
 ships_keep_a_load = true
 
-===== FILE: trials/britain/zk_servants_by_income.toml =====
-
-# The better-off lay out a share of their income on servants (D-137, Q-110). Lay over zg_merchants_for_coin.toml.
-#
-# They ask for a fixed number of servings, however rich, and so spend 5% of their income on all services (map 1,
-# examples/owners.rs). Households of two rich London parishes that kept servants had 1.9 on average, at 6 to 8 pounds a
-# year [ref: earle-1989, Table 8.4 and p. 220]; with 10 pounds of food each [ref: earle-1989, Table 10.1] that is 32 of
-# the 232 pounds a middling family spent, 14% [ref: earle-1989, Table 10.2]. They spent two thirds of what they earned
-# [ref: earle-1989, p. 271]: 9% of income. This is London's middling sort; no source here for the country or the gentry, who
-# kept more.
-#
-# Set before any run (D-060). Foreseen: services up by 1 to 2 points; London up by half a point or more; other needs up
-# by 1 point; hunger no worse.
-[[service]]
-name = "domestic service"
-of_income = { burgher = 0.09 }
-
-===== FILE: trials/britain/zl_dealers.toml =====
-
-# Shopkeepers and small traders live from trade (D-138, Q-110). Lay over zk_servants_by_income.toml.
-#
-# Some 6,000 carriers, the markets and the merchants earn 23% of all income here, and the owners, the richest 15%, get
-# all of it: nobody else lives from buying and selling, and the carriers' crews are a count on paper of 140 hands (map 1,
-# examples/owners.rs). In England in 1688 dealers of every kind had 20% of income [ref: england-1688]: shopkeepers and
-# tradesmen 4.58 million pounds, merchants 6.31. So 42% of it goes to people who work at it, and the rest stays with
-# owners, who stand for the merchants too. Shopkeepers had 10 pounds a head for 9.57 of all people, 1.05 times, and that
-# sets how many a town has. Left out: shops that made what they sold, which the table does not part from the rest.
-#
-# Set before any run (D-060). Foreseen: dealers 7 to 11% of people (8 in 1688, not set here); services up by 3 to 6 points
-# and the land down by 2 or more; the richest 15% at 50% of income or less; other needs up by 2 points or more; London up.
-# To fear: food dearer, as fewer farm.
-[[service]]
-name = "dealing"
-workers = "dealers"
-per_worker = 1.0
-color = "#b7791f"
-
-[service.dealers]
-share = 0.42
-pay = 1.05
-
-===== FILE: trials/britain/zm_dear_goods_wait.toml =====
-
-# Households keep spare coin sooner than spend it on goods above their usual price (D-139, Q-110). Lay over zl_dealers.toml.
-#
-# Each good first has its share of what a household lays out. What one leaves over then went to whatever was still
-# short, at any price: clothes at 0.4 of usual left coin over, and wine at 4 to 5 times usual took it. Found by the
-# review at v0.30.494. Now the second round buys a good only while it costs no more than usual there. No number is set:
-# a yes or no. What share goes to each good is as before.
-#
-# Set before any run (D-060). Foreseen: goods from abroad at 3 times usual or less; less coin abroad; workers hold more
-# days of income; hunger less; other needs, counted by number, down a little as less wine is had, and clothes no dearer.
-[people]
-dear_goods_wait = true
-
 ===== FILE: trials/britain/zn_stakes_leave_prices.toml =====
 
 # Coin staked in carriers as a world opens no longer counts as missing from its towns (D-140, Q-110). Lay over zl_dealers.toml.
@@ -51796,25 +51251,6 @@ dear_goods_wait = true
 # most in London; little left of it after ten years.
 [traders]
 stakes_leave_prices = true
-
-===== FILE: trials/britain/zo_moving_counted_alike.toml =====
-
-# Moving for hope of pay, with its one figure put right (D-141, part 4 of the roadmap). Lay over zm_dear_goods_wait.toml, in place
-# of zf_moving_for_pay.toml.
-#
-# answer: as in zf, London took in 1.6 in 1,000 of all people a year for good [ref: wrigley-1967], for a gap in pay whose
-# logarithm was 0.565 [ref: boe-millennium, sheet A47]. What was wrong is the third number, London's share of all that is
-# heard. There it was 0.61, London among towns of 5,000 and more. But the engine hears of every small town too, and
-# London is then 0.25 of it: read on map 1 in years 2 to 10, each place by its people (0.247 to 0.256).
-# 0.0016 / 0.565 / 0.25 = 0.0113 a year. It is a measure of the engine's own weights, and not of how London fares.
-# abroad: as in zf [ref: boe-millennium, sheet A19c].
-#
-# Set before any run (D-060). Foreseen: London's pay is better by a logarithm of about 0.5, so some 15 heads a year come, for
-# 4 with zf and 15 by the old rule. It loses 10 a year by deaths over births. So it keeps its share of people, 8 to
-# 9%, and does not rise to the 10 to 11 of history (a point more of each where zm has been laid first); the land 1 to 2 points lower; hunger no worse.
-[moving]
-answer = 0.0113
-abroad = [[1700, 0.00089], [1750, 0.00098], [1800, 0.00057], [1850, 0.0015], [1870, 0.00123]]
 
 ===== FILE: trials/britain/zp_each_kind_of_vehicle.toml =====
 
@@ -51831,40 +51267,6 @@ abroad = [[1700, 0.00089], [1750, 0.00098], [1800, 0.00057], [1850, 0.0015], [18
 # coin sunk in ships that then fail, and coin going abroad as more is bought there.
 [traders.grow]
 each_kind = true
-
-===== FILE: trials/britain/zq_rents_in_london.toml =====
-
-# The great families spend part of their rents in London (D-143, part 5 of the roadmap). Lay over zo_moving_counted_alike.toml.
-#
-# rent_in_capital: lords, bishops, baronets, knights and esquires were 4,626 families with 4.6 million pounds a year in 1688
-# [ref: england-1688]. Some 3,000 to 5,000 families were the West End's gentry and what one may call the upper middle
-# class [ref: earle-1989, page 81, itself called guesswork], so about as many. What owners have from the land is 22% of all
-# income here (map 1, seventh year), which of England's 54.4 million is 12.2. Had they spent all of it in London: 0.38.
-# GUESS: half, as they were there for part of the year and kept a country house: 2.3 / 12.2 = 0.19. It may be from 0.1 to
-# 0.38. Some of their income was from offices and not rent, and some of the 4,000 were merchants: both make it too high. The
-# lesser gentry, 4.2 million, are left out, which makes it too low. Level through time, for want of a later figure.
-#
-# Set before any run (D-060). Foreseen: 5,000 to 6,000 coins a day more for London, a third of what it earns; what one can
-# hope for there 1.2 times the rest's or more; with zo_moving_counted_alike.toml it holds its share or grows, 9 to 11% of people by
-# 1750. Without it London grows little more than now. Villages poorer: services there down.
-[ownership]
-rent_in_capital = 0.19
-
-===== FILE: trials/britain/zr_shops_keep_what_they_use.toml =====
-
-# A workshop keeps coin for the work it has in hand, and not for all it has room for (D-144, Q-110). Lay over zq_rents_in_london.toml.
-#
-# The packs have 1000, so each shop keeps coin for the inputs of its whole room, whatever it makes. In 1710 workshops so held
-# 121 coins a head of all people, and those who work 88 (examples/diagnose.rs, maps 1 and 2). Overseas merchants of about
-# 1700 had 3.8% of what they owned in cash [ref: earle-1989, Table 4.6]; no such count of craftsmen was found.
-# 1: as much as it last made. It is the plainest reading and not a measured number. Tried at 1.25 in the world of 1400 (R-034),
-# where nothing came of it.
-#
-# Set before any run of 4 maps, map 1 seen (workshops 13% of coin for 28, income a head up 4%, London 1,293 heads for 1,234).
-# Foreseen: other needs up by 1 to 3 points; hunger level or less; London level or up by half a point; shares of
-# income as before. To fear: shops that cannot start again after a bad season, and crafts more often idle.
-[market]
-reserve_output = 1.0
 
 ===== FILE: trials/britain/zs_legal_quays.toml =====
 

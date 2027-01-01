@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-147 (Long runs for a night)
+
+v0.30.511. "845 is available", "Long runs ok until 8am", "8am Finland". For R-149 (To 1870) and what follows it on the [queue](run_queue.txt); what is not done by then is stopped, and its finished worlds are kept.
+
 ### D-146 (Legal quays)
 
 v0.30.509. Part 5 of D-128 (The plan for 1700 to 1913). More ships (D-142 (Each kind of vehicle)) cured the want of goods from abroad and took from London its people, as every harbour dealt with Lisbon as well as London did. What is foreseen for R-145, and for more ships on top of it, stands in the trial file. It rests on search summaries, and no source has been opened yet.
