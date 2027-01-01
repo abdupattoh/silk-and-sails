@@ -1,8 +1,8 @@
-Version: v0.30.475
+Version: v0.30.476
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (309):
+Files here (310):
   .gitignore
   .ignore
   assets/README.md
@@ -200,6 +200,7 @@ Files here (309):
   trials/britain/u_opening_1700.toml
   trials/britain/v_farming_of_1700.toml
   trials/britain/w_mouths_fed_again.toml
+  trials/britain/world_1700.txt
   trials/britain/x_trades_of_1700.toml
   trials/britain/y_amsterdam_settles.toml
   trials/britain/z2_wages_decide.toml
@@ -698,7 +699,20 @@ fn git(args: &[&str]) -> Option<String> {
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+/// The files that make England in 1700, as the trials list them, for the app to
+/// hold: a Rust list of their texts.
+fn england_in_1700() {
+    let root = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../..");
+    let list = root.join("trials/britain/world_1700.txt");
+    println!("cargo:rerun-if-changed={}", list.display());
+    let files = std::fs::read_to_string(&list).expect("the list of files for 1700");
+    let texts: String = files.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| format!("include_str!({:?}),\n", root.join(l))).collect();
+    let out = std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("england_1700.rs");
+    std::fs::write(out, format!("&[\n{texts}]")).unwrap();
+}
+
 fn main() {
+    england_in_1700();
     // Written on every commit and checkout.
     if let Some(path) = git(&["rev-parse", "--git-path", "logs/HEAD"]) {
         println!("cargo:rerun-if-changed={path}");
@@ -921,6 +935,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-124 (The app opens on England, 1700)
+
+The owner: "when you get around to it set the default in the app to 1690 and england, since that is where it is best to use it rn", then "change to 1700 is fine if best action". **1700 and not 1690,** as people, towns, trades and trade abroad are all figures of 1700. The app is built from the same list of files the trials use, so what is shown is what is measured; the layers stay trials, none goes into a pack. It runs some 100 days a second on one core here, for 860 of the world of 1400 without them, so it is slower to speed through. It is a draft: 14% outside history's ranges by 1710 (R-113), with too many on the land and London too small.
 
 ### D-123 (Fifteen minutes to a source)
 
@@ -2374,6 +2392,8 @@ v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only
 ### Q-108 (Why farms pay best)
 
 v0.30.475. Three things aimed at the land and at London moved neither: trades of 1700 took the land from 62 to 55% and stopped there (R-106), England's true trade did nothing (R-113), and moving only for pay made London smaller (R-115). Under all three lies one fact seen in `examples/trades.rs`: the farm pays better than any craft. As long as that holds, no rule that lets people follow pay can fill the towns. Farm pay may count food grown and eaten at home; to be checked first.
+
+**First look (v0.30.476, `examples/trades.rs` over `z_trade_of_1700`, map 1, seventh year).** A head a day: grain farms 4.40, herds 3.49, shoemakers and tailors 2.6, weavers 1.99, spinners 1.85, building 1.17, house servants 0.99, smiths 0.36. Two stand out far above: **owners, 15% of people, 30.5,** and the fishery, 59 on 2.5%. By this count owners and fishers take the greater part of what is earned; it leaves out what goes round the town and is shared by heads, so it overstates the gap. Still, what owners do not spend buys nobody's work. Owners' share, and what they spend it on, comes before the farm's pay. The fishery is new: with Flemish fish gone (D-122) our own few fishers set the price.
 
 ### Q-107 (How trade abroad was paid)
 
@@ -46488,6 +46508,47 @@ per_worker = 10.2
 [[recipe]]
 name = "sheep pasture"
 per_worker = 1.8
+
+===== FILE: trials/britain/world_1700.txt =====
+
+# What lies over packs/northern_1400.toml to make England in 1700, in order: bundle.txt, then what belongs to 1700.
+# The app builds this in and opens with it (D-124); for tools, $(grep -v '#' trials/britain/world_1700.txt).
+regions/britain.toml
+trials/continuous_1400_1870.toml
+trials/ablation/textile_machines_only.toml
+trials/owners/candidate.toml
+trials/deaths/c_dated_from_sources.toml
+trials/settlement/b_prices_less_by_wealth.toml
+trials/settlement/d_small_towns.toml
+trials/settlement/f_crafts_in_market_towns.toml
+trials/deaths/e_plague_as_in_history.toml
+trials/deaths/g_plague_past_care.toml
+trials/settlement/g_room_for_villages.toml
+trials/settlement/i_grain_villages.toml
+trials/farming/a_mouths_fed.toml
+trials/fish/a_catch_as_in_history.toml
+trials/farming/b_own_table.toml
+trials/settlement/j_drift_as_in_history.toml
+trials/settlement/k_merchants_in_market_towns.toml
+trials/settlement/l_part_groups.toml
+trials/bread/a_fresh_shelf.toml
+trials/deaths/j_deaths_by_calories.toml
+trials/deaths/k_urban_graveyard.toml
+trials/farming/d_cottage_gardens.toml
+trials/britain/a_opening_1400.toml
+trials/britain/g_carters_and_landlords.toml
+trials/britain/c_wool_by_date.toml
+trials/britain/e_meat_and_dairy.toml
+trials/britain/j_cloth_from_sources.toml
+trials/britain/k_cloth_as_england_wore.toml
+trials/britain/m_only_food_kept_back.toml
+trials/britain/p_room_for_meat.toml
+trials/britain/o_plague_in_waves.toml
+trials/britain/u_opening_1700.toml
+trials/britain/v_farming_of_1700.toml
+trials/britain/w_mouths_fed_again.toml
+trials/britain/x_trades_of_1700.toml
+trials/britain/z_trade_of_1700.toml
 
 ===== FILE: trials/britain/x_trades_of_1700.toml =====
 

@@ -88,14 +88,15 @@ in declarative TOML packs in `packs/`, `regions/`, and `trials/`.
 
 ## Era packs, regions, and trials
 
-- **`packs/northern_1400.toml` — Northern Europe, 1400** *(plus `1690` bookmark)*: Grain, bread,
+- **`packs/northern_1400.toml` — Northern Europe, 1400** *(also opened in 1700)*: Grain, bread,
   fresh and salted fish, salt, wool, yarn, cloth, iron ore, iron, tools, furs, timber, and dated
   1710 coal/coke; mules, wagons, river barges, and cogs; Bruges and London overseas trade.
 - **`packs/steam_1850.toml` — Coal and iron, 1850 (sketch):** Mechanised grain, bread, coal, iron
   ore, iron, tools, and timber; tool kits on every industry; wagons, steam barges, steamers, and
   station-gated trains.
 - **`regions/britain.toml`:** England in small, London on the map; its opening of 1400 is
-  `trials/britain/a_opening_1400.toml`.
+  `trials/britain/a_opening_1400.toml`. The app starts in England in 1700, with all the layers listed in
+  `trials/britain/world_1700.txt` (D-124).
 - **`regions/finland.toml` & `regions/spain.toml`:** Regional geography, climate, crop/export
   chains (tar, beer; wine, olive oil), architecture, and family naming overlays.
 - **`trials/`:** Experimental overlays under measurement (including `continuous_1400_1870.toml` and

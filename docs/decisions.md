@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-124 | The app opens on England, 1700 | v0.30.476 | owner | in force | The web page starts in Britain in 1700, with every layer now on trial for it (`trials/britain/world_1700.txt`), as that is where it is best to use. The era 1690 is now 1700 in every region. The packs do not change |
 | D-123 | Fifteen minutes to a source | v0.30.475 | owner | in force | From the owner's guide: the era to get right is 1700 to 1913. A number comes from the Bank of England's workbook or a study we have; if not found in 15 minutes, no digging in archives. Dates and directions of trade may be general knowledge, marked `broad`; amounts may not |
 | D-122 | England's trade of 1700 | v0.30.475 | agent | trial, off | What England sold and bought by region from 1700 to 1773 [ref: boe-millennium, sheet A38], with wine and groceries, linen and silk as new goods, and purses of 400,000 that fill as we buy. Coin grows under 1% a year; work and London do not move (R-113, R-114) |
 | D-121 | No purse for Amsterdam | v0.30.474 | owner | trial, off | A market abroad can settle with the rest of the world each day and so never run out of coin, as Amsterdam was Europe's clearing house [ref: munro-dutch, pages 31 to 33]. Only in a trial for 1700 until England also buys abroad what it did: now coin in the country doubles in seven years (R-110, R-112). Settling up is given up for purses that refill: D-122 (England's trade of 1700) |

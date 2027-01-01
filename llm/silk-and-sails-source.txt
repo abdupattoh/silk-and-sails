@@ -1,4 +1,4 @@
-Version: v0.30.475
+Version: v0.30.476
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -167,7 +167,7 @@ Not here, but in llm/silk-and-sails-app.txt (40), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (309). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (310). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -365,6 +365,7 @@ Not here, but in llm/silk-and-sails-records.txt (309). They exist, and are not m
   trials/britain/u_opening_1700.toml
   trials/britain/v_farming_of_1700.toml
   trials/britain/w_mouths_fed_again.toml
+  trials/britain/world_1700.txt
   trials/britain/x_trades_of_1700.toml
   trials/britain/y_amsterdam_settles.toml
   trials/britain/z2_wages_decide.toml
@@ -683,14 +684,15 @@ in declarative TOML packs in `packs/`, `regions/`, and `trials/`.
 
 ## Era packs, regions, and trials
 
-- **`packs/northern_1400.toml` — Northern Europe, 1400** *(plus `1690` bookmark)*: Grain, bread,
+- **`packs/northern_1400.toml` — Northern Europe, 1400** *(also opened in 1700)*: Grain, bread,
   fresh and salted fish, salt, wool, yarn, cloth, iron ore, iron, tools, furs, timber, and dated
   1710 coal/coke; mules, wagons, river barges, and cogs; Bruges and London overseas trade.
 - **`packs/steam_1850.toml` — Coal and iron, 1850 (sketch):** Mechanised grain, bread, coal, iron
   ore, iron, tools, and timber; tool kits on every industry; wagons, steam barges, steamers, and
   station-gated trains.
 - **`regions/britain.toml`:** England in small, London on the map; its opening of 1400 is
-  `trials/britain/a_opening_1400.toml`.
+  `trials/britain/a_opening_1400.toml`. The app starts in England in 1700, with all the layers listed in
+  `trials/britain/world_1700.txt` (D-124).
 - **`regions/finland.toml` & `regions/spain.toml`:** Regional geography, climate, crop/export
   chains (tar, beer; wine, olive oil), architecture, and family naming overlays.
 - **`trials/`:** Experimental overlays under measurement (including `continuous_1400_1870.toml` and
@@ -886,7 +888,7 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
 | Q-101 | When is a district a town | A village of our map is a district of some 15 villages, and all who do not farm there count as one town. In 1700 this doubled our town people. Worlds of 1700 now go by the places that opened as towns (D-120 (Towns of 1700 by rank)): 14 to 16% with London, for England's 16.3 (R-108) | **Look again** by 1750, as Manchester and its like grew out of villages and would be missed; when worlds of 1400 are judged; and if a source tells what share of a district's craftsmen lived in its market town. The app's chart still uses the old count |
-| Q-108 | Why farms pay best | In ours a farm household earns 4.3 a day, a weaver's 1.8, a spinner's 1.2 (v0.30.468). In England of 1700 a labourer got 22 pence a day in London and 12 to 13 elsewhere, and builders more than farm hands [ref: boe-millennium, sheet A47]. Likely why 55% stay on the land and London shrinks, whatever we do to trade or moving | What sets pay here: cloth at under half its usual price, food the farm keeps and eats, rent, or what people want. Look into each before any setting is changed |
+| Q-108 | Why farms pay best | In ours a farm household earns 4.4 a day, a weaver's 2.0, a servant's 1.0; but owners, 15% of people, 30. In England of 1700 a labourer got 22 pence a day in London and 12 to 13 elsewhere, and builders more than farm hands [ref: boe-millennium, sheet A47]. Likely why 55% stay on the land and London shrinks, whatever we do to trade or moving | First: why owners take so much, and whether they spend it. Then cloth at under half its usual price, food the farm keeps and eats, rent. Fishers earn 59 since no fish comes from Flanders. Look before any setting is changed |
 | Q-107 | How trade abroad was paid | By goods: about 1700 imports of £5.8 million stood against £6.4 million of exports and re-exports [ref: boe-millennium, sheet A38]. With that trade in place ours balances, and sells 96 pieces of cloth a day for 11 (D-122 (England's trade of 1700)). The gain seen in R-110 was mostly coin flooding in, and is gone (R-113) | Little iron and timber come in, 1 and 13 units a day for 31 and 151: why ours are so cheap at home. Silver sent to the East. Fish and metalwares England sold. Prices abroad are guesses. Trade after 1774 from sheet A39 |
 | Q-106 | Who moves, and why | Ours move from hunger, or as a fixed 2 in 1,000 a year to larger towns, whatever the pay. Newcomers are spread over all trades, skilled at once, and nobody moves to marry. In England movers were young and single [ref: campop-migration]. A third of boys who came to learn a London trade were from farms, and most knew nobody there [ref: leunig-2011]; 35% became freemen [ref: minns-wallis-2009] | Did the hungry leave great towns or make for them. Which places turned strangers away [ref: landau-1990]. How many moved to marry [ref: snell-2002]. How many went home. How hope and pay steer them: by pay alone London shrinks (R-115) |
 | Q-105 | Crafts we lack | With shoemakers, tailors and more builders 30% of hands are in crafts for England's 35, and the land falls to 55% (R-106, D-119 (Shoes, clothes, building, ale)). Short: metals, and cloth, 4% of people where 11.3% of men were in textiles [ref: campop-industry]. In the 1770s two thirds or more of it went abroad [ref: hudson-2007]; about 1700 at most 36 to 56%, by our sum; in ours a tenth | How much cloth was made in 1700 [ref: deane-1957]. What people bought, by rank. Brewing. Whether wool is priced right against meat. |
@@ -17188,6 +17190,15 @@ names = [
     "Wells", "Taunton", "Bridgwater", "Dorchester", "Poole", "Plymouth", "Dartmouth", "Barnstaple",
     "Truro", "Kendal", "Ripon", "Whitby", "Scarborough", "Grantham", "Newark", "Lichfield",
     "Tewkesbury", "Ludlow", "Devizes", "Newbury", "Lewes",
+    "Abingdon", "Alnwick", "Andover", "Appleby", "Arundel", "Ashford", "Barnsley", "Basingstoke",
+    "Berwick", "Blandford", "Bodmin", "Bolton", "Bradford", "Braintree", "Bridport", "Bromsgrove",
+    "Burford", "Burton", "Chesterfield", "Chippenham", "Congleton", "Crediton", "Darlington", "Daventry",
+    "Deal", "Dewsbury", "Doncaster", "Dudley", "Evesham", "Falmouth", "Farnham", "Faversham",
+    "Frome", "Gainsborough", "Godalming", "Harwich", "Hexham", "Hitchin", "Honiton", "Horsham",
+    "Kettering", "Kidderminster", "Launceston", "Liverpool", "Loughborough", "Louth", "Lowestoft", "Macclesfield",
+    "Malton", "Mansfield", "Marlborough", "Melton", "Oundle", "Penrith", "Penzance", "Pontefract",
+    "Richmond", "Rochdale", "Skipton", "Spalding", "Stockport", "Thetford", "Tiverton", "Uppingham",
+    "Wisbech", "Witney", "Yeovil",
 ]
 
 ===== FILE: regions/finland.toml =====
@@ -23596,6 +23607,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-124 | The app opens on England, 1700 | v0.30.476 | owner | in force | The web page starts in Britain in 1700, with every layer now on trial for it (`trials/britain/world_1700.txt`), as that is where it is best to use. The era 1690 is now 1700 in every region. The packs do not change |
 | D-123 | Fifteen minutes to a source | v0.30.475 | owner | in force | From the owner's guide: the era to get right is 1700 to 1913. A number comes from the Bank of England's workbook or a study we have; if not found in 15 minutes, no digging in archives. Dates and directions of trade may be general knowledge, marked `broad`; amounts may not |
 | D-122 | England's trade of 1700 | v0.30.475 | agent | trial, off | What England sold and bought by region from 1700 to 1773 [ref: boe-millennium, sheet A38], with wine and groceries, linen and silk as new goods, and purses of 400,000 that fill as we buy. Coin grows under 1% a year; work and London do not move (R-113, R-114) |
 | D-121 | No purse for Amsterdam | v0.30.474 | owner | trial, off | A market abroad can settle with the rest of the world each day and so never run out of coin, as Amsterdam was Europe's clearing house [ref: munro-dutch, pages 31 to 33]. Only in a trial for 1700 until England also buys abroad what it did: now coin in the country doubles in seven years (R-110, R-112). Settling up is given up for purses that refill: D-122 (England's trade of 1700) |

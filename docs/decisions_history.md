@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-124 (The app opens on England, 1700)
+
+The owner: "when you get around to it set the default in the app to 1690 and england, since that is where it is best to use it rn", then "change to 1700 is fine if best action". **1700 and not 1690,** as people, towns, trades and trade abroad are all figures of 1700. The app is built from the same list of files the trials use, so what is shown is what is measured; the layers stay trials, none goes into a pack. It runs some 100 days a second on one core here, for 860 of the world of 1400 without them, so it is slower to speed through. It is a draft: 14% outside history's ranges by 1710 (R-113), with too many on the land and London too small.
+
 ### D-123 (Fifteen minutes to a source)
 
 From a [guide](reviews/2027-01-01-sourcing-1700-1913.md) the owner sent, which says: "If a number is not in `boe-millennium` or our already-opened `references.toml` studies within 15 minutes, do not go archive-hunting. Either mark it `basis = "broad"` (if the direction is standard textbook/Wikipedia history) or leave the mechanic out." It stands beside D-064 (No conjured numbers) and does not loosen it: an amount without a source is still marked a guess. 1870 as the end of the first stretch becomes 1913, in the same source.

@@ -57,8 +57,8 @@ const PACKS: [&str; 2] = [
 /// is not the pack's own.
 const ERAS: [(&str, usize, Option<i64>); 3] = [
     ("1400", 0, None),
-    // The northern towns a few years before coke smelting reaches them.
-    ("1690", 0, Some(1690)),
+    // A few years before coke smelting. The best known start for England.
+    ("1700", 0, Some(1700)),
     ("1850", 1, None),
 ];
 /// Where the towns are. Each region but the first is laid over the pack.
@@ -69,8 +69,14 @@ const REGIONS: [(&str, Option<&str>); 4] = [
     ("Spain", Some(include_str!("../../../regions/spain.toml"))),
 ];
 /// How a region opened in one era, laid over it: people, towns and lords.
-/// Only England in 1400 has been looked up (D-080).
-const OPENINGS: [(usize, usize, &str); 1] = [(1, 0, include_str!("../../../trials/britain/a_opening_1400.toml"))];
+/// Only England has been looked up: in 1400 (D-080), and in 1700, which takes
+/// the region's place with all that is under trial for it (D-124).
+const OPENINGS: [(usize, usize, &[&str]); 2] = [
+    (1, 0, &[include_str!("../../../regions/britain.toml"), include_str!("../../../trials/britain/a_opening_1400.toml")]),
+    (1, 1, include!(concat!(env!("OUT_DIR"), "/england_1700.rs"))),
+];
+/// The region and era the app opens with.
+const FIRST: (usize, usize) = (1, 1);
 const EMPTY: Color32 = Color32::from_gray(60);
 const PICKED: Color32 = Color32::from_rgb(214, 69, 65);
 const AVERAGE: Color32 = Color32::from_gray(130);
@@ -146,7 +152,7 @@ fn enroll(w: &World) -> Register {
 fn pack_of(region: usize, era: usize, seed: Option<u64>) -> Config {
     let (name, pack, year) = ERAS[era];
     let opening = OPENINGS.iter().find(|o| (o.0, o.1) == (region, era)).map(|o| o.2);
-    let layers: Vec<&str> = REGIONS[region].1.into_iter().chain(opening).collect();
+    let layers: Vec<&str> = opening.map_or_else(|| REGIONS[region].1.into_iter().collect(), <[&str]>::to_vec);
     let mut config = Config::parse_layers(PACKS[pack], &layers).expect("bundled packs are valid");
     config.name = format!("{}, {name}", REGIONS[region].0);
     if let Some(year) = year {
@@ -283,7 +289,7 @@ struct Seen {
 impl App {
     #[cfg(any(test, not(target_arch = "wasm32")))]
     fn new() -> App {
-        App::with(load(0, 0, None))
+        App::with(load(FIRST.0, FIRST.1, None))
     }
 
     fn with(world: World) -> App {
@@ -306,8 +312,8 @@ impl App {
             kin: false,
             kin_tab: Default::default(),
             world,
-            region: 0,
-            pack: 0,
+            region: FIRST.0,
+            pack: FIRST.1,
             running: true,
             days_per_second: 3.0,
             pace: 3.0,
@@ -1442,7 +1448,7 @@ fn main() {
         // The world is made here, a little at a time, so that the page is not
         // left blank while it is.
         loading::show("Laying out the land\u{2026}", 0.0).await;
-        let mut founding = World::found(pack_of(0, 0, None));
+        let mut founding = World::found(pack_of(FIRST.0, FIRST.1, None));
         let mut share = 0.0;
         while share < 1.0 {
             loading::show(&format!("Rehearsing two years of trade: {:.0}%", share * 100.0), share).await;
@@ -1488,6 +1494,17 @@ mod tests {
         assert_eq!(lords, 1);
         // Later eras keep the pack's own opening.
         assert_eq!(pack_of(1, 2, None).elite.lords, pack_of(0, 2, None).elite.lords);
+    }
+
+    #[test]
+    fn it_opens_on_the_world_its_buttons_name() {
+        let app = App::new();
+        assert_eq!((app.region, app.pack), FIRST);
+        assert_eq!(app.world.config.name, "Britain, 1700");
+        assert_eq!(app.world.year(), 1700);
+        assert!(!app.world.settlements.iter().any(|t| t.name.starts_with("Town ")), "out of English names");
+        let first = app.world.settlements.iter().map(|t| f64::from(t.population) * 100.0).sum::<f64>();
+        assert!((1_050_000.0..1_200_000.0).contains(&first), "{first}");
     }
 
     #[test]
