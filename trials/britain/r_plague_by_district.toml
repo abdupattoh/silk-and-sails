@@ -1,0 +1,38 @@
+# Plague as it came before 1480: twice as often as later, and to nearly every town (Q-098, D-110).
+# Lay over o_plague_in_waves.toml, whose own waves then begin in 1480. In place of q_plague_before_1480.toml,
+# which took most of our places for towns: a village of this map is a district of some 5,000 people in
+# many villages, and the 1,800 of them who do not farm made it a "town" of 1,000 or 2,500 (R-098).
+#
+# per_year: eight outbreaks went beyond London between 1400 and 1485: 1405-07, 1413, 1418-21, 1439,
+# 1448-54, 1464-67, 1471-72 and 1478-79, one in 10.75 years [ref: creighton-1891, pages 220 to 233].
+# Canterbury, a town of some 4,000 to 5,000, had ten from 1413 to 1505, one in 9.3 years
+# [ref: hatcher-1986, Figure 2, outbreaks a year or two apart taken as one].
+# waves: so a town of that size had it in nearly every outbreak: 1. In 1471 a traveller heard of no
+# borough town free of it [ref: creighton-1891, pages 225 to 233]. Here that is a place with 4,500 or more in
+# the town itself, the middle of what Canterbury had. All smaller places are taken as districts of villages, at the
+# 5.5% of large villages after 1543 [ref: udale-2023, page 57], for want of any count: THE LOW READING, as the small market
+# towns in them had more. s_plague_in_villages_too.toml has the high one.
+# wave_days: those eight lasted 3.0 years on average.
+# extra_deaths: plague was 16% at the least, and over 20% in all likelihood, of the monks' deaths, which were
+# 33.12 in 1,000 a year [ref: hatcher-1986, pages 29 and 32]. So 18% is 6.0 a year, and 55 for each of the
+# ten outbreaks: 0.23 a year for 90 days is 5.5%. Well fed men who shut the sick away.
+# until_year: in the 1480s the sweat comes, and the records of Tudor times begin.
+#
+# Guesses: that the chronicles name all wide outbreaks, and that Canterbury, on the road to Dover, was
+# no worse than others.
+# Set after R-098, which fitted England well for a wrong reason; the change is to what a town is, and was
+# made knowing it would fit worse. Foreseen: 1 to 2 deaths in 1,000 a year, and people growing nearly as fast as with o.
+[[event]]
+name = "pestilence"
+per_year = 0.093
+waves = [[0.0, 0.055, 0.055], [4500.0, 1.0, 1.0]]
+wave_days = 1100
+days = 90
+radius_tiles = 0.0
+extra_deaths = 0.23
+past_care = true
+until_year = 1480
+
+[[event]]
+name = "plague"
+from_year = 1480

@@ -66,7 +66,7 @@ fn main() {
     let files: Vec<String> = words.map(|f| std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("{f}: {e}"))).collect();
     let over: Vec<&str> = files[1..].iter().map(String::as_str).collect();
     let mut config = Config::parse_layers(&files[0], &over).expect("a pack");
-    config.seed = 1;
+    config.on_map(1, 0);
     let mut w = World::new(config);
     w.headless = true;
     look(&w);

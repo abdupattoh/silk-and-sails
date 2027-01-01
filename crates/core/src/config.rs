@@ -1644,6 +1644,16 @@ pub struct Market {
 }
 
 impl Config {
+    /// Sets the map, and a history of misfortune of its own for it, for programs
+    /// that compare many. Luck from small seeds is no good: `Rng::keyed` mixes the
+    /// day into the seed bit by bit, so map 2 would have map 1's plagues within
+    /// two weeks of the same date.
+    pub fn on_map(&mut self, map: u64, history: u64) {
+        self.seed = map;
+        let mixed = crate::rng::Rng::new(map).next_u64();
+        self.luck_seed = Some(crate::rng::Rng::new(mixed ^ history).next_u64());
+    }
+
     pub fn parse(text: &str) -> Result<Config, String> {
         Config::finish(toml::from_str(text).map_err(|e| e.to_string())?)
     }

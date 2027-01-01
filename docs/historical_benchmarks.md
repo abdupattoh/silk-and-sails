@@ -307,7 +307,20 @@ One check on them all is opened: how fast people grew. England lost 0.18% a year
 
 **Grain between towns.** Of 171 manors from 1211 to 1453, 138 had an average price of 0.85 to 1.15 times the market's [ref: clark-markets-1999, Table 3]. That is over many years; ours is of single days.
 
-### 8.5 What has no good or rule of its own
+### 8.5 Shown on the charts, not judged
+
+Drawn since v0.30.463 (D-111), each with the reason no run is held to it. The numbers are in
+[historical_benchmarks.toml](historical_benchmarks.toml).
+
+| Measure | What the sources have for England | Why not judged |
+| --- | --- | --- |
+| Growth, % a year | **O** -0.18 to 1450, 0.30 to 1490, 0.49 to 1560, 0.77 to 1600, 0.51 to 1650, -0.04 to 1700, from the totals [ref: broadberry-2010, Table 16] | the count of people, seen another way |
+| Food had, % of need | 94 in the 1420s, 97 in the 1450s, 100 in the 1600s, 104 in the 1690s: calories [ref: broadberry-2010, Table 19] over 1,871 [ref: meng-qian-yared-2015] | the need is of China in the 1950s, known at second hand (Q-100) |
+| Pay by decade, 1400–09 = 1 | **O** best in the 1450s, 1.17 on farms and 1.23 in building; worst 0.51 and 0.58 in the 1600s [ref: clark-2005, decadal table] | ours is in days of the cheapest food (Q-084) |
+| Wool sold abroad, kg a person | **O** 1.03 about 1403, 0.45 about 1438, 0.66 about 1498 [ref: munro-2011, Table 4] | ours is nearly none (Q-096) |
+| Cloth sold abroad, kg a person | **O** 0.48 about 1403, 0.84 about 1443, 1.37 about 1548 [ref: munro-tables, Table 1] | the same |
+
+### 8.6 What has no good or rule of its own
 
 So that nobody takes these for forgotten. The owner wants meat, gardens and the like as things to be seen, and meat and dairy are to become a good of their own (D-083); until then this holds. From the owner's audit, [checked](reviews/2026-12-31-british-gaps-427.md).
 

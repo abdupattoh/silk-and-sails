@@ -136,6 +136,9 @@ pub struct Wide {
     pub capital: f64,
     /// Among households only.
     pub coin_gini: f64,
+    /// Days of the cheapest food a day's pay buys, owners left out: for those
+    /// who work the land, and for all others.
+    pub pay: [f64; 2],
 }
 
 impl Wide {
@@ -144,12 +147,12 @@ impl Wide {
         let hands = work.iter().sum::<f64>().max(1.0);
         let places = w.places_of_people(0);
         let head = w.config.scale.as_ref().map_or(100.0, |x| x.people_per_head);
-        Wide { work: work.map(|n| n / hands), towns: places.urban, capital: places.largest / head / people.max(1.0), coin_gini: w.household_coin_gini() }
+        Wide { work: work.map(|n| n / hands), towns: places.urban, capital: places.largest / head / people.max(1.0), coin_gini: w.household_coin_gini(), pay: w.pay_in_food() }
     }
 
     fn between(self, later: Wide) -> Wide {
         let half = |a: f64, b: f64| (a + b) / 2.0;
-        Wide { work: std::array::from_fn(|i| half(self.work[i], later.work[i])), towns: half(self.towns, later.towns), capital: half(self.capital, later.capital), coin_gini: half(self.coin_gini, later.coin_gini) }
+        Wide { work: std::array::from_fn(|i| half(self.work[i], later.work[i])), towns: half(self.towns, later.towns), capital: half(self.capital, later.capital), coin_gini: half(self.coin_gini, later.coin_gini), pay: std::array::from_fn(|i| half(self.pay[i], later.pay[i])) }
     }
 }
 
@@ -164,6 +167,8 @@ pub struct Snap {
     pub price: Vec<[f64; 3]>,
     /// Units made since the start, by kind of workshop.
     pub made_by: Vec<f64>,
+    /// Units sold over the sea since the start, by good.
+    pub abroad: Vec<f64>,
     pub wide: Wide,
 }
 
@@ -192,6 +197,7 @@ impl Snap {
         }
         // Running totals are not averaged.
         self.made_by = later.made_by;
+        self.abroad = later.abroad;
         self.wide = self.wide.between(later.wide);
         self.day = later.day;
         self
@@ -247,7 +253,7 @@ impl World {
         world.internal = (bulk(&self.totals.shipped) - world.exported - world.imported).max(0.0);
         let price = (0..self.config.goods.len()).map(|g| self.price_tenths(g)).collect();
         let wide = Wide::of(self, world.people);
-        Snap { day: self.day, world, towns, price, made_by: self.made_by.clone(), wide }
+        Snap { day: self.day, world, towns, price, made_by: self.made_by.clone(), abroad: self.totals.exported.clone(), wide }
     }
 
     /// One town's figures as they stand.

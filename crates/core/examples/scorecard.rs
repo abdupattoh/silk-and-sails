@@ -337,8 +337,7 @@ fn main() {
                 let k = next.fetch_add(1, Ordering::SeqCst);
                 let Some(&(arm, map, luck)) = jobs.get(k) else { break };
                 let mut config = arms[arm].clone();
-                config.seed = map;
-                config.luck_seed = (luck > 0).then_some(1000 * map + luck);
+                config.on_map(map, luck);
                 let path = partial.join(format!("world-{:016x}-{map}-{luck}", sides[arm]));
                 let figures = if let Some(figures) = kept(&path, checkpoints.len()) {
                     resumed.fetch_add(1, Ordering::SeqCst);

@@ -11,6 +11,9 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-112 | A history for each map | v0.30.463 | agent | in force | Programs that compare maps give each its own history of misfortune (`Config::on_map`). Until now all maps of a run met plague, war and fire within two weeks of the same dates, so the spreads printed before R-099 are too small. The engine and the packs are untouched |
+| D-111 | More charts against history | v0.30.463 | owner | in force | Eleven charts in place of six: growth, food had, a day's pay, deaths in bad times and goods sold abroad are new. All are shown, and one with nothing to judge it by says why |
+| D-110 | Plague before 1480, sourced | v0.30.462 | agent | trial, off | One wide outbreak in 10.75 years, near every town of 4,500 and more struck, 5.5% dead each time, from Hatcher (sent by the owner) and Creighton. Our villages are districts, with a low and a high reading |
 | D-109 | Only short runs on the 845 | v0.30.460 | owner | in force | The queue stops any run after an hour, on every machine, unless its question ends in "(long)", which needs the owner's word. The owner may kill runs at any time, so nothing may wait on that machine |
 | D-108 | Faster builds, same world | v0.30.458 | agent | in force | The engine is mended for speed and long runs are built by `tools/build-fast.sh`: 22% less time, same world to the last bit. Twice as fast is out of reach this way, so the search stops. Check in seconds, then short runs, then long ([run times](results/run_times.md)) |
 | D-107 | Short live records, full histories | v0.30.456 | owner | in force | One short row for each code here and in the open questions, full text in the history files; primers in their own folder; three bundles. "Please work through this docs review. Let's get docs file tightened up - the goal is dev QoL - you!" |

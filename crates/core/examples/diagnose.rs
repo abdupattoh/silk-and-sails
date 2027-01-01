@@ -443,7 +443,7 @@ fn main() {
         let handles: Vec<_> = (1..=seeds)
             .map(|seed| {
                 let (mut config, at) = (config.clone(), &at);
-                config.seed = seed;
+                config.on_map(seed, 0);
                 let path = partial.join(seed.to_string());
                 scope.spawn(move || kept(&path).unwrap_or_else(|| keep(&path, run(config, at, window))))
             })

@@ -32,3 +32,36 @@ impl Rng {
         (self.next_u64() % n as u64) as usize
     }
 }
+
+#[cfg(test)]
+mod fortunes {
+    use super::Rng;
+    use crate::Config;
+
+    /// Days in 40 years on which something that comes every ten years begins.
+    fn days(luck: u64) -> Vec<i64> {
+        (1..40 * 365u64).filter(|&d| Rng::keyed(luck, &[d, 9, 1 << 60]).unit() < 0.1 / 365.0).map(|d| d as i64).collect()
+    }
+
+    #[test]
+    fn each_map_has_misfortunes_of_its_own() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        let mut of = |map, history| {
+            c.on_map(map, history);
+            days(c.luck_seed.unwrap())
+        };
+        let all: Vec<_> = (1..=8).map(|m| of(m, 0)).collect();
+        let all: Vec<_> = all.into_iter().chain([(1, 1), (1, 2)].map(|(m, h)| of(m, h))).collect();
+        let near = |a: &[i64], b: &[i64]| a.iter().filter(|x| b.iter().any(|y| (*x - y).abs() < 16)).count();
+        let (mut shared, mut held) = (0, 0);
+        for (i, a) in all.iter().enumerate() {
+            for b in &all[..i] {
+                shared += near(a, b);
+                held += a.len();
+            }
+        }
+        assert!(held > 50 && shared * 10 < held, "{shared} of {held} fall together");
+        // As it was: seeds next to each other bring the same days.
+        assert!((1..16).all(|m| near(&days(m), &days(m ^ 1)) == days(m).len()));
+    }
+}

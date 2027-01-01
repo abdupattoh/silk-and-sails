@@ -13,7 +13,7 @@ use sim_core::{config::Config, World};
 type Sums = [f64; 7];
 
 fn run(mut c: Config, map: u64, years: u64) -> [Sums; 4] {
-    c.seed += map;
+    c.on_map(c.seed + map, 0);
     let mut w = World::new(c);
     let kind = w.config.events.iter().position(|e| e.name == "plague").expect("plague");
     let mut sums = [[0.0; 7]; 4];

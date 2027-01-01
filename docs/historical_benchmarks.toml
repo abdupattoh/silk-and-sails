@@ -185,3 +185,114 @@ label = "Northwest and Central Europe"
 sure = "P"
 refs = ["benchmarks-4, 4.2"]
 bands = [[1400, 0.35, 0.55], [1650, 0.35, 0.55], [1850, 0.50, 0.68], [1870, 0.50, 0.68]]
+
+[[benchmark]]
+id = "growth"
+title = "Growth of people"
+unit = "%/y"
+about = "How much the people grow or shrink in a year. Ours is over five years."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["broadberry-2010, Table 16"]
+silent = "Not judged by itself: it is the count of people seen another way, and that is judged."
+note = "Each dot stands in the middle of the years it is for: 1400 to 1450, to 1490, 1560, 1600, 1650 and 1700, worked out from the totals."
+readings = [[1425, -0.18, "O"], [1470, 0.3, "O"], [1525, 0.49, "O"], [1580, 0.77, "O"], [1625, 0.51, "O"], [1675, -0.04, "O"]]
+
+[[benchmark]]
+id = "food_had"
+title = "Food had, of what is needed"
+unit = "%"
+about = "How much of their need people eat. Ours cannot pass 100, as nobody here eats more than their fill."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "P"
+refs = ["broadberry-2010, Table 19", "meng-qian-yared-2015"]
+silent = "Not judged: the need is put at 1,871 calories a head a day by a study of China in the 1950s, which we know from another study only, and others find a good deal more food in England."
+note = "The dots are 1,760, 1,823, 1,877 and 1,943 calories in the 1420s, 1450s, 1600s and 1690s, over that need."
+readings = [[1425, 94.1, "P"], [1455, 97.4, "P"], [1605, 100.3, "P"], [1695, 103.8, "P"]]
+
+[[benchmark]]
+id = "pay_land"
+title = "A day's pay on the land"
+unit = "x"
+against_start = true
+about = "Days of the cheapest food a day's pay buys, against our first year."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["clark-2005, decadal table"]
+silent = "Not judged: ours counts days of the cheapest food, and the study a whole cost of living, with cloth, fuel and rent (Q-084)."
+note = "Farm workers, each ten years against 1400 to 1409. History's best times for working people were after the plagues, when hands were few."
+readings = [[1405, 1.0, "O"], [1415, 0.99, "O"], [1425, 1.08, "O"], [1435, 1.03, "O"], [1445, 1.16, "O"], [1455, 1.17, "O"], [1465, 1.09, "O"], [1475, 1.07, "O"], [1485, 1.0, "O"], [1495, 1.07, "O"], [1505, 1.0, "O"], [1515, 0.98, "O"], [1525, 0.84, "O"], [1535, 0.77, "O"], [1545, 0.82, "O"], [1555, 0.69, "O"], [1565, 0.79, "O"], [1575, 0.77, "O"], [1585, 0.69, "O"], [1595, 0.58, "O"], [1605, 0.59, "O"], [1615, 0.55, "O"], [1625, 0.57, "O"], [1635, 0.52, "O"], [1645, 0.53, "O"], [1655, 0.58, "O"], [1665, 0.6, "O"], [1675, 0.56, "O"], [1685, 0.59, "O"], [1695, 0.51, "O"], [1705, 0.58, "O"], [1715, 0.54, "O"], [1725, 0.53, "O"], [1735, 0.64, "O"], [1745, 0.62, "O"], [1755, 0.59, "O"], [1765, 0.59, "O"], [1775, 0.57, "O"], [1785, 0.59, "O"], [1795, 0.6, "O"], [1805, 0.56, "O"], [1815, 0.59, "O"], [1825, 0.65, "O"], [1835, 0.7, "O"], [1845, 0.75, "O"], [1855, 0.82, "O"], [1865, 0.83, "O"]]
+
+[[benchmark]]
+id = "pay_town"
+title = "A day's pay in crafts and services"
+unit = "x"
+against_start = true
+about = "Days of the cheapest food a day's pay buys, against our first year."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["clark-2005, decadal table"]
+silent = "Not judged: ours counts days of the cheapest food, and the study a whole cost of living, with cloth, fuel and rent (Q-084)."
+note = "Building labourers, each ten years against 1400 to 1409."
+readings = [[1405, 1.0, "O"], [1415, 0.99, "O"], [1425, 1.12, "O"], [1435, 1.05, "O"], [1445, 1.23, "O"], [1455, 1.23, "O"], [1465, 1.21, "O"], [1475, 1.15, "O"], [1485, 1.08, "O"], [1495, 1.15, "O"], [1505, 1.09, "O"], [1515, 1.1, "O"], [1525, 0.95, "O"], [1535, 0.92, "O"], [1545, 0.92, "O"], [1555, 0.78, "O"], [1565, 0.86, "O"], [1575, 0.82, "O"], [1585, 0.76, "O"], [1595, 0.61, "O"], [1605, 0.65, "O"], [1615, 0.6, "O"], [1625, 0.62, "O"], [1635, 0.58, "O"], [1645, 0.62, "O"], [1655, 0.7, "O"], [1665, 0.71, "O"], [1675, 0.74, "O"], [1685, 0.8, "O"], [1695, 0.72, "O"], [1705, 0.77, "O"], [1715, 0.71, "O"], [1725, 0.74, "O"], [1735, 0.82, "O"], [1745, 0.81, "O"], [1755, 0.78, "O"], [1765, 0.78, "O"], [1775, 0.76, "O"], [1785, 0.75, "O"], [1795, 0.77, "O"], [1805, 0.75, "O"], [1815, 0.84, "O"], [1825, 0.94, "O"], [1835, 1.07, "O"], [1845, 1.14, "O"], [1855, 1.22, "O"], [1865, 1.33, "O"]]
+
+[[benchmark]]
+id = "hunger"
+title = "Deaths of hunger"
+unit = ""
+about = "Deaths each year for every 1,000 people that came of too little food."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "J"
+refs = ["campop-farming"]
+note = "A judgement of ours. In 1597 and 1598 1 to 2% of the people died of famine, 10 to 20 in 1,000, and nobody in the 1690s: so single years may stand far over the shade."
+bands = [[1400, 0, 1.5], [1600, 0, 1.5], [1700, 0, 0.5], [1750, 0, 0.5], [1850, 0, 0.3], [1870, 0, 0.2]]
+
+[[benchmark]]
+id = "sickness"
+title = "Deaths of sickness and calamity"
+unit = ""
+about = "Deaths each year for every 1,000 people in plagues, other outbreaks, fires, floods and the like."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["hatcher-1986, pages 29 and 32"]
+silent = "Not judged: no count is known for a whole country before 1540. Of the monks of Canterbury some 6 in 1,000 a year died of plague from 1395 to 1505, and they lived close together in a town."
+
+[[benchmark]]
+id = "wool_abroad"
+title = "Wool sold abroad"
+unit = "kg"
+about = "Kilograms sold over the sea in a year for each of our people."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["munro-2011, Table 4", "broadberry-2010, Table 16"]
+silent = "Not judged yet: why our ports send so little is an open question (Q-096)."
+note = "Means of five years, over the people of the time, taken straight between 1400, 1430, 1450, 1490, 1560 and 1600. A sack was 165.1 kg."
+readings = [[1403, 1.03, "O"], [1428, 1.09, "O"], [1438, 0.45, "O"], [1448, 0.84, "O"], [1458, 0.54, "O"], [1498, 0.66, "O"]]
+
+[[benchmark]]
+id = "cloth_abroad"
+title = "Cloth sold abroad"
+unit = "kg"
+about = "Kilograms sold over the sea in a year for each of our people."
+
+[benchmark.sets.britain]
+label = "England"
+sure = "O"
+refs = ["munro-tables, Table 1", "munro-2003, tables", "broadberry-2010, Table 16"]
+silent = "Not judged yet: why our ports send so little is an open question (Q-096)."
+note = "Means of five years, over the people of the time, taken straight between 1400, 1430, 1450, 1490, 1560 and 1600. A broadcloth was 29.02 kg."
+readings = [[1403, 0.48, "O"], [1408, 0.45, "O"], [1413, 0.38, "O"], [1423, 0.57, "O"], [1443, 0.84, "O"], [1463, 0.43, "O"], [1478, 0.71, "O"], [1498, 0.81, "O"], [1508, 1.04, "O"], [1518, 1.05, "O"], [1538, 1.16, "O"], [1548, 1.37, "O"], [1553, 1.25, "O"]]

@@ -84,7 +84,7 @@ fn main() {
         let runs: Vec<_> = (1..=seeds)
             .map(|seed| {
                 let mut config = config.clone();
-                config.seed = seed;
+                config.on_map(seed, 0);
                 scope.spawn(move || follow(config, years * 365, window * 365))
             })
             .collect();

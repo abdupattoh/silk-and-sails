@@ -4,16 +4,21 @@
 use crate::hex;
 use crate::real::compact;
 use eframe::egui::{self, Color32, RichText, Ui};
-use egui_plot::{Line, PlotPoints, Points, Polygon};
+use egui_plot::{GridInput, GridMark, Line, PlotPoints, Points, Polygon};
 use sim_core::history::{Benchmark, Mark, Set, benchmarks};
 use sim_core::{World, guide};
 
 /// The charts, each with the figures it draws together.
-const CHARTS: [(&str, &[&str]); 6] = [
+const CHARTS: [(&str, &[&str]); 11] = [
     ("People, against the start", &["people"]),
+    ("How fast people multiply (% a year)", &["growth"]),
+    ("Food had, of what people need (%)", &["food_had"]),
+    ("What a day's pay buys, against the start", &["pay_land", "pay_town"]),
     ("Life in towns (% of people)", &["towns", "capital"]),
     ("What people work at (% of workers)", &["land", "industry", "services"]),
     ("Births and deaths, a year in 1,000", &["births", "deaths"]),
+    ("Deaths in bad times, a year in 1,000", &["hunger", "sickness"]),
+    ("Sold abroad, kg a person a year", &["wool_abroad", "cloth_abroad"]),
     ("Grain, dear towns over cheap ones", &["grain_gap"]),
     ("How unevenly households hold coin (Gini)", &["coin_gini"]),
 ];
@@ -60,7 +65,11 @@ fn told(x: f64, unit: &str) -> String {
     match unit {
         "x" => format!("{x:.2}x"),
         "%" => format!("{x:.0}%"),
+        "%/y" => format!("{:+.2}%", x + 0.0),
+        "kg" => format!("{x:.2} kg"),
+        _ if x == 0.0 => "0".into(),
         _ if x.abs() < 1.5 => format!("{x:.2}"),
+        _ if x.abs() < 9.95 => format!("{x:.1}"),
         _ => format!("{x:.0}"),
     }
 }
@@ -90,6 +99,10 @@ impl Past {
     fn history(&self) -> String {
         let Some(set) = self.set() else { return "no figures from history for this region yet".into() };
         let Some((low, high)) = self.band() else {
+            // Nothing to be held to, but the nearest a study has is worth telling.
+            if let Some(r) = set.readings.iter().min_by(|a, b| (a.0 as f64 - self.date).abs().total_cmp(&(b.0 as f64 - self.date).abs())).filter(|_| !set.silent.is_empty()) {
+                return format!("{} about {}: {}, not judged", set.label, r.0, told(r.1 / self.base, &self.what.unit));
+            }
             return if set.silent.is_empty() { format!("{}: no figure for {:.0}", set.label, self.date) } else { format!("{}: not compared yet", set.label) };
         };
         format!("{} {:.0}: {}", set.label, self.date.floor(), self.range(low, high))
@@ -185,7 +198,7 @@ pub fn charts(ui: &mut Ui, past: &[Past], open: &mut bool, whole: &mut bool) -> 
     }
     let mut asked = false;
     ui.horizontal_wrapped(|ui| {
-        ui.weak("Line: this world, mean of five years. Shaded: what history allows. Dots: what studies found, filled where we read the study itself.");
+        ui.weak("Line: this world, mean of five years. Shaded: what history allows. Dots: what studies found, filled where we read the study itself. Dots with no shade are there to look at, not to be held to: under the chart is why.");
     });
     ui.horizontal_wrapped(|ui| {
         ui.checkbox(whole, "show history to its end");
@@ -196,41 +209,51 @@ pub fn charts(ui: &mut Ui, past: &[Past], open: &mut bool, whole: &mut bool) -> 
         ui.label("We have no figures from history for this region yet, so only this world is drawn.");
     }
     let across = if ui.available_width() < 900.0 { 1 } else { 2 };
-    // Where a region has figures, a chart without any has nothing to say.
-    let told_of = |ids: &[&str]| past.iter().any(|p| ids.contains(&p.what.id.as_str()) && p.set().is_some_and(|s| !s.bands.is_empty()));
-    let shown: Vec<(&'static str, &[&str])> = CHARTS.iter().copied().filter(|c| bare || told_of(c.1)).collect();
-    for two in shown.chunks(across) {
+    // All to the same year, so that one can be read under the other.
+    let last = past.iter().filter_map(|p| p.set()?.end()).fold(0.0, f64::max);
+    for two in CHARTS.chunks(across) {
         ui.columns(across, |cols| {
             for (ui, (title, ids)) in cols.iter_mut().zip(two) {
                 ui.label(crate::theme::title(&style, title, 17.0));
                 let drawn: Vec<&Past> = ids.iter().filter_map(|id| past.iter().find(|p| p.what.id == *id)).collect();
-                chart(ui, title, &drawn, *whole);
+                chart(ui, title, &drawn, whole.then_some(last));
             }
         });
     }
     asked
 }
 
-fn chart(ui: &mut Ui, title: &'static str, drawn: &[&Past], whole: bool) {
+/// Lines at round figures, few enough for each to have its label.
+fn round_marks(input: GridInput) -> Vec<GridMark> {
+    let (low, high) = input.bounds;
+    let rough = ((high - low) / 4.0).max(1e-9);
+    let ten = 10f64.powf(rough.log10().floor());
+    let step = [1.0, 2.0, 5.0, 10.0].map(|n| n * ten).into_iter().find(|s| *s >= rough).unwrap_or(rough);
+    let count = ((high - low) / step) as i64 + 2;
+    let first = (low / step).ceil() as i64;
+    (first..first + count).map(|n| GridMark { value: n as f64 * step, step_size: high - low }).filter(|m| m.value <= high).collect()
+}
+
+/// `until` is the year history ends, if all of it is asked for.
+fn chart(ui: &mut Ui, title: &'static str, drawn: &[&Past], until: Option<f64>) {
     let Some(first) = drawn.first() else { return };
     let start = first.ours.first().map_or(first.date, |x| x[0].floor());
-    let last = drawn.iter().filter_map(|p| p.set()?.bands.last().map(|b| b.0 as f64)).fold(first.date, f64::max);
-    let end = if whole { last } else { first.date }.max(start + 10.0);
+    let end = until.unwrap_or(0.0).max(first.date).max(start + 10.0);
     let in_view = |year: f64| year >= start && year <= end;
     // As high as anything in view.
-    let mut top = 0.0f64;
+    let (mut low, mut top) = (0.0f64, 0.0f64);
     for p in drawn {
-        p.ours.iter().filter(|x| in_view(x[0])).for_each(|x| top = top.max(x[1]));
+        p.ours.iter().filter(|x| in_view(x[0])).for_each(|x| (low, top) = (low.min(x[1]), top.max(x[1])));
         if let Some(set) = p.set() {
             let years = set.joined().into_iter().map(|b| b.0 as f64).chain([start, end]);
             years.filter(|&y| in_view(y)).filter_map(|y| set.at(y)).for_each(|b| top = top.max(b.1 / p.base));
-            set.readings.iter().filter(|r| in_view(r.0 as f64)).for_each(|r| top = top.max(r.1 / p.base));
+            set.readings.iter().filter(|r| in_view(r.0 as f64)).for_each(|r| (low, top) = (low.min(r.1 / p.base), top.max(r.1 / p.base)));
         }
     }
-    let top = top.max(1e-3) * 1.08;
-    let shown = crate::graphs::plot(title, 190.0).y_axis_formatter(|m, _| compact(m.value)).x_axis_formatter(|m, _| format!("{:.0}", m.value)).show(ui, |plot| {
+    let (low, top) = (if low < 0.0 { low - 0.08 * (top - low) } else { 0.0 }, top.max(1e-3) * 1.08);
+    let shown = crate::graphs::plot(title, 190.0).y_grid_spacer(round_marks).y_axis_formatter(|m, _| compact(m.value)).x_axis_formatter(|m, _| format!("{:.0}", m.value)).show(ui, |plot| {
         plot.set_plot_bounds_x(start..=end);
-        plot.set_plot_bounds_y(0.0..=top);
+        plot.set_plot_bounds_y(low..=top);
         for (p, colour) in drawn.iter().zip(COLOURS) {
             let colour = hex(colour);
             let Some(set) = p.set() else { continue };
@@ -249,6 +272,9 @@ fn chart(ui: &mut Ui, title: &'static str, drawn: &[&Past], whole: bool) {
                 let dots: Vec<[f64; 2]> = set.readings.iter().filter(|r| (r.2 == Mark::O) == filled && in_view(r.0 as f64)).map(|r| [r.0 as f64, r.1 / p.base]).collect();
                 plot.points(Points::new("a study", PlotPoints::from(dots)).color(colour).radius(4.0).filled(filled));
             }
+        }
+        if low < 0.0 {
+            plot.hline(egui_plot::HLine::new("none", 0.0).color(Color32::from_gray(128)).width(1.0));
         }
         for (p, colour) in drawn.iter().zip(COLOURS) {
             plot.line(Line::new(p.what.title.clone(), PlotPoints::from(p.ours.clone())).color(hex(colour)).width(2.5));
@@ -340,6 +366,8 @@ mod tests {
         assert_eq!(people.history(), "England 1400: 1.00x");
         let gap = past.iter().find(|p| p.what.id == "grain_gap").unwrap();
         assert_eq!((gap.stand(), gap.history()), (None, "England: not compared yet".into()));
+        let pay = past.iter().find(|p| p.what.id == "pay_land").unwrap();
+        assert_eq!((pay.stand(), pay.history()), (None, "England about 1405: 1.00x, not judged".into()));
         let far = gather(&world(include_str!("../../../regions/finland.toml")));
         assert!(far.iter().all(|p| p.stand().is_none()));
     }

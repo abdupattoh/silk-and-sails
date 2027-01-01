@@ -28,7 +28,7 @@ fn main() {
     let pack = Config::parse_layers(&files[0], &layers).expect("the pack and its layers");
     let run = &|map: u64| {
         let mut c = pack.clone();
-        c.seed += map;
+        c.on_map(c.seed + map, 0);
         let mut w = World::new(c);
         w.headless = true;
         let mut ends = Vec::new();

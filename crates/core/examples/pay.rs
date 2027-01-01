@@ -81,7 +81,7 @@ fn main() {
     let layers: Vec<&str> = files[1..].iter().map(String::as_str).collect();
     let run = &|map: u64| {
         let mut c = Config::parse_layers(&files[0], &layers).expect("the pack and its layers");
-        c.seed += map;
+        c.on_map(c.seed + map, 0);
         let mut w = World::new(c);
         let start: f64 = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| f64::from(t.population)).sum();
         let mut ends = Vec::new();

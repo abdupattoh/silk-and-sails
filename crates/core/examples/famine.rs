@@ -22,7 +22,7 @@ fn main() {
     let layers: Vec<&str> = files[1..].iter().map(String::as_str).collect();
     let run = |map: u64, short: bool| {
         let mut c = Config::parse_layers(&files[0], &layers).expect("the pack and its layers");
-        c.seed += map;
+        c.on_map(c.seed + map, 0);
         // Kept apart from this: other bad years, and plague.
         c.events.retain(|e| e.name == "harvest failure");
         assert_eq!(c.events.len(), 1, "the pack's own bad harvests, to be set to these");

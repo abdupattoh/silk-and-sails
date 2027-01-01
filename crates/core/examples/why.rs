@@ -27,7 +27,7 @@ fn main() {
     let config = Config::parse(&std::fs::read_to_string(&pack).expect("the pack")).expect("a pack");
     for seed in 1..=seeds {
         let mut c = config.clone();
-        c.seed = seed;
+        c.on_map(seed, 0);
         let mut w = World::new(c);
         for _ in 0..365 * years {
             w.step();

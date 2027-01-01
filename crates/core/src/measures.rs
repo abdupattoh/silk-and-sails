@@ -124,6 +124,21 @@ impl World {
         [at(0.1), asked.iter().sum::<f64>() / asked.len() as f64, at(0.9)]
     }
 
+    /// Days of the cheapest food a day's pay buys, owners left out: for those
+    /// who work the land, and for all others.
+    pub fn pay_in_food(&self) -> [f64; 2] {
+        let mut pay = [[0.0; 2]; 2];
+        for (s, town) in self.settlements.iter().enumerate().filter(|(_, t)| t.outside.is_none() && t.population > 0) {
+            let meal = self.cheapest_meal(s);
+            for (k, group) in town.groups.iter().enumerate().filter(|(k, _)| meal > 0.0 && self.owners(s) != Some(*k)) {
+                let kind = town.sites.get(k).map_or(1, |x| usize::from(self.config.recipes[x.recipe].land.is_empty()));
+                pay[kind][0] += group.people * group.earns / meal;
+                pay[kind][1] += group.people;
+            }
+        }
+        pay.map(|[sum, people]| sum / f64::max(people, 1e-9))
+    }
+
     /// The Gini of coin across households, lords and traders.
     pub fn coin_gini(&self) -> f64 {
         let groups = self.settlements.iter().flat_map(|t| &t.groups).map(|g| (g.people, g.purse / g.people.max(1e-9)));

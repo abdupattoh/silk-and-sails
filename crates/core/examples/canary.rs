@@ -55,7 +55,7 @@ fn main() {
         let runs: Vec<_> = (1..=seeds)
             .map(|seed| {
                 let mut config = config.clone();
-                config.seed = seed;
+                config.on_map(seed, 0);
                 scope.spawn(move || {
                     let mut w = World::new(config);
                     let money = w.total_money() - w.totals.minted;

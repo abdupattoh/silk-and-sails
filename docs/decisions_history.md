@@ -6,6 +6,34 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-112 (A history for each map)
+
+Found when R-098 (Plague before 1480) gave all eight maps nearly the same losses in the same years. `Rng::keyed(seed, parts)` mixes the day into the seed with `^` before it stirs it, and our maps have seeds 1 to 8: so map 2 draws on day 5,393 what map 1 drew on day 5,392 or so. Every map of a run met each wave of plague, war and fire within a fortnight of the others. The maps were eight lands with one history. `--lucks` used seeds of 1,001, 1,002 and so on, which are shifted alike, by up to some years.
+
+**What it means for older results.** The change on each map and its mean are right for that one history. The "±" is too small where misfortune matters: above all in R-093 to R-098. Nothing is taken back, but no older result counts as eight histories.
+
+**Done:** `Config::on_map(map, history)` gives a stirred `luck_seed`; `scorecard`, `diagnose`, `canary`, `plague`, `why`, `owners`, `pay`, `diet`, `famine` and `before_run` use it. Test: `each_map_has_misfortunes_of_its_own`. Older runs can only be repeated with the version they name.
+
+**Not done:** `Rng::keyed` itself, as that gives both packs another history and so new fingerprints. In play one seed is one world, and nothing is wrong with it there. Left to the owner.
+
+### D-111 (More charts against history)
+
+The owner: "Can you add more graphs in the history section. it is the most interesting part at the moment in our UI", and "Or maek all graphs like the history section, but adding is probably easier".
+
+**Built:** five new charts, with England's figures from studies already in our references: how fast people multiply, food had of what is needed, what a day's pay buys (47 decades each for farm workers and building labourers), deaths of hunger and of sickness, and wool and cloth sold abroad by the head. Each has dots from its study. Only hunger has a range to be held to; the others say why not. A chart without any figures of history is now shown too, as ours alone is worth seeing.
+
+**Why most are not judged:** they would be new benchmarks, which are the owner's to set, and some compare unlike things: our pay is in days of the cheapest food, the study's in a whole cost of living.
+
+**Not yet:** meat and gardens (D-082 (Meat and gardens wanted)), which have no good of their own; Q-100 (What else to chart).
+
+### D-110 (Plague before 1480, sourced)
+
+v0.30.462. By: agent, on a paper the owner found for it
+
+**Before 1480 plague gets numbers of its own, and not those of 1543 to 1667 carried back.** Two sources that do not lean on each other agree: chronicles, letters and Parliament's rolls name eight outbreaks beyond London from 1400 to 1485 [ref: creighton-1891], and the monks of Canterbury had ten from 1413 to 1505 [ref: hatcher-1986]. So a wide outbreak came every 10 years or so, not every 18, and a town of 4,000 to 5,000 had nearly every one. Each took about 5.5% by the monks' deaths, for a tenth after 1500 [ref: dyer-1978]. How far it reached into villages has no count, so there are two files, a low reading and a high one, and no value between them is to be picked by its outcome (D-060).
+
+Evidence: `trials/britain/r_plague_by_district.toml`, `trials/britain/s_plague_in_villages_too.toml`; R-099 and R-100. R-098 was the first try, with most of our places taken for towns.
+
 ### D-109 (Only short runs on the 845)
 
 v0.30.460. By: owner

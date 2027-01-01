@@ -66,6 +66,11 @@ impl Set {
         all
     }
 
+    /// The last year anything is told of.
+    pub fn end(&self) -> Option<f64> {
+        self.bands.last().map(|b| b.0).max(self.readings.last().map(|r| r.0)).map(|year| year as f64)
+    }
+
     /// The band in a year, straight between two dates; none outside them.
     pub fn at(&self, year: f64) -> Option<(f64, f64)> {
         along(&self.joined(), year)
@@ -106,7 +111,12 @@ impl Benchmark {
 
     /// What history's figures are divided by to be set beside this world's.
     pub fn base(&self, w: &World) -> f64 {
-        let start = self.set(w).filter(|_| self.against_start).and_then(|s| s.at(w.config.scenery.year as f64));
+        let start = self.set(w).filter(|_| self.against_start).and_then(|s| {
+            let year = w.config.scenery.year as f64;
+            // Where nothing is judged, by what the study found.
+            let read: Vec<(i64, f64, f64)> = s.readings.iter().map(|r| (r.0, r.1, r.1)).collect();
+            s.at(year).or_else(|| along(&read, year))
+        });
         start.map_or(1.0, |(low, high)| (low + high) / 2.0)
     }
 }
@@ -144,9 +154,22 @@ impl World {
             // Running totals for now, made into rates below.
             "births" => Box::new(|s| s.world.seen.get(Kept::Born as usize).copied().unwrap_or(0.0)),
             "deaths" => Box::new(|s| s.world.seen.get(Kept::Died as usize).copied().unwrap_or(0.0)),
+            "hunger" => Box::new(|s| s.world.seen.get(Kept::DiedHungry as usize).copied().unwrap_or(0.0)),
+            "sickness" => Box::new(|s| s.world.seen.get(Kept::DiedSick as usize).copied().unwrap_or(0.0)),
+            "wool_abroad" | "cloth_abroad" => {
+                let Some(g) = self.config.good_index(id.trim_end_matches("_abroad")) else { return Vec::new() };
+                // To kilograms for each of 1,000 heads, as a rate is for 1,000.
+                let kg = self.config.scale.as_ref().map_or(50.0, |x| x.bulk_kg) * self.config.goods[g].bulk;
+                let each = kg / self.head() / 1000.0;
+                Box::new(move |s| s.abroad.get(g).copied().unwrap_or(0.0) * each)
+            }
+            "growth" => Box::new(|s| s.world.people),
+            "food_had" => Box::new(move |s| percent(s.world.fed())),
+            "pay_land" => Box::new(|s| s.wide.pay[0]),
+            "pay_town" => Box::new(|s| s.wide.pay[1]),
             _ => return Vec::new(),
         };
-        let rate = matches!(id, "births" | "deaths");
+        let rate = matches!(id, "births" | "deaths" | "hunger" | "sickness" | "wool_abroad" | "cloth_abroad");
         let year = self.config.seasons.year_days.max(360);
         let (mut out, mut from) = (Vec::new(), 0);
         let (mut sum, mut people) = (0.0, 0.0);
@@ -161,12 +184,24 @@ impl World {
             }
             let n = (k + 1 - from) as f64;
             let days = x.0 - seen[from].0;
-            if !rate {
+            if id == "growth" {
+                if days >= year {
+                    let years = days as f64 / year as f64;
+                    out.push([self.date(x.0), 100.0 * ((x.1 / seen[from].1.max(1.0)).powf(1.0 / years) - 1.0)]);
+                }
+            } else if !rate {
                 out.push([self.date(x.0), sum / n]);
             } else if days >= year {
                 // A year at the least, as births and deaths follow the seasons.
                 out.push([self.date(x.0), 1000.0 * (x.1 - seen[from].1) / (people / n).max(1.0) * year as f64 / days as f64]);
             }
+        }
+        if matches!(id, "pay_land" | "pay_town") {
+            // Against the first year, as a single day's pay goes by the season.
+            let first: Vec<f64> = seen.iter().take_while(|x| x.0 <= year).map(|x| x.1).collect();
+            let start = first.iter().sum::<f64>() / first.len().max(1) as f64;
+            out.iter_mut().for_each(|x| x[1] /= start.max(1e-9));
+            out.retain(|x| x[0] >= self.date(year));
         }
         out
     }
@@ -195,12 +230,21 @@ mod tests {
         (0..800).for_each(|_| w.step());
         for b in benchmarks() {
             let past = w.past_of(&b.id);
-            assert!(past.len() > 30 && past.iter().all(|p| p[1].is_finite() && p[1] >= 0.0), "{}: {past:?}", b.id);
+            assert!(past.len() > 30 && past.iter().all(|p| p[1].is_finite() && (p[1] >= 0.0 || b.id == "growth")), "{}: {past:?}", b.id);
         }
         let last = |id: &str| w.past_of(id).last().unwrap()[1];
         assert!((last("land") + last("industry") + last("services") - 100.0).abs() < 1e-6);
         assert!((0.8..1.3).contains(&last("people")));
         assert!((10.0..80.0).contains(&last("births")) && (5.0..120.0).contains(&last("deaths")));
+        assert!(last("hunger") + last("sickness") <= last("deaths") + 1e-9);
+        assert!((50.0..=100.0).contains(&last("food_had")) && last("growth").abs() < 10.0);
+        assert!((0.3..3.0).contains(&last("pay_land")) && (0.3..3.0).contains(&last("pay_town")));
+        // What went abroad in the years shown, by the head, from the totals.
+        let (g, people) = (w.config.good_index("wool").unwrap(), w.snaps.iter().map(|s| s.world.people).sum::<f64>() / w.snaps.len() as f64);
+        let sent = w.snaps.back().unwrap().abroad[g] - w.snaps[0].abroad[g];
+        let days = (w.snaps.back().unwrap().day - w.snaps[0].day) as f64;
+        let kg = sent * w.config.goods[g].bulk * 50.0 / (people * 100.0) * w.config.seasons.year_days as f64 / days;
+        assert!((last("wool_abroad") - kg).abs() < 1e-6, "{} {kg}", last("wool_abroad"));
         assert!(w.past_of("no such thing").is_empty());
     }
 }
