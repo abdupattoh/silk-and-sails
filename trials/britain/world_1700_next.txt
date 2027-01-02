@@ -6,3 +6,4 @@ trials/britain/zu8_ports_order_for_inland.toml
 trials/britain/zv_cotton_mills.toml
 trials/britain/zw_cotton_at_home.toml
 trials/britain/zu10_trade_to_1870.toml
+trials/britain/zu11_cotton_by_worth.toml

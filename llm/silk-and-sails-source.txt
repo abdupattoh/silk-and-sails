@@ -1,10 +1,10 @@
-Version: v0.30.530
+Version: v0.30.531
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of all three files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (160):
+Files here (161):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -100,7 +100,6 @@ Files here (160):
   tools/hooks/pre-commit
   build-web.sh
   .github/workflows/pages.yml
-  trials/britain/zu10_trade_to_1870.toml
   trials/continuous_1400_1870.toml
   trials/ablation/textile_machines_only.toml
   trials/owners/candidate.toml
@@ -161,6 +160,8 @@ Files here (160):
   trials/britain/zu8_ports_order_for_inland.toml
   trials/britain/zv_cotton_mills.toml
   trials/britain/zw_cotton_at_home.toml
+  trials/britain/zu10_trade_to_1870.toml
+  trials/britain/zu11_cotton_by_worth.toml
   trials/britain/zu9_usual_coin_for_goods.toml
   trials/britain/n_growers_eat_alike.toml
   docs/results/R-156-prices-of-1700.md
@@ -209,7 +210,7 @@ Not here, but in llm/silk-and-sails-app.txt (41), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (363). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (362). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -462,7 +463,6 @@ Not here, but in llm/silk-and-sails-records.txt (363). They exist, and are not m
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zs_legal_quays.toml
   trials/britain/zt_owners_build_elsewhere.toml
-  trials/britain/zu11_cotton_by_worth.toml
   trials/britain/zx_wars_at_sea.toml
   trials/britain/zy_open_1776.toml
   trials/bulk_ships.toml
@@ -26496,7 +26496,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
-| D-172 | Cotton by its worth | v0.30.530 | agent | trial, off | Cotton goods of 1784 to 1820 are cut to what they were worth among Britain's exports [ref: boe-millennium, sheet A39], by a guessed share of 7 to 50%, as coarse cotton was priced as fine calico. Being measured on two maps to 1800. `zu11_cotton_by_worth.toml` |
+| D-172 | Cotton by its worth | v0.30.530 | agent | trial, off | Cotton goods of 1784 to 1820 are cut to what they were worth among Britain's exports [ref: boe-millennium, sheet A39], by a guessed share of 7 to 50%, as coarse cotton was priced as fine calico. On two maps in 1800 the land goes from 32 to 35%, and the miss from history from 9 to 10%. `zu11_cotton_by_worth.toml` |
 | D-171 | Trade to 1870 | v0.30.529 | agent | trial, off | All trade but cotton and grain stood still at 1773 in our world. Now hides, wool, flax, timber and groceries come in, and cloth, tools and iron go out, by totals to 1870 [ref: boe-millennium, sheet A39]; how the totals are split among goods is guessed and marked. `zu10_trade_to_1870.toml`, sums in `tools/trade_to_1870.py` |
 | D-170 | A useful laboratory first | v0.30.529 | owner | in force | The aim is a model that works and comes near history, not one that holds everything. A number that is unknown or contested may be guessed if marked. A missing mechanism may be stood in for by a plain ratio, with the real one on the roadmap. Each addition must be worth what it costs in complexity |
 | D-169 | The usual coin for goods | v0.30.528 | agent | trial, off | `people.usual_coin`: homes lay out the usual coin on each good, so buy fewer when dear and more when cheap, for a set amount at any price. On map 1 the richest 15% get 48% of income for 54 (44 in 1688), but wine and linen come in by half as much, and more stay on the land. `zu9_usual_coin_for_goods.toml` |
@@ -26870,10 +26870,10 @@ Longer readings are in [readings.md](readings.md), under the same code.
 # The owner lets long runs go on the 845 in the night to 2 January, first until 8 in the morning in Finland, then
 # "past 745 this morning": until noon there, 10:00 UTC (D-147). Not after.
 #
-# R-161: everything built for 1750 on, as one world, without and with trade by date to 1870 (D-170 (A useful laboratory first), D-171 (Trade to 1870)). It takes the
-# place of R-157 to R-159, which asked of one rule at a time. Foreseen: root mean square 12% or less in 1800, for 13 in R-149 (To 1870), and 20 or less in 1850, for 27;
-# with the trade, the land down 2 points or more in both. 1800 and 1850 are test dates: read, and no number set by them (D-135).
-R-161-all-built-to-1850 | All that is built for 1750 on, without and with trade by date to 1870, 4 maps, 1700 to 1850 | target/abl/scorecard trials/britain/zu10_trade_to_1870.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --base-layer trials/britain/ze_town_and_country.toml --base-layer trials/britain/zg_merchants_for_coin.toml --base-layer trials/britain/zk_servants_by_income.toml --base-layer trials/britain/zl_dealers.toml --base-layer trials/britain/zm_dear_goods_wait.toml --base-layer trials/britain/zo_moving_counted_alike.toml --base-layer trials/britain/zq_rents_in_london.toml --base-layer trials/britain/zr_shops_keep_what_they_use.toml --base-layer trials/britain/zu_merchants_trade_overseas.toml --base-layer trials/britain/zu2_markets_abroad_settle.toml --base-layer trials/britain/zu3_merchants_undercut.toml --base-layer trials/britain/zu4_freight_as_paid.toml --base-layer trials/britain/zu5_prices_of_1700.toml --base-layer trials/britain/zz_pounds_of_1700.toml --base-layer trials/britain/zu6_smuggled_goods.toml --base-layer trials/britain/zu7_farming_after_1750.toml --base-layer trials/britain/zu8_ports_order_for_inland.toml --base-layer trials/britain/zv_cotton_mills.toml --base-layer trials/britain/zw_cotton_at_home.toml --maps 4 --at 1750,1800,1850
+# R-161: everything built for 1750 on, as one world (D-170 (A useful laboratory first)), with trade by date to 1870 (D-171) and cotton by its worth (D-172). It takes the place of
+# R-157 to R-159, which asked of one rule at a time. Foreseen after two maps to 1800: root mean square 11% or less in 1800 and 20 or less in 1850, for 27 in R-149 (To 1870);
+# the land 33 to 36% in 1800. 1800 and 1850 are test dates: read, and no number set by them (D-135).
+R-161-all-built-to-1850 | All that is built for 1750 on as one world, 8 maps, 1700 to 1850 | target/abl/scorecard --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --base-layer trials/britain/ze_town_and_country.toml --base-layer trials/britain/zg_merchants_for_coin.toml --base-layer trials/britain/zk_servants_by_income.toml --base-layer trials/britain/zl_dealers.toml --base-layer trials/britain/zm_dear_goods_wait.toml --base-layer trials/britain/zo_moving_counted_alike.toml --base-layer trials/britain/zq_rents_in_london.toml --base-layer trials/britain/zr_shops_keep_what_they_use.toml --base-layer trials/britain/zu_merchants_trade_overseas.toml --base-layer trials/britain/zu2_markets_abroad_settle.toml --base-layer trials/britain/zu3_merchants_undercut.toml --base-layer trials/britain/zu4_freight_as_paid.toml --base-layer trials/britain/zu5_prices_of_1700.toml --base-layer trials/britain/zz_pounds_of_1700.toml --base-layer trials/britain/zu6_smuggled_goods.toml --base-layer trials/britain/zu7_farming_after_1750.toml --base-layer trials/britain/zu8_ports_order_for_inland.toml --base-layer trials/britain/zv_cotton_mills.toml --base-layer trials/britain/zw_cotton_at_home.toml --base-layer trials/britain/zu10_trade_to_1870.toml --base-layer trials/britain/zu11_cotton_by_worth.toml --maps 8 --at 1750,1800,1850
 #
 # R-157: D-163 (Smuggled goods and groceries wanted) over the app's England as of v0.30.523. What was foreseen, and what would change our minds, is in the head of the trial.
 # DROPPED R-157-smuggled-goods | Smuggled goods by date and groceries wanted as England took them, 8 maps, 1700 to 1750 | target/abl/scorecard trials/britain/zu6_smuggled_goods.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --base-layer trials/britain/ze_town_and_country.toml --base-layer trials/britain/zg_merchants_for_coin.toml --base-layer trials/britain/zk_servants_by_income.toml --base-layer trials/britain/zl_dealers.toml --base-layer trials/britain/zm_dear_goods_wait.toml --base-layer trials/britain/zo_moving_counted_alike.toml --base-layer trials/britain/zq_rents_in_london.toml --base-layer trials/britain/zr_shops_keep_what_they_use.toml --base-layer trials/britain/zu_merchants_trade_overseas.toml --base-layer trials/britain/zu2_markets_abroad_settle.toml --base-layer trials/britain/zu3_merchants_undercut.toml --base-layer trials/britain/zu4_freight_as_paid.toml --base-layer trials/britain/zu5_prices_of_1700.toml --maps 8 --at 1710,1730,1750
@@ -27490,62 +27490,6 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
-
-===== FILE: trials/britain/zu10_trade_to_1870.toml =====
-
-# Trade with the world from 1773 to 1870, in totals from the Bank's workbook and split among our goods by guess (D-171). Lay over zu8_ports_order_for_inland.toml.
-#
-# WHY. All trade but cotton, and grain since zu7, stood still at 1773. So no hides, wool or flax came in for a growing people, and their clothes and shoes took more hands on the
-# land; and nothing but cloth and cotton was made for sale abroad.
-#
-# TOTALS: food and raw stuffs brought into Britain and manufactures sent out, 1784-6 to 1854-6, and the kingdom in 1870, in pounds of the day [ref: boe-millennium, sheet A39], put at
-# prices of 1700 by sheet A47; England's part is 0.86. A thousand pounds a year is 5.455 coin a day, as in z_trade_of_1700.toml. The sums are in tools/trade_to_1870.py: change a guess there.
-#
-# GUESSES, all of them open to change, for want of trade by good (Q-121): 15% of what came in was sent on again. Food less our dated grain is groceries, until from 1845 on meat and butter
-# grow to half of it. Timber, and linen with silk and flax, go on from 1773 as all raw stuffs but cotton grew. Hides are 6% of those, wool 4% in 1785 and 20% in 1855.
-# Cotton was 7% of manufactures sent out in 1785, 20 in 1795 and 40 to 52 after, from memory of Davis's tables. Of the rest cloth was 45%, as in 1773, and 25 by 1855; tools and
-# hardware 15 to 25; iron none until 1805 and then up to 15; what is left, linen and much else, is not here. Iron from the Baltic ends by 1815. Prices abroad as before: 1.2 and 0.83.
-#
-# Set before any run (D-060). Foreseen against the same world without it, 1800 to 1820: hides under twice usual; the land down 2 points or more; industry up as much. To fear: tools for
-# abroad leaving farms and smiths here without. It would change our minds if other needs fell by 5 points.
-[merchants]
-goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes", "wine and groceries", "linen and silk", "cotton", "cotton goods", "meat and dairy"]
-
-[[outside]]
-name = "Danzig & Stockholm"
-[outside.goods]
-cloth = { price = 1.2, daily = 12.4, daily_by_year = [[1700, 12.4], [1723, 8], [1753, 9.6], [1773, 7.5], [1785, 7.6], [1795, 8.2], [1805, 7.3], [1815, 7.2], [1825, 5.9], [1835, 8.6], [1845, 9.3], [1855, 13.1], [1870, 30.3]] }
-timber = { price = 0.83, daily = 150.6, daily_by_year = [[1700, 150.6], [1723, 171.3], [1753, 258.6], [1773, 348], [1785, 348], [1795, 366], [1805, 533], [1815, 797], [1825, 815], [1835, 1419], [1845, 1327], [1855, 1716], [1870, 3350]] }
-iron = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 36.1], [1753, 49.9], [1773, 82.0], [1795, 82.0], [1815, 0.1]] }
-"linen and silk" = { price = 0.83, daily = 9.1, daily_by_year = [[1700, 9.1], [1723, 9.1], [1753, 20.8], [1773, 24], [1785, 24], [1795, 25.1], [1805, 36.9], [1815, 54.9], [1825, 56.3], [1835, 97.7], [1845, 91.4], [1855, 118.3], [1870, 231.1]] }
-
-[[outside]]
-name = "Amsterdam & Hamburg"
-[outside.goods]
-cloth = { price = 1.2, daily = 89.2, daily_by_year = [[1700, 89.2], [1723, 57], [1753, 79.1], [1773, 69], [1785, 70.4], [1795, 75.7], [1805, 67.5], [1815, 66.5], [1825, 54], [1835, 79.3], [1845, 85.9], [1855, 120.8], [1870, 278.3]] }
-"linen and silk" = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31], [1723, 23.9], [1753, 23], [1773, 25], [1785, 25], [1795, 26.2], [1805, 38.4], [1815, 57.1], [1825, 58.6], [1835, 101.8], [1845, 95.2], [1855, 123.2], [1870, 240.8]] }
-hides = { price = 0.83, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 98], [1795, 103], [1805, 150], [1815, 225], [1825, 230], [1835, 401], [1845, 375], [1855, 485], [1870, 946]], from_year = 1774 }
-wool = { price = 0.83, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 40], [1795, 67], [1805, 132], [1815, 251], [1825, 311], [1835, 635], [1845, 682], [1855, 995], [1870, 1943]], from_year = 1774 }
-"meat and dairy" = { price = 0.83, daily = 1.0, daily_by_year = [[1845, 0.1], [1855, 2097], [1870, 7680]], from_year = 1846 }
-tools = { price = 1.2, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 60], [1795, 75.5], [1805, 79], [1815, 90.5], [1825, 85.5], [1835, 146.5], [1845, 186.5], [1855, 310], [1870, 714]], from_year = 1774 }
-iron = { price = 1.2, daily = 1.0, daily_by_year = [[1805, 0.1], [1815, 23], [1825, 40], [1835, 97], [1845, 154], [1855, 302], [1870, 696]], from_year = 1806 }
-
-[[outside]]
-name = "Lisbon & the Indies"
-[outside.goods]
-cloth = { price = 1.2, daily = 95.3, daily_by_year = [[1700, 95.3], [1723, 128], [1753, 165.3], [1773, 194.2], [1785, 198], [1795, 213.1], [1805, 190.1], [1815, 187.2], [1825, 152.1], [1835, 223.1], [1845, 241.8], [1855, 340], [1870, 783.4]] }
-"wine and groceries" = { price = 0.83, daily = 112.2, daily_by_year = [[1700, 112.2], [1723, 129.8], [1753, 159.8], [1773, 276.8], [1785, 578], [1795, 808], [1805, 817], [1815, 1106], [1825, 849], [1835, 1080], [1845, 1170], [1855, 1312], [1870, 2058]] }
-"linen and silk" = { price = 0.83, daily = 28.6, daily_by_year = [[1700, 28.6], [1723, 36.6], [1753, 31.5], [1773, 35], [1785, 35], [1795, 36.7], [1805, 53.8], [1815, 80], [1825, 82.1], [1835, 142.5], [1845, 133.3], [1855, 172.5], [1870, 337.1]] }
-tools = { price = 1.2, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 60], [1795, 75.5], [1805, 79], [1815, 90.5], [1825, 85.5], [1835, 146.5], [1845, 186.5], [1855, 310], [1870, 714]], from_year = 1774 }
-iron = { price = 1.2, daily = 1.0, daily_by_year = [[1805, 0.1], [1815, 23], [1825, 40], [1835, 97], [1845, 154], [1855, 302], [1870, 696]], from_year = 1806 }
-
-[[tier]]
-name = "burgher"
-goods_by_year = { "wine and groceries" = [[1700, 0.0348], [1710, 0.0357], [1723, 0.0438], [1730, 0.0519], [1740, 0.0597], [1750, 0.0576], [1760, 0.0822], [1773, 0.0909], [1785, 0.1048], [1795, 0.1332], [1805, 0.1214], [1815, 0.1432], [1825, 0.0945], [1835, 0.1056], [1845, 0.1019], [1855, 0.1021], [1870, 0.1352]], "linen and silk" = [[1700, 0.0185], [1773, 0.0185], [1785, 0.0152], [1795, 0.0146], [1805, 0.0191], [1815, 0.0249], [1825, 0.0219], [1835, 0.0335], [1845, 0.0279], [1855, 0.0322], [1870, 0.0531]] }
-
-[[tier]]
-name = "commoner"
-goods_by_year = { "wine and groceries" = [[1700, 0.007], [1710, 0.0071], [1723, 0.0088], [1730, 0.0104], [1740, 0.0119], [1750, 0.0115], [1760, 0.0164], [1773, 0.0182], [1785, 0.021], [1795, 0.0266], [1805, 0.0243], [1815, 0.0286], [1825, 0.0189], [1835, 0.0211], [1845, 0.0204], [1855, 0.0204], [1870, 0.027]], "linen and silk" = [[1700, 0.0037], [1773, 0.0037], [1785, 0.003], [1795, 0.0029], [1805, 0.0038], [1815, 0.005], [1825, 0.0044], [1835, 0.0067], [1845, 0.0056], [1855, 0.0064], [1870, 0.0106]] }
 
 ===== FILE: trials/continuous_1400_1870.toml =====
 
@@ -29340,6 +29284,90 @@ refit_empty = true
 name = "*"
 goods = { "cotton goods" = 0.0 }
 goods_by_year = { "cotton goods" = [[1783, 0.0], [1784, 0.0012], [1800, 0.0034], [1820, 0.0059], [1830, 0.0101], [1845, 0.0181], [1860, 0.0185], [1881, 0.022]] }
+
+===== FILE: trials/britain/zu10_trade_to_1870.toml =====
+
+# Trade with the world from 1773 to 1870, in totals from the Bank's workbook and split among our goods by guess (D-171). Lay over zu8_ports_order_for_inland.toml.
+#
+# WHY. All trade but cotton, and grain since zu7, stood still at 1773. So no hides, wool or flax came in for a growing people, and their clothes and shoes took more hands on the
+# land; and nothing but cloth and cotton was made for sale abroad.
+#
+# TOTALS: food and raw stuffs brought into Britain and manufactures sent out, 1784-6 to 1854-6, and the kingdom in 1870, in pounds of the day [ref: boe-millennium, sheet A39], put at
+# prices of 1700 by sheet A47; England's part is 0.86. A thousand pounds a year is 5.455 coin a day, as in z_trade_of_1700.toml. The sums are in tools/trade_to_1870.py: change a guess there.
+#
+# GUESSES, all of them open to change, for want of trade by good (Q-121): 15% of what came in was sent on again. Food less our dated grain is groceries, until from 1845 on meat and butter
+# grow to half of it. Timber, and linen with silk and flax, go on from 1773 as all raw stuffs but cotton grew. Hides are 6% of those, wool 4% in 1785 and 20% in 1855.
+# Cotton was 7% of manufactures sent out in 1785, 20 in 1795 and 40 to 52 after, from memory of Davis's tables. Of the rest cloth was 45%, as in 1773, and 25 by 1855; tools and
+# hardware 15 to 25; iron none until 1805 and then up to 15; what is left, linen and much else, is not here. Iron from the Baltic ends by 1815. Prices abroad as before: 1.2 and 0.83.
+#
+# Set before any run (D-060). Foreseen against the same world without it, 1800 to 1820: hides under twice usual; the land down 2 points or more; industry up as much. To fear: tools for
+# abroad leaving farms and smiths here without. It would change our minds if other needs fell by 5 points.
+[merchants]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes", "wine and groceries", "linen and silk", "cotton", "cotton goods", "meat and dairy"]
+
+[[outside]]
+name = "Danzig & Stockholm"
+[outside.goods]
+cloth = { price = 1.2, daily = 12.4, daily_by_year = [[1700, 12.4], [1723, 8], [1753, 9.6], [1773, 7.5], [1785, 7.6], [1795, 8.2], [1805, 7.3], [1815, 7.2], [1825, 5.9], [1835, 8.6], [1845, 9.3], [1855, 13.1], [1870, 30.3]] }
+timber = { price = 0.83, daily = 150.6, daily_by_year = [[1700, 150.6], [1723, 171.3], [1753, 258.6], [1773, 348], [1785, 348], [1795, 366], [1805, 533], [1815, 797], [1825, 815], [1835, 1419], [1845, 1327], [1855, 1716], [1870, 3350]] }
+iron = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 36.1], [1753, 49.9], [1773, 82.0], [1795, 82.0], [1815, 0.1]] }
+"linen and silk" = { price = 0.83, daily = 9.1, daily_by_year = [[1700, 9.1], [1723, 9.1], [1753, 20.8], [1773, 24], [1785, 24], [1795, 25.1], [1805, 36.9], [1815, 54.9], [1825, 56.3], [1835, 97.7], [1845, 91.4], [1855, 118.3], [1870, 231.1]] }
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+[outside.goods]
+cloth = { price = 1.2, daily = 89.2, daily_by_year = [[1700, 89.2], [1723, 57], [1753, 79.1], [1773, 69], [1785, 70.4], [1795, 75.7], [1805, 67.5], [1815, 66.5], [1825, 54], [1835, 79.3], [1845, 85.9], [1855, 120.8], [1870, 278.3]] }
+"linen and silk" = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31], [1723, 23.9], [1753, 23], [1773, 25], [1785, 25], [1795, 26.2], [1805, 38.4], [1815, 57.1], [1825, 58.6], [1835, 101.8], [1845, 95.2], [1855, 123.2], [1870, 240.8]] }
+hides = { price = 0.83, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 98], [1795, 103], [1805, 150], [1815, 225], [1825, 230], [1835, 401], [1845, 375], [1855, 485], [1870, 946]], from_year = 1774 }
+wool = { price = 0.83, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 40], [1795, 67], [1805, 132], [1815, 251], [1825, 311], [1835, 635], [1845, 682], [1855, 995], [1870, 1943]], from_year = 1774 }
+"meat and dairy" = { price = 0.83, daily = 1.0, daily_by_year = [[1845, 0.1], [1855, 2097], [1870, 7680]], from_year = 1846 }
+tools = { price = 1.2, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 60], [1795, 75.5], [1805, 79], [1815, 90.5], [1825, 85.5], [1835, 146.5], [1845, 186.5], [1855, 310], [1870, 714]], from_year = 1774 }
+iron = { price = 1.2, daily = 1.0, daily_by_year = [[1805, 0.1], [1815, 23], [1825, 40], [1835, 97], [1845, 154], [1855, 302], [1870, 696]], from_year = 1806 }
+
+[[outside]]
+name = "Lisbon & the Indies"
+[outside.goods]
+cloth = { price = 1.2, daily = 95.3, daily_by_year = [[1700, 95.3], [1723, 128], [1753, 165.3], [1773, 194.2], [1785, 198], [1795, 213.1], [1805, 190.1], [1815, 187.2], [1825, 152.1], [1835, 223.1], [1845, 241.8], [1855, 340], [1870, 783.4]] }
+"wine and groceries" = { price = 0.83, daily = 112.2, daily_by_year = [[1700, 112.2], [1723, 129.8], [1753, 159.8], [1773, 276.8], [1785, 578], [1795, 808], [1805, 817], [1815, 1106], [1825, 849], [1835, 1080], [1845, 1170], [1855, 1312], [1870, 2058]] }
+"linen and silk" = { price = 0.83, daily = 28.6, daily_by_year = [[1700, 28.6], [1723, 36.6], [1753, 31.5], [1773, 35], [1785, 35], [1795, 36.7], [1805, 53.8], [1815, 80], [1825, 82.1], [1835, 142.5], [1845, 133.3], [1855, 172.5], [1870, 337.1]] }
+tools = { price = 1.2, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 60], [1795, 75.5], [1805, 79], [1815, 90.5], [1825, 85.5], [1835, 146.5], [1845, 186.5], [1855, 310], [1870, 714]], from_year = 1774 }
+iron = { price = 1.2, daily = 1.0, daily_by_year = [[1805, 0.1], [1815, 23], [1825, 40], [1835, 97], [1845, 154], [1855, 302], [1870, 696]], from_year = 1806 }
+
+[[tier]]
+name = "burgher"
+goods_by_year = { "wine and groceries" = [[1700, 0.0348], [1710, 0.0357], [1723, 0.0438], [1730, 0.0519], [1740, 0.0597], [1750, 0.0576], [1760, 0.0822], [1773, 0.0909], [1785, 0.1048], [1795, 0.1332], [1805, 0.1214], [1815, 0.1432], [1825, 0.0945], [1835, 0.1056], [1845, 0.1019], [1855, 0.1021], [1870, 0.1352]], "linen and silk" = [[1700, 0.0185], [1773, 0.0185], [1785, 0.0152], [1795, 0.0146], [1805, 0.0191], [1815, 0.0249], [1825, 0.0219], [1835, 0.0335], [1845, 0.0279], [1855, 0.0322], [1870, 0.0531]] }
+
+[[tier]]
+name = "commoner"
+goods_by_year = { "wine and groceries" = [[1700, 0.007], [1710, 0.0071], [1723, 0.0088], [1730, 0.0104], [1740, 0.0119], [1750, 0.0115], [1760, 0.0164], [1773, 0.0182], [1785, 0.021], [1795, 0.0266], [1805, 0.0243], [1815, 0.0286], [1825, 0.0189], [1835, 0.0211], [1845, 0.0204], [1855, 0.0204], [1870, 0.027]], "linen and silk" = [[1700, 0.0037], [1773, 0.0037], [1785, 0.003], [1795, 0.0029], [1805, 0.0038], [1815, 0.005], [1825, 0.0044], [1835, 0.0067], [1845, 0.0056], [1855, 0.0064], [1870, 0.0106]] }
+
+===== FILE: trials/britain/zu11_cotton_by_worth.toml =====
+
+# Cotton goods of 1784 to 1820 by what they were worth, not by weight alone (D-172, Q-121). Lay over zu10_trade_to_1870.toml, with zv_cotton_mills.toml and zw_cotton_at_home.toml under it.
+#
+# WHY. Their price of 1784 is that of fine calico, 1,051 coin a unit, but the amounts are all the cotton spun, most of it coarse. So the cotton sent out in 1785 was worth more than all
+# the manufactures Britain sent, and mills of our world could draw hands that England's did not. From 1820 on price and amount are both Ellison's [ref: ellison-1886], and stay.
+#
+# THE NUMBERS. Manufactures sent out, in coin of 1700 a day for our land, 44,776, 59,807, 83,553 and 97,404 in 1785, 1795, 1805 and 1815 [ref: boe-millennium, sheet A39], times cotton's part,
+# over the price of calico at the date: 3.1, 21.6, 102 and 192 units, half to each market. Cotton's part is a GUESS, 7, 20, 45 and 50%, from memory of Davis's tables. Raw cotton on
+# offer is half as much again as goods sent, for what is used here, as before. What homes want is cut by as much as goods sent: a GUESS.
+#
+# Set before any run (D-060). Foreseen in 1800, against the same world without it: industry down 1 to 4 points and the land up 1 to 3; the miss from history no more than 2 points worse. If the
+# land goes up by 5 or more, most of what looked right in 1800 came of this fault.
+[[outside]]
+name = "Lisbon & the Indies"
+[outside.goods]
+cotton = { price = 0.83, price_by_year = [[1784, 2.53], [1820, 0.824], [1830, 0.509], [1845, 0.362], [1860, 0.498], [1881, 0.49]], daily = 10.0, daily_by_year = [[1784, 4.7], [1795, 32], [1805, 153], [1815, 288], [1820, 567], [1830, 1170], [1845, 2990], [1860, 5800], [1881, 8790]], from_year = 1784 }
+"cotton goods" = { price = 1.0, price_by_year = [[1784, 6.57], [1797, 2.89], [1820, 1.22], [1830, 0.724], [1845, 0.455], [1860, 0.417], [1881, 0.392]], daily = 10.0, daily_by_year = [[1784, 1.6], [1795, 10.8], [1805, 51], [1815, 96], [1820, 189], [1830, 389], [1845, 996], [1860, 1930], [1881, 2930]], from_year = 1784 }
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+[outside.goods]
+"cotton goods" = { price = 1.0, price_by_year = [[1784, 6.57], [1797, 2.89], [1820, 1.22], [1830, 0.724], [1845, 0.455], [1860, 0.417], [1881, 0.392]], daily = 10.0, daily_by_year = [[1784, 1.6], [1795, 10.8], [1805, 51], [1815, 96], [1820, 189], [1830, 389], [1845, 996], [1860, 1930], [1881, 2930]], from_year = 1784 }
+
+[[tier]]
+name = "*"
+goods_by_year = { "cotton goods" = [[1783, 0.0], [1784, 0.0001], [1795, 0.0005], [1805, 0.0018], [1815, 0.0030], [1820, 0.0059], [1830, 0.0101], [1845, 0.0181], [1860, 0.0185], [1881, 0.022]] }
 
 ===== FILE: trials/britain/zu9_usual_coin_for_goods.toml =====
 

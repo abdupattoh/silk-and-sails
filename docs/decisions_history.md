@@ -10,6 +10,8 @@ D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and
 
 v0.30.530. Puts right the fault found in D-171 (Trade to 1870), see Q-121 (Trade by good after 1773). Sums and forecast are in the head of the layer. If the land rises by 5 points or more in 1800, most of what looked right there came of the fault.
 
+**Maps 1 and 2 in 1800, without and with it:** the land 31.7 and 34.9%, as foreseen; industry 41.8 and 38.3; root mean square 9 and 10%; in towns 44.1 and 40.3%; goods from abroad at 2.7 and 1.8 times usual. **Worse:** hunger 0.09 and 0.52 in 1,000, other needs met 69.5 and 61.2%. So the fault had flattered the land by 3 points, and most of the gain stands. Kept, as it is the truer figure.
+
 ### D-171 (Trade to 1870)
 
 v0.30.529. The first step under D-170 (A useful laboratory first): figures and marked guesses, no new engine rule. Sources, guesses and forecast are in the head of the layer. D-166 (Farming after 1750) and D-169 (The usual coin for goods) had both ended at hides and wool that England bought abroad and ours could not. **Found in the sums:** by `zv_cotton_mills.toml` cotton goods sent out in 1785 are worth more than all manufactures Britain sent, as calico's price of 1784 stands for all cotton; Q-121 (Trade by good after 1773). R-161 (All built to 1850) asks more maps.
