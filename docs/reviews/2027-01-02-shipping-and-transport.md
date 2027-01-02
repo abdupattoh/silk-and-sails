@@ -8,7 +8,7 @@ taken up, in two waves; the eighth stays parked, as the reviewer also advises.
 
 | # | Proposal | Is the claim true? | What we do |
 | --- | --- | --- | --- |
-| 1 | Freight on orders pays those who carry | **Yes.** `send_by_suppliers` puts the fee in the purse of the whole place; no trade earns it, no porter is called, and dealers get nothing of it | **First.** Tolls to porters at both ends; the rest as carriers' gains are shared now, 42% to dealers and the rest to owners |
+| 1 | Freight on orders pays those who carry | **Yes.** `send_by_suppliers` puts the fee in the purse of the whole place; no trade earns it, no porter is called, and dealers get nothing of it | Right, but small: **370 coin a day in all**, of which 311 inland, where our people earn over 100,000. Later, for order's sake |
 | 2a | Real days at sea | **Yes:** 3, 4 and 5 days beyond the map's edge, the last for Portugal, America and India together | Yes, once the days have a source we have read. 21, 35 and 110 days are given from Davis 1962, which is on our wanted list and unread |
 | 2b | Only large ports trade overseas | **Yes:** any coastal place of 60 heads, 6,000 people with its district | Yes. The limit of 150 to 250 heads is a guess: rather take the ports of the time and their shares. R-145 (Legal quays) tried it before merchants traded overseas |
 | 3a | A coaster knows only its nine nearest harbours | **Yes** (`beats`). True for 107 places, harmless for 27 | Yes, soon. Half near and half large, as proposed, has no source, but it is about who a captain knows and not about history |
@@ -21,11 +21,13 @@ taken up, in two waves; the eighth stays parked, as the reviewer also advises.
 
 **Where we differ.**
 
-- "Thousands of coins a day to farmers and spinners": true as to who gets it, as `settle` shares what no trade claims by head. How much it is has not been measured; that comes first.
+- "Thousands of coins a day to farmers and spinners": true as to who gets it, as `settle` shares what no trade claims by head, but not as to how much. Measured on map 1 in 1703, over true freight and prices of 1700: mules 187 coin a day, wagons 84, ships 56, barges 41. Two or three thousand people could live on it, of 1.1 million. So few goods go by order, 44 tonnes a day, that freight cannot raise London or hire a tenth of the country.
 - "Will crush the 6.6-fold grain gap": coasters carry little of the grain now, as orders carry most, and orders already see every port. Foreseen here: the gap narrows, by less than half.
 - "Brings services to 27 to 36% by itself": only if carriers are hired for the pay. Dealers are, one for each who can live on it; sailors and carters are not a trade of ours yet.
 - None of the gains was foreseen in figures. Each rule gets its own before it is run, and one map only finds faults.
 
-**Order:** smuggled goods and goods sent on (4), with 1 before them; 3a; 2b and 2a; then 5; then 6, 3b and 7.
+**Found while checking:** ordered goods went by steamers of 1825 in 1700, now put right: D-162 (No steamers before their time). It is a larger fault than most on this list, and makes 2 and 3 matter more.
+
+**Order:** smuggled goods and goods sent on (4); 3a; 2b and 2a; then 5; then 6, 3b, 7 and 1.
 
 **Wanted:** R. Davis, *The Rise of the English Shipping Industry* (1962), for days at sea, freight in war and men for each ton. French 1992 and Alvarez-Palau 2017 for ports and the coast.

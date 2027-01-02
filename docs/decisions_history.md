@@ -6,6 +6,23 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-162 (No steamers before their time)
+
+v0.30.521. Seen on the Flows page while checking D-160 (Sums told in pounds): "Wakefield to London, by steamer", in 1700. `carriage` and `carrier` looked at every vehicle in the pack; only traders asked its year. `continuous_1400_1870.toml` holds the steamer of 1825, which carries a load over the sea at six tenths of a fluit's cost and nearly twice its speed, and up a river at a quarter of a barge's cost.
+
+Map 1, tenth year, coming in a day and what is paid inland:
+
+| | R-155's layers, before | after | with D-159, before | after |
+| --- | --- | --- | --- | --- |
+| Timber in | 112 | 73 | 79 | 37 |
+| Linen and silk in | 59 | 52 | 53 | 45 |
+| Linen and silk inland, coin | 254 | 406 | 309 | 458 |
+| Wine and groceries inland, coin | 102 | 114 | 127 | 198 |
+| Cloth sent abroad | 111 | 111 | 193 | 171 |
+| Bought abroad, coin a day | 9,517 | 9,190 | 9,196 | 8,150 |
+
+Farther from history in most rows, and kept, as the old figures were helped by ships that did not exist. **Which results it touches:** every run over `continuous_1400_1870.toml`, so all of Britain and of 1400 to 1870. Before against after in one run stays fair, as both sides had the fault. The packs of 1400 and 1850 alone are as they were. R-149 (To 1870) was begun before the fix.
+
 ### D-161 (Shipping, in two waves)
 
 v0.30.520. A [review](reviews/2027-01-02-shipping-and-transport.md) the owner sent while D-159 (What goods cost in 1700) was in hand. Every claim about the code was looked up and held. What is not taken as given: days at sea and the size of a port that trades overseas, which have no source we have read, and the gains, which were named without figures.

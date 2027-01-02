@@ -38,10 +38,11 @@ pub enum Carrier {
 impl World {
     /// Coin to carry a unit of bulk between two towns, and the days it takes.
     /// `rate` is the pack's price for a day by road. With `freight_by_vehicle`,
-    /// whichever vehicle does the run cheapest sets it, by what its day costs
+    /// whichever vehicle of its time does the run cheapest sets it, by what its day costs
     /// for each unit it holds against a cart's: so water comes cheaper.
     pub(crate) fn carriage(&self, a: usize, b: usize, rate: f64) -> Option<(f64, u32)> {
-        let ways = self.routes.iter().zip(&self.config.transports).filter_map(|(r, t)| r.get(a, b).map(|r| (t, r.days, self.span(r))));
+        let year = self.year();
+        let ways = self.routes.iter().zip(&self.config.transports).filter(|x| x.1.from_year <= year).filter_map(|(r, t)| r.get(a, b).map(|r| (t, r.days, self.span(r))));
         if !self.config.market.freight_by_vehicle {
             let (days, span) = ways.map(|w| (w.1, w.2)).min_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)))?;
             return Some((rate * span, days));
@@ -56,7 +57,8 @@ impl World {
     pub fn carrier(&self, a: usize, b: usize) -> Option<usize> {
         let a_day = |m: usize| self.config.transports[m].cost_per_day / self.config.transports[m].capacity;
         let whole = |m: usize| self.routes[m].get(a, b).map(|r| (m, a_day(m) * self.span(r), r.days));
-        (0..self.routes.len()).filter_map(whole).min_by(|x, y| x.1.total_cmp(&y.1).then(x.2.cmp(&y.2))).map(|x| x.0)
+        let year = self.year();
+        (0..self.routes.len()).filter(|&m| self.config.transports[m].from_year <= year).filter_map(whole).min_by(|x, y| x.1.total_cmp(&y.1).then(x.2.cmp(&y.2))).map(|x| x.0)
     }
 
     /// How many vehicles of the kind that carries it a cargo fills.
@@ -469,6 +471,20 @@ mod carrying {
         c.labour.settle_days = 0;
         change(&mut c);
         World::new(c)
+    }
+
+    #[test]
+    fn orders_wait_for_a_vehicle_to_be_invented() {
+        let run = |from_year: i64| {
+            let w = world(|c| c.transports.iter_mut().filter(|t| t.name == "steamer").for_each(|t| t.from_year = from_year));
+            let steamer = w.config.transports.iter().position(|t| t.name == "steamer").unwrap();
+            let towns = w.settlements.len();
+            let pairs: Vec<(usize, usize)> = (0..towns).flat_map(|a| (0..towns).map(move |b| (a, b))).filter(|&(a, b)| a != b).collect();
+            let cost: f64 = pairs.iter().filter_map(|&(a, b)| w.carriage(a, b, 1.0)).map(|c| c.0).sum();
+            (pairs.iter().filter(|&&(a, b)| w.carrier(a, b) == Some(steamer)).count(), cost)
+        };
+        let (known, unknown) = (run(1800), run(1900));
+        assert!(known.0 > 0 && unknown.0 == 0 && unknown.1 > known.1, "{known:?} {unknown:?}");
     }
 
     #[test]
