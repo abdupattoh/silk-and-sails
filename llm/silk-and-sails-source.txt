@@ -1,4 +1,4 @@
-Version: v0.30.516
+Version: v0.30.517
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -910,7 +910,7 @@ until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md),
 | 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | **built** (D-130 (Villages told from their town)): 16% in 1710, with no list (R-123); 1750 to do |
 | 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | **done:** towns and people as in history with D-141 (Moving counted alike) and London's rents (R-140) |
 | 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | **begun:** rents in London (D-143 (Rents spent in London)): 9.3 to 9.9% (R-140). Stores on the first day would not help, as what runs out is not brought again (`examples/first_days.rs`). More ships and named ports were tried and failed (R-145, R-146) |
-| 6 Capital and factories | **begun:** owners build elsewhere (D-148), on the queue; merchants who trade overseas both ways (D-150), which brings sea trade near history on one map; ports abroad as an open edge (D-154) with wars by date (D-155); cotton mills (D-151) with new gear (D-153) and wants at home (D-152). Left: R-151 and R-152, other trade to 1870, canals and railways | the stop rule below | |
+| 6 Capital and factories | **begun:** owners build elsewhere (D-148), on the queue; merchants who trade overseas both ways (D-150), which brings sea trade near history on one map; ports abroad as an open edge (D-154) with wars by date (D-155); cotton mills (D-151) with new gear (D-153) and wants at home (D-152). Left: R-151 to R-153, goods from abroad that do not reach inland towns (Q-114 (Whose ships)), other trade to 1870, canals and railways | the stop rule below | |
 | 7 After 1870 | small families, grain from America, steel, electric motors, clerks | ranges to 1911 from the Bank's workbook ([guide](reviews/2027-01-01-sourcing-1700-1913.md)) | |
 
 **In the app** once parts 1 and 2 hold together. **No new goods** until part 4 is done.
@@ -977,6 +977,7 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
+| Q-114 | Whose ships | The owner asked if trade abroad is held to our own fleet. In the app, yes: our captains alone. With D-150 (Merchants trade overseas both ways), no: what merchants order or send goes in any ship, at a freight, but the freight is all paid to people at home | The share of foreign ships by sea and date, so that their freight leaves the country; the Navigation Acts. Imports fall short **inland**, not for want of ships |
 | Q-113 | What war did at home | D-155 (Wars at the edge) cuts trade alone. War also made freight and insurance dear, took ships and seamen, and had the crown spend several times as much, much of it at home or abroad on loans | Yearly spending and debt are in [ref: boe-millennium], unread for this; freights in war, no source yet. Should ports abroad answer to price and to what they sell us? |
 | Q-112 | Cotton at home and where | Our mills work for export alone (D-151 (Cotton mills, a first build)), where a third to a fifth was used at home [ref: ellison-1886], and make a twentieth of what was sent abroad. They spread over the larger towns, where history had them in Lancashire | Wants by date are built (D-152 (Wants by date)). Why mills draw so few hands. Why Lancashire: water, coal, Liverpool, or chance [ref: crafts-wolf-2014], unread |
 | Q-101 | When is a district a town | When its town trades and the people who serve them come to 5,000 (D-130 (Villages told from their town)). Towns then hold 16.0% in 1710, for England's 16.3 in 1700 (R-123), with no list | Which trades sat in villages is a guess but for textiles [ref: wrigley-1985]. Whether Manchester and its like grow out of districts by 1750 and 1800. Worlds of 1400 are still counted the old way, and so is the app's chart |

@@ -53,6 +53,18 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-114 (Whose ships)
+
+v0.30.517. The owner: "Are we restricting international trade to our own fleet? Why?" **Checked in the engine and on map 1,** the sixth year from 1700, open ports and wars laid on:
+
+| Units a day | In merchants' orders, any ship | By our captains | Ports: on sale, of aim | Inland: on sale, of aim |
+| --- | --- | --- | --- | --- |
+| Wine and groceries | 47 | 31 | 857 of 1,571 | 348 of 1,755 |
+| Linen and silk | 25 | 21 | 524 of 976 | 217 of 1,126 |
+| Timber | 107 | 0 | 24,257 of 12,035 | 7,223 of 13,575 |
+
+Merchants' cargoes are not held up by any count of ships, and their credit is hardly touched. Ports have half of what they aim for and inland towns a fifth. So what is short with D-150 is the way from the port to the inland town. What was said before of want of ships (D-142 (Each kind of vehicle), and in chat for v0.30.516) holds for worlds without D-150 only. **History:** search results give foreign ships some 70% of the Baltic trade in 1700 and 50% by 1750; not read at the source, so no setting rests on it. Our captains alone in the older worlds was never chosen for a reason: the engine began with carriers who own their vehicle, and the sea was given the same.
+
 ### Q-113 (What war did at home)
 
 v0.30.516. Opened with D-155 (Wars at the edge), from the owner's question. The crown's part may matter most: 75 to 85% of its spending went on forces and on the debt of earlier wars [ref: brewer-1989]. D-129 (The crown spends in London) has the debt by date but not the peaks. And ports abroad are still a list by date: that they "act rationally and independent", as the owner puts it, would be to let amounts answer to price (`outside.elastic_supply` does so for stock alone).
