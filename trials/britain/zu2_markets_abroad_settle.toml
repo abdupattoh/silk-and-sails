@@ -4,8 +4,16 @@
 # R-112, and on map 1 over zu: our prices abroad, 1.2 and 0.83 of usual, have England sell for more than it buys, coin for each hundred people came to
 # 1,079 in 1710, and a hundred people earned 40 to 170 coin a day for a true 21, so that no mill could pay as well.
 # In history the two sides were alike about 1700, 3,199 and 3,192 thousand pounds [ref: boe-millennium, sheet A38], and from 1784-6, at 20.4 million in
-# and 12.7 out, England bought more than it sold, re-exports left out [ref: boe-millennium, sheet A39]. So coin did not follow trade: what is over is lent
-# abroad by those who own, and what is short they have from there.
+# and 12.7 out, England bought more than it sold, re-exports left out [ref: boe-millennium, sheet A39]. So coin did not follow trade: what is over leaves
+# again from those who own, and what is short they have from there.
+#
+# IS OUR SURPLUS TRUE? Nearly, but for 1720 to 1740. Goods and services together brought Britain 0.94 million pounds in 1710, lost it 0.58, 1.12 and 0.31 in
+# 1720, 1730 and 1740, and brought 3.34 in 1750, 1.05 in 1760 and 0.70 in 1780 [ref: brezis-1995, Table 1]. Our amounts at our prices come to 1.1 in 1700, 1.4 in 1725, 2.3
+# in 1750 and 0.3 in 1773. What we lack before 1740 is goods smuggled in, 0.4 to 1.2 million a year, and what travellers spent. She holds her own figures very rough.
+# Nor was it lent: from the 1720s Britain borrowed more abroad than it lent, and paid 1.4 to 1.9 million a year in interest from 1741 to 1790 (Table 2).
+#
+# FOREIGN SHIPS earned 70, 60, 50, 40 and 30% of freights with northern Europe in 1700, 1720, 1750, 1760 and 1780, and by her table some two fifths of all others
+# [ref: brezis-1995, Table A1]. Davis's count by register has only 15% about 1700; she shows why that is too low. It falls on merchants' cargoes, not on captains' own.
 #
 # Set before any run of several maps (D-060). Foreseen: in 1750 coin for each hundred people within a tenth of what it is without; goods from abroad at 2.5
 # times usual or less; other needs up by 3 points or more; the coin Gini down a point, as the surplus is the owners'.
@@ -13,14 +21,17 @@
 [[outside]]
 name = "Danzig & Stockholm"
 settles = true
+foreign_ships = [[1700, 0.7], [1720, 0.6], [1750, 0.5], [1760, 0.4], [1780, 0.3]]
 
 [[outside]]
 name = "Amsterdam & Hamburg"
 settles = true
+foreign_ships = [[1700, 0.7], [1720, 0.6], [1750, 0.5], [1760, 0.4], [1780, 0.3]]
 
 [[outside]]
 name = "Lisbon & the Indies"
 settles = true
+foreign_ships = [[1700, 0.41], [1750, 0.43], [1770, 0.42], [1780, 0.38]]
 
 [market]
 surplus_lent = true

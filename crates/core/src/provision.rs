@@ -99,6 +99,12 @@ impl World {
         // Nobody lives at a market abroad, so coin paid there would be out of use for good.
         let from = &self.settlements[x.from];
         let paid = if from.outside.is_none() && (from.population > 0 || x.stored) { x.from } else { x.to };
+        // What a foreign ship earns is paid to its own people.
+        if let Some((port, k)) = [x.from, x.to].into_iter().find_map(|s| Some((s, self.settlements[s].outside?))) {
+            let theirs = x.fee * crate::config::by_line(&self.config.outside[k].foreign_ships, self.year()).unwrap_or(0.0);
+            self.settlements[port].market_cash += theirs;
+            x.fee -= theirs;
+        }
         self.settlements[paid].household_cash += std::mem::take(&mut x.fee);
         if self.config.market.cargoes_travel {
             let loads = self.loads(x);
@@ -417,6 +423,21 @@ impl World {
 #[cfg(test)]
 mod kept_back {
     use crate::{Config, World};
+
+    #[test]
+    fn freight_in_foreign_ships_goes_to_their_own_people() {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.outside.iter_mut().for_each(|o| o.foreign_ships = vec![(1400, 0.7), (1500, 0.3)]);
+        let mut w = World::new(c);
+        let abroad = w.settlements.iter().position(|t| t.outside.is_some()).unwrap();
+        for (from, to, theirs) in [(abroad, 0, 70.0), (0, abroad, 70.0), (0, 1, 0.0)] {
+            let before = (w.settlements[abroad].market_cash, w.settlements.iter().map(|t| t.household_cash).sum::<f64>());
+            w.send(crate::provision::Shipment { from, to, good: 0, amount: 1.0, arrives: 0, stored: false, days: 2, fee: 100.0, by: crate::provision::Carrier::Waiting, tithe: false });
+            let home: f64 = w.settlements.iter().map(|t| t.household_cash).sum();
+            assert!((w.settlements[abroad].market_cash - before.0 - theirs).abs() < 1e-6 && (home - before.1 - 100.0 + theirs).abs() < 1e-6);
+        }
+    }
 
     #[test]
     fn a_reserve_for_food_lets_wool_go_over_the_sea() {

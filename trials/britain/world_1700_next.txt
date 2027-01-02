@@ -1,3 +1,6 @@
 # What is being tried over world_1700.txt, in order. Not in the app yet. What was here went into the app in v0.30.515 (R-148).
 #   $(grep -hv '#' trials/britain/world_1700.txt trials/britain/world_1700_next.txt)
 trials/britain/zu_merchants_trade_overseas.toml
+trials/britain/zu2_markets_abroad_settle.toml
+trials/britain/zu3_merchants_undercut.toml
+trials/britain/zu4_freight_as_paid.toml

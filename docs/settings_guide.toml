@@ -890,10 +890,19 @@ stands_for = "How often letters went out."
 basis = "engine"
 
 ["merchants.freight"]
-what = "Coin to carry a unit of bulk for a day."
+what = "Coin to carry a unit of bulk for a day by road; other vehicles by what they cost against a wagon."
 stands_for = "Carriers' hire, tolls on the way and loss in transit."
 higher = "More expensive long trade."
+source = "The packs' 0.05 is a guess and a sixth of what England paid: 10.7 pence a ton-mile by land about 1680 is 0.317 (Cheng 2024, Table 8), on trial in zu4_freight_as_paid.toml."
+refs = ["cheng-2024"]
 basis = "guess"
+
+["merchants.undercut"]
+what = "For a good from abroad, merchants get no more than a rival would ask who landed it, or sent for it to a port, and took sell_above times its cost."
+stands_for = "Many merchants who could each order the same cargo, so that none could hold out for what an empty shelf would bear."
+source = "15% was the average rate of profit on trade in the 18th century by Deane and Cole (in Brezis 1995, appendix), which is what sell_above has been since the start."
+refs = ["brezis-1995"]
+basis = "sourced"
 
 ["merchants.for_coin"]
 what = "Merchants sell to their town's market only for the coin it has."
@@ -2346,6 +2355,14 @@ stands_for = "Distant regions that ploughed more when prices rose."
 higher = "Markets abroad answer faster."
 basis = "guess"
 
+["outside.foreign_ships"]
+what = "Part of the freight on merchants' cargoes to and from this market that ships of other lands earn, by year."
+stands_for = "Dutch and northern ships, which carried much of England's trade in spite of the Navigation Acts, and less of it as the century went on."
+higher = "More of what trade costs leaves the country, and less is earned in the ports."
+source = "Foreign ships had 70% of freights with northern Europe in 1700 and 30% in 1780, and some two fifths on all other ways (Brezis 1995, Table A1, which she calls tentative)."
+refs = ["brezis-1995"]
+basis = "sourced"
+
 ["outside.wars"]
 what = "Years of war, first and last, and what this market then buys and sells, times its usual day."
 stands_for = "Blockades, embargoes, privateers and lost customers, all in one number for each war and market. Who fought and why is not modelled."
@@ -2401,10 +2418,10 @@ refs = ["earle-1989, Table 4.6", "chapman-1990"]
 basis = "broad"
 
 ["market.surplus_lent"]
-what = "What trade brings in over what it takes out is lent abroad by those who own; what it falls short by comes back to them."
-stands_for = "Bullion sent east and to the Baltic, and money lent abroad, by which a surplus left again. From 1784 goods bought cost more than goods sold, and shipping, insurance and interest made it up. So the coin in a country did not follow its trade in goods."
-source = "Davis's customs values: 3,199 in and 3,192 out in thousand pounds about 1700; from 1784-6 on more in than out at every date (the Bank of England's millennium data, sheets A38 and A39). That it all falls on those who own, by their purses, is ours."
-refs = ["boe-millennium"]
+what = "What trade brings in over what it takes out leaves the country again from those who own; what it falls short by comes to them."
+stands_for = "Interest on what was owed to the Dutch, smuggled goods, travel and bullion sent east, by which a surplus left again. From 1784 goods bought cost more than goods sold, and shipping, insurance and interest made it up. So the coin in a country did not follow its trade in goods."
+source = "Davis's customs values: 3,199 in and 3,192 out in thousand pounds about 1700; from 1784-6 on more in than out at every date (the Bank of England's millennium data, sheets A38 and A39). Interest and the rest: Brezis 1995, Tables 1 and 2. That it all falls on those who own, by their purses, is ours."
+refs = ["boe-millennium", "brezis-1995"]
 basis = "broad"
 
 ["market.abroad_settles_together"]

@@ -152,8 +152,10 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `market.abroad_sells_its_own` | false | false | false | v0.30.515 | D-150 | A market abroad sells only what is cheaper there than here, and never what it came to buy |
 | `market.makers_sell_abroad` | false | false | false | v0.30.515 | D-151 | Where nobody uses what is made, its price follows what it fetches over the sea, less carriage and the merchant's share, in place of stopping at makers_price |
 | `investment.workshops.refit_empty` | false | false | false | v0.30.516 | D-153 | A workshop with under half its hands may be fitted with gear that would let it pay more than the run of work |
-| `market.surplus_lent` | false | false | false | v0.30.516 | D-154 | What trade brings in over what it takes out is lent abroad by those who own; what it falls short by comes back to them |
+| `market.surplus_lent` | false | false | false | v0.30.516 | D-154 | What trade brings in over what it takes out leaves the country again from those who own; what it falls short by comes to them |
 | `outside.wars` | [] | [] | [] | v0.30.516 | D-155 | Years of war, first and last, and what this market then buys and sells, times its usual day |
+| `outside.foreign_ships` | [] | [] | [] | v0.30.518 | D-156 | Part of the freight on merchants' cargoes to and from this market that ships of other lands earn, by year |
+| `merchants.undercut` | false | false | false | v0.30.518 | D-157 | For a good from abroad, merchants get no more than a rival would ask who landed it, or sent for it to a port, and took sell_above times its cost |
 
 ## Parts of the model a pack may leave out
 

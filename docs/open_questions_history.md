@@ -63,7 +63,7 @@ v0.30.517. The owner: "Are we restricting international trade to our own fleet? 
 | Linen and silk | 25 | 21 | 524 of 976 | 217 of 1,126 |
 | Timber | 107 | 0 | 24,257 of 12,035 | 7,223 of 13,575 |
 
-Merchants' cargoes are not held up by any count of ships, and their credit is hardly touched. Ports have half of what they aim for and inland towns a fifth. So what is short with D-150 is the way from the port to the inland town. What was said before of want of ships (D-142 (Each kind of vehicle), and in chat for v0.30.516) holds for worlds without D-150 only. **History:** search results give foreign ships some 70% of the Baltic trade in 1700 and 50% by 1750; not read at the source, so no setting rests on it. Our captains alone in the older worlds was never chosen for a reason: the engine began with carriers who own their vehicle, and the sea was given the same.
+Merchants' cargoes are not held up by any count of ships, and their credit is hardly touched. Ports have half of what they aim for and inland towns a fifth. So what is short with D-150 is the way from the port to the inland town. What was said before of want of ships (D-142 (Each kind of vehicle), and in chat for v0.30.516) holds for worlds without D-150 only. **History:** search results give foreign ships some 70% of the Baltic trade in 1700 and 50% by 1750; since read [ref: brezis-1995], see D-156 (Foreign ships earn their freight). Our captains alone in the older worlds was never chosen for a reason: the engine began with carriers who own their vehicle, and the sea was given the same.
 
 ### Q-113 (What war did at home)
 

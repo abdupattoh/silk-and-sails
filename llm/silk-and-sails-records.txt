@@ -1,4 +1,4 @@
-Version: v0.30.517
+Version: v0.30.518
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
@@ -976,6 +976,28 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-158 (Freight as England paid it)
+
+v0.30.518. Found while looking at D-156 (Foreign ships earn their freight): wine landed for the same coin in Bristol and in Carlisle. The packs' freight is 1.7 pence a ton-mile by road; England paid 10.7 about 1680 and 9.6 in 1830 [ref: cheng-2024, Table 8]. With our own vehicles' costs a barge then comes to 1.5 pence and a cog to 0.4. On map 1 over ten years, with D-157, trade abroad held: wine 94 a day in, linen 59, timber 112 for 129 without. Carriers' own costs by wagon stay at a third of this hire: Q-061 (Is ordered freight too cheap).
+
+### D-157 (Merchants undercut each other)
+
+v0.30.518. Why goods from abroad stay dear, asked since Q-110 (Where the coin goes), and put down in turn to credit, ships, quays and carriage. Looked into town by town on map 1, tenth year: London's merchants had 1,420 loads of wine in store at a landed cost of 41, asked the shelf's 666, and its market, with 2,479 coin, could buy under four a day. Merchants held 1.18 million of some 4 million coin. Since D-132 (Merchants sell for coin) the market's coin was the narrow place, and since D-150 (Merchants trade overseas both ways) much more passed through it.
+
+| Map 1, year 10 | D-150, D-154 | with D-157 | and D-158 |
+| --- | --- | --- | --- |
+| Wine and groceries inland | 264 | 124 | 102 |
+| Linen and silk inland | 387 | 275 | 254 |
+| Bought abroad, coin a day | 7,720 | 12,504 | 9,517 |
+| Surplus leaving, coin a day | 7,348 | 4,018 | 4,123 |
+| Ships of our own | 33 | 31 | 33 |
+
+**Against what was foreseen:** wine and linen were to be at twice their usual price; they are still well over it, so this is a good part of the answer and not all. Eight maps: R-154 and R-155.
+
+### D-156 (Foreign ships earn their freight)
+
+v0.30.518. The owner: "Are we restricting international trade to our own fleet? Why?", and then "Yes" to reading the 1995 article that gives the share of foreign ships [ref: brezis-1995]. Until now all freight on a merchant's cargo was paid to people of our port, as if every ship were ours. Now a dated part goes to the port abroad. **Sources differ:** Davis counts 15% by register about 1700; Brezis takes 70% for the north and some 45% in all, and shows that ships were passed off as British. We follow her. **Not touched:** captains who trade for themselves, all ours, bring some two fifths of wine and linen beside this, so the true foreign part in our worlds is lower than hers.
+
 ### D-155 (Wars at the edge)
 
 v0.30.516. The owner, on ports whose coin never ends: "I am not sure infinite coin is right either! Likely they act rationally and independent, also with non market / political influences. England was at war a lot... As was Europe. Do we need to model that influence on trade?" **On coin:** a port with no end of coin still buys only so much a day at a price. What lacks is that it answers to nothing but the date. **On war: yes.** Our amounts are means of 1699-1701, 1722-4, 1752-4 and 1772-4, all years of peace, so every war fell between two readings. **Measured,** war years against the line between the peace on both sides [ref: boe-millennium, sheets A35 and A40], what England sold and bought:
@@ -996,6 +1018,8 @@ v0.30.516. The owner, on ports whose coin never ends: "I am not sure infinite co
 v0.30.516. The owner: "Are you assuming a closed system with foreign ports? That implies you are trying to model the world's economy". **No world economy is meant:** a port abroad has no people, farms or works. It is a list, by date, of what England's customs books say went there and came from there. **But its coin was closed:** each had a purse that only our buying filled, and trade stopped when it ran dry (D-150 (Merchants trade overseas both ways), by 1730 on map 1). **Opening only the purse** (`outside.settles`, D-121 (No purse for Amsterdam)) let coin pile up at home, since our prices abroad are 1.2 and 0.83 of usual, a guess, and give England a surplus that history did not have: our own table has 20,900 coin a day going out and 15,000 coming in in 1700, where the customs had both alike.
 
 **What was built:** `market.surplus_lent`. Each day's balance with such a port goes abroad from owners' purses, or comes to them. Both are in history: bullion and loans going out in the 18th century, shipping, insurance and interest paying for more goods than were sold from 1784 on [ref: boe-millennium, sheet A39]. Coin at home then grows by the mint alone, with people. `totals.lent_abroad` counts it. **Ours and not history's:** that it all falls on owners, by their purses.
+
+**Put right in v0.30.518, after reading [ref: brezis-1995].** That a surplus was *lent* abroad was our guess, and wrong for the 18th century: Britain borrowed more than it lent, from the Dutch above all. What took the surplus away was interest, 1.4 million pounds a year by the 1740s, smuggled goods and travel. The rule stands, as it only says that the coin left. And our surplus is near hers, goods and services together: 1.1 million for 0.94 about 1700 to 1710, 2.3 for 2.2 in the 1750s, 0.3 for 0.2 in the 1770s. It is wrong from 1720 to 1740, when she has a loss of 0.3 to 1.1 and we a gain of 1.4, as we have no smuggling.
 
 ### D-153 (New gear for empty works)
 
@@ -2193,6 +2217,8 @@ rule that is missing has not been checked, so take its shape for a guess (Q-073)
 | What growers keep of their own food (`good.own_share`), production.rs | up to that share of their meals, the rest bought | Farm families ate a mixed diet; that they take the same share as everyone is ours, as no source here gives theirs | guess |
 | What growers eat first of their own (`people.growers_eat_alike`), production.rs | their own grain up to 1 less the liked foods' shares and the garden's; then the liked foods at market; then their own again | That all ranks and trades had meat and dairy is from the table of what England ate [ref: broadberry-2010, Table 19]; that growers had the same share as others is ours | broad |
 | Trade and prices over the sea by date (`outside.goods.daily_by_year`, `price_by_year`), config.rs | `a x (b / a) ^ share of the years gone by` between two readings; level outside them | Even growth, as growth rates are printed. The readings are sourced and what lies between them is not | broad |
+| Freight of foreign ships (`outside.foreign_ships`), provision.rs | the freight of a merchant's cargo times a dated share goes to the port abroad, the rest to people at home | The shares: [ref: brezis-1995], Table A1. That every good on a way has the same share is ours | sourced |
+| What merchants may ask (`merchants.undercut`), merchants.rs | the lesser of the shelf price and `sell_above` x the least a good from abroad can be landed for, or, where none can land it, had for from a port's warehouse with the carriage | 15% gain: Deane and Cole in [ref: brezis-1995]. That a rival always stands ready is ours | sourced |
 | War at a port abroad (`outside.wars`), config.rs | its usual day times a fixed share, from the first year of a war to its last | Shares measured: [ref: boe-millennium], sheets A35 and A40. The same share in every year of a war, and for every good bought or sold, is ours | sourced |
 | A surplus lent abroad (`market.surplus_lent`), outside.rs | each day `float - cash` of every market that settles, summed, goes from owners' purses, each by its share of them all, or to them | That coin did not pile up with trade: [ref: boe-millennium], sheets A38 and A39. That owners bear it is ours | broad |
 | What homes want by date (`tier.goods_by_year`), config.rs | a straight line between two readings; level outside them. Where `spend` does not name the good, its share of the coin follows its cost | The readings are sourced; the line between them and the same for every rank are not | broad |
@@ -2651,7 +2677,7 @@ v0.30.517. The owner: "Are we restricting international trade to our own fleet? 
 | Linen and silk | 25 | 21 | 524 of 976 | 217 of 1,126 |
 | Timber | 107 | 0 | 24,257 of 12,035 | 7,223 of 13,575 |
 
-Merchants' cargoes are not held up by any count of ships, and their credit is hardly touched. Ports have half of what they aim for and inland towns a fifth. So what is short with D-150 is the way from the port to the inland town. What was said before of want of ships (D-142 (Each kind of vehicle), and in chat for v0.30.516) holds for worlds without D-150 only. **History:** search results give foreign ships some 70% of the Baltic trade in 1700 and 50% by 1750; not read at the source, so no setting rests on it. Our captains alone in the older worlds was never chosen for a reason: the engine began with carriers who own their vehicle, and the sea was given the same.
+Merchants' cargoes are not held up by any count of ships, and their credit is hardly touched. Ports have half of what they aim for and inland towns a fifth. So what is short with D-150 is the way from the port to the inland town. What was said before of want of ships (D-142 (Each kind of vehicle), and in chat for v0.30.516) holds for worlds without D-150 only. **History:** search results give foreign ships some 70% of the Baltic trade in 1700 and 50% by 1750; since read [ref: brezis-1995], see D-156 (Foreign ships earn their freight). Our captains alone in the older worlds was never chosen for a reason: the engine began with carriers who own their vehicle, and the sea was given the same.
 
 ### Q-113 (What war did at home)
 
@@ -3749,6 +3775,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `allen-2005` | Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005. [Link](https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09) | Table 1: about 1500, 9.0 million acres of ploughland with fallow (12.0 in 1300), and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Table 9: rents and tithes were 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46% in 1800 and 45% in 1850. Table 10: rent an acre in shillings, ploughland, pasture and meadow: 0.77, 0.77 and 3.80 in 1300; 0.52, 0.52 and 1.42 in 1500; 8, 15 and 15 in 1700 and 1750; 20, 25 and 25 in 1800; 30.6 for all in 1850. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [results/README.md](../docs/results/README.md); [reviews/2027-01-01-incomes-and-imports-494.md](../docs/reviews/2027-01-01-incomes-and-imports-494.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/f_landlords_at_home.toml](../trials/britain/f_landlords_at_home.toml); [trials/britain/h_rents_by_date.toml](../trials/britain/h_rents_by_date.toml); [trials/britain/v_farming_of_1700.toml](../trials/britain/v_farming_of_1700.toml); [trials/britain/w_mouths_fed_again.toml](../trials/britain/w_mouths_fed_again.toml); setting `ownership.tithe_by_year` |
 | `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), version 3.1. To 1870 much of it is from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://www.bankofengland.co.uk/statistics/research-datasets) | The workbook itself since v0.30.475; before that by way of Our World in Data. Of its 109 sheets these were read: A1 and A4, people, income a head and output by branch; A9, output in money, 68.8 million pounds for England in 1700; A18, people to 2016; A22, coin, 10.75 million pounds in 1700; A38, England's trade by good and region at four dates from 1699 to 1774, by Davis; A47, prices and wages; A53, work by branch, 1381 to 1871, and for the United Kingdom from 1861. Its people agree with [ref: broadberry-2011] in 1400 and 1450. Between counts it is filled in evenly. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [reviews/2027-01-01-sourcing-1700-1913.md](../docs/reviews/2027-01-01-sourcing-1700-1913.md); [trials/britain/z_trade_of_1700.toml](../trials/britain/z_trade_of_1700.toml); [trials/britain/zd2_crown_in_london.toml](../trials/britain/zd2_crown_in_london.toml); [trials/britain/zf_moving_for_pay.toml](../trials/britain/zf_moving_for_pay.toml); [trials/britain/zo_moving_counted_alike.toml](../trials/britain/zo_moving_counted_alike.toml); [trials/britain/zu2_markets_abroad_settle.toml](../trials/britain/zu2_markets_abroad_settle.toml); [trials/britain/zv_cotton_mills.toml](../trials/britain/zv_cotton_mills.toml); [trials/britain/zw_cotton_at_home.toml](../trials/britain/zw_cotton_at_home.toml); [trials/britain/zx_wars_at_sea.toml](../trials/britain/zx_wars_at_sea.toml); setting `crown.interest`; setting `crown.offices`; setting `market.surplus_lent`; setting `moving.abroad`; setting `moving.answer`; setting `outside.wars`; setting `tier.goods_by_year` |
 | `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.land_weight` |
+| `brezis-1995` | Elise S. Brezis, 'Foreign capital flows in the century of Britain's industrial revolution: new estimates, controlled conjectures', Economic History Review 48 (1995), pages 46 to 67. [Link](https://www.histecon.magd.cam.ac.uk/docs/BritishBalanceofPayments.pdf) | Britain's balance of payments from 1710 to 1900. Goods and services together, million pounds a year: 0.94, -0.58, -1.12, -0.31, 3.34, 1.05, -0.21, 0.70, -3.70, -1.39 at ten year steps from 1710 to 1800 (Table 1); smuggled goods and travel cost 0.4 to 3.1 of it. Britain owed more abroad than it was owed from 1710 to the 1790s, most of it to the Dutch, and interest on it came to 1.1 to 1.9 from 1741 to 1790 (Table 2). Foreign ships earned 70% of freights with the Baltic and northern Europe in 1700, 50 in 1750, 40 in 1760 and 30 in 1780; 30% in the south, 20 to 30% in the East Indies, half in the West Indies and North America (Table A1, appendix). Her own warning: very tentative, errors over 25%, and the debt far more uncertain than the yearly flows. Davis's count of foreign ships by register, 15% about 1700, she holds to be too low, as ships were passed off as British. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/zu2_markets_abroad_settle.toml](../trials/britain/zu2_markets_abroad_settle.toml); [trials/britain/zu3_merchants_undercut.toml](../trials/britain/zu3_merchants_undercut.toml); setting `market.surplus_lent`; setting `merchants.undercut`; setting `outside.foreign_ships` |
 | `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/n_growers_eat_alike.toml](../trials/britain/n_growers_eat_alike.toml); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml); [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml) |
 | `broadberry-2011` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'English medieval population: reconciling time series and cross sectional evidence', working paper, 3 March 2011. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf) | Table 6: England had 4.81 million people in 1348, 2.50 in 1377, 2.08 in 1400, 2.02 in 1430, 1.90 in 1450, 2.35 in 1522 and 2.83 in 1541. 'Full' is for this table; the rest was not gone through. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [trials/britain/a_opening_1400.toml](../trials/britain/a_opening_1400.toml) |
 | `broadberry-2012` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'British Economic Growth, 1270-1870: an output-based approach', University of Kent School of Economics Discussion Papers 1203 (2012); the book is of 2015. [Link](https://www.econstor.eu/bitstream/10419/105558/1/1203.pdf) | Table 1: England's arable 12.72 million acres in 1300 (8.16 sown), 8.75 in 1420, 8.50 in 1500, 8.87 in 1600, 9.56 in 1700 and 11.19 in 1800; fallow a third to a half in the Middle Ages, 3.5% by 1871. Table 2: grain by crop, net of seed and fodder. Table 3: milk, meat and wool. Peak of 4.81 million people in 1348. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [trials/farming/g_ground_as_in_history.toml](../trials/farming/g_ground_as_in_history.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.crowd_by_ground` |
@@ -3820,6 +3847,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `broadberry-population` | Stephen Broadberry on the population of medieval England, chapter, Oxford University Research Archive. [Link](https://ora.ox.ac.uk/objects/uuid:7492273c-857d-45b4-9702-3716fca15418/files/rj9602229v) | England: 4.8 million in 1348, about 2.5 in 1377, and a trough of 1.9 by 1450. | [crates/core/src/land.rs](../crates/core/src/land.rs); [formulas.md](../docs/formulas.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `burchardt-2002` | Jeremy Burchardt, The Allotment Movement in England, 1793-1873 (Royal Historical Society, 2002). | A quarter acre added 11% to a labourer's yearly income, and 15 to 21% with a pig. Author and year from memory; the summary gave the title. | [trials/farming/d_cottage_gardens.toml](../trials/farming/d_cottage_gardens.toml); setting `people.garden_share` |
 | `chapman-1990` | Stanley Chapman on British exporting houses of the nineteenth century (1990), title not seen. | Trade passed from the merchants of the eighteenth century to commission agents financed by merchant banks, and slowly to makers who were merchants too. From a search summary. | setting `provision.export.consigns` |
+| `cheng-2024` | Ruoran Cheng, 'Transport cost in the Great Divergence: Yangtze China vs England', LSE Economic History Working Papers 371 (October 2024). [Link](https://eprints.lse.ac.uk/125855/3/WP371.pdf) | Read: sections 4.2 and 4.3 and Table 8. Freight in England in grams of silver a ton-mile: 4.965 by land and 0.464 by water in 1680, 4.467 and 0.631 in 1830, taken from Alvarez-Palau, Bogart, Dunn, Satchell and Shaw-Taylor, 'Growth before steam' (2017), which is not open to us; a penny of the late 17th century held 0.464 grams, so 10.7 and 1.0 pence. Goods went 24 miles a day by land and 38.4 by water. Canals and turnpikes cut transport costs as a whole by 40%. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [open_questions.md](../docs/open_questions.md); [trials/britain/zu4_freight_as_paid.toml](../trials/britain/zu4_freight_as_paid.toml); setting `merchants.freight` |
 | `crafts-mills-2020` | Nicholas Crafts and Terence Mills, 'The race between population and technology: real wages in the first industrial revolution', Warwick Economics Research Papers 1298 (2020). [Link](https://wrap.warwick.ac.uk/id/eprint/140880/1/WRAP-race-between-population-technology-real-wages-first-industrial-revolution-Crafts-2020.pdf) | England: births rose 0.90% for each 1% on real earnings in 1570-1760, and 0.54% in 1761-1850. People could grow by about 0.42 to 0.47% a year to 1800 without real wages falling. From a search summary, its site being blocked here. | [crates/core/examples/pay.rs](../crates/core/examples/pay.rs); [open_questions_history.md](../docs/open_questions_history.md) |
 | `dyer-2006` | Christopher Dyer, 'Gardens and Garden Produce in the Later Middle Ages', in Woolgar, Serjeantson and Waldron (eds), Food in Medieval England: Diet and Nutrition (Oxford, 2006), 27-40. [Link](https://www.karelsavry.us/medieval/gardens_and_garden_produce_in_the_later_middle_ages.html) | Gardens were commonplace and not a major component of the diet, though more of it for the poor. Grain was over 80% of food allowances (Dyer, from another summary). | [formulas.md](../docs/formulas.md); [trials/farming/d_cottage_gardens.toml](../trials/farming/d_cottage_gardens.toml); setting `people.garden_share` |
 | `gagie-2026` | David Gagie, paper for new researchers on English merchants in the Baltic trade, 1670 to 1740, from a University of York thesis, Economic History Society (2026). [Link](https://ehs.org.uk/wp-content/uploads/gravity_forms/81-6d02190d1772a958e3a611aef29300f0/2026/01/NR2A-Gagie.pdf) | Payments were mostly settled by passing on debts held in merchants' current accounts with one another, rather than in coin; bills of exchange ordered such transfers. From a search summary, its site being blocked here. | [trials/britain/zu_merchants_trade_overseas.toml](../trials/britain/zu_merchants_trade_overseas.toml); setting `market.abroad_settles_together` |
@@ -3881,6 +3909,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `broadberry-2013` | Stephen Broadberry, Bruce Campbell and Bas van Leeuwen, 'The sectoral distribution of the labour force and labour productivity in Britain, 1381-1851', working paper of 17 March 2011, later 'When did Britain industrialise?', Explorations in Economic History 50 (2013), 16-27. [Link](https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/sectoralsharesgb10b.pdf) | read | The printed version, as its figures may differ from the working paper's. The copy at pureadmin.qub.ac.uk answered 503; LSE sends on to researchonline.lse.ac.uk, which is not allowed |
 | `campbell-2000` | Bruce Campbell, English Seigniorial Agriculture 1250-1450 (Cambridge, 2000). | not seen | Yields on rich and poor soil, and hands on pasture against tillage (Q-077, Q-079) |
 | `chapman-1990` | Stanley Chapman on British exporting houses of the nineteenth century (1990), title not seen. | from a search summary only | How much of cotton exports went on consignment, and what was advanced on it |
+| `cheng-2024` | Ruoran Cheng, 'Transport cost in the Great Divergence: Yangtze China vs England', LSE Economic History Working Papers 371 (October 2024). [Link](https://eprints.lse.ac.uk/125855/3/WP371.pdf) | from a search summary only | Alvarez-Palau, Bogart, Dunn, Satchell and Shaw-Taylor, 'Growth before steam: a GIS approach to estimating multi-modal transport costs' (2017), for coast, river and road each (Q-061) |
 | `clark-british-ir` | Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004. [Link](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf) | read | Cotton and wool imports by year in Mitchell, British Historical Statistics, above all for 1780, 1820 and 1870 (Q-086) |
 | `clark-huberman-lindert-1995` | Gregory Clark, Michael Huberman and Peter Lindert, 'A British food puzzle, 1770-1850', Economic History Review 48 (1995), 215-237. | as another study gives it | The same for meat and for its price (Q-091) |
 | `crafts-wolf-2014` | Nicholas Crafts and Nikolaus Wolf, 'The Location of the UK Cotton Textiles Industry in 1838: a Quantitative Analysis', Journal of Economic History 74 (2014), 1103-1139. [Link](https://repec.cepr.org/repec/cpr/ceprdp/DP9626.pdf) | not seen | What each of these counted for, and the share of hands in Lancashire |
@@ -3930,7 +3959,7 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 
 ## How much has a source
 
-Of 409 settings, 23 are from sources, 5 have a source they do not fit yet, 93 rest on general knowledge, 247 are guesses, and 41 are devices of the model.
+Of 411 settings, 25 are from sources, 5 have a source they do not fit yet, 93 rest on general knowledge, 247 are guesses, and 41 are devices of the model.
 
 ===== FILE: docs/references.toml =====
 
@@ -4643,6 +4672,19 @@ cite = "Ralph Davis, 'English Foreign Trade, 1660-1700', Economic History Review
 url = "https://ehs.org.uk/article/english-foreign-trade-1660-1700/"
 read = "secondhand"
 gives = "Its table is in [ref: boe-millennium, sheet A38], and was read there. From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
+
+[brezis-1995]
+cite = "Elise S. Brezis, 'Foreign capital flows in the century of Britain's industrial revolution: new estimates, controlled conjectures', Economic History Review 48 (1995), pages 46 to 67"
+url = "https://www.histecon.magd.cam.ac.uk/docs/BritishBalanceofPayments.pdf"
+read = "full"
+gives = "Britain's balance of payments from 1710 to 1900. Goods and services together, million pounds a year: 0.94, -0.58, -1.12, -0.31, 3.34, 1.05, -0.21, 0.70, -3.70, -1.39 at ten year steps from 1710 to 1800 (Table 1); smuggled goods and travel cost 0.4 to 3.1 of it. Britain owed more abroad than it was owed from 1710 to the 1790s, most of it to the Dutch, and interest on it came to 1.1 to 1.9 from 1741 to 1790 (Table 2). Foreign ships earned 70% of freights with the Baltic and northern Europe in 1700, 50 in 1750, 40 in 1760 and 30 in 1780; 30% in the south, 20 to 30% in the East Indies, half in the West Indies and North America (Table A1, appendix). Her own warning: very tentative, errors over 25%, and the debt far more uncertain than the yearly flows. Davis's count of foreign ships by register, 15% about 1700, she holds to be too low, as ships were passed off as British."
+
+[cheng-2024]
+cite = "Ruoran Cheng, 'Transport cost in the Great Divergence: Yangtze China vs England', LSE Economic History Working Papers 371 (October 2024)"
+url = "https://eprints.lse.ac.uk/125855/3/WP371.pdf"
+read = "summary"
+gives = "Read: sections 4.2 and 4.3 and Table 8. Freight in England in grams of silver a ton-mile: 4.965 by land and 0.464 by water in 1680, 4.467 and 0.631 in 1830, taken from Alvarez-Palau, Bogart, Dunn, Satchell and Shaw-Taylor, 'Growth before steam' (2017), which is not open to us; a penny of the late 17th century held 0.464 grams, so 10.7 and 1.0 pence. Goods went 24 miles a day by land and 38.4 by water. Canals and turnpikes cut transport costs as a whole by 40%."
+wanted = "Alvarez-Palau, Bogart, Dunn, Satchell and Shaw-Taylor, 'Growth before steam: a GIS approach to estimating multi-modal transport costs' (2017), for coast, river and road each (Q-061)"
 
 [munro-dutch]
 cite = "John Munro, 'The Dutch commercial and financial hegemony', lecture notes, Economics 303Y1, University of Toronto, 12 September 2012"
@@ -45877,10 +45919,19 @@ stands_for = "How often letters went out."
 basis = "engine"
 
 ["merchants.freight"]
-what = "Coin to carry a unit of bulk for a day."
+what = "Coin to carry a unit of bulk for a day by road; other vehicles by what they cost against a wagon."
 stands_for = "Carriers' hire, tolls on the way and loss in transit."
 higher = "More expensive long trade."
+source = "The packs' 0.05 is a guess and a sixth of what England paid: 10.7 pence a ton-mile by land about 1680 is 0.317 (Cheng 2024, Table 8), on trial in zu4_freight_as_paid.toml."
+refs = ["cheng-2024"]
 basis = "guess"
+
+["merchants.undercut"]
+what = "For a good from abroad, merchants get no more than a rival would ask who landed it, or sent for it to a port, and took sell_above times its cost."
+stands_for = "Many merchants who could each order the same cargo, so that none could hold out for what an empty shelf would bear."
+source = "15% was the average rate of profit on trade in the 18th century by Deane and Cole (in Brezis 1995, appendix), which is what sell_above has been since the start."
+refs = ["brezis-1995"]
+basis = "sourced"
 
 ["merchants.for_coin"]
 what = "Merchants sell to their town's market only for the coin it has."
@@ -47333,6 +47384,14 @@ stands_for = "Distant regions that ploughed more when prices rose."
 higher = "Markets abroad answer faster."
 basis = "guess"
 
+["outside.foreign_ships"]
+what = "Part of the freight on merchants' cargoes to and from this market that ships of other lands earn, by year."
+stands_for = "Dutch and northern ships, which carried much of England's trade in spite of the Navigation Acts, and less of it as the century went on."
+higher = "More of what trade costs leaves the country, and less is earned in the ports."
+source = "Foreign ships had 70% of freights with northern Europe in 1700 and 30% in 1780, and some two fifths on all other ways (Brezis 1995, Table A1, which she calls tentative)."
+refs = ["brezis-1995"]
+basis = "sourced"
+
 ["outside.wars"]
 what = "Years of war, first and last, and what this market then buys and sells, times its usual day."
 stands_for = "Blockades, embargoes, privateers and lost customers, all in one number for each war and market. Who fought and why is not modelled."
@@ -47388,10 +47447,10 @@ refs = ["earle-1989, Table 4.6", "chapman-1990"]
 basis = "broad"
 
 ["market.surplus_lent"]
-what = "What trade brings in over what it takes out is lent abroad by those who own; what it falls short by comes back to them."
-stands_for = "Bullion sent east and to the Baltic, and money lent abroad, by which a surplus left again. From 1784 goods bought cost more than goods sold, and shipping, insurance and interest made it up. So the coin in a country did not follow its trade in goods."
-source = "Davis's customs values: 3,199 in and 3,192 out in thousand pounds about 1700; from 1784-6 on more in than out at every date (the Bank of England's millennium data, sheets A38 and A39). That it all falls on those who own, by their purses, is ours."
-refs = ["boe-millennium"]
+what = "What trade brings in over what it takes out leaves the country again from those who own; what it falls short by comes to them."
+stands_for = "Interest on what was owed to the Dutch, smuggled goods, travel and bullion sent east, by which a surplus left again. From 1784 goods bought cost more than goods sold, and shipping, insurance and interest made it up. So the coin in a country did not follow its trade in goods."
+source = "Davis's customs values: 3,199 in and 3,192 out in thousand pounds about 1700; from 1784-6 on more in than out at every date (the Bank of England's millennium data, sheets A38 and A39). Interest and the rest: Brezis 1995, Tables 1 and 2. That it all falls on those who own, by their purses, is ours."
+refs = ["boe-millennium", "brezis-1995"]
 basis = "broad"
 
 ["market.abroad_settles_together"]
@@ -48411,6 +48470,16 @@ why = "D-154"
 key = "outside.wars"
 since = "v0.30.516"
 why = "D-155"
+
+[[setting]]
+key = "outside.foreign_ships"
+since = "v0.30.518"
+why = "D-156"
+
+[[setting]]
+key = "merchants.undercut"
+since = "v0.30.518"
+why = "D-157"
 
 ===== FILE: tools/art/models.py =====
 
@@ -51744,6 +51813,9 @@ trials/britain/zr_shops_keep_what_they_use.toml
 # What is being tried over world_1700.txt, in order. Not in the app yet. What was here went into the app in v0.30.515 (R-148).
 #   $(grep -hv '#' trials/britain/world_1700.txt trials/britain/world_1700_next.txt)
 trials/britain/zu_merchants_trade_overseas.toml
+trials/britain/zu2_markets_abroad_settle.toml
+trials/britain/zu3_merchants_undercut.toml
+trials/britain/zu4_freight_as_paid.toml
 
 ===== FILE: trials/britain/y_amsterdam_settles.toml =====
 

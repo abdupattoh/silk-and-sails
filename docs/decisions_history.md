@@ -6,6 +6,28 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-158 (Freight as England paid it)
+
+v0.30.518. Found while looking at D-156 (Foreign ships earn their freight): wine landed for the same coin in Bristol and in Carlisle. The packs' freight is 1.7 pence a ton-mile by road; England paid 10.7 about 1680 and 9.6 in 1830 [ref: cheng-2024, Table 8]. With our own vehicles' costs a barge then comes to 1.5 pence and a cog to 0.4. On map 1 over ten years, with D-157, trade abroad held: wine 94 a day in, linen 59, timber 112 for 129 without. Carriers' own costs by wagon stay at a third of this hire: Q-061 (Is ordered freight too cheap).
+
+### D-157 (Merchants undercut each other)
+
+v0.30.518. Why goods from abroad stay dear, asked since Q-110 (Where the coin goes), and put down in turn to credit, ships, quays and carriage. Looked into town by town on map 1, tenth year: London's merchants had 1,420 loads of wine in store at a landed cost of 41, asked the shelf's 666, and its market, with 2,479 coin, could buy under four a day. Merchants held 1.18 million of some 4 million coin. Since D-132 (Merchants sell for coin) the market's coin was the narrow place, and since D-150 (Merchants trade overseas both ways) much more passed through it.
+
+| Map 1, year 10 | D-150, D-154 | with D-157 | and D-158 |
+| --- | --- | --- | --- |
+| Wine and groceries inland | 264 | 124 | 102 |
+| Linen and silk inland | 387 | 275 | 254 |
+| Bought abroad, coin a day | 7,720 | 12,504 | 9,517 |
+| Surplus leaving, coin a day | 7,348 | 4,018 | 4,123 |
+| Ships of our own | 33 | 31 | 33 |
+
+**Against what was foreseen:** wine and linen were to be at twice their usual price; they are still well over it, so this is a good part of the answer and not all. Eight maps: R-154 and R-155.
+
+### D-156 (Foreign ships earn their freight)
+
+v0.30.518. The owner: "Are we restricting international trade to our own fleet? Why?", and then "Yes" to reading the 1995 article that gives the share of foreign ships [ref: brezis-1995]. Until now all freight on a merchant's cargo was paid to people of our port, as if every ship were ours. Now a dated part goes to the port abroad. **Sources differ:** Davis counts 15% by register about 1700; Brezis takes 70% for the north and some 45% in all, and shows that ships were passed off as British. We follow her. **Not touched:** captains who trade for themselves, all ours, bring some two fifths of wine and linen beside this, so the true foreign part in our worlds is lower than hers.
+
 ### D-155 (Wars at the edge)
 
 v0.30.516. The owner, on ports whose coin never ends: "I am not sure infinite coin is right either! Likely they act rationally and independent, also with non market / political influences. England was at war a lot... As was Europe. Do we need to model that influence on trade?" **On coin:** a port with no end of coin still buys only so much a day at a price. What lacks is that it answers to nothing but the date. **On war: yes.** Our amounts are means of 1699-1701, 1722-4, 1752-4 and 1772-4, all years of peace, so every war fell between two readings. **Measured,** war years against the line between the peace on both sides [ref: boe-millennium, sheets A35 and A40], what England sold and bought:
@@ -26,6 +48,8 @@ v0.30.516. The owner, on ports whose coin never ends: "I am not sure infinite co
 v0.30.516. The owner: "Are you assuming a closed system with foreign ports? That implies you are trying to model the world's economy". **No world economy is meant:** a port abroad has no people, farms or works. It is a list, by date, of what England's customs books say went there and came from there. **But its coin was closed:** each had a purse that only our buying filled, and trade stopped when it ran dry (D-150 (Merchants trade overseas both ways), by 1730 on map 1). **Opening only the purse** (`outside.settles`, D-121 (No purse for Amsterdam)) let coin pile up at home, since our prices abroad are 1.2 and 0.83 of usual, a guess, and give England a surplus that history did not have: our own table has 20,900 coin a day going out and 15,000 coming in in 1700, where the customs had both alike.
 
 **What was built:** `market.surplus_lent`. Each day's balance with such a port goes abroad from owners' purses, or comes to them. Both are in history: bullion and loans going out in the 18th century, shipping, insurance and interest paying for more goods than were sold from 1784 on [ref: boe-millennium, sheet A39]. Coin at home then grows by the mint alone, with people. `totals.lent_abroad` counts it. **Ours and not history's:** that it all falls on owners, by their purses.
+
+**Put right in v0.30.518, after reading [ref: brezis-1995].** That a surplus was *lent* abroad was our guess, and wrong for the 18th century: Britain borrowed more than it lent, from the Dutch above all. What took the surplus away was interest, 1.4 million pounds a year by the 1740s, smuggled goods and travel. The rule stands, as it only says that the coin left. And our surplus is near hers, goods and services together: 1.1 million for 0.94 about 1700 to 1710, 2.3 for 2.2 in the 1750s, 0.3 for 0.2 in the 1770s. It is wrong from 1720 to 1740, when she has a loss of 0.3 to 1.1 and we a gain of 1.4, as we have no smuggling.
 
 ### D-153 (New gear for empty works)
 

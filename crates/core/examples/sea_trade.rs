@@ -21,6 +21,7 @@ fn main() {
     let goods = c.goods.len();
     let mut w = World::new(c);
     let mut before = vec![[0.0; 2]; goods];
+    let mut left = 0.0;
     for year in 1..=years {
         for _ in 0..365 {
             w.step();
@@ -31,7 +32,8 @@ fn main() {
         let coin: Vec<String> = w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| format!("{} {:.0}%", t.name, 100.0 * t.market_cash / t.market_float)).collect();
         let far: f64 = w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| t.market_cash).sum();
         let people: f64 = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| f64::from(t.population)).sum();
-        println!("{}  {people:.0} heads with {:.0} coin each  {} ships  coin abroad: {}", w.year(), (w.total_money() - far) / people, w.traders.iter().filter(|t| !t.retired && w.config.transports[t.mode].cost.contains_key(&sim_core::map::Terrain::Sea)).count(), coin.join(", "));
+        println!("{}  {people:.0} heads with {:.0} coin each  {} ships  surplus leaving {:.0} coin a day  coin abroad: {}", w.year(), (w.total_money() - far) / people, w.traders.iter().filter(|t| !t.retired && w.config.transports[t.mode].cost.contains_key(&sim_core::map::Terrain::Sea)).count(), (w.totals.lent_abroad - left) / (365 * every) as f64, coin.join(", "));
+        left = w.totals.lent_abroad;
         println!("   good                   out  asked     in  asked   first  ports inland  abroad  value a day, out and in");
         let mut all = [0.0; 4];
         for g in 0..goods {

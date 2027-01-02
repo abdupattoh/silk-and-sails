@@ -17,6 +17,10 @@ pub struct Merchants {
     pub usual: Vec<f64>,
     /// Coin the townspeople put up.
     pub stake: f64,
+    /// What a rival would ask here for each good from abroad, as last looked
+    /// into, or 0 where none could bring it.
+    #[serde(default)]
+    pub rivals: Vec<f64>,
 }
 
 impl World {
@@ -40,7 +44,7 @@ impl World {
                 let usual: Vec<f64> = (0..goods).map(|g| self.price(s, g)).collect();
                 self.to_owners(s, -stake, crate::From::Merchants);
                 let town = &mut self.settlements[s];
-                town.merchants = Merchants { cash: 0.0, stock: vec![0.0; goods], usual, stake };
+                town.merchants = Merchants { cash: 0.0, stock: vec![0.0; goods], usual, stake, rivals: vec![] };
                 self.hand(Holder::Households(s), Holder::Dealers(s), stake);
             }
             for &g in &ids {
@@ -55,6 +59,13 @@ impl World {
                 // What another cargo from abroad would cost here. Goods that always
                 // pay to bring are never dear against what they have lately cost.
                 let gains = rules.from_abroad && self.cheapest_abroad(s, g, rules.freight).is_some_and(|x| x.0 * rules.sell_above < price);
+                if rules.undercut && (self.day + s as u64).is_multiple_of(rules.order_days) {
+                    let asks = self.rival(s, g, &rules);
+                    self.settlements[s].merchants.rivals.resize(goods, 0.0);
+                    self.settlements[s].merchants.rivals[g] = asks;
+                }
+                let ask = self.warehouse_price(s, g);
+                let undersold = ask < price;
                 if gains && (self.day + s as u64).is_multiple_of(rules.order_days) {
                     self.order_abroad(s, g, daily, daily * rules.cargo_days - held);
                 }
@@ -66,11 +77,15 @@ impl World {
                     let m = &mut self.settlements[s].merchants;
                     m.cash -= cost;
                     m.stock[g] += got;
-                } else if gains || price > usual * rules.sell_above {
+                } else if gains || undersold || price > usual * rules.sell_above {
                     if held > 1e-9 {
-                        let coin = if rules.for_coin { self.settlements[s].market_cash.max(0.0) / price.max(1e-9) } else { f64::INFINITY };
-                        let amount = lot.min(held).min(self.can_pay_for(s, g)).min(self.room_for(s, g)).min(coin);
-                        let paid = self.give(s, g, amount);
+                        let coin = if rules.for_coin { self.settlements[s].market_cash.max(0.0) / ask.max(1e-9) } else { f64::INFINITY };
+                        let amount = lot.min(held).min(self.can_pay_for(s, g) * price / ask.max(1e-9)).min(self.room_for(s, g)).min(coin);
+                        let mut paid = self.give(s, g, amount);
+                        if undersold && paid > ask * amount {
+                            self.settlements[s].market_cash += paid - ask * amount;
+                            paid = ask * amount;
+                        }
                         let m = &mut self.settlements[s].merchants;
                         m.cash += paid;
                         m.stock[g] -= amount;
@@ -102,6 +117,31 @@ impl World {
                 Some((landed, s, carry, days))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+    }
+
+    /// What another merchant would ask in a town for a good from abroad: the
+    /// least it could be had for there, with the usual gain on it. 0 if none
+    /// can bring it.
+    fn rival(&self, to: usize, g: usize, rules: &crate::config::Dealing) -> f64 {
+        if let Some(x) = self.cheapest_abroad(to, g, rules.freight) {
+            return x.0 * rules.sell_above;
+        }
+        let bulk = self.config.goods[g].bulk;
+        let asks = |s: usize| self.settlements[s].merchants.rivals.get(g).copied().unwrap_or(0.0);
+        // Only from a place that has it from abroad more cheaply, or two
+        // towns could each look to the other.
+        let least = (0..self.settlements.len())
+            .filter(|&s| s != to && asks(s) > 0.0 && self.settlements[s].merchants.stock[g] > 1e-6 && self.cheapest_abroad(s, g, rules.freight).is_some())
+            .filter_map(|s| Some((self.warehouse_price(s, g) + self.carriage(to, s, rules.freight)?.0 * bulk) / self.arriving(s, to).max(1e-9)))
+            .fold(f64::INFINITY, f64::min);
+        if least.is_finite() { least * rules.sell_above } else { 0.0 }
+    }
+
+    /// What a town's merchants ask for a unit: the price of the place, or less
+    /// where a rival would undercut them.
+    fn warehouse_price(&self, s: usize, g: usize) -> f64 {
+        let price = self.price(s, g);
+        self.settlements[s].merchants.rivals.get(g).filter(|&&x| x > 0.0).map_or(price, |x| x.min(price))
     }
 
     /// Has an agent abroad buy a cargo and send it, for coin in hand or on what
@@ -141,7 +181,7 @@ impl World {
             .filter(|&s| s != to && self.settlements[s].merchants.stock.get(g).is_some_and(|&x| x > 1e-6))
             .filter_map(|s| {
                 let (carry, _) = self.carriage(to, s, rules.freight)?;
-                let delivered = (self.price(s, g) + carry * bulk) / self.arriving(s, to).max(1e-9);
+                let delivered = (self.warehouse_price(s, g) + carry * bulk) / self.arriving(s, to).max(1e-9);
                 (delivered * rules.sell_above < price).then_some((delivered, s))
             })
             .collect();
@@ -151,7 +191,7 @@ impl World {
             if wanted <= 1e-6 {
                 break;
             }
-            let (asked, freight) = (self.price(from, g), carry * bulk);
+            let (asked, freight) = (self.warehouse_price(from, g), carry * bulk);
             let amount = wanted.min(self.settlements[from].merchants.stock[g]).min(self.settlements[to].merchants.cash / (asked + freight).max(1e-9));
             if amount <= 1e-6 {
                 continue;
@@ -198,7 +238,7 @@ mod tests {
         };
         let (s, g) = ways(&w).unwrap();
         w.settlements[s].household_cash -= 1000.0;
-        w.settlements[s].merchants = super::Merchants { cash: 1000.0, stock: vec![0.0; w.config.goods.len()], usual: vec![1.0; w.config.goods.len()], stake: 1000.0 };
+        w.settlements[s].merchants = super::Merchants { cash: 1000.0, stock: vec![0.0; w.config.goods.len()], usual: vec![1.0; w.config.goods.len()], stake: 1000.0, rivals: vec![] };
         let coin = w.total_money();
         w.order_abroad(s, g, 0.0, 5.0);
         assert!(w.coming(s, g) > 0.0 && w.settlements[s].merchants.cash >= 0.0);
@@ -238,7 +278,7 @@ mod over_the_sea {
         w.settlements[port].stock[wool] = 4000.0;
         w.settlements[abroad].stock[wool] = 0.0;
         w.settlements[port].household_cash -= 5000.0;
-        w.settlements[port].merchants = super::Merchants { cash: 5000.0, stock: vec![0.0; goods], usual: vec![1.0; goods], stake: 5000.0 };
+        w.settlements[port].merchants = super::Merchants { cash: 5000.0, stock: vec![0.0; goods], usual: vec![1.0; goods], stake: 5000.0, rivals: vec![] };
         let coin = w.total_money();
         for day in 0..w.config.merchants.as_ref().unwrap().order_days {
             w.day = day;
@@ -257,6 +297,35 @@ mod over_the_sea {
         assert!(w.settlements[abroad].stock[wool] >= held);
         // Only the freight, which nobody carried here, is gone with the other cargoes' own.
         assert!(w.total_money() + fees <= coin + 1e-6);
+    }
+
+    #[test]
+    fn merchants_cannot_ask_more_than_a_rival_would() {
+        let sale = |undercut: bool| {
+            let mut w = world();
+            w.config.merchants.as_mut().unwrap().undercut = undercut;
+            let goods = w.config.goods.len();
+            let ids: Vec<usize> = w.config.merchants.as_ref().unwrap().goods.iter().filter_map(|n| w.config.good_index(n)).collect();
+            let found = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population > 0).find_map(|s| ids.iter().find(|&&g| w.settlements[s].used[g] && w.cheapest_abroad(s, g, 0.05).is_some()).map(|&g| (s, g)));
+            let (s, g) = found.expect("a port and a good it gets from abroad");
+            // A bare stall, a full warehouse and a market with coin.
+            w.settlements[s].stock[g] = 0.0;
+            let mut stock = vec![0.0; goods];
+            stock[g] = 50.0;
+            w.settlements[s].merchants = super::Merchants { cash: 0.0, stock, usual: vec![1e-3; goods], stake: 1.0, rivals: vec![] };
+            w.settlements[s].market_cash = 1e5;
+            (0..ids.len()).filter(|&k| ids[k] != g).for_each(|k| w.settlements[s].daily[ids[k]] = 0.0);
+            let rules = w.config.merchants.clone().unwrap();
+            w.config.merchants.as_mut().unwrap().goods = vec![w.config.goods[g].name.clone()];
+            w.day = rules.order_days * 100 - s as u64;
+            let (most, coin) = (w.rival(s, g, &rules), w.total_money());
+            w.merchants();
+            assert!((w.total_money() - coin).abs() < 1e-6, "no coin is made or lost");
+            let m = &w.settlements[s].merchants;
+            (m.cash / (50.0 - m.stock[g]), most)
+        };
+        let ((free, _), (held, most)) = (sale(false), sale(true));
+        assert!(held <= most + 1e-9 && free > most, "{held} and {free} for {most}");
     }
 
     #[test]

@@ -1,0 +1,17 @@
+# Freight as England paid it (D-158, Q-061). Lay over zu3_merchants_undercut.toml.
+#
+# Merchants and towns paid 0.05 coin to have a unit of 50 kg go a day by road, a guess from the first pack: 1.7 pence a ton-mile. England paid 4.965 grams
+# of silver a ton-mile by land about 1680, at 0.464 grams to the penny 10.7 pence, and a tenth of that by water [ref: cheng-2024, Table 8, after Alvarez-Palau and others 2017].
+# 10.7 pence over 20.3 units a ton, 1.61 km a mile, 25 km a day and 25.8 pence to the coin is 0.317 a day.
+# Water follows from our own vehicles: a barge then costs 1.5 pence a ton-mile (1.0 in 1680, 1.4 in 1830), a cog at sea 0.4.
+# By 1830 land was at 4.467 grams, a tenth less, so one figure serves for the whole time.
+#
+# LEFT OUT: what carriers themselves pay for a wagon's day, 0.1 a unit, a third of this hire; insurance; waiting in port.
+#
+# Set before any run (D-060). Foreseen: coal and timber dearer far from water; grain prices further apart; carriers' people better off; inland towns
+# less well supplied from abroad by a tenth. To fear: hunger in London, as its grain costs more to bring.
+[merchants]
+freight = 0.317
+
+[provision]
+freight = 0.317

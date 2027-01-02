@@ -140,6 +140,10 @@ pub struct Outside {
     /// and sells against its usual day.
     #[serde(default)]
     pub wars: Vec<(i64, i64, f64, f64)>,
+    /// The part of the freight on merchants' cargoes to and from here that is
+    /// earned by ships of other lands, by year, in a straight line between.
+    #[serde(default)]
+    pub foreign_ships: Vec<(i64, f64)>,
     pub goods: BTreeMap<String, Offer>,
 }
 
@@ -1082,6 +1086,11 @@ pub struct Dealing {
     /// credit as makers and carriers do.
     #[serde(default)]
     pub for_coin: bool,
+    /// No merchant gets more for a good from abroad than another would ask who
+    /// landed it, or sent for it to a port, and took `sell_above` times what it
+    /// cost there.
+    #[serde(default)]
+    pub undercut: bool,
     /// They order from markets abroad too, whenever a good fetches enough more
     /// here than it costs there with the freight, and sell it on for that gain.
     #[serde(default)]
@@ -2174,6 +2183,9 @@ impl Config {
             }
             if o.wars.iter().any(|&(from, to, buys, sells)| to < from || ![buys, sells].iter().all(|x| *x > 0.0 && x.is_finite())) {
                 return Err(format!("outside {}: a war is its first and last year, and what is then bought and sold, above 0", o.name));
+            }
+            if o.foreign_ships.windows(2).any(|x| x[0].0 >= x[1].0) || o.foreign_ships.iter().any(|x| !(0.0..=1.0).contains(&x.1)) {
+                return Err(format!("outside {}: foreign_ships must be shares from 0 to 1 in order of years", o.name));
             }
             for (name, offer) in &o.goods {
                 if self.good_index(name).is_none() || !(offer.price > 0.0 && offer.price.is_finite() && offer.daily > 0.0 && offer.daily.is_finite()) {

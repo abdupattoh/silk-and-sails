@@ -1,0 +1,15 @@
+# Rivals hold down what merchants may ask for goods from abroad (D-157, Q-110). Lay over zu2_markets_abroad_settle.toml.
+#
+# WHY. In the tenth year of map 1 London's merchants held 1,420 loads of wine that had cost them 41 each to land. The shelf price was 666, and as
+# they sell for coin alone (D-132) the market could buy three or four loads a day at that. So shelves stayed bare, the price stayed
+# up, and the merchants of the land came to hold 1.18 of some 4 million coin while the markets were in debt. That is how one seller alone
+# would trade. London had thousands of merchants, and each could order the same cargo.
+#
+# THE RULE. Nobody gets more than a rival would ask who landed the good, or sent for it to a port, and took the usual gain. The gain is
+# merchants.sell_above, 1.15, as set since 1400: 15% is also the average profit on trade in the 18th century of Deane and Cole [ref: brezis-1995, appendix].
+# What the shelf brings beyond that is the market's, and goes to shopkeepers and owners as all its gains do.
+#
+# Set before any run (D-060). Foreseen: in ten years wine, linen and iron at twice their usual price or less, for four times; towns hold half of what
+# they aim for or more; merchants hold under 400,000 coin; imports up by a quarter. To fear: more coin with owners, not less.
+[merchants]
+undercut = true

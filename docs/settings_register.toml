@@ -994,3 +994,13 @@ why = "D-154"
 key = "outside.wars"
 since = "v0.30.516"
 why = "D-155"
+
+[[setting]]
+key = "outside.foreign_ships"
+since = "v0.30.518"
+why = "D-156"
+
+[[setting]]
+key = "merchants.undercut"
+since = "v0.30.518"
+why = "D-157"

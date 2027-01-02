@@ -708,6 +708,19 @@ url = "https://ehs.org.uk/article/english-foreign-trade-1660-1700/"
 read = "secondhand"
 gives = "Its table is in [ref: boe-millennium, sheet A38], and was read there. From search summaries only: customs ledgers of 1699-1701, with London in 1663. Linens, sugar and tea are named first among what came in, by a table of Maxine Berg and Pat Hudson built on his later papers."
 
+[brezis-1995]
+cite = "Elise S. Brezis, 'Foreign capital flows in the century of Britain's industrial revolution: new estimates, controlled conjectures', Economic History Review 48 (1995), pages 46 to 67"
+url = "https://www.histecon.magd.cam.ac.uk/docs/BritishBalanceofPayments.pdf"
+read = "full"
+gives = "Britain's balance of payments from 1710 to 1900. Goods and services together, million pounds a year: 0.94, -0.58, -1.12, -0.31, 3.34, 1.05, -0.21, 0.70, -3.70, -1.39 at ten year steps from 1710 to 1800 (Table 1); smuggled goods and travel cost 0.4 to 3.1 of it. Britain owed more abroad than it was owed from 1710 to the 1790s, most of it to the Dutch, and interest on it came to 1.1 to 1.9 from 1741 to 1790 (Table 2). Foreign ships earned 70% of freights with the Baltic and northern Europe in 1700, 50 in 1750, 40 in 1760 and 30 in 1780; 30% in the south, 20 to 30% in the East Indies, half in the West Indies and North America (Table A1, appendix). Her own warning: very tentative, errors over 25%, and the debt far more uncertain than the yearly flows. Davis's count of foreign ships by register, 15% about 1700, she holds to be too low, as ships were passed off as British."
+
+[cheng-2024]
+cite = "Ruoran Cheng, 'Transport cost in the Great Divergence: Yangtze China vs England', LSE Economic History Working Papers 371 (October 2024)"
+url = "https://eprints.lse.ac.uk/125855/3/WP371.pdf"
+read = "summary"
+gives = "Read: sections 4.2 and 4.3 and Table 8. Freight in England in grams of silver a ton-mile: 4.965 by land and 0.464 by water in 1680, 4.467 and 0.631 in 1830, taken from Alvarez-Palau, Bogart, Dunn, Satchell and Shaw-Taylor, 'Growth before steam' (2017), which is not open to us; a penny of the late 17th century held 0.464 grams, so 10.7 and 1.0 pence. Goods went 24 miles a day by land and 38.4 by water. Canals and turnpikes cut transport costs as a whole by 40%."
+wanted = "Alvarez-Palau, Bogart, Dunn, Satchell and Shaw-Taylor, 'Growth before steam: a GIS approach to estimating multi-modal transport costs' (2017), for coast, river and road each (Q-061)"
+
 [munro-dutch]
 cite = "John Munro, 'The Dutch commercial and financial hegemony', lecture notes, Economics 303Y1, University of Toronto, 12 September 2012"
 url = "https://www.economics.utoronto.ca/munro5/01dutcom.pdf"
