@@ -53,6 +53,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-121 (Trade by good after 1773)
+
+v0.30.529. Opened with D-171 (Trade to 1870). In coin of 1700 a day for our land: cotton goods sent out in 1785 come to some 50,000 by the layer and all manufactures to 44,800 by the Bank. From memory of Davis's tables cotton was 7% of them.
+
 ### Q-120 (What England ate and drank)
 
 v0.30.528. Map 1, tenth year, coin a day by owners and workers together: grain 8,500, bread 11,100, fish 10,600, meat and dairy 9,400, salt 3,000 (by hand from `examples/owners.rs`), of 126,000 earned. Food brought in by sea agrees with ours for 1800: 168 to 214 calories a head of 2,600 [ref: harris-2015, Tables 16 and 26], 6 to 8%, where D-166 (Farming after 1750) brings 1,180 units beside 14,100 grown, 8%.

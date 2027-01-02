@@ -1,8 +1,8 @@
-Version: v0.30.528
+Version: v0.30.529
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (364):
+Files here (362):
   .gitignore
   .ignore
   assets/README.md
@@ -212,6 +212,7 @@ Files here (364):
   tools/guesses.py
   tools/real_scale.py
   tools/run_times.py
+  tools/trade_to_1870.py
   trials/ablation/demand_substitutes.toml
   trials/ablation/free_craft_scale.toml
   trials/ablation/from_people_300.toml
@@ -254,11 +255,8 @@ Files here (364):
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zs_legal_quays.toml
   trials/britain/zt_owners_build_elsewhere.toml
-  trials/britain/zv_cotton_mills.toml
-  trials/britain/zw_cotton_at_home.toml
   trials/britain/zx_wars_at_sea.toml
   trials/britain/zy_open_1776.toml
-  trials/britain/zz_pounds_of_1700.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -990,6 +988,23 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-171 (Trade to 1870)
+
+v0.30.529. The first step under D-170 (A useful laboratory first): figures and marked guesses, no new engine rule. Sources, guesses and forecast are in the head of the layer. D-166 (Farming after 1750) and D-169 (The usual coin for goods) had both ended at hides and wool that England bought abroad and ours could not. **Found in the sums:** by `zv_cotton_mills.toml` cotton goods sent out in 1785 are worth more than all manufactures Britain sent, as calico's price of 1784 stands for all cotton; Q-121 (Trade by good after 1773). R-161 (All built to 1850) asks 4 maps.
+
+### D-170 (A useful laboratory first)
+
+The owner, 2 January 2027: "If we guess a number that is unknown or contested, mark it and continue and allow that number to be in the system. I'm more concerned about missing mechanisms like customs duties which would deeply influence smuggling but we can of course just fake it with a ratio of smuggling to total trade. In that type of situation I would then Mark that as a future improvement to allow actual setting of customs duties in the simulation and see the results on trade and smuggling pressure, and investment in enforcement. But I feel that we also need to really balance the return on investment on making the model just more and more complicated and impossible to get to follow history. So please as you make changes consider reasonability and practicality and getting this model just to work so that we can converge on something that is a useful laboratory toy".
+
+**How we work by it:**
+
+1. 1700 to 1870 is measured as one whole with all that is built, and the largest miss is taken next. Until now each layer was tried alone against a world that missed for other reasons.
+2. A new engine rule only when the largest miss cannot be put right by figures we have, or by a marked guess. What a rule does not earn on 8 maps is dropped.
+3. A guess is written beside the number, with basis `guess`. It may go into the app. D-064 (No conjured numbers) still holds in that no number may look sourced when it is not.
+4. 1800 and 1850 stay test dates (D-135 (Root mean square and test dates)).
+
+**Smuggling by this rule:** D-163 (Smuggled goods and groceries wanted) already is the ratio, by date. Beside all goods recorded as brought into England and Wales it is 4% in 1710, 5 in 1720, 7 in 1730, 12 in 1740, 9 in 1750, 17 in 1760 and 19 in 1770; beside Britain's 6% in 1780, 4 in 1790 and 1 in 1800 [ref: brezis-1995, Table 1], [ref: boe-millennium, sheets A35 and A36]. Up to 1770 the recorded goods are at official and not true prices, so the share is rough. Duties, smugglers and patrols go on the roadmap as one later piece.
 
 ### D-169 (The usual coin for goods)
 
@@ -2802,6 +2817,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-121 (Trade by good after 1773)
+
+v0.30.529. Opened with D-171 (Trade to 1870). In coin of 1700 a day for our land: cotton goods sent out in 1785 come to some 50,000 by the layer and all manufactures to 44,800 by the Bank. From memory of Davis's tables cotton was 7% of them.
+
 ### Q-120 (What England ate and drank)
 
 v0.30.528. Map 1, tenth year, coin a day by owners and workers together: grain 8,500, bread 11,100, fish 10,600, meat and dairy 9,400, salt 3,000 (by hand from `examples/owners.rs`), of 126,000 earned. Food brought in by sea agrees with ours for 1800: 168 to 214 calories a head of 2,600 [ref: harris-2015, Tables 16 and 26], 6 to 8%, where D-166 (Farming after 1750) brings 1,180 units beside 14,100 grown, 8%.
@@ -3962,7 +3981,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | --- | --- | --- | --- |
 | `allen-2005` | Robert C. Allen, 'English and Welsh Agriculture, 1300-1850: Output, Inputs, and Income', working paper, Nuffield College, Oxford, 2005. [Link](https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/files/ma6dba41a0121516585b3797b76025a09) | Table 1: about 1500, 9.0 million acres of ploughland with fallow (12.0 in 1300), and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Table 9: rents and tithes were 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46% in 1800 and 45% in 1850. Table 10: rent an acre in shillings, ploughland, pasture and meadow: 0.77, 0.77 and 3.80 in 1300; 0.52, 0.52 and 1.42 in 1500; 8, 15 and 15 in 1700 and 1750; 20, 25 and 25 in 1800; 30.6 for all in 1850. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [results/README.md](../docs/results/README.md); [reviews/2027-01-01-incomes-and-imports-494.md](../docs/reviews/2027-01-01-incomes-and-imports-494.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [reviews/2027-01-02-questions-for-the-reviewer.md](../docs/reviews/2027-01-02-questions-for-the-reviewer.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/f_landlords_at_home.toml](../trials/britain/f_landlords_at_home.toml); [trials/britain/h_rents_by_date.toml](../trials/britain/h_rents_by_date.toml); [trials/britain/v_farming_of_1700.toml](../trials/britain/v_farming_of_1700.toml); [trials/britain/w_mouths_fed_again.toml](../trials/britain/w_mouths_fed_again.toml); [trials/britain/zu7_farming_after_1750.toml](../trials/britain/zu7_farming_after_1750.toml); setting `ownership.tithe_by_year` |
 | `allen-london-prices` | Robert Allen, prices and wages in London and southern England, 1259-1914, data file at the Global Price and Income History Group, UC Davis. [Link](https://gpih.ucdavis.edu/files/Allen_London_South_Eng_1259-1914.xlsx) | Means of 1700-09: bread 5.25 pence for 4 pounds; coal 31.5 shillings for 2,968 pounds. 'Full' is for these columns. | [trials/britain/zu5_prices_of_1700.toml](../trials/britain/zu5_prices_of_1700.toml) |
-| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), version 3.1. To 1870 much of it is from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://www.bankofengland.co.uk/statistics/research-datasets) | The workbook itself since v0.30.475; before that by way of Our World in Data. Of its 109 sheets these were read: A1 and A4, people, income a head and output by branch; A9, output in money, 68.8 million pounds for England in 1700; A18, people to 2016; A22, coin, 10.75 million pounds in 1700; A38, England's trade by good and region at four dates from 1699 to 1774, by Davis; A47, prices and wages; A53, work by branch, 1381 to 1871, and for the United Kingdom from 1861. Its people agree with [ref: broadberry-2011] in 1400 and 1450. Between counts it is filled in evenly. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [reviews/2027-01-01-sourcing-1700-1913.md](../docs/reviews/2027-01-01-sourcing-1700-1913.md); [reviews/2027-01-02-questions-for-the-reviewer.md](../docs/reviews/2027-01-02-questions-for-the-reviewer.md); [trials/britain/z_trade_of_1700.toml](../trials/britain/z_trade_of_1700.toml); [trials/britain/zd2_crown_in_london.toml](../trials/britain/zd2_crown_in_london.toml); [trials/britain/zf_moving_for_pay.toml](../trials/britain/zf_moving_for_pay.toml); [trials/britain/zo_moving_counted_alike.toml](../trials/britain/zo_moving_counted_alike.toml); [trials/britain/zu2_markets_abroad_settle.toml](../trials/britain/zu2_markets_abroad_settle.toml); [trials/britain/zu6_smuggled_goods.toml](../trials/britain/zu6_smuggled_goods.toml); [trials/britain/zu7_farming_after_1750.toml](../trials/britain/zu7_farming_after_1750.toml); [trials/britain/zv_cotton_mills.toml](../trials/britain/zv_cotton_mills.toml); [trials/britain/zw_cotton_at_home.toml](../trials/britain/zw_cotton_at_home.toml); [trials/britain/zx_wars_at_sea.toml](../trials/britain/zx_wars_at_sea.toml); setting `crown.interest`; setting `crown.offices`; setting `market.surplus_lent`; setting `moving.abroad`; setting `moving.answer`; setting `outside.wars`; setting `tier.goods_by_year` |
+| `boe-millennium` | Ryland Thomas and Nicholas Dimsdale, 'A Millennium of UK Data', Bank of England OBRA dataset (2017), version 3.1. To 1870 much of it is from Broadberry, Campbell, Klein, Overton and van Leeuwen, British Economic Growth, 1270-1870 (Cambridge, 2015). [Link](https://www.bankofengland.co.uk/statistics/research-datasets) | The workbook itself since v0.30.475; before that by way of Our World in Data. Of its 109 sheets these were read: A1 and A4, people, income a head and output by branch; A9, output in money, 68.8 million pounds for England in 1700; A18, people to 2016; A22, coin, 10.75 million pounds in 1700; A38, England's trade by good and region at four dates from 1699 to 1774, by Davis; A47, prices and wages; A53, work by branch, 1381 to 1871, and for the United Kingdom from 1861. Its people agree with [ref: broadberry-2011] in 1400 and 1450. Between counts it is filled in evenly. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2027-01-01-critique-of-the-plan.md](../docs/reviews/2027-01-01-critique-of-the-plan.md); [reviews/2027-01-01-model-for-1700-1913.md](../docs/reviews/2027-01-01-model-for-1700-1913.md); [reviews/2027-01-01-sourcing-1700-1913.md](../docs/reviews/2027-01-01-sourcing-1700-1913.md); [reviews/2027-01-02-questions-for-the-reviewer.md](../docs/reviews/2027-01-02-questions-for-the-reviewer.md); [trials/britain/z_trade_of_1700.toml](../trials/britain/z_trade_of_1700.toml); [trials/britain/zd2_crown_in_london.toml](../trials/britain/zd2_crown_in_london.toml); [trials/britain/zf_moving_for_pay.toml](../trials/britain/zf_moving_for_pay.toml); [trials/britain/zo_moving_counted_alike.toml](../trials/britain/zo_moving_counted_alike.toml); [trials/britain/zu10_trade_to_1870.toml](../trials/britain/zu10_trade_to_1870.toml); [trials/britain/zu2_markets_abroad_settle.toml](../trials/britain/zu2_markets_abroad_settle.toml); [trials/britain/zu6_smuggled_goods.toml](../trials/britain/zu6_smuggled_goods.toml); [trials/britain/zu7_farming_after_1750.toml](../trials/britain/zu7_farming_after_1750.toml); [trials/britain/zv_cotton_mills.toml](../trials/britain/zv_cotton_mills.toml); [trials/britain/zw_cotton_at_home.toml](../trials/britain/zw_cotton_at_home.toml); [trials/britain/zx_wars_at_sea.toml](../trials/britain/zx_wars_at_sea.toml); setting `crown.interest`; setting `crown.offices`; setting `market.surplus_lent`; setting `moving.abroad`; setting `moving.answer`; setting `outside.wars`; setting `tier.goods_by_year` |
 | `bouscasse-2025` | Paul Bouscasse, Emi Nakamura and Jon Steinsson, 'When did growth begin? New estimates of productivity growth in England from 1250 to 1870', Quarterly Journal of Economics 140 (2025), 835-888. [Link](https://eml.berkeley.edu/~enakamura/papers/malthus.pdf) | Real wages fell 0.70% for each 1% more people, from 1340 to 1360 (page 847); land's weight in production 0.54, capital's 0.23, before 1760, and land's 0.29 by 1860 (page 869). Doubled real income adds only 3 to 6 points to growth in a decade (pages 877-878). Half a plague's loss made good in 115 to 356 years (page 878). No growth in productivity before 1600, 2% a decade to 1800, 5% from 1810 (page 836). | [crates/core/src/land.rs](../crates/core/src/land.rs); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-split-409.md](../docs/reviews/2026-12-31-britain-split-409.md); [reviews/2026-12-31-diminishing-returns-409.md](../docs/reviews/2026-12-31-diminishing-returns-409.md); [trials/farming/f_diminishing_returns.toml](../trials/farming/f_diminishing_returns.toml); [trials/farming/i_methods_from_1600.toml](../trials/farming/i_methods_from_1600.toml); [trials/farming/j_crowding_by_ground.toml](../trials/farming/j_crowding_by_ground.toml); setting `labour.land_weight` |
 | `brezis-1995` | Elise S. Brezis, 'Foreign capital flows in the century of Britain's industrial revolution: new estimates, controlled conjectures', Economic History Review 48 (1995), pages 46 to 67. [Link](https://www.histecon.magd.cam.ac.uk/docs/BritishBalanceofPayments.pdf) | Britain's balance of payments from 1710 to 1900. Goods and services together, million pounds a year: 0.94, -0.58, -1.12, -0.31, 3.34, 1.05, -0.21, 0.70, -3.70, -1.39 at ten year steps from 1710 to 1800 (Table 1); smuggled goods and travel cost 0.4 to 3.1 of it. Britain owed more abroad than it was owed from 1710 to the 1790s, most of it to the Dutch, and interest on it came to 1.1 to 1.9 from 1741 to 1790 (Table 2). Foreign ships earned 70% of freights with the Baltic and northern Europe in 1700, 50 in 1750, 40 in 1760 and 30 in 1780; 30% in the south, 20 to 30% in the East Indies, half in the West Indies and North America (Table A1, appendix). Her own warning: very tentative, errors over 25%, and the debt far more uncertain than the yearly flows. Davis's count of foreign ships by register, 15% about 1700, she holds to be too low, as ships were passed off as British. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/zu2_markets_abroad_settle.toml](../trials/britain/zu2_markets_abroad_settle.toml); [trials/britain/zu3_merchants_undercut.toml](../trials/britain/zu3_merchants_undercut.toml); [trials/britain/zu6_smuggled_goods.toml](../trials/britain/zu6_smuggled_goods.toml); setting `market.surplus_lent`; setting `merchants.undercut`; setting `outside.foreign_ships` |
 | `broadberry-2010` | Stephen Broadberry, Bruce Campbell, Alexander Klein, Mark Overton and Bas van Leeuwen, 'English Economic Growth, 1270-1700', CAGE Working Paper 21, University of Warwick (2010). [Link](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/manage/publications/21.2010_broadberry_complete.pdf) | Table 16: England had 2.08 million people in 1400, 1.90 in 1450, 2.14 in 1490, 3.02 in 1560, 4.11 in 1600, 5.31 in 1650 and 5.20 in 1700. Table 19: animal foods gave 292 of 1,760 calories a head in 1420-29, 312 of 1,823 in 1450-59, 214 of 1,877 in 1600-09 and 256 of 1,943 in 1691-1700. Table 1: 7.76 million acres of ploughland with fallow in 1420, 8.87 in 1600 and 9.70 in 1700. Table 7: 17.57 million pounds of wool in 1400-09. Table 9: shares of farm output by value. 'Full' is for these tables; the rest was not gone through. | [decisions_history.md](../docs/decisions_history.md); [formulas.md](../docs/formulas.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions_history.md](../docs/open_questions_history.md); [reviews/2026-12-31-britain-plan-419.md](../docs/reviews/2026-12-31-britain-plan-419.md); [reviews/2026-12-31-land-and-diet-429.md](../docs/reviews/2026-12-31-land-and-diet-429.md); [trials/britain/e_meat_and_dairy.toml](../trials/britain/e_meat_and_dairy.toml); [trials/britain/k_cloth_as_england_wore.toml](../trials/britain/k_cloth_as_england_wore.toml); [trials/britain/n_growers_eat_alike.toml](../trials/britain/n_growers_eat_alike.toml); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml); [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml); [trials/britain/zu5_prices_of_1700.toml](../trials/britain/zu5_prices_of_1700.toml) |
@@ -52654,6 +52673,67 @@ for path in sorted(glob.glob("docs/results/R-*.md")):
     print(f"{run:6}{took:5.0f}{years or '':>12}{clear if figures else '':>6}{figures or '':>5}{early if figures else '':>8}{rate}  {path.split('/')[-1][6:-3]}")
 print(f"\n{sum(m for r, m in minutes.items() if not asked or r in asked) / 60:.1f} hours in all; those with paired figures {total[0] / 60:.1f} hours, {total[1]} of {total[2]} figures moved clearly")
 
+===== FILE: tools/trade_to_1870.py =====
+
+"""The sums behind trials/britain/zu10_trade_to_1870.toml, printed as that layer's figures.
+
+All trade by kind from the Bank of England's workbook [ref: boe-millennium, sheets A39, A47 and A18]; how each kind
+is shared among our goods is a GUESS, marked below. Change a guess here, run it, and put the lines into a new layer."""
+Y = [1785, 1795, 1805, 1815, 1825, 1835, 1845, 1855, 1870]
+FOOD = [8.66, 16.52, 21.44, 27.60, 20.56, 20.68, 27.39, 54.47, 108.6]  # million pounds brought in, A39
+RAW = [9.59, 15.36, 27.45, 36.41, 35.52, 47.66, 51.03, 89.43, 156.4]
+MADE = [10.66, 19.04, 33.77, 38.02, 32.62, 42.08, 51.43, 83.09, 175.4]  # manufactures sent out, A39
+PRICE = [0.86, 1.15, 1.46, 1.41, 1.32, 1.06, 1.13, 1.35, 1.28]  # A47, 1700 is 0.77
+PEOPLE = [0.86 * x for x in (9.356, 10.295, 11.415, 13.110, 15.249, 17.352, 19.481, 21.807, 25.838)]  # Britain, A18; England's part as its income
+OURS = 0.86 * 1000 * 5.455  # England's share of Britain's income, and coin a day for a thousand pounds a year
+KEPT = 0.85  # GUESS: not sent on again; 15% went on in 1855 (A39)
+coin = lambda pounds: [p / q * 0.77 * OURS for p, q in zip(pounds, PRICE)]
+
+
+def line(points, year):
+    for (a, x), (b, y) in zip(points, points[1:]):
+        if a <= year <= b:
+            return x + (y - x) * (year - a) / (b - a)
+    return points[-1][1] if year > points[-1][0] else points[0][1]
+
+
+# What has its own dates already, zu7_farming_after_1750.toml and zv_cotton_mills.toml, is taken off.
+grain = [3.13 * line([(1773, 2), (1795, 1180), (1835, 1890), (1845, 5090), (1855, 9650), (1865, 17470)], y) for y in Y]
+raw_cotton = [30 * line([(1784, 75), (1800, 248), (1820, 567), (1830, 1170), (1845, 2990), (1860, 5800), (1881, 8790)], y) * line([(1784, 2.53), (1820, 0.824), (1830, 0.509), (1845, 0.362), (1860, 0.498), (1881, 0.49)], y) for y in Y]
+# GUESS, from memory of Davis's tables: cotton's part of the manufactures sent out. What zv_cotton_mills.toml has is worth more than all of them in 1785.
+COTTON = [0.07, 0.20, 0.45, 0.50, 0.52, 0.52, 0.50, 0.42, 0.40]
+food = [max(KEPT * f - g, 0) for f, g in zip(coin(FOOD), grain)]
+raw = [max(KEPT * f - g, 0) for f, g in zip(coin(RAW), raw_cotton)]
+made = [m * (1 - c) for m, c in zip(coin(MADE), COTTON)]
+
+
+def show(name, units):
+    print(f"{name}: " + ", ".join(f"[{y}, {u:.0f}]" for y, u in zip(Y, units)))
+
+
+print("coin a day: food", [round(x) for x in food], "raw", [round(x) for x in raw], "made", [round(x) for x in made])
+# GUESS: meat, butter and cheese are none of it until 1845, 30% in 1855 and half by 1870.
+meat = [line([(1845, 0.0), (1855, 0.3), (1870, 0.5)], y) for y in Y]
+show("meat and dairy", [f * m / 13.4 for f, m in zip(food, meat)])
+groceries = [f * (1 - m) / 50 for f, m in zip(food, meat)]
+show("wine and groceries", groceries)
+each = [g / (p * 1e6 / 4.67 / 100) / 1.6 for g, p in zip(groceries, PEOPLE)]
+print("  a commoner", [f"{x:.4f}" for x in each], "a burgher", [f"{5 * x:.4f}" for x in each])
+grown = [r / raw[0] for r in raw]
+# GUESS: timber, and linen with silk and flax, go on from 1773 as all raw stuffs but cotton grew.
+show("timber", [348 * x for x in grown])
+linen = [84 * x for x in grown]
+show("linen and silk", linen)
+each = [g / (p * 1e6 / 4.67 / 100) / 1.6 for g, p in zip(linen, PEOPLE)]
+print("  a commoner", [f"{x:.4f}" for x in each], "a burgher", [f"{5 * x:.4f}" for x in each])
+# GUESS: hides 6% of raw stuffs but cotton; wool 4% in 1785, 20 by 1855.
+show("hides", [0.06 * r / 17 for r in raw])
+show("wool", [r * line([(1785, 0.04), (1855, 0.20)], y) / 27.6 for r, y in zip(raw, Y)])
+# GUESS: of manufactures but cotton, cloth 45% in 1785 (what it was in 1773) and 25 by 1855; tools and hardware 15, then 25; iron 0 until 1805, then up to 15.
+show("cloth out", [m * line([(1785, 0.45), (1855, 0.25)], y) / 68 for m, y in zip(made, Y)])
+show("tools out", [m * line([(1785, 0.15), (1855, 0.25)], y) / 52 for m, y in zip(made, Y)])
+show("iron out", [m * line([(1805, 0.0), (1855, 0.15)], y) / 32 for m, y in zip(made, Y)])
+
 ===== FILE: trials/ablation/demand_substitutes.toml =====
 
 # One switch of uncap_crafts.toml alone (Q-017).
@@ -53414,7 +53494,9 @@ trials/britain/zz_pounds_of_1700.toml
 trials/britain/zu6_smuggled_goods.toml
 trials/britain/zu7_farming_after_1750.toml
 trials/britain/zu8_ports_order_for_inland.toml
-trials/britain/zu9_usual_coin_for_goods.toml
+trials/britain/zv_cotton_mills.toml
+trials/britain/zw_cotton_at_home.toml
+trials/britain/zu10_trade_to_1870.toml
 
 ===== FILE: trials/britain/y_amsterdam_settles.toml =====
 
@@ -53601,102 +53683,6 @@ legal_ports = 16
 [investment]
 elsewhere = true
 
-===== FILE: trials/britain/zv_cotton_mills.toml =====
-
-# Cotton goods and the mills that made them, 1784 to 1881 (D-151, part 6 of D-128). Lay over zu_merchants_trade_overseas.toml.
-#
-# For export alone: what homes wore is in zw_cotton_at_home.toml, to be laid over this.
-# Every figure is in coin of 1700: the price of the day over the Bank's price index, 1699 to 1701 as 1 [ref: boe-millennium], with a unit of
-# 50 kg and 1 coin to 25.8 pence. Amounts are for our land, England's over 4.67.
-#
-# Prices of goods, 1820, 1830, 1845, 1860, 1881: 162.6, 96.6, 60.6, 55.6, 52.2; raw: 29.8, 18.4, 13.1, 18.0, 17.7 [ref: ellison-1886]. Before 1820 by the
-# fall of calico, 875 in 1784 and 385 in 1797 [ref: munro-cotton]. Abroad goods fetch 1.2 times that and raw cotton costs 0.83, as for all trade here (D-122).
-# Sent abroad: 378, 778, 1,992, 3,865 and 5,863 units a day at the same dates [ref: ellison-1886]; before, 50 in 1784 and 165 in 1800, from
-# raw cotton used. Half goes to each of two markets, a guess: by Ellison's pages 63 and 64 Europe's share fell from half to a twelfth.
-# Raw cotton on offer is half as much again as goods sent, for what is used at home and lost in spinning: a guess.
-#
-# A hundred hands made 0.596, 1.05, 2.44, 3.51 and 4.80 units a day [ref: ellison-1886]. In 1784 0.096, a guess: what would pay 77 coin a day, the
-# worth added in 1820, at the prices of 1784. Each step's gain takes one date to the next, and its year is midway between them.
-# Cost: machines and buildings of 1882 came to some 72 million pounds, 17,274 coin for a unit a day; earlier by pounds of cotton a spindle.
-# min_people and per_head, how large a place takes it up and how large it starts, are guesses: with mills in every small place none filled.
-#
-# Set before any run of several maps (D-060). Foreseen: mills rise in the 1780s, and make a tenth of what was sent abroad by 1800 (4 to 13% in 1794 on map 1); no more than
-# half of it by 1850, while no one buys at home. To fear: the jump of 1837, half of all gains at once, and the 2 years owners want their coin back in.
-[[good]]
-name = "cotton"
-about = "Raw cotton from the Levant, the West Indies and then America. All of it comes from over the sea."
-icon = "fleece"
-base_price = 30.0
-spoil = 0.0
-bulk = 1.0
-color = "#dfe6ea"
-
-[[good]]
-name = "cotton goods"
-about = "Cotton yarn and cloth, a hundredweight to the unit, far lighter and finer than our woollen cloth."
-icon = "bolt"
-base_price = 160.0
-spoil = 0.0005
-bulk = 1.0
-color = "#7fa8c9"
-
-[[recipe]]
-name = "cotton mill"
-look = "workshop"
-workers = "mill hands"
-min_people = 125
-output = "cotton goods"
-inputs = { cotton = 1.1 }
-per_head = 0.01
-per_worker = 0.096
-from_year = 1784
-upgrades = [
-  { name = "mule", from_year = 1790, gain = 1.60, cost_days = 581 },
-  { name = "steam mule", from_year = 1808, gain = 3.61, cost_days = 806 },
-  { name = "power loom", from_year = 1825, gain = 4.73, cost_days = 338 },
-  { name = "self-acting mule", from_year = 1837, gain = 14.50, cost_days = 1500 },
-  { name = "faster looms", from_year = 1852, gain = 11.10, cost_days = 912 },
-  { name = "ring frame", from_year = 1870, gain = 13.40, cost_days = 1269 },
-]
-
-[[outside]]
-name = "Lisbon & the Indies"
-[outside.goods]
-cotton = { price = 0.83, price_by_year = [[1784, 2.53], [1820, 0.824], [1830, 0.509], [1845, 0.362], [1860, 0.498], [1881, 0.49]], daily = 10.0, daily_by_year = [[1784, 75], [1800, 248], [1820, 567], [1830, 1170], [1845, 2990], [1860, 5800], [1881, 8790]], from_year = 1784 }
-"cotton goods" = { price = 1.0, price_by_year = [[1784, 6.57], [1797, 2.89], [1820, 1.22], [1830, 0.724], [1845, 0.455], [1860, 0.417], [1881, 0.392]], daily = 10.0, daily_by_year = [[1784, 25], [1800, 82.5], [1820, 189], [1830, 389], [1845, 996], [1860, 1930], [1881, 2930]], from_year = 1784 }
-
-[[outside]]
-name = "Amsterdam & Hamburg"
-[outside.goods]
-"cotton goods" = { price = 1.0, price_by_year = [[1784, 6.57], [1797, 2.89], [1820, 1.22], [1830, 0.724], [1845, 0.455], [1860, 0.417], [1881, 0.392]], daily = 10.0, daily_by_year = [[1784, 25], [1800, 82.5], [1820, 189], [1830, 389], [1845, 996], [1860, 1930], [1881, 2930]], from_year = 1784 }
-
-[market]
-makers_sell_abroad = true
-
-[merchants]
-goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes", "wine and groceries", "linen and silk", "cotton", "cotton goods"]
-
-# A mill nobody mans is fitted with the machines of the day if that would draw hands (D-153).
-[investment.workshops]
-refit_empty = true
-
-===== FILE: trials/britain/zw_cotton_at_home.toml =====
-
-# What homes wanted of cotton, 1784 to 1881 (Q-112, D-152). Lay over zv_cotton_mills.toml.
-#
-# Of all cotton goods 34, 33, 29, 20 and under 20% by weight stayed at home in 1820, 1830, 1845, 1860 and 1881 [ref: ellison-1886], taken as 20 for 1881.
-# What was sent abroad is in zv_cotton_mills.toml, so what stayed is known too. Shared among the people of Great Britain and Northern Ireland, 15.3, 17.7,
-# 21.1, 24.4 and 31.1 million [ref: boe-millennium, sheet A18], that is 0.79 kg a head a year in 1820 on the whole kingdom and 1.1 on these: the south of
-# Ireland is not in that count, so the amounts are somewhat high. For 1784 and 1800 the share of 1820 is used, a guess.
-# In units of 50 kg a day for a hundred people. The same for rich and poor: a guess, as we found no count by income.
-# Nobody wants less of other clothes for it. Whether cotton took wool's place at home is not yet looked into.
-#
-# Set before any run of several maps (D-060). Foreseen: mills make half as much again as without it by 1800, other needs met no worse than a point.
-[[tier]]
-name = "*"
-goods = { "cotton goods" = 0.0 }
-goods_by_year = { "cotton goods" = [[1783, 0.0], [1784, 0.0012], [1800, 0.0034], [1820, 0.0059], [1830, 0.0101], [1845, 0.0181], [1860, 0.0185], [1881, 0.022]] }
-
 ===== FILE: trials/britain/zx_wars_at_sea.toml =====
 
 # What England's wars did to its trade, 1702 to 1814 (D-155 (Wars at the edge)). Lay over zu2_markets_abroad_settle.toml.
@@ -53731,16 +53717,6 @@ wars = [[1702, 1712, 0.87, 0.80], [1740, 1748, 0.72, 0.83], [1756, 1762, 1.01, 0
 # Only the date moves: people, land, trades and wages begin as in 1700 (u_opening_1700.toml), so nothing but cotton may be read from such a run.
 [scenery]
 year = 1776
-
-===== FILE: trials/britain/zz_pounds_of_1700.toml =====
-
-# Sums told in pounds, shillings and pence of 1700 (D-160, Q-116). It changes what the page says and nothing in the world.
-#
-# A coin is 25.8 pence: cloth sent abroad in 1699-1701 was worth 3.045 million pounds [ref: davis-1954] and is so many coin a day in z_trade_of_1700.toml.
-# Wages say the same: a hundred craftsmen's day is 45 coin here, and a building labourer had 11.9 pence in 1700-09 [ref: clark-prices], so 26.4.
-# They are pounds of 1700 in every year: coin does not lose its worth here as it did in England (Q-117).
-[scale]
-pence_per_coin = 25.8
 
 ===== FILE: trials/bulk_ships.toml =====
 

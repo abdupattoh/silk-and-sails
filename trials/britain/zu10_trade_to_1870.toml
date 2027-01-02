@@ -1,0 +1,53 @@
+# Trade with the world from 1773 to 1870, in totals from the Bank's workbook and split among our goods by guess (D-171). Lay over zu8_ports_order_for_inland.toml.
+#
+# WHY. All trade but cotton, and grain since zu7, stood still at 1773. So no hides, wool or flax came in for a growing people, and their clothes and shoes took more hands on the
+# land; and nothing but cloth and cotton was made for sale abroad.
+#
+# TOTALS: food and raw stuffs brought into Britain and manufactures sent out, 1784-6 to 1854-6, and the kingdom in 1870, in pounds of the day [ref: boe-millennium, sheet A39], put at
+# prices of 1700 by sheet A47; England's part is 0.86. A thousand pounds a year is 5.455 coin a day, as in z_trade_of_1700.toml. The sums are in tools/trade_to_1870.py: change a guess there.
+#
+# GUESSES, all of them open to change, for want of trade by good (Q-121): 15% of what came in was sent on again. Food less our dated grain is groceries, until from 1845 on meat and butter
+# grow to half of it. Timber, and linen with silk and flax, go on from 1773 as all raw stuffs but cotton grew. Hides are 6% of those, wool 4% in 1785 and 20% in 1855.
+# Cotton was 7% of manufactures sent out in 1785, 20 in 1795 and 40 to 52 after, from memory of Davis's tables. Of the rest cloth was 45%, as in 1773, and 25 by 1855; tools and
+# hardware 15 to 25; iron none until 1805 and then up to 15; what is left, linen and much else, is not here. Iron from the Baltic ends by 1815. Prices abroad as before: 1.2 and 0.83.
+#
+# Set before any run (D-060). Foreseen against the same world without it, 1800 to 1820: hides under twice usual; the land down 2 points or more; industry up as much. To fear: tools for
+# abroad leaving farms and smiths here without. It would change our minds if other needs fell by 5 points.
+[merchants]
+goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes", "wine and groceries", "linen and silk", "cotton", "cotton goods", "meat and dairy"]
+
+[[outside]]
+name = "Danzig & Stockholm"
+[outside.goods]
+cloth = { price = 1.2, daily = 12.4, daily_by_year = [[1700, 12.4], [1723, 8], [1753, 9.6], [1773, 7.5], [1785, 7.6], [1795, 8.2], [1805, 7.3], [1815, 7.2], [1825, 5.9], [1835, 8.6], [1845, 9.3], [1855, 13.1], [1870, 30.3]] }
+timber = { price = 0.83, daily = 150.6, daily_by_year = [[1700, 150.6], [1723, 171.3], [1753, 258.6], [1773, 348], [1785, 348], [1795, 366], [1805, 533], [1815, 797], [1825, 815], [1835, 1419], [1845, 1327], [1855, 1716], [1870, 3350]] }
+iron = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31.0], [1723, 36.1], [1753, 49.9], [1773, 82.0], [1795, 82.0], [1815, 0.1]] }
+"linen and silk" = { price = 0.83, daily = 9.1, daily_by_year = [[1700, 9.1], [1723, 9.1], [1753, 20.8], [1773, 24], [1785, 24], [1795, 25.1], [1805, 36.9], [1815, 54.9], [1825, 56.3], [1835, 97.7], [1845, 91.4], [1855, 118.3], [1870, 231.1]] }
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+[outside.goods]
+cloth = { price = 1.2, daily = 89.2, daily_by_year = [[1700, 89.2], [1723, 57], [1753, 79.1], [1773, 69], [1785, 70.4], [1795, 75.7], [1805, 67.5], [1815, 66.5], [1825, 54], [1835, 79.3], [1845, 85.9], [1855, 120.8], [1870, 278.3]] }
+"linen and silk" = { price = 0.83, daily = 31.0, daily_by_year = [[1700, 31], [1723, 23.9], [1753, 23], [1773, 25], [1785, 25], [1795, 26.2], [1805, 38.4], [1815, 57.1], [1825, 58.6], [1835, 101.8], [1845, 95.2], [1855, 123.2], [1870, 240.8]] }
+hides = { price = 0.83, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 98], [1795, 103], [1805, 150], [1815, 225], [1825, 230], [1835, 401], [1845, 375], [1855, 485], [1870, 946]], from_year = 1774 }
+wool = { price = 0.83, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 40], [1795, 67], [1805, 132], [1815, 251], [1825, 311], [1835, 635], [1845, 682], [1855, 995], [1870, 1943]], from_year = 1774 }
+"meat and dairy" = { price = 0.83, daily = 1.0, daily_by_year = [[1845, 0.1], [1855, 2097], [1870, 7680]], from_year = 1846 }
+tools = { price = 1.2, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 60], [1795, 75.5], [1805, 79], [1815, 90.5], [1825, 85.5], [1835, 146.5], [1845, 186.5], [1855, 310], [1870, 714]], from_year = 1774 }
+iron = { price = 1.2, daily = 1.0, daily_by_year = [[1805, 0.1], [1815, 23], [1825, 40], [1835, 97], [1845, 154], [1855, 302], [1870, 696]], from_year = 1806 }
+
+[[outside]]
+name = "Lisbon & the Indies"
+[outside.goods]
+cloth = { price = 1.2, daily = 95.3, daily_by_year = [[1700, 95.3], [1723, 128], [1753, 165.3], [1773, 194.2], [1785, 198], [1795, 213.1], [1805, 190.1], [1815, 187.2], [1825, 152.1], [1835, 223.1], [1845, 241.8], [1855, 340], [1870, 783.4]] }
+"wine and groceries" = { price = 0.83, daily = 112.2, daily_by_year = [[1700, 112.2], [1723, 129.8], [1753, 159.8], [1773, 276.8], [1785, 578], [1795, 808], [1805, 817], [1815, 1106], [1825, 849], [1835, 1080], [1845, 1170], [1855, 1312], [1870, 2058]] }
+"linen and silk" = { price = 0.83, daily = 28.6, daily_by_year = [[1700, 28.6], [1723, 36.6], [1753, 31.5], [1773, 35], [1785, 35], [1795, 36.7], [1805, 53.8], [1815, 80], [1825, 82.1], [1835, 142.5], [1845, 133.3], [1855, 172.5], [1870, 337.1]] }
+tools = { price = 1.2, daily = 1.0, daily_by_year = [[1773, 0.1], [1785, 60], [1795, 75.5], [1805, 79], [1815, 90.5], [1825, 85.5], [1835, 146.5], [1845, 186.5], [1855, 310], [1870, 714]], from_year = 1774 }
+iron = { price = 1.2, daily = 1.0, daily_by_year = [[1805, 0.1], [1815, 23], [1825, 40], [1835, 97], [1845, 154], [1855, 302], [1870, 696]], from_year = 1806 }
+
+[[tier]]
+name = "burgher"
+goods_by_year = { "wine and groceries" = [[1700, 0.0348], [1710, 0.0357], [1723, 0.0438], [1730, 0.0519], [1740, 0.0597], [1750, 0.0576], [1760, 0.0822], [1773, 0.0909], [1785, 0.1048], [1795, 0.1332], [1805, 0.1214], [1815, 0.1432], [1825, 0.0945], [1835, 0.1056], [1845, 0.1019], [1855, 0.1021], [1870, 0.1352]], "linen and silk" = [[1700, 0.0185], [1773, 0.0185], [1785, 0.0152], [1795, 0.0146], [1805, 0.0191], [1815, 0.0249], [1825, 0.0219], [1835, 0.0335], [1845, 0.0279], [1855, 0.0322], [1870, 0.0531]] }
+
+[[tier]]
+name = "commoner"
+goods_by_year = { "wine and groceries" = [[1700, 0.007], [1710, 0.0071], [1723, 0.0088], [1730, 0.0104], [1740, 0.0119], [1750, 0.0115], [1760, 0.0164], [1773, 0.0182], [1785, 0.021], [1795, 0.0266], [1805, 0.0243], [1815, 0.0286], [1825, 0.0189], [1835, 0.0211], [1845, 0.0204], [1855, 0.0204], [1870, 0.027]], "linen and silk" = [[1700, 0.0037], [1773, 0.0037], [1785, 0.003], [1795, 0.0029], [1805, 0.0038], [1815, 0.005], [1825, 0.0044], [1835, 0.0067], [1845, 0.0056], [1855, 0.0064], [1870, 0.0106]] }

@@ -6,6 +6,23 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-171 (Trade to 1870)
+
+v0.30.529. The first step under D-170 (A useful laboratory first): figures and marked guesses, no new engine rule. Sources, guesses and forecast are in the head of the layer. D-166 (Farming after 1750) and D-169 (The usual coin for goods) had both ended at hides and wool that England bought abroad and ours could not. **Found in the sums:** by `zv_cotton_mills.toml` cotton goods sent out in 1785 are worth more than all manufactures Britain sent, as calico's price of 1784 stands for all cotton; Q-121 (Trade by good after 1773). R-161 (All built to 1850) asks 4 maps.
+
+### D-170 (A useful laboratory first)
+
+The owner, 2 January 2027: "If we guess a number that is unknown or contested, mark it and continue and allow that number to be in the system. I'm more concerned about missing mechanisms like customs duties which would deeply influence smuggling but we can of course just fake it with a ratio of smuggling to total trade. In that type of situation I would then Mark that as a future improvement to allow actual setting of customs duties in the simulation and see the results on trade and smuggling pressure, and investment in enforcement. But I feel that we also need to really balance the return on investment on making the model just more and more complicated and impossible to get to follow history. So please as you make changes consider reasonability and practicality and getting this model just to work so that we can converge on something that is a useful laboratory toy".
+
+**How we work by it:**
+
+1. 1700 to 1870 is measured as one whole with all that is built, and the largest miss is taken next. Until now each layer was tried alone against a world that missed for other reasons.
+2. A new engine rule only when the largest miss cannot be put right by figures we have, or by a marked guess. What a rule does not earn on 8 maps is dropped.
+3. A guess is written beside the number, with basis `guess`. It may go into the app. D-064 (No conjured numbers) still holds in that no number may look sourced when it is not.
+4. 1800 and 1850 stay test dates (D-135 (Root mean square and test dates)).
+
+**Smuggling by this rule:** D-163 (Smuggled goods and groceries wanted) already is the ratio, by date. Beside all goods recorded as brought into England and Wales it is 4% in 1710, 5 in 1720, 7 in 1730, 12 in 1740, 9 in 1750, 17 in 1760 and 19 in 1770; beside Britain's 6% in 1780, 4 in 1790 and 1 in 1800 [ref: brezis-1995, Table 1], [ref: boe-millennium, sheets A35 and A36]. Up to 1770 the recorded goods are at official and not true prices, so the share is rough. Duties, smugglers and patrols go on the roadmap as one later piece.
+
 ### D-169 (The usual coin for goods)
 
 v0.30.528. From Q-119 (What draws hands off farms). `examples/owners.rs` now shows each good's coin, amount and price. **Map 1, tenth year**, over `zu8_ports_order_for_inland.toml`:
