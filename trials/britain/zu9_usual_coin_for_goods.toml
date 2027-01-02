@@ -1,0 +1,16 @@
+# Homes lay out the usual coin on each good, so buy fewer when it is dear and more when it is cheap (D-169, Q-119, Q-110). Lay over zu8_ports_order_for_inland.toml.
+#
+# WHY. Each home wanted a set amount a head whatever the price. So clothes, whose wants were met, sold at half their usual price and tailors were the worst paid, while
+# linen, a quarter short, went to 3.6 times its price and took a seventh of all that workers and owners earned (map 1, tenth year, examples/owners.rs), for carriers and merchants.
+# A share of income for clothes, shoes and linen alone, from King's table for 1688 [ref: earle-1989, Table 10.1], was tried on map 1 first and dropped: linen fell to 1.7
+# times its price and the coin went to wine and groceries instead, at 4.1 times.
+#
+# THE RULE. Coin laid out on a good = its usual amount x its usual price there, so a price twice as high halves what is bought. No number is set: it is a yes or no. That shape is a
+# GUESS, the plainest there is between a set amount and none at all when dear; Clark finds poor families' spending moved less than income for food and so more for the rest
+# [ref: clark-too-much, Table 8], but no source here gives the pull of price on clothes.
+#
+# Set before any run (D-060). Foreseen on map 1 in the tenth year: linen and wine both under 2.2 times usual; clothes at 0.6 of usual or more, for 0.47; the richest 15%
+# with 51% of income or less, for 53.5. Opened in 1776 over zu7_farming_after_1750.toml, by 1799: 2 points or more fewer on the land. To fear: less coin for bread among
+# the poor as they buy more clothes. It would change our minds if hunger rose by half, or if no price moved as said.
+[people]
+usual_coin = true

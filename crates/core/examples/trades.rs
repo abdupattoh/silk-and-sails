@@ -2,19 +2,20 @@
 //! pays them, and how busy its workshops are. For asking why hands stay where
 //! they are (Q-104).
 //!
-//!     cargo run --release -p sim-core --example trades -- PACK [OVERLAY...]
+//!     cargo run --release -p sim-core --example trades -- [YEAR] PACK [OVERLAY...]
 //!
-//! Map 1, the seventh year. `earns` is a head a day, what goes round the town left
+//! Map 1, the seventh year or the one given. `earns` is a head a day, what goes round the town left
 //! out; `places` are the hands there is room for; `level` how busy, from 0 to 1.
 //! Then the mean price of some goods over their usual one.
 
 use sim_core::{Config, World};
 fn main() {
-    let files: Vec<String> = std::env::args().skip(1).map(|f| std::fs::read_to_string(&f).unwrap()).collect();
+    let given: Option<usize> = std::env::args().nth(1).and_then(|x| x.parse().ok());
+    let files: Vec<String> = std::env::args().skip(if given.is_some() { 2 } else { 1 }).map(|f| std::fs::read_to_string(&f).unwrap()).collect();
     let over: Vec<&str> = files[1..].iter().map(String::as_str).collect();
     let mut c = Config::parse_layers(&files[0], &over).unwrap(); c.on_map(1, 0);
     let mut w = World::new(c);
-    for _ in 0..365*6 { w.step(); }
+    for _ in 0..365 * (given.unwrap_or(7).max(1) - 1) { w.step(); }
     let n = w.config.recipes.len(); let sv = w.config.services.len();
     let mut a = vec![[0.0f64; 7]; n + sv + 1];
     for d in 0..365 { w.step(); if d % 5 != 0 { continue; }

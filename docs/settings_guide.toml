@@ -1430,6 +1430,12 @@ stands_for = "Wine, sugar and silk were treats: a dear year was lived through wi
 higher = "More coin kept at home, less bought from abroad."
 basis = "guess"
 
+["people.usual_coin"]
+what = "Whether homes lay out the usual coin on each good, and so buy fewer when it is dear and more when it is cheap, in place of a set amount. Works where `share_goods_budget` or `spend` shares their coin out."
+stands_for = "Coats turned and patched in a dear year, and bought new when cloth grew cheap; wine and linen given up when war made them dear."
+higher = "Cheap crafts sell more, and scarce goods from abroad take less of what people earn."
+basis = "guess"
+
 ["people.comfort_most"]
 what = "Most a well-off household buys, against its usual goods."
 stands_for = "The larger wardrobes and fuller tables of those who prospered."

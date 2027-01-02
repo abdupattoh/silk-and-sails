@@ -510,28 +510,32 @@ impl World {
     /// there is not enough for all, by the tier's weights or by cost, then spends what is left over on those
     /// still short. Returns the usual amount wanted and how much of it was had.
     fn buy_shared(&mut self, s: usize, t: usize, count: f64, more: f64, lent: bool, owning: bool, budget: &mut f64, short: &mut [f64]) -> (f64, f64) {
-        let (mut basket, mut weights) = (Vec::new(), Vec::new());
+        let (mut basket, mut weights, mut aims) = (Vec::new(), Vec::new(), Vec::new());
         for k in 0..self.config.tiers[t].good_ids.len() {
             if let Some(want) = self.wanted_good(s, t, k, count, lent) {
+                // The usual amount, or what the coin for it buys today.
+                let (g, wanted) = want;
+                let usual = self.config.goods[g].base_price * self.money_level(s);
+                aims.push(wanted * if self.config.people.usual_coin { usual / self.asking(s, g).max(1e-9) } else { 1.0 });
                 basket.push(want);
                 weights.push(self.config.tiers[t].spend_goods[k]);
             }
         }
         let weighed: f64 = weights.iter().sum();
-        let cost: Vec<f64> = basket.iter().map(|&(g, wanted)| wanted * more * self.asking(s, g)).collect();
+        let cost: Vec<f64> = basket.iter().zip(&aims).map(|(&(g, _), aim)| aim * more * self.asking(s, g)).collect();
         let (all, start): (f64, f64) = (cost.iter().sum(), *budget);
         let mut got = vec![0.0; basket.len()];
-        for (k, &(g, wanted)) in basket.iter().enumerate() {
+        for (k, &(g, _)) in basket.iter().enumerate() {
             let most = if start >= all || all <= 1e-9 { *budget } else { (start * if weighed > 0.0 { weights[k] / weighed } else { cost[k] / all }).min(*budget) };
-            let (amount, spent) = self.take(s, g, wanted * more, most);
+            let (amount, spent) = self.take(s, g, aims[k] * more, most);
             *budget -= spent;
             self.totals.spent[usize::from(owning)][g] += spent;
             got[k] += amount;
         }
-        for (k, &(g, wanted)) in basket.iter().enumerate() {
+        for (k, &(g, _)) in basket.iter().enumerate() {
             let dear = self.config.people.dear_goods_wait && self.price(s, g) > self.config.goods[g].base_price * self.money_level(s);
-            if *budget > 1e-6 && got[k] < wanted && !dear {
-                let (amount, spent) = self.take(s, g, wanted - got[k], *budget);
+            if *budget > 1e-6 && got[k] < aims[k] && !dear {
+                let (amount, spent) = self.take(s, g, aims[k] - got[k], *budget);
                 *budget -= spent;
                 self.totals.spent[usize::from(owning)][g] += spent;
                 got[k] += amount;
@@ -779,5 +783,37 @@ mod tithe {
         };
         assert!((of(false) - share).abs() < 1e-12, "a craft pays no tithe: {}", of(false));
         assert!(of(true) < share, "land still pays rent: {}", of(true));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Config, World};
+
+    /// What one town's homes eat and wear of cloth in a day, with this much on the stall.
+    fn bought(usual_coin: bool, on_stall: f64) -> f64 {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.market.share_goods_budget = true;
+        c.people.usual_coin = usual_coin;
+        let g = c.good_index("cloth").unwrap();
+        let mut w = World::new(c);
+        let s = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
+        let usual = f64::from(w.settlements[s].population) * w.config.tiers.iter().map(|t| t.share * t.goods["cloth"]).sum::<f64>();
+        w.settlements[s].stock[g] = usual * on_stall;
+        // Coin is no object.
+        let gift = 1e6;
+        w.settlements[s].household_cash += gift * w.settlements[s].groups.len() as f64;
+        w.settlements[s].groups.iter_mut().for_each(|x| x.purse += gift);
+        w.consume(s);
+        w.totals.eaten[g] / usual
+    }
+
+    /// The usual coin buys fewer when a good is dear and more when it is cheap.
+    #[test]
+    fn the_usual_coin_buys_more_when_cheap_and_less_when_dear() {
+        let (set_dear, set_cheap) = (bought(false, 4.0), bought(false, 2000.0));
+        let (dear, cheap) = (bought(true, 4.0), bought(true, 2000.0));
+        assert!(dear < 0.8 * set_dear, "dear: {dear} for {set_dear}");
+        assert!(cheap > 1.2 * set_cheap, "cheap: {cheap} for {set_cheap}");
     }
 }

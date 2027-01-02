@@ -11,6 +11,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-169 | The usual coin for goods | v0.30.528 | agent | trial, off | `people.usual_coin`: homes lay out the usual coin on each good, so buy fewer when dear and more when cheap, for a set amount at any price. On map 1 the richest 15% get 48% of income for 54 (44 in 1688), but wine and linen come in by half as much, and more stay on the land. `zu9_usual_coin_for_goods.toml` |
 | D-168 | Ports order for the inland | v0.30.526 | agent | trial, off | `merchants.for_inland`: a port's merchants order from abroad for the towns that buy of them too, and not for their own town alone. On map 1 wine inland at 1.7 times usual in 1710 for 2.8. `zu8_ports_order_for_inland.toml` |
 | D-167 | Sea ports by their ships | v0.30.526 | agent | in force | A fault mended. A town counted as a port for cargoes abroad if any ship could reach the sea from it, steamers of 1825 too: 38 on the app's map, where the ships of 1700 reach 14. Found in answer to question 4 to the reviewer. R-151 to R-156 ran with it on both sides |
 | D-166 | Farming after 1750 | v0.30.526 | agent | trial, off | What a farm hand makes, 1.52 times 1700 in 1801 and 2.03 in 1871 [ref: boe-millennium], [ref: broadberry-2013], for 1.25 and 1.45 at most, and grain from the Baltic by date [ref: sharp-2008], [ref: sharp-thesis]. On one map it frees nobody. `zu7_farming_after_1750.toml` |

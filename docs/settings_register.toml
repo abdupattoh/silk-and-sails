@@ -249,6 +249,11 @@ since = "v0.30.496"
 why = "D-139"
 
 [[setting]]
+key = "people.usual_coin"
+since = "v0.30.528"
+why = "D-169"
+
+[[setting]]
 key = "traders.legal_ports"
 since = "v0.30.509"
 why = "D-146"

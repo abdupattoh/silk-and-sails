@@ -6,6 +6,25 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-169 (The usual coin for goods)
+
+v0.30.528. From Q-119 (What draws hands off farms). `examples/owners.rs` now shows each good's coin, amount and price. **Map 1, tenth year**, over `zu8_ports_order_for_inland.toml`:
+
+| | Set amount | Clothes and linen by share of income | Usual coin |
+| --- | --- | --- | --- |
+| Income of the richest 15%, 44% in 1688 | 53.5% | 51.2% | 48.3% |
+| Income of the poorest 18% | 3.4% | 3.7% | 4.6% |
+| Carriers' profit, coin a day | 15,101 | 15,237 | 10,864 |
+| Linen: price over usual, units bought | 3.6, 51 | 1.7, 21 | 2.8, 29 |
+| Wine and groceries | 1.7, 88 | 4.1, 102 | 1.7, 39 |
+| Clothes | 0.47, 208 | 0.45, 189 | 0.56, 345 |
+| Shoes | 0.31, 166 | 0.34, 191 | 0.55, 283 |
+| Tools | 0.55, 78 | 0.66, 80 | 0.63, 103 |
+
+The middle column took Gregory King's shares on apparel, 18% for the poor and 24.5% of spending for the better-off [ref: earle-1989, Table 10.1]; coin freed from linen went to wine, so it was dropped. **Against the forecast for the last column:** the share of the rich as foreseen; wine as foreseen; linen not (2.2 was hoped for); clothes nearly (0.6). **Opened in 1776, mean of the 23rd year, on the land:** 36.0% as is, 37.0 with D-166 (Farming after 1750), 39.7 with the usual coin, 39.3 with both. 2 points fewer were foreseen and 3 more came: tailors earn 5.9 for 5.0, but shoes and clothes ask for hides and wool, hides go from 0.9 coin to 18, and herds take the hands. In England hides, flax and cotton came more and more from abroad [ref: clark-too-much]; ours sells hides and buys none.
+
+**What is wrong still:** the usual price of wine and linen is that at the port, so the coin for them does not pay the way inland, and sea trade would fall to half of history. One map; R-160 (The usual coin for goods) asks 8.
+
 ### D-168 (Ports order for the inland)
 
 v0.30.526. Question 3 to the reviewer, who could not be had, answered from `merchants.rs`: a port ordered twenty days of its own town's want every ten days, and towns inland bought of that warehouse, which nobody filled for them. Map 1, the tenth year, both with D-167 (Sea ports by their ships):

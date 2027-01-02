@@ -3,3 +3,4 @@
 trials/britain/zu6_smuggled_goods.toml
 trials/britain/zu7_farming_after_1750.toml
 trials/britain/zu8_ports_order_for_inland.toml
+trials/britain/zu9_usual_coin_for_goods.toml

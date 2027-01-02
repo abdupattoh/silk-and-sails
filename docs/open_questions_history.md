@@ -53,6 +53,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-120 (What England ate and drank)
+
+v0.30.528. Map 1, tenth year, coin a day by owners and workers together: grain 8,500, bread 11,100, fish 10,600, meat and dairy 9,400, salt 3,000 (by hand from `examples/owners.rs`), of 126,000 earned. Food brought in by sea agrees with ours for 1800: 168 to 214 calories a head of 2,600 [ref: harris-2015, Tables 16 and 26], 6 to 8%, where D-166 (Farming after 1750) brings 1,180 units beside 14,100 grown, 8%.
+
 ### Q-119 (What draws hands off farms)
 
 v0.30.526. From the trying of D-166 (Farming after 1750). People change trade in a town when the one they are in pays under the run of pay there and another with room pays above it (`change_goods_trades`, labour.rs). Farm pay is at or above that run and crafts below it, so nobody goes, whatever a hand could make. In England farm wages were the low ones. Places stand empty in every craft, so room is not what is short. **To look at first:** shoes at 18 for 54 and clothes at 68 for 129, with other needs met only in part.
@@ -64,7 +68,7 @@ v0.30.526. From the trying of D-166 (Farming after 1750). People change trade in
 | Clothes | 203 | 210 | 219 | 223 |
 | Shoes | 161 | 163 | 174 | 190 |
 
-What is unmet is mostly goods from abroad. So industry can grow by people, by what is sold abroad, and by goods that are new, but not by people growing richer. In England it did: for poor families 1787 to 1863, food bought rose by 0.6 with income [ref: clark-too-much, Table 8], so all else rose by more.
+What is unmet is mostly goods from abroad. **Put right in v0.30.528:** not wholly fixed, as homes buy up to twice as much once they hold 30 times the coin of a day's usual goods (`comfort_plenty`); owners hold 11. So industry can grow by people, by what is sold abroad, and by goods that are new, but not by people growing richer. In England it did: for poor families 1787 to 1863, food bought rose by 0.6 with income [ref: clark-too-much, Table 8], so all else rose by more.
 
 ### Q-118 (What a farm hand makes)
 

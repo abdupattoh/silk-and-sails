@@ -805,6 +805,10 @@ pub struct People {
     /// short only while they cost no more than usual there; the rest is kept.
     #[serde(default)]
     pub dear_goods_wait: bool,
+    /// Households lay out on each everyday good the coin its usual amount
+    /// usually costs: fewer are bought when it is dear and more when cheap.
+    #[serde(default)]
+    pub usual_coin: bool,
     /// How many times the cost of the usual goods a budget must be before it
     /// buys more, and how much more again takes it halfway to the most.
     pub comfort_plenty: f64,

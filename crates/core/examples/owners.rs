@@ -17,6 +17,7 @@ fn main() {
     println!("{:<6}{:>12}{:>34}{:>34}", "year", "all coin", "owners: % of coin, days", "workers: % of coin, days");
     let mut before = [0.0f64; 3];
     let mut from = w.totals.owners_from;
+    let mut goods: [Vec<f64>; 4] = std::array::from_fn(|_| vec![0.0; w.config.goods.len()]);
     for year in 0..=10 {
         if [0, 2, 5, 10].contains(&year) {
             let all = w.total_money();
@@ -106,6 +107,20 @@ fn main() {
             println!("{:<6}ships: {:.0}, each with {:.0} coin and a load that cost {:.0}; {:.0}% near or over what they may keep; {taken:.0} coin a day taken out for owners; coin lying where nobody lives abroad {:.0}", year + 1, ships / 13.0, sums[0] / ships.max(1.0), sums[1] / ships.max(1.0), 100.0 * at_most / ships.max(1.0), w.settlements.iter().filter(|t| t.outside.is_some()).map(|t| t.household_cash).sum::<f64>());
         }
         before = sum;
+        // Each good: coin a day laid out by owners and by workers, as a share of what each earn, units bought of those wanted, and the price over the usual.
+        if year == 9 {
+            let (rich, poor) = (came, coin_all - came);
+            let home: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population > 0).collect();
+            println!("{:<6}{:<20}{:>9}{:>7}{:>10}{:>7}{:>9}{:>9}{:>9}", 10, "coin a day on", "owners", "%", "workers", "%", "bought", "wanted", "price");
+            for (g, good) in w.config.goods.iter().enumerate() {
+                let now = |k: usize| (w.totals.spent[k][g] - goods[k][g]) / 365.0;
+                let price = home.iter().map(|&s| w.price(s, g) * f64::from(w.settlements[s].population)).sum::<f64>() / home.iter().map(|&s| f64::from(w.settlements[s].population)).sum::<f64>();
+                if now(0) + now(1) > 1.0 {
+                    println!("{:<6}{:<20}{:>9.0}{:>7.1}{:>10.0}{:>7.1}{:>9.1}{:>9.1}{:>9.2}", "", good.name, now(1), 100.0 * now(1) / rich, now(0), 100.0 * now(0) / poor, (w.totals.eaten[g] - goods[2][g]) / 365.0, (w.totals.wanted_goods[g] - goods[3][g]) / 365.0, price / good.base_price);
+                }
+            }
+        }
+        goods = [w.totals.spent[0].clone(), w.totals.spent[1].clone(), w.totals.eaten.clone(), w.totals.wanted_goods.clone()];
         if [1, 4, 6, 9].contains(&year) {
             let each: Vec<String> = sim_core::From::NAMES.iter().enumerate().map(|(k, name)| format!("{name} {:.0}", (w.totals.owners_from[k] - from[k]) / 365.0)).collect();
             println!("{:<6}owners' takings, coin a day: {}", year + 1, each.join(", "));
