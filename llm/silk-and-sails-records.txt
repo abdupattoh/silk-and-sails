@@ -1,4 +1,4 @@
-Version: v0.30.513
+Version: v0.30.514
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
@@ -1001,6 +1001,8 @@ v0.30.512. Part 6 of D-128 (The plan for 1700 to 1913) asked for a count first. 
 ### D-147 (Long runs for a night)
 
 v0.30.511. "845 is available", "Long runs ok until 8am", "8am Finland". For R-149 (To 1870) and what follows it on the [queue](run_queue.txt); what is not done by then is stopped, and its finished worlds are kept.
+
+On the morning of 2 January: "you can extend past 745 this morning no prob". Taken as until noon in Finland, 10:00 UTC.
 
 ### D-146 (Legal quays)
 
