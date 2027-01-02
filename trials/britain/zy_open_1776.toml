@@ -1,0 +1,4 @@
+# Opens the world of 1700 in 1776, eight years before the first cotton mill, to try cotton in 40 years and not in 110.
+# Only the date moves: people, land, trades and wages begin as in 1700 (u_opening_1700.toml), so nothing but cotton may be read from such a run.
+[scenery]
+year = 1776

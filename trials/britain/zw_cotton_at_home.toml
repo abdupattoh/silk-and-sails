@@ -1,0 +1,14 @@
+# What homes wanted of cotton, 1784 to 1881 (Q-112, D-152). Lay over zv_cotton_mills.toml.
+#
+# Of all cotton goods 34, 33, 29, 20 and under 20% by weight stayed at home in 1820, 1830, 1845, 1860 and 1881 [ref: ellison-1886], taken as 20 for 1881.
+# What was sent abroad is in zv_cotton_mills.toml, so what stayed is known too. Shared among the people of Great Britain and Northern Ireland, 15.3, 17.7,
+# 21.1, 24.4 and 31.1 million [ref: boe-millennium, sheet A18], that is 0.79 kg a head a year in 1820 on the whole kingdom and 1.1 on these: the south of
+# Ireland is not in that count, so the amounts are somewhat high. For 1784 and 1800 the share of 1820 is used, a guess.
+# In units of 50 kg a day for a hundred people. The same for rich and poor: a guess, as we found no count by income.
+# Nobody wants less of other clothes for it. Whether cotton took wool's place at home is not yet looked into.
+#
+# Set before any run of several maps (D-060). Foreseen: mills make half as much again as without it by 1800, other needs met no worse than a point.
+[[tier]]
+name = "*"
+goods = { "cotton goods" = 0.0 }
+goods_by_year = { "cotton goods" = [[1783, 0.0], [1784, 0.0012], [1800, 0.0034], [1820, 0.0059], [1830, 0.0101], [1845, 0.0181], [1860, 0.0185], [1881, 0.022]] }

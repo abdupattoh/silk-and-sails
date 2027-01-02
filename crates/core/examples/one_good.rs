@@ -48,7 +48,7 @@ fn main() {
             let mut rows: Vec<(f64, String)> = Vec::new();
             for (s, town) in w.settlements.iter().enumerate().filter(|t| t.1.outside.is_none() && t.1.population > 0) {
                 for (k, site) in town.sites.iter().enumerate().filter(|x| w.config.recipes[x.1.recipe].output == args[0]) {
-                    rows.push((site.made.max(w.workers(s, k) * 0.01), format!("   {:14} pop {:4} sea {:5} hands {:6.1} places {:5.1} made {:5.2} raw {:6.1} at {:5.1} goods {:6.1} at {:6.1} earns {:6.2} purse {:7.1} unemployed {:5.1}", town.name, town.population, town.harbour, w.workers(s, k), w.places(s, k), site.made, town.stock[raw], w.price(s, raw), town.stock[g], w.price(s, g), town.groups[k].earns, town.groups[k].purse, town.groups.last().unwrap().people)));
+                    rows.push((site.made.max(w.workers(s, k) * 0.01), format!("   {:14} pop {:4} sea {:5} hands {:6.1} places {:5.1} made {:5.2} raw {:6.1} at {:5.1} goods {:6.1} at {:6.1} earns {:6.2} purse {:7.1} unemployed {:5.1} uses raw {:5.2} on its way {:5.1} merchants {:8.0} of stake {:6.0} holding {:5.1} all earn {:5.1}", town.name, town.population, town.harbour, w.workers(s, k), w.places(s, k), site.made, town.stock[raw], w.price(s, raw), town.stock[g], w.price(s, g), town.groups[k].earns, town.groups[k].purse, town.groups.last().unwrap().people, town.daily[raw], w.shipments.iter().filter(|x| x.to == s && x.good == raw).map(|x| x.amount).sum::<f64>(), town.merchants.cash, town.merchants.stake, town.merchants.stock.get(raw).copied().unwrap_or(0.0), town.groups.iter().map(|x| x.people * x.earns).sum::<f64>() / f64::from(town.population))));
                 }
             }
             rows.sort_by(|a, b| b.0.total_cmp(&a.0));

@@ -1,6 +1,6 @@
 # Cotton goods and the mills that made them, 1784 to 1881 (D-151, part 6 of D-128). Lay over zu_merchants_trade_overseas.toml.
 #
-# A first build, for export alone: no household wants cotton yet, as wants cannot be dated (Q-112).
+# For export alone: what homes wore is in zw_cotton_at_home.toml, to be laid over this.
 # Every figure is in coin of 1700: the price of the day over the Bank's price index, 1699 to 1701 as 1 [ref: boe-millennium], with a unit of
 # 50 kg and 1 coin to 25.8 pence. Amounts are for our land, England's over 4.67.
 #
@@ -70,3 +70,7 @@ makers_sell_abroad = true
 
 [merchants]
 goods = ["grain", "salted fish", "salt", "wool", "cloth", "timber", "yarn", "iron ore", "iron", "tools", "coal", "hides", "shoes", "clothes", "wine and groceries", "linen and silk", "cotton", "cotton goods"]
+
+# A mill nobody mans is fitted with the machines of the day if that would draw hands (D-153).
+[investment.workshops]
+refit_empty = true

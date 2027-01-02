@@ -267,6 +267,10 @@ impl World {
             let g = recipe.output_id;
             let price = self.price(s, g);
             let cost = self.input_cost(s, site.recipe);
+            if plan.refit_empty && self.workers(s, w) < self.places(s, w) * 0.5 && self.prospect(s, w) <= self.run_of_pay(s) {
+                self.best_refit(s, w, &choices, &mut best);
+                continue;
+            }
             // Only one that is working, and sells what it makes at a margin. It
             // need not be full: better gear helps the hands it has.
             if !(site.level > 0.7 && self.workers(s, w) >= 0.5 && self.worth_making(s, g, price, cost) && self.room_for(s, g) > site.made) {
@@ -295,6 +299,35 @@ impl World {
             }
         }
         best
+    }
+
+    /// The same for a workshop that stands empty or nearly so: gear with which it
+    /// would pay hands above the run of work here. All it then makes is new.
+    fn best_refit(&self, s: usize, w: usize, choices: &[usize], best: &mut Option<Better>) {
+        let Some(plan) = self.config.investment.as_ref().map(|p| &p.workshops) else { return };
+        let site = &self.settlements[s].sites[w];
+        let recipe = &self.config.recipes[site.recipe];
+        let g = recipe.output_id;
+        let worth = self.price(s, g) - self.input_cost(s, site.recipe);
+        let full = site.capacity * self.yield_factor(s, site.recipe) * self.kit_factor(s, w);
+        let (ours, pay) = (self.owners_share_of(s, w), self.run_of_pay(s));
+        let counted = if plan.full_gain { self.kept_share_of(s, w) } else { ours };
+        for &u in choices {
+            let upgrade = &recipe.upgrades[u];
+            let tech = self.tech_factor(s, w) + upgrade.gain;
+            let gain = tech * full * worth * ours;
+            if gain <= 0.0 || self.prospect_with(s, w, tech) <= pay {
+                continue;
+            }
+            let coin = upgrade.cost_days * self.config.goods[g].base_price * site.capacity;
+            let materials: Vec<(usize, f64)> = upgrade.material_ids.iter().map(|&(m, n)| (m, n * site.capacity)).collect();
+            let all: f64 = coin + materials.iter().map(|&(m, n)| self.price(s, m) * n).sum::<f64>();
+            let left = 1.0 - site.gear.get(u).copied().unwrap_or(0.0);
+            let payback = all * left / gain;
+            if payback * (ours / counted) <= plan.payback_days && best.as_ref().is_none_or(|b| payback < b.payback) {
+                *best = Some(Better { payback, workshop: w, upgrade: u, left, coin, materials });
+            }
+        }
     }
 
     /// The workshop whose enlargement would repay the owners soonest: days to
@@ -437,6 +470,27 @@ mod tests {
         w.earn(t, at, 1000.0);
         assert!(w.settlements[s].groups[k].purse > purse);
         assert!(w.total_money() <= all + 1000.0 + 1e-6);
+    }
+
+    #[test]
+    fn a_works_nobody_mans_is_fitted_only_if_that_would_draw_hands() {
+        let best = |refit: bool, gain: f64| {
+            let mut w = world("");
+            (0..60).for_each(|_| w.step());
+            let s = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none()).max_by_key(|&s| w.settlements[s].population).unwrap();
+            let x = (0..w.settlements[s].sites.len()).find(|&x| w.config.recipes[w.settlements[s].sites[x].recipe].inputs.is_empty()).unwrap();
+            let r = w.settlements[s].sites[x].recipe;
+            let same: Vec<usize> = (0..w.settlements[s].sites.len()).filter(|&i| w.settlements[s].sites[i].recipe == r).collect();
+            same.iter().for_each(|&i| w.settlements[s].groups[i].people = 0.0);
+            w.config.recipes.iter_mut().for_each(|r| r.upgrades.clear());
+            w.config.recipes[r].per_worker /= 1000.0;
+            w.config.recipes[r].upgrades = vec![crate::config::Upgrade { name: "engine".into(), from_year: 1400, gain, cost_days: 1.0, materials: Default::default(), material_ids: Vec::new() }];
+            w.config.investment.as_mut().unwrap().workshops.refit_empty = refit;
+            w.best_upgrade(s).map(|b| same.contains(&b.workshop))
+        };
+        assert_eq!(best(false, 5e3), None);
+        assert_eq!(best(true, 5e3), Some(true));
+        assert_eq!(best(true, 1e-9), None);
     }
 
     #[test]

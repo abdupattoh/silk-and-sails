@@ -53,6 +53,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-113 (What war did at home)
+
+v0.30.516. Opened with D-155 (Wars at the edge), from the owner's question. The crown's part may matter most: 75 to 85% of its spending went on forces and on the debt of earlier wars [ref: brewer-1989]. D-129 (The crown spends in London) has the debt by date but not the peaks. And ports abroad are still a list by date: that they "act rationally and independent", as the owner puts it, would be to let amounts answer to price (`outside.elastic_supply` does so for stock alone).
+
 ### Q-112 (Cotton at home and where)
 
 v0.30.515. By weight 66% of cotton goods went abroad in 1820, 71% in 1845 and over 80% in 1881 [ref: ellison-1886]. So a third of the trade of 1820, and what it did to clothing at home, is missing from D-151 (Cotton mills, a first build). Goods in `tier` have no dates. For the place, `min_people` stands in: only the larger towns take mills up.

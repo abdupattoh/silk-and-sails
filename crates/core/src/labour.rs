@@ -648,7 +648,12 @@ impl World {
 
     /// What one more worker of a trade could expect to take home, a head of
     /// their household a day: the same measure as `Group::earns`.
-    fn prospect(&self, s: usize, w: usize) -> f64 {
+    pub(crate) fn prospect(&self, s: usize, w: usize) -> f64 {
+        self.prospect_with(s, w, self.tech_factor(s, w))
+    }
+
+    /// The same, were the workshop to make this many times what bare hands do.
+    pub(crate) fn prospect_with(&self, s: usize, w: usize, tech: f64) -> f64 {
         let site = &self.settlements[s].sites[w];
         let recipe = &self.config.recipes[site.recipe];
         let output = recipe.output_id;
@@ -661,7 +666,7 @@ impl World {
         if !self.worth_making(s, output, price, cost) {
             return 0.0;
         }
-        let made = self.per_worker(s, site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * self.tech_factor(s, w);
+        let made = self.per_worker(s, site.recipe) * self.yield_factor(s, site.recipe) * self.kit_factor(s, w) * tech;
         let (rent, capital) = self.dues(s, w);
         // What a worker can expect is what is left once the tithe has gone.
         let tithe = self.tithe_from(s, w).map_or(0.0, |t| t.1);
@@ -739,6 +744,18 @@ impl World {
         }
     }
 
+    /// What people who work for others take home here, on average.
+    pub(crate) fn run_of_pay(&self, s: usize) -> f64 {
+        let groups = &self.settlements[s].groups;
+        let workers = self.owners(s).unwrap_or(groups.len());
+        groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (if self.config.moving.is_some() {
+            // Newcomers are no owners, so those are counted and not supposed.
+            groups[..workers].iter().map(|g| g.people).sum::<f64>().max(1e-9)
+        } else {
+            f64::from(self.settlements[s].population) * (1.0 - self.owner_share())
+        })
+    }
+
     /// Some leave poorly paid work for trades that make goods and have room.
     fn change_goods_trades(&mut self, s: usize) {
         let population = f64::from(self.settlements[s].population);
@@ -751,12 +768,7 @@ impl World {
         let groups = &self.settlements[s].groups;
         let value: Vec<f64> = groups.iter().map(|g| g.earns).collect();
         let workers = self.owners(s).unwrap_or(groups.len());
-        let mean: f64 = groups[..workers].iter().map(|g| g.earns * g.people).sum::<f64>() / (if self.config.moving.is_some() {
-            // Newcomers are no owners, so those are counted and not supposed.
-            groups[..workers].iter().map(|g| g.people).sum::<f64>().max(1e-9)
-        } else {
-            population * (1.0 - self.owner_share())
-        });
+        let mean = self.run_of_pay(s);
         let drawn = |over: f64| -> Vec<f64> {
             (0..trades)
                 .map(|w| (self.prospect(s, w) - over).max(0.0) * (self.places(s, w) - self.workers(s, w)).max(0.0))

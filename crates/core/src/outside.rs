@@ -134,6 +134,7 @@ impl World {
         if self.config.market.abroad_settles_together {
             self.settle_abroad();
         }
+        let mut surplus = 0.0;
         for s in 0..self.settlements.len() {
             let Some(k) = self.settlements[s].outside else { continue };
             let market = &self.config.outside[k];
@@ -155,6 +156,7 @@ impl World {
                 let town = &mut self.settlements[s];
                 // Counted with what is struck: the mint strikes so much less, or
                 // more, and the coin in the world still adds up.
+                surplus += town.market_float - town.market_cash;
                 self.totals.minted += town.market_float - town.market_cash;
                 town.market_cash = town.market_float;
             }
@@ -184,6 +186,29 @@ impl World {
                     self.totals.used[g] -= change;
                 }
             }
+        }
+        if self.config.market.surplus_lent && surplus != 0.0 {
+            self.lend_abroad(surplus);
+        }
+    }
+
+    /// Those who own lend a day's surplus abroad, or have from there what the day
+    /// fell short by, each as their purse is of all such purses.
+    fn lend_abroad(&mut self, surplus: f64) {
+        let owners: Vec<(usize, usize)> = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_none() && self.settlements[s].population > 0).filter_map(|s| Some((s, self.owners(s)?))).collect();
+        let has = |w: &World, (s, k): (usize, usize)| w.settlements[s].groups[k].purse.min(w.settlements[s].household_cash).max(0.0);
+        let all: f64 = owners.iter().map(|&o| has(self, o)).sum();
+        if all <= 0.0 {
+            return;
+        }
+        let part = (surplus / all).min(1.0);
+        for (s, k) in owners {
+            let sent = has(self, (s, k)) * part;
+            let town = &mut self.settlements[s];
+            town.groups[k].purse -= sent;
+            town.household_cash -= sent;
+            self.totals.minted -= sent;
+            self.totals.lent_abroad += sent;
         }
     }
 
@@ -244,6 +269,34 @@ mod supply_that_answers {
             w.trade_abroad();
             assert_eq!(w.settlements[s].market_cash, left * full);
             assert!((w.total_money() - coin - (w.totals.minted - struck)).abs() < 1e-6);
+        }
+    }
+
+    #[test]
+    fn a_surplus_is_lent_abroad_and_a_shortfall_earned_there() {
+        for (spent, lent) in [(900.0, 900.0), (-900.0, -900.0)] {
+            let (mut w, s, _) = abroad(|o| o.settles = true);
+            w.config.market.surplus_lent = true;
+            w.trade_abroad();
+            let home = |w: &World| w.settlements.iter().map(|t| t.household_cash).sum::<f64>();
+            let (coin, struck, before, out) = (w.total_money(), w.totals.minted, home(&w), w.totals.lent_abroad);
+            w.settlements[s].market_cash -= spent;
+            w.trade_abroad();
+            assert!((home(&w) - before + lent).abs() < 1e-6 && (w.totals.lent_abroad - out - lent).abs() < 1e-6);
+            // The mint counts no more and no less than before.
+            assert!((w.totals.minted - struck).abs() < 1e-6 && (w.total_money() - coin).abs() < 900.0 + 1e-6);
+        }
+    }
+
+    #[test]
+    fn a_war_cuts_what_is_dealt_in_for_its_years_alone() {
+        let layer = "[[outside]]\nname = \"Bruges\"\nwars = [[1740, 1748, 0.5, 0.25]]\n";
+        let c = Config::parse_layers(include_str!("../../../packs/northern_1400.toml"), &[layer]).unwrap();
+        let goods = &c.outside.iter().find(|o| o.name == "Bruges").unwrap().goods;
+        for offer in goods.values() {
+            let (peace, left) = (offer.a_day(1739, 1.0), if offer.price >= 1.0 { 0.5 } else { 0.25 });
+            assert!((offer.a_day(1740, 1.0) - peace * left).abs() < 1e-9 && (offer.a_day(1748, 1.0) - peace * left).abs() < 1e-9);
+            assert_eq!(offer.a_day(1749, 1.0), peace);
         }
     }
 

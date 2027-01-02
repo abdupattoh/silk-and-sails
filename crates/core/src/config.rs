@@ -136,6 +136,10 @@ pub struct Outside {
     /// It sells to us until it holds this many times its credit in coin.
     #[serde(default = "coin_most")]
     pub coin_most: f64,
+    /// Years of war, the first and the last, and what this market then buys
+    /// and sells against its usual day.
+    #[serde(default)]
+    pub wars: Vec<(i64, i64, f64, f64)>,
     pub goods: BTreeMap<String, Offer>,
 }
 
@@ -165,6 +169,10 @@ pub struct Offer {
     /// And no longer once this year begins; 0: for good.
     #[serde(default)]
     pub until_year: i64,
+    /// Wars as they fall on this good: first year, last year, and how many
+    /// times its usual day is dealt in.
+    #[serde(skip)]
+    pub(crate) wars: Vec<(i64, i64, f64)>,
 }
 
 impl Offer {
@@ -174,7 +182,8 @@ impl Offer {
 
     /// Units a day in a year, where the market deals in `times` its `daily`.
     pub fn a_day(&self, year: i64, times: f64) -> f64 {
-        evenly(&self.daily_by_year, year).unwrap_or(self.daily * times)
+        let war: f64 = self.wars.iter().filter(|w| (w.0..=w.1).contains(&year)).map(|w| w.2).product();
+        evenly(&self.daily_by_year, year).unwrap_or(self.daily * times) * war
     }
 
     /// What a unit fetches there in a year, against the good's base price.
@@ -536,6 +545,10 @@ pub struct Tier {
     pub meals: f64,
     #[serde(default)]
     pub goods: BTreeMap<String, f64>,
+    /// What is wanted of some of `goods` by year, in a straight line from one
+    /// reading to the next, in place of the amount there.
+    #[serde(default)]
+    pub goods_by_year: BTreeMap<String, Vec<(i64, f64)>>,
     /// A wanted good that another meets as well, unit for unit: whichever is
     /// cheaper that day is bought.
     #[serde(default)]
@@ -1325,6 +1338,10 @@ pub struct WorkshopWorks {
     /// holds up no other.
     #[serde(default)]
     pub any_order: bool,
+    /// A workshop with under half its hands may be fitted with what would let it
+    /// pay above the run of work, and is judged by what it would make when full.
+    #[serde(default)]
+    pub refit_empty: bool,
     pub wear_per_day: f64,
     #[serde(default)]
     pub materials: BTreeMap<String, f64>,
@@ -1786,6 +1803,12 @@ pub struct Market {
     /// of its own.
     #[serde(default)]
     pub abroad_settles_together: bool,
+    /// What trade with markets that settle brings in over what it takes out is
+    /// lent abroad the same day by those who own, and what it falls short by
+    /// comes to them as what shipping and lending earn there. So no coin
+    /// piles up in the country, nor runs out of it.
+    #[serde(default)]
+    pub surplus_lent: bool,
     /// What traders take out of a town counts as demand there, averaged over
     /// this many days. 0 leaves it out.
     #[serde(default)]
@@ -1928,23 +1951,53 @@ impl Config {
             v.stores.material_ids = by_good(&v.stores.materials);
             v.room.material_ids = by_good(&v.room.materials);
         }
-        let prices: BTreeMap<String, f64> = self.goods.iter().map(|g| (g.name.clone(), g.base_price)).collect();
         for tier in &mut self.tiers {
             tier.good_ids = by_good(&tier.goods);
             tier.swap_ids = tier.goods.keys().map(|k| tier.instead.get(k).map(&index)).collect();
             tier.diet_ids = by_good(&tier.diet);
-            let all: f64 = tier.spend.values().sum();
-            // A good that a region or trial adds, and `spend` does not name, weighs
-            // in by its cost, as those that are named do on the whole.
-            let cost = |k: &String| tier.goods.get(k).copied().unwrap_or(0.0) * prices.get(k).copied().unwrap_or(0.0);
-            let named: f64 = tier.goods.keys().filter(|k| tier.spend.contains_key(*k)).map(cost).sum();
-            let weight: f64 = tier.goods.keys().filter_map(|k| tier.spend.get(k)).sum();
-            let extra = |k: &String| if tier.spend.is_empty() || tier.spend.contains_key(k) || named <= 0.0 { 0.0 } else { cost(k) * weight / named };
-            let all = all + tier.goods.keys().map(extra).sum::<f64>();
-            let part = |k: &str| tier.spend.get(k).copied().unwrap_or_else(|| extra(&k.to_string())) / all.max(1e-9);
-            tier.spend_goods = tier.goods.keys().map(|k| part(k)).collect();
-            tier.spend_services = (!tier.spend.is_empty()).then(|| part("services"));
         }
+        for t in 0..self.tiers.len() {
+            self.share_spending(t);
+        }
+        for market in &mut self.outside {
+            for offer in market.goods.values_mut() {
+                offer.wars = market.wars.iter().map(|&(from, to, buys, sells)| (from, to, if offer.price >= 1.0 { buys } else { sells })).collect();
+            }
+        }
+    }
+
+    /// The amounts tiers want in this year, where the pack dates them.
+    pub(crate) fn date_wants(&mut self, year: i64) {
+        for t in 0..self.tiers.len() {
+            let tier = &mut self.tiers[t];
+            if tier.goods_by_year.is_empty() {
+                continue;
+            }
+            for (k, name) in tier.goods.keys().enumerate() {
+                if let Some(amount) = tier.goods_by_year.get(name).and_then(|dated| by_line(dated, year)) {
+                    tier.good_ids[k].1 = amount;
+                }
+            }
+            self.share_spending(t);
+        }
+    }
+
+    /// Shares a tier's coin out by its `spend`, for the amounts it wants now.
+    fn share_spending(&mut self, t: usize) {
+        let prices: BTreeMap<String, f64> = self.goods.iter().map(|g| (g.name.clone(), g.base_price)).collect();
+        let tier = &mut self.tiers[t];
+        let amounts: BTreeMap<String, f64> = tier.goods.keys().cloned().zip(tier.good_ids.iter().map(|x| x.1)).collect();
+        let all: f64 = tier.spend.values().sum();
+        // A good that a region or trial adds, and `spend` does not name, weighs
+        // in by its cost, as those that are named do on the whole.
+        let cost = |k: &String| amounts.get(k).copied().unwrap_or(0.0) * prices.get(k).copied().unwrap_or(0.0);
+        let named: f64 = tier.goods.keys().filter(|k| tier.spend.contains_key(*k)).map(cost).sum();
+        let weight: f64 = tier.goods.keys().filter_map(|k| tier.spend.get(k)).sum();
+        let extra = |k: &String| if tier.spend.is_empty() || tier.spend.contains_key(k) || named <= 0.0 { 0.0 } else { cost(k) * weight / named };
+        let all = all + tier.goods.keys().map(extra).sum::<f64>();
+        let part = |k: &str| tier.spend.get(k).copied().unwrap_or_else(|| extra(&k.to_string())) / all.max(1e-9);
+        tier.spend_goods = tier.goods.keys().map(|k| part(k)).collect();
+        tier.spend_services = (!tier.spend.is_empty()).then(|| part("services"));
     }
 
     pub fn good_index(&self, name: &str) -> Option<usize> {
@@ -2118,6 +2171,9 @@ impl Config {
             }
             if !(o.elastic_supply >= 0.0 && o.elastic_supply.is_finite() && o.coin_most >= 1.0 && o.coin_most.is_finite()) {
                 return Err(format!("outside {}: elastic_supply cannot be negative, nor coin_most under 1", o.name));
+            }
+            if o.wars.iter().any(|&(from, to, buys, sells)| to < from || ![buys, sells].iter().all(|x| *x > 0.0 && x.is_finite())) {
+                return Err(format!("outside {}: a war is its first and last year, and what is then bought and sold, above 0", o.name));
             }
             for (name, offer) in &o.goods {
                 if self.good_index(name).is_none() || !(offer.price > 0.0 && offer.price.is_finite() && offer.daily > 0.0 && offer.daily.is_finite()) {
@@ -2385,6 +2441,11 @@ impl Config {
             tier.goods.keys().try_for_each(known)?;
             tier.diet.keys().try_for_each(known)?;
             let food = |name: &String| self.goods.iter().any(|g| &g.name == name && g.food > 0.0);
+            for (name, dated) in &tier.goods_by_year {
+                if !tier.goods.contains_key(name) || dated.iter().any(|x| !(x.1 >= 0.0 && x.1.is_finite())) || dated.windows(2).any(|x| x[0].0 >= x[1].0) {
+                    return Err(format!("tier {}: goods_by_year must be amounts in order of years, of goods it wants", tier.name));
+                }
+            }
             if !(tier.diet.keys().all(food) && tier.diet.values().all(|&x| x >= 0.0) && tier.diet.values().sum::<f64>() <= 1.0) {
                 return Err(format!("tier {}: diet must share out the meals among foods", tier.name));
             }
@@ -2495,5 +2556,23 @@ mod spending {
             let k = t.good_ids.iter().position(|g| g.0 == timber).unwrap();
             assert!(t.spend_goods[k] > 0.0 && t.spend_goods[k] < 0.5, "{}: {}", t.name, t.spend_goods[k]);
         }
+    }
+
+    #[test]
+    fn a_want_with_dates_grows_and_takes_its_share_of_the_coin() {
+        let pack = include_str!("../../../packs/northern_1400.toml");
+        let layer = "[[tier]]\nname = \"*\"\ngoods = { timber = 0.0 }\ngoods_by_year = { timber = [[1500, 0.0], [1600, 0.5]] }\n";
+        let mut c = Config::parse_layers(pack, &[include_str!("../../../trials/owners/candidate.toml"), layer]).unwrap();
+        let timber = c.good_index("timber").unwrap();
+        let mut at = |year| {
+            c.date_wants(year);
+            let t = c.tiers.iter().find(|t| !t.spend.is_empty()).unwrap();
+            let k = t.good_ids.iter().position(|g| g.0 == timber).unwrap();
+            (t.good_ids[k].1, t.spend_goods[k], t.spend_goods.iter().sum::<f64>() + t.spend_services.unwrap())
+        };
+        assert_eq!(at(1500), (0.0, 0.0, at(1500).2));
+        let (amount, share, all) = at(1550);
+        assert!((amount - 0.25).abs() < 1e-9 && share > 0.0 && (all - 1.0).abs() < 1e-9, "{amount} {share} {all}");
+        assert!(at(1600).1 > share);
     }
 }

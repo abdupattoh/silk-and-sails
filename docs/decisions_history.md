@@ -6,6 +6,35 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-155 (Wars at the edge)
+
+v0.30.516. The owner, on ports whose coin never ends: "I am not sure infinite coin is right either! Likely they act rationally and independent, also with non market / political influences. England was at war a lot... As was Europe. Do we need to model that influence on trade?" **On coin:** a port with no end of coin still buys only so much a day at a price. What lacks is that it answers to nothing but the date. **On war: yes.** Our amounts are means of 1699-1701, 1722-4, 1752-4 and 1772-4, all years of peace, so every war fell between two readings. **Measured,** war years against the line between the peace on both sides [ref: boe-millennium, sheets A35 and A40], what England sold and bought:
+
+| War | All | The north | All else |
+| --- | --- | --- | --- |
+| 1702-12 | 0.87, 0.80 | no count | no count |
+| 1740-48 | 0.90, 0.94 | 1.18, 0.97 | 0.72, 0.83 |
+| 1756-62 | 1.03, 0.93 | 1.00, 0.96 | 1.01, 0.82 |
+| 1776-82 | 0.80, 0.79 | 0.96, 1.10 | 0.62, 0.59 |
+| 1793-1801 | no later yearly total | 1.18, 1.15 | 1.04, 1.01 |
+| 1803-14 | the same | 0.72, 0.86 | 0.98, 0.95 |
+
+**Why a dated cut and no model of war:** the question is what war did to England, and that is counted; why it came is not ours to model. **By luck or by date:** wars at home stay a matter of luck (`event`), as in every pack; these have dates, as prices abroad have. Means, so the worst single years are softened: in 1811 the north bought 2.4 million pounds for 11.2 the year before. Open: Q-113 (What war did at home).
+
+### D-154 (Ports abroad are an open edge)
+
+v0.30.516. The owner: "Are you assuming a closed system with foreign ports? That implies you are trying to model the world's economy". **No world economy is meant:** a port abroad has no people, farms or works. It is a list, by date, of what England's customs books say went there and came from there. **But its coin was closed:** each had a purse that only our buying filled, and trade stopped when it ran dry (D-150 (Merchants trade overseas both ways), by 1730 on map 1). **Opening only the purse** (`outside.settles`, D-121 (No purse for Amsterdam)) let coin pile up at home, since our prices abroad are 1.2 and 0.83 of usual, a guess, and give England a surplus that history did not have: our own table has 20,900 coin a day going out and 15,000 coming in in 1700, where the customs had both alike.
+
+**What was built:** `market.surplus_lent`. Each day's balance with such a port goes abroad from owners' purses, or comes to them. Both are in history: bullion and loans going out in the 18th century, shipping, insurance and interest paying for more goods than were sold from 1784 on [ref: boe-millennium, sheet A39]. Coin at home then grows by the mint alone, with people. `totals.lent_abroad` counts it. **Ours and not history's:** that it all falls on owners, by their purses.
+
+### D-153 (New gear for empty works)
+
+v0.30.516. After D-151 (Cotton mills, a first build): only a workshop that had hands and sold at a margin was ever improved. By 1790 a hand-worked mill could not pay the run of wages, so it stood empty, and so never got the mule that would have let it pay. A mill of history was built with the machines of its day. With the rule all mills of map 1 had the mule within two years of 1790, for one in twenty before. It is for works with under half their hands that pay less than the run of work there; one that pays more waits for its hands.
+
+### D-152 (Wants by date)
+
+v0.30.516. Takes up half of Q-112 (Cotton at home and where). What homes want of a good can be given by year. Where a tier shares its coin by weights and the good has none, its share follows its cost, so that a new good takes a part of the coin of all the rest, services with them. Cotton's amounts are in the head of `zw_cotton_at_home.toml`.
+
 ### D-151 (Cotton mills, a first build)
 
 v0.30.515. Second rule of part 6 of D-128 (The plan for 1700 to 1913). The figures and the guesses are in the head of `zv_cotton_mills.toml`. What the trying on map 1 taught, opening in 1783 (`examples/one_good.rs`):
@@ -13,7 +42,17 @@ v0.30.515. Second rule of part 6 of D-128 (The plan for 1700 to 1913). The figur
 - **No price, no mill.** A good nobody at home uses stopped at 0.35 of its usual price, and ports had none for it at all. Hence `market.makers_sell_abroad`.
 - **Start small.** With room for a third of a town's people, mills never filled, and owners enlarge and improve only what is full. With room for a tenth, and only in the larger places, they filled, grew, and took up the mule by 1792.
 - **Raw cotton spread too thin** to be worth a ship when every town had a mill of two hands. History's answer was Lancashire; ours is a guess at `min_people` (Q-112 (Cotton at home and where)).
-- **Then it was machines.** With sea trade open, opening in 1772, one town's mill took up the mule and by 1794 made 80% of all goods with 14 hundreds of hands at 42 coin a day each; hand-worked mills paid some 10 and found few. In all 4 units a day for history's 105. What keeps the mule from spreading is the next question.
+- **Then it was machines.** With sea trade open, opening in 1772, one town's mill took up the mule and by 1794 made 80% of all goods with 14 hundreds of hands at 42 coin a day each; hand-worked mills paid some 10 and found few. In all 4 units a day for history's 105.
+- **Then wages and coin, and then where the coin was (v0.30.516).** Gear for empty works (D-153 (New gear for empty works)) gave every mill the mule, and ports that settle had pay at home three to eight times too high, so that no mill could match it; D-154 (Ports abroad are an open edge) cured that. What was left was coin to build with: a place's owners built at home alone. On map 1, opening in 1776:
+
+| Units a day | 1790 | 1800 | 1810 |
+| --- | --- | --- | --- |
+| Made, owners build at home alone | 13 | 13 | 9 |
+| Made, with D-148 (Owners build elsewhere) | 24 | 103 | 160 |
+| Of it sent abroad | 14 | 82 | 110 |
+| Sent abroad in history | 78 | 165 | 250 |
+
+  The two also differ in how large a mill starts, 0.004 and 0.01 of a place's people. One map; R-153 is to judge.
 - **Sea trade was the wall.** Goods lay on the quays and no captain had the coin for them: D-150 (Merchants trade overseas both ways).
 
 ### D-150 (Merchants trade overseas both ways)

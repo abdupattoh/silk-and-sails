@@ -1,0 +1,25 @@
+# What England's wars did to its trade, 1702 to 1814 (D-155 (Wars at the edge)). Lay over zu2_markets_abroad_settle.toml.
+#
+# Trade in z_trade_of_1700.toml is from means of years of peace, so that no war shows in it. Here each war is the mean of its years against a straight line
+# between the four years before it and the four that begin two years after, in yearly customs values: by region from 1710 [ref: boe-millennium, sheet A40],
+# and for 1702 to 1712 for all trade together, as no regions are given [ref: boe-millennium, sheet A35].
+# First and last year, then what the market buys of us and what it sells to us, times its usual day.
+# The north is Europe down to the border of France and Flanders, given to both northern markets, though ours at Amsterdam also stands for France. The rest is given to the last.
+#
+# Wars did not fall alike: the north gained by some, southern Europe lost up to two fifths, and North America bought 14% of its usual in 1776-82.
+# LEFT OUT: dearer freight and insurance, ships taken, seamen pressed, and the crown's spending in war (Q-113 (What war did at home)). The worst single
+# years were far below these means. Values of exports include goods sent on. Cotton's dates of 1784 and 1800 have their own wars in them already, a small double count.
+#
+# Set before any run of several maps (D-060). Foreseen: at 1750 and after nothing moves by more than a point; from 1776 to 1782 makers of cloth lose work
+# and hunger is up by a tenth.
+[[outside]]
+name = "Danzig & Stockholm"
+wars = [[1702, 1712, 0.87, 0.80], [1740, 1748, 1.18, 0.97], [1756, 1762, 1.00, 0.96], [1776, 1782, 0.96, 1.10], [1793, 1801, 1.18, 1.15], [1803, 1814, 0.72, 0.86]]
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+wars = [[1702, 1712, 0.87, 0.80], [1740, 1748, 1.18, 0.97], [1756, 1762, 1.00, 0.96], [1776, 1782, 0.96, 1.10], [1793, 1801, 1.18, 1.15], [1803, 1814, 0.72, 0.86]]
+
+[[outside]]
+name = "Lisbon & the Indies"
+wars = [[1702, 1712, 0.87, 0.80], [1740, 1748, 0.72, 0.83], [1756, 1762, 1.01, 0.82], [1776, 1782, 0.62, 0.59], [1793, 1801, 1.04, 1.01], [1803, 1814, 0.98, 0.95]]

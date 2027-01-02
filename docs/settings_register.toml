@@ -979,3 +979,18 @@ why = "D-150"
 key = "market.makers_sell_abroad"
 since = "v0.30.515"
 why = "D-151"
+
+[[setting]]
+key = "investment.workshops.refit_empty"
+since = "v0.30.516"
+why = "D-153"
+
+[[setting]]
+key = "market.surplus_lent"
+since = "v0.30.516"
+why = "D-154"
+
+[[setting]]
+key = "outside.wars"
+since = "v0.30.516"
+why = "D-155"

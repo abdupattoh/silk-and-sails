@@ -643,6 +643,9 @@ pub struct Totals {
     pub lordly: Vec<f64>,
     /// Coin struck since the world began.
     pub minted: f64,
+    /// Coin lent abroad since then, less what came back.
+    #[serde(default)]
+    pub lent_abroad: f64,
 }
 
 /// What the world makes in a year at usual prices, net of what is worked up and
@@ -708,6 +711,9 @@ pub struct World {
     /// Set only while the traders act.
     #[serde(skip)]
     quiet: Option<Quiet>,
+    /// The year that the tiers' dated wants were last set for.
+    #[serde(skip)]
+    wants_of: Option<i64>,
     /// What a town's workshops hold in coin, while its people eat and shop:
     /// that moves none of it. The town, and the sum.
     #[serde(skip)]
@@ -922,6 +928,11 @@ impl World {
     /// 6. Births, deaths and moves; then the day is recorded.
     pub fn step(&mut self) {
         self.day += 1;
+        let year = self.year();
+        if self.wants_of != Some(year) {
+            self.config.date_wants(year);
+            self.wants_of = Some(year);
+        }
         self.moves.clear();
         self.misfortunes();
         self.weather_roads();

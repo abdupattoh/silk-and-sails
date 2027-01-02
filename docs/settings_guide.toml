@@ -1552,6 +1552,14 @@ stands_for = "A usual year's cloth, tools, salt, beer and fuel spread over its d
 higher = "More demand for crafts."
 basis = "guess"
 
+["tier.goods_by_year"]
+what = "Goods a head wanted in a day, by year, in place of the amount in goods."
+stands_for = "New goods that homes took up in time, as cotton after 1784, which no household could have wanted in 1700."
+higher = "More demand for the craft in those years."
+source = "Cotton: what was not sent abroad, over the people of the day (Ellison 1886, chapters 5 and 6; the Bank of England's millennium data, sheet A18). The same for rich and poor is a guess."
+refs = ["ellison-1886", "boe-millennium"]
+basis = "sourced"
+
 ["tier.instead"]
 what = "A wanted good that another meets as well."
 stands_for = "Coal for firewood, cotton for wool: the cheaper won."
@@ -1693,6 +1701,11 @@ basis = "guess"
 ["investment.workshops.any_order"]
 what = "Upgrades may be taken in any order."
 stands_for = "Improvements were picked up piecemeal."
+basis = "guess"
+
+["investment.workshops.refit_empty"]
+what = "A workshop with under half its hands may be fitted with gear that would let it pay more than the run of work."
+stands_for = "New mills were built with the machines of the day. Nobody had to fill one with hand workers first."
 basis = "guess"
 
 ["investment.workshops.wear_per_day"]
@@ -2333,6 +2346,14 @@ stands_for = "Distant regions that ploughed more when prices rose."
 higher = "Markets abroad answer faster."
 basis = "guess"
 
+["outside.wars"]
+what = "Years of war, first and last, and what this market then buys and sells, times its usual day."
+stands_for = "Blockades, embargoes, privateers and lost customers, all in one number for each war and market. Who fought and why is not modelled."
+higher = "Trade holds up better in that war."
+source = "Yearly customs values of England's trade, war years against the peace on both sides of them (the Bank of England's millennium data, sheets A35 and A40)."
+refs = ["boe-millennium"]
+basis = "sourced"
+
 ["outside.coin_most"]
 what = "Times its credit in coin at which a market abroad stops selling to us."
 stands_for = "A trading partner does not pile up another's coin for ever."
@@ -2377,6 +2398,13 @@ what = "Merchants of the ports buy what lies on the quay and send it over the se
 stands_for = "Cargoes belonged to merchants, who hired the hold and waited for their money. A captain with a purse was the small end of the trade."
 higher = "On: far more goes abroad, dear goods above all."
 refs = ["earle-1989, Table 4.6", "chapman-1990"]
+basis = "broad"
+
+["market.surplus_lent"]
+what = "What trade brings in over what it takes out is lent abroad by those who own; what it falls short by comes back to them."
+stands_for = "Bullion sent east and to the Baltic, and money lent abroad, by which a surplus left again. From 1784 goods bought cost more than goods sold, and shipping, insurance and interest made it up. So the coin in a country did not follow its trade in goods."
+source = "Davis's customs values: 3,199 in and 3,192 out in thousand pounds about 1700; from 1784-6 on more in than out at every date (the Bank of England's millennium data, sheets A38 and A39). That it all falls on those who own, by their purses, is ours."
+refs = ["boe-millennium"]
 basis = "broad"
 
 ["market.abroad_settles_together"]
