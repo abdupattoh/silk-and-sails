@@ -6,6 +6,10 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-177 (Mills by streams)
+
+v0.30.538. From Q-123 (Towns fill too fast after 1750). Forecast and guesses are in the head of the layer.
+
 ### D-176 (Bands for 1800)
 
 v0.30.537. The owner: "Yes go ahead", to adding them. As wide as the bands of 1750, about the reading: people 3.92 to 4.42 times 1400 for 4.17 in 1801 (a twentieth and a bit either way), London 9 to 11% for 10, the land 27 to 34% for 30.8, towns 26 to 30% for 27.8 [ref: wrigley-2010], which is known from a search summary only. Industry, services and births were not asked for and stay.

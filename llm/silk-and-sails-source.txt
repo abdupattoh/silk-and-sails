@@ -1,4 +1,4 @@
-Version: v0.30.537
+Version: v0.30.538
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -26525,6 +26525,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-177 | Mills by streams | v0.30.538 | agent | trial, off | Cotton mills and water frames stand in the villages until steam (1808 here), as towns hold 40% of people in 1800 for 28 (Q-123 (Towns fill too fast after 1750)). A setting, no new rule. Being measured on maps 4 to 7. `zu14_mills_by_streams.toml` |
 | D-176 | Bands for 1800 | v0.30.537 | owner | in force | "Yes go ahead": bands at 1800 for people, towns, London and the land, about readings we had, where a straight line from 1750 to 1850 asked for too many people and too large a London. Scores for 1800 before this are not to be set beside later ones; 1750 and 1850 do not change |
 | D-175 | Wool from abroad gets in | v0.30.536 | agent | trial, off | A fault mended: an end date of 1620 in an older layer kept foreign wool out at every date, so dear wool kept too many at herding. Amounts set anew, from memory, a guess. A test looks for such dates. Being measured on maps 4 to 7. `zu13_wool_from_abroad.toml` |
 | D-174 | The app to 1870 | v0.30.534 | agent | in force | The app's England takes smuggled goods, farming after 1750, ports that order for the inland, cotton mills and cotton worn, trade to 1870 and the gentry in London (D-163, D-166, D-168, D-151, D-152, D-171 to D-173). On maps 4 to 7, on which none of it was chosen, the miss from history is 3, 7, 10 and 14% in 1750, 1800, 1850 and 1870 |
