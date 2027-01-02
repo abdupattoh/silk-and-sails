@@ -53,6 +53,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-118 (What a farm hand makes)
+
+v0.30.524. Found while cutting the reviewer's first question into steps, as the owner asked. **The sum:** of people who work, in 1706 on map 1, 19.1% are on grain farms, 21.7% with herds and 3.6% in woods, at sea and trapping, 44.4 in all. Divided by the gains still open to each by 1870, 1.45 and 1.23, with the last group as it is, 34.4% are left; from 1720, 33.9%. With 2.10 for both, 23.1%. It takes what a head eats, and what is bought and sold abroad, as they were. R-149 (To 1870) ended at 36.5%. The head of `v_farming_of_1700.toml` says that farming after 1750 was left for later. Not yet tried: whether hands set free would be taken up by crafts, which pay less than farms now.
+
 ### Q-117 (Inflation)
 
 v0.30.520. The owner: "Consider inflation... Mark as question if we don't include it rn". Considered, and left out for now. Means of ten years, 1700 = 1 [ref: boe-millennium, sheet A47]:

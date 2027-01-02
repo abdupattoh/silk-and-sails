@@ -38,7 +38,7 @@ No run over 170 years before the last row.
 
 **Stop rule:** people on the land must come to 39% or less by 1870, from 57. If parts 1 to 6 together
 cannot do that, we stop and think again before any tuning. **Met already without part 6:** 36.5% (R-149
-(To 1870)). England had about half that, so the rule was too easy, and the miss in 1870 is 40%.
+(To 1870)). England had about half that, so the rule was too easy, and the miss in 1870 is 40%. Mostly for what a farm hand makes after 1750 (Q-118 (What a farm hand makes)).
 
 **Held runs:** [run_queue.txt](run_queue.txt). **Asked of the reviewer:** [eight questions](reviews/2027-01-02-questions-for-the-reviewer.md).
 

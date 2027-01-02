@@ -1,14 +1,31 @@
-# Questions for the reviewer, at v0.30.521
+# Questions for the reviewer, at v0.30.524
 
 Status: LIVE. Asked for by the owner, so that outside help goes where it saves most. Ordered by what an answer is worth.
 Code is in `llm/silk-and-sails-source.txt`; results are in `docs/results/`.
 
 ## The questions
 
-**1. Why do so many stay on the land after 1750?** The largest miss we have. In R-149 (To 1870) 36.5% work on the land in 1870; England had 15 to 21% (`docs/historical_benchmarks.md`). The miss is 4% in 1750 and 40% in 1870, most of it this.
-96% of meals are met, and goods made here sell at half their usual price, so hands should be free to leave. *Wanted:* which rule holds them, traced in `labour.rs`, `people.rs` and `invest.rs`, and the smallest change that would let them go.
-Cotton mills and owners who build elsewhere (D-151, D-148) are built and not yet judged. Is there a cause they would not touch?
-*Also an opinion:* the stop rule (39% or less by 1870) is met already, so it no longer tests anything. What should replace it?
+**1. Why do so many stay on the land after 1750?** In 1870 we have 36.5% of workers there (R-149 (To 1870)), England 16.9%.
+Cut into five small steps on the owner's word, v0.30.524. **Each stands alone: answer one, or all. Start with 1a.** No code need be read before 1d.
+
+*What we worked out first.* The share on the land is food eaten a head, less what comes from abroad, over food made by each hand.
+
+| England, 1700 = 1 | 1750 | 1800 | 1850 | 1870 |
+| --- | --- | --- | --- | --- |
+| Farm output | 1.28 | 2.02 | 3.10 | 3.84 |
+| Farm output for each person in England | 1.13 | 1.22 | 0.97 | 0.94 |
+| **Farm output for each hand on the land** | 1.18 | 1.49 | 1.55 | **2.10** |
+| *Ours can reach at most:* grain farms, herds | 1.11, 1.23 | 1.25, 1.23 | 1.25, 1.23 | **1.45, 1.23** |
+
+Output and people [ref: boe-millennium, sheets A7 and A18], share on the land [ref: broadberry-2013, Tables 1 to 8]; hands are our sum from both. Ours are the gains in `trials/britain/v_farming_of_1700.toml`, which add up.
+
+So if nobody ate differently, our 44% of 1706 could fall to 34% by 1870 and no further, and we got 36.5. With England's 2.10 it would be 23%. **Most of the miss is what a farm hand can make, not a rule that holds people.** The other 6 points are where we start, 44% for 37.6, and the grain England bought.
+
+- **1a. What should a farm hand make?** (reading, no code) Two sources disagree. The table above has 1.55 by 1850. Allen has only 1.02 on ploughland and 1.47 for herds from 1700 to 1850, for each *day* worked [ref: allen-2005, Tables 1, 4, 8 and 12]. Is the gap more days worked in a year, or different food counts? *Answer as:* one row of numbers for 1700, 1750, 1800, 1850, 1870, for a hand in a year, with pages.
+- **1b. What made it rise, and when?** (reading) After 1750 we have seed drills (1780, +20%) and reapers (1855, +30%), both guesses, and nothing for herds. *Answer as:* three to six lines of `name, from_year, gain, source and page`. We turn them into TOML.
+- **1c. How much food came from abroad?** (reading) *Answer as:* share of England's food, or of its grain, brought in by 1800, 1830, 1850 and 1870, with pages. We have wheat amounts already, but not their share.
+- **1d. Would freed hands find work?** (one table to judge, one function) In 1706 on map 1 a head earns 8.1 coin a day on grain farms and 6.0 with herds, but 4.8 as a tailor, 5.1 as a spinner, 5.7 as a shoemaker, 6.6 as a weaver. Crafts have room for two to seven times the hands they have. So hands have no reason to leave, and with 1a and 1b mended, food grows cheap and farm pay should fall. *Asked:* is that how it went in England, or did pay in towns pull people first? Then, in `change_goods_trades` in `labour.rs`: would our rule follow?
+- **1e. What should replace the stop rule?** (an opinion) "39% or less on the land by 1870" is met already, so it tests nothing. *Answer as:* one sentence with a number.
 
 **2. Coal, iron, tools and timber: price and output together.** They cost 3 to 15 times what England paid, and a hand makes far too little: 9 kg of coal a miner a day. The two faults hide each other.
 *Wanted:* output for each worker a day and price by weight about 1700, 1750, 1800 and 1850, each with study and page; then a TOML layer over `zu5_prices_of_1700.toml`. `examples/worth.rs` prints what a hundred hands earn.
@@ -44,4 +61,4 @@ Off unless set, same speed, same worlds when off. Size of port should be read fr
 - **Measure the size first.** Freight that pays nobody was true, but is 370 coin a day where over 100,000 is earned.
 - No change to the benchmarks, and no number set to make one fit.
 
-**Most useful as code:** 4, 5, then 3. **As research:** 2 and 8. **As thinking:** 1, 6 and 7.
+**Most useful as code:** 4, 5, then 3. **As research:** 1a to 1c first, then 2 and 8. **As thinking:** 1d, 1e, 6 and 7.
