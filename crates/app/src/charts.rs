@@ -64,7 +64,7 @@ impl App {
             }
         });
         ui.columns(4, |cols| {
-            heading(&mut cols[0], open, &format!("Price of {}", real::unit(&w.config, g)), Topic::Prices);
+            heading(&mut cols[0], open, &real::price_title(&w.config, g), Topic::Prices);
             let high = top(&cols[0], "price", 0, 1);
             plot("price").show(&mut cols[0], |p| {
                 p.set_auto_bounds([true, false]);
@@ -137,6 +137,7 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
             .collect()
     };
     let each = real::each(&w.config);
+    let shown = real::drawn(&w.config, true).0;
     // Markets over the sea are not towns of this land.
     let home = |i: usize| w.settlements[i].outside.is_none();
     // Shares across the world count people, so a deserted town adds nothing.
@@ -148,9 +149,9 @@ fn chart_lines(w: &World, g: usize, t: usize) -> [Vec<[f64; 2]>; 8] {
     [
         series(&|d| {
             let prices: Vec<f64> = d.price.iter().enumerate().filter(|x| home(x.0)).map(|x| x.1[g]).collect();
-            Some(real::price(&w.config, g, prices.iter().sum::<f64>() / prices.len() as f64))
+            Some(shown * real::price(&w.config, g, prices.iter().sum::<f64>() / prices.len() as f64))
         }),
-        series(&|d| d.price.get(t).map(|x| real::price(&w.config, g, x[g]))),
+        series(&|d| d.price.get(t).map(|x| shown * real::price(&w.config, g, x[g]))),
         series(&|d| Some(per_head(d, &d.fed))),
         series(&|d| d.fed.get(t).map(|x| x * 100.0)),
         series(&|d| Some(per_head(d, &d.supplied))),

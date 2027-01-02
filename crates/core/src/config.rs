@@ -326,6 +326,10 @@ pub struct Scale {
     pub people_per_head: f64,
     /// Kilos a unit of bulk weighs.
     pub bulk_kg: f64,
+    /// Pence of its day that a coin is worth, for telling sums in pounds. It
+    /// changes nothing in the world. Left out, sums are told in coin.
+    #[serde(default)]
+    pub pence_per_coin: Option<f64>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -2231,8 +2235,8 @@ impl Config {
         if self.events.iter().any(|v| !(share(v.treasury_levy) && share(v.levy) && share(v.muster) && least(v.peril_times))) {
             return Err("event: treasury_levy, levy and muster must be from 0 to 1, and peril_times not negative".into());
         }
-        if self.scale.as_ref().is_some_and(|x| !(above(x.people_per_head) && above(x.bulk_kg))) {
-            return Err("scale: people_per_head and bulk_kg must be positive".into());
+        if self.scale.as_ref().is_some_and(|x| !(above(x.people_per_head) && above(x.bulk_kg) && x.pence_per_coin.is_none_or(above))) {
+            return Err("scale: people_per_head, bulk_kg and pence_per_coin must be positive".into());
         }
         if self.traders.grow.as_ref().is_some_and(|g| !(g.review_days > 0 && g.judged_days > 0 && above(g.payback_days) && least(g.living_meals))) {
             return Err("traders.grow: days must be positive and living_meals not negative".into());

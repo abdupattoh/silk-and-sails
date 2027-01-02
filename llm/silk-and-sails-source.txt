@@ -1,10 +1,10 @@
-Version: v0.30.519
+Version: v0.30.520
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
 Left out of all three files: docs/archive (old records), Cargo.lock, built output, pictures and their table, fonts, and third-party libraries.
 
-Files here (155):
+Files here (157):
   CLAUDE.md
   README.md
   Cargo.toml
@@ -85,6 +85,7 @@ Files here (155):
   crates/core/examples/towns.rs
   crates/core/examples/trades.rs
   crates/core/examples/why.rs
+  crates/core/examples/worth.rs
   docs/settings.md
   docs/decisions.md
   docs/results/README.md
@@ -152,6 +153,7 @@ Files here (155):
   trials/britain/zu2_markets_abroad_settle.toml
   trials/britain/zu3_merchants_undercut.toml
   trials/britain/zu4_freight_as_paid.toml
+  trials/britain/zu5_prices_of_1700.toml
   trials/britain/zt_owners_build_elsewhere.toml
   trials/britain/zx_wars_at_sea.toml
   trials/britain/zv_cotton_mills.toml
@@ -204,7 +206,7 @@ Not here, but in llm/silk-and-sails-app.txt (41), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (349). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (351). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -396,6 +398,7 @@ Not here, but in llm/silk-and-sails-records.txt (349). They exist, and are not m
   docs/reviews/2027-01-01-sourcing-1700-1913.md
   docs/reviews/2027-01-01-tuning-plan-449.md
   docs/reviews/2027-01-01-which-era-first.md
+  docs/reviews/2027-01-02-shipping-and-transport.md
   docs/settings_guide.toml
   docs/settings_register.toml
   tools/art/models.py
@@ -446,6 +449,7 @@ Not here, but in llm/silk-and-sails-records.txt (349). They exist, and are not m
   trials/britain/zn_stakes_leave_prices.toml
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zs_legal_quays.toml
+  trials/britain/zz_pounds_of_1700.toml
   trials/bulk_ships.toml
   trials/canals.toml
   trials/cargoes/a_on_the_road.toml
@@ -912,7 +916,7 @@ until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md),
 | 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | **built** (D-130 (Villages told from their town)): 16% in 1710, with no list (R-123); 1750 to do |
 | 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | **done:** towns and people as in history with D-141 (Moving counted alike) and London's rents (R-140) |
 | 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | **begun:** rents in London (D-143 (Rents spent in London)): 9.3 to 9.9% (R-140). Stores on the first day would not help, as what runs out is not brought again (`examples/first_days.rs`). More ships and named ports were tried and failed (R-145, R-146) |
-| 6 Capital and factories | **begun:** owners build elsewhere (D-148), on the queue; merchants who trade overseas both ways (D-150), which brings sea trade near history on one map; ports abroad as an open edge (D-154) with wars by date (D-155); cotton mills (D-151) with new gear (D-153) and wants at home (D-152). merchants who undercut each other (D-157), true freight (D-158). Left: R-151 to R-155, smuggled goods (Q-115), sums in pounds and usual prices of 1700 (Q-116), other trade to 1870, canals and railways | the stop rule below | |
+| 6 Capital and factories | **begun:** owners build elsewhere (D-148), on the queue; merchants who trade overseas both ways (D-150), which brings sea trade near history on one map; ports abroad as an open edge (D-154) with wars by date (D-155); cotton mills (D-151) with new gear (D-153) and wants at home (D-152). merchants who undercut each other (D-157), true freight (D-158). Left: R-151 to R-155, usual prices of 1700 (D-159, R-156), then coal, iron and timber (Q-116), smuggled goods (Q-115), inflation if wanted (Q-117), [shipping](reviews/2027-01-02-shipping-and-transport.md): freight that pays those who carry, goods sent on, coasters who know the large ports, overseas trade from real ports; other trade to 1870, canals and railways | the stop rule below | |
 | 7 After 1870 | small families, grain from America, steel, electric motors, clerks | ranges to 1911 from the Bank's workbook ([guide](reviews/2027-01-01-sourcing-1700-1913.md)) | |
 
 **In the app** once parts 1 and 2 hold together. **No new goods** until part 4 is done.
@@ -980,7 +984,8 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
-| Q-116 | What a coin is worth | 25.8 pence of 1700, from cloth sent abroad. At that, England's wheat was 3.1 coin and wool 35 [ref: clark-agprice], for usual prices of 6 and 146 set for 1400, and some 3.3 and 38 in our markets. So grain and wool are not half price: the yardstick is of 1400 | Usual prices of every good for 1700; show pounds, shillings and pence; other money for other lands |
+| Q-117 | Inflation | Not in the model: a coin is worth the same in every year. In England prices stood at 0.9 of 1700 in 1725-50, 1.8 in 1800, 2.1 in 1810 and 1.6 in 1850, wages at 1.1, 1.9, 2.6 and 2.8 [ref: boe-millennium, sheet A47]. All our sums are in pounds of 1700 | Whether to tell sums in pounds of the day, which is easy; whether rents, debts and wages that lag should follow, which is not; why our people hold a sixth of England's coin |
+| Q-116 | What a coin is worth | 25.8 pence of 1700, by cloth sent abroad, wages and wool and weaving from a second source [ref: clark-prices]. Shown in pounds by D-160 (Sums told in pounds). Usual prices of nine goods on trial: D-159 (What goods cost in 1700) | Coal, iron, tools and timber: 4 to 15 times too dear and too little made for each hand. Hides, shoes and furs have no weights. Other money for other lands |
 | Q-115 | Smuggled goods | Some 2 to 3 million pounds a year at the height, up to a quarter as much as the customs saw [ref: brezis-1995]; two thirds of tea by 1783, a third of tobacco in 1750 [ref: mallet-2024]. None is in our trade, so our surplus from 1720 to 1740 is too large | Amounts by year and good; duties, without which nobody smuggles |
 | Q-114 | Whose ships | Answered in part: D-156 (Foreign ships earn their freight). In the app trade abroad is still our captains' alone; with D-150 (Merchants trade overseas both ways) any ship carries. Goods fell short inland for want of rivals, not of ships: D-157 (Merchants undercut each other) | Smuggled goods: Q-115 (Smuggled goods) |
 | Q-113 | What war did at home | D-155 (Wars at the edge) cuts trade alone. War also made freight and insurance dear, took ships and seamen, and had the crown spend several times as much, much of it at home or abroad on loans | Yearly spending and debt are in [ref: boe-millennium], unread for this; freights in war, no source yet. Should ports abroad answer to price and to what they sell us? |
@@ -2148,6 +2153,10 @@ pub struct Scale {
     pub people_per_head: f64,
     /// Kilos a unit of bulk weighs.
     pub bulk_kg: f64,
+    /// Pence of its day that a coin is worth, for telling sums in pounds. It
+    /// changes nothing in the world. Left out, sums are told in coin.
+    #[serde(default)]
+    pub pence_per_coin: Option<f64>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -4053,8 +4062,8 @@ impl Config {
         if self.events.iter().any(|v| !(share(v.treasury_levy) && share(v.levy) && share(v.muster) && least(v.peril_times))) {
             return Err("event: treasury_levy, levy and muster must be from 0 to 1, and peril_times not negative".into());
         }
-        if self.scale.as_ref().is_some_and(|x| !(above(x.people_per_head) && above(x.bulk_kg))) {
-            return Err("scale: people_per_head and bulk_kg must be positive".into());
+        if self.scale.as_ref().is_some_and(|x| !(above(x.people_per_head) && above(x.bulk_kg) && x.pence_per_coin.is_none_or(above))) {
+            return Err("scale: people_per_head, bulk_kg and pence_per_coin must be positive".into());
         }
         if self.traders.grow.as_ref().is_some_and(|g| !(g.review_days > 0 && g.judged_days > 0 && above(g.payback_days) && least(g.living_meals))) {
             return Err("traders.grow: days must be positive and living_meals not negative".into());
@@ -26048,6 +26057,30 @@ fn main() {
     }
 }
 
+===== FILE: crates/core/examples/worth.rs =====
+
+//! What a hundred hands of each trade make in a day at the usual prices, less
+//! what goes into it: whether the prices a world opens with leave every trade
+//! a living (Q-116).
+//!
+//!     cargo run --release -p sim-core --example worth -- PACK [OVERLAY...]
+
+use sim_core::Config;
+
+fn main() {
+    let files: Vec<String> = std::env::args().skip(1).map(|f| std::fs::read_to_string(&f).unwrap()).collect();
+    let over: Vec<&str> = files[1..].iter().map(String::as_str).collect();
+    let c = Config::parse_layers(&files[0], &over).unwrap();
+    let price = |g: &str| c.good_index(g).map_or(0.0, |g| c.goods[g].base_price);
+    println!("trade                 makes                 a day      worth     inputs  left a hundred hands");
+    for r in &c.recipes {
+        let inputs: f64 = r.inputs.iter().map(|(g, n)| n * price(g)).sum();
+        let more: f64 = r.byproducts.iter().map(|(g, n)| n * price(g)).sum();
+        let each = price(&r.output) + more;
+        println!("{:<21} {:<20} {:>6.2} {:>10.1} {:>10.1} {:>10.1}", r.name, r.output, r.per_worker, each * r.per_worker, inputs * r.per_worker, (each - inputs) * r.per_worker);
+    }
+}
+
 ===== FILE: docs/settings.md =====
 
 # Current settings
@@ -26069,6 +26102,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `market.share_goods_budget` | false | false | false | v0.30.289 | D-026 | Coin short of the whole basket is split across all goods |
 | `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
 | `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
+| `scale.pence_per_coin` | none | none | none | v0.30.520 | D-160 | What one coin is worth in pence of its day. Sums on the page are then told in pounds, shillings and pence |
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
 | `outside.elastic_supply` | 0.0 | 0.0 | 0.0 | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
 | `outside.coin_most` | 2.0 | 2.0 | 2.0 | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |
@@ -26283,6 +26317,9 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-161 | Shipping, in two waves | v0.30.520 | agent | in force | The owner sent a [review of shipping](reviews/2027-01-02-shipping-and-transport.md) with eight proposals. Its main finding holds: goods go by order and the freight pays nobody who carries. Taken: freight to those who carry, goods sent on with smuggled goods, coasters who know large ports, overseas trade from real ports, then owners' canals, demand that answers price. Every order on a trader of its own stays parked |
+| D-160 | Sums told in pounds | v0.30.520 | agent | in force | After the owner asked for pounds in England. A pack may say what a coin is worth in pence, and the page then tells every sum in pounds, shillings and pence, and what people hold or earn for one person. For England 25.8, of 1700 in every year. It changes nothing in the world. `scale.pence_per_coin`, `zz_pounds_of_1700.toml` |
+| D-159 | What goods cost in 1700 | v0.30.520 | agent | trial, off | Usual prices of nine goods from England's of 1700-09 [ref: clark-prices], where they were of 1400: grain 6 to 3.13, wool 146 to 27.6, cloth 147 to 68. What abroad buys is the same pounds, so more pieces. Map 1: all cloth asked is sent, and grain nears its usual price; wool runs short. `zu5_prices_of_1700.toml` |
 | D-158 | Freight as England paid it | v0.30.518 | agent | trial, off | Carriage ordered by merchants and towns from 0.05 coin a unit a day by road, a guess, to 0.317: 10.7 pence a ton-mile about 1680 [ref: cheng-2024]. `zu4_freight_as_paid.toml` |
 | D-157 | Merchants undercut each other | v0.30.518 | agent | trial, off | For a good from abroad nobody gets more than 15% over what a rival could land it for. Before, a town's merchants traded as one seller: 1,420 loads in store in London at 16 times their cost, and a quarter of all coin. `merchants.undercut`, `zu3_merchants_undercut.toml` |
 | D-156 | Foreign ships earn their freight | v0.30.518 | agent | trial, off | After the owner asked whether trade is held to our own fleet. Merchants' cargoes go in any ship; of their freight a dated part is earned by ships of other lands and leaves the country, 70% with the north in 1700 and 30 by 1780 [ref: brezis-1995]. `outside.foreign_ships`, in `zu2_markets_abroad_settle.toml` |
@@ -26644,6 +26681,8 @@ R-152-open-ports-abroad | Ports abroad never run out of coin and a surplus is le
 # R-154, R-155: D-157 (Merchants undercut each other), then D-158 (Freight as England paid it) over it. What was foreseen is in the head of each trial.
 R-154-merchants-undercut | Merchants ask no more than a rival would for goods from abroad, over open ports, 8 maps, 1700 to 1750 | target/abl/scorecard trials/britain/zu3_merchants_undercut.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --base-layer trials/britain/ze_town_and_country.toml --base-layer trials/britain/zg_merchants_for_coin.toml --base-layer trials/britain/zk_servants_by_income.toml --base-layer trials/britain/zl_dealers.toml --base-layer trials/britain/zm_dear_goods_wait.toml --base-layer trials/britain/zo_moving_counted_alike.toml --base-layer trials/britain/zq_rents_in_london.toml --base-layer trials/britain/zr_shops_keep_what_they_use.toml --base-layer trials/britain/zu_merchants_trade_overseas.toml --base-layer trials/britain/zu2_markets_abroad_settle.toml --maps 8 --at 1710,1730,1750
 R-155-freight-as-paid | Ordered freight at what England paid, over merchants who undercut, 8 maps, 1700 to 1750 | target/abl/scorecard trials/britain/zu4_freight_as_paid.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --base-layer trials/britain/ze_town_and_country.toml --base-layer trials/britain/zg_merchants_for_coin.toml --base-layer trials/britain/zk_servants_by_income.toml --base-layer trials/britain/zl_dealers.toml --base-layer trials/britain/zm_dear_goods_wait.toml --base-layer trials/britain/zo_moving_counted_alike.toml --base-layer trials/britain/zq_rents_in_london.toml --base-layer trials/britain/zr_shops_keep_what_they_use.toml --base-layer trials/britain/zu_merchants_trade_overseas.toml --base-layer trials/britain/zu2_markets_abroad_settle.toml --base-layer trials/britain/zu3_merchants_undercut.toml --maps 8 --at 1710,1730,1750
+# R-156: D-159 (What goods cost in 1700) over R-155. Foreseen in the head of the trial. Against R-155: fewer on the land by 2 points or more, hunger no worse, nearer history. If wool stays over 1.5 times its usual price, sheep come next.
+R-156-prices-of-1700 | Usual prices of 1700 for nine goods, over freight as paid, 8 maps, 1700 to 1750 | target/abl/scorecard trials/britain/zu5_prices_of_1700.toml --base-layer regions/britain.toml --base-layer trials/continuous_1400_1870.toml --base-layer trials/ablation/textile_machines_only.toml --base-layer trials/owners/candidate.toml --base-layer trials/deaths/c_dated_from_sources.toml --base-layer trials/settlement/b_prices_less_by_wealth.toml --base-layer trials/settlement/d_small_towns.toml --base-layer trials/settlement/f_crafts_in_market_towns.toml --base-layer trials/deaths/e_plague_as_in_history.toml --base-layer trials/deaths/g_plague_past_care.toml --base-layer trials/settlement/g_room_for_villages.toml --base-layer trials/settlement/i_grain_villages.toml --base-layer trials/farming/a_mouths_fed.toml --base-layer trials/fish/a_catch_as_in_history.toml --base-layer trials/farming/b_own_table.toml --base-layer trials/settlement/j_drift_as_in_history.toml --base-layer trials/settlement/k_merchants_in_market_towns.toml --base-layer trials/settlement/l_part_groups.toml --base-layer trials/bread/a_fresh_shelf.toml --base-layer trials/deaths/j_deaths_by_calories.toml --base-layer trials/deaths/k_urban_graveyard.toml --base-layer trials/farming/d_cottage_gardens.toml --base-layer trials/britain/a_opening_1400.toml --base-layer trials/britain/g_carters_and_landlords.toml --base-layer trials/britain/c_wool_by_date.toml --base-layer trials/britain/e_meat_and_dairy.toml --base-layer trials/britain/j_cloth_from_sources.toml --base-layer trials/britain/k_cloth_as_england_wore.toml --base-layer trials/britain/m_only_food_kept_back.toml --base-layer trials/britain/p_room_for_meat.toml --base-layer trials/britain/o_plague_in_waves.toml --base-layer trials/britain/u_opening_1700.toml --base-layer trials/britain/v_farming_of_1700.toml --base-layer trials/britain/w_mouths_fed_again.toml --base-layer trials/britain/x_trades_of_1700.toml --base-layer trials/britain/z_trade_of_1700.toml --base-layer trials/britain/za_wages_of_their_own.toml --base-layer trials/britain/h_rents_by_date.toml --base-layer trials/britain/zb_relief_to_the_hungry.toml --base-layer trials/britain/zc_relief_as_england_gave.toml --base-layer trials/britain/zd_fish_as_caught.toml --base-layer trials/britain/zd2_crown_in_london.toml --base-layer trials/britain/ze_town_and_country.toml --base-layer trials/britain/zg_merchants_for_coin.toml --base-layer trials/britain/zk_servants_by_income.toml --base-layer trials/britain/zl_dealers.toml --base-layer trials/britain/zm_dear_goods_wait.toml --base-layer trials/britain/zo_moving_counted_alike.toml --base-layer trials/britain/zq_rents_in_london.toml --base-layer trials/britain/zr_shops_keep_what_they_use.toml --base-layer trials/britain/zu_merchants_trade_overseas.toml --base-layer trials/britain/zu2_markets_abroad_settle.toml --base-layer trials/britain/zu3_merchants_undercut.toml --base-layer trials/britain/zu4_freight_as_paid.toml --maps 8 --at 1710,1730,1750
 #
 # R-153: does cotton need D-148 (Owners build elsewhere)? Map 1 made 103 units a day in 1800 with it and 13 without, and sent out 82 of the 165 that history did.
 # Opens in 1776 with the people of 1700, so only cotton, hunger and work in industry are to be read. Written before the run: industry up by 2 points
@@ -28759,6 +28798,90 @@ freight = 0.317
 
 [provision]
 freight = 0.317
+
+===== FILE: trials/britain/zu5_prices_of_1700.toml =====
+
+# What goods cost in 1700 (D-159, Q-116). Lay over zu4_freight_as_paid.toml.
+#
+# A good's usual price is what it fetches where a market holds as much as it aims to. Ours were set for 1400, with wheat as grain at 6, so that
+# a coin was 2.5 pence. By 1700 wheat had risen five times over, wages three, wool under two and cloth three. At the old prices a hundred
+# hands made 61 coin a day on the plough, 92 with the herds and 44 at the loom, before anyone had traded (examples/worth.rs).
+#
+# ONE COIN IS 25.8 PENCE of 1700. That came from the worth of cloth sent abroad. It agrees with wages: a hundred craftsmen's day is 45 here, and a building
+# labourer had 11.9 pence [ref: clark-prices], so 26.4.
+#
+# PRICES, means of 1700-09, pence by weight over 25.8 [ref: clark-prices] but for bread:
+# - Grain, as wheat, as it has been: 44.0 a bushel of 60 pounds, 3.13 for 50 kg. Barley and oats were a third cheaper.
+# - Meat and dairy: 13.4. It was 2.75 times grain for each meal in 1691-1700 [ref: broadberry-2010, Tables 9 and 19], for 3 before. Cheese alone, at 2.96 a pound, would be 12.3.
+# - Bread: 5.25 pence for 4 pounds in London, 5.6 [ref: allen-london-prices].
+# - Salt: 160.7 a hundredweight, 3.1 for 25 kg. The excise is in it.
+# - Wool: 6.47 a pound, 27.6. Another table of Clark's has 8.27 [ref: clark-agprice], 35.
+# - Cloth: 105.3 a yard; 24 yards weighed 29.02 kg [ref: munro-2003], so 84.4 for 25 kg, and 68 without the 19.2% for dyes and dressing, which are not in our world.
+# - Yarn: six tenths as much wool by our units and the day at the wheel as it was, 27: 50.
+# A check that set nothing: that yarn, the loom's day at 44 and the dyes come to 85 a piece, where Clark has 84.
+# - Clothes: the cloth, and the tailor's work as it was, 61: 129. Salted fish: fish and work as they were, and the salt: 9.5.
+#
+# SOLD ABROAD: the same pounds as before over the new prices: grain 1.92 times as much, cloth 1.74, by the price with dyes. Linen, wine and the rest as they were:
+# port stood at 104 pence a gallon, 52 for 50 kg, where wine and groceries are 50.
+#
+# LEFT AS THEY WERE: timber, iron, tools and coal. Timber was 1.5 for our 5, tools 9 for 52 and coal 0.4 for 6, but our hands also make
+# that much too little: nine kilos of coal a miner a day. What they earn is about right, and both must be put right at once. Hides and shoes: no weights.
+#
+# Set before any run (D-060). Foreseen, map 1, ten years: grain and wool between 0.8 and 1.3 of usual, for half and a quarter; fewer on the land by 3 points or more; 150
+# pieces of cloth or more sent abroad, for 111; stocks smaller. To fear: wool running short, as 197 pieces sent abroad are wanted; hunger if the land empties too fast.
+[[good]]
+name = "grain"
+base_price = 3.13
+
+[[good]]
+name = "bread"
+base_price = 5.6
+
+[[good]]
+name = "meat and dairy"
+base_price = 13.4
+
+[[good]]
+name = "salt"
+base_price = 3.1
+
+[[good]]
+name = "salted fish"
+base_price = 9.5
+
+[[good]]
+name = "wool"
+base_price = 27.6
+
+[[good]]
+name = "yarn"
+base_price = 50.0
+
+[[good]]
+name = "cloth"
+base_price = 68.0
+
+[[good]]
+name = "clothes"
+base_price = 129.0
+
+[[outside]]
+name = "Danzig & Stockholm"
+[outside.goods]
+cloth = { price = 1.2, daily = 12.4, daily_by_year = [[1700, 12.4], [1723, 8.0], [1753, 9.6], [1773, 7.5]] }
+grain = { price = 1.2, daily = 15.7, daily_by_year = [[1700, 15.7], [1723, 69.8], [1753, 20.9], [1773, 1.7]] }
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+[outside.goods]
+cloth = { price = 1.2, daily = 89.2, daily_by_year = [[1700, 89.2], [1723, 57.0], [1753, 79.1], [1773, 69.0]] }
+grain = { price = 1.2, daily = 186.5, daily_by_year = [[1700, 186.5], [1723, 707.5], [1753, 1052.8], [1773, 22.6]] }
+
+[[outside]]
+name = "Lisbon & the Indies"
+[outside.goods]
+cloth = { price = 1.2, daily = 95.3, daily_by_year = [[1700, 95.3], [1723, 128.0], [1753, 165.3], [1773, 194.2]] }
+grain = { price = 1.2, daily = 54.1, daily_by_year = [[1700, 54.1], [1723, 254.4], [1753, 493.2], [1773, 40.1]] }
 
 ===== FILE: trials/britain/zt_owners_build_elsewhere.toml =====
 

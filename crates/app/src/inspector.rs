@@ -10,7 +10,7 @@ impl App {
         let market = &w.config.outside[k];
         ui.heading(&town.name);
         ui.label("A market over the sea, which only ships reach.");
-        ui.label(market_purse(town.market_cash));
+        ui.label(market_purse(&w.config, town.market_cash));
         ui.separator();
         egui::Grid::new("offers").striped(true).show(ui, |ui| {
             for heading in ["good", "price", "held", "a day"] {
@@ -20,7 +20,7 @@ impl App {
             for (g, good) in w.config.goods.iter().enumerate() {
                 if let Some(offer) = market.goods.get(&good.name) {
                     ui.small(real::unit(&w.config, g));
-                    ui.small(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
+                    ui.small(real::asked(&w.config, g, w.price(self.town, g)));
                     ui.small(real::goods(&w.config, g, town.stock[g]));
                     ui.small(real::goods(&w.config, g, offer.a_day(w.year(), 1.0)));
                     ui.end_row();
@@ -96,7 +96,7 @@ impl App {
             let held = if warehoused.is_empty() { "empty".to_string() } else { warehoused.join(", ") };
             ui.add(egui::Label::new(egui::RichText::new(format!("merchants warehouse: {held}")).small()).truncate());
         }
-        spark::row(ui, format!("Household coin {}", real::coin(town.household_cash)), false, &past.seen(Kept::Coin as usize));
+        spark::row(ui, format!("Household coin {}", real::sum(&w.config, town.household_cash)), false, &past.seen(Kept::Coin as usize));
         let built: Vec<String> = w.config.works.iter().zip(&town.works).filter(|x| *x.1 >= 1.0).map(|x| x.0.name.clone()).collect();
         let building = next.map(|k| format!("building its {}: {:.0}%", w.config.works[k].name, town.works[k] * 100.0));
         if !built.is_empty() {
@@ -106,13 +106,13 @@ impl App {
             ui.small(text);
         }
         let [to_town, to_lord, to_realm] = town.levies;
-        spark::row(ui, format!("tax paid: town {}, lord {}, realm {}", real::coin(to_town), real::coin(to_lord), real::coin(to_realm)), true, &past.rate(Kept::Tax, 1.0));
+        spark::row(ui, format!("tax paid: town {}, lord {}, realm {}", real::sum(&w.config, to_town), real::sum(&w.config, to_lord), real::sum(&w.config, to_realm)), true, &past.rate(Kept::Tax, 1.0));
         if town.relief_got >= 0.5 {
-            ui.small(format!("relief received {}", real::coin(town.relief_got)));
+            ui.small(format!("relief received {}", real::sum(&w.config, town.relief_got)));
         }
         for lord in w.lords.iter().filter(|l| l.seat == self.town) {
             let craves = &w.config.goods[lord.favourite].name;
-            ui.label(format!("A lord sits here, with {} coin, keen on {craves}", real::coin(lord.purse.max(0.0))));
+            ui.label(format!("A lord sits here, with {}, keen on {craves}", real::money(&w.config, lord.purse.max(0.0))));
         }
         for trouble in &w.troubles {
             // The heart of it; neighbours may suffer too.
@@ -180,7 +180,7 @@ impl App {
         heading(ui, &mut self.rules, "Households by trade", Topic::Households);
         let town = &w.settlements[self.town];
         egui::Grid::new("trades").striped(true).show(ui, |ui| {
-            let (head, per) = real::coin_head(&w.config);
+            let (_, per) = real::coin_head(&w.config);
             for h in ["trade".into(), "people".into(), format!("coin{per}"), format!("earns/day{per}"), "fed".into()] {
                 ui.small(h);
             }
@@ -202,8 +202,8 @@ impl App {
                     ui.small(called);
                 });
                 ui.small(real::people(&w.config, people));
-                ui.small(format!("{:.0}", head * purse / people.max(1.0)));
-                ui.small(format!("{:.1}", head * earned / people.max(1e-9)));
+                ui.small(real::head(&w.config, purse / people.max(1.0), 0));
+                ui.small(real::head(&w.config, earned / people.max(1e-9), 1));
                 ui.small(format!("{:.0}%", fed / people.max(1e-9) * 100.0));
                 ui.end_row();
             }
@@ -224,7 +224,7 @@ impl App {
             ui.end_row();
             for (g, good) in w.config.goods.iter().enumerate().filter(|x| w.good_is_known(x.0)) {
                 about(ui.selectable_value(&mut self.good, g, real::unit(&w.config, g)), good);
-                ui.label(format!("{:.1}", real::price(&w.config, g, w.price(self.town, g))));
+                ui.label(real::asked(&w.config, g, w.price(self.town, g)));
                 // The market's daily book of prices, over the last year.
                 let prices: Vec<f64> = w.history.iter().skip(w.history.len().saturating_sub(365)).filter_map(|d| d.price.get(self.town).map(|p| real::price(&w.config, g, p[g]))).collect();
                 spark::line(ui, 36.0, &prices);

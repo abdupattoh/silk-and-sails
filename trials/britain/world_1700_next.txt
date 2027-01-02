@@ -4,3 +4,4 @@ trials/britain/zu_merchants_trade_overseas.toml
 trials/britain/zu2_markets_abroad_settle.toml
 trials/britain/zu3_merchants_undercut.toml
 trials/britain/zu4_freight_as_paid.toml
+trials/britain/zu5_prices_of_1700.toml

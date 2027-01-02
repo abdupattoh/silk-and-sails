@@ -905,7 +905,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     .row("In the hands of", folk.hand_of(i).map_or("a hired stranger".to_string(), |p| format!("{}, {}", folk.name(p), folk.age(p))))
                     .row("Carrying", cargo)
                     .row("Can carry", real::load(&w.config, transport.capacity))
-                    .row("Purse", format!("{} coin", real::coin(t.cash)))
+                    .row("Purse", real::money(&w.config, t.cash))
                     .note("Click to follow.");
                 hits.add(body, ("trader", i), card, Some(Click::Trader(i)), None);
             }
@@ -958,8 +958,8 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
             };
             let mut card = card
                 .row("Of this calling here", real::people(&w.config, group.people))
-                .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
-                .row("Coin held", format!("{:.0}{}", real::coin_head(&w.config).0 * group.purse / group.people.max(1.0), if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
+                .row("Earnings", real::head_named(&w.config, group.earns, 2, " a day"))
+                .row("Coin held", real::head_named(&w.config, group.purse / group.people.max(1.0), 0, ""))
                 .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
             if let Some(g) = town.sites.get(k).and_then(|x| w.config.good_index(&w.config.recipes[x.recipe].output)) {
                 card = card.badge(w.config.goods[g].icon, hex(&w.config.goods[g].color));
@@ -1136,12 +1136,12 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     .row("Could make", format!("{} a day", real::goods(&w.config, output, site.capacity)))
                     .row("Working at", format!("{:.0}%", busy * 100.0))
                     .row("Tools", format!("{:.0}%", w.equipped(s, k) * 100.0))
-                    .row("Price at market", format!("{:.1} coin a {}", real::price(&w.config, output, w.price(s, output)), real::priced(&w.config, output)))
-                    .row("Coin in the till", real::coin(site.cash));
+                    .row("Price at market", real::priced_at(&w.config, output, w.price(s, output)))
+                    .row("Coin in the till", real::sum(&w.config, site.cash));
                 if let Some(group) = town.groups.get(k) {
                     card = card
                         .row("Households", real::people(&w.config, group.people / size))
-                        .row("Earnings", format!("{:.2} coin a day{}", group.earns * real::coin_head(&w.config).0, if real::each(&w.config) > 1.0 { " per 100" } else { " a head" }))
+                        .row("Earnings", real::head_named(&w.config, group.earns, 2, " a day"))
                         .row("Meals eaten", format!("{:.0}%", group.fed * 100.0));
                 }
                 let had: Vec<&str> = site.improvements(r).map(|u| u.name.as_str()).collect();
@@ -1200,7 +1200,7 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                     ("Draws settlers, % more", work.draw * 100.0),
                 ] {
                     if gift > 0.0 {
-                        card = card.row(what, real::coin(gift));
+                        card = card.row(what, real::sum(&w.config, gift));
                     }
                 }
                 names.push((plot.at + Vec2::new(0.0, 0.45 * bu), work.name.clone()));
@@ -1246,9 +1246,9 @@ pub fn draw(ui: &mut egui::Ui, painter: &Painter, view: Rect, art: &Sprites, w: 
                 art.draw(painter, "hall", 0, plot.at, bu, 0.0, white);
                 if let Some(lord) = w.lords.iter().find(|l| l.seat == s) {
                     let card = Card::new("The Lord's Hall", format!("seated at {}", town.name))
-                        .row("Purse", format!("{} coin", real::coin(lord.purse)))
+                        .row("Purse", real::money(&w.config, lord.purse))
                         .row("Fond of", w.config.goods[lord.favourite].name.clone())
-                        .row("Paid by this town", format!("{} coin", real::coin(town.levies[1])));
+                        .row("Paid by this town", real::money(&w.config, town.levies[1]));
                     names.push((plot.at + Vec2::new(0.0, 0.5 * bu), "lord's hall".into()));
                     hits.add(around(plot), "hall", card, None, names.last().cloned());
                 }
@@ -1427,7 +1427,7 @@ fn market(hits: &mut Hits, later: &mut Layer, art: &Sprites, w: &World, folk: &R
         let good = &w.config.goods[g];
         Card::new(format!("{what} of {}", title_case(&good.name)), format!("in the market of {}", town.name))
             .row("In stock", real::goods(&w.config, g, town.stock[g]))
-            .row("Price", format!("{:.1} coin a {}", real::price(&w.config, g, w.price(s, g)), real::priced(&w.config, g)))
+            .row("Price", real::priced_at(&w.config, g, w.price(s, g)))
             .row("Used here", format!("{} a day", real::goods(&w.config, g, town.daily[g])))
     };
     let stall = |hits: &mut Hits, later: &mut Layer, base: Pos2, i: usize, g: Option<usize>, sign: bool| {

@@ -39,6 +39,14 @@ stands_for = "A province of some hundred thousand is too many to follow one by o
 higher = "Coarser, faster worlds."
 basis = "engine"
 
+["scale.pence_per_coin"]
+what = "What one coin is worth in pence of its day. Sums on the page are then told in pounds, shillings and pence."
+stands_for = "The pound of 1700, so that prices and pay can be read beside those in books."
+higher = "Every sum reads larger. Nothing in the world changes."
+source = "Cloth sent abroad in 1699-1701, in pounds, against the same cloth in coin; wages of 1700-09 say 26.4."
+refs = ["davis-1954", "clark-prices"]
+basis = "sourced"
+
 ["scale.bulk_kg"]
 what = "Kilos in one unit of bulk."
 stands_for = "A common measure for barrels, bales and bolts."

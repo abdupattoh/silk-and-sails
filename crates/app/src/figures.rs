@@ -44,10 +44,10 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
     let mut out = vec![
         Figure { name: "People".into(), value: if w.config.scale.is_some() { crate::real::people(&w.config, people) } else { crate::real::compact(people) }, line: daily(&|d| d.population.iter().map(|&p| f64::from(p)).sum()), help: "Everyone living, in all towns." },
         Figure { name: "Food needs met".into(), value: format!("{:.0}%", days.back().map_or(100.0, fed)), line: daily(&fed), help: "Share of all meals wanted that were eaten." },
-        Figure { name: "Household coin".into(), value: crate::real::compact(w.settlements.iter().map(|t| t.household_cash).sum()), line: daily(&|d| d.household_cash.iter().sum()), help: "Coin in the purses of all households." },
+        Figure { name: "Household coin".into(), value: crate::real::sum(&w.config, w.settlements.iter().map(|t| t.household_cash).sum()), line: daily(&|d| d.household_cash.iter().sum()), help: "Coin in the purses of all households." },
     ];
     if let Some(&now) = capital.last() {
-        out.push(Figure { name: "Capital".into(), value: crate::real::compact(now), line: thinned(capital), help: "Goods, tools, houses, vehicles and improvements, at base prices." });
+        out.push(Figure { name: "Capital".into(), value: crate::real::sum(&w.config, now), line: thinned(capital), help: "Goods, tools, houses, vehicles and improvements, at base prices." });
     }
     out.extend([
         Figure { name: "Goods traded a day".into(), value: if w.config.scale.is_some() { crate::real::load(&w.config, ledger.bulk_a_day(&w.config)) } else { crate::real::compact(ledger.units_a_day()) }, line: ledger.daily_values().collect(), help: "Goods delivered from one town to another a day, lately. The line is their value." },
@@ -59,7 +59,7 @@ fn figures(w: &World, ledger: &Ledger, town: usize, good: usize) -> Vec<Figure> 
         },
         Figure {
             name: format!("{} at {name}", crate::real::unit(&w.config, good)),
-            value: format!("{:.1}", crate::real::price(&w.config, good, w.price(town, good))),
+            value: crate::real::asked(&w.config, good, w.price(town, good)),
             line: thinned(days.iter().filter_map(|d| d.price.get(town).map(|p| crate::real::price(&w.config, good, p[good]))).collect()),
             help: "Price of the picked good in the picked town.",
         },
@@ -163,7 +163,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
         let delivered = |g: usize, units: f64| if w.config.scale.is_some() { crate::real::goods(&w.config, g, units) } else { crate::real::compact(units) };
         let all = year.goods.iter().zip(&w.config.goods).map(|(x, g)| x.0 * g.bulk).sum::<f64>();
         let all = if w.config.scale.is_some() { crate::real::load(&w.config, all) } else { format!("{} units", crate::real::compact(year.units())) };
-        ui.label(format!("{all} delivered, worth {} coin.", crate::real::compact(year.value())));
+        ui.label(format!("{all} delivered, worth {}.", crate::real::money(&w.config, year.value())));
         ui.add_space(6.0);
         ui.strong("Goods");
         let mut goods: Vec<usize> = (0..year.goods.len()).filter(|&g| year.goods[g].0 > 0.0).collect();
@@ -178,7 +178,7 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
                     *good = g;
                 }
                 ui.label(delivered(g, year.goods[g].0));
-                ui.label(crate::real::compact(year.goods[g].1));
+                ui.label(crate::real::sum(&w.config, year.goods[g].1));
                 ui.end_row();
             }
         });
@@ -196,8 +196,8 @@ pub fn trade_window(ctx: &egui::Context, open: &mut bool, w: &World, ledger: &Le
                 if ui.selectable_label(*town == s, &w.settlements[s].name).clicked() {
                     *town = s;
                 }
-                ui.label(crate::real::compact(sent));
-                ui.label(crate::real::compact(got));
+                ui.label(crate::real::sum(&w.config, sent));
+                ui.label(crate::real::sum(&w.config, got));
                 ui.label(if got > 0.0 { format!("{:.2}", sent / got) } else { "all sales".into() });
                 ui.end_row();
             }

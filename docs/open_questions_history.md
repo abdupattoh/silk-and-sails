@@ -53,6 +53,21 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-117 (Inflation)
+
+v0.30.520. The owner: "Consider inflation... Mark as question if we don't include it rn". Considered, and left out for now. Means of ten years, 1700 = 1 [ref: boe-millennium, sheet A47]:
+
+| | 1500 | 1600 | 1650 | 1725 | 1750 | 1775 | 1800 | 1810 | 1830 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Prices | 0.20 | 0.78 | 1.11 | 0.88 | 0.88 | 1.19 | 1.77 | 2.14 | 1.59 | 1.61 | 1.80 |
+| Wages | 0.32 | 0.68 | 0.94 | 1.04 | 1.13 | 1.31 | 1.94 | 2.59 | 2.56 | 2.77 | 3.48 |
+
+**Three things go by the name.** 1. *What is shown:* pounds of the day are our coin times the first row. Easy, and no more than a label. 2. *Prices that rise from within:* our coin is struck to match people, so as more is made for each, prices fall. England's rose from 1750 to 1810, with more coin, notes and, from 1797 to 1821, paper not payable in gold. 3. *Who gains and loses:* rents fixed for years, debts, and wages that lag. That is the part that could move hunger about 1800 and rents before 1640, and it needs the second first.
+
+**From 1700 to 1750 there was hardly any,** so the work in hand does not wait for it. From 1790 on, and for a world that opens in 1400 or 1600, it matters.
+
+**Found on the way:** England had 10.75 million pounds of coin in 1700 [ref: boe-millennium, sheet A22], or 1,850 of our coin for a hundred people. Ours hold 309, and 225 with D-159 (What goods cost in 1700). About half of that is that ours earn less, the rest that our coin goes round faster (Q-110 (Where the coin goes): 24 days of income for 57). How fast prices would answer more coin is not known here.
+
 ### Q-116 (What a coin is worth)
 
 v0.30.519. The owner: "do we need to be careful with units of money? Move from coin to pounds in England? Note to manage other currencies later for other regions in roadmap?" Yes to all three. **Where 25.8 pence comes from:** the cloth England sent abroad about 1700 set equal to 113 pieces at 147 coin (`z_trade_of_1700.toml`); it was never checked against another price.

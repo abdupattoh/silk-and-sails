@@ -366,8 +366,9 @@ fn stories(ui: &mut egui::Ui, w: &World, town: Option<usize>, good: usize, from:
     lines(ui, "people changed", series);
 
     let name = &w.config.goods[good].name;
-    ui.label(format!("Price of {name} across the towns (pick the good under Controls)"));
-    let price = |i: usize| snaps.iter().filter_map(|s| Some([at(s.day), crate::real::price(&w.config, good, s.price.get(good)?[i])])).collect::<Vec<_>>();
+    let (shown, coins) = crate::real::drawn(&w.config, true);
+    ui.label(format!("Price of {name} across the towns, {coins} a {} (pick the good under Controls)", crate::real::priced(&w.config, good)));
+    let price = |i: usize| snaps.iter().filter_map(|s| Some([at(s.day), shown * crate::real::price(&w.config, good, s.price.get(good)?[i])])).collect::<Vec<_>>();
     lines(ui, "price spread", vec![("expensive tenth".to_string(), hex(SERIES[5]), price(2)), ("mean".to_string(), ink, price(1)), ("cheap tenth".to_string(), hex(SERIES[0]), price(0))]);
 
     // Only where there is more than one way to make a thing.
@@ -701,26 +702,26 @@ fn cards_of(w: &World, ledger: &Ledger, seen: &Seen, town: Option<usize>, good: 
             title: "Market swings",
             headline: format!("{swing:.0}% a day"),
             status: format!("{}: {:.1}x between cheap and expensive towns", c.goods[good].name, high / low.max(1e-9)),
-            rows: [row("Mean price", format!("{:.1} a {}", crate::real::price(c, good, mean_price), crate::real::priced(c, good))), row("Towns compared", prices.len().to_string()), row("Scarce", if scarce.is_empty() { "nothing".into() } else { scarce.join(", ") })],
+            rows: [row("Mean price", crate::real::priced_at(c, good, mean_price)), row("Towns compared", prices.len().to_string()), row("Scarce", if scarce.is_empty() { "nothing".into() } else { scarce.join(", ") })],
             line: w.history.iter().filter_map(|d| d.price.get(town.unwrap_or(0)).map(|p| p[good])).collect(),
         },
         Card {
             title: CARGO,
             headline: format!("{} a day", if c.scale.is_some() { crate::real::load(c, ledger.bulk_a_day(c)) } else { compact(ledger.units_a_day()) }),
             status: format!("loaded holds {:.0}% full", 100.0 * held / room.max(1e-9)),
-            rows: [row("Loaded traders", compact(moving)), row("Turned away today", turned.to_string()), row("Value a day", ledger.daily_values().last().map_or("-".into(), compact))],
+            rows: [row("Loaded traders", compact(moving)), row("Turned away today", turned.to_string()), row("Value a day", ledger.daily_values().last().map_or("-".into(), |x| crate::real::sum(c, x)))],
             line: ledger.daily_values().collect(),
         },
         Card {
             title: "Built wealth",
-            headline: compact(built),
+            headline: crate::real::sum(c, built),
             status: since(built, then.real_capital(), seen.young),
-            rows: [row("Goods and tools", compact(now.capital[0])), row("Houses", compact(now.capital[1])), row("Vehicles and works", compact(now.capital[2] + now.capital[3]))],
+            rows: [row("Goods and tools", crate::real::sum(c, now.capital[0])), row("Houses", crate::real::sum(c, now.capital[1])), row("Vehicles and works", crate::real::sum(c, now.capital[2] + now.capital[3]))],
             line: kept(&|t| t.real_capital()),
         },
         Card {
             title: "Where coin sits",
-            headline: compact(coin),
+            headline: crate::real::sum(c, coin),
             status: if town.is_none() { format!("owners {:.0}%, households' Gini {:.2}", share(1), seen.gini) } else { format!("owners {:.0}%", share(1)) },
             rows: [row("Workers", percent(share(0))), row("Lords and traders", percent(share(2) + share(3))), row("Markets and shops", percent(share(4)))],
             line: kept(&|t| t.coin.iter().sum()),
@@ -815,10 +816,10 @@ fn by_town(ui: &mut egui::Ui, w: &World) -> Option<usize> {
     let mut open = None;
     ui.collapsing("Break down by town", |ui| {
         egui::Grid::new("by town").striped(true).show(ui, |ui| {
-            let (head_coin, per) = crate::real::coin_head(&w.config);
-            for head in ["town".into(), "people".into(), "food met".into(), format!("coin a head{per}"), "workshops".into(), "upgrades".into()] {
+            let (_, per) = crate::real::coin_head(&w.config);
+            for head in ["town".into(), "people".into(), "food met".into(), format!("coin{per}"), "workshops".into(), "upgrades".into()] {
                 let head: String = head;
-                ui.strong(head.replace("a head per 100", "per 100 people"));
+                ui.strong(head.replace("per 100", "per 100 people"));
             }
             ui.end_row();
             for (s, t) in w.settlements.iter().enumerate().filter(|(_, t)| t.population > 0) {
@@ -827,7 +828,7 @@ fn by_town(ui: &mut egui::Ui, w: &World) -> Option<usize> {
                 }
                 ui.label(crate::real::people(&w.config, t.population.into()));
                 ui.label(format!("{:.0}%", t.fed * 100.0));
-                ui.label(format!("{:.0}", head_coin * t.household_cash / f64::from(t.population)));
+                ui.label(crate::real::head(&w.config, t.household_cash / f64::from(t.population), 0));
                 ui.label(format!("{}", t.sites.len()));
                 ui.label(format!("{}", t.sites.iter().map(|x| x.tech()).sum::<usize>()));
                 ui.end_row();
@@ -983,8 +984,9 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
     let named = |names: &[&str], colors: &[&str]| names.iter().zip(colors).map(|(n, c)| (n.to_string(), hex(c))).collect();
     let workforce = |t: &Tally, k: usize| t.sectors[k] / t.sectors.iter().sum::<f64>().max(1.0) * 100.0;
     let fed = |t: &Tally| t.fed() * 100.0;
-    let coin = |t: &Tally, k: usize| t.coin[k];
-    let capital = |t: &Tally| t.real_capital();
+    let (shown, coins) = crate::real::drawn(&w.config, false);
+    let coin = |t: &Tally, k: usize| t.coin[k] * shown;
+    let capital = |t: &Tally| t.real_capital() * shown;
     let each = crate::real::each(&w.config);
     let meals = |t: &Tally, k: usize| t.meals[k] * each;
     if let (Some(a), Some(b)) = (seen.bars.first(), seen.bars.last()) {
@@ -998,6 +1000,8 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
     let hold = |t: &Tally, _: usize| 100.0 * t.hold_used / t.hold_room.max(1e-9);
     let turned = |t: &Tally, _: usize| f64::from(t.turned_away);
     let traded = |t: &Tally, k: usize| [t.internal, t.exported, t.imported][k] * tonnes;
+    let held = format!("Where the {} sits", if coins == "coin" { "coin".into() } else { format!("money ({coins})") });
+    let wealth = format!("Built wealth: stock, houses, ships and works ({coins})");
     let stacks = [
         Stack {
             id: "work",
@@ -1018,7 +1022,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
         Stack {
             id: "coin",
             unit: "",
-            title: "Where the coin sits",
+            title: &held,
             parts: named(&HOLDERS, &SERIES),
             value: &coin,
             line: built_line.then_some(("built wealth", &capital as &dyn Fn(&Tally) -> f64)),
@@ -1026,7 +1030,7 @@ fn charts(ui: &mut egui::Ui, w: &World, seen: &Seen, sections: &mut [bool; SECTI
         Stack {
             id: "capital",
             unit: "",
-            title: "Built wealth: stock, houses, ships and works",
+            title: &wealth,
             parts: named(&CAPITAL, &SERIES),
             value: &built,
             line: None,

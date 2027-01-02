@@ -29,6 +29,11 @@ since = "v0.30.275"
 why = "D-026"
 
 [[setting]]
+key = "scale.pence_per_coin"
+since = "v0.30.520"
+why = "D-160"
+
+[[setting]]
 key = "labour.free_craft_scale"
 since = "v0.30.289"
 why = "D-026"

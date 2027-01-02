@@ -254,7 +254,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 real::price(&w.config, good, w.price(town, good)),
                 real::priced(&w.config, good)
             ));
-            ui.label(format!("{}; household coin {}", crate::market_purse(s.market_cash), crate::real::coin(s.household_cash)));
+            ui.label(format!("{}; household coin {}", crate::market_purse(&w.config, s.market_cash), real::sum(&w.config, s.household_cash)));
             fixed(ui, "A market short of coin buys on its merchants' book credit, and pays less for what it is offered the deeper it is in.".to_string());
             fixed(ui, format!("households start with {HOUSEHOLD_CASH_PER_HEAD} coin a head."));
             ui.weak("All of these are set in the pack, and apply at once. Aims are worked out again as towns are reviewed.");
@@ -320,9 +320,9 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                         }
                         let output = w.config.good_index(&r.output).unwrap_or(0);
                         ui.label(format!("{} / {}", real::goods(&w.config, output, site.made), real::goods(&w.config, output, site.capacity)));
-                        ui.label(format!("{:.1} a {}", real::price(&w.config, output, price(&r.output)), real::priced(&w.config, output)));
-                        ui.label(format!("{cost:.1}"));
-                        ui.label(crate::real::coin(site.cash));
+                        ui.label(real::priced_at(&w.config, output, price(&r.output)));
+                        ui.label(if w.config.scale.is_some_and(|s| s.pence_per_coin.is_some()) { real::sum(&w.config, cost) } else { format!("{cost:.1}") });
+                        ui.label(real::sum(&w.config, site.cash));
                         ui.label(r.kit.as_ref().map_or_else(String::new, |_| format!("{:.0}%", w.equipped(town, k) * 100.0)));
                         ui.label(w.deposit_left(town, site.recipe).map_or_else(String::new, |x| format!("{:.0}%", x * 100.0)));
                         ui.end_row();
@@ -362,18 +362,16 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             for tier in &w.config.tiers {
                 ui.label(format!("{}: {:.0}% of people, {} x the means", tier.name, tier.share * 100.0, tier.means));
             }
-            let (coin, per) = real::coin_head(&w.config);
-            let per = if per.is_empty() { " a head" } else { per };
             let many = |n: f64| real::people(&w.config, n);
             for (k, group) in s.groups.iter().enumerate() {
                 let (called, _) = w.trade(town, k);
                 if w.owners(town) == Some(k) {
-                    ui.label(format!("{called}, who own: {} people, {:.0} coin{per}", many(group.people), coin * group.purse / group.people.max(1.0)));
+                    ui.label(format!("{called}, who own: {} people, {}", many(group.people), real::head_named(&w.config, group.purse / group.people.max(1.0), 0, "")));
                 } else if k < s.sites.len() {
-                    ui.label(format!("{called}: {} people, room for {}, earning {:.1} a day{per}", many(group.people), many(w.places(town, k)), coin * group.earns));
+                    ui.label(format!("{called}: {} people, room for {}, earning {}", many(group.people), many(w.places(town, k)), real::head_named(&w.config, group.earns, 1, " a day")));
                 } else {
                     let i = k - s.sites.len();
-                    ui.label(format!("{called}: {} people, {} busy, earning {:.1} a day{per}", many(group.people), many(w.serving(town, i)), coin * group.earns));
+                    ui.label(format!("{called}: {} people, {} busy, earning {}", many(group.people), many(w.serving(town, i)), real::head_named(&w.config, group.earns, 1, " a day")));
                 }
             }
             let l = &mut w.config.labour;
@@ -406,9 +404,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             let p = &w.config.people;
             now(ui, &format!("From {name} now"));
             let each = s.household_cash / people.max(1.0);
-            let (coin, per) = real::coin_head(&w.config);
-            let per = if per.is_empty() { " a head" } else { per };
-            ui.label(format!("Comfort {:.0}%; households have about {:.0} coin{per}", s.comfort * 100.0, coin * each));
+            ui.label(format!("Comfort {:.0}%; households have about {}", s.comfort * 100.0, real::head_named(&w.config, each, 0, "")));
             if s.population == 0 {
                 ui.label("Nobody lives here.");
             } else if s.comfort >= p.content {
@@ -427,7 +423,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                         p.house_cost
                     };
                     let need = f64::from(route.days) * p.travel_cost_per_day + house / p.house_size;
-                    ui.label(format!("{}: {} days, {:.0}% better fed, needs {:.0} coin{per}", there.name, route.days, gain * 100.0, coin * need));
+                    ui.label(format!("{}: {} days, {:.0}% better fed, needs {}", there.name, route.days, gain * 100.0, real::head_named(&w.config, need, 0, "")));
                     found = true;
                 }
                 if !found {
@@ -462,7 +458,7 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
                 let chance = f.chance * if hungry { f.hungry_times } else { 1.0 };
                 let tries = 365.0 / w.config.people.review_days as f64;
                 ui.label(format!("About {:.0}% chance a year of trying.", 100.0 * (1.0 - (1.0 - chance.min(1.0)).powf(tries))));
-                ui.label(format!("A party would take about {} coin with it.", crate::real::coin(s.household_cash / people * f64::from(f.party))));
+                ui.label(format!("A party would take about {} with it.", real::money(&w.config, s.household_cash / people * f64::from(f.party))));
             }
             ui.label(format!("{} settlements, at most {}", w.settlements.iter().filter(|t| t.outside.is_none()).count(), f.max_towns));
             let f = &mut w.config.founding;
@@ -583,16 +579,16 @@ fn explain(ui: &mut Ui, topic: Topic, w: &mut World, town: usize, good: usize) {
             now(ui, "Lords now");
             for l in &w.lords {
                 ui.label(format!(
-                    "{}: {} coin, keen on {}",
-                    w.settlements[l.seat].name, crate::real::coin(l.purse), w.config.goods[l.favourite].name
+                    "{}: {}, keen on {}",
+                    w.settlements[l.seat].name, real::money(&w.config, l.purse), w.config.goods[l.favourite].name
                 ));
             }
             let paid: f64 = w.settlements.iter().map(|s| s.tax_paid).sum();
             let relief: f64 = w.settlements.iter().map(|s| s.relief_got).sum();
             let here = &w.settlements[town];
-            ui.label(format!("Since the start: {} taxed, {} given as relief", crate::real::coin(paid), crate::real::coin(relief)));
+            ui.label(format!("Since the start: {} taxed, {} given as relief", real::sum(&w.config, paid), real::sum(&w.config, relief)));
             let [to_town, to_lord, to_realm] = here.levies;
-            ui.label(format!("{name}: {} to the town, {} to its lord, {} to the realm, {} received", crate::real::coin(to_town), crate::real::coin(to_lord), crate::real::coin(to_realm), crate::real::coin(here.relief_got)));
+            ui.label(format!("{name}: {} to the town, {} to its lord, {} to the realm, {} received", real::sum(&w.config, to_town), real::sum(&w.config, to_lord), real::sum(&w.config, to_realm), real::sum(&w.config, here.relief_got)));
             let wants: Vec<String> = w.config.elite.goods.iter().filter_map(|(g, &n)| w.config.good_index(g).map(|g| real::named(&w.config, g, n))).collect();
             ui.label(format!("Each lord wants daily: {}", wants.join(", ")));
             let (tax, elite) = (&mut w.config.tax, &mut w.config.elite);

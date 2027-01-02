@@ -17,6 +17,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `market.share_goods_budget` | false | false | false | v0.30.289 | D-026 | Coin short of the whole basket is split across all goods |
 | `market.demand_substitutes` | false | false | false | v0.30.289 | D-026 | A town short of an input also stocks its stand-in |
 | `market.stock_for_hands` | false | false | false | v0.30.275 | D-026 | Markets stock for the hands there are, not only what was made |
+| `scale.pence_per_coin` | none | none | none | v0.30.520 | D-160 | What one coin is worth in pence of its day. Sums on the page are then told in pounds, shillings and pence |
 | `labour.free_craft_scale` | false | false | false | v0.30.289 | D-026 | Owners may grow a landless craft past its share a head |
 | `outside.elastic_supply` | 0.0 | 0.0 | 0.0 | v0.30.345 | D-042 | Markets abroad make or use more a day the further their stock is from its aim (0 = off) |
 | `outside.coin_most` | 2.0 | 2.0 | 2.0 | v0.30.345 | D-042 | Times its credit in coin at which a market abroad stops selling to us |

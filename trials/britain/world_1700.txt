@@ -50,3 +50,4 @@ trials/britain/zm_dear_goods_wait.toml
 trials/britain/zo_moving_counted_alike.toml
 trials/britain/zq_rents_in_london.toml
 trials/britain/zr_shops_keep_what_they_use.toml
+trials/britain/zz_pounds_of_1700.toml

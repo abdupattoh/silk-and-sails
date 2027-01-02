@@ -133,11 +133,11 @@ fn health(share: f32) -> Color32 {
 
 /// "#aabbcc", already checked when the pack was loaded.
 /// What a market has to buy with, or owes on its merchants' books.
-fn market_purse(cash: f64) -> String {
+fn market_purse(c: &sim_core::Config, cash: f64) -> String {
     if cash < 0.0 {
-        format!("Market owes {} coin on its merchants' books", real::coin(-cash))
+        format!("Market owes {} on its merchants' books", real::money(c, -cash))
     } else {
-        format!("Market coin to buy with: {}", real::coin(cash))
+        format!("Market coin to buy with: {}", real::sum(c, cash))
     }
 }
 
@@ -573,7 +573,7 @@ impl App {
     fn crown(&mut self, ui: &mut egui::Ui) {
         let w = &mut self.world;
         let purses: f64 = w.lords.iter().map(|l| l.purse).sum();
-        ui.small(format!("lords hold {} coin", real::coin(purses)));
+        ui.small(format!("lords hold {}", real::money(&w.config, purses)));
         rules::explained(ui.add(Slider::new(&mut w.config.tax.town_rate, 0.0..=0.05).text("town rate, at most")), "tax.town_rate");
         rules::explained(ui.add(Slider::new(&mut w.config.tax.lord_rate, 0.0..=0.02).text("lord's levy")), "tax.lord_rate");
         rules::explained(ui.add(Slider::new(&mut w.config.tax.realm_rate, 0.0..=0.02).text("realm's tax")), "tax.realm_rate");
@@ -822,9 +822,9 @@ impl App {
                 ui.set_max_width((area.width() - 32.0).min(300.0));
                 ui.strong(format!("A {} trader from {}", transport.name, name(t.home)));
                 ui.label(doing);
-                ui.label(format!("{cargo}; {} coin", real::coin(t.cash)));
+                ui.label(format!("{cargo}; {}", real::money(&w.config, t.cash)));
                 for (g, _, paid) in t.lots() {
-                    ui.label(format!("paid {:.1} a {}", real::price(&w.config, g, paid), real::priced(&w.config, g)));
+                    ui.label(format!("paid {}", real::priced_at(&w.config, g, paid)));
                 }
                 let round: Vec<&str> = t.known.iter().map(|k| name(k.0)).collect();
                 ui.label(format!("works among {}", round.join(", ")));

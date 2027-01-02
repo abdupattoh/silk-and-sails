@@ -410,8 +410,7 @@ impl App {
                     format!("{}\ndeserted", t.name)
                 } else {
                     let coin = t.household_cash / f64::from(t.population);
-                    let (times, per) = crate::real::coin_head(&w.config);
-                    format!("{}\n{} people, food {:.0}%, {:.0} coin{per}", t.name, crate::real::people(&w.config, t.population.into()), t.fed * 100.0, coin * times)
+                    format!("{}\n{} people, food {:.0}%, {}", t.name, crate::real::people(&w.config, t.population.into()), t.fed * 100.0, crate::real::head_named(&w.config, coin, 0, ""))
                 };
                 let fed = t.fed.clamp(0.0, 1.0) as f32;
                 let health = if t.outside.is_some() {

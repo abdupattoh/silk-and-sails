@@ -342,6 +342,18 @@ url = "https://ora.ox.ac.uk/objects/uuid:3212cb9a-35d9-43aa-b5c0-02e4d1e58bd0/fi
 read = "full"
 gives = "Table 1: about 1500, 9.0 million acres of ploughland with fallow (12.0 in 1300), and 25.0 of meadow, pasture and common. Table 4: 10.4 days of work an acre on ploughland and 3.9 on all grassland in 1500; 12.2 and 3.8 in 1300, 11.1 and 5.7 in 1700, 16.0 and 10.0 in 1850. Table 12: plants gave 2,733 calories a head a day and animals 664 in 1500, 1,502 and 289 in 1300, 2,624 and 616 in 1700. Table 9: rents and tithes were 37% of farm incomes in 1300, 19% in 1500, 50% in 1700, 46% in 1800 and 45% in 1850. Table 10: rent an acre in shillings, ploughland, pasture and meadow: 0.77, 0.77 and 3.80 in 1300; 0.52, 0.52 and 1.42 in 1500; 8, 15 and 15 in 1700 and 1750; 20, 25 and 25 in 1800; 30.6 for all in 1850. Tables 2 and 6: 12.0 million sheep of 2.0 pounds of wool in 1500. The days are worked out from models of farms, not counted. Broadberry and others have far fewer calories. 'Full' is for the tables and the pages on labour."
 
+[clark-prices]
+cite = "Gregory Clark's prices and wages of England, 1209-1914, as put in order by the Global Price and Income History Group, UC Davis; behind 'The Condition of the Working Class in England, 1209-2004', Journal of Political Economy 113 (2005), and 'The Long March of History', Economic History Review 60 (2007)"
+url = "https://gpih.ucdavis.edu/files/England_1209-1914_(Clark).xls"
+read = "full"
+gives = "Means of 1700-09 in pence: wheat 44.0 a bushel, barley 23.6, oats 17.6; beef 2.97 a pound, butter 5.12, cheese 2.96; salt 160.7 a hundredweight; wool 6.47 a pound; woollen cloth 105.3 and linen 21.5 a yard; shoes 36.8 a pair, a suit 389; iron goods 4.34 and nails 4.40 a pound; coal 149 a ton, in London 215; firewood 186 a ton; port 104 a gallon, sugar 7.8 a pound, tea 266; a farm hand 9.8 a day and a building labourer 11.9. In 1400-09 wheat 8.1, wool 3.4, cloth 31.0, farm hand 3.5. 'Full' is for these columns of the file, not for the two papers."
+
+[allen-london-prices]
+cite = "Robert Allen, prices and wages in London and southern England, 1259-1914, data file at the Global Price and Income History Group, UC Davis"
+url = "https://gpih.ucdavis.edu/files/Allen_London_South_Eng_1259-1914.xlsx"
+read = "full"
+gives = "Means of 1700-09: bread 5.25 pence for 4 pounds; coal 31.5 shillings for 2,968 pounds. 'Full' is for these columns."
+
 [clark-agprice]
 cite = "Gregory Clark, 'The Price History of English Agriculture, 1209-1914', Research in Economic History 22 (2004), 41-124; working paper"
 url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Agprice.pdf"

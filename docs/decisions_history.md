@@ -6,6 +6,34 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-161 (Shipping, in two waves)
+
+v0.30.520. A [review](reviews/2027-01-02-shipping-and-transport.md) the owner sent while D-159 (What goods cost in 1700) was in hand. Every claim about the code was looked up and held. What is not taken as given: days at sea and the size of a port that trades overseas, which have no source we have read, and the gains, which were named without figures.
+
+### D-160 (Sums told in pounds)
+
+v0.30.520. The owner: "do we need to be careful with units of money? Move from coin to pounds in England?" A coin is 25.8 pence, from cloth sent abroad; a hundred craftsmen's day at 45 coin against a labourer's 11.9 pence says 26.4 [ref: clark-prices]. Three sources of error stay on the page until they are mended, and the pounds now show them: in the app usual prices are still of 1400 (D-159 (What goods cost in 1700) is on trial), people hold too little coin, and the pounds are of 1700 in every year (Q-117 (Inflation)). Sliders stay in coin, the world's own unit. Packs of 1400 and 1850 say coin as before.
+
+### D-159 (What goods cost in 1700)
+
+v0.30.520. From Q-116 (What a coin is worth). Nine goods have a price by weight; the rest stay, each for a reason given in the layer. Iron, tools, coal and timber cost 4 to 15 times what England paid, yet their makers earn about what they should, as they make that much too little: nine kilos of coal a miner a day. Price and output must go right together, which is the next step.
+
+Foreseen before the run, then map 1 with R-155's layers, year 7 for prices and hands, year 10 for trade:
+
+| | Before | After | Foreseen | |
+| --- | --- | --- | --- | --- |
+| Grain, of its usual price | 0.6 to 0.8 | 0.7 to 1.1 | 0.8 to 1.3 | near |
+| Wool | 0.4 | 1.8 | 0.8 to 1.3 | **missed: short** |
+| Cloth | 0.4 | 0.5 | - | makers sell under cost of wool |
+| Hands on the land, % | 37.9 | 34.1 | down 3 or more | held |
+| Cloth sent abroad, pieces a day | 111 of 110 asked | 193 of 192 | 150 or more | held |
+| Wine in, of what was asked | 94 of 120 | 84 of 120 | - | worse |
+| Linen and silk inland, coin | 254 | 309 | - | worse |
+| Sent abroad unpaid, coin a day | 4,123 | 3,694 | - | |
+| Hunger: fed, by trade | 0.88 to 1.00 | 0.94 to 1.00 | feared worse | no worse |
+
+One map finds faults and does not judge: R-156 (Prices of 1700) asks eight. Nothing was changed after the run.
+
 ### D-158 (Freight as England paid it)
 
 v0.30.518. Found while looking at D-156 (Foreign ships earn their freight): wine landed for the same coin in Bristol and in Carlisle. The packs' freight is 1.7 pence a ton-mile by road; England paid 10.7 about 1680 and 9.6 in 1830 [ref: cheng-2024, Table 8]. With our own vehicles' costs a barge then comes to 1.5 pence and a cog to 0.4. On map 1 over ten years, with D-157, trade abroad held: wine 94 a day in, linen 59, timber 112 for 129 without. Carriers' own costs by wagon stay at a third of this hire: Q-061 (Is ordered freight too cheap).

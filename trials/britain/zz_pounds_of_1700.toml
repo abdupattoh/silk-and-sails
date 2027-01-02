@@ -1,0 +1,7 @@
+# Sums told in pounds, shillings and pence of 1700 (D-160, Q-116). It changes what the page says and nothing in the world.
+#
+# A coin is 25.8 pence: cloth sent abroad in 1699-1701 was worth 3.045 million pounds [ref: davis-1954] and is so many coin a day in z_trade_of_1700.toml.
+# Wages say the same: a hundred craftsmen's day is 45 coin here, and a building labourer had 11.9 pence in 1700-09 [ref: clark-prices], so 26.4.
+# They are pounds of 1700 in every year: coin does not lose its worth here as it did in England (Q-117).
+[scale]
+pence_per_coin = 25.8

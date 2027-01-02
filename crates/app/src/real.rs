@@ -30,9 +30,93 @@ pub fn compact(x: f64) -> String {
     if text == "0" { text } else { format!("{sign}{text}") }
 }
 
-/// Coin, told as every other figure is.
-pub fn coin(x: f64) -> String {
-    compact(x)
+/// What a coin of this world is worth in pence of its day, where the pack says.
+fn pence(c: &Config) -> Option<f64> {
+    c.scale.and_then(|s| s.pence_per_coin)
+}
+
+/// A sum of money with its name: "£1.2k", "£3 4s", "4s 6d", "3.5d", or so much
+/// "coin" in a pack that gives a coin no worth.
+pub fn money(c: &Config, x: f64) -> String {
+    match pence(c) {
+        Some(p) => sterling(x * p),
+        None => format!("{} coin", compact(x)),
+    }
+}
+
+/// The same under a heading that says coin already.
+pub fn sum(c: &Config, x: f64) -> String {
+    match pence(c) {
+        Some(p) => sterling(x * p),
+        None => compact(x),
+    }
+}
+
+/// Twelve pence to a shilling and twenty shillings to a pound.
+fn sterling(pence: f64) -> String {
+    let sign = if pence < 0.0 { "-" } else { "" };
+    let a = pence.abs();
+    let whole = a.round() as u64;
+    let and = |n: u64, mark: &str| if n > 0 { format!(" {n}{mark}") } else { String::new() };
+    if whole >= 2400 {
+        format!("{sign}£{}", compact(a / 240.0))
+    } else if whole >= 240 {
+        let shillings = (a / 12.0).round() as u64;
+        format!("{sign}£{}{}", shillings / 20, and(shillings % 20, "s"))
+    } else if whole >= 12 {
+        format!("{sign}{}s{}", whole / 12, and(whole % 12, "d"))
+    } else {
+        format!("{}d", compact(pence))
+    }
+}
+
+/// A price with what it is for: "3s 4d a barrel".
+pub fn priced_at(c: &Config, g: usize, unit_price: f64) -> String {
+    format!("{} a {}", asked(c, g, unit_price), priced(c, g))
+}
+
+/// A price for the good's measure, by itself.
+pub fn asked(c: &Config, g: usize, unit_price: f64) -> String {
+    let x = price(c, g, unit_price);
+    match pence(c) {
+        Some(p) => sterling(x * p),
+        None => format!("{x:.1}"),
+    }
+}
+
+/// Over a narrow chart of a good's price: "Grain, s. a barrel".
+pub fn price_title(c: &Config, g: usize) -> String {
+    let name = &c.goods[g].name;
+    match pence(c) {
+        Some(_) => format!("{}{}, s. a {}", name[..1].to_uppercase(), &name[1..], priced(c, g)),
+        None => format!("Price of {}", unit(c, g)),
+    }
+}
+
+/// How a chart draws sums of money: what to multiply coin by, and its name.
+/// Prices go in shillings and what towns hold in pounds.
+pub fn drawn(c: &Config, prices: bool) -> (f64, &'static str) {
+    match pence(c) {
+        Some(p) if prices => (p / 12.0, "shillings"),
+        Some(p) => (p / 240.0, "pounds"),
+        None => (1.0, "coin"),
+    }
+}
+
+/// Money a person holds, earns or needs, given in coin for each one in the
+/// model: of one real person where it is in pounds, else of a hundred.
+pub fn head(c: &Config, x: f64, decimals: usize) -> String {
+    match pence(c) {
+        Some(p) => sterling(x * p / each(c)),
+        None => format!("{:.decimals$}", x * coin_head(c).0),
+    }
+}
+
+/// What follows such a sum in a line of text.
+pub fn head_named(c: &Config, x: f64, decimals: usize, time: &str) -> String {
+    let (_, per) = coin_head(c);
+    let (coin, per) = if pence(c).is_some() { ("", " each") } else { (" coin", if per.is_empty() { " a head" } else { per }) };
+    format!("{}{coin}{time}{per}", head(c, x, decimals))
 }
 
 /// Real people for each one in the model.
@@ -56,7 +140,9 @@ pub fn people(c: &Config, n: f64) -> String {
 
 /// Coin is the model's own, so a sum a head is told for a hundred real people.
 pub fn coin_head(c: &Config) -> (f64, &'static str) {
-    if each(c) > 1.0 {
+    if pence(c).is_some() {
+        (1.0 / each(c), " each")
+    } else if each(c) > 1.0 {
         (100.0 / each(c), " per 100")
     } else {
         (1.0, "")
@@ -186,6 +272,21 @@ mod tests {
         assert_eq!(super::named(&c, g("grain"), 2.0), "1 barrel of grain");
         assert_eq!(super::named(&c, g("grain"), 1.0), "50 kg grain");
         assert_eq!(super::named(&c, g("iron"), 40.0), "2 t iron");
+    }
+
+    #[test]
+    fn sums_are_told_in_pounds_where_a_coin_has_a_worth() {
+        let mut c = sim_core::Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        assert_eq!(super::money(&c, 1240.0), "1.2k coin");
+        assert_eq!(super::head_named(&c, 21.0, 1, " a day"), "21.0 coin a day per 100");
+        c.scale.as_mut().unwrap().pence_per_coin = Some(24.0);
+        // A coin is two shillings.
+        for (coin, told) in [(0.0, "0d"), (0.1, "2.4d"), (0.5, "1s"), (2.25, "4s 6d"), (9.99, "£1"), (32.0, "£3 4s"), (12_400.0, "£1.2k"), (-32.0, "-£3 4s")] {
+            assert_eq!(super::money(&c, coin), told, "{coin}");
+        }
+        assert_eq!(super::head_named(&c, 21.0, 1, " a day"), "5d a day each");
+        let grain = c.good_index("grain").unwrap();
+        assert_eq!(super::priced_at(&c, grain, 3.125), "12s 6d a barrel");
     }
 
     #[test]

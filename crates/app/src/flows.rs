@@ -79,7 +79,7 @@ fn ribbon(w: &World, state: &State, picked: usize, days: u64, from: usize, to: u
 
 fn amount(w: &World, state: &State, a_day: f64) -> String {
     if state.by_value {
-        format!("{} coin a day", real::coin(a_day))
+        format!("{} a day", real::money(&w.config, a_day))
     } else if w.config.scale.is_some() {
         format!("{} t a day", real::compact(a_day))
     } else {
@@ -174,7 +174,7 @@ impl App {
             if pick(ui, !self.flows.by_value, "Tonnes") {
                 self.flows.by_value = false;
             }
-            if pick(ui, self.flows.by_value, "Coin") {
+            if pick(ui, self.flows.by_value, "Worth") {
                 self.flows.by_value = true;
             }
             ui.separator();
