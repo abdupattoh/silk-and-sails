@@ -6,6 +6,28 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-165 (Nobody walks in from the sea)
+
+v0.30.523. Found by the test that a saved world goes on to the last bit, once D-164 (The app trades as England did) was laid on: ways were found anew on loading, with the days at sea added, while the running world had lost those days when its roads were reviewed. Behind it, `Routes::new` let a transport of the land set out from a tile of sea. Only one way, out of the market, so traders never took it, but orders from abroad asked for carriage that way. Every land transport now has no way out of the sea. Counted on maps 1 to 8 and on 1400, the app's: only 1400 had it. Results on 1400 with ordered goods from abroad had some freight from Danzig too cheap.
+
+### D-164 (The app trades as England did)
+
+v0.30.523. From R-151 to R-156, each rule against the same world without it. Two forecasts failed and are kept in view: London was to hold or grow with D-150 (Merchants trade overseas both ways) and lost 0.6 to 1.3 points, and lost 0.9 more with true prices; and goods from abroad were to come to twice their usual price or less, and stand at 2.2 to 2.4 in 1750. **D-154 (Ports abroad are an open edge) was kept though the score fell,** as what it takes away, coin heaping up in England year after year, is known not to have happened. `world_1700_next.txt` now holds D-163 (Smuggled goods and groceries wanted) alone. Worlds already saved keep their own rules.
+
+### D-163 (Smuggled goods and groceries wanted)
+
+v0.30.523. The owner: "Go", on smuggled goods by date, from Q-115 (Smuggled goods). The sums are in the head of the layer. **What turned up:** smuggling was the smaller part. Our people wanted of wine, sugar, tea and tobacco what was brought in about 1700, for ever, while what England kept of them grew two and a half times by 1773 and its people by under a third. So goods offered by date (D-122) could not be sold. Now wants go by the same dates. Map 1, without and with it:
+
+| | 1710 | 1720 | 1730 |
+| --- | --- | --- | --- |
+| Wine and groceries in, units a day | 53, 63 | 78, 95 | 86, 114 |
+| of what was offered | 120, 138 | 127, 165 | 136, 203 |
+| Their price inland, coin | 198, 181 | 189, 187 | 115, 194 |
+| Linen and silk in | 39, 37 | 49, 47 | 55, 48 |
+| Left over from trade, coin a day | 3,246, 3,315 | 3,747, 3,467 | 4,696, 4,297 |
+
+A third more by 1730, and a tenth less left over where half was foreseen. Merchants bring in some 56 to 63% of what is offered, with or without it, though it fetches over three times its usual price here. So amounts on offer are not what holds trade back: question 3 to the [reviewer](reviews/2027-01-02-questions-for-the-reviewer.md). R-157 (Smuggled goods) asks 8 maps.
+
 ### D-162 (No steamers before their time)
 
 v0.30.521. Seen on the Flows page while checking D-160 (Sums told in pounds): "Wakefield to London, by steamer", in 1700. `carriage` and `carrier` looked at every vehicle in the pack; only traders asked its year. `continuous_1400_1870.toml` holds the steamer of 1825, which carries a load over the sea at six tenths of a fluit's cost and nearly twice its speed, and up a river at a quarter of a barge's cost.
@@ -21,7 +43,7 @@ Map 1, tenth year, coming in a day and what is paid inland:
 | Cloth sent abroad | 111 | 111 | 193 | 171 |
 | Bought abroad, coin a day | 9,517 | 9,190 | 9,196 | 8,150 |
 
-Farther from history in most rows, and kept, as the old figures were helped by ships that did not exist. **Which results it touches:** every run over `continuous_1400_1870.toml`, so all of Britain and of 1400 to 1870. Before against after in one run stays fair, as both sides had the fault. The packs of 1400 and 1850 alone are as they were. R-149 (To 1870) was begun before the fix.
+Farther from history in most rows, and kept, as the old figures were helped by ships that did not exist. **On 8 maps it is nearer** (v0.30.523): R-151 (Merchants overseas) with the fault and R-152 (Open ports abroad) without it run the same world, and root mean square goes from 3, 2 and 5% in 1710, 1730 and 1750 to 2, 0 and 2, though goods from abroad stand at 5.5 times usual for 2.8. **Which results it touches:** every run over `continuous_1400_1870.toml`, so all of Britain and of 1400 to 1870. Before against after in one run stays fair, as both sides had the fault. The packs of 1400 and 1850 alone are as they were. R-149 (To 1870) was begun before the fix.
 
 ### D-161 (Shipping, in two waves)
 

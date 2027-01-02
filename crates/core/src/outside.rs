@@ -330,6 +330,26 @@ mod supply_that_answers {
         assert_eq!(on_sale(&mut w, 1404), (false, false));
     }
 
+    /// From one tile off the coast a mule once found its way to every town.
+    #[test]
+    fn nothing_goes_overland_from_a_market_abroad() {
+        let (w, _, _) = abroad(|_| {});
+        let map = &w.map;
+        let shore = |i: usize| map.at(i) == Terrain::Sea && map.neighbours(i).any(|j| map.at(j) != Terrain::Sea && map.at(j) != Terrain::River);
+        let sea = (0..map.width * map.height).find(|&i| shore(i)).unwrap();
+        let mut sites: Vec<usize> = w.settlements.iter().filter(|t| t.outside.is_none()).map(|t| t.tile).collect();
+        sites.push(sea);
+        let last = sites.len() - 1;
+        let mut sails = false;
+        for t in &w.config.transports {
+            let routes = crate::map::Routes::new(map, &sites, t, &w.config.roads, w.config.map.km_per_tile);
+            let any = (0..last).any(|s| routes.get(last, s).is_some() || routes.get(s, last).is_some());
+            assert!(t.quay || !any, "{}", t.name);
+            sails |= any;
+        }
+        assert!(sails);
+    }
+
     #[test]
     fn a_dated_trade_keeps_to_its_amounts_however_many_we_are() {
         let (mut w, s, salt) = abroad(|o| {

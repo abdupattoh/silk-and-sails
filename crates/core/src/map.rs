@@ -505,6 +505,11 @@ impl Routes {
         let mut way = Vec::new();
         let land = (!transport.quay).then(|| map.lands(&steps, &near));
         for &from in sites {
+            if !transport.quay && map.at(from) == Terrain::Sea {
+                // A market abroad lies at sea: nobody walks ashore from it.
+                routes.extend(sites.iter().map(|_| None));
+                continue;
+            }
             // Towns over the water are not waited for.
             let reachable = town.iter().enumerate().filter(|&(to, &town)| town && match &land {
                 Some(land) => to == from || near[from].iter().any(|&j| j != u32::MAX && land[j as usize] != 0 && land[j as usize] == land[to]),

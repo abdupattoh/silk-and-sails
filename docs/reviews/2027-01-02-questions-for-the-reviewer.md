@@ -17,7 +17,7 @@ Cotton mills and owners who build elsewhere (D-151, D-148) are built and not yet
 **3. Why are goods from abroad still so dear?** Linen inland costs 3.1 times its usual price on one map with every new rule on, wine 4. In R-149, without those rules, it is 5.3 times. D-157 (Merchants undercut each other) was to end this.
 *Wanted:* a read of `merchants.rs`: `merchants`, `rival`, `warehouse_price`, `order_abroad`, `cheapest_abroad`. Two suspects: sales are held to the coin the market has that day (`for_coin`), and `order_abroad` runs only when `gains` holds, which looks at today's price.
 
-**4. Hunt for faults like the steamer.** Ordered goods went by steamers of 1825 in 1700, as `carriage` never asked a vehicle's year: D-162 (No steamers before their time). No test caught it; it was seen on the map.
+**4. Hunt for faults like the steamer.** (A second one is found since, v0.30.523: D-165 (Nobody walks in from the sea).) Ordered goods went by steamers of 1825 in 1700, as `carriage` never asked a vehicle's year: D-162 (No steamers before their time). No test caught it; it was seen on the map.
 *Wanted:* every other place where something dated, or not yet built, is used too early: works, upgrades, recipes, offers abroad, stations, canals. File, line, and a test that fails today. Code only; this needs no history.
 
 **5. Coasters who know the large ports.** Your own finding 3a. *Wanted:* a patch to `beats` in `opening.rs`, and to where `beats` is made again when a town is founded.

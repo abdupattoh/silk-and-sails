@@ -19,7 +19,7 @@ until they stand. The [plan in full](reviews/2027-01-01-model-for-1700-1913.md),
 | 3 Town and country | scattered trades and town trades told apart in each district | towns hold 15 to 19% in 1700 and 19 to 23 in 1750, with no list of towns | **built** (D-130 (Villages told from their town)): 16% in 1710, with no list (R-123); 1750 to do |
 | 4 Moving | the young go where they hope to earn more; some go home, some abroad; arrivals start as labourers | London grows by incomers; the land loses hands in good years | **done:** towns and people as in history with D-141 (Moving counted alike) and London's rents (R-140) |
 | 5 The rest of London | rents spent there; stores and loads in place on the first day | 10 to 12% of people, 1700 to 1750 | **begun:** rents in London (D-143 (Rents spent in London)): 9.3 to 9.9% (R-140). Stores on the first day would not help, as what runs out is not brought again (`examples/first_days.rs`). More ships and named ports were tried and failed (R-145, R-146) |
-| 6 Capital and factories | **begun:** owners build elsewhere (D-148), on the queue; merchants who trade overseas both ways (D-150), which brings sea trade near history on one map; ports abroad as an open edge (D-154) with wars by date (D-155); cotton mills (D-151) with new gear (D-153) and wants at home (D-152). merchants who undercut each other (D-157), true freight (D-158). Left: R-151 to R-155, usual prices of 1700 (D-159, R-156), then coal, iron and timber (Q-116), smuggled goods (Q-115), inflation if wanted (Q-117), [shipping](reviews/2027-01-02-shipping-and-transport.md): goods sent on, coasters who know the large ports, overseas trade from real ports; other trade to 1870, canals and railways | the stop rule below | |
+| 6 Capital and factories | **begun:** owners build elsewhere (D-148), on the queue; merchants who trade overseas both ways (D-150), which brings sea trade near history on one map; ports abroad as an open edge (D-154) with wars by date (D-155); cotton mills (D-151) with new gear (D-153) and wants at home (D-152). merchants who undercut each other (D-157), true freight (D-158). All five are in the app (D-164 (The app trades as England did)). Left: smuggled goods (R-157); coal, iron and timber (Q-116); goods sent on again; coasters who know the large ports and overseas trade from real ports ([shipping](reviews/2027-01-02-shipping-and-transport.md)); why merchants bring half of what is offered; London, 8.6% in 1750; inflation if wanted (Q-117); other trade to 1870, canals and railways | the stop rule below | |
 | 7 After 1870 | small families, grain from America, steel, electric motors, clerks | ranges to 1911 from the Bank's workbook ([guide](reviews/2027-01-01-sourcing-1700-1913.md)) | |
 
 **In the app** once parts 1 and 2 hold together. **No new goods** until part 4 is done.
@@ -60,6 +60,9 @@ Not started, or stopped part way. The old roadmap has each in full.
 - **The Age of Sail,** 1450 to 1820: `trials/age_of_sail.toml` has the fluit, canals and naval stores.
   Left: judge it, a colonial good, patrols and convoys, and their pictures.
 - **After 1913:** benchmarks to 2000, later farming.
+- **Smuggling seen and set** (asked for by the owner, 2 January 2027, no hurry), after R-157: a graph of smuggled
+  goods by year beside history's estimates, in pounds, with their share of all brought in; and a setting for how
+  much is smuggled. Needs smuggled goods counted apart from honest ones; duties would come next (Q-115 (Smuggled goods)).
 - **Other money:** guilders, livres or marks for each region, as pounds for England (Q-116 (What a coin is worth)).
 - **Beyond coastal Europe:** W1 archipelagos and water first, W2 air, W3 outside markets by land
   and air, W4 service cities.
