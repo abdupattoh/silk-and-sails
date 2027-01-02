@@ -121,6 +121,7 @@ impl World {
             taken: Vec::new(),
             offtake: Vec::new(),
             abroad_only: Vec::new(),
+            fetches: Vec::new(),
             opening_money: carried,
             market_float: self.config.market.market_coin_per_head * movers,
             // The new market starts on credit.

@@ -1,0 +1,21 @@
+# No market abroad has a purse that runs dry (D-121 (No purse for Amsterdam), D-150). Lay over zu_merchants_trade_overseas.toml.
+#
+# The owner asked for it, and no source has a limit on what Amsterdam would pay [ref: munro-dutch, pages 31 to 33]. It failed in R-110 and R-112 as
+# coin in the country doubled in seven years: England sold without end and bought little. Now neither side can pass the amounts of the day.
+# Map 1: coin for each head of a hundred was 1,079 in 1710 and 422 in 1720, for 401 and 412 with purses; cloth fetched 148 abroad in 1720, for some 88,
+# where true exports of woollens came to about 143 a unit [ref: boe-millennium, sheet A38].
+#
+# Set before any run of several maps (D-060). Foreseen: in 1710 prices at home up by half or more and hunger with them; by 1750 coin for each head within a
+# fifth of what purses give, goods from abroad at 2.5 times usual or less, other needs up by 3 points or more.
+# What would change our minds: coin still rising from 1730 to 1750, or hunger above 0.3 in 1730.
+[[outside]]
+name = "Danzig & Stockholm"
+settles = true
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+settles = true
+
+[[outside]]
+name = "Lisbon & the Indies"
+settles = true

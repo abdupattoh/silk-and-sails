@@ -406,6 +406,7 @@ impl World {
                     taken: Vec::new(),
                     offtake: Vec::new(),
                     abroad_only: Vec::new(),
+            fetches: Vec::new(),
                     market_float: float,
                     market_cash: float,
                     household_cash: households,

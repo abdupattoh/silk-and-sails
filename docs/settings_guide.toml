@@ -2371,3 +2371,29 @@ basis = "broad"
 what = "Year in which that trade ends there. 0: never."
 stands_for = "Old trades that war, tariffs or new rivals closed."
 basis = "broad"
+
+["provision.export.consigns"]
+what = "Merchants of the ports buy what lies on the quay and send it over the sea on their own account, and are paid when it lands."
+stands_for = "Cargoes belonged to merchants, who hired the hold and waited for their money. A captain with a purse was the small end of the trade."
+higher = "On: far more goes abroad, dear goods above all."
+refs = ["earle-1989, Table 4.6", "chapman-1990"]
+basis = "broad"
+
+["market.abroad_settles_together"]
+what = "The markets abroad share their coin among themselves every day."
+stands_for = "Debts passed on in merchants' books, and bills on Amsterdam: what the Baltic earned by England could pay for cloth in Germany."
+higher = "On: trade runs on while the whole of it balances, though one market sells us more than it buys."
+refs = ["gagie-2026"]
+basis = "broad"
+
+["market.abroad_sells_its_own"]
+what = "A market abroad sells only what is cheaper there than here, and never what it came to buy."
+stands_for = "Nobody shipped English grain to Rotterdam to ship it home again."
+higher = "On: no good goes both ways."
+basis = "guess"
+
+["market.makers_sell_abroad"]
+what = "Where nobody uses what is made, its price follows what it fetches over the sea, less carriage and the merchant's share, in place of stopping at makers_price."
+stands_for = "Manchester made muslins for people its weavers would never meet."
+higher = "On: a trade can live by export alone."
+basis = "broad"

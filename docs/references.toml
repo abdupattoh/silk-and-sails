@@ -745,3 +745,34 @@ cite = "John Hatcher, Plague, Population and the English Economy 1348-1530 (Lond
 read = "unseen"
 gives = "Nothing yet."
 wanted = "How often and how widely plague struck from 1400 to 1530, before parish registers, for Q-098"
+
+[gagie-2026]
+cite = "David Gagie, paper for new researchers on English merchants in the Baltic trade, 1670 to 1740, from a University of York thesis, Economic History Society (2026)"
+url = "https://ehs.org.uk/wp-content/uploads/gravity_forms/81-6d02190d1772a958e3a611aef29300f0/2026/01/NR2A-Gagie.pdf"
+read = "summary"
+gives = "Payments were mostly settled by passing on debts held in merchants' current accounts with one another, rather than in coin; bills of exchange ordered such transfers. From a search summary, its site being blocked here."
+
+[chapman-1990]
+cite = "Stanley Chapman on British exporting houses of the nineteenth century (1990), title not seen"
+read = "summary"
+gives = "Trade passed from the merchants of the eighteenth century to commission agents financed by merchant banks, and slowly to makers who were merchants too. From a search summary."
+wanted = "How much of cotton exports went on consignment, and what was advanced on it"
+
+[crafts-wolf-2014]
+cite = "Nicholas Crafts and Nikolaus Wolf, 'The Location of the UK Cotton Textiles Industry in 1838: a Quantitative Analysis', Journal of Economic History 74 (2014), 1103-1139"
+url = "https://repec.cepr.org/repec/cpr/ceprdp/DP9626.pdf"
+read = "unseen"
+gives = "Why mills gathered in Lancashire: water power, coal, markets and what had been built. Only its abstract was seen, in a search."
+wanted = "What each of these counted for, and the share of hands in Lancashire"
+
+[price-1961]
+cite = "Jacob M. Price, 'Multilateralism and/or Bilateralism: The Settlement of British Trade Balances with the North, c. 1700', Economic History Review 14 (1961)"
+read = "unseen"
+gives = "How England paid for what it bought of the Baltic beyond what it sold there."
+wanted = "The share settled through Amsterdam, and in coin"
+
+[davis-1979]
+cite = "Ralph Davis, The Industrial Revolution and British Overseas Trade (1979)"
+read = "unseen"
+gives = "Exports and imports by good and by region, 1784 to 1856, at true prices. The Bank's sheet A39 has its totals."
+wanted = "The tables by good and by region"

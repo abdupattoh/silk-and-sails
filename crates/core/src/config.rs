@@ -1104,6 +1104,11 @@ pub struct Export {
     /// dear price of a rich port.
     #[serde(default)]
     pub quay_prices: bool,
+    /// Ports send what they have gathered over the sea on their own account,
+    /// pay its freight, and are paid when it lands. Otherwise it waits for a
+    /// captain with the coin to buy it.
+    #[serde(default)]
+    pub consigns: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -1763,6 +1768,24 @@ pub struct Market {
     /// stand in for it.
     #[serde(default)]
     pub demand_substitutes: bool,
+    /// Where a good is made that nobody there uses, its price may rise to what
+    /// it fetches over the sea, less the merchant's share and the carriage to
+    /// the port, and the market holds a month of its making for the merchants.
+    /// Without it, such a price stops at `makers_price`.
+    #[serde(default)]
+    pub makers_sell_abroad: bool,
+    /// A market abroad sells only what it has cheaper than here, those goods
+    /// with a price under 1 in the pack. What it came to buy it gets from us
+    /// alone, uses up at its `daily`, and pays the pack's price for, never
+    /// more. Otherwise it sells back whatever it holds, and fills its own
+    /// stock if we do not.
+    #[serde(default)]
+    pub abroad_sells_its_own: bool,
+    /// The markets abroad settle with one another every day, so that what one
+    /// gains by us can pay for what another buys. Otherwise each has a purse
+    /// of its own.
+    #[serde(default)]
+    pub abroad_settles_together: bool,
     /// What traders take out of a town counts as demand there, averaged over
     /// this many days. 0 leaves it out.
     #[serde(default)]

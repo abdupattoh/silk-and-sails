@@ -56,7 +56,7 @@ impl World {
                 // pay to bring are never dear against what they have lately cost.
                 let gains = rules.from_abroad && self.cheapest_abroad(s, g, rules.freight).is_some_and(|x| x.0 * rules.sell_above < price);
                 if gains && (self.day + s as u64).is_multiple_of(rules.order_days) {
-                    self.order_abroad(s, g, daily * rules.cargo_days - held);
+                    self.order_abroad(s, g, daily, daily * rules.cargo_days - held);
                 }
                 if price < usual * rules.buy_below && (rules.buy_above_target <= 0.0 || on_sale > aim * rules.buy_above_target) {
                     let room = (daily * (rules.hold_days + self.built(s, |w| w.stock_days)) - held).max(0.0);
@@ -105,11 +105,12 @@ impl World {
     }
 
     /// Has an agent abroad buy a cargo and send it, for coin in hand or on what
-    /// credit the merchants have.
-    fn order_abroad(&mut self, to: usize, g: usize, wanted: f64) {
+    /// credit the merchants have. What is used while it is at sea, `daily`, is
+    /// ordered on top of what is `wanted`, or the quay runs bare before it lands.
+    fn order_abroad(&mut self, to: usize, g: usize, daily: f64, wanted: f64) {
         let Some((rate, credit)) = self.config.merchants.as_ref().map(|m| (m.freight, m.trade_credit)) else { return };
         let Some((_, from, carry, days)) = self.cheapest_abroad(to, g, rate) else { return };
-        let wanted = (wanted - self.coming(to, g)).min(self.for_sale(from, g));
+        let wanted = (wanted + daily * f64::from(days) - self.coming(to, g)).min(self.for_sale(from, g));
         let m = &self.settlements[to].merchants;
         let (cash, freight) = ((m.cash + credit * m.stake).max(0.0), carry * self.config.goods[g].bulk);
         // So much that the freight can be paid as well.
@@ -199,16 +200,87 @@ mod tests {
         w.settlements[s].household_cash -= 1000.0;
         w.settlements[s].merchants = super::Merchants { cash: 1000.0, stock: vec![0.0; w.config.goods.len()], usual: vec![1.0; w.config.goods.len()], stake: 1000.0 };
         let coin = w.total_money();
-        w.order_abroad(s, g, 5.0);
+        w.order_abroad(s, g, 0.0, 5.0);
         assert!(w.coming(s, g) > 0.0 && w.settlements[s].merchants.cash >= 0.0);
         assert!((w.total_money() - coin).abs() < 1e-6);
         // With no coin left they order on credit, and no further than it goes.
         w.config.merchants.as_mut().unwrap().trade_credit = 2.0;
         let more = w.coming(s, g);
-        w.order_abroad(s, g, 1e9);
+        w.order_abroad(s, g, 0.0, 1e9);
         assert!(w.coming(s, g) > more && w.settlements[s].merchants.cash >= -2000.0 - 1e-6);
         // Nobody lives abroad to spend what the freight cost.
         assert!(w.settlements.iter().filter(|t| t.outside.is_some()).all(|t| t.household_cash == 0.0));
         assert!((w.total_money() - coin).abs() < 1e-6);
+    }
+}
+
+#[cfg(test)]
+mod over_the_sea {
+    use crate::{Config, World};
+
+    fn world() -> World {
+        let mut c = Config::parse(include_str!("../../../packs/northern_1400.toml")).unwrap();
+        c.labour.settle_days = 0;
+        c.market.abroad_sells_its_own = true;
+        c.market.cargoes_travel = false;
+        c.provision.as_mut().unwrap().export.as_mut().unwrap().consigns = true;
+        World::new(c)
+    }
+
+    #[test]
+    fn merchants_send_cargoes_and_are_paid_when_they_land() {
+        let mut w = world();
+        let wool = w.config.good_index("wool").unwrap();
+        let port = (0..w.settlements.len()).find(|&s| w.exports(s)).unwrap();
+        let abroad = (0..w.settlements.len()).find(|&o| w.abroad_buys(o, wool)).expect("a market that buys wool");
+        let goods = w.config.goods.len();
+        // So full a quay that it goes cheap, and the merchants have coin.
+        w.settlements[port].stock[wool] = 4000.0;
+        w.settlements[abroad].stock[wool] = 0.0;
+        w.settlements[port].household_cash -= 5000.0;
+        w.settlements[port].merchants = super::Merchants { cash: 5000.0, stock: vec![0.0; goods], usual: vec![1.0; goods], stake: 5000.0 };
+        let coin = w.total_money();
+        for day in 0..w.config.merchants.as_ref().unwrap().order_days {
+            w.day = day;
+            w.consign();
+        }
+        let x = w.shipments.iter().find(|x| x.from == port && x.good == wool).expect("a cargo").clone();
+        assert!(w.settlements[x.to].outside.is_some() && w.abroad_buys(x.to, wool));
+        let (sent, held) = (w.settlements[port].merchants.cash, w.settlements[abroad].stock[wool]);
+        assert!(sent < 5000.0, "the goods and the freight are paid as they leave");
+        w.shipments.retain(|y| y.from == port && y.good == wool);
+        let fees: f64 = w.shipments.iter().map(|x| x.fee).sum();
+        for y in std::mem::take(&mut w.shipments) {
+            w.land(&y);
+        }
+        assert!(w.settlements[port].merchants.cash > sent && w.totals.exported[wool] > 0.0);
+        assert!(w.settlements[abroad].stock[wool] >= held);
+        // Only the freight, which nobody carried here, is gone with the other cargoes' own.
+        assert!(w.total_money() + fees <= coin + 1e-6);
+    }
+
+    #[test]
+    fn a_market_abroad_never_sells_back_what_it_came_to_buy() {
+        let mut w = world();
+        let wool = w.config.good_index("wool").unwrap();
+        let buyer = (0..w.settlements.len()).find(|&o| w.abroad_buys(o, wool)).unwrap();
+        w.settlements[buyer].stock[wool] = 100.0;
+        assert_eq!(w.for_sale(buyer, wool), 0.0);
+        w.config.market.abroad_sells_its_own = false;
+        assert!(w.for_sale(buyer, wool) > 0.0);
+    }
+
+    #[test]
+    fn markets_abroad_share_their_coin_and_make_none() {
+        let mut w = world();
+        w.config.market.abroad_settles_together = true;
+        let far: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_some()).collect();
+        assert!(far.len() > 1);
+        w.settlements[far[0]].market_cash = 0.0;
+        let coin = w.total_money();
+        w.trade_abroad();
+        assert!((w.total_money() - coin).abs() < 1e-6);
+        let level = |s: usize| w.settlements[s].market_cash / w.settlements[s].market_float;
+        assert!(far.iter().all(|&s| (level(s) - level(far[0])).abs() < 1e-9 && level(s) > 0.0));
     }
 }

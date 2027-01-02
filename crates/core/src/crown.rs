@@ -190,11 +190,24 @@ impl World {
                 let r = &self.config.recipes[r];
                 capacity > 0.0 && (r.output == self.config.goods[g].name || r.byproducts.contains_key(&self.config.goods[g].name))
             });
+            // A month of its own making, where that is for the ships, and what a
+            // port gathers for them.
+            let fetches = if self.config.market.makers_sell_abroad && (made || self.exports(s)) && daily <= 0.0 { self.fetches_abroad(s, g) } else { 0.0 };
+            let for_ships = if fetches > 0.0 {
+                let output = |r: usize| self.config.recipes[r].output_id == g;
+                self.settlements[s].sites.iter().filter(|x| output(x.recipe)).map(|x| x.made).sum::<f64>() * stock_days(&self.config, g) + if self.exports(s) { self.export_cargo(g) } else { 0.0 }
+            } else {
+                0.0
+            };
             let town = &mut self.settlements[s];
+            if self.config.market.makers_sell_abroad {
+                town.fetches.resize(self.config.goods.len(), 0.0);
+                town.fetches[g] = fetches;
+            }
             town.daily[g] = daily;
             town.used[g] = daily > 0.0;
             town.made_here[g] = made;
-            town.target[g] = (daily * stock_days(&self.config, g)).max(self.config.market.min_stock);
+            town.target[g] = (daily * stock_days(&self.config, g)).max(self.config.market.min_stock).max(for_ships);
             town.held[g] = daily * (days - stock_days(&self.config, g)).max(0.0) + cargo;
         }
     }

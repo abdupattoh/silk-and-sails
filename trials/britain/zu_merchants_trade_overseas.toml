@@ -1,0 +1,29 @@
+# Merchants own the trade over the sea, both ways (D-150, Q-096, Q-110). Lay over world_1700.txt.
+#
+# Measured first (`examples/sea_trade.rs`, map 1, 1710): wine cost 18 coin abroad and 190 at home, linen and silk 128 and 465, and
+# half of what England bought came in; of iron and timber a tenth. Each captain trades with their own 3,000 to 8,000 coin, which buys a
+# small part of a hold of anything dear. So trade went short whoever wanted what.
+#
+# Here the merchants of the ports have both halves of it, as they had: they order from abroad, and they buy what lies on the
+# quay and send it, on 16.5 times their own stake. In London their trade was 62.56 to 3.80 of cash [ref: earle-1989, Table 4.6].
+# Orders cover what is used while the ship is at sea. Each half failed alone (R-128, R-130 to R-132): orders without exports send coin
+# out, and exports without orders leave the markets abroad with no coin to pay, as they had when it was tried here.
+#
+# abroad_settles_together: merchants paid by passing on debts held in one another's books, more than in coin [ref: gagie-2026].
+# So what the Baltic gained by us could pay what Amsterdam bought. That all of it was shared, each day, is our simplification.
+# abroad_sells_its_own: a market that came to buy grain or cloth never sells it back, uses it up, and pays the price of the day and no more.
+# The dated amounts are what those markets took at that price. When merchants could send past them, cloth fell abroad to 45 coin for 170.
+#
+# Set before any run of several maps (D-060), after map 1 to 1730. Foreseen: in 1750 cloth within a tenth of what was traded; goods from abroad at 3 times their usual price or less, for 5; other needs up by 2 points
+# or more; London level or larger. To fear: the first years, when all credit is drawn at once, and grain dearer for what is sent abroad.
+# What would change our minds: hunger up by half, or the miss from history above 5% in 1750.
+[merchants]
+from_abroad = true
+trade_credit = 16.5
+
+[market]
+abroad_settles_together = true
+abroad_sells_its_own = true
+
+[provision.export]
+consigns = true

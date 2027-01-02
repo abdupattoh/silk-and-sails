@@ -130,6 +130,14 @@ impl World {
 
     /// Puts a cargo in the market, or in the warehouse of those who sent for it.
     pub(crate) fn land(&mut self, x: &Shipment) {
+        if self.settlements[x.to].outside.is_some() {
+            // Sold over the sea for the port that sent it.
+            let paid = self.give(x.to, x.good, x.amount);
+            self.settlements[x.from].merchants.cash += paid;
+            self.totals.exported[x.good] += x.amount;
+            self.moves.push(Move::Delivered { town: x.to, from: x.from, good: x.good, amount: x.amount });
+            return;
+        }
         match self.settlements[x.to].merchants.stock.get_mut(x.good).filter(|_| x.stored) {
             Some(held) => *held += x.amount,
             None if x.tithe => {
@@ -152,8 +160,9 @@ impl World {
         if self.settlements[x.from].outside.is_some() {
             self.totals.ordered_abroad[x.good] += x.amount;
         }
-        let buyer = &mut self.settlements[x.to];
-        if x.stored {
+        let abroad = self.settlements[x.to].outside.is_some();
+        let buyer = &mut self.settlements[if abroad { x.from } else { x.to }];
+        if x.stored || abroad {
             buyer.merchants.cash += x.fee;
         } else {
             buyer.market_cash += x.fee;
@@ -177,7 +186,7 @@ impl World {
     pub(crate) fn export_cargo(&self, g: usize) -> f64 {
         let Some(rules) = self.config.provision.as_ref().and_then(|p| p.export.as_ref()) else { return 0.0 };
         let name = &self.config.goods[g].name;
-        let daily: f64 = self.config.outside.iter().filter_map(|m| m.goods.get(name)).filter(|o| o.price >= 1.0).map(|o| o.a_day(self.year(), 1.0)).sum();
+        let daily: f64 = self.config.outside.iter().filter_map(|m| m.goods.get(name)).filter(|o| o.price >= 1.0 && o.open_in(self.year())).map(|o| o.a_day(self.year(), 1.0)).sum();
         daily * rules.cargo_days / self.harbours().max(1) as f64
     }
 
@@ -213,6 +222,28 @@ impl World {
         (0..self.settlements.len()).filter(|&s| self.exports(s)).count()
     }
 
+    /// What a unit made in a town is worth there to the merchant who ships it,
+    /// against its base price: the best paid over the sea, less his share and
+    /// the carriage to the port he would use.
+    pub(crate) fn fetches_abroad(&self, s: usize, g: usize) -> f64 {
+        let Some(rules) = &self.config.provision else { return 0.0 };
+        // A town just founded has no ways yet.
+        if s >= self.gossip.len() || self.export_cargo(g) <= 0.0 {
+            return 0.0;
+        }
+        let margin = self.config.merchants.as_ref().map_or(1.15, |m| m.sell_above);
+        let paid = self.best_abroad(g) / margin / (2.0 - self.bid());
+        let bulk = self.config.goods[g].bulk;
+        let at_port = |p: usize| if p == s { Some(0.0) } else { self.carriage(p, s, rules.freight).map(|c| c.0 * bulk) };
+        let carriage = (0..self.settlements.len()).filter(|&p| self.exports(p)).filter_map(at_port).fold(f64::INFINITY, f64::min);
+        ((paid - carriage) / self.config.goods[g].base_price).max(0.0)
+    }
+
+    /// The best a good fetches over the sea now, where there is room for more.
+    fn best_abroad(&self, g: usize) -> f64 {
+        (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_some() && self.abroad_room(s, g) > 0.0).map(|s| self.price(s, g) * self.bid()).fold(0.0, f64::max)
+    }
+
     /// Port merchants buy inland what will fetch more over the sea, from towns
     /// with more than their reserve.
     fn gather_cargoes(&mut self) {
@@ -226,7 +257,7 @@ impl World {
             }
             let keep_days = export.keeps(&self.config.goods[g]);
             // The best that is paid for it over the sea.
-            let fetches = (0..self.settlements.len()).filter(|&s| self.settlements[s].outside.is_some() && self.abroad_room(s, g) > 0.0).map(|s| self.price(s, g) * self.bid()).fold(0.0, f64::max);
+            let fetches = self.best_abroad(g);
             for port in 0..self.settlements.len() {
                 if !self.exports(port) {
                     continue;
@@ -240,10 +271,69 @@ impl World {
         }
     }
 
+    /// Merchants of the ports buy what lies on the quay and send it to where it
+    /// brings most over the sea, when that pays for it, its freight and their
+    /// share. They go by the coin and the credit they have, and are paid when
+    /// it lands.
+    pub(crate) fn consign(&mut self) {
+        let Some(rules) = self.config.provision.clone().filter(|p| p.export.as_ref().is_some_and(|e| e.consigns)) else { return };
+        let Some((margin, every, credit)) = self.config.merchants.as_ref().map(|m| (m.sell_above, m.order_days, m.trade_credit)) else { return };
+        let goods: Vec<usize> = (0..self.config.goods.len()).filter(|&g| self.export_cargo(g) > 0.0).collect();
+        let ports: Vec<usize> = (0..self.settlements.len()).filter(|&s| (self.day + s as u64).is_multiple_of(every) && self.exports(s)).collect();
+        let abroad: Vec<usize> = (0..self.settlements.len()).filter(|&o| self.settlements[o].outside.is_some()).collect();
+        for s in ports {
+            for &g in &goods {
+                let bulk = self.config.goods[g].bulk;
+                // Only where it was sold, not where it came from.
+                let abroad: Vec<usize> = abroad.iter().copied().filter(|&o| self.abroad_buys(o, g)).collect();
+                // What a unit brings there with so much more of it landed.
+                let brings = |to: usize, units: f64| {
+                    let (carry, days) = self.carriage(to, s, rules.freight)?;
+                    let mut there = self.report(to);
+                    let mut stocks = there.stocks.to_vec();
+                    stocks[g] += self.coming(to, g);
+                    there.stocks = stocks.into();
+                    let glut = self.glut(to, g, &there, units);
+                    let spot = self.price(to, g) * self.scarcity_at(to, g, there.stocks[g]) / self.scarcity(to, g).max(1e-9);
+                    Some((spot * glut * self.bid() * self.arriving(s, to) - carry * bulk, to, carry * bulk, days))
+                };
+                let Some(most) = abroad.iter().map(|&o| self.to_spare(s, o, g)).reduce(f64::min) else { continue };
+                let most = most.min(self.settlements[s].stock[g]);
+                let asking = self.asking(s, g);
+                let purse = { let m = &self.settlements[s].merchants; m.cash + credit * m.stake };
+                // No more than the market will take at a good price.
+                let room = |o: usize| {
+                    let all = self.abroad_room(o, g);
+                    let all = if self.only_buys(o, g) { all.min(self.settlements[o].target[g] - self.settlements[o].stock[g]) } else { all };
+                    all - self.coming(o, g)
+                };
+                let most = most.min(abroad.iter().map(|&o| room(o)).fold(0.0, f64::max));
+                // All of it, or as much as still pays.
+                let sent = [1.0, 0.5, 0.25].into_iter().find_map(|part| {
+                    let units = most * part;
+                    let best = abroad.iter().filter(|&&o| room(o) >= units).filter_map(|&o| brings(o, units)).max_by(|a, b| a.0.total_cmp(&b.0))?;
+                    (units > 1e-3 && best.0 >= asking * margin).then_some((units, best))
+                });
+                let Some((units, (_, to, freight, days))) = sent else { continue };
+                let units = units.min(purse / (asking + freight).max(1e-9));
+                if units <= 1e-3 {
+                    continue;
+                }
+                let (units, cost) = self.draw(s, g, units, purse - freight * units, true);
+                let fee = freight * units;
+                self.settlements[s].merchants.cash -= cost + fee;
+                let sound = units * (1.0 - self.config.goods[g].spoil).powi(days as i32);
+                self.totals.spoiled[g] += units - sound;
+                self.send(Shipment { from: s, to, good: g, amount: sound, arrives: 0, stored: false, days, fee, by: Carrier::Waiting, tithe: false });
+            }
+        }
+    }
+
     /// Lets each large town order for the days ahead.
     pub(crate) fn provision(&mut self) {
         let Some(rules) = self.config.provision.clone() else { return };
         self.gather_cargoes();
+        self.consign();
         for city in 0..self.settlements.len() {
             let town = &self.settlements[city];
             let short = rules.deficit_below > 0.0 && town.population > 0 && self.own_food_share(city) < rules.deficit_below;

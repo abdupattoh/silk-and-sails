@@ -147,6 +147,10 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `people.births_by_pay_years` | 0, 0 | 0, 0 | 0, 0 | v0.30.467 | D-115 | The years births go by pay; 0 for no beginning or no end |
 | `people.births_by_pay_memory` | 0.0 | 0.0 | 0.0 | v0.30.467 | D-115 | Years over which a town's pay is remembered when people marry |
 | `outside.settles` | false | false | false | v0.30.474 | D-121 | The market settles up daily with the rest of the world, so it never runs out of coin, nor piles it up |
+| `provision.export.consigns` | false | false | false | v0.30.515 | D-150 | Merchants of the ports buy what lies on the quay and send it over the sea on their own account, and are paid when it lands |
+| `market.abroad_settles_together` | false | false | false | v0.30.515 | D-150 | The markets abroad share their coin among themselves every day |
+| `market.abroad_sells_its_own` | false | false | false | v0.30.515 | D-150 | A market abroad sells only what is cheaper there than here, and never what it came to buy |
+| `market.makers_sell_abroad` | false | false | false | v0.30.515 | D-151 | Where nobody uses what is made, its price follows what it fetches over the sea, less carriage and the merchant's share, in place of stopping at makers_price |
 
 ## Parts of the model a pack may leave out
 

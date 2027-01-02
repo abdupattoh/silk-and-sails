@@ -544,7 +544,7 @@ impl World {
     }
 
     /// A market as it stands.
-    fn report(&self, town: usize) -> Report {
+    pub(crate) fn report(&self, town: usize) -> Report {
         Report { prices: self.prices(town).into(), stocks: self.settlements[town].stock.as_slice().into(), day: self.day }
     }
 

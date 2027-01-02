@@ -6,6 +6,36 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-151 (Cotton mills, a first build)
+
+v0.30.515. Second rule of part 6 of D-128 (The plan for 1700 to 1913). The figures and the guesses are in the head of `zv_cotton_mills.toml`. What the trying on map 1 taught, opening in 1783 (`examples/one_good.rs`):
+
+- **No price, no mill.** A good nobody at home uses stopped at 0.35 of its usual price, and ports had none for it at all. Hence `market.makers_sell_abroad`.
+- **Start small.** With room for a third of a town's people, mills never filled, and owners enlarge and improve only what is full. With room for a tenth, and only in the larger places, they filled, grew, and took up the mule by 1792.
+- **Raw cotton spread too thin** to be worth a ship when every town had a mill of two hands. History's answer was Lancashire; ours is a guess at `min_people` (Q-112 (Cotton at home and where)).
+- **Then it was machines.** With sea trade open, opening in 1772, one town's mill took up the mule and by 1794 made 80% of all goods with 14 hundreds of hands at 42 coin a day each; hand-worked mills paid some 10 and found few. In all 4 units a day for history's 105. What keeps the mule from spreading is the next question.
+- **Sea trade was the wall.** Goods lay on the quays and no captain had the coin for them: D-150 (Merchants trade overseas both ways).
+
+### D-150 (Merchants trade overseas both ways)
+
+v0.30.515. Found while building cotton. `examples/sea_trade.rs`, map 1, a mean of 1700 to 1710, units a day:
+
+| Good | History | Before, 1700 to 1710 | With it, 1705 to 1710 |
+| --- | --- | --- | --- |
+| Cloth out | 110 | 76 | 110 |
+| Grain out | 245 | 9 | 204 |
+| Iron in | 33 | 3 | 32 |
+| Salt in | 70 | 0 | 71 |
+| Timber in | 159 | 15 | 143 |
+| Wine and groceries in | 120 | 58 | 92 |
+| Linen and silk in | 69 | 37 | 59 |
+
+**What was tried on the way, map 1:** exports paid from the town market's till (wine rose to 500 coin: nothing was left to buy it with); exports with no orders home (real ships then had no errand abroad, and nothing came in); amounts without limit (by 1720 cloth fetched 45 coin abroad for 170, England could not pay for what it bought, and its coin left). An order now covers what is used while the ship is at sea; it did not before, in R-128 and R-130 to R-132 too, so quays ran bare.
+
+**Not solved:** England then sells for more than it buys, and by 1730 the markets abroad have no coin left. `zu2_markets_abroad_settle.toml` lets them settle with the rest of the world, as the owner asked in D-121 (No purse for Amsterdam). Coin for each head jumps to 1,079 in 1710 and is back at 422 in 1720. R-151 and R-152 are to judge.
+
+**Mended for all worlds:** ports gathered cargoes for markets that had closed, timber for 1620 among them.
+
 ### D-149 (Save and Load)
 
 v0.30.513. The owner: "Please build **Save and Load** so we can keep previous runs, resume worlds later, and overlay older runs on the **Graphs** page across engine versions." They set out the file in two layers, the two uses of it, and the tests.
@@ -50,6 +80,8 @@ v0.30.507. Thirteen layers went from `world_1700_next.txt` to `world_1700.txt`: 
 ### D-144 (Shops keep what they use)
 
 v0.30.506. From Q-110 (Where the coin goes): all who go hungry lack coin, and the most coin lies in workshops. What is foreseen for R-144 stands in the trial file. On map 1 the richest 15% have 50 to 51% of income with London's rents, for 46 to 48 before them, and this does not change it. **Came (R-144):** the miss from history fell at every date, to 3 to 4%; London up by half a point and other needs by 4.5 in 1710, as foreseen. Not foreseen: goods from abroad dearer by 0.7 to 1.4 times usual, as more coin asks for the same few cargoes. Hunger lower in 1710 and higher in 1730 on all 4 maps, and below 0.2 throughout. Kept.
+
+**Into the app, v0.30.515.** R-148 (Shops, eight maps) passed all that was written before it: miss 4% at each date (5% or less asked), London 9.9 to 10.4% (9.5), hunger 0.15 to 0.19 (under 0.3). Goods from abroad are dearer, 3.8 to 4.4 times usual for 2.7 to 3.5: D-150 (Merchants trade overseas both ways) goes at that.
 
 ### D-143 (Rents spent in London)
 

@@ -265,11 +265,13 @@ impl World {
                 towns[s].capital[0] += held * self.config.goods[g].base_price;
             }
         }
-        // Food on its way belongs to the town that ordered it.
+        // Goods on their way belong to the town that ordered them, or that
+        // sends them over the sea.
         for x in &self.shipments {
-            towns[x.to].capital[0] += x.amount * self.config.goods[x.good].base_price;
+            let whose = if self.settlements[x.to].outside.is_some() { x.from } else { x.to };
+            towns[whose].capital[0] += x.amount * self.config.goods[x.good].base_price;
             // Set aside for the carriers.
-            towns[x.to].coin[3] += x.fee;
+            towns[whose].coin[3] += x.fee;
         }
         for t in &self.traders {
             let town = &mut towns[t.home];

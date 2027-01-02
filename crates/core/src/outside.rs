@@ -88,12 +88,26 @@ impl World {
         (most * town.market_float - town.market_cash).max(0.0)
     }
 
+    /// Whether an outside market is there to buy this good from us.
+    pub(crate) fn abroad_buys(&self, s: usize, g: usize) -> bool {
+        let offer = self.settlements[s].outside.and_then(|k| self.config.outside[k].goods.get(&self.config.goods[g].name));
+        offer.is_some_and(|o| o.price >= 1.0 && o.open_in(self.year()))
+    }
+
+    /// Whether an outside market gets this good from us and nobody else.
+    pub(crate) fn only_buys(&self, s: usize, g: usize) -> bool {
+        self.config.market.abroad_sells_its_own && self.abroad_buys(s, g)
+    }
+
     /// Units a market has to sell: all it holds, unless it is abroad and has
     /// all the coin it will take.
     pub(crate) fn for_sale(&self, s: usize, g: usize) -> f64 {
         let town = &self.settlements[s];
         if town.outside.is_none() {
             return town.stock[g];
+        }
+        if self.only_buys(s, g) {
+            return 0.0;
         }
         town.stock[g].min(self.abroad_wants(s) / (self.price(s, g) * (2.0 - self.bid())).max(1e-9))
     }
@@ -117,6 +131,9 @@ impl World {
         let grown = if self.first_people == 0 { 1.0 } else { grown };
         let review = self.day.is_multiple_of(30);
         let year = self.year();
+        if self.config.market.abroad_settles_together {
+            self.settle_abroad();
+        }
         for s in 0..self.settlements.len() {
             let Some(k) = self.settlements[s].outside else { continue };
             let market = &self.config.outside[k];
@@ -157,13 +174,27 @@ impl World {
                     let away = (aim / held).max(held / aim);
                     most *= (1.0 + elastic * (away - 1.0)).min(4.0);
                 }
-                let change = (town.target[g] - town.stock[g]).clamp(-most, most);
+                let only_buys = self.config.market.abroad_sells_its_own && offer.price >= 1.0;
+                let change = if only_buys { -most.min(town.stock[g]) } else { (town.target[g] - town.stock[g]).clamp(-most, most) };
                 town.stock[g] += change;
                 if change > 0.0 {
                     self.totals.made[g] += change;
                     self.totals.made_abroad[g] += change;
                 } else {
                     self.totals.used[g] -= change;
+                }
+            }
+        }
+    }
+
+    /// Shares the coin of the markets abroad among them by what each opened with.
+    fn settle_abroad(&mut self) {
+        let own = |w: &World, t: &Settlement| t.outside.is_some_and(|k| !w.config.outside[k].settles);
+        let (cash, float) = self.settlements.iter().filter(|t| own(self, t)).fold((0.0, 0.0), |a, t| (a.0 + t.market_cash, a.1 + t.market_float));
+        if float > 0.0 {
+            for s in 0..self.settlements.len() {
+                if own(self, &self.settlements[s]) {
+                    self.settlements[s].market_cash = cash * self.settlements[s].market_float / float;
                 }
             }
         }

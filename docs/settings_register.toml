@@ -959,3 +959,23 @@ why = "D-115"
 key = "outside.settles"
 since = "v0.30.474"
 why = "D-121"
+
+[[setting]]
+key = "provision.export.consigns"
+since = "v0.30.515"
+why = "D-150"
+
+[[setting]]
+key = "market.abroad_settles_together"
+since = "v0.30.515"
+why = "D-150"
+
+[[setting]]
+key = "market.abroad_sells_its_own"
+since = "v0.30.515"
+why = "D-150"
+
+[[setting]]
+key = "market.makers_sell_abroad"
+since = "v0.30.515"
+why = "D-151"

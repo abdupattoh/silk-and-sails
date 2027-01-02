@@ -254,6 +254,10 @@ pub struct Settlement {
     taken: Vec<f64>,
     offtake: Vec<f64>,
     abroad_only: Vec<bool>,
+    /// What a good made here but used by nobody here fetches over the sea, all
+    /// costs off, against its base price. Empty or 0 where that is not so.
+    #[serde(default)]
+    fetches: Vec<f64>,
     /// Coins the town held at the start.
     pub opening_money: f64,
     pub market_float: f64,
@@ -344,6 +348,7 @@ impl Settlement {
             taken: Vec::new(),
             offtake: Vec::new(),
             abroad_only: Vec::new(),
+            fetches: Vec::new(),
             opening_money: 0.0,
             market_float: 0.0,
             market_cash: 0.0,
@@ -777,9 +782,10 @@ impl World {
             filling: m.glut_full - m.glut_from,
             // A maker's market is never desperate for its own product.
             cap: match (town.used[g], town.made_here[g]) {
+                // The price of the day is known, and nobody there pays more.
+                (true, _) if town.outside.is_some() && self.only_buys(s, g) => 1.0,
                 (true, _) => f64::INFINITY,
-                (false, true) => m.makers_price,
-                (false, false) => 0.0,
+                (false, made) => town.fetches.get(g).copied().unwrap_or(0.0).max(if made { m.makers_price } else { 0.0 }),
             },
             worthless: m.worthless_price,
         }

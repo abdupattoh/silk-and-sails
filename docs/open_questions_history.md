@@ -53,6 +53,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-112 (Cotton at home and where)
+
+v0.30.515. By weight 66% of cotton goods went abroad in 1820, 71% in 1845 and over 80% in 1881 [ref: ellison-1886]. So a third of the trade of 1820, and what it did to clothing at home, is missing from D-151 (Cotton mills, a first build). Goods in `tier` have no dates. For the place, `min_people` stands in: only the larger towns take mills up.
+
 ### Q-099 (How many carters)
 
 **v0.30.458: the speed side is closed (D-108).** What is left is whether so many carters is true. First title: Cheaper carriers.
