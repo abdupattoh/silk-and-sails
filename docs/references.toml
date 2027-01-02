@@ -721,6 +721,19 @@ read = "summary"
 gives = "Read: sections 4.2 and 4.3 and Table 8. Freight in England in grams of silver a ton-mile: 4.965 by land and 0.464 by water in 1680, 4.467 and 0.631 in 1830, taken from Alvarez-Palau, Bogart, Dunn, Satchell and Shaw-Taylor, 'Growth before steam' (2017), which is not open to us; a penny of the late 17th century held 0.464 grams, so 10.7 and 1.0 pence. Goods went 24 miles a day by land and 38.4 by water. Canals and turnpikes cut transport costs as a whole by 40%."
 wanted = "Alvarez-Palau, Bogart, Dunn, Satchell and Shaw-Taylor, 'Growth before steam: a GIS approach to estimating multi-modal transport costs' (2017), for coast, river and road each (Q-061)"
 
+[mallet-2024]
+cite = "Stephen Mallet, 'The business of smuggling in the eighteenth century: Anglo-French comparisons', PhD thesis, University College London (2024)"
+url = "https://discovery.ucl.ac.uk/10198139/"
+read = "summary"
+gives = "Read: pages 37 to 40, 113 and 125 by search, not the whole. Smuggled tea by reports to Parliament: 3 million pounds weight in 1745 and at least 7.5 million by 1783, two thirds of all tea. Nash: of 13.4 million pounds of tobacco used in England and Scotland in 1750, 64% had paid the full duty. Deane and Cole: for tea, tobacco and spirits the illicit trade may have been more than the legal. Cole held the reports of the day for somewhat exaggerated; Mui and Mui questioned his own sums."
+wanted = "W. A. Cole, 'Trends in Eighteenth-Century Smuggling' (1958), and Mui and Mui's reply (1975): smuggled goods by year and good (Q-115)"
+
+[wikipedia-tea]
+cite = "Wikipedia, 'Tea in the United Kingdom' and 'Commutation Act 1784', read 2 January 2027"
+url = "https://en.wikipedia.org/wiki/Tea_in_the_United_Kingdom"
+read = "secondhand"
+gives = "Before 1784 some 7.5 million pounds of tea were smuggled a year, by others 4 to 6 million. The Act of 1784 cut the tax on tea from 119% to 12.5%, which ended most of it. A guide to the size only; no setting rests on it."
+
 [munro-dutch]
 cite = "John Munro, 'The Dutch commercial and financial hegemony', lecture notes, Economics 303Y1, University of Toronto, 12 September 2012"
 url = "https://www.economics.utoronto.ca/munro5/01dutcom.pdf"

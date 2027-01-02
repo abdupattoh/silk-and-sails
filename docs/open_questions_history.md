@@ -53,6 +53,23 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-116 (What a coin is worth)
+
+v0.30.519. The owner: "do we need to be careful with units of money? Move from coin to pounds in England? Note to manage other currencies later for other regions in roadmap?" Yes to all three. **Where 25.8 pence comes from:** the cloth England sent abroad about 1700 set equal to 113 pieces at 147 coin (`z_trade_of_1700.toml`); it was never checked against another price.
+
+| 50 kg, 1700-09 | In pence [ref: clark-agprice] | In coin | Usual price in the packs | In our markets |
+| --- | --- | --- | --- | --- |
+| Wheat | 81 | 3.1 | 6 | 3.3 in year 7 (v0.30.484) |
+| Wool | 912 | 35 | 146 | 38 to 44 |
+
+Wheat at 60 lb a bushel; our grain is of all kinds, so a little less would be right. **So the worth of a coin holds for two goods it was not set by, and what Q-110 (Where the coin goes) called goods piled up at half price was, for these two, the price of the time.** Cloth, iron, coal and the rest are unchecked. **Money itself changed:** prices in 1800 were 2.6 times those of 1750 [ref: boe-millennium, sheet A47], while our coin stays as it is, so sums are to be told in pounds of 1700.
+
+**Meant:** the engine goes on counting in coin; a region says what its money is called, how it is divided and what a coin is worth in it, and the screen tells it so.
+
+### Q-115 (Smuggled goods)
+
+v0.30.519. The owner: "How significant was smuggling?" Very, in a few goods. Cole has it at up to a quarter of recorded imports, 2 to 3 million pounds a year; with travellers' spending it cost 0.4 million in 1710, 1.2 in 1740 3.1 in 1770 and 1.6 to 1.7 from 1780 to 1800 [ref: brezis-1995, Table 1]. Tea: 3 million pounds weight in 1745, 7.5 by 1783; tobacco: 36% had not paid in full in 1750 [ref: mallet-2024]. Wikipedia gives the same for tea, or 4 to 6 million by others, and the tax going from 119% to 12.5% [ref: wikipedia-tea]. Every figure is an estimate, and historians dispute them. **For us:** it would raise wine and groceries brought in, above all from 1740 to 1784, and take coin out. First as more goods from abroad by date, with no duties or smugglers of their own.
+
 ### Q-114 (Whose ships)
 
 v0.30.517. The owner: "Are we restricting international trade to our own fleet? Why?" **Checked in the engine and on map 1,** the sixth year from 1700, open ports and wars laid on:
