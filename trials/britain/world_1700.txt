@@ -55,4 +55,12 @@ trials/britain/zu2_markets_abroad_settle.toml
 trials/britain/zu3_merchants_undercut.toml
 trials/britain/zu4_freight_as_paid.toml
 trials/britain/zu5_prices_of_1700.toml
+trials/britain/zu6_smuggled_goods.toml
+trials/britain/zu7_farming_after_1750.toml
+trials/britain/zu8_ports_order_for_inland.toml
+trials/britain/zv_cotton_mills.toml
+trials/britain/zw_cotton_at_home.toml
+trials/britain/zu10_trade_to_1870.toml
+trials/britain/zu11_cotton_by_worth.toml
+trials/britain/zu12_gentry_in_london.toml
 trials/britain/zz_pounds_of_1700.toml

@@ -1,10 +1,2 @@
-# What is being tried over world_1700.txt, in order. Not in the app yet. What was here went into the app in v0.30.523 (R-151 to R-156).
+# What is being tried over world_1700.txt, in order. Not in the app yet. What was here went into the app in v0.30.534 (D-174).
 #   $(grep -hv '#' trials/britain/world_1700.txt trials/britain/world_1700_next.txt)
-trials/britain/zu6_smuggled_goods.toml
-trials/britain/zu7_farming_after_1750.toml
-trials/britain/zu8_ports_order_for_inland.toml
-trials/britain/zv_cotton_mills.toml
-trials/britain/zw_cotton_at_home.toml
-trials/britain/zu10_trade_to_1870.toml
-trials/britain/zu11_cotton_by_worth.toml
-trials/britain/zu12_gentry_in_london.toml

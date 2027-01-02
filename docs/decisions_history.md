@@ -6,6 +6,22 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-174 (The app to 1870)
+
+v0.30.534, under D-170 (A useful laboratory first): marked guesses may go into the app. **Maps 4 to 7, 1700 to 1870,** run in the cloud:
+
+| | 1750 | 1800 | 1850 | 1870 | England 1750, 1801, 1851, 1871 |
+| --- | --- | --- | --- | --- | --- |
+| Root mean square miss | 3% | 7% | 10% | 14% | R-149 (To 1870) with shops: 4, 13, 27, 40 |
+| On the land | 41.8% | 34.1% | 28.0% | 25.5% | 36.0 (1759), 30.8, 23.5, 16.9 |
+| London | 9.3% | 10.6% | 9.8% | 10.0% | 11, 10, 14, 15 |
+| People, times 1700 | 1.25 | 1.73 | 2.85 | 3.55 | 1.21 (1761), 1.67, 3.22, 4.12 |
+| In towns of 5,000 | 22.0% | 39.8% | 49.3% | 51.5% | 21, -, 43.5, 61 |
+| Died of hunger, per 1,000 a year | 0.19 | 0.51 | 0.15 | 0.45 | |
+| Other needs met | 73% | 62% | 60% | 53% | |
+
+Foreseen: 5 to 7% in 1750, 9 or less in 1800 and 1850, 15 or less in 1870. **1850 failed it by a point,** and maps 1 to 3 had 6 there, so they flattered us. 1800 is scored against bands that are wrong (Q-122 (History's bands in 1800)). **Weak still:** the land after 1850 and London after 1800; people grow too slowly after 1850; other needs are met less and less, which the score does not see. R-161 (All built to 1850) asks 8 maps on the 845.
+
 ### D-173 (The gentry in London)
 
 v0.30.532. **The whole world to 1850, maps 1 to 3,** with D-171 (Trade to 1870) and D-172 (Cotton by its worth), which chose this step:
