@@ -1,4 +1,4 @@
-Version: v0.30.521
+Version: v0.30.522
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -206,7 +206,7 @@ Not here, but in llm/silk-and-sails-app.txt (41), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (352). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (353). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -399,6 +399,7 @@ Not here, but in llm/silk-and-sails-records.txt (352). They exist, and are not m
   docs/reviews/2027-01-01-sourcing-1700-1913.md
   docs/reviews/2027-01-01-tuning-plan-449.md
   docs/reviews/2027-01-01-which-era-first.md
+  docs/reviews/2027-01-02-questions-for-the-reviewer.md
   docs/reviews/2027-01-02-shipping-and-transport.md
   docs/settings_guide.toml
   docs/settings_register.toml
@@ -938,7 +939,7 @@ No run over 170 years before the last row.
 cannot do that, we stop and think again before any tuning. **Met already without part 6:** 36.5% (R-149
 (To 1870)). England had about half that, so the rule was too easy, and the miss in 1870 is 40%.
 
-**Held runs:** [run_queue.txt](run_queue.txt).
+**Held runs:** [run_queue.txt](run_queue.txt). **Asked of the reviewer:** [eight questions](reviews/2027-01-02-questions-for-the-reviewer.md).
 
 ## Next: one world for all eras
 

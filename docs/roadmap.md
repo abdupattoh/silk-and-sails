@@ -40,7 +40,7 @@ No run over 170 years before the last row.
 cannot do that, we stop and think again before any tuning. **Met already without part 6:** 36.5% (R-149
 (To 1870)). England had about half that, so the rule was too easy, and the miss in 1870 is 40%.
 
-**Held runs:** [run_queue.txt](run_queue.txt).
+**Held runs:** [run_queue.txt](run_queue.txt). **Asked of the reviewer:** [eight questions](reviews/2027-01-02-questions-for-the-reviewer.md).
 
 ## Next: one world for all eras
 
