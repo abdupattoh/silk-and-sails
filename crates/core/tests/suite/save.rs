@@ -10,9 +10,12 @@ type Run = (World, Register, Ledger);
 
 /// Britain in 1700, as the program opens it.
 fn britain() -> Config {
+    of_list(include_str!("../../../../trials/britain/world_1700.txt"))
+}
+
+fn of_list(list: &str) -> Config {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");
     let read = |path: &str| std::fs::read_to_string(format!("{root}{path}")).unwrap();
-    let list = read("trials/britain/world_1700.txt");
     let layers: Vec<String> = list.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(read).collect();
     Config::parse_layers(&read("packs/northern_1400.toml"), &layers.iter().map(String::as_str).collect::<Vec<_>>()).unwrap()
 }
@@ -127,4 +130,15 @@ fn a_world_of_another_shape_still_has_its_figures() {
     let saved = read(&save::reshaped(&file).unwrap());
     assert!(saved.live.is_err());
     assert_eq!(saved.charts.snaps.len(), first.0.snaps.len());
+}
+
+/// An end date from an older layer once kept foreign wool out for good (D-175).
+#[test]
+fn no_trade_abroad_ends_before_it_begins() {
+    // The app's world with what is next laid over it.
+    let next = of_list(concat!(include_str!("../../../../trials/britain/world_1700.txt"), include_str!("../../../../trials/britain/world_1700_next.txt")));
+    for (market, good, offer) in next.outside.iter().flat_map(|m| m.goods.iter().map(move |(g, o)| (&m.name, g, o))) {
+        let last = offer.daily_by_year.last().map_or(offer.from_year, |x| x.0).max(offer.from_year);
+        assert!(offer.until_year == 0 || offer.until_year >= last, "{good} at {market}: dated to {last}, but ended in {}", offer.until_year);
+    }
 }

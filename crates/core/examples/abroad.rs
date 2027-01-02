@@ -54,7 +54,9 @@ fn main() {
                     // The market makes or uses its share before any ship trades.
                     let most = offer.a_day(now, if market.scale_with_people { times } else { 1.0 });
                     most_a_day[i][g] += most / 365.0;
-                    let own = (w.settlements[s].target[g] - before[i][g]).clamp(-most, most);
+                    // One that only buys makes nothing (D-154).
+                    let only_buys = w.config.market.abroad_sells_its_own && offer.price >= 1.0;
+                    let own = if only_buys { -most.min(before[i][g]) } else { (w.settlements[s].target[g] - before[i][g]).clamp(-most, most) };
                     let landed = w.settlements[s].stock[g] - before[i][g] - own;
                     let sum = if landed > 0.0 { &mut out[i][g] } else { &mut into[i][g] };
                     sum[0] += landed.abs() / 365.0;

@@ -6,6 +6,16 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-175 (Wool from abroad gets in)
+
+v0.30.536. Found by asking why 25% are on the land in 1870 for 17. On map 1 in 1868 all the grain on offer abroad is bought, 17,470 units a day beside 42,933 grown here, 29% of the whole. Of meat, next to none of 6,459 units, as ours is at 0.7 of its usual price; hides are at 0.3, and wool at 1.9. Herds give all three, and it was wool that paid. Foreign wool was on offer from 1774 in `zu10_trade_to_1870.toml`, but `c_wool_by_date.toml` had ended the trade in 1620 in the market since renamed, and that date stood.
+
+Against the farms of England [ref: boe-millennium, sheet A3], from 1700 to about 1868: our grain grew 3.5 times, hers 2.5 to 3.0; our herds 3.2 times, hers about 5.
+
+The tool `abroad` was wrong too since D-154 (Ports abroad are an open edge): it took a market that only buys for one that also makes, and so told of iron and cotton goods coming in.
+
+Being measured on maps 4 to 7 to 1870, against the run in D-174 (The app to 1870).
+
 ### D-174 (The app to 1870)
 
 v0.30.534, under D-170 (A useful laboratory first): marked guesses may go into the app. **Maps 4 to 7, 1700 to 1870,** run in the cloud:
