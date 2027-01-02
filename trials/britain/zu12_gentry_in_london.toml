@@ -1,0 +1,13 @@
+# The lesser gentry spend in London too (D-173, part 5 of the roadmap). Lay over zu11_cotton_by_worth.toml.
+#
+# WHY. London is the largest miss of the whole world run to 1850: 8.6% of people in 1750 for 10 to 12, and 9.2 in 1850 for 13 to 15 (maps 1 to 3). zq_rents_in_london.toml left the lesser
+# gentry out, and said that this made its share too low.
+#
+# THE NUMBER. The great families' 4.6 million pounds a year, half of it spent in London as before, and the lesser gentry's 4.2 million [ref: england-1688], a quarter of it: a GUESS, for
+# the season, schools, lawyers and goods sent for. 2.3 + 1.05 = 3.35, over the 12.2 that stand for what owners have from the land: 0.27. Inside the 0.1 to 0.38 given there. The same at every date.
+# It is tried for London's miss in 1750. 1850 is read only (D-135).
+#
+# Set before any run (D-060). Foreseen: London 9.3 to 9.8% in 1750, and 9.5 to 10.5 in 1850, so that most of the later miss stays; other needs met down by 1 to 2 points, as villages
+# serve fewer owners. It would change our minds if hunger rose by half or the miss of the whole by 1 point.
+[ownership]
+rent_in_capital = 0.27

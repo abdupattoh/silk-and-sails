@@ -6,6 +6,22 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-173 (The gentry in London)
+
+v0.30.532. **The whole world to 1850, maps 1 to 3,** with D-171 (Trade to 1870) and D-172 (Cotton by its worth), which chose this step:
+
+| | 1750 | 1800 | 1850 | England 1750, 1801, 1851 |
+| --- | --- | --- | --- | --- |
+| Root mean square miss | 6% | 10% | 11% | 5, 13 and 27% in R-149 (To 1870) with shops |
+| On the land | 42.9% | 34.6% | 27.7% | 36.0 (1759), 30.8, 23.5 |
+| Industry, services | 32.3, 24.8% | 38.3, 27.2% | 40.7, 31.7% | |
+| London | 8.6% | 9.2% | 9.2% | 11, 10, 14 |
+| In towns of 5,000 | 21.8% | 40.3% | 49.7% | 21, -, 43.5 |
+| People, times 1700 | 1.26 | 1.74 | 2.88 | 1.21 (1761), 1.67, 3.22 |
+| Died of hunger, per 1,000 a year | 0.19 | 0.55 | 0.16 | |
+
+London is by far the largest miss, 27% outside its band in 1850, with the land next at 7. The sum behind the new share is in the head of the layer.
+
 ### D-172 (Cotton by its worth)
 
 v0.30.530. Puts right the fault found in D-171 (Trade to 1870), see Q-121 (Trade by good after 1773). Sums and forecast are in the head of the layer. If the land rises by 5 points or more in 1800, most of what looked right there came of the fault.
