@@ -1,4 +1,4 @@
-Version: v0.30.524
+Version: v0.30.525
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
