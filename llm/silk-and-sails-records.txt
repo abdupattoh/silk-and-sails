@@ -1,8 +1,8 @@
-Version: v0.30.532
+Version: v0.30.533
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (363):
+Files here (362):
   .gitignore
   .ignore
   assets/README.md
@@ -255,7 +255,6 @@ Files here (363):
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zs_legal_quays.toml
   trials/britain/zt_owners_build_elsewhere.toml
-  trials/britain/zu12_gentry_in_london.toml
   trials/britain/zx_wars_at_sea.toml
   trials/britain/zy_open_1776.toml
   trials/bulk_ships.toml
@@ -1005,6 +1004,10 @@ v0.30.532. **The whole world to 1850, maps 1 to 3,** with D-171 (Trade to 1870) 
 | Died of hunger, per 1,000 a year | 0.19 | 0.55 | 0.16 | |
 
 London is by far the largest miss, 27% outside its band in 1850, with the land next at 7. The sum behind the new share is in the head of the layer.
+
+**With it, the same maps, 1750, 1800 and 1850:** root mean square 5, 7 and 6% for 6, 10 and 11; London 9.0, 10.4 and 11.1% for 8.6, 9.2 and 9.2, up on all three maps in 1750 and 1800 and on two of three in 1850, where the gain is within noise; other needs met down 0.4, 2.9 and 1.3 points; hunger 0.12, 0.53 and 0.22 in 1,000 for 0.19, 0.55 and 0.16. 1750 rose less than foreseen (9.3 to 9.8) and 1850 more (9.5 to 10.5). Kept.
+
+**Before the next run was seen:** maps 1 to 3 chose the last four steps, so maps 4 to 7, run on to 1870, are the test. Foreseen: 5 to 7% in 1750, 9 or less in 1800 and 1850, and 15 or less in 1870, for 40 in R-149 (To 1870); London 9 to 11% throughout.
 
 ### D-172 (Cotton by its worth)
 
@@ -53538,6 +53541,7 @@ trials/britain/zv_cotton_mills.toml
 trials/britain/zw_cotton_at_home.toml
 trials/britain/zu10_trade_to_1870.toml
 trials/britain/zu11_cotton_by_worth.toml
+trials/britain/zu12_gentry_in_london.toml
 
 ===== FILE: trials/britain/y_amsterdam_settles.toml =====
 
@@ -53723,22 +53727,6 @@ legal_ports = 16
 # What would change our minds: London under 9.5% in 1750, or the miss from history above 5%.
 [investment]
 elsewhere = true
-
-===== FILE: trials/britain/zu12_gentry_in_london.toml =====
-
-# The lesser gentry spend in London too (D-173, part 5 of the roadmap). Lay over zu11_cotton_by_worth.toml.
-#
-# WHY. London is the largest miss of the whole world run to 1850: 8.6% of people in 1750 for 10 to 12, and 9.2 in 1850 for 13 to 15 (maps 1 to 3). zq_rents_in_london.toml left the lesser
-# gentry out, and said that this made its share too low.
-#
-# THE NUMBER. The great families' 4.6 million pounds a year, half of it spent in London as before, and the lesser gentry's 4.2 million [ref: england-1688], a quarter of it: a GUESS, for
-# the season, schools, lawyers and goods sent for. 2.3 + 1.05 = 3.35, over the 12.2 that stand for what owners have from the land: 0.27. Inside the 0.1 to 0.38 given there. The same at every date.
-# It is tried for London's miss in 1750. 1850 is read only (D-135).
-#
-# Set before any run (D-060). Foreseen: London 9.3 to 9.8% in 1750, and 9.5 to 10.5 in 1850, so that most of the later miss stays; other needs met down by 1 to 2 points, as villages
-# serve fewer owners. It would change our minds if hunger rose by half or the miss of the whole by 1 point.
-[ownership]
-rent_in_capital = 0.27
 
 ===== FILE: trials/britain/zx_wars_at_sea.toml =====
 

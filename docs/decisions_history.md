@@ -22,6 +22,10 @@ v0.30.532. **The whole world to 1850, maps 1 to 3,** with D-171 (Trade to 1870) 
 
 London is by far the largest miss, 27% outside its band in 1850, with the land next at 7. The sum behind the new share is in the head of the layer.
 
+**With it, the same maps, 1750, 1800 and 1850:** root mean square 5, 7 and 6% for 6, 10 and 11; London 9.0, 10.4 and 11.1% for 8.6, 9.2 and 9.2, up on all three maps in 1750 and 1800 and on two of three in 1850, where the gain is within noise; other needs met down 0.4, 2.9 and 1.3 points; hunger 0.12, 0.53 and 0.22 in 1,000 for 0.19, 0.55 and 0.16. 1750 rose less than foreseen (9.3 to 9.8) and 1850 more (9.5 to 10.5). Kept.
+
+**Before the next run was seen:** maps 1 to 3 chose the last four steps, so maps 4 to 7, run on to 1870, are the test. Foreseen: 5 to 7% in 1750, 9 or less in 1800 and 1850, and 15 or less in 1870, for 40 in R-149 (To 1870); London 9 to 11% throughout.
+
 ### D-172 (Cotton by its worth)
 
 v0.30.530. Puts right the fault found in D-171 (Trade to 1870), see Q-121 (Trade by good after 1773). Sums and forecast are in the head of the layer. If the land rises by 5 points or more in 1800, most of what looked right there came of the fault.
