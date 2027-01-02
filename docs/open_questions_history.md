@@ -9,6 +9,7 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 | ID | Title | Closed by |
 | --- | --- | --- |
+| Q-122 | History's bands in 1800 | D-176 (Bands for 1800), v0.30.537 |
 | Q-001 | What holding means in gate C | D-031 |
 | Q-006 | Who chose to buy above target | Part of D-023 |
 | Q-013 | What outranks what | D-031 |
@@ -56,6 +57,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 ### Q-122 (History's bands in 1800)
 
 v0.30.530. Seen when a world 7% above England's people of 1801 was scored as 14% below. `along` in history.rs joins band points by straight lines, and `docs/historical_benchmarks.toml` has none between 1750 and 1850 for people, London, land and towns. The readings are there: people 4.17 for 2.50 in 1700, London 10, land 30.8. It touches every score for 1800 so far, and none for 1750 or 1850.
+
+### Q-123 (Towns fill too fast after 1750)
+
+v0.30.537. Seen once the band for 1800 was put right, D-176 (Bands for 1800). Brakes on moving, as a [specification](reviews/2027-01-02-internal-migration.md) the owner sent has them, would keep the same people on the land, where there are enough. `ze_town_and_country.toml` names the crafts that sit in villages, and the improvements that bring them to town; cotton mills came later and were not named.
 
 ### Q-121 (Trade by good after 1773)
 
@@ -143,6 +148,8 @@ v0.30.515. By weight 66% of cotton goods went abroad in 1820, 71% in 1845 and ov
 **About right for 1601, likely too many for 1400.** Transport, seamen and boatmen with it, had 2% of men at work in 1601 [ref: campop-services]. If three in ten of 450,000 people are men at work, which is a round guess, that is 2,700, where we have 2,450 to 3,700 carriers. In 1381 all services together had 4% of men, so transport had less than that. No count for 1400 was found.
 
 ### Q-106 (Who moves, and why)
+
+**v0.30.537.** The owner sent a [specification for moving](reviews/2027-01-02-internal-migration.md), checked there. Of its parts the one to take first is that hope is told in coin, whatever bread and rent cost in town: 25 to 30% more about 1830, as it has it. Of London's apprentices 35% became freemen [ref: minns-wallis-2009].
 
 v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only unemployed migrate? Need good research here?" and "the draw of the city and the actual payout are likely different right?"
 

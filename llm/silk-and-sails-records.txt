@@ -1,8 +1,8 @@
-Version: v0.30.536
+Version: v0.30.537
 Silk and Sails: old results, histories, the settings guide, finished trials, reviews, art and names.
 The code is in llm/silk-and-sails-source.txt. Each file starts with a line of the form ===== FILE: path =====
 
-Files here (362):
+Files here (364):
   .gitignore
   .ignore
   assets/README.md
@@ -201,6 +201,7 @@ Files here (362):
   docs/reviews/2027-01-01-sourcing-1700-1913.md
   docs/reviews/2027-01-01-tuning-plan-449.md
   docs/reviews/2027-01-01-which-era-first.md
+  docs/reviews/2027-01-02-internal-migration.md
   docs/reviews/2027-01-02-questions-for-the-reviewer.md
   docs/reviews/2027-01-02-shipping-and-transport.md
   docs/settings_guide.toml
@@ -255,6 +256,7 @@ Files here (362):
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zs_legal_quays.toml
   trials/britain/zt_owners_build_elsewhere.toml
+  trials/britain/zu14_mills_by_streams.toml
   trials/britain/zx_wars_at_sea.toml
   trials/britain/zy_open_1776.toml
   trials/bulk_ships.toml
@@ -988,6 +990,12 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 `grep -A8 '^### D-060' docs/decisions_history.md`. Newest first; later findings are added under the code.
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
+
+### D-176 (Bands for 1800)
+
+v0.30.537. The owner: "Yes go ahead", to adding them. As wide as the bands of 1750, about the reading: people 3.92 to 4.42 times 1400 for 4.17 in 1801 (a twentieth and a bit either way), London 9 to 11% for 10, the land 27 to 34% for 30.8, towns 26 to 30% for 27.8 [ref: wrigley-2010], which is known from a search summary only. Industry, services and births were not asked for and stay.
+
+**It does not flatter us.** The run of D-174 (The app to 1870) on maps 4 to 7 had 7% in 1800, and has about 13: people, London and the land come inside, but 39.8% live in towns for 26 to 30, which the straight line had let pass. So towns fill too fast between 1750 and 1800. That is now the largest miss at that date.
 
 ### D-175 (Wool from abroad gets in)
 
@@ -2505,7 +2513,7 @@ label = "England"
 sure = "P"
 refs = ["broadberry-2011, Table 6", "broadberry-2010, Table 16", "broadberry-2012, Table 10", "boe-millennium, sheet A1"]
 note = "The line joins what is counted or reckoned for some years, so before 1541 it cannot show a single bad year."
-bands = [[1400, 1.0, 1.0], [1430, 0.88, 1.05], [1600, 1.85, 2.10], [1700, 2.35, 2.60], [1750, 2.70, 3.05], [1850, 7.6, 8.6], [1870, 9.7, 10.8]]
+bands = [[1400, 1.0, 1.0], [1430, 0.88, 1.05], [1600, 1.85, 2.10], [1700, 2.35, 2.60], [1750, 2.70, 3.05], [1800, 3.92, 4.42], [1850, 7.6, 8.6], [1870, 9.7, 10.8]]
 readings = [[1400, 1.0, "O"], [1430, 0.97, "O"], [1450, 0.91, "O"], [1600, 1.98, "O"], [1700, 2.50, "O"], [1761, 3.03, "O"], [1801, 4.17, "O"], [1850, 8.05, "P"], [1870, 10.3, "P"]]
 series = [[1400, 1.0], [1405, 0.995], [1410, 0.99], [1415, 0.985], [1420, 0.98], [1425, 0.975], [1430, 0.97], [1435, 0.956], [1440, 0.942], [1445, 0.928], [1450, 0.914], [1455, 0.928], [1460, 0.941], [1465, 0.955], [1470, 0.969], [1475, 0.984], [1480, 0.998], [1485, 1.013], [1490, 1.028], [1495, 1.043], [1500, 1.058], [1505, 1.074], [1510, 1.09], [1515, 1.106], [1520, 1.122], [1525, 1.163], [1530, 1.224], [1535, 1.287], [1540, 1.354], [1545, 1.398], [1550, 1.451], [1555, 1.518], [1560, 1.448], [1565, 1.512], [1570, 1.583], [1575, 1.639], [1580, 1.73], [1585, 1.824], [1590, 1.889], [1595, 1.934], [1600, 1.976], [1605, 2.051], [1610, 2.137], [1615, 2.186], [1620, 2.252], [1625, 2.315], [1630, 2.382], [1635, 2.497], [1640, 2.502], [1645, 2.52], [1650, 2.551], [1655, 2.592], [1660, 2.519], [1665, 2.49], [1670, 2.494], [1675, 2.491], [1680, 2.481], [1685, 2.407], [1690, 2.42], [1695, 2.454], [1700, 2.495], [1705, 2.518], [1710, 2.588], [1715, 2.592], [1720, 2.646], [1725, 2.669], [1730, 2.603], [1735, 2.671], [1740, 2.743], [1745, 2.761], [1750, 2.828], [1755, 2.928], [1760, 3.007], [1765, 3.081], [1770, 3.16], [1775, 3.288], [1780, 3.436], [1785, 3.538], [1790, 3.727], [1795, 3.923], [1800, 4.139], [1805, 4.366], [1810, 4.676], [1815, 5.022], [1820, 5.411], [1825, 5.862], [1830, 6.278], [1835, 6.685], [1840, 7.092], [1845, 7.514], [1850, 7.982], [1855, 8.46], [1860, 8.946], [1865, 9.513], [1870, 10.133]]
 
@@ -2525,8 +2533,8 @@ bands = [[1400, 10, 14], [1700, 10, 14], [1750, 15, 24], [1820, 15, 24], [1850, 
 label = "England"
 sure = "P"
 refs = ["campop-towns", "wrigley-2010, Table 3.2"]
-bands = [[1430, 5, 8], [1600, 7, 10], [1700, 15, 19], [1750, 19, 23], [1850, 42, 55], [1870, 56, 65]]
-readings = [[1520, 5.2, "S"], [1600, 8.1, "S"], [1700, 16.3, "S"], [1750, 21, "P"], [1850, 43.5, "S"], [1870, 61, "P"]]
+bands = [[1430, 5, 8], [1600, 7, 10], [1700, 15, 19], [1750, 19, 23], [1800, 26, 30], [1850, 42, 55], [1870, 56, 65]]
+readings = [[1520, 5.2, "S"], [1600, 8.1, "S"], [1700, 16.3, "S"], [1750, 21, "P"], [1800, 27.8, "S"], [1850, 43.5, "S"], [1870, 61, "P"]]
 
 [[benchmark]]
 id = "capital"
@@ -2538,7 +2546,7 @@ about = "The largest town against all people. For England that is London."
 label = "London in England"
 sure = "P"
 refs = ["campop-towns", "wallis-2018"]
-bands = [[1600, 4, 5], [1700, 10, 12], [1750, 10, 12], [1850, 13, 15], [1870, 14, 16]]
+bands = [[1600, 4, 5], [1700, 10, 12], [1750, 10, 12], [1800, 9, 11], [1850, 13, 15], [1870, 14, 16]]
 readings = [[1550, 2.6, "O"], [1600, 5, "O"], [1650, 7.5, "O"], [1700, 10, "O"], [1750, 11, "P"], [1801, 10, "O"], [1850, 14, "P"], [1870, 15, "P"]]
 
 [[benchmark]]
@@ -2557,7 +2565,7 @@ bands = [[1400, 53, 65], [1430, 53, 65], [1850, 20, 30], [1870, 20, 30]]
 label = "England"
 sure = "O"
 refs = ["broadberry-2013, Tables 1 to 8"]
-bands = [[1400, 54, 62], [1430, 54, 62], [1600, 48, 56], [1700, 36, 44], [1750, 33, 40], [1850, 20, 26], [1870, 15, 21]]
+bands = [[1400, 54, 62], [1430, 54, 62], [1600, 48, 56], [1700, 36, 44], [1750, 33, 40], [1800, 27, 34], [1850, 20, 26], [1870, 15, 21]]
 readings = [[1522, 58.1, "O"], [1700, 37.6, "O"], [1759, 36.0, "O"], [1801, 30.8, "O"], [1851, 23.5, "O"], [1871, 16.9, "O"]]
 
 [[benchmark]]
@@ -2838,6 +2846,7 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 | ID | Title | Closed by |
 | --- | --- | --- |
+| Q-122 | History's bands in 1800 | D-176 (Bands for 1800), v0.30.537 |
 | Q-001 | What holding means in gate C | D-031 |
 | Q-006 | Who chose to buy above target | Part of D-023 |
 | Q-013 | What outranks what | D-031 |
@@ -2885,6 +2894,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 ### Q-122 (History's bands in 1800)
 
 v0.30.530. Seen when a world 7% above England's people of 1801 was scored as 14% below. `along` in history.rs joins band points by straight lines, and `docs/historical_benchmarks.toml` has none between 1750 and 1850 for people, London, land and towns. The readings are there: people 4.17 for 2.50 in 1700, London 10, land 30.8. It touches every score for 1800 so far, and none for 1750 or 1850.
+
+### Q-123 (Towns fill too fast after 1750)
+
+v0.30.537. Seen once the band for 1800 was put right, D-176 (Bands for 1800). Brakes on moving, as a [specification](reviews/2027-01-02-internal-migration.md) the owner sent has them, would keep the same people on the land, where there are enough. `ze_town_and_country.toml` names the crafts that sit in villages, and the improvements that bring them to town; cotton mills came later and were not named.
 
 ### Q-121 (Trade by good after 1773)
 
@@ -2972,6 +2985,8 @@ v0.30.515. By weight 66% of cotton goods went abroad in 1820, 71% in 1845 and ov
 **About right for 1601, likely too many for 1400.** Transport, seamen and boatmen with it, had 2% of men at work in 1601 [ref: campop-services]. If three in ten of 450,000 people are men at work, which is a round guess, that is 2,700, where we have 2,450 to 3,700 carriers. In 1381 all services together had 4% of men, so transport had less than that. No count for 1400 was found.
 
 ### Q-106 (Who moves, and why)
+
+**v0.30.537.** The owner sent a [specification for moving](reviews/2027-01-02-internal-migration.md), checked there. Of its parts the one to take first is that hope is told in coin, whatever bread and rent cost in town: 25 to 30% more about 1830, as it has it. Of London's apprentices 35% became freemen [ref: minns-wallis-2009].
 
 v0.30.469. The owner: "Are we making assumptions about migration? I.e. that only unemployed migrate? Need good research here?" and "the draw of the city and the actual payout are likely different right?"
 
@@ -4134,6 +4149,7 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `gagie-2026` | David Gagie, paper for new researchers on English merchants in the Baltic trade, 1670 to 1740, from a University of York thesis, Economic History Society (2026). [Link](https://ehs.org.uk/wp-content/uploads/gravity_forms/81-6d02190d1772a958e3a611aef29300f0/2026/01/NR2A-Gagie.pdf) | Payments were mostly settled by passing on debts held in merchants' current accounts with one another, rather than in coin; bills of exchange ordered such transfers. From a search summary, its site being blocked here. | [trials/britain/zu_merchants_trade_overseas.toml](../trials/britain/zu_merchants_trade_overseas.toml); setting `market.abroad_settles_together` |
 | `galloway-1988` | Patrick Galloway, 'Basic patterns in annual variations in fertility, nuptiality, mortality, and prices in pre-industrial Europe', Population Studies 42 (1988). | Births fall when grain is dear, by 0.1 to 0.3% for each 1%. The title is from memory. | [formulas.md](../docs/formulas.md) |
 | `gazeley-newell-iza` | Ian Gazeley and Andrew Newell, on food in British workers' households about 1900, IZA Discussion Paper 7275 (title to be checked). [Link](https://repec.iza.org/dp7275.pdf) | Meat answers strongly to income (from a search summary, no figure). | [open_questions_history.md](../docs/open_questions_history.md) |
+| `hatton-tani-2003` | Timothy Hatton and Massimiliano Tani, 'Immigration and inter-regional mobility in the UK, 1982-2000', CEPR Discussion Paper 4061 (2003), later in Economic Journal 115 (2005). [Link](https://econpapers.repec.org/RePEc:cpr:ceprdp:4061) | Arrivals from abroad in a region send a third to two thirds as many of its people to other regions, in 1982 to 2000. Of no use for earlier centuries. Abstract only. | [reviews/2027-01-02-internal-migration.md](../docs/reviews/2027-01-02-internal-migration.md) |
 | `holm-2024` | Poul Holm, Patrick Hayes and John Nicholls on marine catches 1500-1899, Ambio (2024). [Link](https://link.springer.com/article/10.1007/s13280-023-01939-9) | Atlantic Europe ate a steady 10 to 15 kg of sea fish a head a year from 1500 to 1899. | [trials/fish/a_catch_as_in_history.toml](../trials/fish/a_catch_as_in_history.toml) |
 | `hudson-2007` | Pat Hudson, 'The Limits of Wool', Cardiff Historical Papers 2007/7 (Cardiff University, 2007). [Link](https://orca.cardiff.ac.uk/3957/1/CHP7_Hudson.pdf) | By the 1770s around two thirds of woollens and four fifths of worsteds went abroad, by estimates of Thomas Wolrich in Bischoff (page 20). Worsteds were then some 40% of output and mixed cloths 30%. Cotton sent abroad did not pass wool until the Napoleonic wars. Wool from England was barred from leaving until the 1820s, and smuggled. No figure for 1700. Searched, and the parts on trade read; the owner sent it. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `humphries-2023` | Jane Humphries, 'Respectable Standards of Living: the Alternative Lens of Maintenance Costs, Britain 1270-1860', LSE Economic History Working Papers 353 (2023). [Link](https://www.lse.ac.uk/asset-library/information/wp353.pdf) | Adam Smith held a linen shirt and leather shoes to be needed for the self-respect of an English artisan. Searched for shoes and clothing only. | [trials/britain/x_trades_of_1700.toml](../trials/britain/x_trades_of_1700.toml) |
@@ -4143,16 +4159,18 @@ Status: LIVE, generated; do not edit. Made from [references.toml](references.tom
 | `legal-quays` | 'Legal Quays', Wikipedia, on the Act of Frauds of 1559 (1 Eliz. c. 11). [Link](https://en.wikipedia.org/wiki/Legal_Quays) | Goods could be landed or laden only at legal quays in London and other named ports, under the eyes of customs officers. 74 English towns were in time named as ports. Search summary only. | [trials/britain/zs_legal_quays.toml](../trials/britain/zs_legal_quays.toml); setting `traders.legal_ports` |
 | `leunig-2011` | Tim Leunig, Chris Minns and Patrick Wallis, 'Networks in the Premodern Economy: the Market for London Apprenticeships, 1600-1749', CEP Discussion Paper 956 (2009), later in Journal of Economic History 71 (2011), 413-443. [Link](https://researchonline.lse.ac.uk/id/eprint/28686/1/dp0956.pdf) | Of 82,684 apprentices who came to London from the provinces 36% had fathers on the land, 29% in making things, 16% gentlemen and 2% labourers (Table 2). Under 5% trained in their father's trade, and 60% of those who came had no link to their master to be found. A master's fee could pass a year's farm wages, so the poor were kept out. 37% of migrant women had kin in London, by another study. Parts read. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
 | `london-trade-1700` | Ralph Davis's count of the customs ledgers of 1699 to 1701, as quoted in the opening of a Cambridge University Press book on London and the colonies (ISBN 9781107406353). [Link](https://assets.cambridge.org/97811074/06353/excerpt/9781107406353_excerpt.pdf) | London had about 80% of what came from the colonies, 65% of what was sent to them and 85% of what was sent on again. Search summary only. | [trials/britain/zs_legal_quays.toml](../trials/britain/zs_legal_quays.toml) |
+| `long-2005` | Jason Long, 'Rural-urban migration and socioeconomic mobility in Victorian Britain', Journal of Economic History 65 (2005), 1-35. [Link](https://doi.org/10.1017/S0022050705050011) | From 1841 to 1901 the countryside of England and Wales lost more than 4 million people by moving, 3 million of them to towns, over half a million a decade. Those who went were the more able, and gained by it. Search summary only. | [reviews/2027-01-02-internal-migration.md](../docs/reviews/2027-01-02-internal-migration.md) |
 | `mallet-2024` | Stephen Mallet, 'The business of smuggling in the eighteenth century: Anglo-French comparisons', PhD thesis, University College London (2024). [Link](https://discovery.ucl.ac.uk/10198139/) | Read: pages 37 to 40, 113 and 125 by search, not the whole. Smuggled tea by reports to Parliament: 3 million pounds weight in 1745 and at least 7.5 million by 1783, two thirds of all tea. Nash: of 13.4 million pounds of tobacco used in England and Scotland in 1750, 64% had paid the full duty. Deane and Cole: for tea, tobacco and spirits the illicit trade may have been more than the legal. Cole held the reports of the day for somewhat exaggerated; Mui and Mui questioned his own sums. | [open_questions_history.md](../docs/open_questions_history.md); [trials/britain/zu6_smuggled_goods.toml](../trials/britain/zu6_smuggled_goods.toml) |
 | `mccloskey-nash-1984` | Donald McCloskey and John Nash, 'Corn at interest: the extent and cost of grain storage in medieval England', American Economic Review 74 (1984). [Link](http://deirdremccloskey.org/docs/graham/nash.pdf) | Wheat rose by 27 to 43% from harvest to summer before 1400; 8.4% (standard error 3.7) from November to August in 1618 to 1644. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [open_questions_history.md](../docs/open_questions_history.md) |
-| `minns-wallis-2009` | Chris Minns and Patrick Wallis, 'Rules and Reality: Quantifying the Practice of Apprenticeship in Early Modern Europe', LSE Economic History Working Papers 118/09 (2009). [Link](https://www.lse.ac.uk/asset-library/information/wp118.pdf) | Of London's apprentices of the 1690s 35% became freemen, and some 54% served out their term. About a tenth died in it. In Bristol those born there became freemen oftener than those who came from outside. Searched for these figures, not read whole. | [open_questions.md](../docs/open_questions.md); [open_questions_history.md](../docs/open_questions_history.md) |
+| `minns-wallis-2009` | Chris Minns and Patrick Wallis, 'Rules and Reality: Quantifying the Practice of Apprenticeship in Early Modern Europe', LSE Economic History Working Papers 118/09 (2009). [Link](https://www.lse.ac.uk/asset-library/information/wp118.pdf) | Of London's apprentices of the 1690s 35% became freemen, and some 54% served out their term. About a tenth died in it. In Bristol those born there became freemen oftener than those who came from outside. Searched for these figures, not read whole. | [open_questions_history.md](../docs/open_questions_history.md) |
 | `mokyr-ograda-2002` | Joel Mokyr and Cormac O Grada, 'What do people die of during famines: the Great Irish Famine in comparative perspective', European Review of Economic History 6 (2002), 339-363. [Link](https://faculty.wcas.northwestern.edu/jmokyr/mogbeag.pdf) | A threshold between want and famine; most famine dead die of its fevers. | [formulas.md](../docs/formulas.md); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml) |
 | `munro-dutch` | John Munro, 'The Dutch commercial and financial hegemony', lecture notes, Economics 303Y1, University of Toronto, 12 September 2012. [Link](https://www.economics.utoronto.ca/munro5/01dutcom.pdf) | The exchange bank of Amsterdam, from 1609, was a clearing house for Europe: all bills over 600 florins passed through it and debts were met by transfer between accounts, so that little coin was needed; from about 1683 it lent on bullion laid in it. Amsterdam was Europe's largest dealer in bullion and sent silver to the Baltic and the East Indies, which always sold more than they bought (pages 31 to 34). The Dutch put no high duties on foreign goods, for the sake of their carrying trade. Lecture notes and not a study; the parts on money and trade read. | [decisions.md](../docs/decisions.md); [decisions_history.md](../docs/decisions_history.md); [trials/britain/y_amsterdam_settles.toml](../trials/britain/y_amsterdam_settles.toml); [trials/britain/zu2_markets_abroad_settle.toml](../trials/britain/zu2_markets_abroad_settle.toml); setting `outside.settles` |
 | `poll-tax-1377` | The poll tax of 1377, in Alan Dyer, 'Ranking lists of English medieval towns', The Cambridge Urban History of Britain, volume 1 (2000), 747-770. | Taxpayers in 1377, from lists that repeat it: London 23,314, York 7,248, Bristol 6,345, Coventry 4,817, Norwich 3,952 and Lincoln 3,569. Some twenty places had 2,000 or so and more. London had at least 40,000 people, or by another reckoning 50,000. | [open_questions.md](../docs/open_questions.md); [reviews/2026-12-31-britain-region-425.md](../docs/reviews/2026-12-31-britain-region-425.md); [trials/britain/a_opening_1400.toml](../trials/britain/a_opening_1400.toml) |
 | `sharpe-carriers` | Richard Sharpe, 'Common carriers in medieval England: evidence from Oxford archives', accepted manuscript, Oxford University Research Archive. [Link](https://ora.ox.ac.uk/objects/uuid:53bbd65d-9c0c-489e-b4b6-431465840d10) | Carts could be hired in numbers from the twelfth century, to carry other people's full loads; at Southampton from 1430 carters lined up 'like taxis' for them. Regular carriers of small goods are named between Oxford and London by 1449. Its summary and the pages on carters, carriers and the law were read, not the whole. | [open_questions_history.md](../docs/open_questions_history.md) |
 | `slavin-great-famine` | Philip Slavin on the crops of 1315-17, as given in 'Great Famine of 1315-1317', Wikipedia. [Link](https://en.wikipedia.org/wiki/Great_Famine_of_1315%E2%80%931317) | English crops some 40, 60 and 10% short in 1315, 1316 and 1317. | [crates/core/examples/famine.rs](../crates/core/examples/famine.rs); [trials/deaths/j_deaths_by_calories.toml](../trials/deaths/j_deaths_by_calories.toml) |
 | `ward-1974` | J. R. Ward, The Finance of Canal Building in Eighteenth-Century England (Oxford, 1974). [Link](https://www.cambridge.org/core/product/identifier/CBO9780511665219A013/type/BOOK_PART) | By a later book, as a search summary told it: 17.2 million pounds raised for canals by shares from 1755 to 1815. | [trials/britain/zt_owners_build_elsewhere.toml](../trials/britain/zt_owners_build_elsewhere.toml); setting `investment.elsewhere` |
-| `wrigley-2010` | E. A. Wrigley, Energy and the English Industrial Revolution (Cambridge, 2010), Table 3.2. | In towns of 5,000 and more: 125,000 of 2.4 million about 1520, or 5.2%, about 8.1% about 1600, 16.3% about 1700 and 27.8% about 1800. | [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml) |
+| `wikipedia-cotton-mill` | 'Cotton mill', Wikipedia. [Link](https://en.wikipedia.org/wiki/Cotton_mill) | Early mills stood in the country on fast streams; before 1780 only water could drive a large one. 143 mills of Arkwright's kind by 1788. Steam from 1781 on let them gather in towns: Manchester had 42 by 1800. Search summary only. | [open_questions.md](../docs/open_questions.md) |
+| `wrigley-2010` | E. A. Wrigley, Energy and the English Industrial Revolution (Cambridge, 2010), Table 3.2. | In towns of 5,000 and more: 125,000 of 2.4 million about 1520, or 5.2%, about 8.1% about 1600, 16.3% about 1700 and 27.8% about 1800. | [decisions_history.md](../docs/decisions_history.md); [historical_benchmarks.md](../docs/historical_benchmarks.md); [historical_benchmarks.toml](historical_benchmarks.toml); [open_questions.md](../docs/open_questions.md); [trials/britain/u_opening_1700.toml](../trials/britain/u_opening_1700.toml) |
 
 ## Seen: as the owner's notes give it
 
@@ -4237,6 +4255,8 @@ Studies we need and cannot open from here, or have not opened. A copy, or someth
 | `snell-2002` | K. D. M. Snell, 'English rural societies and geographical marital endogamy, 1700-1837', Economic History Review 55 (2002), 262-298. [Link](https://ehs.org.uk/article/english-rural-societies-and-geographical-marital-endogamy-1700-1837) | not seen | What share of marriages were with someone from outside, for people who move to marry (Q-106) |
 | `stephenson-2018` | Judy Stephenson, 'Real wages? Contractors, workers, and pay in London building trades, 1650-1800', Economic History Review 71 (2018), 106-132. [Link](https://ideas.repec.org/a/bla/ehsrev/v71y2018i1p106-132.html) | not seen | By how much pay was less than the rate, for what a migrant to London hoped for and what came (Q-106) |
 | `ward-1974` | J. R. Ward, The Finance of Canal Building in Eighteenth-Century England (Oxford, 1974). [Link](https://www.cambridge.org/core/product/identifier/CBO9780511665219A013/type/BOOK_PART) | from a search summary only | Who held the shares, and how far from the canal they lived |
+| `wikipedia-cotton-mill` | 'Cotton mill', Wikipedia. [Link](https://en.wikipedia.org/wiki/Cotton_mill) | from a search summary only | The share of mill hands in towns and villages about 1800 and 1835 (Q-123) |
+| `williamson-1990` | Jeffrey G. Williamson, Coping with City Growth during the British Industrial Revolution (Cambridge, 1990). [Link](https://ideas.repec.org/b/cup/cbooks/9780521364805.html) | not seen | The chapter on the gap in pay between town and farm, for 1830: 70% in coin and 33 to 50% after living costs are to be checked (Q-106) |
 | `wordie-1983` | J. R. Wordie, 'The chronology of English enclosure, 1500-1914', Past & Present 101 (1983), 55-85. | as the owner's notes give it | Its table of enclosure by date, as [ref: clark-commons] finds far less common land and later enclosure (Q-089) |
 | `wrigley-1985` | E. A. Wrigley, 'Urban Growth and Agricultural Change: England and the Continent in the Early Modern Period', Journal of Interdisciplinary History 15:4 (1985), 683-728. | as another study gives it | Table 4, page 700: country people who did not farm, 1520 to 1801. The owner's notes give 18.5, 22, 28, 33 and 36.25% for 1520, 1600, 1700, 1750 and 1801 |
 | `wrigley-2010` | E. A. Wrigley, Energy and the English Industrial Revolution (Cambridge, 2010), Table 3.2. | from a search summary only | Table 3.2 itself, or Table 2 of Wrigley 1985 ('Urban growth and agricultural change'), for towns and for London, 1520 to 1800. The copy found is on a host we may not reach |
@@ -4915,6 +4935,32 @@ url = "https://assets.cambridge.org/97811074/06353/excerpt/9781107406353_excerpt
 read = "summary"
 gives = "London had about 80% of what came from the colonies, 65% of what was sent to them and 85% of what was sent on again. Search summary only."
 wanted = "London's part of all trade overseas, by year: Christopher French, 'Crowded with traders and a great commerce', London Journal 17 (1992), 27-35"
+
+[long-2005]
+cite = "Jason Long, 'Rural-urban migration and socioeconomic mobility in Victorian Britain', Journal of Economic History 65 (2005), 1-35"
+url = "https://doi.org/10.1017/S0022050705050011"
+read = "summary"
+gives = "From 1841 to 1901 the countryside of England and Wales lost more than 4 million people by moving, 3 million of them to towns, over half a million a decade. Those who went were the more able, and gained by it. Search summary only."
+
+[hatton-tani-2003]
+cite = "Timothy Hatton and Massimiliano Tani, 'Immigration and inter-regional mobility in the UK, 1982-2000', CEPR Discussion Paper 4061 (2003), later in Economic Journal 115 (2005)"
+url = "https://econpapers.repec.org/RePEc:cpr:ceprdp:4061"
+read = "summary"
+gives = "Arrivals from abroad in a region send a third to two thirds as many of its people to other regions, in 1982 to 2000. Of no use for earlier centuries. Abstract only."
+
+[williamson-1990]
+cite = "Jeffrey G. Williamson, Coping with City Growth during the British Industrial Revolution (Cambridge, 1990)"
+url = "https://ideas.repec.org/b/cup/cbooks/9780521364805.html"
+read = "unseen"
+gives = "Pay in town against the farm about 1830, in coin and after the cost of living, as the owner's notes of January 2027 have it. Another paper of his says that the gap rose from 1815 to the middle of the century and stays when properly measured."
+wanted = "The chapter on the gap in pay between town and farm, for 1830: 70% in coin and 33 to 50% after living costs are to be checked (Q-106)"
+
+[wikipedia-cotton-mill]
+cite = "'Cotton mill', Wikipedia"
+url = "https://en.wikipedia.org/wiki/Cotton_mill"
+read = "summary"
+gives = "Early mills stood in the country on fast streams; before 1780 only water could drive a large one. 143 mills of Arkwright's kind by 1788. Steam from 1781 on let them gather in towns: Manchester had 42 by 1800. Search summary only."
+wanted = "The share of mill hands in towns and villages about 1800 and 1835 (Q-123)"
 
 [campop-migration]
 cite = "Kevin Schurer, 'Stuck in the mud!', Top of the Campops, Cambridge Group for the History of Population and Social Structure, 22 August 2024"
@@ -46559,6 +46605,48 @@ that went before. Opened in 1700 they stand alone, can be tried in minutes, and 
 4. 1600 to 1700, untuned, as a test. Then 1400 to 1600, untuned. Say how far off each is.
 5. On to 1914, then 2000.
 
+===== FILE: docs/reviews/2027-01-02-internal-migration.md =====
+
+# Moving within Britain: the specification, checked
+
+Status: LIVE. The owner sent "Computational Modeling Specification: UK Internal Migration, 1400 to 1915" at v0.30.536, a text written by an AI from some twenty-five
+studies. Condensed here, each part set beside the code and, where we could, beside the study it names. None of the studies was opened for this; what was
+searched for says so.
+
+**Taken as a whole: a good map of causes, not a source of numbers.** It says pay alone does not explain who moved, which fits what we found (R-115). But most of what it
+would have us code is about people our world does not have (age, sex, children, kin, a parish of settlement), and several of its numbers come with no study.
+
+| Part | What our world does now | What we do |
+| --- | --- | --- |
+| Pay hoped for, times the chance of work | The same: `hope` in `people.rs` | Nothing |
+| News fades with distance; people go to larger and nearer places | The same, within `hear_days` | Nothing |
+| **Living costs more in town,** by 25 to 30% about 1830 | **Left out:** hope is in coin, whatever bread and rent cost there | The best of the proposals. Into Q-106 (Who moves, and why); built if London or the towns still miss once wool and mills are right |
+| Towns are deadly and crowded, worth 7 to 15% of pay | Left out | With the one above, as one number |
+| Settlement laws 1662 to 1865, certificates, removal | Left out | As one dated factor on `moving.answer`, a marked guess, and only if a miss asks for it |
+| Relief holds labourers in the south, 1795 to 1834 | Relief is paid by parish; no allowance for children | Parked: it changes where the poor live, which we do not score |
+| Half of all moves are for marriage, kin or a house | Left out | Not built: they go both ways and mostly under 5 km, inside one of our places, so they cancel out |
+| People go back: 3 to 5 moves for each that lasts | Only what lasts is moved | Not built. To remember when our moves are set beside a count of all moves |
+| Serfs, 1400 to 1500; vagrants, 1495 to 1662 | Left out | Parked with the years before 1700 |
+| A share for each destination by multinomial logit | Flows by gap in pay, size and nearness | Not taken: with a term for every place, more places on a map mean more people moving, so each map would need its own numbers |
+
+**Numbers checked.**
+
+- **Holds:** the countryside lost over 4 million people from 1841 to 1901, 3 million of them to towns [ref: long-2005], by a search summary. A check for the years after 1850.
+- **Agrees with ours:** towns of 5,000 had 21% in 1750 and 28% in 1800; ours has 27.8% for 1800, from another book of the same writer.
+- **Does not fit:** "0.30 to 0.43 fewer movers for each Irish arrival", given to Williamson 1990 and Boyer 1994. A study of Britain in 1982 to 2000 has a third to two thirds
+  [ref: hatton-tani-2003], and the wording, "UK regional displacement benchmarks", sounds like that kind of study. Not to be used for 1846.
+- **Not comparable:** "20% lived in towns in 1400" must count every small town. Ours, 5 to 8%, is for places of 5,000 and more.
+- **Wanted, as found in no summary:** pay 70% higher in town about 1830, and 33 to 50% after living costs [ref: williamson-1990]. The gap is real by his other papers; the size is unchecked.
+- **With no study named, so guesses:** rejection at the town gate 0.35 to 0.65, removal 0.15 to 0.30, the 0.35 for young women, a search 2.5 times as wide in dearth, and every weight in the code.
+- **One clash inside it:** a quarter of those lost to the countryside went overseas, and four fifths of emigrants left from towns. Both can be true only if many went to a town first.
+
+**What it is most useful for now:** two checks that need no new rule. Is pay in our towns some 70% above the villages about 1830? And do 4 million, or 0.86 million for our land, leave the
+country from 1841 to 1901?
+
+**Why not more of it now.** Our largest miss of 1800 is that towns hold 40% for 28. Brakes on moving would slow the towns, but would keep the same people on the land, where there are
+already enough. In England about 40% of all people were neither on the land nor in such a town: they spun, wove, mined and smithed in villages. So the fault is likelier where
+our crafts sit than in who moves: Q-123 (Towns fill too fast after 1750).
+
 ===== FILE: docs/reviews/2027-01-02-questions-for-the-reviewer.md =====
 
 # Questions for the reviewer, at v0.30.524
@@ -53754,6 +53842,23 @@ legal_ports = 16
 # What would change our minds: London under 9.5% in 1750, or the miss from history above 5%.
 [investment]
 elsewhere = true
+
+===== FILE: trials/britain/zu14_mills_by_streams.toml =====
+
+# The first mills stand in the country (D-177, Q-123). Lay over zu13_wool_from_abroad.toml.
+#
+# WHY. On maps 4 to 7 towns of 5,000 go from 22% of people in 1750 to 40% in 1800, for 21 and 28 in England. Cotton mills came after ze_town_and_country.toml and were not on its list of
+# village crafts, so all their hands live in town; and the water frame brings all spinners there from about 1770. But before steam a mill stood by a stream, mostly in the country; of 143 mills
+# of Arkwright's kind in 1788 most were outside towns, and towns got theirs with steam [ref: wikipedia-cotton-mill, by a search summary].
+#
+# THE CHANGE. Cotton mills are a village craft until the steam mule (1808 here), and wool spinners stay until the power loom. Places that opened as towns keep all their crafts within, as before.
+# GUESS: that one improvement moves all its hands at once, as the rule has it, and that the steam mule is the one.
+#
+# Set before any run (D-060). Foreseen in 1800: towns of 5,000 down by 4 to 8 points, from 40%; work, people and London within noise; deaths a little down, as towns kill more. In 1850 nothing. It
+# would change our minds if towns fell by under 2 points: then it is the small towns that grow past 5,000, and not the mills.
+[countryside]
+trades = ["spinner", "weaver", "smithy", "shoemaker", "iron mine", "rock-salt mine", "coal pit", "bloomery", "cotton mill"]
+mills = ["power looms", "steam mule"]
 
 ===== FILE: trials/britain/zx_wars_at_sea.toml =====
 

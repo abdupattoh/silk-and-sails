@@ -233,16 +233,16 @@ The map holds 1 part in 4.67 of England's land (27,940 of 130,400 square km). Ta
 
 ### 8.1 People and towns
 
-| Measure | 1430 | 1600 | 1700 | 1750 | 1850 | 1870 |
-| --- | --- | --- | --- | --- | --- | --- |
-| **People, against 1400** | 0.88–1.05 | 1.85–2.10 | 2.35–2.60 | 2.70–3.05 | 7.6–8.6 | 9.7–10.8 |
-| what the source has | **O** 0.97 (0.91 in 1450) | **O** 1.98 | **O** 2.50 | **O** 3.03 in 1761, 4.17 in 1801 | **P** 8.05; our sum 8.4 | **P** 10.3; our sum 10.6 |
-| **In towns of 5,000 and more, %** | 5–8 | 7–10 | 15–19 | 19–23 | 42–55 | 56–65 |
-| what the source has | **S** 5.2 about 1520 | **S** 8.1 | **S** 16.3 | **P** 21 | **S** 43.5; **O** over half, all towns | **P** 61 |
-| **London, % of the people** | not found | 4–5 | 10–12 | 10–12 | 13–15 | 14–16 |
-| what the source has | **O** 2.6 in 1550 | **O** 180,000, about 5 | **O** 600,000, over 10 | **P** 11 | **P** 14 | **P** 15 |
+| Measure | 1430 | 1600 | 1700 | 1750 | 1800 | 1850 | 1870 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **People, against 1400** | 0.88–1.05 | 1.85–2.10 | 2.35–2.60 | 2.70–3.05 | 3.92–4.42 | 7.6–8.6 | 9.7–10.8 |
+| what the source has | **O** 0.97 (0.91 in 1450) | **O** 1.98 | **O** 2.50 | **O** 3.03 in 1761 | **O** 4.17 in 1801 | **P** 8.05; our sum 8.4 | **P** 10.3; our sum 10.6 |
+| **In towns of 5,000 and more, %** | 5–8 | 7–10 | 15–19 | 19–23 | 26–30 | 42–55 | 56–65 |
+| what the source has | **S** 5.2 about 1520 | **S** 8.1 | **S** 16.3 | **P** 21 | **S** 27.8 | **S** 43.5; **O** over half, all towns | **P** 61 |
+| **London, % of the people** | not found | 4–5 | 10–12 | 10–12 | 9–11 | 13–15 | 14–16 |
+| what the source has | **O** 2.6 in 1550 | **O** 180,000, about 5 | **O** 600,000, over 10 | **P** 11 | **O** 10 in 1801 | **P** 14 | **P** 15 |
 
-Sources: [ref: broadberry-2011, Table 6], [ref: broadberry-2010, Table 16], [ref: wrigley-counties], [ref: wrigley-2010, Table 3.2], [ref: campop-towns], [ref: wallis-2018]. The sum to 1870 is from [ref: broadberry-2012, Table 10]. The widths of the bands are the plan's. London is a share, so that it needs no scaling: `largest town, share of all people` in the scorecard.
+Sources: [ref: broadberry-2011, Table 6], [ref: broadberry-2010, Table 16], [ref: wrigley-counties], [ref: wrigley-2010, Table 3.2], [ref: campop-towns], [ref: wallis-2018]. The sum to 1870 is from [ref: broadberry-2012, Table 10]. The widths of the bands are the plan's; those of 1800 are ours, as wide as 1750's about the reading (D-176 (Bands for 1800)). London is a share, so that it needs no scaling: `largest town, share of all people` in the scorecard.
 
 In worlds that open in 1700 our town people are counted in the places that opened as towns (D-120 (Towns of 1700 by rank)); the range is unchanged.
 
@@ -252,7 +252,7 @@ In worlds that open in 1700 our town people are counted in the places that opene
 
 | % of workers | 1381 / 1430 | 1522 | 1600 | 1700 | 1750–60 | 1801 | 1850 | 1870 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **On the land and at sea** | **54–62** | | **48–56** | **36–44** | **33–40** | | **20–26** | **15–21** |
+| **On the land and at sea** | **54–62** | | **48–56** | **36–44** | **33–40** | **27–34** | **20–26** | **15–21** |
 | all workers | **O** 59.8 | **O** 58.1 | none | **O** 37.6 | **O** 36.0 | **O** 30.8 | **O** 23.5 | **O** 16.9 |
 | men | **O** 69.6 | **O** 67.1 | | **O** 44.1 | **O** 41.9 | **O** 34.5 | **O** 27.2 | **O** 19.8 |
 | men, Cambridge Group | **O** 78 | | **O** 64 | **O** 47 | **O** 43 | | **O** 28 | |

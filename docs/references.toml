@@ -664,6 +664,32 @@ read = "summary"
 gives = "London had about 80% of what came from the colonies, 65% of what was sent to them and 85% of what was sent on again. Search summary only."
 wanted = "London's part of all trade overseas, by year: Christopher French, 'Crowded with traders and a great commerce', London Journal 17 (1992), 27-35"
 
+[long-2005]
+cite = "Jason Long, 'Rural-urban migration and socioeconomic mobility in Victorian Britain', Journal of Economic History 65 (2005), 1-35"
+url = "https://doi.org/10.1017/S0022050705050011"
+read = "summary"
+gives = "From 1841 to 1901 the countryside of England and Wales lost more than 4 million people by moving, 3 million of them to towns, over half a million a decade. Those who went were the more able, and gained by it. Search summary only."
+
+[hatton-tani-2003]
+cite = "Timothy Hatton and Massimiliano Tani, 'Immigration and inter-regional mobility in the UK, 1982-2000', CEPR Discussion Paper 4061 (2003), later in Economic Journal 115 (2005)"
+url = "https://econpapers.repec.org/RePEc:cpr:ceprdp:4061"
+read = "summary"
+gives = "Arrivals from abroad in a region send a third to two thirds as many of its people to other regions, in 1982 to 2000. Of no use for earlier centuries. Abstract only."
+
+[williamson-1990]
+cite = "Jeffrey G. Williamson, Coping with City Growth during the British Industrial Revolution (Cambridge, 1990)"
+url = "https://ideas.repec.org/b/cup/cbooks/9780521364805.html"
+read = "unseen"
+gives = "Pay in town against the farm about 1830, in coin and after the cost of living, as the owner's notes of January 2027 have it. Another paper of his says that the gap rose from 1815 to the middle of the century and stays when properly measured."
+wanted = "The chapter on the gap in pay between town and farm, for 1830: 70% in coin and 33 to 50% after living costs are to be checked (Q-106)"
+
+[wikipedia-cotton-mill]
+cite = "'Cotton mill', Wikipedia"
+url = "https://en.wikipedia.org/wiki/Cotton_mill"
+read = "summary"
+gives = "Early mills stood in the country on fast streams; before 1780 only water could drive a large one. 143 mills of Arkwright's kind by 1788. Steam from 1781 on let them gather in towns: Manchester had 42 by 1800. Search summary only."
+wanted = "The share of mill hands in towns and villages about 1800 and 1835 (Q-123)"
+
 [campop-migration]
 cite = "Kevin Schurer, 'Stuck in the mud!', Top of the Campops, Cambridge Group for the History of Population and Social Structure, 22 August 2024"
 url = "https://www.campop.geog.cam.ac.uk/blog/2024/08/22/stuck-in-the-mud/"

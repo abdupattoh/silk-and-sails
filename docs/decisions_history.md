@@ -6,6 +6,12 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-176 (Bands for 1800)
+
+v0.30.537. The owner: "Yes go ahead", to adding them. As wide as the bands of 1750, about the reading: people 3.92 to 4.42 times 1400 for 4.17 in 1801 (a twentieth and a bit either way), London 9 to 11% for 10, the land 27 to 34% for 30.8, towns 26 to 30% for 27.8 [ref: wrigley-2010], which is known from a search summary only. Industry, services and births were not asked for and stay.
+
+**It does not flatter us.** The run of D-174 (The app to 1870) on maps 4 to 7 had 7% in 1800, and has about 13: people, London and the land come inside, but 39.8% live in towns for 26 to 30, which the straight line had let pass. So towns fill too fast between 1750 and 1800. That is now the largest miss at that date.
+
 ### D-175 (Wool from abroad gets in)
 
 v0.30.536. Found by asking why 25% are on the land in 1870 for 17. On map 1 in 1868 all the grain on offer abroad is bought, 17,470 units a day beside 42,933 grown here, 29% of the whole. Of meat, next to none of 6,459 units, as ours is at 0.7 of its usual price; hides are at 0.3, and wool at 1.9. Herds give all three, and it was wool that paid. Foreign wool was on offer from 1774 in `zu10_trade_to_1870.toml`, but `c_wool_by_date.toml` had ended the trade in 1620 in the market since renamed, and that date stood.
