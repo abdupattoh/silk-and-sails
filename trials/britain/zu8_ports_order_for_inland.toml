@@ -1,0 +1,15 @@
+# Port merchants order for the country behind them (D-168, Q-110). Lay over zu5_prices_of_1700.toml or later.
+#
+# WHY. Goods from abroad stood at three to four times their usual price inland, with only some 60% of what was offered brought in, though each unit more paid its way.
+# A port's merchants ordered twenty days of what their own town wanted, every ten days; the towns inland bought of that warehouse, and nobody ordered
+# on their account. So no more than about three times the ports' own want could come in.
+#
+# THE RULE. An order covers the town's own want and what other towns' merchants carried off of late, over cargo_days. No new number. It grows by itself: more in the
+# warehouse, more carried off, more ordered, until the towns send for less.
+# No source is laid under it: that the merchants of the ports dealt with shopkeepers all over the country is well known, but not yet cited here.
+#
+# Set before any run (D-060). Foreseen, map 1, ten years: wine and groceries 80% or more of what is offered, for 57; its price inland under twice usual, for
+# four times; linen the same way, held back by its cost; other needs met up by 2 points or more; less left over from trade. To fear: coin leaves for goods from
+# abroad and not for ours, so crafts lose hands. It would change our minds if other needs fell or hunger rose by half.
+[merchants]
+for_inland = true

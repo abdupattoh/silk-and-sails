@@ -220,9 +220,10 @@ impl World {
         }
     }
 
-    /// Whether some ship can sail from here to a market over the sea.
+    /// Whether some ship of these years can sail from here to a market over the sea.
     fn sails_abroad(&self, s: usize) -> bool {
-        let abroad = |o: usize| self.config.transports.iter().enumerate().any(|(m, t)| t.quay && self.routes[m].get(s, o).is_some());
+        let year = self.year();
+        let abroad = |o: usize| self.config.transports.iter().enumerate().any(|(m, t)| t.quay && t.from_year <= year && self.routes[m].get(s, o).is_some());
         (0..self.settlements.len()).any(|o| self.settlements[o].outside.is_some() && abroad(o))
     }
 
@@ -485,6 +486,17 @@ mod carrying {
         };
         let (known, unknown) = (run(1800), run(1900));
         assert!(known.0 > 0 && unknown.0 == 0 && unknown.1 > known.1, "{known:?} {unknown:?}");
+    }
+
+    /// The pack has no other ship for the sea.
+    #[test]
+    fn no_town_is_a_sea_port_before_its_ships_are_invented() {
+        let ports = |from_year: i64| {
+            let w = world(|c| c.transports.iter_mut().filter(|t| t.name == "steamer").for_each(|t| t.from_year = from_year));
+            (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.sails_abroad(s)).count()
+        };
+        let (known, unknown) = (ports(1800), ports(1900));
+        assert!(known > 0 && unknown == 0, "{known} {unknown}");
     }
 
     #[test]

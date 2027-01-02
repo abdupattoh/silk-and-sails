@@ -21,6 +21,10 @@ pub struct Merchants {
     /// into, or 0 where none could bring it.
     #[serde(default)]
     pub rivals: Vec<f64>,
+    /// Units a day that other towns' merchants carried off, over about
+    /// `cargo_days`, where orders count them.
+    #[serde(default)]
+    pub sent: Vec<f64>,
 }
 
 impl World {
@@ -44,8 +48,13 @@ impl World {
                 let usual: Vec<f64> = (0..goods).map(|g| self.price(s, g)).collect();
                 self.to_owners(s, -stake, crate::From::Merchants);
                 let town = &mut self.settlements[s];
-                town.merchants = Merchants { cash: 0.0, stock: vec![0.0; goods], usual, stake, rivals: vec![] };
+                town.merchants = Merchants { cash: 0.0, stock: vec![0.0; goods], usual, stake, rivals: vec![], sent: vec![] };
                 self.hand(Holder::Households(s), Holder::Dealers(s), stake);
+            }
+            if rules.for_inland {
+                let sent = &mut self.settlements[s].merchants.sent;
+                sent.resize(goods, 0.0);
+                sent.iter_mut().for_each(|x| *x *= 1.0 - 1.0 / rules.cargo_days.max(1.0));
             }
             for &g in &ids {
                 let price = self.price(s, g);
@@ -67,7 +76,8 @@ impl World {
                 let ask = self.warehouse_price(s, g);
                 let undersold = ask < price;
                 if gains && (self.day + s as u64).is_multiple_of(rules.order_days) {
-                    self.order_abroad(s, g, daily, daily * rules.cargo_days - held);
+                    let all = daily + if rules.for_inland { self.settlements[s].merchants.sent[g] } else { 0.0 };
+                    self.order_abroad(s, g, all, all * rules.cargo_days - held);
                 }
                 if price < usual * rules.buy_below && (rules.buy_above_target <= 0.0 || on_sale > aim * rules.buy_above_target) {
                     let room = (daily * (rules.hold_days + self.built(s, |w| w.stock_days)) - held).max(0.0);
@@ -200,6 +210,11 @@ impl World {
             self.settlements[to].merchants.cash -= goods + carriage;
             self.settlements[from].merchants.cash += goods;
             self.settlements[from].merchants.stock[g] -= amount;
+            if rules.for_inland {
+                if let Some(x) = self.settlements[from].merchants.sent.get_mut(g) {
+                    *x += amount / rules.cargo_days.max(1.0);
+                }
+            }
             let sound = amount * (1.0 - self.config.goods[g].spoil * self.keeping(g)).powi(days as i32);
             self.totals.spoiled[g] += amount - sound;
             let sent = Shipment { from, to, good: g, amount: sound, arrives: 0, stored: true, days, fee: carriage, by: Carrier::Waiting, tithe: false };
@@ -238,7 +253,7 @@ mod tests {
         };
         let (s, g) = ways(&w).unwrap();
         w.settlements[s].household_cash -= 1000.0;
-        w.settlements[s].merchants = super::Merchants { cash: 1000.0, stock: vec![0.0; w.config.goods.len()], usual: vec![1.0; w.config.goods.len()], stake: 1000.0, rivals: vec![] };
+        w.settlements[s].merchants = super::Merchants { cash: 1000.0, stock: vec![0.0; w.config.goods.len()], usual: vec![1.0; w.config.goods.len()], stake: 1000.0, rivals: vec![], sent: vec![] };
         let coin = w.total_money();
         w.order_abroad(s, g, 0.0, 5.0);
         assert!(w.coming(s, g) > 0.0 && w.settlements[s].merchants.cash >= 0.0);
@@ -278,7 +293,7 @@ mod over_the_sea {
         w.settlements[port].stock[wool] = 4000.0;
         w.settlements[abroad].stock[wool] = 0.0;
         w.settlements[port].household_cash -= 5000.0;
-        w.settlements[port].merchants = super::Merchants { cash: 5000.0, stock: vec![0.0; goods], usual: vec![1.0; goods], stake: 5000.0, rivals: vec![] };
+        w.settlements[port].merchants = super::Merchants { cash: 5000.0, stock: vec![0.0; goods], usual: vec![1.0; goods], stake: 5000.0, rivals: vec![], sent: vec![] };
         let coin = w.total_money();
         for day in 0..w.config.merchants.as_ref().unwrap().order_days {
             w.day = day;
@@ -312,7 +327,7 @@ mod over_the_sea {
             w.settlements[s].stock[g] = 0.0;
             let mut stock = vec![0.0; goods];
             stock[g] = 50.0;
-            w.settlements[s].merchants = super::Merchants { cash: 0.0, stock, usual: vec![1e-3; goods], stake: 1.0, rivals: vec![] };
+            w.settlements[s].merchants = super::Merchants { cash: 0.0, stock, usual: vec![1e-3; goods], stake: 1.0, rivals: vec![], sent: vec![] };
             w.settlements[s].market_cash = 1e5;
             (0..ids.len()).filter(|&k| ids[k] != g).for_each(|k| w.settlements[s].daily[ids[k]] = 0.0);
             let rules = w.config.merchants.clone().unwrap();
@@ -326,6 +341,31 @@ mod over_the_sea {
         };
         let ((free, _), (held, most)) = (sale(false), sale(true));
         assert!(held <= most + 1e-9 && free > most, "{held} and {free} for {most}");
+    }
+
+    /// A port that orders for its own town alone runs bare once others buy of it.
+    #[test]
+    fn a_port_orders_for_the_towns_it_supplies() {
+        let ordered = |for_inland: bool| {
+            let mut w = world();
+            let m = w.config.merchants.as_mut().unwrap();
+            (m.for_inland, m.from_abroad, m.trade_credit) = (for_inland, true, 1e6);
+            let ids: Vec<usize> = m.goods.clone().iter().filter_map(|n| w.config.good_index(n)).collect();
+            let home: Vec<usize> = (0..w.settlements.len()).filter(|&s| w.settlements[s].outside.is_none() && w.settlements[s].population > 0).collect();
+            let (s, g) = home.iter().find_map(|&s| ids.iter().find(|&&g| w.settlements[s].used[g] && w.cheapest_abroad(s, g, 0.05).is_some()).map(|&g| (s, g))).unwrap();
+            let goods = w.config.goods.len();
+            let none = super::Merchants { cash: 0.0, stock: vec![0.0; goods], usual: vec![1e-3; goods], stake: 1.0, rivals: vec![], sent: vec![] };
+            w.settlements[s].merchants = super::Merchants { sent: vec![5.0; goods], ..none };
+            w.settlements[s].stock[g] = 0.0;
+            w.settlements[s].daily[g] = 0.01;
+            let rules = w.config.merchants.clone().unwrap();
+            w.config.merchants.as_mut().unwrap().goods = vec![w.config.goods[g].name.clone()];
+            w.day = rules.order_days * 100 - s as u64;
+            w.merchants();
+            w.coming(s, g)
+        };
+        let (own, all) = (ordered(false), ordered(true));
+        assert!(own > 0.0 && all > own * 2.0, "{own} {all}");
     }
 
     #[test]

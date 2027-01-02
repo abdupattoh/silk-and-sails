@@ -1,9 +1,11 @@
 # Questions for the reviewer, at v0.30.524
 
-Status: LIVE. Asked for by the owner, so that outside help goes where it saves most. Ordered by what an answer is worth.
+Status: LIVE. **The reviewer could not be had; what we answered ourselves by v0.30.526 is marked.** Asked for by the owner, so that outside help goes where it saves most. Ordered by what an answer is worth.
 Code is in `llm/silk-and-sails-source.txt`; results are in `docs/results/`.
 
 ## The questions
+
+**Answered in part (v0.30.526).** 1a to 1c: D-166 (Farming after 1750); three studies disagree. **The view below, that most of the miss is what a farm hand can make, was wrong:** with those gains in place nobody left. 1d: no, as crafts pay less than farms here, which is now Q-119 (What draws hands off farms). 1e stands.
 
 **1. Why do so many stay on the land after 1750?** In 1870 we have 36.5% of workers there (R-149 (To 1870)), England 16.9%.
 Cut into five small steps on the owner's word, v0.30.524. **Each stands alone: answer one, or all. Start with 1a.** No code need be read before 1d.
@@ -37,10 +39,12 @@ So if nobody ate differently, our 44% of 1706 could fall to 34% by 1870 and no f
 *Wanted:* output for each worker a day and price by weight about 1700, 1750, 1800 and 1850, each with study and page; then a TOML layer over `zu5_prices_of_1700.toml`. `examples/worth.rs` prints what a hundred hands earn.
 *The trap:* with true output our few buyers would be flooded. We believe much of England's coal was burned at home hearths (to be sourced), and our homes burn none. Does hearth coal have to come first?
 
+**Answered in part:** D-168 (Ports order for the inland). Linen stands.
+
 **3. Why are goods from abroad still so dear?** Linen inland costs 3.1 times its usual price on one map with every new rule on, wine 4. In R-149, without those rules, it is 5.3 times. D-157 (Merchants undercut each other) was to end this.
 *Wanted:* a read of `merchants.rs`: `merchants`, `rival`, `warehouse_price`, `order_abroad`, `cheapest_abroad`. Two suspects: sales are held to the coin the market has that day (`for_coin`), and `order_abroad` runs only when `gains` holds, which looks at today's price.
 
-**4. Hunt for faults like the steamer.** (A second one is found since, v0.30.523: D-165 (Nobody walks in from the sea).) Ordered goods went by steamers of 1825 in 1700, as `carriage` never asked a vehicle's year: D-162 (No steamers before their time). No test caught it; it was seen on the map.
+**4. Hunt for faults like the steamer.** (**Done,** one more found: D-167 (Sea ports by their ships). A second one is found since, v0.30.523: D-165 (Nobody walks in from the sea).) Ordered goods went by steamers of 1825 in 1700, as `carriage` never asked a vehicle's year: D-162 (No steamers before their time). No test caught it; it was seen on the map.
 *Wanted:* every other place where something dated, or not yet built, is used too early: works, upgrades, recipes, offers abroad, stations, canals. File, line, and a test that fails today. Code only; this needs no history.
 
 **5. Coasters who know the large ports.** Your own finding 3a. *Wanted:* a patch to `beats` in `opening.rs`, and to where `beats` is made again when a town is founded.

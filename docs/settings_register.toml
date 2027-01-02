@@ -1006,6 +1006,11 @@ since = "v0.30.518"
 why = "D-156"
 
 [[setting]]
+key = "merchants.for_inland"
+since = "v0.30.526"
+why = "D-168"
+
+[[setting]]
 key = "merchants.undercut"
 since = "v0.30.518"
 why = "D-157"

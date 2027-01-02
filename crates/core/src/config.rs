@@ -1095,6 +1095,10 @@ pub struct Dealing {
     /// cost there.
     #[serde(default)]
     pub undercut: bool,
+    /// What they order from abroad is for the towns that buy of them too, by
+    /// what those have carried off of late, and not for their own town alone.
+    #[serde(default)]
+    pub for_inland: bool,
     /// They order from markets abroad too, whenever a good fetches enough more
     /// here than it costs there with the freight, and sell it on for that gain.
     #[serde(default)]

@@ -912,6 +912,11 @@ source = "15% was the average rate of profit on trade in the 18th century by Dea
 refs = ["brezis-1995"]
 basis = "sourced"
 
+["merchants.for_inland"]
+what = "What a port's merchants order from abroad covers the towns that buy of them, by what those carried off over the last cargo_days, and not their own town alone."
+stands_for = "Merchants of London and the out-ports who supplied shopkeepers and chapmen all over the country."
+basis = "engine"
+
 ["merchants.for_coin"]
 what = "Merchants sell to their town's market only for the coin it has."
 stands_for = "Corn factors and cloth merchants knew who was good for the money, and kept their goods from those who were not."

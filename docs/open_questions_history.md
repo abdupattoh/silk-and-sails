@@ -53,9 +53,13 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-119 (What draws hands off farms)
+
+v0.30.526. From the trying of D-166 (Farming after 1750). People change trade in a town when the one they are in pays under the run of pay there and another with room pays above it (`change_goods_trades`, labour.rs). Farm pay is at or above that run and crafts below it, so nobody goes, whatever a hand could make. In England farm wages were the low ones. Places stand empty in every craft, so room is not what is short. **To look at first:** shoes at 18 for 54 and clothes at 68 for 129, with other needs met only in part.
+
 ### Q-118 (What a farm hand makes)
 
-v0.30.524. Found while cutting the reviewer's first question into steps, as the owner asked. **The sum:** of people who work, in 1706 on map 1, 19.1% are on grain farms, 21.7% with herds and 3.6% in woods, at sea and trapping, 44.4 in all. Divided by the gains still open to each by 1870, 1.45 and 1.23, with the last group as it is, 34.4% are left; from 1720, 33.9%. With 2.10 for both, 23.1%. It takes what a head eats, and what is bought and sold abroad, as they were. R-149 (To 1870) ended at 36.5%. The head of `v_farming_of_1700.toml` says that farming after 1750 was left for later. Not yet tried: whether hands set free would be taken up by crafts, which pay less than farms now.
+v0.30.524. Found while cutting the reviewer's first question into steps, as the owner asked. **The sum:** of people who work, in 1706 on map 1, 19.1% are on grain farms, 21.7% with herds and 3.6% in woods, at sea and trapping, 44.4 in all. Divided by the gains still open to each by 1870, 1.45 and 1.23, with the last group as it is, 34.4% are left; from 1720, 33.9%. With 2.10 for both, 23.1%. It takes what a head eats, and what is bought and sold abroad, as they were. R-149 (To 1870) ended at 36.5%. The head of `v_farming_of_1700.toml` says that farming after 1750 was left for later. Not yet tried: whether hands set free would be taken up by crafts, which pay less than farms now. **Tried in v0.30.526, and they were not:** the sum is right only as the least that could be left on the land, and was wrong as the cause of the miss.
 
 ### Q-117 (Inflation)
 

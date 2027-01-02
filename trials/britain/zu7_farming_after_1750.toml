@@ -1,0 +1,44 @@
+# What a farm hand makes after 1750, and grain bought abroad (D-166, Q-118). Lay over zu5_prices_of_1700.toml or later.
+#
+# OUTPUT A HAND. Farm output of England [ref: boe-millennium, sheet A3, means of five years] over hands on the land, which are its people (sheet A18) by the
+# share at work there [ref: broadberry-2013, Tables 1 to 8]. Against 1700: 1.52 in 1801, 1.54 in 1851 and 2.03 in 1871. Ours could reach 1.25 on
+# ploughland and 1.23 with herds by 1801, 1.45 and 1.23 by 1871. Gains add up over 1700's 1.48 and 1.39 (v_farming_of_1700.toml):
+#   ploughland: 1.52 x 1.48 = 2.25, so 0.60 over the 1.65 of 1750; 2.03 x 1.48 = 3.00, so 0.75 more.
+#   herds:      1.52 x 1.39 = 2.11, so 0.40 over the 1.71 of 1750; 2.03 x 1.39 = 2.82, so 0.71 more.
+# THE SOURCES DISAGREE. By day worked Allen has 1.02 and 1.47 from 1700 to 1850 [ref: allen-2005]; Clark, from wages, rents and prices, output up 1.42 and men on
+# farms 1.16, so 1.22 a man by the 1860s, and food made up from abroad [ref: clark-too-much, Tables 8 and 9]. The first is used, as the shares on the land
+# that we are held to come from the same work. If Clark is right, this layer is too strong and more must come from abroad.
+#
+# GRAIN FROM ABROAD. Next to none to 1765, 3 to 10% of the wheat eaten from 1795 to 1830 [ref: sharp-2008]: 6% of 0.9 quarters for each of 8.3 million in 1795 is 0.45
+# million quarters, or 1,180 units a day by the rule of d_wheat_by_date.toml. Then 1,890, 5,090, 9,650 and 17,470 about 1835, 1845, 1855 and 1865 [ref: sharp-thesis, Table 3],
+# all from the Baltic, where a unit costs what timber and iron do against ours. As there, the whole kingdom's is laid to England: somewhat too much.
+#
+# GUESSES: one factor for plough and herds, as hands are not told apart; the names, which stand for all that was done; 1765 and 1785 for the first two halves and
+# 1855 for the last, from the dates between readings; their cost, which is that of the gear they take the place of.
+#
+# Set before any run (D-060). Foreseen in 1800: 4 to 7 points fewer on the land than without; grain cheaper; most of those freed in crafts and services; hunger no higher. To fear:
+# farm pay falls and nobody hires them, so more relief and worse met needs. It would change our minds if the land fell by under 2 points, or other needs met fell by 3.
+[[recipe]]
+name = "grain farm"
+upgrades = [
+  { name = "convertible husbandry", from_year = 1540, gain = 0.48, cost_days = 16.0, materials = { timber = 0.2 } },
+  { name = "turnip rotation", from_year = 1710, gain = 0.17, cost_days = 22.0, materials = { timber = 0.25 } },
+  { name = "larger enclosed farms", from_year = 1765, gain = 0.30, cost_days = 22.0, materials = { timber = 0.25 } },
+  { name = "seed drills", from_year = 1785, gain = 0.30, cost_days = 4.0, materials = { timber = 0.02 } },
+  { name = "reapers", from_year = 1855, gain = 0.75, cost_days = 6.0, materials = { iron = 0.01, tools = 0.005 } },
+]
+
+[[recipe]]
+name = "sheep pasture"
+upgrades = [
+  { name = "better pasture", from_year = 1600, gain = 0.39, cost_days = 16.0, materials = { timber = 0.2 } },
+  { name = "clover and winter roots", from_year = 1705, gain = 0.32, cost_days = 18.0, materials = { timber = 0.25 } },
+  { name = "better breeds", from_year = 1765, gain = 0.20, cost_days = 18.0, materials = { timber = 0.25 } },
+  { name = "larger herds", from_year = 1785, gain = 0.20, cost_days = 18.0, materials = { timber = 0.25 } },
+  { name = "bought feed", from_year = 1855, gain = 0.71, cost_days = 18.0, materials = { timber = 0.25 } },
+]
+
+[[outside]]
+name = "Danzig & Stockholm"
+[outside.goods]
+grain = { price = 1.2, daily = 15.7, daily_by_year = [[1700, 15.7], [1723, 69.8], [1753, 20.9], [1773, 1.7], [1795, 1180.0], [1835, 1890.0], [1845, 5090.0], [1855, 9650.0], [1865, 17470.0]], price_by_year = [[1773, 1.2], [1795, 0.83]] }

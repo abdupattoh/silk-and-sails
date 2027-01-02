@@ -6,6 +6,38 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-168 (Ports order for the inland)
+
+v0.30.526. Question 3 to the reviewer, who could not be had, answered from `merchants.rs`: a port ordered twenty days of its own town's want every ten days, and towns inland bought of that warehouse, which nobody filled for them. Map 1, the tenth year, both with D-167 (Sea ports by their ships):
+
+| | Without | With |
+| --- | --- | --- |
+| Wine and groceries in, of 119.5 asked | 78.3 | 88.4 |
+| Their price inland, 50 usual | 141 | 83 |
+| Linen and silk in, of 68.6 | 47.2 | 51.1 |
+| Their price inland, 147 usual | 486 | 593 |
+| Left over from trade, coin a day | 3,394 | 2,445 |
+
+Wine did as foreseen, though 74% came in for the 80 hoped for. **Linen did not:** still four times usual, so something else holds it. One map, so the small steps may be noise. R-158 (Ports order for the inland) asks 8.
+
+### D-167 (Sea ports by their ships)
+
+v0.30.526. `sails_abroad` in `provision.rs` never asked the year of a ship. Merchants of river towns gathered cargoes that no ship could fetch, and the day's trade was shared among 38 ports for 14. The same hunt went through every use of `from_year` and of `config.transports` in the engine; no other was found. `town.harbour` counts steamers too, but every town they reach lies on the sea or on a river with barges.
+
+### D-166 (Farming after 1750)
+
+v0.30.526. Questions 1a to 1c to the reviewer. The sources, the sums and the forecast are in the head of the layer; three studies give three answers, from 1.2 to 2.0 times. **Map 1, opened in 1776, the 23rd year:**
+
+| | Without | With | Gear there from the first day |
+| --- | --- | --- | --- |
+| On the land, % of workers | 38.7 | 39.2 | 40.0 |
+| A grain hand makes, units a day | 13.6 | 14.9 | 17.0 |
+| A hand with herds | 2.45 | 2.35 | 2.29 |
+| Pay a head: grain, herds, tailors | 9.0, 7.8, 4.9 | 9.1, 7.0, 4.9 | 10.7, 7.2, 6.1 |
+| Grain, meat, over usual price | 1.0, 0.36 | 0.7, 0.30 | 0.7, 0.32 |
+
+4 to 7 points fewer were foreseen, and none came. Herds make no more as no more is sold, and the hands stay on half idle, as crafts pay them less still. Owners content with 15% a year, for the 50 that `payback_days` asks, changed nothing (39.4% on the land) and was dropped. Kept off, for what it is: a sourced figure that will count once there is work to go to. See Q-118 (What a farm hand makes) and Q-119 (What draws hands off farms).
+
 ### D-165 (Nobody walks in from the sea)
 
 v0.30.523. Found by the test that a saved world goes on to the last bit, once D-164 (The app trades as England did) was laid on: ways were found anew on loading, with the days at sea added, while the running world had lost those days when its roads were reviewed. Behind it, `Routes::new` let a transport of the land set out from a tile of sea. Only one way, out of the market, so traders never took it, but orders from abroad asked for carriage that way. Every land transport now has no way out of the sea. Counted on maps 1 to 8 and on 1400, the app's: only 1400 had it. Results on 1400 with ordered goods from abroad had some freight from Danzig too cheap.

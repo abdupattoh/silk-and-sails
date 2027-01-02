@@ -452,6 +452,13 @@ url = "https://faculty.econ.ucdavis.edu/faculty/gclark/papers/Britgreat2006.pdf"
 read = "full"
 gives = "Imports as a share of the food, fuel and raw materials England used: 1% in 1700-09 and 53% in 1860-69. In millions of pounds in the 1860s: farms 107.2, net food imports 75.2, net raw materials 62.7, coal 17.5 (Table 2.2). In work on farms or in coal: 55% in the 1730s, 24% in the 1860s (Table 2.1). The tables and the text beside them were read."
 
+[clark-too-much]
+cite = "Gregory Clark, 'Too Much Revolution - Recent Views of the Industrial Revolution', chapter 5 of course readings for ECN 110B, 2000"
+url = "https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter61.pdf"
+read = "full"
+gives = "Worked out from wages, rents and prices, farm output of England rose from 100 in 1700 to 142 in 1860-9, and men on farms from 0.897 to 1.043 million (Table 8 and the text beside it). In prices of 1850, food and raw materials brought in net were 2.5 million pounds for England in 1700, beside 73.8 from its farms, and 53.8 for Britain in 1850 beside 138.7 (Table 9). Farm output by others is 385 by 1860. Tables 7 to 9 and the text beside them were read."
+wanted = "The printed form, as these are course readings"
+
 [clark-british-ir]
 cite = "Gregory Clark, 'The British Industrial Revolution', chapter 2 of course readings for ECN 110B, 2004"
 url = "https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110b/readings/chapter%202-2004.pdf"

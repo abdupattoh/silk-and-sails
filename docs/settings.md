@@ -156,6 +156,7 @@ What each setting stands for in history, and how well founded it is: [settings_g
 | `market.surplus_lent` | false | false | false | v0.30.516 | D-154 | What trade brings in over what it takes out leaves the country again from those who own; what it falls short by comes to them |
 | `outside.wars` | [] | [] | [] | v0.30.516 | D-155 | Years of war, first and last, and what this market then buys and sells, times its usual day |
 | `outside.foreign_ships` | [] | [] | [] | v0.30.518 | D-156 | Part of the freight on merchants' cargoes to and from this market that ships of other lands earn, by year |
+| `merchants.for_inland` | false | false | false | v0.30.526 | D-168 | What a port's merchants order from abroad covers the towns that buy of them, by what those carried off over the last cargo_days, and not their own town alone |
 | `merchants.undercut` | false | false | false | v0.30.518 | D-157 | For a good from abroad, merchants get no more than a rival would ask who landed it, or sent for it to a port, and took sell_above times its cost |
 
 ## Parts of the model a pack may leave out
