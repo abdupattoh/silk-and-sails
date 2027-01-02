@@ -1,4 +1,4 @@
-Version: v0.30.529
+Version: v0.30.530
 Silk and Sails: the source of this repository in one file, the most important first.
 A bottom-up trade and economy simulator in Rust, shown as a web page.
 Each file starts with a line of the form ===== FILE: path =====
@@ -209,7 +209,7 @@ Not here, but in llm/silk-and-sails-app.txt (41), the app. They exist, and are n
   assets/finland.toml
   assets/spain.toml
 
-Not here, but in llm/silk-and-sails-records.txt (362). They exist, and are not missing:
+Not here, but in llm/silk-and-sails-records.txt (363). They exist, and are not missing:
   .gitignore
   .ignore
   assets/README.md
@@ -462,6 +462,7 @@ Not here, but in llm/silk-and-sails-records.txt (362). They exist, and are not m
   trials/britain/zp_each_kind_of_vehicle.toml
   trials/britain/zs_legal_quays.toml
   trials/britain/zt_owners_build_elsewhere.toml
+  trials/britain/zu11_cotton_by_worth.toml
   trials/britain/zx_wars_at_sea.toml
   trials/britain/zy_open_1776.toml
   trials/bulk_ships.toml
@@ -1002,6 +1003,7 @@ Waiting on the owner: whether to mend `Rng::keyed` in the engine, which gives bo
 
 | ID | Title | What is known | Still open |
 | --- | --- | --- | --- |
+| Q-122 | History's bands in 1800 | The bands run straight from 1750 to 1850, but England grew ever faster: people 2.1 to 2.3 times 1700 by the band in 1800, 1.67 by the count of 1801 on the same page; London 11.5 to 13.5% for 10; the land 26.5 to 33 for 30.8. So 1800 is judged wrongly | The owner's word, as bands are not changed without it: points at 1800 from the readings we have |
 | Q-121 | Trade by good after 1773 | We have only food, raw stuffs and manufactures in total [ref: boe-millennium, sheet A39]; the split in D-171 (Trade to 1870) is guessed. Cotton goods of 1784 to 1800 in `zv_cotton_mills.toml` are priced as fine calico, several times too dear | Davis 1979 (wanted) has trade by good. Set cotton's worth before 1820 by its share of exports |
 | Q-120 | What England ate and drank | On map 1 food takes some 27% of income, where King has 67% for the poorest class and 31 to 56 for the middling [ref: earle-1989, Table 10.1]. Beer is counted as grain, so brewers and their pay are missing (Q-105 (Crafts we lack)), and meat sells at 0.4 of its usual price | What King gives for beer, meat and dairy each, and whether our meat eaten a head is right |
 | Q-119 | What draws hands off farms | Homes wanted a set amount of each good at any price: clothes, whose wants were met, sold at half price and crafts paid 5 to 6 coin for the 7 to 9 of farms. With the usual coin laid out on each (D-169 (The usual coin for goods)) tailors earn a fifth more, **but more go to the herds**, for hides and wool | Hides, flax and cotton from abroad by date [ref: clark-too-much]. How far price moves what is bought. Food takes 27% of income here and half in 1688: beer is missing and meat cheap (Q-120 (What England ate and drank)) |
@@ -26494,6 +26496,7 @@ The reasons, the owner's words in full and the evidence are in
 
 | ID | Title | Since | By | Status | In one line |
 | --- | --- | --- | --- | --- | --- |
+| D-172 | Cotton by its worth | v0.30.530 | agent | trial, off | Cotton goods of 1784 to 1820 are cut to what they were worth among Britain's exports [ref: boe-millennium, sheet A39], by a guessed share of 7 to 50%, as coarse cotton was priced as fine calico. Being measured on two maps to 1800. `zu11_cotton_by_worth.toml` |
 | D-171 | Trade to 1870 | v0.30.529 | agent | trial, off | All trade but cotton and grain stood still at 1773 in our world. Now hides, wool, flax, timber and groceries come in, and cloth, tools and iron go out, by totals to 1870 [ref: boe-millennium, sheet A39]; how the totals are split among goods is guessed and marked. `zu10_trade_to_1870.toml`, sums in `tools/trade_to_1870.py` |
 | D-170 | A useful laboratory first | v0.30.529 | owner | in force | The aim is a model that works and comes near history, not one that holds everything. A number that is unknown or contested may be guessed if marked. A missing mechanism may be stood in for by a plain ratio, with the real one on the roadmap. Each addition must be worth what it costs in complexity |
 | D-169 | The usual coin for goods | v0.30.528 | agent | trial, off | `people.usual_coin`: homes lay out the usual coin on each good, so buy fewer when dear and more when cheap, for a set amount at any price. On map 1 the richest 15% get 48% of income for 54 (44 in 1688), but wine and linen come in by half as much, and more stay on the land. `zu9_usual_coin_for_goods.toml` |

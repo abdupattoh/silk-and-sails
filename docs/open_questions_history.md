@@ -53,6 +53,10 @@ row in [open_questions.md](open_questions.md) or by what closed it. Look a code 
 
 ## In full, newest first
 
+### Q-122 (History's bands in 1800)
+
+v0.30.530. Seen when a world 7% above England's people of 1801 was scored as 14% below. `along` in history.rs joins band points by straight lines, and `docs/historical_benchmarks.toml` has none between 1750 and 1850 for people, London, land and towns. The readings are there: people 4.17 for 2.50 in 1700, London 10, land 30.8. It touches every score for 1800 so far, and none for 1750 or 1850.
+
 ### Q-121 (Trade by good after 1773)
 
 v0.30.529. Opened with D-171 (Trade to 1870). In coin of 1700 a day for our land: cotton goods sent out in 1785 come to some 50,000 by the layer and all manufactures to 44,800 by the Bank. From memory of Davis's tables cotton was 7% of them.

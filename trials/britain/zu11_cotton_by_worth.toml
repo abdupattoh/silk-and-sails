@@ -1,0 +1,25 @@
+# Cotton goods of 1784 to 1820 by what they were worth, not by weight alone (D-172, Q-121). Lay over zu10_trade_to_1870.toml, with zv_cotton_mills.toml and zw_cotton_at_home.toml under it.
+#
+# WHY. Their price of 1784 is that of fine calico, 1,051 coin a unit, but the amounts are all the cotton spun, most of it coarse. So the cotton sent out in 1785 was worth more than all
+# the manufactures Britain sent, and mills of our world could draw hands that England's did not. From 1820 on price and amount are both Ellison's [ref: ellison-1886], and stay.
+#
+# THE NUMBERS. Manufactures sent out, in coin of 1700 a day for our land, 44,776, 59,807, 83,553 and 97,404 in 1785, 1795, 1805 and 1815 [ref: boe-millennium, sheet A39], times cotton's part,
+# over the price of calico at the date: 3.1, 21.6, 102 and 192 units, half to each market. Cotton's part is a GUESS, 7, 20, 45 and 50%, from memory of Davis's tables. Raw cotton on
+# offer is half as much again as goods sent, for what is used here, as before. What homes want is cut by as much as goods sent: a GUESS.
+#
+# Set before any run (D-060). Foreseen in 1800, against the same world without it: industry down 1 to 4 points and the land up 1 to 3; the miss from history no more than 2 points worse. If the
+# land goes up by 5 or more, most of what looked right in 1800 came of this fault.
+[[outside]]
+name = "Lisbon & the Indies"
+[outside.goods]
+cotton = { price = 0.83, price_by_year = [[1784, 2.53], [1820, 0.824], [1830, 0.509], [1845, 0.362], [1860, 0.498], [1881, 0.49]], daily = 10.0, daily_by_year = [[1784, 4.7], [1795, 32], [1805, 153], [1815, 288], [1820, 567], [1830, 1170], [1845, 2990], [1860, 5800], [1881, 8790]], from_year = 1784 }
+"cotton goods" = { price = 1.0, price_by_year = [[1784, 6.57], [1797, 2.89], [1820, 1.22], [1830, 0.724], [1845, 0.455], [1860, 0.417], [1881, 0.392]], daily = 10.0, daily_by_year = [[1784, 1.6], [1795, 10.8], [1805, 51], [1815, 96], [1820, 189], [1830, 389], [1845, 996], [1860, 1930], [1881, 2930]], from_year = 1784 }
+
+[[outside]]
+name = "Amsterdam & Hamburg"
+[outside.goods]
+"cotton goods" = { price = 1.0, price_by_year = [[1784, 6.57], [1797, 2.89], [1820, 1.22], [1830, 0.724], [1845, 0.455], [1860, 0.417], [1881, 0.392]], daily = 10.0, daily_by_year = [[1784, 1.6], [1795, 10.8], [1805, 51], [1815, 96], [1820, 189], [1830, 389], [1845, 996], [1860, 1930], [1881, 2930]], from_year = 1784 }
+
+[[tier]]
+name = "*"
+goods_by_year = { "cotton goods" = [[1783, 0.0], [1784, 0.0001], [1795, 0.0005], [1805, 0.0018], [1815, 0.0030], [1820, 0.0059], [1830, 0.0101], [1845, 0.0181], [1860, 0.0185], [1881, 0.022]] }

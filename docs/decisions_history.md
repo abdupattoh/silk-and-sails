@@ -6,9 +6,26 @@ still holds is in [decisions.md](decisions.md). Look a code up; do not read this
 
 D-001 to D-023 were put together on v0.30.296 from the owner's messages, git and the research record.
 
+### D-172 (Cotton by its worth)
+
+v0.30.530. Puts right the fault found in D-171 (Trade to 1870), see Q-121 (Trade by good after 1773). Sums and forecast are in the head of the layer. If the land rises by 5 points or more in 1800, most of what looked right there came of the fault.
+
 ### D-171 (Trade to 1870)
 
-v0.30.529. The first step under D-170 (A useful laboratory first): figures and marked guesses, no new engine rule. Sources, guesses and forecast are in the head of the layer. D-166 (Farming after 1750) and D-169 (The usual coin for goods) had both ended at hides and wool that England bought abroad and ours could not. **Found in the sums:** by `zv_cotton_mills.toml` cotton goods sent out in 1785 are worth more than all manufactures Britain sent, as calico's price of 1784 stands for all cotton; Q-121 (Trade by good after 1773). R-161 (All built to 1850) asks 4 maps.
+v0.30.529. The first step under D-170 (A useful laboratory first): figures and marked guesses, no new engine rule. Sources, guesses and forecast are in the head of the layer. D-166 (Farming after 1750) and D-169 (The usual coin for goods) had both ended at hides and wool that England bought abroad and ours could not. **Found in the sums:** by `zv_cotton_mills.toml` cotton goods sent out in 1785 are worth more than all manufactures Britain sent, as calico's price of 1784 stands for all cotton; Q-121 (Trade by good after 1773). R-161 (All built to 1850) asks more maps.
+
+**Maps 1 and 2, 1700 to 1800,** all that is built for 1750 on (D-151, D-152, D-163, D-166 and D-168 over the app's world), without and with this trade; beside them the app's world of v0.30.514 on 8 maps (R-149 (To 1870)):
+
+| In 1800 | R-149 | All built | And this trade | England |
+| --- | --- | --- | --- | --- |
+| Root mean square miss | 17% | 12% | 9% | |
+| On the land | 42.0% | 32.7% | 31.7% | 30.8% in 1801 |
+| London, share of people | 8.4% | 8.6% | 9.8% | 10% in 1801 |
+| People, times 1700 | 1.70 | 1.78 | 1.78 | 1.67 in 1801 |
+| In towns of 5,000 | 30.4% | 44.4% | 44.1% | |
+| Died of hunger, per 1,000 a year | 1.07 | 0.06 | 0.09 | |
+
+Against the forecast: the land fell by 1 point, for 2 or more foreseen; industry did not move, as services took them; other needs fell by 3.4 points, inside the 5 that would have changed our minds. Most of the gain is from the pieces together, which had each done little alone.
 
 ### D-170 (A useful laboratory first)
 
